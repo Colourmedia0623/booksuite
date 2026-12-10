@@ -3,7 +3,7 @@
 @section('bodyclass', $embed ? 'embed-body' : '')
 @push('head')
 <style>
-  :root { --brand: {{ $r->brand_colour }}; --brand-soft: {{ $r->brand_colour }}1f; }
+  :root { {!! $r->widgetVars() !!} }
   @if ($embed) body { background: transparent; } @endif
 </style>
 @endpush

@@ -34,6 +34,9 @@ class Restaurant extends Model
         'reminder_hours' => 24,
         'notify_email' => '',
         'ask_marketing' => true,
+        'w_on_brand' => '',   // text on header and buttons; empty = pick automatically
+        'w_text' => '#2b2f27', // main text in the booking form
+        'w_muted' => '#6f7468', // small print and hints
     ];
 
     protected function casts(): array
@@ -68,6 +71,34 @@ class Restaurant extends Model
     }
 
     /** One setting, falling back to the default. */
+    /** Text colour that reads well on the brand colour, unless the venue chose one. */
+    public function brandInk(): string
+    {
+        $set = $this->setting('w_on_brand');
+        if (is_string($set) && preg_match('/^#[0-9a-fA-F]{6}$/', $set)) {
+            return $set;
+        }
+        return self::luminance($this->brand_colour ?: '#5f6d52') > 0.45 ? '#1f2420' : '#ffffff';
+    }
+
+    /** CSS custom properties for the booking page and widget. */
+    public function widgetVars(): string
+    {
+        $hex = fn ($v, $d) => is_string($v) && preg_match('/^#[0-9a-fA-F]{6}$/', $v) ? $v : $d;
+        $brand = $hex($this->brand_colour, '#5f6d52');
+        return '--brand:' . $brand . ';--brand-soft:' . $brand . '1f;--brand-ink:' . $this->brandInk()
+            . ';--w-text:' . $hex($this->setting('w_text'), '#2b2f27') . ';--w-muted:' . $hex($this->setting('w_muted'), '#6f7468') . ';';
+    }
+
+    public static function luminance(string $hex): float
+    {
+        $c = array_map(function ($x) {
+            $x = hexdec($x) / 255;
+            return $x <= 0.03928 ? $x / 12.92 : (($x + 0.055) / 1.055) ** 2.4;
+        }, str_split(ltrim($hex, '#'), 2));
+        return 0.2126 * $c[0] + 0.7152 * $c[1] + 0.0722 * $c[2];
+    }
+
     public function setting(string $key): mixed
     {
         return ($this->settings ?? [])[$key] ?? self::DEFAULTS[$key] ?? null;

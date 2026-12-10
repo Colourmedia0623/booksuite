@@ -157,7 +157,26 @@ class SettingsController extends Controller
 
     public function widget(Restaurant $restaurant)
     {
-        return view('app.settings.widget');
+        return view('app.settings.widget', ['s' => $restaurant->allSettings()]);
+    }
+
+    public function saveWidget(Request $request, Restaurant $restaurant)
+    {
+        $hex = ['regex:/^#[0-9a-fA-F]{6}$/'];
+        $d = $request->validate([
+            'brand_colour' => array_merge(['required'], $hex),
+            'w_on_brand' => array_merge(['nullable'], $hex),
+            'w_text' => array_merge(['required'], $hex),
+            'w_muted' => array_merge(['required'], $hex),
+        ]);
+        $restaurant->brand_colour = $d['brand_colour'];
+        $restaurant->settings = array_merge($restaurant->settings ?? [], [
+            'w_on_brand' => $request->boolean('auto_on_brand') ? '' : ($d['w_on_brand'] ?? ''),
+            'w_text' => $d['w_text'],
+            'w_muted' => $d['w_muted'],
+        ]);
+        $restaurant->save();
+        return back()->with('ok', 'Widget colours saved.');
     }
 
     public function deposits(Request $request, Restaurant $restaurant, Payments $payments)

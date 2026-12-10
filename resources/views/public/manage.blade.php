@@ -1,6 +1,6 @@
 @extends('layouts.bare')
 @section('title', 'Your booking at ' . $r->name)
-@push('head')<meta name="robots" content="noindex"><style>:root { --brand: {{ $r->brand_colour }}; --brand-soft: {{ $r->brand_colour }}1f; }</style>@endpush
+@push('head')<meta name="robots" content="noindex"><style>:root { {!! $r->widgetVars() !!} }</style>@endpush
 @section('content')
 @php $future = $b->starts_at->gt($r->wallNow()); @endphp
 <div class="bookpage">

@@ -299,18 +299,34 @@ img { max-width: 100%; }
 .footer { border-top: 1px solid var(--line); padding: 30px 24px; text-align: center; color: var(--ink-3); font-size: 13px; }
 
 /* Public booking page */
-.bookpage { min-height: 100vh; background: linear-gradient(180deg, var(--brand-soft, #e9ede2) 0, var(--bg) 320px); padding: 28px 16px 40px; }
+.bookpage { --ink: var(--w-text, #2b2f27); --ink-2: var(--w-text, #575d50); --ink-3: var(--w-muted, #6f7468); color: var(--ink); min-height: 100vh; background: linear-gradient(180deg, var(--brand-soft, #e9ede2) 0, var(--bg) 320px); padding: 28px 16px 40px; }
 .bookpage.embed { background: transparent; padding: 0; min-height: 0; }
 .bookcard { max-width: 620px; margin: 0 auto; background: #fff; border-radius: 22px; box-shadow: var(--shadow-lg); overflow: hidden; }
 .embed .bookcard { box-shadow: none; border: 1px solid var(--line); }
-.bookcard-head { padding: 24px 26px 18px; background: var(--brand, var(--violet)); color: #fff; }
+.bookcard-head { padding: 24px 26px 18px; background: var(--brand, var(--violet)); color: var(--brand-ink, #fff); }
+.bookcard-head h1 { color: inherit; }
 .bookcard-head h1 { font-size: 24px; margin: 0; }
 .bookcard-head p { margin: 4px 0 0; opacity: .9; }
 .bookcard-body { padding: 22px 26px 26px; }
 .step-title { font-weight: 800; font-size: 14px; margin: 18px 0 10px; display: flex; align-items: center; gap: 8px; }
-.step-title i { width: 24px; height: 24px; border-radius: 50%; background: var(--brand, var(--violet)); color: #fff; font-style: normal; display: grid; place-items: center; font-size: 12px; }
-.bookpage .slot.on, .bookpage .party button.on { background: var(--brand, var(--violet)); border-color: var(--brand, var(--violet)); }
-.bookpage .btn-primary { background: var(--brand, var(--violet)); }
+.step-title i { width: 24px; height: 24px; border-radius: 50%; background: var(--brand, var(--violet)); color: var(--brand-ink, #fff); font-style: normal; display: grid; place-items: center; font-size: 12px; }
+.bookpage .slot.on, .bookpage .party button.on { background: var(--brand, var(--violet)); border-color: var(--brand, var(--violet)); color: var(--brand-ink, #fff); }
+.bookpage .slot, .bookpage .party button { color: var(--ink); }
+.bookpage .field span, .bookpage label { color: var(--ink); }
+.bookpage .btn-primary { background: var(--brand, var(--violet)); color: var(--brand-ink, #fff); }
+.bookpage .muted, .bookpage small, .bookpage .powered { color: var(--ink-3); }
 .done-big { text-align: center; padding: 26px 10px; }
 .done-big .tick { width: 74px; height: 74px; border-radius: 50%; margin: 0 auto 16px; display: grid; place-items: center; background: var(--teal); color: #fff; box-shadow: 0 12px 30px rgba(79, 122, 90, .35); }
 .powered { text-align: center; font-size: 12px; color: var(--ink-3); margin-top: 14px; }
+
+/* Widget colour settings */
+.swatches { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 18px; }
+.swatch { display: flex; gap: 12px; align-items: center; padding: 12px 14px; border: 1.5px solid var(--line); border-radius: 14px; background: #fff; }
+.swatch input[type=color] { width: 46px; height: 46px; border: 0; padding: 0; background: none; cursor: pointer; flex: none; }
+.swatch b { display: block; font-size: 14px; }
+.swatch small { display: block; }
+.swatch .auto { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--ink-2); margin-top: 4px; }
+.contrast { display: inline-block; margin-top: 4px; font-size: 12px; font-weight: 700; border-radius: 99px; padding: 1px 8px; }
+.contrast.ok { background: var(--teal-soft); color: #3c6146; }
+.contrast.bad { background: var(--red-soft); color: #9e3f43; }
+@media (max-width: 700px) { .swatches { grid-template-columns: 1fr; } }

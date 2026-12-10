@@ -1,6 +1,6 @@
-@extends('mail.layout', ['heading' => $r->name, 'brand' => $r->brand_colour, 'sender' => $r->name])
+@extends('mail.layout', ['heading' => $r->name, 'brand' => $r->brand_colour, 'brandInk' => $r->brandInk(), 'sender' => $r->name])
 @section('body')
-@php $btn = 'display:inline-block;background:' . $r->brand_colour . ';color:#fff;text-decoration:none;font-weight:700;padding:12px 22px;border-radius:12px'; @endphp
+@php $btn = 'display:inline-block;background:' . $r->brand_colour . ';color:' . $r->brandInk() . ';text-decoration:none;font-weight:700;padding:12px 22px;border-radius:12px'; @endphp
 <p>Hi {{ $b->name }},</p>
 @switch($kind)
   @case('confirmed')<p style="font-size:18px;font-weight:700">You’re booked! {{ $b->who() }}, {{ $b->when() }}.</p>@break

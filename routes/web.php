@@ -79,6 +79,7 @@ Route::middleware('auth')->group(function () {
             Route::get('/settings/rules', [SettingsController::class, 'rules'])->name('settings.rules');
             Route::post('/settings/rules', [SettingsController::class, 'saveRules']);
             Route::get('/settings/widget', [SettingsController::class, 'widget'])->name('settings.widget');
+            Route::post('/settings/widget', [SettingsController::class, 'saveWidget']);
             Route::get('/settings/deposits', [SettingsController::class, 'deposits'])->name('settings.deposits');
             Route::post('/settings/deposits/connect', [SettingsController::class, 'connect'])->name('settings.connect');
             Route::post('/settings/deposits/dashboard', [SettingsController::class, 'stripeDashboard'])->name('settings.stripe');
