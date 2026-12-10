@@ -35,7 +35,7 @@ server {
         fastcgi_param SCRIPT_FILENAME \$realpath_root\$fastcgi_script_name;
     }
     location ~ /\.(?!well-known) { deny all; }
-    location ~* \.(css|js|svg|png|jpg|webp|woff2?)\$ { try_files $uri /index.php?$query_string; expires 7d; access_log off; }
+    location ~* \.(css|js|svg|png|jpg|webp|woff2?)\$ { try_files \$uri /index.php?\$query_string; expires 7d; access_log off; }
 }
 NGINX
 sudo ln -sf /etc/nginx/sites-available/booksuite /etc/nginx/sites-enabled/booksuite
