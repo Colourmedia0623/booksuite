@@ -11,7 +11,7 @@ use Illuminate\Http\Request;
  */
 class SplitDomains
 {
-    private const SITE_PATHS = ['/', 'pricing', 'privacy', 'terms'];
+    private const SITE_PATHS = ['/', 'pricing', 'features', 'who-its-for', 'green-dining-guide', 'about', 'help', 'contact', 'privacy', 'terms', 'cookies', 'dpa', 'sitemap.xml'];
 
     public function handle(Request $request, Closure $next)
     {
@@ -22,6 +22,9 @@ class SplitDomains
             return $next($request); // Local development, tests.
         }
         $path = $request->path();
+        if ($path === 'robots.txt') {
+            return $next($request); // Each domain answers its own.
+        }
         $isSitePage = in_array($path, self::SITE_PATHS, true);
         if (str_starts_with($host, 'www.')) {
             $target = in_array(substr($host, 4), [$site], true) && $isSitePage ? config('booksuite.site_url') : config('booksuite.app_url');

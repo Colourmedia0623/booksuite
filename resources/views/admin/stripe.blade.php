@@ -20,7 +20,7 @@
 
   <div class="card">
     <h2>2. Plans and prices</h2>
-    <p>BookSuite can create its three plans in your Stripe account for you, with monthly and yearly prices in pounds (VAT inclusive).</p>
+    <p>BookSuite can create its three plans in your Stripe account for you, with monthly and yearly prices in pounds (excluding VAT).</p>
     <table class="dtable">
       <thead><tr><th>Plan</th><th>Billing</th><th>Price</th><th>Stripe price</th></tr></thead>
       @foreach ($prices as $p)

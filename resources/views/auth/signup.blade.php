@@ -17,7 +17,7 @@
     <label class="field"><span>Phone</span><input name="phone" value="{{ old('phone') }}" autocomplete="tel"></label>
   </div>
   <label class="field"><span>Password</span><input type="password" name="password" required minlength="10" autocomplete="new-password"><small class="hint">At least 10 characters.</small></label>
-  <label class="check"><input type="checkbox" name="terms" value="1" required> <span>I agree to the <a href="{{ route('terms') }}" target="_blank">terms</a> and <a href="{{ route('privacy') }}" target="_blank">privacy policy</a>.</span></label>
+  <label class="check"><input type="checkbox" name="terms" value="1" required> <span>I agree to the <a href="{{ route('terms') }}" target="_blank">terms</a> and <a href="{{ route('privacy') }}" target="_blank">privacy policy</a>, including the <a href="{{ route('dpa') }}" target="_blank">data processing agreement</a>.</span></label>
   <button class="btn btn-grad btn-lg btn-block">Create my account</button>
 </form>
 <p style="margin-top:18px">Already using BookSuite? <a href="{{ route('login') }}">Log in</a></p>

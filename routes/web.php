@@ -16,8 +16,12 @@ use Illuminate\Support\Facades\Route;
 /* Marketing site */
 Route::get('/', [SiteController::class, 'home'])->name('home');
 Route::get('/pricing', [SiteController::class, 'pricing'])->name('pricing');
-Route::get('/privacy', [SiteController::class, 'privacy'])->name('privacy');
-Route::get('/terms', [SiteController::class, 'terms'])->name('terms');
+foreach (SiteController::PAGES as $page) {
+    Route::get('/' . $page, [SiteController::class, 'page'])->name($page);
+}
+Route::post('/contact', [SiteController::class, 'contact'])->middleware('throttle:5,10')->name('contact.send');
+Route::get('/sitemap.xml', [SiteController::class, 'sitemap']);
+Route::get('/robots.txt', [SiteController::class, 'robots']);
 
 /* Accounts */
 Route::middleware('guest')->group(function () {

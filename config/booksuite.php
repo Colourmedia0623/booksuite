@@ -7,6 +7,17 @@ return [
     'alert_email' => env('ALERT_EMAIL', 'info@booksuite.net'),
     // Free access given alongside a Green Dining Guide Premium listing uses this plan.
     'comped_plan' => env('BOOKSUITE_COMPED_PLAN', 'growth'),
+    // The business behind BookSuite, shown on the website and in the legal pages.
+    'company' => [
+        'trading' => env('BOOKSUITE_TRADING_NAME', 'BookSuite'),
+        'legal' => env('BOOKSUITE_LEGAL_NAME'),          // e.g. "Example Ltd"
+        'number' => env('BOOKSUITE_COMPANY_NUMBER'),     // Companies House number
+        'address' => env('BOOKSUITE_ADDRESS'),           // registered office, one line
+        'ico' => env('BOOKSUITE_ICO_NUMBER'),            // ICO registration
+        'vat' => env('BOOKSUITE_VAT_NUMBER'),
+        'email' => env('BOOKSUITE_CONTACT_EMAIL', 'info@booksuite.net'),
+        'privacy_email' => env('BOOKSUITE_PRIVACY_EMAIL', 'info@booksuite.net'),
+    ],
     'trial_days' => (int) env('BOOKSUITE_TRIAL_DAYS', 30),
 
     // booksuite.co.uk is the marketing website; booksuite.net runs the platform.

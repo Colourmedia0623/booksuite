@@ -88,7 +88,7 @@ class StripeController extends Controller
             foreach (['month', 'year'] as $int) {
                 $price = $stripe->prices->create([
                     'product' => $product->id, 'currency' => 'gbp', 'unit_amount' => $plan[$int] * 100,
-                    'recurring' => ['interval' => $int], 'tax_behavior' => 'inclusive',
+                    'recurring' => ['interval' => $int], 'tax_behavior' => 'exclusive',
                     'lookup_key' => "booksuite_{$key}_{$int}", 'transfer_lookup_key' => true,
                 ]);
                 Platform::put("price_{$key}_{$int}", $price->id);
