@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+@include('layouts.head')
+<title>@yield('title', 'Diary') · {{ $restaurant->name ?? 'BookSuite' }}</title>
+</head>
+<body>
+@php
+  $r = $restaurant ?? null;
+  $pendingCount = $r ? \App\Models\Booking::where('restaurant_id', $r->id)->where('status', 'pending')->where('starts_at', '>=', $r->wallNow())->count() : 0;
+  $is = fn ($p) => request()->routeIs($p) ? 'on' : '';
+  $mgr = $r && auth()->user()->can_($r, 'manager');
+  $own = $r && auth()->user()->can_($r, 'owner');
+@endphp
+<div class="shell" id="shell">
+  <aside class="side">
+    <a class="brand" href="{{ route('app') }}">@include('partials.logo') BookSuite</a>
+    @if ($r)
+      <a class="venue" href="{{ route('app') }}" title="Switch restaurant">{{ $r->name }}<small>{{ $r->town ?: 'Switch restaurant' }}</small></a>
+      <nav class="nav">
+        <a class="{{ $is('app.diary') }}" href="{{ route('app.diary', $r) }}">@include('partials.icon', ['name' => 'calendar']) Diary @if ($pendingCount)<span class="count" title="To confirm">{{ $pendingCount }}</span>@endif</a>
+        <a class="{{ $is('app.floor') }}" href="{{ route('app.floor', $r) }}">@include('partials.icon', ['name' => 'floor']) Floor plan</a>
+        <a class="{{ $is('app.guests*') }}" href="{{ route('app.guests', $r) }}">@include('partials.icon', ['name' => 'users']) Guests</a>
+        @if ($mgr)
+          <div class="nav-sec">Set up</div>
+          <a class="{{ $is('app.floor.edit') }}" href="{{ route('app.floor.edit', $r) }}">@include('partials.icon', ['name' => 'sparkle']) Tables &amp; rooms</a>
+          <a class="{{ $is('app.settings.hours') }}" href="{{ route('app.settings.hours', $r) }}">@include('partials.icon', ['name' => 'clock']) Hours &amp; closures</a>
+          <a class="{{ $is('app.settings') || $is('app.settings.rules') || $is('app.settings.deposits') ? 'on' : '' }}" href="{{ route('app.settings', $r) }}">@include('partials.icon', ['name' => 'settings']) Settings</a>
+          <a class="{{ $is('app.settings.widget') }}" href="{{ route('app.settings.widget', $r) }}">@include('partials.icon', ['name' => 'code']) Website widget</a>
+          <a class="{{ $is('app.team') }}" href="{{ route('app.team', $r) }}">@include('partials.icon', ['name' => 'team']) Team</a>
+        @endif
+        @if ($own)
+          <a class="{{ $is('app.billing') }}" href="{{ route('app.billing', $r) }}">@include('partials.icon', ['name' => 'card']) Plan &amp; billing</a>
+        @endif
+      </nav>
+    @endif
+    <div class="side-foot">
+      <div style="font-weight:700">{{ auth()->user()->name }}</div>
+      <div class="muted" style="margin-bottom:8px">{{ ucfirst($role ?? '') }}</div>
+      @if (auth()->user()->is_admin)<a href="{{ route('admin.index') }}">Admin</a> · @endif
+      <form method="post" action="{{ route('logout') }}" style="display:inline">@csrf<button class="btn btn-sm btn-ghost" style="margin-top:6px">@include('partials.icon', ['name' => 'logout']) Log out</button></form>
+    </div>
+  </aside>
+  <div class="main">
+    <header class="topbar">
+      <button class="btn btn-ghost btn-sm burger" type="button" onclick="document.getElementById('shell').classList.toggle('open')" aria-label="Menu">@include('partials.icon', ['name' => 'menu'])</button>
+      <h1>@yield('heading')</h1>
+      <div class="sp"></div>
+      @yield('actions')
+    </header>
+    <div class="page">
+      @if ($r && $r->trial_ends_at && $r->trial_ends_at->isFuture() && ! $r->subscribed('default') && ! $r->comped && $own)
+        <div class="notice notice-info">@include('partials.icon', ['name' => 'sparkle']) <span>Free trial: {{ now()->diffInDays($r->trial_ends_at) < 1 ? 'ends today' : (int) ceil(now()->diffInDays($r->trial_ends_at)) . ' days left' }}. <a href="{{ route('app.billing', $r) }}">Choose a plan</a></span></div>
+      @endif
+      @include('partials.flash')
+      @yield('content')
+    </div>
+  </div>
+</div>
+<script src="{{ asset('assets/app.js') }}?v={{ config('app.asset_version', '1') }}"></script>
+@stack('scripts')
+</body>
+</html>

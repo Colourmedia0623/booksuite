@@ -1,0 +1,40 @@
+/* BookSuite booking widget. Usage: <div data-booksuite="slug"></div> or <a data-booksuite-button="slug">Book</a> */
+(function () {
+  var base = @json(rtrim(config('booksuite.app_url'), '/'));
+  function frame(slug, extra) {
+    var f = document.createElement('iframe');
+    f.src = base + '/r/' + encodeURIComponent(slug) + '/embed' + (extra || '');
+    f.title = 'Book a table';
+    f.loading = 'lazy';
+    f.style.cssText = 'width:100%;border:0;min-height:640px;display:block;background:transparent';
+    f.setAttribute('allow', 'payment');
+    return f;
+  }
+  function inline() {
+    var els = document.querySelectorAll('[data-booksuite]:not([data-bs-done])');
+    for (var i = 0; i < els.length; i++) { els[i].setAttribute('data-bs-done', '1'); els[i].appendChild(frame(els[i].getAttribute('data-booksuite'), els[i].getAttribute('data-src') === 'gdg' ? '?src=gdg' : '')); }
+  }
+  function popup(slug) {
+    var bg = document.createElement('div');
+    bg.style.cssText = 'position:fixed;inset:0;background:rgba(20,20,43,.55);z-index:2147483646;display:flex;align-items:center;justify-content:center;padding:16px';
+    var box = document.createElement('div');
+    box.style.cssText = 'position:relative;width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:22px;background:#fff';
+    var x = document.createElement('button');
+    x.textContent = '×'; x.setAttribute('aria-label', 'Close');
+    x.style.cssText = 'position:absolute;top:10px;right:12px;z-index:2;width:36px;height:36px;border-radius:50%;border:0;background:rgba(255,255,255,.9);font-size:22px;cursor:pointer';
+    box.appendChild(x); box.appendChild(frame(slug)); bg.appendChild(box); document.body.appendChild(bg);
+    function close() { bg.remove(); document.removeEventListener('keydown', esc); }
+    function esc(e) { if (e.key === 'Escape') { close(); } }
+    x.onclick = close; bg.onclick = function (e) { if (e.target === bg) { close(); } }; document.addEventListener('keydown', esc);
+  }
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('[data-booksuite-button]');
+    if (a) { e.preventDefault(); popup(a.getAttribute('data-booksuite-button')); }
+  });
+  window.addEventListener('message', function (e) {
+    if (e.origin !== base || !e.data || e.data.booksuite !== 'height') { return; }
+    var fs = document.querySelectorAll('iframe[src^="' + base + '"]');
+    for (var i = 0; i < fs.length; i++) { if (fs[i].contentWindow === e.source) { fs[i].style.height = (e.data.h + 8) + 'px'; fs[i].style.minHeight = '0'; } }
+  });
+  if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', inline); } else { inline(); }
+})();

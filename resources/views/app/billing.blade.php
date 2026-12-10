@@ -1,0 +1,37 @@
+@extends('layouts.app')
+@section('title', 'Plan & billing')
+@section('heading', 'Plan & billing')
+@section('content')
+@php $r = $restaurant; @endphp
+@if (request('done'))<div class="notice notice-ok">Thank you! Your plan is active.</div>@endif
+<div class="card">
+  @if ($r->comped)
+    <h2>Free access</h2><p>{{ $r->source === 'gdg' ? 'BookSuite is included with your Green Dining Guide Premium plan.' : 'Your account has free access.' }}</p>
+  @elseif ($sub && $sub->valid())
+    <div class="card-head"><h2>Your plan</h2><span class="badge badge-confirmed">{{ $sub->onTrial() ? 'Trial' : ($sub->onGracePeriod() ? 'Cancelled, ends ' . $sub->ends_at->format('j M') : 'Active') }}</span></div>
+    <p>Change plan, update your card or download invoices in the billing portal.</p>
+    <form method="post" action="{{ route('app.billing.portal', $r) }}">@csrf<button class="btn btn-primary">Manage billing</button></form>
+  @else
+    <h2>{{ $r->trial_ends_at?->isFuture() ? 'You’re on a free trial until ' . $r->trial_ends_at->format('j F') : 'Your free trial has ended' }}</h2>
+    <p class="muted">Choose a plan to keep taking bookings. No commission per booking, ever. Cancel any time.</p>
+  @endif
+</div>
+@unless ($r->comped || ($sub && $sub->valid()))
+  @if (! $stripeOn)<div class="notice notice-info" style="margin-top:16px">Payments are being set up. You can keep using your trial meanwhile.</div>@endif
+  <div class="plans" style="margin-top:22px">
+    @foreach ($plans as $key => $p)
+      <div class="plan {{ ! empty($p['popular']) ? 'pop' : '' }}">
+        <h3>{{ $p['name'] }}</h3>
+        <div class="price">£{{ $p['month'] }}<small>/month</small></div>
+        <p class="muted">{{ $p['blurb'] }}</p>
+        <ul>@foreach ($p['features'] as $f)<li>{{ $f }}</li>@endforeach</ul>
+        <form method="post" action="{{ route('app.billing.checkout', $r) }}" style="display:flex;gap:8px;flex-wrap:wrap">@csrf
+          <input type="hidden" name="plan" value="{{ $key }}">
+          <button class="btn {{ ! empty($p['popular']) ? 'btn-grad' : 'btn-primary' }}" name="interval" value="month" @disabled(! $stripeOn)>Monthly</button>
+          <button class="btn btn-ghost" name="interval" value="year" @disabled(! $stripeOn)>Yearly £{{ $p['year'] }} (2 months free)</button>
+        </form>
+      </div>
+    @endforeach
+  </div>
+@endunless
+@endsection

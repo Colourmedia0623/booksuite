@@ -1,0 +1,19 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Services\Payments;
+use Laravel\Cashier\Http\Controllers\WebhookController;
+
+/** Cashier handles subscriptions; deposits are picked out here. */
+class StripeWebhookController extends WebhookController
+{
+    protected function handleCheckoutSessionCompleted(array $payload)
+    {
+        $session = $payload['data']['object'] ?? [];
+        if (($session['metadata']['kind'] ?? '') === 'deposit') {
+            app(Payments::class)->markPaid($session);
+        }
+        return $this->successMethod();
+    }
+}

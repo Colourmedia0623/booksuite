@@ -1,0 +1,39 @@
+<?php
+
+return [
+    'trial_days' => (int) env('BOOKSUITE_TRIAL_DAYS', 30),
+
+    // booksuite.co.uk is the marketing website; booksuite.net runs the platform.
+    'site_url' => rtrim(env('BOOKSUITE_SITE_URL', 'https://booksuite.co.uk'), '/'),
+    'app_url' => rtrim(env('APP_URL', 'https://booksuite.net'), '/'),
+
+    // Text messages through AWS SNS (uses the server's AWS role).
+    'sns_region' => env('AWS_DEFAULT_REGION', 'eu-west-2'),
+    'sns_sender' => env('SNS_SENDER_ID', 'BookSuite'),
+
+    // Prices are Stripe Price IDs, set in .env once the products exist in Stripe.
+    'plans' => [
+        'starter' => [
+            'name' => 'Starter',
+            'blurb' => 'For cafés and small restaurants getting started with online bookings.',
+            'month' => 29, 'year' => 290,
+            'features' => ['Online bookings from your website', 'Diary and timeline', 'Up to 15 tables', 'Email confirmations and reminders', '2 staff logins'],
+            'prices' => ['month' => env('PRICE_STARTER_MONTH'), 'year' => env('PRICE_STARTER_YEAR')],
+        ],
+        'growth' => [
+            'name' => 'Growth',
+            'blurb' => 'Everything a busy independent needs, including deposits and text reminders.',
+            'month' => 59, 'year' => 590,
+            'popular' => true,
+            'features' => ['Everything in Starter', 'Drag-and-drop floor plan', 'Unlimited tables', 'Deposits to cut no-shows', 'Text message reminders', 'Guest profiles and tags', 'Unlimited staff logins'],
+            'prices' => ['month' => env('PRICE_GROWTH_MONTH'), 'year' => env('PRICE_GROWTH_YEAR')],
+        ],
+        'pro' => [
+            'name' => 'Pro',
+            'blurb' => 'For groups and high-volume venues.',
+            'month' => 99, 'year' => 990,
+            'features' => ['Everything in Growth', 'Several venues under one login', 'Guest data export', 'Priority support'],
+            'prices' => ['month' => env('PRICE_PRO_MONTH'), 'year' => env('PRICE_PRO_YEAR')],
+        ],
+    ],
+];

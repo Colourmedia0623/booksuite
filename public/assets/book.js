@@ -1,0 +1,119 @@
+/* BookSuite: the diner's booking form (standalone page and website widget). */
+(function () {
+	'use strict';
+	var root = document.querySelector('[data-book]');
+	if (!root) { return; }
+	var $ = function (s) { return root.querySelector(s); };
+	var $$ = function (s) { return Array.prototype.slice.call(root.querySelectorAll(s)); };
+	var party = 2, time = null, deposit = 0, seq = 0;
+	var date = $('[data-date]'), times = $('[data-times]'), msg = $('[data-msg]');
+	var pick = $('[data-step=pick]'), form = $('[data-step=details]'), done = $('[data-step=done]');
+	if (!pick) { return; }
+
+	// Inside a website widget: tell the parent page how tall we are.
+	function fit() {
+		if (window.parent !== window) { window.parent.postMessage({ booksuite: 'height', h: document.documentElement.scrollHeight }, '*'); }
+	}
+	window.addEventListener('load', fit);
+	if (window.ResizeObserver) { new ResizeObserver(fit).observe(document.body); }
+
+	function nice(hm) {
+		var h = +hm.slice(0, 2), m = hm.slice(3);
+		return ((h % 12) || 12) + (m === '00' ? '' : ':' + m) + (h < 12 ? 'am' : 'pm');
+	}
+	function money(p) { return '£' + (p % 100 ? (p / 100).toFixed(2) : p / 100); }
+
+	function load() {
+		var n = ++seq;
+		time = null;
+		times.innerHTML = '';
+		msg.textContent = 'Finding tables…';
+		fetch(root.getAttribute('data-slots') + '?date=' + encodeURIComponent(date.value) + '&party=' + party, { headers: { Accept: 'application/json' } })
+			.then(function (r) { return r.json(); })
+			.then(function (d) {
+				if (n !== seq) { return; }
+				deposit = d.deposit || 0;
+				var any = false;
+				(d.slots || []).forEach(function (s) {
+					var b = document.createElement('button');
+					b.type = 'button'; b.className = 'slot'; b.textContent = nice(s.time); b.disabled = !s.ok;
+					if (s.ok) { any = true; }
+					b.addEventListener('click', function () { choose(s.time, b); });
+					times.appendChild(b);
+				});
+				msg.textContent = d.message || (any ? '' : 'No times available.');
+				fit();
+			})
+			.catch(function () { if (n === seq) { msg.textContent = 'Couldn’t load times. Please try again.'; } });
+	}
+
+	function choose(t, btn) {
+		time = t;
+		$$('.slot').forEach(function (b) { b.classList.toggle('on', b === btn); });
+		var d = new Date(date.value + 'T12:00:00');
+		$('[data-chosen]').textContent = party + (party === 1 ? ' person' : ' people') + ' · ' + d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }) + ' at ' + nice(t);
+		var dep = $('[data-deposit]');
+		if (deposit) {
+			dep.hidden = false;
+			dep.textContent = 'A deposit of ' + money(deposit) + ' secures this table. You’ll pay securely on the next page.';
+			$('[data-submit]').textContent = 'Continue to deposit';
+		} else {
+			dep.hidden = true;
+			$('[data-submit]').textContent = 'Confirm booking';
+		}
+		pick.hidden = true; form.hidden = false;
+		form.querySelector('input[name=name]').focus();
+		fit();
+	}
+
+	$$('[data-party] button').forEach(function (b) {
+		b.addEventListener('click', function () {
+			party = +b.getAttribute('data-n');
+			$$('[data-party] button').forEach(function (x) { x.classList.toggle('on', x === b); });
+			var more = $('[data-more]'); if (more) { more.value = ''; }
+			load();
+		});
+	});
+	var more = $('[data-more]');
+	if (more) {
+		more.addEventListener('change', function () {
+			if (!more.value) { return; }
+			party = +more.value;
+			$$('[data-party] button').forEach(function (x) { x.classList.remove('on'); });
+			load();
+		});
+	}
+	date.addEventListener('change', load);
+	$('[data-back]').addEventListener('click', function () { form.hidden = true; pick.hidden = false; fit(); });
+
+	form.addEventListener('submit', function (e) {
+		e.preventDefault();
+		var err = $('[data-err]'), btn = $('[data-submit]'), label = btn.textContent;
+		err.hidden = true; btn.disabled = true; btn.textContent = 'Booking…';
+		var body = new FormData(form);
+		body.append('date', date.value); body.append('time', time); body.append('party', party); body.append('src', root.getAttribute('data-src'));
+		fetch(root.getAttribute('data-post'), { method: 'POST', body: body, headers: { Accept: 'application/json' } })
+			.then(function (r) { return r.json(); })
+			.then(function (d) {
+				if (d.redirect) {
+					try { window.top.location.href = d.redirect; } catch (x) { window.open(d.redirect, '_blank'); }
+					return;
+				}
+				if (d.ok) {
+					form.hidden = true; done.hidden = false;
+					$('[data-done-title]').textContent = d.title;
+					$('[data-done-msg]').textContent = d.message;
+					$('[data-done-link]').href = d.manage;
+					if (window.parent !== window) { $('[data-done-link]').target = '_blank'; }
+					fit();
+					return;
+				}
+				err.hidden = false; err.textContent = d.error || (d.message || 'Something went wrong. Please try again.');
+				if (d.taken) { form.hidden = true; pick.hidden = false; load(); setTimeout(function () { msg.textContent = d.error; }, 900); }
+				btn.disabled = false; btn.textContent = label; fit();
+			})
+			.catch(function () { err.hidden = false; err.textContent = 'Couldn’t send your booking. Please check your connection and try again.'; btn.disabled = false; btn.textContent = label; });
+	});
+
+	load();
+})();

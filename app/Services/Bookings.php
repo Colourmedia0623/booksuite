@@ -1,0 +1,156 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Booking;
+use App\Models\Guest;
+use App\Models\Restaurant;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use RuntimeException;
+
+/**
+ * Creating bookings and moving them through their statuses, with the emails, texts, refunds and
+ * guest history that go with each change.
+ */
+class Bookings
+{
+    public function __construct(private Notifier $notify, private Payments $payments) {}
+
+    /**
+     * @param array{date:string,time:string,party:int,name:string,email?:?string,phone?:?string,notes?:?string,table_id?:?int,force?:bool,minutes?:?int,status?:?string,marketing?:bool} $d
+     * @param string $source online|widget|gdg|phone|walkin
+     *
+     * @throws BookingException
+     */
+    public function create(Restaurant $r, array $d, string $source = 'online', ?int $userId = null): Booking
+    {
+        $online = in_array($source, ['online', 'widget', 'gdg'], true);
+        $party = (int) ($d['party'] ?? 0);
+        try {
+            $start = CarbonImmutable::createFromFormat('Y-m-d H:i', ($d['date'] ?? '') . ' ' . ($d['time'] ?? ''), 'UTC');
+        } catch (\Throwable) {
+            $start = null;
+        }
+        if (! $start || $party < 1 || $party > 99) {
+            throw new BookingException('Choose a date, time and number of people.');
+        }
+        $name = trim(strip_tags((string) ($d['name'] ?? '')));
+        $email = trim((string) ($d['email'] ?? '')) ?: null;
+        $phone = trim((string) ($d['phone'] ?? '')) ?: null;
+        if ($name === '') {
+            throw new BookingException('Add a name for the booking.');
+        }
+        if ($online && (! filter_var($email, FILTER_VALIDATE_EMAIL) || strlen(preg_replace('/\D/', '', (string) $phone)) < 9)) {
+            throw new BookingException('Add an email address and a mobile number so the restaurant can reach you.');
+        }
+        $avail = new Availability($r);
+        $minutes = ! empty($d['minutes']) && (int) $d['minutes'] >= 15 ? (int) $d['minutes'] : $avail->duration($party);
+        $end = $start->addMinutes($minutes);
+
+        $lock = 'booksuite_' . $r->id;
+        DB::select('SELECT GET_LOCK(?, 10)', [$lock]);
+        try {
+            if ($online) {
+                $slots = $avail->slots($start->format('Y-m-d'), $party);
+                $ok = collect($slots['slots'])->first(fn ($s) => $s['ok'] && $s['time'] === $start->format('H:i'));
+                if (! $ok) {
+                    throw new BookingException($slots['message'] ?: 'Sorry, that time has just gone. Please choose another.', true);
+                }
+            }
+            $existing = $avail->holding($start->startOfDay(), $start->startOfDay()->addDay()->addHours(8));
+            $tables = $r->tables()->get();
+            $table = null;
+            if (! empty($d['table_id'])) {
+                $table = $tables->firstWhere('id', (int) $d['table_id']);
+                if (! $table) {
+                    throw new BookingException('That table no longer exists.');
+                }
+                $clash = $existing->first(fn ($b) => $b->table_id === $table->id && $b->starts_at->lt($end) && $b->ends_at->gt($start));
+                if ($clash && empty($d['force'])) {
+                    throw new BookingException('That table is already booked then (' . $clash->name . ', ' . $clash->starts_at->format('H:i') . '). Choose another table, or tick “Double-book anyway”.');
+                }
+            } else {
+                $table = $avail->pickTable($tables, $existing, $start, $end, $party, $online);
+                if (! $table && $online) {
+                    throw new BookingException('Sorry, that time has just gone. Please choose another.', true);
+                }
+            }
+            $deposit = $online ? $avail->depositFor($party) : 0;
+            $status = $d['status'] ?? ($deposit ? 'awaiting_payment' : ($online && ! $r->setting('auto_confirm') ? 'pending' : ($source === 'walkin' ? 'seated' : 'confirmed')));
+            $guest = Guest::match($r, $name, $email, $phone);
+            if (! empty($d['marketing'])) {
+                $guest->update(['marketing_opt_in' => true]);
+            }
+            $b = Booking::create([
+                'restaurant_id' => $r->id,
+                'guest_id' => $guest->id,
+                'table_id' => $table?->id,
+                'starts_at' => $start,
+                'ends_at' => $end,
+                'party' => $party,
+                'status' => array_key_exists($status, Booking::STATUSES) ? $status : 'confirmed',
+                'source' => $source,
+                'name' => $name,
+                'email' => $email,
+                'phone' => $phone,
+                'notes' => isset($d['notes']) ? Str::limit(strip_tags((string) $d['notes']), 1000, '') : null,
+                'token' => Str::random(48),
+                'deposit_pence' => $deposit,
+                'hold_until' => $deposit ? $r->wallNow()->addMinutes(35) : null,
+                'created_by' => $userId,
+            ]);
+        } finally {
+            DB::select('SELECT RELEASE_LOCK(?)', [$lock]);
+        }
+        $b->setRelation('restaurant', $r);
+        if (! $deposit && $online) {
+            $this->notify->newBooking($b);
+        }
+        return $b;
+    }
+
+    /** Status change with its side effects. $by: venue|diner|system */
+    public function setStatus(Booking $b, string $status, string $by = 'venue'): void
+    {
+        if (! array_key_exists($status, Booking::STATUSES) || $b->status === $status) {
+            return;
+        }
+        $was = $b->status;
+        $b->status = $status;
+        $b->save();
+        $r = $b->restaurant;
+        $guest = $b->guest;
+
+        if ($status === 'cancelled' && $b->paid === 'paid') {
+            $hours = $r->wallNow()->diffInMinutes($b->starts_at, false) / 60;
+            if ($by !== 'diner' || $hours >= (int) $r->setting('refund_hours')) {
+                $b->paid = $this->payments->refund($b) ? 'refunded' : 'refund_failed';
+            } else {
+                $b->paid = 'kept';
+            }
+            $b->save();
+        }
+        if ($status === 'no_show') {
+            if ($b->paid === 'paid') {
+                $b->update(['paid' => 'kept']);
+            }
+            $guest?->increment('no_shows');
+        }
+        if ($status === 'cancelled') {
+            $guest?->increment('cancellations');
+            $this->notify->diner($b, $by === 'diner' ? 'cancelled_by_you' : 'cancelled_by_venue');
+            if ($by === 'diner') {
+                $this->notify->venue($b, 'cancelled');
+            }
+        }
+        if (in_array($status, ['seated', 'completed'], true) && ! in_array($was, ['seated', 'completed'], true) && $guest) {
+            $guest->increment('visits');
+            $guest->update(['last_visit_at' => now()]);
+        }
+        if ($status === 'confirmed' && $was === 'pending' && $by === 'venue') {
+            $this->notify->diner($b, 'confirmed');
+        }
+    }
+}

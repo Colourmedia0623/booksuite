@@ -1,0 +1,112 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Restaurant;
+use App\Models\User;
+use App\Services\Setup;
+use Illuminate\Auth\Events\PasswordReset;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rules\Password as PasswordRule;
+
+class AuthController extends Controller
+{
+    public function signupForm(Request $request)
+    {
+        return view('auth.signup', ['plan' => $request->query('plan', 'growth')]);
+    }
+
+    public function signup(Request $request)
+    {
+        if ($request->filled('website_url')) { // Honeypot.
+            return redirect('/');
+        }
+        $d = $request->validate([
+            'restaurant' => ['required', 'string', 'max:120'],
+            'town' => ['nullable', 'string', 'max:80'],
+            'name' => ['required', 'string', 'max:120'],
+            'email' => ['required', 'email', 'max:190', 'unique:users,email'],
+            'phone' => ['nullable', 'string', 'max:40'],
+            'password' => ['required', PasswordRule::min(10)],
+            'terms' => ['accepted'],
+        ], ['email.unique' => 'There’s already an account with this email. Log in instead.', 'terms.accepted' => 'Please accept the terms to continue.']);
+
+        $r = DB::transaction(function () use ($d) {
+            $user = User::create(['name' => $d['name'], 'email' => strtolower($d['email']), 'phone' => $d['phone'] ?? null, 'password' => $d['password']]);
+            $r = Restaurant::create([
+                'name' => $d['restaurant'],
+                'town' => $d['town'] ?? null,
+                'email' => strtolower($d['email']),
+                'phone' => $d['phone'] ?? null,
+                'trial_ends_at' => now()->addDays((int) config('booksuite.trial_days', 30)),
+            ]);
+            $r->users()->attach($user->id, ['role' => 'owner']);
+            app(Setup::class)->starter($r);
+            Auth::login($user, true);
+            return $r;
+        });
+        $request->session()->regenerate();
+        return redirect()->route('app.floor.edit', $r)->with('ok', 'Welcome to BookSuite! We’ve set up a sample room with a few tables: drag them where they belong, then set your opening hours.');
+    }
+
+    public function loginForm()
+    {
+        return view('auth.login');
+    }
+
+    public function login(Request $request)
+    {
+        $d = $request->validate(['email' => ['required', 'email'], 'password' => ['required']]);
+        if (! Auth::attempt(['email' => strtolower($d['email']), 'password' => $d['password']], $request->boolean('remember', true))) {
+            return back()->withInput($request->only('email'))->withErrors(['email' => 'That email and password don’t match an account.']);
+        }
+        $request->session()->regenerate();
+        return redirect()->intended(route('app'));
+    }
+
+    public function logout(Request $request)
+    {
+        Auth::logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+        return redirect('/');
+    }
+
+    public function forgotForm()
+    {
+        return view('auth.forgot');
+    }
+
+    public function forgot(Request $request)
+    {
+        $request->validate(['email' => ['required', 'email']]);
+        Password::sendResetLink(['email' => strtolower($request->input('email'))]);
+        // Same answer either way, so nobody can find out who has an account.
+        return back()->with('ok', 'If there’s an account with that email, we’ve sent a link to reset the password.');
+    }
+
+    public function resetForm(Request $request, string $token)
+    {
+        return view('auth.reset', ['token' => $token, 'email' => $request->query('email')]);
+    }
+
+    public function reset(Request $request)
+    {
+        $request->validate(['token' => 'required', 'email' => ['required', 'email'], 'password' => ['required', 'confirmed', PasswordRule::min(10)]]);
+        $status = Password::reset(
+            $request->only('email', 'password', 'password_confirmation', 'token'),
+            function (User $user, string $password) {
+                $user->forceFill(['password' => Hash::make($password), 'remember_token' => Str::random(60)])->save();
+                event(new PasswordReset($user));
+            }
+        );
+        return $status === Password::PASSWORD_RESET
+            ? redirect()->route('login')->with('ok', 'Password changed. You can log in now.')
+            : back()->withErrors(['email' => 'That reset link has expired or was already used. Ask for a new one.']);
+    }
+}

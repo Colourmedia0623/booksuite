@@ -1,0 +1,41 @@
+<?php
+
+namespace App\Http\Middleware;
+
+use Closure;
+use Illuminate\Http\Request;
+
+/**
+ * booksuite.co.uk shows the marketing website; everything else lives on booksuite.net.
+ * www. is folded into the bare domain.
+ */
+class SplitDomains
+{
+    private const SITE_PATHS = ['/', 'pricing', 'privacy', 'terms'];
+
+    public function handle(Request $request, Closure $next)
+    {
+        $site = parse_url(config('booksuite.site_url'), PHP_URL_HOST);
+        $app = parse_url(config('booksuite.app_url'), PHP_URL_HOST);
+        $host = strtolower($request->getHost());
+        if (! $site || ! $app || ! in_array($host, [$site, $app, 'www.' . $site, 'www.' . $app], true)) {
+            return $next($request); // Local development, tests.
+        }
+        $path = $request->path();
+        $isSitePage = in_array($path, self::SITE_PATHS, true);
+        if (str_starts_with($host, 'www.')) {
+            $target = in_array(substr($host, 4), [$site], true) && $isSitePage ? config('booksuite.site_url') : config('booksuite.app_url');
+            return redirect()->away($target . $request->getRequestUri(), 301);
+        }
+        if ($host === $site && ! $isSitePage) {
+            return redirect()->away(config('booksuite.app_url') . $request->getRequestUri(), 301);
+        }
+        if ($host === $app && $path === '/') {
+            return redirect()->to('/app');
+        }
+        if ($host === $app && $isSitePage) {
+            return redirect()->away(config('booksuite.site_url') . $request->getRequestUri(), 301);
+        }
+        return $next($request);
+    }
+}

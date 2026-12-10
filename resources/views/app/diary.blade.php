@@ -1,0 +1,221 @@
+@extends('layouts.app')
+@section('title', 'Diary')
+@section('heading', 'Diary')
+@section('actions')
+  <button class="btn btn-ghost" type="button" data-open="add" data-source="walkin">@include('partials.icon', ['name' => 'walk']) Walk-in</button>
+  <button class="btn btn-grad" type="button" data-open="add" data-source="phone">@include('partials.icon', ['name' => 'plus']) New booking</button>
+@endsection
+@section('content')
+@php
+  $r = $restaurant;
+  $isToday = $day->equalTo($today);
+  // Timeline range: service times for the day, widened to fit any booking.
+  $startMin = 24 * 60; $endMin = 0;
+  foreach ($periods as $p) {
+      $startMin = min($startMin, (int) substr($p->first_booking, 0, 2) * 60 + (int) substr($p->first_booking, 3, 2));
+      $endMin = max($endMin, (int) substr($p->last_booking, 0, 2) * 60 + (int) substr($p->last_booking, 3, 2) + 120);
+  }
+  foreach ($bookings as $b) {
+      $startMin = min($startMin, $b->starts_at->hour * 60 + $b->starts_at->minute);
+      $endMin = max($endMin, $b->ends_at->isSameDay($day) ? $b->ends_at->hour * 60 + $b->ends_at->minute : 24 * 60);
+  }
+  if ($endMin <= $startMin) { $startMin = 11 * 60; $endMin = 23 * 60; }
+  $startMin = intdiv($startMin, 60) * 60; $endMin = min(24 * 60, (int) ceil($endMin / 60) * 60);
+  $span = max(60, $endMin - $startMin);
+  $pct = fn ($m) => round(($m - $startMin) / $span * 100, 3);
+  $mins = fn ($t) => $t->hour * 60 + $t->minute;
+  $timeline = $bookings->whereNotIn('status', ['cancelled', 'no_show', 'expired']);
+  $byTable = $timeline->groupBy('table_id');
+  $maxWeek = max(1, $week->max('covers'));
+@endphp
+
+<div class="daybar">
+  <a class="btn btn-ghost btn-sm" href="{{ route('app.diary', [$r, 'day' => $day->subDay()->format('Y-m-d'), 'view' => $view]) }}" aria-label="Previous day">@include('partials.icon', ['name' => 'left'])</a>
+  <a class="btn btn-ghost btn-sm" href="{{ route('app.diary', [$r, 'day' => $day->addDay()->format('Y-m-d'), 'view' => $view]) }}" aria-label="Next day">@include('partials.icon', ['name' => 'right'])</a>
+  @unless ($isToday)<a class="btn btn-soft btn-sm" href="{{ route('app.diary', [$r, 'view' => $view]) }}">Today</a>@endunless
+  <span class="title">{{ $isToday ? 'Today, ' : '' }}{{ $day->format('l j F') }}</span>
+  <input type="date" class="input" style="width:auto;height:36px" value="{{ $day->format('Y-m-d') }}" data-jump aria-label="Go to a date">
+  <span style="flex:1"></span>
+  <nav class="tabs" aria-label="View">
+    <a class="{{ $view === 'timeline' ? 'on' : '' }}" href="{{ route('app.diary', [$r, 'day' => $day->format('Y-m-d'), 'view' => 'timeline']) }}">Timeline</a>
+    <a class="{{ $view === 'list' ? 'on' : '' }}" href="{{ route('app.diary', [$r, 'day' => $day->format('Y-m-d'), 'view' => 'list']) }}">List</a>
+  </nav>
+</div>
+
+@if (! $r->online_enabled)
+  <div class="notice notice-info">@include('partials.icon', ['name' => 'globe']) <span>Online booking is off. When your tables and hours are ready, switch it on in <a href="{{ route('app.settings', $r) }}">Settings</a>. You can take phone bookings and walk-ins here meanwhile.</span></div>
+@endif
+@if ($pending)
+  <div class="notice notice-warn"><span><b>{{ $pending }} booking {{ $pending === 1 ? 'request needs' : 'requests need' }} confirming.</b> They’re shown in amber on their day.</span></div>
+@endif
+
+<div class="stats">
+  <div class="stat stat-1"><b>{{ $count }}</b><span>Bookings</span></div>
+  <div class="stat stat-2"><b>{{ $covers }}</b><span>Covers</span></div>
+  <div class="stat stat-3"><b>{{ $bookings->where('status', 'seated')->sum('party') }}</b><span>Seated now</span></div>
+  <div class="stat stat-4"><b>{{ $bookings->whereIn('source', ['online', 'widget', 'gdg'])->whereNotIn('status', ['cancelled', 'expired'])->count() }}</b><span>Booked online</span></div>
+</div>
+
+<div class="week">
+  @foreach ($week as $w)
+    <a href="{{ route('app.diary', [$r, 'day' => $w['day']->format('Y-m-d'), 'view' => $view]) }}" class="{{ $w['day']->equalTo($day) ? 'on' : '' }}">
+      <small>{{ $w['day']->format('D') }}</small><b>{{ $w['day']->format('j') }}</b><small>{{ $w['covers'] }} covers</small>
+      <div class="bar"><i style="width: {{ round($w['covers'] / $maxWeek * 100) }}%"></i></div>
+    </a>
+  @endforeach
+</div>
+
+@if ($view === 'timeline')
+  <div class="tl" data-timeline>
+    <div class="tl-inner">
+      <div class="tl-head">
+        <div class="tl-label"><small>Table</small></div>
+        <div class="tl-hours">
+          @for ($m = $startMin; $m < $endMin; $m += 60)<span style="left: {{ $pct($m) }}%">{{ sprintf('%02d:00', intdiv($m, 60) % 24) }}</span>@endfor
+        </div>
+      </div>
+      @php $grouped = $tables->groupBy(fn ($t) => $t->area?->name ?? 'Tables'); @endphp
+      @foreach ($grouped as $areaName => $list)
+        @if ($grouped->count() > 1)<div class="tl-area">{{ $areaName }}</div>@endif
+        @foreach ($list as $t)
+          <div class="tl-row">
+            <div class="tl-label"><b>{{ $t->name }}</b><small>{{ $t->min_covers }}–{{ $t->max_covers }} seats{{ $t->online ? '' : ' · walk-in' }}</small></div>
+            <div class="tl-lane">
+              @for ($m = $startMin + 60; $m < $endMin; $m += 60)<i class="tl-grid" style="left: {{ $pct($m) }}%"></i>@endfor
+              @foreach ($byTable->get($t->id, collect()) as $b)
+                @php $a = $mins($b->starts_at); $z = $b->ends_at->isSameDay($day) ? $mins($b->ends_at) : 24 * 60; @endphp
+                <button type="button" class="bk bk-{{ $b->status }}" style="left: {{ $pct($a) }}%; width: calc({{ max(1, $pct($z) - $pct($a)) }}% - 4px)" data-booking="{{ $b->id }}" title="{{ $b->starts_at->format('H:i') }} {{ $b->name }}, {{ $b->party }}">
+                  <b>{{ $b->party }} · {{ $b->name }}</b>{{ $b->starts_at->format('H:i') }}@if ($b->guest && in_array('VIP', $b->guest->tags ?? [])) ★@endif @if ($b->notes) ✎@endif
+                </button>
+              @endforeach
+            </div>
+          </div>
+        @endforeach
+      @endforeach
+      @if ($byTable->has(''))
+        <div class="tl-row tl-unassigned">
+          <div class="tl-label"><b>No table</b><small>Needs a table</small></div>
+          <div class="tl-lane">
+            @foreach ($byTable->get('') as $b)
+              @php $a = $mins($b->starts_at); $z = $b->ends_at->isSameDay($day) ? $mins($b->ends_at) : 24 * 60; @endphp
+              <button type="button" class="bk bk-{{ $b->status }}" style="left: {{ $pct($a) }}%; width: calc({{ max(1, $pct($z) - $pct($a)) }}% - 4px)" data-booking="{{ $b->id }}"><b>{{ $b->party }} · {{ $b->name }}</b>{{ $b->starts_at->format('H:i') }}</button>
+            @endforeach
+          </div>
+        </div>
+      @endif
+      @if ($isToday)
+        @php $nowM = $mins($r->wallNow()); @endphp
+        @if ($nowM >= $startMin && $nowM <= $endMin)
+          <div class="tl-now" style="left: calc(140px + (100% - 140px) * {{ ($nowM - $startMin) / $span }})" aria-hidden="true"></div>
+        @endif
+      @endif
+    </div>
+  </div>
+  <div class="legend">
+    <span><i style="background:var(--violet)"></i>Confirmed</span><span><i style="background:var(--amber)"></i>To confirm / deposit due</span>
+    <span><i style="background:var(--sky)"></i>Arrived</span><span><i style="background:var(--teal)"></i>Seated</span><span><i style="background:#c9cbd6"></i>Finished</span>
+  </div>
+@endif
+
+@if ($view === 'list' || $bookings->isEmpty())
+  @if ($bookings->isEmpty())
+    <div class="card" style="text-align:center;padding:40px">
+      <h2>No bookings {{ $isToday ? 'today' : 'on this day' }} yet</h2>
+      <p class="muted">Add a phone booking, seat a walk-in, or share your booking page to start filling the diary.</p>
+      <button class="btn btn-primary" data-open="add" data-source="phone">@include('partials.icon', ['name' => 'plus']) Add a booking</button>
+    </div>
+  @else
+    <div class="blist">
+      @foreach ($bookings as $b)
+        <div class="brow brow-{{ $b->status }}" data-booking="{{ $b->id }}">
+          <div class="t">{{ $b->starts_at->format('H:i') }}<small class="muted">{{ $b->table?->name ?? 'No table' }}</small></div>
+          <div class="who">
+            <b>{{ $b->name }}</b> <span class="muted">· {{ $b->who() }}</span>
+            <div class="meta">
+              <span class="badge badge-{{ $b->status }}">{{ $b->statusLabel() }}</span>
+              @foreach ($b->guest?->tags ?? [] as $tg)<span class="tag tag-{{ $tg }}">{{ $tg }}</span>@endforeach
+              @if (($b->guest?->visits ?? 0) > 0)<span>{{ $b->guest->visits }} {{ $b->guest->visits === 1 ? 'visit' : 'visits' }}</span>@endif
+              @if ($b->source !== 'online')<span>{{ \App\Models\Booking::SOURCES[$b->source] ?? $b->source }}</span>@endif
+              @if ($b->deposit_pence)<span>Deposit {{ \App\Models\Booking::money($b->deposit_pence) }} {{ $b->paid ?: 'unpaid' }}</span>@endif
+            </div>
+            @if ($b->notes)<div class="note-line">✎ {{ $b->notes }}</div>@endif
+          </div>
+          <div class="acts" data-stop>
+            @foreach ([
+              'pending' => ['confirmed' => 'Confirm', 'cancelled' => 'Decline'],
+              'confirmed' => ['arrived' => 'Arrived', 'seated' => 'Seat', 'no_show' => 'No-show'],
+              'arrived' => ['seated' => 'Seat'],
+              'seated' => ['completed' => 'Finished'],
+            ][$b->status] ?? [] as $to => $label)
+              <form method="post" action="{{ route('app.bookings.status', [$r, $b]) }}" @if (in_array($to, ['cancelled', 'no_show'])) data-confirm="{{ $to === 'cancelled' ? 'Decline this booking? We’ll email the guest.' : 'Mark as a no-show?' }}" @endif>@csrf
+                <input type="hidden" name="status" value="{{ $to }}">
+                <button class="btn btn-sm {{ in_array($to, ['confirmed', 'seated']) ? 'btn-primary' : 'btn-ghost' }}">{{ $label }}</button>
+              </form>
+            @endforeach
+          </div>
+        </div>
+      @endforeach
+    </div>
+  @endif
+@endif
+
+{{-- Add booking drawer --}}
+<div class="drawer-bg" data-drawer-bg></div>
+<aside class="drawer" id="drawer-add" aria-label="Add a booking" data-drawer>
+  <button class="btn btn-ghost btn-sm drawer-x" type="button" data-close aria-label="Close">@include('partials.icon', ['name' => 'x'])</button>
+  <h2>New booking</h2>
+  @if ($errors->has('booking') || session('open_add'))<div class="notice notice-err">{{ $errors->first('booking') ?: $errors->first() }}</div>@endif
+  <form method="post" action="{{ route('app.bookings.store', $r) }}" data-add-form data-avail="{{ route('app.availability', $r) }}">
+    @csrf
+    <div class="seg">
+      <label><input type="radio" name="source" value="phone" {{ old('source', 'phone') === 'phone' ? 'checked' : '' }}> Booking</label>
+      <label><input type="radio" name="source" value="walkin" {{ old('source') === 'walkin' ? 'checked' : '' }}> Walk-in now</label>
+    </div>
+    <div class="field"><span>People</span>
+      <div class="party" data-party>
+        @for ($i = 1; $i <= 10; $i++)<button type="button" data-n="{{ $i }}" class="{{ (int) old('party', 2) === $i ? 'on' : '' }}">{{ $i }}</button>@endfor
+        <input type="number" name="party" min="1" max="99" value="{{ old('party', 2) }}" class="input" style="width:80px;height:46px" aria-label="People">
+      </div>
+    </div>
+    <div data-when>
+      <div class="grid-2">
+        <label class="field"><span>Date</span><input type="date" name="date" value="{{ old('date', $day->format('Y-m-d')) }}" required></label>
+        <label class="field"><span>Time</span><input type="time" name="time" step="900" value="{{ old('time') }}"></label>
+      </div>
+      <div class="field"><span>Free times <small>(tap one, or type any time above)</small></span><div class="slots" data-slots></div></div>
+    </div>
+    <div class="grid-2">
+      <label class="field"><span>Name</span><input name="name" value="{{ old('name') }}" autocomplete="off"></label>
+      <label class="field"><span>Phone</span><input name="phone" type="tel" value="{{ old('phone') }}" autocomplete="off"></label>
+    </div>
+    <label class="field"><span>Email</span><input name="email" type="email" value="{{ old('email') }}" autocomplete="off"></label>
+    <div class="grid-2">
+      <label class="field"><span>Table</span>
+        <select name="table_id"><option value="">Best free table</option>
+          @foreach ($tables as $t)<option value="{{ $t->id }}" @selected(old('table_id') == $t->id)>{{ $t->label() }}</option>@endforeach
+        </select></label>
+      <label class="field"><span>Length (minutes)</span><input type="number" name="minutes" min="15" max="600" step="15" value="{{ old('minutes') }}" placeholder="Automatic"></label>
+    </div>
+    <label class="field"><span>Notes</span><textarea name="notes" rows="2" placeholder="Allergies, occasion, high chair…">{{ old('notes') }}</textarea></label>
+    <label class="check"><input type="checkbox" name="send_email" value="1" @checked(old('send_email'))> Email the guest a confirmation</label>
+    <label class="check"><input type="checkbox" name="force" value="1"> Double-book the chosen table if it’s taken</label>
+    <button class="btn btn-grad btn-lg btn-block">Add booking</button>
+  </form>
+</aside>
+
+<aside class="drawer" id="drawer-booking" aria-label="Booking details" data-drawer>
+  <button class="btn btn-ghost btn-sm drawer-x" type="button" data-close aria-label="Close">@include('partials.icon', ['name' => 'x'])</button>
+  <div data-booking-body><p class="muted">Loading…</p></div>
+</aside>
+@endsection
+
+@push('scripts')
+<script>
+  BookSuite.diary({
+    showUrl: @json(route('app.bookings.show', [$r, '__ID__'])),
+    feedUrl: @json(route('app.diary.feed', [$r, 'day' => $day->format('Y-m-d')])),
+    openAdd: @json((bool) ($errors->any() || session('open_add') || request('add'))),
+    openId: @json((int) request('open')),
+  });
+</script>
+@endpush

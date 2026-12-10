@@ -1,0 +1,116 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Booking;
+use App\Models\SmsMessage;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
+
+/**
+ * Emails and text messages to diners and restaurants.
+ */
+class Notifier
+{
+    public function newBooking(Booking $b): void
+    {
+        $this->diner($b, $b->status === 'pending' ? 'requested' : 'confirmed');
+        $this->venue($b, 'new');
+    }
+
+    /** Email (and, for reminders, text) to the diner. */
+    public function diner(Booking $b, string $kind): void
+    {
+        $r = $b->restaurant;
+        $subjects = [
+            'confirmed' => "Booking confirmed: {$r->name}, " . $b->starts_at->format('D j M, g:ia'),
+            'requested' => "Booking request sent to {$r->name}",
+            'reminder' => "Reminder: {$r->name}, " . $b->starts_at->format('D j M, g:ia'),
+            'cancelled_by_you' => "Booking cancelled: {$r->name}",
+            'cancelled_by_venue' => "{$r->name} has cancelled your booking",
+        ];
+        if (! isset($subjects[$kind])) {
+            return;
+        }
+        if ($b->email && ($kind !== 'reminder' || $r->setting('email_reminders'))) {
+            $this->mail($b->email, $subjects[$kind], 'mail.diner', ['b' => $b->fresh(['restaurant']), 'r' => $r, 'kind' => $kind], $r->setting('notify_email') ?: $r->email);
+        }
+        if ($kind === 'reminder' && $r->setting('sms_reminders') && $b->phone) {
+            $this->sms($b, 'reminder', "{$r->name}: reminder of your table for {$b->party} " . $b->starts_at->format('D j M \a\t g:ia') . '. To cancel: ' . $b->manageUrl());
+        }
+        if ($kind === 'confirmed' && $r->setting('sms_reminders') && $b->phone && in_array($b->source, ['online', 'widget', 'gdg'], true)) {
+            $this->sms($b, 'confirm', "{$r->name}: you're booked for {$b->party} on " . $b->starts_at->format('D j M \a\t g:ia') . '. Manage: ' . $b->manageUrl());
+        }
+    }
+
+    public function venue(Booking $b, string $kind): void
+    {
+        $r = $b->restaurant;
+        $to = $r->setting('notify_email') ?: $r->email ?: $r->stripeEmail();
+        if (! $to) {
+            return;
+        }
+        $prefix = $kind === 'cancelled' ? 'Cancelled' : ($b->status === 'pending' ? 'To confirm' : 'New booking');
+        $this->mail($to, "{$prefix}: {$b->name}, {$b->party}, " . $b->starts_at->format('D j M g:ia'), 'mail.venue', ['b' => $b, 'r' => $r, 'kind' => $kind]);
+    }
+
+    public function mail(string $to, string $subject, string $view, array $data, ?string $replyTo = null): void
+    {
+        try {
+            Mail::send($view, $data, function ($m) use ($to, $subject, $replyTo) {
+                $m->to($to)->subject($subject);
+                if ($replyTo && filter_var($replyTo, FILTER_VALIDATE_EMAIL)) {
+                    $m->replyTo($replyTo);
+                }
+            });
+        } catch (\Throwable $e) {
+            Log::warning('Email failed: ' . $e->getMessage(), ['to' => $to]);
+        }
+    }
+
+    /** Sends a text through AWS SNS and logs it. */
+    public function sms(Booking $b, string $kind, string $text): void
+    {
+        $to = self::e164($b->phone);
+        if (! $to) {
+            return;
+        }
+        $log = SmsMessage::create(['restaurant_id' => $b->restaurant_id, 'booking_id' => $b->id, 'to' => $to, 'kind' => $kind, 'body' => $text, 'status' => 'queued']);
+        try {
+            $sns = new \Aws\Sns\SnsClient(['region' => config('booksuite.sns_region', 'eu-west-2'), 'version' => '2010-03-31']);
+            $res = $sns->publish([
+                'PhoneNumber' => $to,
+                'Message' => $text,
+                'MessageAttributes' => [
+                    'AWS.SNS.SMS.SMSType' => ['DataType' => 'String', 'StringValue' => 'Transactional'],
+                    'AWS.SNS.SMS.SenderID' => ['DataType' => 'String', 'StringValue' => substr(preg_replace('/[^A-Za-z0-9]/', '', config('booksuite.sns_sender', 'BookSuite')), 0, 11)],
+                ],
+            ]);
+            $log->update(['status' => 'sent', 'provider_id' => $res['MessageId'] ?? null]);
+            if ($kind === 'reminder') {
+                $b->update(['sms_reminded_at' => now()]);
+            }
+        } catch (\Throwable $e) {
+            $log->update(['status' => 'failed', 'error' => substr($e->getMessage(), 0, 250)]);
+        }
+    }
+
+    /** UK-first phone number to +44… form. */
+    public static function e164(?string $phone): ?string
+    {
+        $p = preg_replace('/[^\d+]/', '', (string) $phone);
+        if ($p === '') {
+            return null;
+        }
+        if (str_starts_with($p, '+')) {
+            return strlen($p) >= 11 ? $p : null;
+        }
+        if (str_starts_with($p, '00')) {
+            return '+' . substr($p, 2);
+        }
+        if (str_starts_with($p, '0')) {
+            return '+44' . substr($p, 1);
+        }
+        return strlen($p) >= 10 ? '+' . $p : null;
+    }
+}

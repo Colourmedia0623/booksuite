@@ -1,0 +1,336 @@
+/* BookSuite app: diary drawers, live refresh, floor plan (live + editor). No build step. */
+(function () {
+	'use strict';
+	var $ = function (s, r) { return (r || document).querySelector(s); };
+	var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+	var csrf = ($('meta[name="csrf-token"]') || {}).content;
+
+	// "Are you sure?" forms.
+	document.addEventListener('submit', function (e) {
+		var f = e.target;
+		if (f.matches && f.matches('form[data-confirm]') && !window.confirm(f.getAttribute('data-confirm'))) { e.preventDefault(); }
+	}, true);
+
+	// Date picker jumps to that day.
+	$$('[data-jump]').forEach(function (i) {
+		i.addEventListener('change', function () {
+			var u = new URL(location.href); u.searchParams.set('day', i.value); location.href = u.toString();
+		});
+	});
+
+	function openDrawer(id) {
+		var d = document.getElementById(id), bg = $('[data-drawer-bg]');
+		if (!d) { return; }
+		$$('[data-drawer]').forEach(function (x) { x.classList.toggle('open', x === d); });
+		if (bg) { bg.classList.add('open'); }
+		var first = d.querySelector('input:not([type=hidden]):not([type=radio]), select, button');
+		setTimeout(function () { if (first) { first.focus(); } }, 50);
+	}
+	function closeDrawers() {
+		$$('[data-drawer]').forEach(function (x) { x.classList.remove('open'); });
+		var bg = $('[data-drawer-bg]'); if (bg) { bg.classList.remove('open'); }
+	}
+	document.addEventListener('click', function (e) {
+		if (e.target.closest('[data-close]') || e.target.matches('[data-drawer-bg]')) { closeDrawers(); }
+	});
+	document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { closeDrawers(); } });
+
+	var BookSuite = window.BookSuite = {};
+
+	/* ---------- Diary ---------- */
+	BookSuite.diary = function (opt) {
+		var form = $('[data-add-form]');
+		var stamp = null;
+
+		$$('[data-open="add"]').forEach(function (b) {
+			b.addEventListener('click', function () {
+				var src = b.getAttribute('data-source') || 'phone';
+				var radio = form.querySelector('input[name=source][value="' + src + '"]');
+				if (radio) { radio.checked = true; radio.dispatchEvent(new Event('change', { bubbles: true })); }
+				openDrawer('drawer-add');
+				loadSlots();
+			});
+		});
+		if (opt.openAdd) { openDrawer('drawer-add'); }
+
+		// Party size buttons mirror the number box.
+		var partyBox = form.querySelector('input[name=party]');
+		$$('[data-party] button', form).forEach(function (b) {
+			b.addEventListener('click', function () {
+				partyBox.value = b.getAttribute('data-n');
+				$$('[data-party] button', form).forEach(function (x) { x.classList.toggle('on', x === b); });
+				loadSlots();
+			});
+		});
+		partyBox.addEventListener('change', function () {
+			$$('[data-party] button', form).forEach(function (x) { x.classList.toggle('on', x.getAttribute('data-n') === partyBox.value); });
+			loadSlots();
+		});
+		form.addEventListener('change', function (e) {
+			if (e.target.name === 'source') { $('[data-when]', form).hidden = e.target.value === 'walkin'; }
+			if (e.target.name === 'date') { loadSlots(); }
+		});
+		var slotBox = $('[data-slots]', form), timeBox = form.querySelector('input[name=time]'), seq = 0;
+		function loadSlots() {
+			var n = ++seq;
+			slotBox.innerHTML = '<span class="muted">Checking…</span>';
+			fetch(form.getAttribute('data-avail') + '?date=' + form.date.value + '&party=' + partyBox.value, { headers: { Accept: 'application/json' } })
+				.then(function (r) { return r.json(); })
+				.then(function (d) {
+					if (n !== seq) { return; }
+					slotBox.innerHTML = '';
+					(d.slots || []).forEach(function (s) {
+						var b = document.createElement('button');
+						b.type = 'button'; b.className = 'slot' + (timeBox.value === s.time ? ' on' : ''); b.textContent = s.time; b.disabled = !s.ok;
+						b.addEventListener('click', function () { timeBox.value = s.time; $$('.slot', slotBox).forEach(function (x) { x.classList.toggle('on', x === b); }); });
+						slotBox.appendChild(b);
+					});
+					if (!d.slots || !d.slots.length) { slotBox.innerHTML = '<span class="muted">' + (d.message || 'No service times this day. You can still type a time.') + '</span>'; }
+				});
+		}
+
+		// Booking details drawer.
+		document.addEventListener('click', function (e) {
+			if (e.target.closest('[data-stop]')) { return; }
+			var el = e.target.closest('[data-booking]');
+			if (!el) { return; }
+			var body = $('[data-booking-body]');
+			body.innerHTML = '<p class="muted">Loading…</p>';
+			openDrawer('drawer-booking');
+			fetch(opt.showUrl.replace('__ID__', el.getAttribute('data-booking')), { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+				.then(function (r) { return r.text(); })
+				.then(function (html) { body.innerHTML = html; });
+		});
+
+		if (opt.openId) {
+			var tmp = document.createElement('span'); tmp.setAttribute('data-booking', opt.openId); document.body.appendChild(tmp); tmp.click(); tmp.remove();
+		}
+
+		// Live refresh: reload when bookings change (unless a drawer is open).
+		setInterval(function () {
+			if ($('[data-drawer].open') || document.hidden) { return; }
+			fetch(opt.feedUrl, { headers: { Accept: 'application/json' } }).then(function (r) { return r.json(); }).then(function (d) {
+				if (stamp === null) { stamp = d.stamp; return; }
+				if (d.stamp !== stamp) { location.reload(); }
+			}).catch(function () {});
+		}, 20000);
+	};
+
+	/* ---------- Live floor plan ---------- */
+	BookSuite.floorLive = function (opt) {
+		function paint() {
+			fetch(opt.feedUrl, { headers: { Accept: 'application/json' } }).then(function (r) { return r.json(); }).then(function (d) {
+				var now = d.now.slice(11);
+				var byTable = {};
+				d.bookings.forEach(function (b) {
+					if (!b.table || ['cancelled', 'no_show', 'expired', 'completed'].indexOf(b.status) > -1) { return; }
+					(byTable[b.table] = byTable[b.table] || []).push(b);
+				});
+				$$('[data-table]').forEach(function (el) {
+					var list = (byTable[el.getAttribute('data-table')] || []).sort(function (a, b) { return a.start < b.start ? -1 : 1; });
+					var cur = list.find(function (b) { return b.status === 'seated' || b.status === 'arrived' || (b.start <= now && (b.end > now || b.endsNextDay)); });
+					var next = list.find(function (b) { return b.start > now && b !== cur; });
+					el.className = el.className.replace(/\bst-\S+/g, '').trim();
+					var who = el.querySelector('.who');
+					if (cur) {
+						el.classList.add('st-' + cur.status);
+						who.textContent = cur.party + ' · ' + cur.name;
+						el.setAttribute('data-booking', cur.id);
+					} else if (next) {
+						who.textContent = 'Next ' + next.start + ' (' + next.party + ')';
+						el.setAttribute('data-booking', next.id);
+					} else {
+						who.textContent = 'Free';
+						el.removeAttribute('data-booking');
+					}
+				});
+				var up = $('[data-upcoming]');
+				if (up) {
+					var soon = d.bookings.filter(function (b) { return b.start >= now && ['confirmed', 'pending', 'arrived'].indexOf(b.status) > -1; }).slice(0, 12);
+					up.innerHTML = soon.length ? '' : '<p class="muted">Nobody else due today.</p>';
+					soon.forEach(function (b) {
+						var row = document.createElement('div');
+						row.className = 'brow brow-' + b.status;
+						row.style.gridTemplateColumns = '60px 1fr';
+						row.setAttribute('data-booking', b.id);
+						row.innerHTML = '<div class="t" style="font-size:16px"></div><div class="who"><b></b><div class="meta"></div></div>';
+						row.querySelector('.t').textContent = b.start;
+						row.querySelector('b').textContent = b.name;
+						row.querySelector('.meta').textContent = b.party + ' people · ' + b.statusLabel;
+						up.appendChild(row);
+					});
+				}
+			});
+		}
+		paint();
+		setInterval(function () { if (!document.hidden) { paint(); } }, 20000);
+		document.addEventListener('click', function (e) {
+			var el = e.target.closest('[data-booking]');
+			if (el && opt.diaryUrl) { location.href = opt.diaryUrl + '&open=' + el.getAttribute('data-booking'); }
+		});
+	};
+
+	/* ---------- Floor plan editor ---------- */
+	BookSuite.floorEditor = function (opt) {
+		var state = opt.state; // {areas:[{id,key,name,width,height}], tables:[{id,area,name,min,max,online,shape,x,y,w,h,rotation}]}
+		var current = state.areas.length ? state.areas[0].key : null;
+		var sel = null, dirty = false;
+		var room = $('[data-room]'), canvas = $('[data-canvas]'), tabs = $('[data-area-tabs]'), panel = $('[data-panel]');
+		var GRID = 10;
+		var snap = function (v) { return Math.round(v / GRID) * GRID; };
+
+		function key() { return 'k' + Math.random().toString(36).slice(2, 9); }
+		function area() { return state.areas.find(function (a) { return a.key === current; }); }
+		function nextName() {
+			var n = state.tables.reduce(function (m, t) { var x = parseInt(String(t.name).replace(/\D/g, ''), 10); return isNaN(x) ? m : Math.max(m, x); }, 0);
+			return 'T' + (n + 1);
+		}
+		function mark() { dirty = true; $('[data-save]').classList.add('btn-grad'); $('[data-save]').textContent = 'Save floor plan'; }
+
+		function renderTabs() {
+			tabs.innerHTML = '';
+			state.areas.forEach(function (a) {
+				var b = document.createElement('a');
+				b.href = '#'; b.textContent = a.name; b.className = a.key === current ? 'on' : '';
+				b.addEventListener('click', function (e) { e.preventDefault(); current = a.key; sel = null; render(); });
+				tabs.appendChild(b);
+			});
+		}
+		function render() {
+			renderTabs();
+			var a = area();
+			canvas.innerHTML = '';
+			if (!a) { return; }
+			canvas.style.width = a.width + 'px'; canvas.style.height = a.height + 'px';
+			state.tables.filter(function (t) { return t.area === a.key; }).forEach(function (t) {
+				var el = document.createElement('div');
+				el.className = 'tbl' + (t.shape === 'round' ? ' round' : '') + (t.online ? '' : ' offline') + (t === sel ? ' sel' : '');
+				el.style.left = t.x + 'px'; el.style.top = t.y + 'px'; el.style.width = t.w + 'px'; el.style.height = t.h + 'px';
+				el.style.transform = t.rotation ? 'rotate(' + t.rotation + 'deg)' : '';
+				el.innerHTML = '<span></span><small></small><i class="grip"></i>';
+				el.firstChild.textContent = t.name;
+				el.children[1].textContent = t.min + '–' + t.max;
+				el.tabIndex = 0;
+				drag(el, t);
+				canvas.appendChild(el);
+			});
+			renderPanel();
+		}
+		function drag(el, t) {
+			el.addEventListener('pointerdown', function (e) {
+				var resizing = e.target.classList.contains('grip');
+				sel = t; $$('.tbl', canvas).forEach(function (x) { x.classList.toggle('sel', x === el); }); renderPanel();
+				var sx = e.clientX, sy = e.clientY, ox = t.x, oy = t.y, ow = t.w, oh = t.h;
+				el.setPointerCapture(e.pointerId);
+				function mv(ev) {
+					var dx = ev.clientX - sx, dy = ev.clientY - sy;
+					if (resizing) {
+						t.w = Math.max(40, snap(ow + dx)); t.h = Math.max(40, snap(oh + dy));
+						if (t.shape === 'round') { t.h = t.w; }
+						el.style.width = t.w + 'px'; el.style.height = t.h + 'px';
+					} else {
+						var a = area();
+						t.x = Math.min(Math.max(0, snap(ox + dx)), a.width - t.w); t.y = Math.min(Math.max(0, snap(oy + dy)), a.height - t.h);
+						el.style.left = t.x + 'px'; el.style.top = t.y + 'px';
+					}
+					if (dx || dy) { mark(); }
+				}
+				function up() { el.removeEventListener('pointermove', mv); el.removeEventListener('pointerup', up); }
+				el.addEventListener('pointermove', mv); el.addEventListener('pointerup', up);
+				e.preventDefault();
+			});
+			el.addEventListener('keydown', function (e) {
+				var step = e.shiftKey ? 50 : GRID, moved = true;
+				if (e.key === 'ArrowLeft') { t.x = Math.max(0, t.x - step); } else if (e.key === 'ArrowRight') { t.x += step; } else if (e.key === 'ArrowUp') { t.y = Math.max(0, t.y - step); } else if (e.key === 'ArrowDown') { t.y += step; } else if (e.key === 'Delete' || e.key === 'Backspace') { remove(t); return; } else { moved = false; }
+				if (moved) { e.preventDefault(); mark(); sel = t; render(); canvas.querySelector('.tbl.sel').focus(); }
+			});
+		}
+		function remove(t) {
+			if (!window.confirm('Remove ' + t.name + '? Bookings on it keep their details but lose the table.')) { return; }
+			state.tables.splice(state.tables.indexOf(t), 1); sel = null; mark(); render();
+		}
+		function renderPanel() {
+			if (!sel) {
+				panel.innerHTML = '<h3>Tables &amp; rooms</h3><p class="muted">Drag tables to match your room. Click one to change its name, seats or shape; drag the corner to resize. Arrow keys nudge the selected table.</p>';
+				return;
+			}
+			var t = sel;
+			panel.innerHTML =
+				'<h3>Table</h3>' +
+				'<label class="field"><span>Name</span><input data-k="name" maxlength="40"></label>' +
+				'<div class="grid-2"><label class="field"><span>Seats from</span><input type="number" min="1" max="99" data-k="min"></label>' +
+				'<label class="field"><span>Up to</span><input type="number" min="1" max="99" data-k="max"></label></div>' +
+				'<div class="seg"><label><input type="radio" name="shape" value="rect"> Square</label><label><input type="radio" name="shape" value="round"> Round</label></div>' +
+				'<label class="field"><span>Rotate</span><input type="range" min="0" max="345" step="15" data-k="rotation"></label>' +
+				'<label class="switch" style="margin-bottom:14px"><input type="checkbox" data-k="online"> Bookable online</label>' +
+				'<p class="muted" style="font-size:13px">Untick for tables you keep for walk-ins and phone bookings.</p>' +
+				'<label class="field"><span>Room</span><select data-k="area"></select></label>' +
+				'<div style="display:flex;gap:8px"><button type="button" class="btn btn-ghost btn-sm" data-dup>Duplicate</button><button type="button" class="btn btn-danger btn-sm" data-del>Remove</button></div>';
+			var areaSel = panel.querySelector('[data-k=area]');
+			state.areas.forEach(function (a) { var o = document.createElement('option'); o.value = a.key; o.textContent = a.name; areaSel.appendChild(o); });
+			$$('[data-k]', panel).forEach(function (inp) {
+				var k = inp.getAttribute('data-k');
+				if (inp.type === 'checkbox') { inp.checked = !!t[k]; } else { inp.value = t[k]; }
+				inp.addEventListener('input', function () {
+					t[k] = inp.type === 'checkbox' ? inp.checked : (inp.type === 'number' || inp.type === 'range' ? parseInt(inp.value || '0', 10) : inp.value);
+					mark();
+					if (k === 'area') { sel = null; }
+					render();
+				});
+			});
+			$$('input[name=shape]', panel).forEach(function (r) {
+				r.checked = r.value === t.shape;
+				r.addEventListener('change', function () { t.shape = r.value; if (t.shape === 'round') { t.h = t.w; } mark(); render(); });
+			});
+			panel.querySelector('[data-del]').addEventListener('click', function () { remove(t); });
+			panel.querySelector('[data-dup]').addEventListener('click', function () {
+				var c = Object.assign({}, t, { id: null, name: nextName(), x: t.x + 20, y: t.y + 20 });
+				state.tables.push(c); sel = c; mark(); render();
+			});
+		}
+
+		$('[data-add-table]').addEventListener('click', function () {
+			var a = area(); if (!a) { return; }
+			var t = { id: null, area: a.key, name: nextName(), min: 2, max: 4, online: true, shape: 'rect', x: 20, y: 20, w: 100, h: 80, rotation: 0 };
+			state.tables.push(t); sel = t; mark(); render();
+		});
+		$('[data-add-round]').addEventListener('click', function () {
+			var a = area(); if (!a) { return; }
+			var t = { id: null, area: a.key, name: nextName(), min: 1, max: 2, online: true, shape: 'round', x: 20, y: 20, w: 70, h: 70, rotation: 0 };
+			state.tables.push(t); sel = t; mark(); render();
+		});
+		$('[data-add-area]').addEventListener('click', function () {
+			var name = window.prompt('Name of the room or area (e.g. Terrace, Upstairs):');
+			if (!name) { return; }
+			var a = { id: null, key: key(), name: name.slice(0, 60), width: 1000, height: 640 };
+			state.areas.push(a); current = a.key; sel = null; mark(); render();
+		});
+		$('[data-rename-area]').addEventListener('click', function () {
+			var a = area(); if (!a) { return; }
+			var name = window.prompt('Rename this room:', a.name);
+			if (name) { a.name = name.slice(0, 60); mark(); render(); }
+		});
+		$('[data-del-area]').addEventListener('click', function () {
+			var a = area(); if (!a || state.areas.length < 2) { window.alert('You need at least one room.'); return; }
+			if (!window.confirm('Remove the room “' + a.name + '” and its tables?')) { return; }
+			state.tables = state.tables.filter(function (t) { return t.area !== a.key; });
+			state.areas.splice(state.areas.indexOf(a), 1); current = state.areas[0].key; sel = null; mark(); render();
+		});
+		$('[data-grow]').addEventListener('click', function () { var a = area(); a.height += 200; mark(); render(); });
+		$('[data-save]').addEventListener('click', function () {
+			var btn = this; btn.disabled = true; btn.textContent = 'Saving…';
+			fetch(opt.saveUrl, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': csrf }, body: JSON.stringify(state) })
+				.then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+				.then(function (res) {
+					btn.disabled = false;
+					if (!res.ok) { btn.textContent = 'Save floor plan'; window.alert(res.j.message || 'Couldn’t save. Check each table has a name and seats.'); return; }
+					dirty = false; btn.classList.remove('btn-grad'); btn.textContent = 'Saved ✓';
+					setTimeout(function () { location.reload(); }, 600);
+				})
+				.catch(function () { btn.disabled = false; btn.textContent = 'Save floor plan'; window.alert('Couldn’t save. Check your connection.'); });
+		});
+		window.addEventListener('beforeunload', function (e) { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
+		canvas.addEventListener('pointerdown', function (e) { if (e.target === canvas) { sel = null; render(); } });
+		render();
+	};
+})();

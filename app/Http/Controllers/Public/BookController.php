@@ -1,0 +1,138 @@
+<?php
+
+namespace App\Http\Controllers\Public;
+
+use App\Http\Controllers\Controller;
+use App\Models\Booking;
+use App\Models\Restaurant;
+use App\Services\Availability;
+use App\Services\BookingException;
+use App\Services\Bookings;
+use App\Services\Payments;
+use Illuminate\Http\Request;
+
+class BookController extends Controller
+{
+    private function common(Restaurant $r): array
+    {
+        $now = $r->wallNow();
+        return [
+            'r' => $r,
+            'live' => $r->isLive(),
+            'minDate' => $now->addMinutes((int) $r->setting('lead'))->format('Y-m-d'),
+            'maxDate' => $now->addDays((int) $r->setting('days_ahead'))->format('Y-m-d'),
+            'maxParty' => (int) $r->setting('max_party'),
+        ];
+    }
+
+    /** Full booking page: booksuite.co.uk/r/{slug} */
+    public function page(Restaurant $restaurant)
+    {
+        return view('public.book', $this->common($restaurant) + ['embed' => false]);
+    }
+
+    /** The same, framed inside the restaurant's own website or the Green Dining Guide. */
+    public function embed(Request $request, Restaurant $restaurant)
+    {
+        return response()
+            ->view('public.book', $this->common($restaurant) + ['embed' => true, 'src' => $request->query('src') === 'gdg' ? 'gdg' : 'widget'])
+            ->header('Content-Security-Policy', 'frame-ancestors *')
+            ->header('X-Frame-Options', '');
+    }
+
+    public function slots(Request $request, Restaurant $restaurant)
+    {
+        if (! $restaurant->isLive()) {
+            return response()->json(['slots' => [], 'message' => 'Online booking isn’t available right now. Please call us.']);
+        }
+        $a = new Availability($restaurant);
+        $party = (int) $request->query('party', 2);
+        return response()->json($a->slots((string) $request->query('date'), $party) + ['deposit' => $a->depositFor($party)])
+            ->header('Cache-Control', 'no-store');
+    }
+
+    public function book(Request $request, Restaurant $restaurant, Bookings $svc, Payments $payments)
+    {
+        if (! $restaurant->isLive()) {
+            return response()->json(['error' => 'Online booking isn’t available right now.'], 400);
+        }
+        if ($request->filled('website')) { // Honeypot.
+            return response()->json(['error' => 'Something went wrong.'], 400);
+        }
+        $source = in_array($request->input('src'), ['widget', 'gdg'], true) ? $request->input('src') : 'online';
+        try {
+            $b = $svc->create($restaurant, [
+                'date' => (string) $request->input('date'),
+                'time' => (string) $request->input('time'),
+                'party' => (int) $request->input('party'),
+                'name' => (string) $request->input('name'),
+                'email' => (string) $request->input('email'),
+                'phone' => (string) $request->input('phone'),
+                'notes' => (string) $request->input('notes'),
+                'marketing' => $request->boolean('marketing'),
+            ], $source);
+        } catch (BookingException $e) {
+            return response()->json(['error' => $e->getMessage(), 'taken' => $e->taken], 422);
+        }
+        if ($b->status === 'awaiting_payment') {
+            try {
+                return response()->json(['redirect' => $payments->checkout($b)]);
+            } catch (\Throwable $e) {
+                $b->update(['status' => 'expired']);
+                return response()->json(['error' => 'The deposit payment couldn’t be started. Please try again or call us.'], 500);
+            }
+        }
+        return response()->json([
+            'ok' => true,
+            'status' => $b->status,
+            'title' => $b->status === 'pending' ? 'Request sent' : 'You’re booked!',
+            'message' => $b->status === 'pending'
+                ? "{$restaurant->name} will confirm by email shortly."
+                : $b->who() . ', ' . $b->when() . '. We’ve emailed your confirmation.',
+            'manage' => $b->manageUrl(),
+        ]);
+    }
+
+    public function manage(Request $request, string $token, Payments $payments)
+    {
+        $b = Booking::where('token', $token)->with('restaurant')->firstOrFail();
+        if ($request->filled('session_id') && $b->paid !== 'paid' && $b->stripe_session === $request->query('session_id') && $payments->enabled()) {
+            try {
+                $payments->markPaid($payments->stripe()->checkout->sessions->retrieve($b->stripe_session));
+                $b->refresh();
+            } catch (\Throwable) {
+            }
+        }
+        return response()->view('public.manage', ['b' => $b, 'r' => $b->restaurant, 's' => $b->restaurant->allSettings()])
+            ->header('X-Robots-Tag', 'noindex')->header('Referrer-Policy', 'no-referrer');
+    }
+
+    public function manageAction(Request $request, string $token, Bookings $svc, Payments $payments)
+    {
+        $b = Booking::where('token', $token)->with('restaurant')->firstOrFail();
+        $do = $request->input('do');
+        $future = $b->starts_at->gt($b->restaurant->wallNow());
+        if ($do === 'cancel' && $future && in_array($b->status, ['pending', 'confirmed', 'awaiting_payment'], true)) {
+            $svc->setStatus($b, 'cancelled', 'diner');
+            return redirect()->route('public.manage', $token)->with('ok', 'Your booking is cancelled. We’ve emailed you to confirm.');
+        }
+        if ($do === 'pay' && $future && in_array($b->status, ['awaiting_payment', 'expired'], true) && $b->paid !== 'paid') {
+            $a = new Availability($b->restaurant);
+            if ($b->status === 'expired' || ($b->hold_until && $b->hold_until->lt($b->restaurant->wallNow()))) {
+                $table = $a->pickTable($b->restaurant->tables()->get(), $a->holding($b->starts_at->startOfDay(), $b->starts_at->startOfDay()->addDay()->addHours(8), $b->id), $b->starts_at, $b->ends_at, $b->party);
+                if (! $table) {
+                    return redirect()->route('public.manage', $token)->with('warn', 'Sorry, that table has been taken since. Please book another time.');
+                }
+                $b->update(['table_id' => $table->id, 'status' => 'awaiting_payment', 'hold_until' => $b->restaurant->wallNow()->addMinutes(35)]);
+            }
+            return redirect()->away($payments->checkout($b));
+        }
+        return redirect()->route('public.manage', $token);
+    }
+
+    /** <script src="https://booksuite.co.uk/widget.js" data-restaurant="slug"></script> */
+    public function widgetJs()
+    {
+        return response()->view('public.widget-js')->header('Content-Type', 'application/javascript; charset=utf-8')->header('Cache-Control', 'public, max-age=3600');
+    }
+}

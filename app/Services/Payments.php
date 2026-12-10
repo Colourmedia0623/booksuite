@@ -1,0 +1,135 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Booking;
+use App\Models\Restaurant;
+use Stripe\StripeClient;
+
+/**
+ * Deposits through Stripe Connect: each restaurant connects its own Stripe account and deposits
+ * go straight to it.
+ */
+class Payments
+{
+    public function stripe(): ?StripeClient
+    {
+        $key = config('cashier.secret');
+        return $key ? new StripeClient($key) : null;
+    }
+
+    public function enabled(): bool
+    {
+        return (bool) config('cashier.secret');
+    }
+
+    /** Link to Stripe's onboarding for the restaurant's own account. */
+    public function connectLink(Restaurant $r, string $returnUrl): string
+    {
+        $s = $this->stripe();
+        if (! $r->connect_id) {
+            $acct = $s->accounts->create([
+                'type' => 'express',
+                'country' => 'GB',
+                'email' => $r->stripeEmail(),
+                'capabilities' => ['card_payments' => ['requested' => true], 'transfers' => ['requested' => true]],
+                'business_profile' => ['name' => $r->name, 'mcc' => '5812', 'url' => $r->website ?: $r->publicUrl()],
+                'metadata' => ['restaurant_id' => $r->id],
+            ]);
+            $r->connect_id = $acct->id;
+            $r->save();
+        }
+        return $s->accountLinks->create([
+            'account' => $r->connect_id,
+            'refresh_url' => $returnUrl . '?connect=again',
+            'return_url' => $returnUrl . '?connect=back',
+            'type' => 'account_onboarding',
+        ])->url;
+    }
+
+    public function refreshConnect(Restaurant $r): bool
+    {
+        if (! $r->connect_id || ! $this->enabled()) {
+            return false;
+        }
+        try {
+            $a = $this->stripe()->accounts->retrieve($r->connect_id);
+            $r->connect_ready = (bool) $a->charges_enabled;
+            $r->save();
+        } catch (\Throwable) {
+        }
+        return $r->connect_ready;
+    }
+
+    public function dashboardLink(Restaurant $r): string
+    {
+        return $this->stripe()->accounts->createLoginLink($r->connect_id)->url;
+    }
+
+    /** Stripe Checkout for a booking's deposit. */
+    public function checkout(Booking $b): string
+    {
+        $r = $b->restaurant;
+        $session = $this->stripe()->checkout->sessions->create([
+            'mode' => 'payment',
+            'customer_email' => $b->email,
+            'line_items' => [[
+                'quantity' => $b->party,
+                'price_data' => [
+                    'currency' => 'gbp',
+                    'unit_amount' => (int) round($b->deposit_pence / max(1, $b->party)),
+                    'product_data' => ['name' => 'Table deposit: ' . $r->name . ', ' . $b->when()],
+                ],
+            ]],
+            'payment_intent_data' => [
+                'transfer_data' => ['destination' => $r->connect_id],
+                'on_behalf_of' => $r->connect_id,
+                'description' => 'Table deposit, ' . $r->name,
+                'metadata' => ['booking_id' => $b->id],
+            ],
+            'metadata' => ['booking_id' => $b->id, 'kind' => 'deposit'],
+            'expires_at' => time() + 31 * 60,
+            'success_url' => $b->manageUrl() . '?paid=1&session_id={CHECKOUT_SESSION_ID}',
+            'cancel_url' => $b->manageUrl() . '?unpaid=1',
+        ]);
+        $b->update(['stripe_session' => $session->id]);
+        return $session->url;
+    }
+
+    /** A completed deposit Checkout: mark paid and confirm. Safe to call twice. */
+    public function markPaid(array|object $session): ?Booking
+    {
+        $session = (array) (is_object($session) && method_exists($session, 'toArray') ? $session->toArray() : $session);
+        $b = Booking::find((int) ($session['metadata']['booking_id'] ?? 0));
+        if (! $b || $b->paid === 'paid' || ($session['payment_status'] ?? '') !== 'paid' || $b->stripe_session !== ($session['id'] ?? null)) {
+            return null;
+        }
+        $r = $b->restaurant;
+        $pi = $session['payment_intent'] ?? null;
+        $b->paid = 'paid';
+        $b->stripe_pi = is_array($pi) ? $pi['id'] : $pi;
+        $b->hold_until = null;
+        if ($b->status === 'expired') {
+            $b->status = 'pending';
+            $b->staff_notes = trim($b->staff_notes . "\nDeposit paid after the table hold ran out: check the table is still free.");
+        } elseif ($b->status === 'awaiting_payment') {
+            $b->status = $r->setting('auto_confirm') ? 'confirmed' : 'pending';
+        }
+        $b->save();
+        app(Notifier::class)->newBooking($b);
+        return $b;
+    }
+
+    public function refund(Booking $b): bool
+    {
+        if (! $b->stripe_pi || ! $this->enabled()) {
+            return false;
+        }
+        try {
+            $this->stripe()->refunds->create(['payment_intent' => $b->stripe_pi, 'reverse_transfer' => true, 'metadata' => ['booking_id' => $b->id]]);
+            return true;
+        } catch (\Throwable) {
+            return false;
+        }
+    }
+}

@@ -1,0 +1,32 @@
+@extends('layouts.bare')
+@section('title', 'Admin')
+@section('content')
+<div style="max-width:1200px;margin:30px auto;padding:0 20px">
+  <div class="row" style="justify-content:space-between;margin-bottom:18px"><a class="brand" href="{{ route('app') }}">@include('partials.logo') BookSuite admin</a><a class="btn btn-ghost" href="{{ route('app') }}">Back to app</a></div>
+  @include('partials.flash')
+  <div class="stats">
+    <div class="stat stat-1"><b>{{ $stats['restaurants'] }}</b><span>Restaurants</span></div>
+    <div class="stat stat-3"><b>{{ $stats['live'] }}</b><span>Taking bookings online</span></div>
+    <div class="stat stat-2"><b>{{ $stats['bookings30'] }}</b><span>Bookings, last 30 days</span></div>
+    <div class="stat stat-4"><b>{{ $stats['covers30'] }}</b><span>Covers, last 30 days</span></div>
+  </div>
+  <form method="get" class="row" style="margin:16px 0"><input class="input" name="q" value="{{ $q }}" placeholder="Search restaurants" style="max-width:320px"><button class="btn btn-primary">Search</button></form>
+  <div class="card" style="padding:8px">
+    <table class="dtable">
+      <thead><tr><th>Restaurant</th><th>Joined</th><th>Plan</th><th>Bookings</th><th>Free access</th></tr></thead>
+      @foreach ($restaurants as $r)
+        <tr>
+          <td><b><a href="{{ route('app.diary', $r) }}">{{ $r->name }}</a></b><div class="muted" style="font-size:13px">{{ $r->town }} · <a href="{{ $r->publicUrl() }}" target="_blank">booking page</a></div></td>
+          <td>{{ $r->created_at->format('j M Y') }}</td>
+          <td>{{ $r->subscribed('default') ? 'Paying' : ($r->trial_ends_at?->isFuture() ? 'Trial to ' . $r->trial_ends_at->format('j M') : 'Lapsed') }}</td>
+          <td>{{ $r->bookings_count }}</td>
+          <td><form method="post" action="{{ route('admin.comp', $r) }}" class="row">@csrf
+            <select class="input" name="source" style="width:auto;height:34px"><option value="">—</option><option value="gdg" @selected($r->source === 'gdg')>Green Dining Guide</option></select>
+            <label class="switch"><input type="hidden" name="comped" value="0"><input type="checkbox" name="comped" value="1" @checked($r->comped) onchange="this.form.submit()"></label></form></td>
+        </tr>
+      @endforeach
+    </table>
+  </div>
+  <div class="pager">{{ $restaurants->links('partials.pager') }}</div>
+</div>
+@endsection

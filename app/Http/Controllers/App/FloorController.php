@@ -1,0 +1,84 @@
+<?php
+
+namespace App\Http\Controllers\App;
+
+use App\Http\Controllers\Controller;
+use App\Models\Area;
+use App\Models\Restaurant;
+use App\Models\Table;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+
+class FloorController extends Controller
+{
+    /** Live floor plan: who is at which table now, who is due next. */
+    public function live(Request $request, Restaurant $restaurant)
+    {
+        return view('app.floor', [
+            'areas' => $restaurant->areas()->with('tables')->get(),
+            'loose' => $restaurant->tables()->whereNull('area_id')->get(),
+            'day' => $restaurant->wallNow()->format('Y-m-d'),
+        ]);
+    }
+
+    public function edit(Restaurant $restaurant)
+    {
+        return view('app.floor-edit', ['areas' => $restaurant->areas()->with('tables')->get()]);
+    }
+
+    /**
+     * Saves the whole layout from the editor:
+     * {areas: [{id?, key, name, width, height}], tables: [{id?, area, name, min, max, online, shape, x, y, w, h, rotation}]}
+     */
+    public function save(Request $request, Restaurant $restaurant)
+    {
+        $data = $request->validate([
+            'areas' => 'required|array|min:1|max:20',
+            'areas.*.id' => 'nullable|integer',
+            'areas.*.key' => 'required|string|max:40',
+            'areas.*.name' => 'required|string|max:60',
+            'areas.*.width' => 'nullable|integer|min:400|max:4000',
+            'areas.*.height' => 'nullable|integer|min:300|max:4000',
+            'tables' => 'array|max:300',
+            'tables.*.id' => 'nullable|integer',
+            'tables.*.area' => 'required|string|max:40',
+            'tables.*.name' => 'required|string|max:40',
+            'tables.*.min' => 'required|integer|min:1|max:99',
+            'tables.*.max' => 'required|integer|min:1|max:99',
+            'tables.*.online' => 'boolean',
+            'tables.*.shape' => 'in:rect,round',
+            'tables.*.x' => 'integer|min:0|max:4000',
+            'tables.*.y' => 'integer|min:0|max:4000',
+            'tables.*.w' => 'integer|min:30|max:800',
+            'tables.*.h' => 'integer|min:30|max:800',
+            'tables.*.rotation' => 'integer|min:-360|max:360',
+        ]);
+        DB::transaction(function () use ($data, $restaurant) {
+            $areaIds = [];
+            foreach ($data['areas'] as $i => $a) {
+                $area = ! empty($a['id']) ? $restaurant->areas()->find($a['id']) : null;
+                $area ??= new Area(['restaurant_id' => $restaurant->id]);
+                $area->restaurant_id = $restaurant->id;
+                $area->fill(['name' => $a['name'], 'sort' => $i, 'width' => $a['width'] ?? 1000, 'height' => $a['height'] ?? 640])->save();
+                $areaIds[$a['key']] = $area->id;
+            }
+            $restaurant->areas()->whereNotIn('id', array_values($areaIds))->delete();
+            $keep = [];
+            foreach ($data['tables'] ?? [] as $i => $t) {
+                $table = ! empty($t['id']) ? $restaurant->tables()->find($t['id']) : null;
+                $table ??= new Table();
+                $table->restaurant_id = $restaurant->id;
+                $table->area_id = $areaIds[$t['area']] ?? null;
+                $table->fill([
+                    'name' => $t['name'], 'min_covers' => min($t['min'], $t['max']), 'max_covers' => max($t['min'], $t['max']),
+                    'online' => (bool) ($t['online'] ?? true), 'shape' => $t['shape'] ?? 'rect',
+                    'x' => $t['x'] ?? 40, 'y' => $t['y'] ?? 40, 'w' => $t['w'] ?? 80, 'h' => $t['h'] ?? 80, 'rotation' => $t['rotation'] ?? 0, 'sort' => $i,
+                ])->save();
+                $keep[] = $table->id;
+            }
+            // Removed tables: bookings keep their history but lose the table.
+            $restaurant->tables()->whereNotIn('id', $keep)->delete();
+        });
+        return response()->json(['ok' => true, 'message' => 'Floor plan saved.']);
+    }
+}

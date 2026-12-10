@@ -1,0 +1,188 @@
+<?php
+
+namespace App\Http\Controllers\App;
+
+use App\Http\Controllers\Controller;
+use App\Models\Closure;
+use App\Models\Restaurant;
+use App\Models\ServicePeriod;
+use App\Services\Payments;
+use App\Services\Setup;
+use Carbon\CarbonImmutable;
+use Illuminate\Http\Request;
+
+class SettingsController extends Controller
+{
+    public function newRestaurant()
+    {
+        return view('app.new');
+    }
+
+    public function createRestaurant(Request $request)
+    {
+        $d = $request->validate(['name' => 'required|string|max:120', 'town' => 'nullable|string|max:80']);
+        $r = Restaurant::create($d + ['email' => $request->user()->email, 'trial_ends_at' => now()->addDays((int) config('booksuite.trial_days', 30))]);
+        $r->users()->attach($request->user()->id, ['role' => 'owner']);
+        app(Setup::class)->starter($r);
+        return redirect()->route('app.floor.edit', $r)->with('ok', $r->name . ' is set up. Arrange your tables, then set your hours.');
+    }
+
+    public function general(Restaurant $restaurant)
+    {
+        return view('app.settings.general');
+    }
+
+    public function saveGeneral(Request $request, Restaurant $restaurant)
+    {
+        $d = $request->validate([
+            'name' => 'required|string|max:120',
+            'email' => 'nullable|email|max:190',
+            'phone' => 'nullable|string|max:40',
+            'address' => 'nullable|string|max:190',
+            'town' => 'nullable|string|max:80',
+            'postcode' => 'nullable|string|max:12',
+            'website' => 'nullable|url|max:190',
+            'brand_colour' => ['required', 'regex:/^#[0-9a-fA-F]{6}$/'],
+            'timezone' => 'required|timezone',
+            'online_enabled' => 'boolean',
+        ]);
+        $restaurant->fill($d + ['online_enabled' => false])->save();
+        if ($restaurant->online_enabled && ! $restaurant->isLive()) {
+            return back()->with('warn', 'Saved. Online booking needs at least one table marked “bookable online” before diners can book.');
+        }
+        return back()->with('ok', 'Saved.');
+    }
+
+    public function hours(Restaurant $restaurant)
+    {
+        return view('app.settings.hours', [
+            'periods' => $restaurant->periods->groupBy('weekday'),
+            'closures' => $restaurant->closures()->whereDate('date', '>=', $restaurant->wallNow()->format('Y-m-d'))->get(),
+        ]);
+    }
+
+    public function saveHours(Request $request, Restaurant $restaurant)
+    {
+        $rows = (array) $request->input('periods', []);
+        $clean = [];
+        foreach ($rows as $day => $list) {
+            if (! isset(ServicePeriod::DAYS[(int) $day])) {
+                continue;
+            }
+            foreach ((array) $list as $p) {
+                $a = $this->hm($p['first'] ?? '');
+                $b = $this->hm($p['last'] ?? '');
+                if ($a && $b && $a <= $b) {
+                    $clean[] = ['weekday' => (int) $day, 'name' => mb_substr(trim((string) ($p['name'] ?? '')), 0, 40), 'first_booking' => $a, 'last_booking' => $b];
+                }
+            }
+        }
+        $restaurant->periods()->delete();
+        foreach ($clean as $c) {
+            $restaurant->periods()->create($c);
+        }
+        return back()->with('ok', 'Booking hours saved.');
+    }
+
+    private function hm($v): ?string
+    {
+        return preg_match('/^([01]?\d|2[0-3]):([0-5]\d)$/', trim((string) $v), $m) ? sprintf('%02d:%s', $m[1], $m[2]) : null;
+    }
+
+    public function addClosure(Request $request, Restaurant $restaurant)
+    {
+        $d = $request->validate([
+            'date' => 'required|date_format:Y-m-d',
+            'to_date' => 'nullable|date_format:Y-m-d|after_or_equal:date',
+            'from_time' => 'nullable|date_format:H:i',
+            'until_time' => 'nullable|date_format:H:i',
+            'note' => 'nullable|string|max:120',
+        ]);
+        $from = CarbonImmutable::parse($d['date']);
+        $to = CarbonImmutable::parse($d['to_date'] ?? $d['date']);
+        for ($day = $from, $i = 0; $day->lte($to) && $i < 120; $day = $day->addDay(), $i++) {
+            $restaurant->closures()->create(['date' => $day->format('Y-m-d'), 'from_time' => $d['from_time'] ?? null, 'until_time' => $d['until_time'] ?? null, 'note' => $d['note'] ?? '']);
+        }
+        return back()->with('ok', 'Closure added.');
+    }
+
+    public function deleteClosure(Restaurant $restaurant, Closure $closure)
+    {
+        abort_unless($closure->restaurant_id === $restaurant->id, 404);
+        $closure->delete();
+        return back()->with('ok', 'Closure removed.');
+    }
+
+    public function rules(Restaurant $restaurant)
+    {
+        return view('app.settings.rules', ['s' => $restaurant->allSettings(), 'payments' => app(Payments::class)->enabled()]);
+    }
+
+    public function saveRules(Request $request, Restaurant $restaurant)
+    {
+        $d = $request->validate([
+            'interval' => 'required|in:15,30',
+            'dur_small' => 'required|integer|min:30|max:360',
+            'dur_mid' => 'required|integer|min:30|max:360',
+            'dur_large' => 'required|integer|min:30|max:360',
+            'max_party' => 'required|integer|min:1|max:50',
+            'lead' => 'required|integer|min:0|max:10080',
+            'days_ahead' => 'required|integer|min:1|max:365',
+            'pacing' => 'required|integer|min:0|max:999',
+            'policy' => 'nullable|string|max:600',
+            'notify_email' => 'nullable|email|max:190',
+            'reminder_hours' => 'required|integer|min:2|max:72',
+            'deposit_pp' => 'nullable|numeric|min:1|max:200',
+            'deposit_from' => 'nullable|integer|min:1|max:50',
+            'refund_hours' => 'nullable|integer|min:0|max:336',
+        ]);
+        $s = $restaurant->allSettings();
+        foreach (['interval', 'dur_small', 'dur_mid', 'dur_large', 'max_party', 'lead', 'days_ahead', 'pacing', 'reminder_hours', 'deposit_from', 'refund_hours'] as $k) {
+            if (isset($d[$k])) {
+                $s[$k] = (int) $d[$k];
+            }
+        }
+        $s['policy'] = (string) ($d['policy'] ?? '');
+        $s['notify_email'] = (string) ($d['notify_email'] ?? '');
+        if (isset($d['deposit_pp'])) {
+            $s['deposit_pp'] = (int) round($d['deposit_pp'] * 100);
+        }
+        foreach (['auto_confirm', 'email_reminders', 'sms_reminders', 'deposit_on', 'ask_marketing'] as $k) {
+            $s[$k] = $request->boolean($k);
+        }
+        $restaurant->settings = $s;
+        $restaurant->save();
+        return back()->with('ok', 'Booking rules saved.');
+    }
+
+    public function widget(Restaurant $restaurant)
+    {
+        return view('app.settings.widget');
+    }
+
+    public function deposits(Request $request, Restaurant $restaurant, Payments $payments)
+    {
+        if ($request->has('connect')) {
+            $payments->refreshConnect($restaurant);
+        }
+        return view('app.settings.deposits', ['enabled' => $payments->enabled(), 's' => $restaurant->allSettings()]);
+    }
+
+    public function connect(Restaurant $restaurant, Payments $payments)
+    {
+        try {
+            return redirect()->away($payments->connectLink($restaurant, route('app.settings.deposits', $restaurant)));
+        } catch (\Throwable $e) {
+            return back()->with('warn', 'Stripe: ' . $e->getMessage());
+        }
+    }
+
+    public function stripeDashboard(Restaurant $restaurant, Payments $payments)
+    {
+        try {
+            return redirect()->away($payments->dashboardLink($restaurant));
+        } catch (\Throwable $e) {
+            return back()->with('warn', 'Stripe: ' . $e->getMessage());
+        }
+    }
+}
