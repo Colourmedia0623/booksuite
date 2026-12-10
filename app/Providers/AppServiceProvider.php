@@ -21,6 +21,7 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Cashier::useCustomerModel(Restaurant::class);
+        \App\Support\Platform::apply();
 
         // Never email an address that hard-bounced or marked us as spam.
         Event::listen(MessageSending::class, function (MessageSending $e) {

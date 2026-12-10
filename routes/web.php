@@ -101,5 +101,9 @@ Route::middleware('auth')->group(function () {
     Route::middleware('admin')->prefix('/admin')->name('admin.')->group(function () {
         Route::get('/', [AdminController::class, 'index'])->name('index');
         Route::post('/restaurants/{restaurant}/comp', [AdminController::class, 'comp'])->name('comp');
+        Route::get('/stripe', [\App\Http\Controllers\Admin\StripeController::class, 'show'])->name('stripe');
+        Route::post('/stripe/keys', [\App\Http\Controllers\Admin\StripeController::class, 'saveKeys'])->name('stripe.keys');
+        Route::post('/stripe/products', [\App\Http\Controllers\Admin\StripeController::class, 'createProducts'])->name('stripe.products');
+        Route::post('/stripe/webhook', [\App\Http\Controllers\Admin\StripeController::class, 'createWebhook'])->name('stripe.webhook');
     });
 });
