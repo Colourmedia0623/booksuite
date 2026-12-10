@@ -54,7 +54,9 @@
   </div>
   <label class="field"><span>Table</span>
     <select name="table_id"><option value="">No table</option>
-      @foreach ($tables as $t)<option value="{{ $t->id }}" @selected($t->id === $b->table_id)>{{ $t->label() }}</option>@endforeach
+      @php $joinedNow = count($b->tableIds()) > 1; $mine = $b->tableIds(); sort($mine); @endphp
+      @foreach ($tables as $t)<option value="{{ $t->id }}" @selected(! $joinedNow && $t->id === $b->table_id)>{{ $t->label() }}</option>@endforeach
+      @if ($combos->isNotEmpty())<optgroup label="Joined tables">@foreach ($combos as $c)@php $ci = $c->ids(); sort($ci); @endphp<option value="c{{ $c->id }}" @selected($joinedNow && $ci === $mine)>{{ $c->label($tables) }}</option>@endforeach</optgroup>@endif
     </select></label>
   <div class="grid-2">
     <label class="field"><span>Name</span><input name="name" value="{{ $b->name }}" required></label>

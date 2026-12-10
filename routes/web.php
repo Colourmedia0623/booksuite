@@ -64,6 +64,8 @@ Route::middleware('auth')->group(function () {
         Route::get('/floor', [FloorController::class, 'live'])->name('floor');
         Route::get('/floor/edit', [FloorController::class, 'edit'])->middleware('role:manager')->name('floor.edit');
         Route::post('/floor/save', [FloorController::class, 'save'])->middleware('role:manager')->name('floor.save');
+        Route::post('/floor/combos', [FloorController::class, 'addCombo'])->middleware('role:manager')->name('floor.combos');
+        Route::post('/floor/combos/{combo}/delete', [FloorController::class, 'deleteCombo'])->middleware('role:manager')->name('floor.combos.delete');
 
         Route::get('/guests', [GuestController::class, 'index'])->name('guests');
         Route::get('/guests/export', [GuestController::class, 'export'])->middleware('role:manager')->name('guests.export');

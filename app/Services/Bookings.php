@@ -61,19 +61,20 @@ class Bookings
             }
             $existing = $avail->holding($start->startOfDay(), $start->startOfDay()->addDay()->addHours(8));
             $tables = $r->tables()->get();
-            $table = null;
+            $combos = $r->combos()->get();
             if (! empty($d['table_id'])) {
-                $table = $tables->firstWhere('id', (int) $d['table_id']);
-                if (! $table) {
+                $seat = $avail->seatFor((string) $d['table_id'], $tables, $combos);
+                if (! $seat) {
                     throw new BookingException('That table no longer exists.');
                 }
-                $clash = $existing->first(fn ($b) => $b->table_id === $table->id && $b->starts_at->lt($end) && $b->ends_at->gt($start));
+                $ids = array_merge([$seat[0]->id], $seat[1]);
+                $clash = $existing->first(fn ($b) => $b->starts_at->lt($end) && $b->ends_at->gt($start) && array_intersect($ids, $b->tableIds()));
                 if ($clash && empty($d['force'])) {
                     throw new BookingException('That table is already booked then (' . $clash->name . ', ' . $clash->starts_at->format('H:i') . '). Choose another table, or tick “Double-book anyway”.');
                 }
             } else {
-                $table = $avail->pickTable($tables, $existing, $start, $end, $party, $online);
-                if (! $table && $online) {
+                $seat = $avail->pickSeat($tables, $combos, $existing, $start, $end, $party, $online);
+                if (! $seat && $online) {
                     throw new BookingException('Sorry, that time has just gone. Please choose another.', true);
                 }
             }
@@ -86,7 +87,8 @@ class Bookings
             $b = Booking::create([
                 'restaurant_id' => $r->id,
                 'guest_id' => $guest->id,
-                'table_id' => $table?->id,
+                'table_id' => $seat ? $seat[0]->id : null,
+                'joined' => $seat && $seat[1] ? $seat[1] : null,
                 'starts_at' => $start,
                 'ends_at' => $end,
                 'party' => $party,

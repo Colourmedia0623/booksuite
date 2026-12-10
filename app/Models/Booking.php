@@ -28,6 +28,7 @@ class Booking extends Model
     protected function casts(): array
     {
         return [
+            'joined' => 'array',
             'starts_at' => 'immutable_datetime',
             'ends_at' => 'immutable_datetime',
             'hold_until' => 'immutable_datetime',
@@ -39,6 +40,29 @@ class Booking extends Model
     public function restaurant() { return $this->belongsTo(Restaurant::class); }
     public function guest() { return $this->belongsTo(Guest::class); }
     public function table() { return $this->belongsTo(Table::class); }
+
+    /** Every table this booking holds: its own table plus any joined to it. */
+    public function tableIds(): array
+    {
+        return array_values(array_unique(array_filter(array_merge([(int) $this->table_id], array_map('intval', $this->joined ?? [])))));
+    }
+
+    public function uses(int $tableId): bool
+    {
+        return in_array($tableId, $this->tableIds(), true);
+    }
+
+    /** "T3" or "T3 + T4". */
+    public function seatName(?\Illuminate\Support\Collection $tables = null): string
+    {
+        $ids = $this->tableIds();
+        if (! $ids) {
+            return 'No table';
+        }
+        $tables ??= Table::whereIn('id', $ids)->get();
+        $byId = $tables->keyBy('id');
+        return collect($ids)->map(fn ($id) => $byId[$id]->name ?? '?')->implode(' + ');
+    }
 
     public function statusLabel(): string { return self::STATUSES[$this->status] ?? $this->status; }
 

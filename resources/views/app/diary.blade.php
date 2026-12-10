@@ -25,7 +25,13 @@
   $pct = fn ($m) => round(($m - $startMin) / $span * 100, 3);
   $mins = fn ($t) => $t->hour * 60 + $t->minute;
   $timeline = $bookings->whereNotIn('status', ['cancelled', 'no_show', 'expired']);
-  $byTable = $timeline->groupBy('table_id');
+  // A booking on joined tables shows on each of its tables.
+  $byTable = collect();
+  foreach ($timeline as $tb) {
+      foreach ($tb->tableIds() ?: [''] as $tid) {
+          $byTable->put($tid, $byTable->get($tid, collect())->push($tb));
+      }
+  }
   $maxWeek = max(1, $week->max('covers'));
 @endphp
 
@@ -85,7 +91,7 @@
               @foreach ($byTable->get($t->id, collect()) as $b)
                 @php $a = $mins($b->starts_at); $z = $b->ends_at->isSameDay($day) ? $mins($b->ends_at) : 24 * 60; @endphp
                 <button type="button" class="bk bk-{{ $b->status }}" style="left: {{ $pct($a) }}%; width: calc({{ max(1, $pct($z) - $pct($a)) }}% - 4px)" data-booking="{{ $b->id }}" title="{{ $b->starts_at->format('H:i') }} {{ $b->name }}, {{ $b->party }}">
-                  <b>{{ $b->party }} · {{ $b->name }}</b>{{ $b->starts_at->format('H:i') }}@if ($b->guest && in_array('VIP', $b->guest->tags ?? [])) ★@endif @if ($b->notes) ✎@endif
+                  <b>{{ $b->party }} · {{ $b->name }}</b>{{ $b->starts_at->format('H:i') }}@if (count($b->tableIds()) > 1) · {{ $b->seatName($tables) }}@endif @if ($b->guest && in_array('VIP', $b->guest->tags ?? [])) ★@endif @if ($b->notes) ✎@endif
                 </button>
               @endforeach
             </div>
@@ -193,6 +199,7 @@
       <label class="field"><span>Table</span>
         <select name="table_id"><option value="">Best free table</option>
           @foreach ($tables as $t)<option value="{{ $t->id }}" @selected(old('table_id') == $t->id)>{{ $t->label() }}</option>@endforeach
+          @if (($combos ?? collect())->isNotEmpty())<optgroup label="Joined tables">@foreach ($combos as $c)<option value="c{{ $c->id }}" @selected(old('table_id') === 'c' . $c->id)>{{ $c->label($tables) }}</option>@endforeach</optgroup>@endif
         </select></label>
       <label class="field"><span>Length (minutes)</span><input type="number" name="minutes" min="15" max="600" step="15" value="{{ old('minutes') }}" placeholder="Automatic"></label>
     </div>

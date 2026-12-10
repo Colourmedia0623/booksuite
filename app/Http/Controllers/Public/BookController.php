@@ -119,11 +119,11 @@ class BookController extends Controller
         if ($do === 'pay' && $future && in_array($b->status, ['awaiting_payment', 'expired'], true) && $b->paid !== 'paid') {
             $a = new Availability($b->restaurant);
             if ($b->status === 'expired' || ($b->hold_until && $b->hold_until->lt($b->restaurant->wallNow()))) {
-                $table = $a->pickTable($b->restaurant->tables()->get(), $a->holding($b->starts_at->startOfDay(), $b->starts_at->startOfDay()->addDay()->addHours(8), $b->id), $b->starts_at, $b->ends_at, $b->party);
-                if (! $table) {
+                $seat = $a->pickSeat($b->restaurant->tables()->get(), $b->restaurant->combos()->get(), $a->holding($b->starts_at->startOfDay(), $b->starts_at->startOfDay()->addDay()->addHours(8), $b->id), $b->starts_at, $b->ends_at, $b->party);
+                if (! $seat) {
                     return redirect()->route('public.manage', $token)->with('warn', 'Sorry, that table has been taken since. Please book another time.');
                 }
-                $b->update(['table_id' => $table->id, 'status' => 'awaiting_payment', 'hold_until' => $b->restaurant->wallNow()->addMinutes(35)]);
+                $b->update(['table_id' => $seat[0]->id, 'joined' => $seat[1] ?: null, 'status' => 'awaiting_payment', 'hold_until' => $b->restaurant->wallNow()->addMinutes(35)]);
             }
             return redirect()->away($payments->checkout($b));
         }

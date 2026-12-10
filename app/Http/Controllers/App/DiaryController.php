@@ -70,6 +70,7 @@ class DiaryController extends Controller
             'count' => $live->count(),
             'periods' => $periods,
             'tables' => $restaurant->tables()->with('area')->get(),
+            'combos' => $restaurant->combos()->get(),
             'areas' => $restaurant->areas,
             'pending' => $pending,
             'week' => $week,
@@ -98,6 +99,7 @@ class DiaryController extends Controller
             'end' => $b->ends_at->format('H:i'),
             'endsNextDay' => ! $b->ends_at->isSameDay($b->starts_at),
             'table' => $b->table_id,
+            'tables' => $b->tableIds(),
             'status' => $b->status,
             'statusLabel' => $b->statusLabel(),
             'source' => $b->source,
@@ -115,6 +117,7 @@ class DiaryController extends Controller
         return view('app.booking', [
             'b' => $booking->load('guest', 'table'),
             'tables' => $restaurant->tables,
+            'combos' => $restaurant->combos()->get(),
             'history' => $booking->guest ? $booking->guest->bookings()->where('id', '!=', $booking->id)->limit(8)->get() : collect(),
         ]);
     }
@@ -130,7 +133,7 @@ class DiaryController extends Controller
             'phone' => 'nullable|string|max:40',
             'email' => 'nullable|email|max:190',
             'notes' => 'nullable|string|max:1000',
-            'table_id' => 'nullable|integer',
+            'table_id' => ['nullable', 'regex:/^c?\d{1,9}$/'],
             'minutes' => 'nullable|integer|min:15|max:600',
             'force' => 'nullable|boolean',
             'send_email' => 'nullable|boolean',
@@ -151,7 +154,7 @@ class DiaryController extends Controller
         if (! empty($d['send_email']) && $b->email) {
             $notify->diner($b, 'confirmed');
         }
-        return redirect()->route('app.diary', [$restaurant, 'day' => $b->starts_at->format('Y-m-d')])->with('ok', 'Booking added for ' . $b->name . ', ' . $b->who() . ' at ' . $b->starts_at->format('g:ia') . ($b->table ? ' on ' . $b->table->name : '') . '.');
+        return redirect()->route('app.diary', [$restaurant, 'day' => $b->starts_at->format('Y-m-d')])->with('ok', 'Booking added for ' . $b->name . ', ' . $b->who() . ' at ' . $b->starts_at->format('g:ia') . ($b->table_id ? ' on ' . $b->seatName() : '') . '.');
     }
 
     /** Edit a booking: time, party, table, details. */
@@ -163,7 +166,7 @@ class DiaryController extends Controller
             'time' => 'required|date_format:H:i',
             'minutes' => 'required|integer|min:15|max:600',
             'party' => 'required|integer|min:1|max:99',
-            'table_id' => 'nullable|integer',
+            'table_id' => ['nullable', 'regex:/^c?\d{1,9}$/'],
             'name' => 'required|string|max:120',
             'phone' => 'nullable|string|max:40',
             'email' => 'nullable|email|max:190',
@@ -173,15 +176,23 @@ class DiaryController extends Controller
         ]);
         $start = CarbonImmutable::createFromFormat('Y-m-d H:i', $d['date'] . ' ' . $d['time'], 'UTC');
         $end = $start->addMinutes((int) $d['minutes']);
-        $table = $d['table_id'] ? $restaurant->tables()->find($d['table_id']) : null;
-        if ($table && empty($d['force'])) {
-            $clash = (new Availability($restaurant))->holding($start, $end, $booking->id)->first(fn ($b) => $b->table_id === $table->id);
+        $avail = new Availability($restaurant);
+        $seat = null;
+        if ($d['table_id']) {
+            $seat = $avail->seatFor((string) $d['table_id'], $restaurant->tables()->get(), $restaurant->combos()->get());
+            if (! $seat) {
+                return back()->withErrors(['booking' => 'That table no longer exists.'])->withInput();
+            }
+        }
+        if ($seat && empty($d['force'])) {
+            $ids = array_merge([$seat[0]->id], $seat[1]);
+            $clash = $avail->holding($start, $end, $booking->id)->first(fn ($b) => array_intersect($ids, $b->tableIds()));
             if ($clash) {
-                return back()->withErrors(['booking' => $table->name . ' is taken then by ' . $clash->name . ' (' . $clash->starts_at->format('H:i') . '). Pick another table or tick “Double-book anyway”.'])->withInput();
+                return back()->withErrors(['booking' => 'That table is taken then by ' . $clash->name . ' (' . $clash->starts_at->format('H:i') . '). Pick another table or tick “Double-book anyway”.'])->withInput();
             }
         }
         $booking->fill([
-            'starts_at' => $start, 'ends_at' => $end, 'party' => $d['party'], 'table_id' => $table?->id,
+            'starts_at' => $start, 'ends_at' => $end, 'party' => $d['party'], 'table_id' => $seat ? $seat[0]->id : null, 'joined' => $seat && $seat[1] ? $seat[1] : null,
             'name' => $d['name'], 'phone' => $d['phone'], 'email' => $d['email'], 'notes' => $d['notes'], 'staff_notes' => $d['staff_notes'],
         ])->save();
         return redirect()->route('app.diary', [$restaurant, 'day' => $start->format('Y-m-d')])->with('ok', 'Booking updated.');
@@ -192,7 +203,7 @@ class DiaryController extends Controller
         abort_unless($booking->restaurant_id === $restaurant->id, 404);
         $status = $request->validate(['status' => 'required|in:' . implode(',', array_keys(Booking::STATUSES))])['status'];
         if ($request->filled('table_id')) {
-            $booking->update(['table_id' => $restaurant->tables()->whereKey($request->integer('table_id'))->value('id')]);
+            $booking->update(['table_id' => $restaurant->tables()->whereKey($request->integer('table_id'))->value('id'), 'joined' => null]);
         }
         $svc->setStatus($booking, $status, 'venue');
         if ($request->wantsJson()) {

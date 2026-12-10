@@ -124,7 +124,7 @@
 				var byTable = {};
 				d.bookings.forEach(function (b) {
 					if (!b.table || ['cancelled', 'no_show', 'expired', 'completed'].indexOf(b.status) > -1) { return; }
-					(byTable[b.table] = byTable[b.table] || []).push(b);
+					(b.tables && b.tables.length ? b.tables : [b.table]).forEach(function (t) { (byTable[t] = byTable[t] || []).push(b); });
 				});
 				$$('[data-table]').forEach(function (el) {
 					var list = (byTable[el.getAttribute('data-table')] || []).sort(function (a, b) { return a.start < b.start ? -1 : 1; });

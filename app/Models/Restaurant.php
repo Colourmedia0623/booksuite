@@ -116,6 +116,7 @@ class Restaurant extends Model
 
     public function areas(): HasMany { return $this->hasMany(Area::class)->orderBy('sort'); }
     public function tables(): HasMany { return $this->hasMany(Table::class)->orderBy('sort')->orderBy('name'); }
+    public function combos(): HasMany { return $this->hasMany(TableCombo::class)->orderBy('max_covers'); }
     public function periods(): HasMany { return $this->hasMany(ServicePeriod::class)->orderBy('weekday')->orderBy('first_booking'); }
     public function closures(): HasMany { return $this->hasMany(Closure::class)->orderBy('date'); }
     public function guests(): HasMany { return $this->hasMany(Guest::class); }

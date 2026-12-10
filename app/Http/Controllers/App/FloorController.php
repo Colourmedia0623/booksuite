@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Area;
 use App\Models\Restaurant;
 use App\Models\Table;
+use App\Models\TableCombo;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -23,7 +24,11 @@ class FloorController extends Controller
 
     public function edit(Restaurant $restaurant)
     {
-        return view('app.floor-edit', ['areas' => $restaurant->areas()->with('tables')->get()]);
+        return view('app.floor-edit', [
+            'areas' => $restaurant->areas()->with('tables')->get(),
+            'allTables' => $restaurant->tables()->get(),
+            'combos' => $restaurant->combos()->get(),
+        ]);
     }
 
     /**
@@ -78,7 +83,48 @@ class FloorController extends Controller
             }
             // Removed tables: bookings keep their history but lose the table.
             $restaurant->tables()->whereNotIn('id', $keep)->delete();
+            // Joined-table sets that used a removed table no longer make sense.
+            foreach ($restaurant->combos()->get() as $c) {
+                if (array_diff($c->ids(), $keep)) {
+                    $c->delete();
+                }
+            }
         });
         return response()->json(['ok' => true, 'message' => 'Floor plan saved.']);
+    }
+
+    /** Adds a set of tables that can be pushed together. */
+    public function addCombo(Request $request, Restaurant $restaurant)
+    {
+        $d = $request->validate([
+            'tables' => 'required|array|min:2|max:12',
+            'tables.*' => 'integer',
+            'min' => 'required|integer|min:1|max:99',
+            'max' => 'required|integer|min:1|max:200',
+            'online' => 'nullable|boolean',
+        ], ['tables.min' => 'Tick at least two tables to join.']);
+        $ids = $restaurant->tables()->whereIn('id', $d['tables'])->orderBy('sort')->pluck('id')->map(fn ($i) => (int) $i)->all();
+        if (count($ids) < 2) {
+            return back()->withErrors(['tables' => 'Tick at least two tables to join.']);
+        }
+        sort($ids);
+        foreach ($restaurant->combos()->get() as $c) {
+            $have = $c->ids();
+            sort($have);
+            if ($have === $ids) {
+                return back()->withErrors(['tables' => 'Those tables are already set up as a join.']);
+            }
+        }
+        $c = new TableCombo(['table_ids' => $ids, 'min_covers' => min($d['min'], $d['max']), 'max_covers' => max($d['min'], $d['max']), 'online' => $request->boolean('online')]);
+        $c->restaurant_id = $restaurant->id;
+        $c->save();
+        return back()->with('ok', 'Joined tables added: ' . $c->names($restaurant->tables()->get()) . '.');
+    }
+
+    public function deleteCombo(Restaurant $restaurant, TableCombo $combo)
+    {
+        abort_unless($combo->restaurant_id === $restaurant->id, 404);
+        $combo->delete();
+        return back()->with('ok', 'Joined tables removed.');
     }
 }
