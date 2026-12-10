@@ -1,0 +1,2 @@
+# Nightly database backups to S3 (see deploy/server-backup.sh).
+17 3 * * * root /usr/local/sbin/server-backup >> /var/log/server-backup.log 2>&1
