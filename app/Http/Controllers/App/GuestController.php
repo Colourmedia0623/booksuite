@@ -24,7 +24,7 @@ class GuestController extends Controller
     public function show(Restaurant $restaurant, Guest $guest)
     {
         abort_unless($guest->restaurant_id === $restaurant->id, 404);
-        return view('app.guest', ['g' => $guest, 'bookings' => $guest->bookings()->limit(50)->get()]);
+        return view('app.guest', ['g' => $guest, 'bookings' => $guest->bookings()->limit(50)->get(), 'blocked' => \App\Models\EmailSuppression::blocked($guest->email)]);
     }
 
     public function update(Request $request, Restaurant $restaurant, Guest $guest)

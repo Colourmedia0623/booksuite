@@ -43,6 +43,7 @@ Route::get('/widget.js', [BookController::class, 'widgetJs'])->name('widget.js')
 
 /* Stripe */
 Route::post('/stripe/webhook', [StripeWebhookController::class, 'handleWebhook'])->name('cashier.webhook');
+Route::post('/ses/events', \App\Http\Controllers\SesEventsController::class)->name('ses.events');
 
 /* Restaurant app */
 Route::middleware('auth')->group(function () {

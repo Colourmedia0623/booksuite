@@ -1,6 +1,8 @@
 <?php
 
 return [
+    // SNS topic that carries SES bounce and complaint notifications.
+    'ses_events_topic' => env('SES_EVENTS_TOPIC', ''),
     'trial_days' => (int) env('BOOKSUITE_TRIAL_DAYS', 30),
 
     // booksuite.co.uk is the marketing website; booksuite.net runs the platform.

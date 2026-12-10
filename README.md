@@ -16,7 +16,7 @@ This repository holds BookSuite's own code. It sits on top of a standard Laravel
 ```bash
 composer create-project laravel/laravel booksuite
 cd booksuite
-composer require laravel/cashier aws/aws-sdk-php
+composer require laravel/cashier aws/aws-sdk-php aws/aws-php-sns-message-validator
 # then copy this repository's files over the skeleton
 ```
 
@@ -33,3 +33,7 @@ See `.env.example.booksuite` for the settings it needs (Stripe keys and price ID
 
 - Stage 1 (this): bookings platform
 - Stage 2: till / EPOS
+
+## Email bounces and complaints
+
+Amazon SES sends bounce and complaint notifications for booksuite.net to the SNS topic in `SES_EVENTS_TOPIC`, which posts them to `/ses/events`. Every message's signature is checked. Hard bounces and complaints are added to `email_suppressions`, and no email is ever sent to those addresses again. The guest profile shows when a guest's address is blocked.

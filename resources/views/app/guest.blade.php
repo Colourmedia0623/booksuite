@@ -3,6 +3,15 @@
 @section('heading', $g->name)
 @section('actions')<a class="btn btn-ghost" href="{{ route('app.guests', $restaurant) }}">← All guests</a>@endsection
 @section('content')
+@if ($blocked ?? null)
+  <div class="notice notice-warn">
+    @if ($blocked->reason === 'complaint')
+      {{ $g->email }} marked one of our emails as spam on {{ $blocked->created_at->format('j M Y') }}, so BookSuite no longer emails this address.
+    @else
+      Emails to {{ $g->email }} bounced on {{ $blocked->created_at->format('j M Y') }} (the address doesn’t exist or won’t accept mail), so BookSuite no longer emails it. If the guest gives you a new address, update it below.
+    @endif
+  </div>
+@endif
 <div class="stats">
   <div class="stat stat-1"><b>{{ $g->visits }}</b><span>Visits</span></div>
   <div class="stat stat-3"><b>{{ $bookings->whereNotIn('status', ['cancelled', 'no_show', 'expired'])->sum('party') }}</b><span>Covers booked</span></div>

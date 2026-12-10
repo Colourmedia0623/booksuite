@@ -17,7 +17,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'admin' => \App\Http\Middleware\Admin::class,
         ]);
         $middleware->web(prepend: [\App\Http\Middleware\SplitDomains::class]);
-        $middleware->validateCsrfTokens(except: ['stripe/webhook', 'r/*/book']);
+        $middleware->validateCsrfTokens(except: ['stripe/webhook', 'ses/events', 'r/*/book']);
         $middleware->trustProxies(at: '*');
         $middleware->redirectGuestsTo('/login');
         $middleware->redirectUsersTo('/app');
