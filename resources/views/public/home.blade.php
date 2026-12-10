@@ -27,15 +27,15 @@
     <p class="muted" style="text-align:center;font-size:17px;margin-bottom:36px">Simple enough for a Friday-night rush, powerful enough to run the room.</p>
     <div class="feat-grid">
       @foreach ([
-        ['globe', 'linear-gradient(135deg,#6d4aff,#9a7bff)', 'Bookings from your website', 'A beautiful booking form on your own site, Instagram and Google. Guests book in seconds, day or night.'],
-        ['calendar', 'linear-gradient(135deg,#ff4d8d,#ff8a6b)', 'Diary and timeline', 'See the whole service at a glance: who’s coming, which table, and what they need.'],
-        ['floor', 'linear-gradient(135deg,#10b39b,#3fd3a7)', 'Drag-and-drop floor plan', 'Draw your room in minutes. Watch tables fill live during service.'],
-        ['sparkle', 'linear-gradient(135deg,#f59e0b,#fbbf24)', 'Smart table fitting', 'Every booking lands on the best table for the party, so you seat more covers.'],
-        ['msg', 'linear-gradient(135deg,#0ea5e9,#5fc8f7)', 'Reminders that cut no-shows', 'Automatic email and text reminders, with a one-tap cancel link for guests.'],
-        ['shield', 'linear-gradient(135deg,#8b5cf6,#ec4899)', 'Deposits for big groups', 'Take card deposits straight into your own account. Refunds happen automatically.'],
-        ['users', 'linear-gradient(135deg,#14b8a6,#0ea5e9)', 'Guest profiles', 'Remember regulars, allergies and birthdays. Tag VIPs and see every past visit.'],
-        ['team', 'linear-gradient(135deg,#ff4d8d,#6d4aff)', 'Your whole team', 'Logins for staff and managers, each with the right access.'],
-        ['bolt', 'linear-gradient(135deg,#f97316,#f59e0b)', 'No booking fees', 'One simple monthly price. Your guests and their data stay yours.'],
+        ['globe', 'linear-gradient(135deg,#5f6d52,#8c9a7d)', 'Bookings from your website', 'A beautiful booking form on your own site, Instagram and Google. Guests book in seconds, day or night.'],
+        ['calendar', 'linear-gradient(135deg,#d4848a,#f3ab95)', 'Diary and timeline', 'See the whole service at a glance: who’s coming, which table, and what they need.'],
+        ['floor', 'linear-gradient(135deg,#4f7a5a,#8fae94)', 'Drag-and-drop floor plan', 'Draw your room in minutes. Watch tables fill live during service.'],
+        ['sparkle', 'linear-gradient(135deg,#c49a55,#dcbb7f)', 'Smart table fitting', 'Every booking lands on the best table for the party, so you seat more covers.'],
+        ['msg', 'linear-gradient(135deg,#6f93ab,#9db8ca)', 'Reminders that cut no-shows', 'Automatic email and text reminders, with a one-tap cancel link for guests.'],
+        ['shield', 'linear-gradient(135deg,#7a886c,#de9c9e)', 'Deposits for big groups', 'Take card deposits straight into your own account. Refunds happen automatically.'],
+        ['users', 'linear-gradient(135deg,#5d8667,#6f93ab)', 'Guest profiles', 'Remember regulars, allergies and birthdays. Tag VIPs and see every past visit.'],
+        ['team', 'linear-gradient(135deg,#d4848a,#5f6d52)', 'Your whole team', 'Logins for staff and managers, each with the right access.'],
+        ['bolt', 'linear-gradient(135deg,#e3a58a,#c49a55)', 'No booking fees', 'One simple monthly price. Your guests and their data stay yours.'],
       ] as [$ic, $bg, $title, $text])
         <div class="feat"><div class="ic" style="background: {{ $bg }}">@include('partials.icon', ['name' => $ic])</div><h3>{{ $title }}</h3><p class="muted" style="margin:0">{{ $text }}</p></div>
       @endforeach

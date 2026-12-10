@@ -7,7 +7,7 @@
 </head>
 <body class="@yield('bodyclass')">
 @yield('content')
-<script src="{{ asset('assets/app.js') }}?v={{ config('app.asset_version', '1') }}"></script>
+<script src="{{ asset('assets/app.js') }}?v={{ @filemtime(public_path('assets/app.js')) }}"></script>
 @stack('scripts')
 </body>
 </html>

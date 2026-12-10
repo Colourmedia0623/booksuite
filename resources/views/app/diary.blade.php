@@ -113,7 +113,7 @@
   </div>
   <div class="legend">
     <span><i style="background:var(--violet)"></i>Confirmed</span><span><i style="background:var(--amber)"></i>To confirm / deposit due</span>
-    <span><i style="background:var(--sky)"></i>Arrived</span><span><i style="background:var(--teal)"></i>Seated</span><span><i style="background:#c9cbd6"></i>Finished</span>
+    <span><i style="background:var(--sky)"></i>Arrived</span><span><i style="background:var(--teal)"></i>Seated</span><span><i style="background:#cfc6be"></i>Finished</span>
   </div>
 @endif
 

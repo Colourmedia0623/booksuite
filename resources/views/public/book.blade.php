@@ -62,5 +62,5 @@
 </div>
 @endsection
 @push('scripts')
-<script src="{{ asset('assets/book.js') }}?v={{ config('app.asset_version', '1') }}"></script>
+<script src="{{ asset('assets/book.js') }}?v={{ @filemtime(public_path('assets/book.js')) }}"></script>
 @endpush

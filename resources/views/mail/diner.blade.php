@@ -13,8 +13,8 @@
 @elseif ($b->paid === 'kept' && $kind === 'cancelled_by_you')<p>As this was less than {{ $r->setting('refund_hours') }} hours before the booking, the deposit of {{ \App\Models\Booking::money($b->deposit_pence) }} isn’t refundable.</p>
 @elseif ($b->paid === 'paid' && in_array($kind, ['confirmed', 'requested', 'reminder']))<p>Deposit paid: {{ \App\Models\Booking::money($b->deposit_pence) }}. Cancel at least {{ $r->setting('refund_hours') }} hours before for a full refund.</p>@endif
 @if (in_array($kind, ['confirmed', 'requested', 'reminder']))
-  <p style="color:#4e4b66">{{ collect([$r->address, $r->town, $r->postcode])->filter()->implode(', ') }}@if ($r->phone)<br>{{ $r->phone }}@endif</p>
-  @if ($r->setting('policy') && $kind !== 'reminder')<p style="color:#4e4b66;font-size:13px">{{ $r->setting('policy') }}</p>@endif
+  <p style="color:#575d50">{{ collect([$r->address, $r->town, $r->postcode])->filter()->implode(', ') }}@if ($r->phone)<br>{{ $r->phone }}@endif</p>
+  @if ($r->setting('policy') && $kind !== 'reminder')<p style="color:#575d50;font-size:13px">{{ $r->setting('policy') }}</p>@endif
   <p><a href="{{ $b->manageUrl() }}" style="{{ $btn }}">View or cancel your booking</a></p>
 @endif
 @endsection

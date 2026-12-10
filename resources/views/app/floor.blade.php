@@ -20,7 +20,7 @@
         </div>
       </div>
     @endforeach
-    <div class="legend"><span><i style="background:#f1eefe;border:2px solid #d8d0fb"></i>Free</span><span><i style="background:#e9e3ff;border:2px solid var(--violet)"></i>Booked now</span><span><i style="background:var(--sky-soft);border:2px solid var(--sky)"></i>Arrived</span><span><i style="background:var(--teal)"></i>Seated</span></div>
+    <div class="legend"><span><i style="background:#eef1e9;border:2px solid #c9d2bd"></i>Free</span><span><i style="background:#e2e8da;border:2px solid var(--violet)"></i>Booked now</span><span><i style="background:var(--sky-soft);border:2px solid var(--sky)"></i>Arrived</span><span><i style="background:var(--teal)"></i>Seated</span></div>
   </div>
   <div class="card">
     <div class="card-head"><h2>Coming up</h2><span class="muted" style="font-size:13px">Updates every 20s</span></div>
