@@ -3,6 +3,10 @@
 return [
     // SNS topic that carries SES bounce and complaint notifications.
     'ses_events_topic' => env('SES_EVENTS_TOPIC', ''),
+    // Who to email when something breaks (errors, missed backups).
+    'alert_email' => env('ALERT_EMAIL', 'info@booksuite.net'),
+    // Free access given alongside a Green Dining Guide Premium listing uses this plan.
+    'comped_plan' => env('BOOKSUITE_COMPED_PLAN', 'growth'),
     'trial_days' => (int) env('BOOKSUITE_TRIAL_DAYS', 30),
 
     // booksuite.co.uk is the marketing website; booksuite.net runs the platform.
@@ -19,7 +23,9 @@ return [
             'name' => 'Starter',
             'blurb' => 'For cafés and small restaurants getting started with online bookings.',
             'month' => 29, 'year' => 290,
-            'features' => ['Online bookings from your website', 'Diary and timeline', 'Up to 15 tables', 'Email confirmations and reminders', '2 staff logins'],
+            'features' => ['Online bookings from your website', 'Diary and timeline', 'Up to 15 tables', 'Email confirmations and reminders', 'Printable day sheet', '2 staff logins'],
+            'limits' => ['tables' => 15, 'staff' => 2],
+            'allows' => [],
             'prices' => ['month' => env('PRICE_STARTER_MONTH'), 'year' => env('PRICE_STARTER_YEAR')],
         ],
         'growth' => [
@@ -27,14 +33,18 @@ return [
             'blurb' => 'Everything a busy independent needs, including deposits and text reminders.',
             'month' => 59, 'year' => 590,
             'popular' => true,
-            'features' => ['Everything in Starter', 'Drag-and-drop floor plan', 'Unlimited tables', 'Deposits to cut no-shows', 'Text message reminders', 'Guest profiles and tags', 'Unlimited staff logins'],
+            'features' => ['Everything in Starter', 'Live floor plan', 'Unlimited tables', 'Deposits to cut no-shows', 'Text message reminders', 'Guest profiles and tags', 'Waitlist', 'Reports', 'Unlimited staff logins'],
+            'limits' => ['tables' => null, 'staff' => null],
+            'allows' => ['floor', 'deposits', 'sms', 'guests', 'waitlist', 'reports'],
             'prices' => ['month' => env('PRICE_GROWTH_MONTH'), 'year' => env('PRICE_GROWTH_YEAR')],
         ],
         'pro' => [
             'name' => 'Pro',
             'blurb' => 'For groups and high-volume venues.',
             'month' => 99, 'year' => 990,
-            'features' => ['Everything in Growth', 'Several venues under one login', 'Guest data export', 'Priority support'],
+            'features' => ['Everything in Growth', 'Ticketed events', 'Several venues under one login', 'Guest data export', 'Priority support'],
+            'limits' => ['tables' => null, 'staff' => null],
+            'allows' => ['floor', 'deposits', 'sms', 'guests', 'waitlist', 'reports', 'events', 'export'],
             'prices' => ['month' => env('PRICE_PRO_MONTH'), 'year' => env('PRICE_PRO_YEAR')],
         ],
     ],

@@ -33,6 +33,8 @@
       </div>
       <label class="field"><span>Booking policy <small>(shown when booking and in confirmations)</small></span><textarea name="policy" rows="3" maxlength="600" placeholder="e.g. We hold tables for 15 minutes. Please tell us about allergies when you book.">{{ $s['policy'] }}</textarea></label>
       <label class="check"><input type="checkbox" name="ask_marketing" value="1" @checked($s['ask_marketing'])> Ask guests if they’d like news and offers</label>
+      <label class="switch" style="margin:10px 0"><input type="checkbox" name="after_visit" value="1" @checked($s['after_visit'])> Email guests a thank-you the morning after their visit</label>
+      <label class="field"><span>Review link <small>(optional: added to the thank-you email, e.g. your Google review link)</small></span><input type="url" name="review_url" value="{{ $s['review_url'] }}" placeholder="https://g.page/r/…/review"></label>
     </div>
     <input type="hidden" name="deposit_pp" value="{{ $s['deposit_pp'] / 100 }}"><input type="hidden" name="deposit_from" value="{{ $s['deposit_from'] }}"><input type="hidden" name="refund_hours" value="{{ $s['refund_hours'] }}">
     @if ($s['deposit_on'])<input type="hidden" name="deposit_on" value="1">@endif

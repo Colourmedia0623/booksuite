@@ -42,6 +42,7 @@
   <span class="title">{{ $isToday ? 'Today, ' : '' }}{{ $day->format('l j F') }}</span>
   <input type="date" class="input" style="width:auto;height:36px" value="{{ $day->format('Y-m-d') }}" data-jump aria-label="Go to a date">
   <span style="flex:1"></span>
+  <a class="btn btn-ghost btn-sm" href="{{ route('app.diary.print', [$r, 'day' => $day->format('Y-m-d')]) }}" target="_blank">Print day sheet</a>
   <nav class="tabs" aria-label="View">
     <a class="{{ $view === 'timeline' ? 'on' : '' }}" href="{{ route('app.diary', [$r, 'day' => $day->format('Y-m-d'), 'view' => 'timeline']) }}">Timeline</a>
     <a class="{{ $view === 'list' ? 'on' : '' }}" href="{{ route('app.diary', [$r, 'day' => $day->format('Y-m-d'), 'view' => 'list']) }}">List</a>
@@ -50,6 +51,10 @@
 
 @if (! $r->online_enabled)
   <div class="notice notice-info">@include('partials.icon', ['name' => 'globe']) <span>Online booking is off. When your tables and hours are ready, switch it on in <a href="{{ route('app.settings', $r) }}">Settings</a>. You can take phone bookings and walk-ins here meanwhile.</span></div>
+@endif
+@php $waiting = $r->allows('waitlist') ? $r->waitlist()->whereDate('date', $day->format('Y-m-d'))->where('status', 'waiting')->count() : 0; @endphp
+@if ($waiting)
+  <div class="notice notice-info"><span><b>{{ $waiting }} {{ $waiting === 1 ? 'party is' : 'parties are' }} on the waitlist for this day.</b> <a href="{{ route('app.waitlist', $r) }}">See the waitlist</a></span></div>
 @endif
 @if ($pending)
   <div class="notice notice-warn"><span><b>{{ $pending }} booking {{ $pending === 1 ? 'request needs' : 'requests need' }} confirming.</b> They’re shown in amber on their day.</span></div>
@@ -104,7 +109,7 @@
           <div class="tl-lane">
             @foreach ($byTable->get('') as $b)
               @php $a = $mins($b->starts_at); $z = $b->ends_at->isSameDay($day) ? $mins($b->ends_at) : 24 * 60; @endphp
-              <button type="button" class="bk bk-{{ $b->status }}" style="left: {{ $pct($a) }}%; width: calc({{ max(1, $pct($z) - $pct($a)) }}% - 4px)" data-booking="{{ $b->id }}"><b>{{ $b->party }} · {{ $b->name }}</b>{{ $b->starts_at->format('H:i') }}</button>
+              <button type="button" class="bk bk-{{ $b->status }}" style="left: {{ $pct($a) }}%; width: calc({{ max(1, $pct($z) - $pct($a)) }}% - 4px)" data-booking="{{ $b->id }}"><b>{{ $b->party }} · {{ $b->name }}</b>{{ $b->starts_at->format('H:i') }}@if ($b->event_id) · {{ $b->event?->title }}@endif</button>
             @endforeach
           </div>
         </div>

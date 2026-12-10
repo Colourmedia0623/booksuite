@@ -47,8 +47,12 @@ class BookController extends Controller
         }
         $a = new Availability($restaurant);
         $party = (int) $request->query('party', 2);
-        return response()->json($a->slots((string) $request->query('date'), $party) + ['deposit' => $a->depositFor($party)])
-            ->header('Cache-Control', 'no-store');
+        $date = (string) $request->query('date');
+        $out = $a->slots($date, $party) + ['deposit' => $a->depositFor($party)];
+        if ($out['slots'] && collect($out['slots'])->contains('ok', false) && $restaurant->allows('waitlist')) {
+            $out['waitlist'] = route('public.waitlist', [$restaurant, 'date' => $date, 'party' => $party]);
+        }
+        return response()->json($out)->header('Cache-Control', 'no-store');
     }
 
     public function book(Request $request, Restaurant $restaurant, Bookings $svc, Payments $payments)

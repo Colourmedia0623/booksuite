@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Booking;
+use App\Models\Restaurant;
 use App\Models\SmsMessage;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -28,6 +29,8 @@ class Notifier
             'reminder' => "Reminder: {$r->name}, " . $b->starts_at->format('D j M, g:ia'),
             'cancelled_by_you' => "Booking cancelled: {$r->name}",
             'cancelled_by_venue' => "{$r->name} has cancelled your booking",
+            'thanks' => "Thanks for visiting {$r->name}",
+            'waitlist' => "A table has come up at {$r->name}",
         ];
         if (! isset($subjects[$kind])) {
             return;
@@ -68,11 +71,35 @@ class Notifier
         }
     }
 
+    /** A text to any number on a restaurant's behalf (e.g. a waitlist offer). */
+    public function smsTo(Restaurant $r, ?string $phone, string $kind, string $text): void
+    {
+        $to = self::e164($phone);
+        if (! $to || ! $r->allows('sms')) {
+            return;
+        }
+        $log = SmsMessage::create(['restaurant_id' => $r->id, 'booking_id' => null, 'to' => $to, 'kind' => $kind, 'body' => $text, 'status' => 'queued']);
+        try {
+            $sns = new \Aws\Sns\SnsClient(['region' => config('booksuite.sns_region', 'eu-west-2'), 'version' => '2010-03-31']);
+            $res = $sns->publish([
+                'PhoneNumber' => $to,
+                'Message' => $text,
+                'MessageAttributes' => [
+                    'AWS.SNS.SMS.SMSType' => ['DataType' => 'String', 'StringValue' => 'Transactional'],
+                    'AWS.SNS.SMS.SenderID' => ['DataType' => 'String', 'StringValue' => substr(preg_replace('/[^A-Za-z0-9]/', '', config('booksuite.sns_sender', 'BookSuite')), 0, 11)],
+                ],
+            ]);
+            $log->update(['status' => 'sent', 'provider_id' => $res['MessageId'] ?? null]);
+        } catch (\Throwable $e) {
+            $log->update(['status' => 'failed', 'error' => mb_substr($e->getMessage(), 0, 250)]);
+        }
+    }
+
     /** Sends a text through AWS SNS and logs it. */
     public function sms(Booking $b, string $kind, string $text): void
     {
         $to = self::e164($b->phone);
-        if (! $to) {
+        if (! $to || ! $b->restaurant->allows('sms')) {
             return;
         }
         $log = SmsMessage::create(['restaurant_id' => $b->restaurant_id, 'booking_id' => $b->id, 'to' => $to, 'kind' => $kind, 'body' => $text, 'status' => 'queued']);

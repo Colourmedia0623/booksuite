@@ -15,7 +15,7 @@ class Tick extends Command
 
     public function handle(Notifier $notify): int
     {
-        Restaurant::query()->whereHas('bookings', fn ($q) => $q->whereIn('status', ['confirmed', 'awaiting_payment', 'seated', 'arrived']))
+        Restaurant::query()->whereHas('bookings', fn ($q) => $q->whereIn('status', ['confirmed', 'awaiting_payment', 'seated', 'arrived', 'completed']))
             ->chunkById(100, function ($restaurants) use ($notify) {
                 foreach ($restaurants as $r) {
                     $now = $r->wallNow();
@@ -32,6 +32,16 @@ class Tick extends Command
                     }
                     Booking::where('restaurant_id', $r->id)->where('status', 'awaiting_payment')->where('hold_until', '<', $now->subMinutes(15))->update(['status' => 'expired']);
                     Booking::where('restaurant_id', $r->id)->whereIn('status', ['confirmed', 'seated', 'arrived'])->where('ends_at', '<', $now->subHours(6))->update(['status' => 'completed']);
+                    // Thank-you emails go out from 9am the day after the visit.
+                    if ($r->setting('after_visit') && $now->hour >= 9 && $now->hour < 20) {
+                        Booking::where('restaurant_id', $r->id)->where('status', 'completed')->whereNull('thanked_at')->whereNotNull('email')
+                            ->where('starts_at', '<', $now->startOfDay())->where('starts_at', '>=', $now->startOfDay()->subDays(2))
+                            ->limit(200)->get()
+                            ->each(function (Booking $b) use ($notify) {
+                                $b->update(['thanked_at' => now()]);
+                                $notify->diner($b, 'thanks');
+                            });
+                    }
                 }
             });
         return self::SUCCESS;

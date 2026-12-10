@@ -330,3 +330,8 @@ img { max-width: 100%; }
 .contrast.ok { background: var(--teal-soft); color: #3c6146; }
 .contrast.bad { background: var(--red-soft); color: #9e3f43; }
 @media (max-width: 700px) { .swatches { grid-template-columns: 1fr; } }
+
+/* Reports */
+.rbar { display: grid; grid-template-columns: 90px 1fr 48px; align-items: center; gap: 10px; margin: 7px 0; font-size: 14px; }
+.rbar i { display: block; height: 12px; border-radius: 99px; background: var(--grad); min-width: 3px; }
+.rbar b { text-align: right; }

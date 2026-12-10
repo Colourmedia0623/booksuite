@@ -49,6 +49,14 @@ class DiaryController extends Controller
             ->orderBy('starts_at')->orderBy('id')->get();
     }
 
+    /** Printable list of the day's bookings for the kitchen and front of house. */
+    public function print(Request $request, Restaurant $restaurant)
+    {
+        $day = $this->day($request, $restaurant);
+        $bookings = $this->bookingsOn($restaurant, $day)->whereNotIn('status', ['cancelled', 'no_show', 'expired', 'awaiting_payment'])->values();
+        return view('app.print', ['r' => $restaurant, 'day' => $day, 'bookings' => $bookings, 'tables' => $restaurant->tables()->get()]);
+    }
+
     public function diary(Request $request, Restaurant $restaurant)
     {
         $day = $this->day($request, $restaurant);

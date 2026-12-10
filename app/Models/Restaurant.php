@@ -34,6 +34,8 @@ class Restaurant extends Model
         'reminder_hours' => 24,
         'notify_email' => '',
         'ask_marketing' => true,
+        'after_visit' => false,  // thank-you email the morning after a visit
+        'review_url' => '',      // e.g. the restaurant's Google review link
         'w_on_brand' => '',   // text on header and buttons; empty = pick automatically
         'w_text' => '#2b2f27', // main text in the booking form
         'w_muted' => '#6f7468', // small print and hints
@@ -117,6 +119,8 @@ class Restaurant extends Model
     public function areas(): HasMany { return $this->hasMany(Area::class)->orderBy('sort'); }
     public function tables(): HasMany { return $this->hasMany(Table::class)->orderBy('sort')->orderBy('name'); }
     public function combos(): HasMany { return $this->hasMany(TableCombo::class)->orderBy('max_covers'); }
+    public function waitlist(): HasMany { return $this->hasMany(WaitlistEntry::class)->orderBy('date')->orderBy('created_at'); }
+    public function events(): HasMany { return $this->hasMany(Event::class)->orderBy('starts_at'); }
     public function periods(): HasMany { return $this->hasMany(ServicePeriod::class)->orderBy('weekday')->orderBy('first_booking'); }
     public function closures(): HasMany { return $this->hasMany(Closure::class)->orderBy('date'); }
     public function guests(): HasMany { return $this->hasMany(Guest::class); }
@@ -128,6 +132,49 @@ class Restaurant extends Model
         return $this->comped
             || ($this->trial_ends_at && $this->trial_ends_at->isFuture())
             || $this->subscribed('default');
+    }
+
+    /** The plan whose features apply now. Trials get everything so venues can try it all. */
+    public function plan(): string
+    {
+        if ($this->trial_ends_at && $this->trial_ends_at->isFuture()) {
+            return 'pro';
+        }
+        $sub = $this->subscription('default');
+        if ($sub && $sub->valid()) {
+            foreach (config('booksuite.plans') as $key => $plan) {
+                if (in_array($sub->stripe_price, array_filter($plan['prices'] ?? []), true)) {
+                    return $key;
+                }
+            }
+            return 'growth';
+        }
+        if ($this->comped) {
+            return config('booksuite.comped_plan', 'growth');
+        }
+        return 'starter';
+    }
+
+    public function allows(string $feature): bool
+    {
+        return in_array($feature, config('booksuite.plans.' . $this->plan() . '.allows', []), true);
+    }
+
+    /** Null means unlimited. */
+    public function limit(string $what): ?int
+    {
+        return config('booksuite.plans.' . $this->plan() . '.limits.' . $what);
+    }
+
+    /** Cheapest plan that includes a feature, for upgrade prompts. */
+    public static function planFor(string $feature): string
+    {
+        foreach (config('booksuite.plans') as $key => $plan) {
+            if (in_array($feature, $plan['allows'] ?? [], true)) {
+                return $plan['name'];
+            }
+        }
+        return 'Pro';
     }
 
     /** Diners can book online. */

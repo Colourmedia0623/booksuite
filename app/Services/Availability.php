@@ -26,7 +26,7 @@ class Availability
     public function depositFor(int $party): int
     {
         $r = $this->r;
-        if (! $r->setting('deposit_on') || ! $r->connect_ready || $party < (int) $r->setting('deposit_from')) {
+        if (! $r->setting('deposit_on') || ! $r->connect_ready || ! $r->allows('deposits') || $party < (int) $r->setting('deposit_from')) {
             return 0;
         }
         return (int) $r->setting('deposit_pp') * $party;

@@ -5,7 +5,7 @@
 	if (!root) { return; }
 	var $ = function (s) { return root.querySelector(s); };
 	var $$ = function (s) { return Array.prototype.slice.call(root.querySelectorAll(s)); };
-	var party = 2, time = null, deposit = 0, seq = 0;
+	var party = parseInt(root.getAttribute('data-party-start'), 10) || 2, time = null, deposit = 0, seq = 0;
 	var date = $('[data-date]'), times = $('[data-times]'), msg = $('[data-msg]');
 	var pick = $('[data-step=pick]'), form = $('[data-step=details]'), done = $('[data-step=done]');
 	if (!pick) { return; }
@@ -42,6 +42,13 @@
 					times.appendChild(b);
 				});
 				msg.textContent = d.message || (any ? '' : 'No times available.');
+				if (d.waitlist) {
+					var wl = document.createElement('a');
+					wl.href = d.waitlist; wl.className = 'btn btn-ghost btn-sm'; wl.style.marginLeft = any ? '0' : '8px';
+					wl.textContent = any ? 'Time you want is full? Join the waitlist' : 'Join the waitlist';
+					if (any) { msg.textContent = ''; }
+					msg.appendChild(wl);
+				}
 				fit();
 			})
 			.catch(function () { if (n === seq) { msg.textContent = 'Couldn’t load times. Please try again.'; } });

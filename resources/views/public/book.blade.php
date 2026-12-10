@@ -8,8 +8,14 @@
 </style>
 @endpush
 @section('content')
+@php
+  $qDate = (string) request('date');
+  $startDate = preg_match('/^\d{4}-\d{2}-\d{2}$/', $qDate) && $qDate >= $minDate && $qDate <= $maxDate ? $qDate : $minDate;
+  $startParty = (int) request('party');
+  $startParty = $startParty >= 1 && $startParty <= $maxParty ? $startParty : 2;
+@endphp
 <div class="bookpage {{ $embed ? 'embed' : '' }}">
-  <div class="bookcard" data-book data-slots="{{ route('public.slots', $r) }}" data-post="{{ route('public.create', $r) }}" data-src="{{ $embed ? ($src ?? 'widget') : 'online' }}">
+  <div class="bookcard" data-party-start="{{ $startParty }}" data-book data-slots="{{ route('public.slots', $r) }}" data-post="{{ route('public.create', $r) }}" data-src="{{ $embed ? ($src ?? 'widget') : 'online' }}">
     <div class="bookcard-head">
       <h1>{{ $r->name }}</h1>
       <p>{{ collect([$r->address, $r->town])->filter()->implode(', ') ?: 'Book a table' }}</p>
@@ -21,11 +27,11 @@
         <div data-step="pick">
           <div class="step-title"><i>1</i> How many people?</div>
           <div class="party" data-party>
-            @for ($i = 1; $i <= min(8, $maxParty); $i++)<button type="button" data-n="{{ $i }}" class="{{ $i === 2 ? 'on' : '' }}">{{ $i }}</button>@endfor
-            @if ($maxParty > 8)<select class="input" style="width:auto;height:46px" data-more aria-label="More people"><option value="">More…</option>@for ($i = 9; $i <= $maxParty; $i++)<option>{{ $i }}</option>@endfor</select>@endif
+            @for ($i = 1; $i <= min(8, $maxParty); $i++)<button type="button" data-n="{{ $i }}" class="{{ $i === $startParty ? 'on' : '' }}">{{ $i }}</button>@endfor
+            @if ($maxParty > 8)<select class="input" style="width:auto;height:46px" data-more aria-label="More people"><option value="">More…</option>@for ($i = 9; $i <= $maxParty; $i++)<option @selected($i === $startParty)>{{ $i }}</option>@endfor</select>@endif
           </div>
           <div class="step-title"><i>2</i> Which day?</div>
-          <input class="input" type="date" data-date value="{{ $minDate }}" min="{{ $minDate }}" max="{{ $maxDate }}" style="max-width:240px">
+          <input class="input" type="date" data-date value="{{ $startDate }}" min="{{ $minDate }}" max="{{ $maxDate }}" style="max-width:240px">
           <div class="step-title"><i>3</i> What time?</div>
           <p class="muted" data-msg aria-live="polite"></p>
           <div class="slots" data-times></div>

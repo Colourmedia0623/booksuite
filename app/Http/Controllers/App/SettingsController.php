@@ -135,6 +135,7 @@ class SettingsController extends Controller
             'deposit_pp' => 'nullable|numeric|min:1|max:200',
             'deposit_from' => 'nullable|integer|min:1|max:50',
             'refund_hours' => 'nullable|integer|min:0|max:336',
+            'review_url' => 'nullable|url|max:300',
         ]);
         $s = $restaurant->allSettings();
         foreach (['interval', 'dur_small', 'dur_mid', 'dur_large', 'max_party', 'lead', 'days_ahead', 'pacing', 'reminder_hours', 'deposit_from', 'refund_hours'] as $k) {
@@ -144,10 +145,11 @@ class SettingsController extends Controller
         }
         $s['policy'] = (string) ($d['policy'] ?? '');
         $s['notify_email'] = (string) ($d['notify_email'] ?? '');
+        $s['review_url'] = (string) ($d['review_url'] ?? '');
         if (isset($d['deposit_pp'])) {
             $s['deposit_pp'] = (int) round($d['deposit_pp'] * 100);
         }
-        foreach (['auto_confirm', 'email_reminders', 'sms_reminders', 'deposit_on', 'ask_marketing'] as $k) {
+        foreach (['auto_confirm', 'email_reminders', 'sms_reminders', 'deposit_on', 'ask_marketing', 'after_visit'] as $k) {
             $s[$k] = $request->boolean($k);
         }
         $restaurant->settings = $s;

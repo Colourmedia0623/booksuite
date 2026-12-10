@@ -15,13 +15,17 @@ return Application::configure(basePath: dirname(__DIR__))
             'member' => \App\Http\Middleware\Member::class,
             'role' => \App\Http\Middleware\Role::class,
             'admin' => \App\Http\Middleware\Admin::class,
+            'feature' => \App\Http\Middleware\Feature::class,
         ]);
         $middleware->web(prepend: [\App\Http\Middleware\SplitDomains::class]);
-        $middleware->validateCsrfTokens(except: ['stripe/webhook', 'ses/events', 'r/*/book']);
+        $middleware->validateCsrfTokens(except: ['stripe/webhook', 'ses/events', 'r/*/book', 'r/*/waitlist', 'r/*/events/*']);
         $middleware->trustProxies(at: '*');
         $middleware->redirectGuestsTo('/login');
         $middleware->redirectUsersTo('/app');
     })
     ->withExceptions(function (Exceptions $exceptions) {
-        //
+        // Email the platform owner about real errors (not 404s or form mistakes).
+        $exceptions->report(function (\Throwable $e) {
+            \App\Support\Alerts::exception($e);
+        });
     })->create();

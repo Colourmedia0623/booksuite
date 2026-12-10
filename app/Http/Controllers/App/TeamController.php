@@ -25,6 +25,10 @@ class TeamController extends Controller
             return back()->withErrors(['role' => 'Only an owner can add another owner.']);
         }
         $email = strtolower($d['email']);
+        $max = $restaurant->limit('staff');
+        if ($max !== null && $restaurant->users()->where('email', '!=', $email)->count() >= $max) {
+            return back()->withErrors(['email' => 'Your plan includes ' . $max . ' logins. Move to Growth for unlimited staff logins.']);
+        }
         $user = User::where('email', $email)->first();
         $new = ! $user;
         if ($new) {

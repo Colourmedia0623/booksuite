@@ -21,4 +21,7 @@ done
 # Keep a week on the server too.
 find "$DIR" -name '*.sql.gz' -mtime +7 -delete
 date -u +%FT%TZ > "$DIR/last-success"
+# Readable by the app's daily health check.
+date -u +%FT%TZ > /var/backups/last-db-backup
+chmod 644 /var/backups/last-db-backup
 echo "$(date -u +%FT%TZ) backup ok"

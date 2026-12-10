@@ -58,6 +58,10 @@ class FloorController extends Controller
             'tables.*.h' => 'integer|min:30|max:800',
             'tables.*.rotation' => 'integer|min:-360|max:360',
         ]);
+        $max = $restaurant->limit('tables');
+        if ($max !== null && count($data['tables'] ?? []) > $max) {
+            return response()->json(['message' => 'Your plan allows up to ' . $max . ' tables. Move to Growth for unlimited tables.'], 422);
+        }
         DB::transaction(function () use ($data, $restaurant) {
             $areaIds = [];
             foreach ($data['areas'] as $i => $a) {

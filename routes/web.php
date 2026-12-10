@@ -38,6 +38,11 @@ Route::get('/r/{restaurant}/embed', [BookController::class, 'embed'])->name('pub
 Route::get('/r/{restaurant}/slots', [BookController::class, 'slots'])->middleware('throttle:120,1')->name('public.slots');
 Route::post('/r/{restaurant}/book', [BookController::class, 'book'])->middleware('throttle:10,10')->name('public.create');
 Route::get('/b/{token}', [BookController::class, 'manage'])->name('public.manage');
+Route::get('/r/{restaurant}/waitlist', [\App\Http\Controllers\Public\WaitlistController::class, 'form'])->name('public.waitlist');
+Route::post('/r/{restaurant}/waitlist', [\App\Http\Controllers\Public\WaitlistController::class, 'store'])->middleware('throttle:10,10')->name('public.waitlist.store');
+Route::get('/r/{restaurant}/events', [\App\Http\Controllers\Public\EventController::class, 'index'])->name('public.events');
+Route::get('/r/{restaurant}/events/{event}', [\App\Http\Controllers\Public\EventController::class, 'show'])->name('public.event');
+Route::post('/r/{restaurant}/events/{event}', [\App\Http\Controllers\Public\EventController::class, 'book'])->middleware('throttle:10,10')->name('public.event.book');
 Route::post('/b/{token}', [BookController::class, 'manageAction'])->middleware('throttle:20,10');
 Route::get('/widget.js', [BookController::class, 'widgetJs'])->name('widget.js');
 
@@ -54,6 +59,17 @@ Route::middleware('auth')->group(function () {
     Route::prefix('/app/{restaurant}')->middleware('member')->name('app.')->group(function () {
         Route::get('/', [DiaryController::class, 'today'])->name('home');
         Route::get('/diary', [DiaryController::class, 'diary'])->name('diary');
+        Route::get('/diary/print', [DiaryController::class, 'print'])->name('diary.print');
+        Route::get('/waitlist', [\App\Http\Controllers\App\WaitlistController::class, 'index'])->middleware('feature:waitlist')->name('waitlist');
+        Route::post('/waitlist', [\App\Http\Controllers\App\WaitlistController::class, 'store'])->middleware('feature:waitlist')->name('waitlist.store');
+        Route::post('/waitlist/{entry}', [\App\Http\Controllers\App\WaitlistController::class, 'update'])->middleware('feature:waitlist')->name('waitlist.update');
+        Route::get('/events', [\App\Http\Controllers\App\EventController::class, 'index'])->middleware('feature:events')->name('events');
+        Route::get('/events/new', [\App\Http\Controllers\App\EventController::class, 'create'])->middleware(['feature:events', 'role:manager'])->name('events.create');
+        Route::post('/events', [\App\Http\Controllers\App\EventController::class, 'store'])->middleware(['feature:events', 'role:manager'])->name('events.store');
+        Route::get('/events/{event}', [\App\Http\Controllers\App\EventController::class, 'edit'])->middleware('feature:events')->name('events.edit');
+        Route::post('/events/{event}', [\App\Http\Controllers\App\EventController::class, 'update'])->middleware(['feature:events', 'role:manager'])->name('events.update');
+        Route::post('/events/{event}/delete', [\App\Http\Controllers\App\EventController::class, 'destroy'])->middleware(['feature:events', 'role:manager'])->name('events.destroy');
+        Route::get('/reports', [\App\Http\Controllers\App\ReportsController::class, 'index'])->middleware('feature:reports')->name('reports');
         Route::get('/diary/feed', [DiaryController::class, 'feed'])->name('diary.feed');
         Route::post('/bookings', [DiaryController::class, 'store'])->name('bookings.store');
         Route::get('/bookings/{booking}', [DiaryController::class, 'show'])->name('bookings.show');
@@ -61,15 +77,15 @@ Route::middleware('auth')->group(function () {
         Route::post('/bookings/{booking}/status', [DiaryController::class, 'status'])->name('bookings.status');
         Route::get('/availability', [DiaryController::class, 'availability'])->name('availability');
 
-        Route::get('/floor', [FloorController::class, 'live'])->name('floor');
+        Route::get('/floor', [FloorController::class, 'live'])->middleware('feature:floor')->name('floor');
         Route::get('/floor/edit', [FloorController::class, 'edit'])->middleware('role:manager')->name('floor.edit');
         Route::post('/floor/save', [FloorController::class, 'save'])->middleware('role:manager')->name('floor.save');
         Route::post('/floor/combos', [FloorController::class, 'addCombo'])->middleware('role:manager')->name('floor.combos');
         Route::post('/floor/combos/{combo}/delete', [FloorController::class, 'deleteCombo'])->middleware('role:manager')->name('floor.combos.delete');
 
-        Route::get('/guests', [GuestController::class, 'index'])->name('guests');
-        Route::get('/guests/export', [GuestController::class, 'export'])->middleware('role:manager')->name('guests.export');
-        Route::get('/guests/{guest}', [GuestController::class, 'show'])->name('guests.show');
+        Route::get('/guests', [GuestController::class, 'index'])->middleware('feature:guests')->name('guests');
+        Route::get('/guests/export', [GuestController::class, 'export'])->middleware(['role:manager', 'feature:export'])->name('guests.export');
+        Route::get('/guests/{guest}', [GuestController::class, 'show'])->middleware('feature:guests')->name('guests.show');
         Route::post('/guests/{guest}', [GuestController::class, 'update'])->name('guests.update');
 
         Route::middleware('role:manager')->group(function () {

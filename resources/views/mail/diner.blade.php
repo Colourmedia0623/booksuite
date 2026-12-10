@@ -2,11 +2,15 @@
 @section('body')
 @php $btn = 'display:inline-block;background:' . $r->brand_colour . ';color:' . $r->brandInk() . ';text-decoration:none;font-weight:700;padding:12px 22px;border-radius:12px'; @endphp
 <p>Hi {{ $b->name }},</p>
+@if ($b->event)<p style="font-weight:700">{{ $b->event->title }}</p>@endif
 @switch($kind)
   @case('confirmed')<p style="font-size:18px;font-weight:700">You’re booked! {{ $b->who() }}, {{ $b->when() }}.</p>@break
   @case('requested')<p>We’ve sent your request for <b>{{ $b->who() }}, {{ $b->when() }}</b> to {{ $r->name }}. They’ll confirm by email: until then it isn’t final.</p>@break
   @case('reminder')<p style="font-size:18px;font-weight:700">See you soon: {{ $b->who() }}, {{ $b->when() }}.</p><p>If your plans have changed, please cancel so someone else can have the table.</p>@break
   @case('cancelled_by_you')<p>Your booking for {{ $b->when() }} is cancelled.</p>@break
+  @case('thanks')<p style="font-size:18px;font-weight:700">Thank you for coming in{{ $b->starts_at->isYesterday() ? ' yesterday' : '' }}.</p><p>We hope you enjoyed it and we’d love to see you again.</p>
+    @if ($r->setting('review_url'))<p>If you have a minute, a quick review helps a small business more than you’d think.</p><p><a href="{{ $r->setting('review_url') }}" style="{{ $btn }}">Leave a review</a></p>@endif
+    <p><a href="{{ $r->publicUrl() }}">Book your next visit</a></p>@break
   @case('cancelled_by_venue')<p>Sorry, {{ $r->name }} has had to cancel your booking for {{ $b->when() }}. Please get in touch if you’d like to rebook.</p>@break
 @endswitch
 @if ($b->paid === 'refunded')<p>Your deposit of {{ \App\Models\Booking::money($b->deposit_pence) }} has been refunded. It can take 5–10 days to reach your account.</p>

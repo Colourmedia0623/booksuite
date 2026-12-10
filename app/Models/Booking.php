@@ -29,6 +29,7 @@ class Booking extends Model
     {
         return [
             'joined' => 'array',
+            'thanked_at' => 'datetime',
             'starts_at' => 'immutable_datetime',
             'ends_at' => 'immutable_datetime',
             'hold_until' => 'immutable_datetime',
@@ -40,6 +41,7 @@ class Booking extends Model
     public function restaurant() { return $this->belongsTo(Restaurant::class); }
     public function guest() { return $this->belongsTo(Guest::class); }
     public function table() { return $this->belongsTo(Table::class); }
+    public function event() { return $this->belongsTo(Event::class); }
 
     /** Every table this booking holds: its own table plus any joined to it. */
     public function tableIds(): array

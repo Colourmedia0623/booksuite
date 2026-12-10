@@ -78,7 +78,7 @@ class Payments
                 'price_data' => [
                     'currency' => 'gbp',
                     'unit_amount' => (int) round($b->deposit_pence / max(1, $b->party)),
-                    'product_data' => ['name' => 'Table deposit: ' . $r->name . ', ' . $b->when()],
+                    'product_data' => ['name' => $b->event_id ? 'Ticket: ' . $b->event->title . ', ' . $r->name . ', ' . $b->when() : 'Table deposit: ' . $r->name . ', ' . $b->when()],
                 ],
             ]],
             'payment_intent_data' => [
@@ -113,7 +113,7 @@ class Payments
             $b->status = 'pending';
             $b->staff_notes = trim($b->staff_notes . "\nDeposit paid after the table hold ran out: check the table is still free.");
         } elseif ($b->status === 'awaiting_payment') {
-            $b->status = $r->setting('auto_confirm') ? 'confirmed' : 'pending';
+            $b->status = $b->event_id || $r->setting('auto_confirm') ? 'confirmed' : 'pending';
         }
         $b->save();
         app(Notifier::class)->newBooking($b);

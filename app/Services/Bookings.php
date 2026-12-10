@@ -140,6 +140,9 @@ class Bookings
             }
             $guest?->increment('no_shows');
         }
+        if ($status === 'cancelled' && $b->starts_at->gt($r->wallNow()) && ! $b->event_id) {
+            app(Waitlist::class)->check($r, $b->starts_at->format('Y-m-d'));
+        }
         if ($status === 'cancelled') {
             $guest?->increment('cancellations');
             $this->notify->diner($b, $by === 'diner' ? 'cancelled_by_you' : 'cancelled_by_venue');
