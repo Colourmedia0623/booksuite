@@ -3,7 +3,7 @@
 set -e
 APP=/var/www/booksuite
 cd $APP
-SOCK=$(grep -rhoE 'unix:/run/php/php[0-9.]+-fpm.sock' /etc/nginx/sites-enabled/ | head -1)
+SOCK=unix:/run/php/php8.5-fpm.sock
 echo "fpm: $SOCK"
 
 # Database (password generated here and written only to .env).
@@ -35,7 +35,7 @@ server {
         fastcgi_param SCRIPT_FILENAME \$realpath_root\$fastcgi_script_name;
     }
     location ~ /\.(?!well-known) { deny all; }
-    location ~* \.(css|js|svg|png|jpg|webp|woff2?)\$ { expires 7d; access_log off; }
+    location ~* \.(css|js|svg|png|jpg|webp|woff2?)\$ { try_files $uri /index.php?$query_string; expires 7d; access_log off; }
 }
 NGINX
 sudo ln -sf /etc/nginx/sites-available/booksuite /etc/nginx/sites-enabled/booksuite
