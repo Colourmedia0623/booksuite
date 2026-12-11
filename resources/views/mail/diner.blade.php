@@ -6,7 +6,8 @@
 @switch($kind)
   @case('confirmed')<p style="font-size:18px;font-weight:700">You’re booked! {{ $b->who() }}, {{ $b->when() }}.</p>@break
   @case('requested')<p>We’ve sent your request for <b>{{ $b->who() }}, {{ $b->when() }}</b> to {{ $r->name }}. They’ll confirm by email: until then it isn’t final.</p>@break
-  @case('reminder')<p style="font-size:18px;font-weight:700">See you soon: {{ $b->who() }}, {{ $b->when() }}.</p><p>If your plans have changed, please cancel so someone else can have the table.</p>@break
+  @case('reminder')<p style="font-size:18px;font-weight:700">See you soon: {{ $b->who() }}, {{ $b->when() }}.</p><p>Please let us know you’re still coming. If your plans have changed, cancel so someone else can have the table.</p>
+    <p><a href="{{ $b->manageUrl() }}?confirm=1" style="{{ $btn }}">Yes, I’m coming</a> &nbsp; <a href="{{ $b->manageUrl() }}" style="display:inline-block;color:#575d50;font-weight:700;padding:12px 4px">Cancel booking</a></p>@break
   @case('cancelled_by_you')<p>Your booking for {{ $b->when() }} is cancelled.</p>@break
   @case('thanks')<p style="font-size:18px;font-weight:700">Thank you for coming in{{ $b->starts_at->isYesterday() ? ' yesterday' : '' }}.</p><p>We hope you enjoyed it and we’d love to see you again.</p>
     @if ($r->setting('review_url'))<p>If you have a minute, a quick review helps a small business more than you’d think.</p><p><a href="{{ $r->setting('review_url') }}" style="{{ $btn }}">Leave a review</a></p>@endif
@@ -19,6 +20,6 @@
 @if (in_array($kind, ['confirmed', 'requested', 'reminder']))
   <p style="color:#575d50">{{ collect([$r->address, $r->town, $r->postcode])->filter()->implode(', ') }}@if ($r->phone)<br>{{ $r->phone }}@endif</p>
   @if ($r->setting('policy') && $kind !== 'reminder')<p style="color:#575d50;font-size:13px">{{ $r->setting('policy') }}</p>@endif
-  <p><a href="{{ $b->manageUrl() }}" style="{{ $btn }}">View or cancel your booking</a></p>
+  @if ($kind !== 'reminder')<p><a href="{{ $b->manageUrl() }}" style="{{ $btn }}">View or cancel your booking</a></p>@endif
 @endif
 @endsection

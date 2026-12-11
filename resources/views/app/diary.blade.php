@@ -50,6 +50,22 @@
   </nav>
 </div>
 
+@php $steps = empty(($r->settings ?? [])['setup_hidden']) ? $r->setupSteps() : []; $doneSteps = collect($steps)->where('done', true)->count(); @endphp
+@if ($steps && $doneSteps < count($steps) && auth()->user()->can_($r, 'manager'))
+  <div class="card setup">
+    <div class="setup-head">
+      <div><h2 style="margin:0">Get set up in 10 minutes</h2><span class="muted">{{ $doneSteps }} of {{ count($steps) }} done</span></div>
+      <form method="post" action="{{ route('app.setup.hide', $r) }}">@csrf<button class="btn btn-ghost btn-sm">Hide</button></form>
+    </div>
+    <div class="setup-bar"><i style="width: {{ round($doneSteps / count($steps) * 100) }}%"></i></div>
+    <ol class="setup-steps">
+      @foreach ($steps as $st)
+        <li class="{{ $st['done'] ? 'done' : '' }}"><span class="tick">{{ $st['done'] ? '✓' : $loop->iteration }}</span>
+          <a href="{{ $st['url'] ?? route($st['route'], $r) }}" @isset($st['url']) target="_blank" rel="noopener" @endisset><b>{{ $st['title'] }}</b><small>{{ $st['why'] }}</small></a></li>
+      @endforeach
+    </ol>
+  </div>
+@endif
 @if (! $r->online_enabled)
   <div class="notice notice-info">@include('partials.icon', ['name' => 'globe']) <span>Online booking is off. When your tables and hours are ready, switch it on in <a href="{{ route('app.settings', $r) }}">Settings</a>. You can take phone bookings and walk-ins here meanwhile.</span></div>
 @endif
@@ -65,7 +81,7 @@
   <div class="stat stat-1"><b>{{ $count }}</b><span>Bookings</span></div>
   <div class="stat stat-2"><b>{{ $covers }}</b><span>Covers</span></div>
   <div class="stat stat-3"><b>{{ $bookings->where('status', 'seated')->sum('party') }}</b><span>Seated now</span></div>
-  <div class="stat stat-4"><b>{{ $bookings->whereIn('source', ['online', 'widget', 'gdg'])->whereNotIn('status', ['cancelled', 'expired'])->count() }}</b><span>Booked online</span></div>
+  <div class="stat stat-4"><b>{{ $bookings->whereIn('source', \App\Models\Booking::ONLINE)->whereNotIn('status', ['cancelled', 'expired'])->count() }}</b><span>Booked online</span></div>
 </div>
 
 <div class="week">
@@ -96,8 +112,9 @@
               @for ($m = $startMin + 60; $m < $endMin; $m += 60)<i class="tl-grid" style="left: {{ $pct($m) }}%"></i>@endfor
               @foreach ($byTable->get($t->id, collect()) as $b)
                 @php $a = $mins($b->starts_at); $z = $b->ends_at->isSameDay($day) ? $mins($b->ends_at) : 24 * 60; @endphp
-                <button type="button" class="bk bk-{{ $b->status }}" style="left: {{ $pct($a) }}%; width: calc({{ max(1, $pct($z) - $pct($a)) }}% - 4px)" data-booking="{{ $b->id }}" title="{{ $b->starts_at->format('H:i') }} {{ $b->name }}, {{ $b->party }}">
-                  <b>{{ $b->party }} · {{ $b->name }}</b>{{ $b->starts_at->format('H:i') }}@if (count($b->tableIds()) > 1) · {{ $b->seatName($tables) }}@endif @if ($b->guest && in_array('VIP', $b->guest->tags ?? [])) ★@endif @if ($b->notes) ✎@endif
+                @php $over = $b->overMinutes($r->wallNow()); $vis = $b->visitLabel(); @endphp
+                <button type="button" class="bk bk-{{ $b->status }} {{ $over ? 'bk-over' : '' }}" style="left: {{ $pct($a) }}%; width: calc({{ max(1, $pct($z) - $pct($a)) }}% - 4px)" data-booking="{{ $b->id }}" data-start="{{ $a }}" data-day="{{ $b->starts_at->format('Y-m-d') }}" @if (in_array($b->status, \App\Models\Booking::HOLDING, true) && $b->tableIds() && count($b->tableIds()) === 1) data-drag @endif @if ($b->status === 'seated') data-seated="{{ $b->seated_at?->format('Y-m-d H:i:s') ?? $b->starts_at->format('Y-m-d H:i:s') }}" data-ends="{{ $b->ends_at->format('Y-m-d H:i:s') }}" @endif title="{{ $b->starts_at->format('H:i') }} {{ $b->name }}, {{ $b->party }}@if ($vis) · {{ $vis }}@endif @if ($b->guest?->allergies) · Allergies: {{ $b->guest->allergies }}@endif">
+                  <b>{{ $b->party }} · {{ $b->name }}@if ($b->guest?->allergies) <span class="bk-allergy" aria-label="Allergies">⚠</span>@endif</b>{{ $b->starts_at->format('H:i') }}@if (count($b->tableIds()) > 1) · {{ $b->seatName($tables) }}@endif @if ($b->status === 'seated') · <span class="bk-timer" data-timer></span>@endif @if ($b->guest_confirmed_at) · ✓@endif @if ($vis) · {{ $vis }}@endif @if ($b->guest && in_array('VIP', $b->guest->tags ?? [])) ★@endif @if ($b->notes) ✎@endif
                 </button>
               @endforeach
             </div>
@@ -146,11 +163,15 @@
             <div class="meta">
               <span class="badge badge-{{ $b->status }}">{{ $b->statusLabel() }}</span>
               @foreach ($b->guest?->tags ?? [] as $tg)<span class="tag tag-{{ $tg }}">{{ $tg }}</span>@endforeach
-              @if (($b->guest?->visits ?? 0) > 0)<span>{{ $b->guest->visits }} {{ $b->guest->visits === 1 ? 'visit' : 'visits' }}</span>@endif
+              @if ($b->visitLabel())<span class="visit">{{ $b->visitLabel() }}</span>@endif
+              @if ($b->guest_confirmed_at)<span class="badge badge-confirmed">Guest confirmed ✓</span>@endif
+              @if ($b->status === 'seated')<span class="bk-timer-line {{ $b->overMinutes($r->wallNow()) ? 'over' : '' }}" data-seated="{{ $b->seated_at?->format('Y-m-d H:i:s') ?? $b->starts_at->format('Y-m-d H:i:s') }}" data-ends="{{ $b->ends_at->format('Y-m-d H:i:s') }}"><span data-timer></span></span>@endif
               @if ($b->source !== 'online')<span>{{ \App\Models\Booking::SOURCES[$b->source] ?? $b->source }}</span>@endif
               @if ($b->deposit_pence)<span>Deposit {{ \App\Models\Booking::money($b->deposit_pence) }} {{ $b->paid ?: 'unpaid' }}</span>@endif
             </div>
+            @if ($b->guest?->allergies)<div class="allergy-line">⚠ Allergies: {{ $b->guest->allergies }}</div>@endif
             @if ($b->notes)<div class="note-line">✎ {{ $b->notes }}</div>@endif
+            @if ($b->guest?->notes)<div class="note-line muted">Guest notes: {{ $b->guest->notes }}</div>@endif
           </div>
           <div class="acts" data-stop>
             @foreach ([
@@ -211,7 +232,8 @@
         </select></label>
       <label class="field"><span>Length (minutes)</span><input type="number" name="minutes" min="15" max="600" step="15" value="{{ old('minutes') }}" placeholder="Automatic"></label>
     </div>
-    <label class="field"><span>Notes</span><textarea name="notes" rows="2" placeholder="Allergies, occasion, high chair…">{{ old('notes') }}</textarea></label>
+    <label class="field"><span>Allergies <small>(saved on the guest for next time)</small></span><input name="allergies" value="{{ old('allergies') }}" maxlength="500" placeholder="e.g. Nut allergy"></label>
+    <label class="field"><span>Notes</span><textarea name="notes" rows="2" placeholder="Occasion, high chair, seating…">{{ old('notes') }}</textarea></label>
     <label class="check"><input type="checkbox" name="send_email" value="1" @checked(old('send_email'))> Email the guest a confirmation</label>
     <label class="check"><input type="checkbox" name="force" value="1"> Double-book the chosen table if it’s taken</label>
     <button class="btn btn-grad btn-lg btn-block">Add booking</button>
@@ -231,6 +253,8 @@
     feedUrl: @json(route('app.diary.feed', [$r, 'day' => $day->format('Y-m-d')])),
     openAdd: @json((bool) ($errors->any() || session('open_add') || session('from_waitlist') || request('add'))),
     openId: @json((int) request('open')),
+    moveUrl: @json(route('app.bookings.move', [$r, '__ID__'])),
+    now: @json($r->wallNow()->format('Y-m-d H:i:s')),
   });
 </script>
 @endpush

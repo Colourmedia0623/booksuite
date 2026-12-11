@@ -20,7 +20,11 @@
       @endif
       @if ($s['policy'])<p class="muted" style="font-size:13px">{{ $s['policy'] }}</p>@endif
       <p class="muted">{{ collect([$r->address, $r->town, $r->postcode])->filter()->implode(', ') }}@if ($r->phone) · <a href="tel:{{ preg_replace('/[^\d+]/', '', $r->phone) }}">{{ $r->phone }}</a>@endif</p>
+      @if ($future && $b->status === 'confirmed' && $b->guest_confirmed_at)<div class="notice notice-ok">You’ve confirmed you’re coming. Thank you.</div>@endif
       <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:18px">
+        @if ($future && $b->status === 'confirmed' && ! $b->guest_confirmed_at)
+          <form method="post">@csrf<input type="hidden" name="do" value="confirm"><button class="btn btn-primary btn-lg">Yes, I’m coming</button></form>
+        @endif
         @if ($future && in_array($b->status, ['awaiting_payment', 'expired']) && $b->paid !== 'paid' && $b->deposit_pence)
           <form method="post">@csrf<input type="hidden" name="do" value="pay"><button class="btn btn-primary btn-lg">Pay {{ \App\Models\Booking::money($b->deposit_pence) }} deposit</button></form>
         @endif

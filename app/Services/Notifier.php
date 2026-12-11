@@ -39,9 +39,10 @@ class Notifier
             $this->mail($b->email, $subjects[$kind], 'mail.diner', ['b' => $b->fresh(['restaurant']), 'r' => $r, 'kind' => $kind], $r->setting('notify_email') ?: $r->email);
         }
         if ($kind === 'reminder' && $r->setting('sms_reminders') && $b->phone) {
-            $this->sms($b, 'reminder', "{$r->name}: reminder of your table for {$b->party} " . $b->starts_at->format('D j M \a\t g:ia') . '. To cancel: ' . $b->manageUrl());
+            $ask = config('booksuite.sms_two_way') ? 'Reply Y to confirm or C to cancel.' : 'Confirm or cancel: ' . $b->manageUrl() . '?confirm=1';
+            $this->sms($b, 'reminder', "{$r->name}: see you " . $b->starts_at->format('D j M \a\t g:ia') . " (table for {$b->party}). {$ask}");
         }
-        if ($kind === 'confirmed' && $r->setting('sms_reminders') && $b->phone && in_array($b->source, ['online', 'widget', 'gdg'], true)) {
+        if ($kind === 'confirmed' && $r->setting('sms_reminders') && $b->phone && in_array($b->source, Booking::ONLINE, true)) {
             $this->sms($b, 'confirm', "{$r->name}: you're booked for {$b->party} on " . $b->starts_at->format('D j M \a\t g:ia') . '. Manage: ' . $b->manageUrl());
         }
     }
@@ -84,10 +85,7 @@ class Notifier
             $res = $sns->publish([
                 'PhoneNumber' => $to,
                 'Message' => $text,
-                'MessageAttributes' => [
-                    'AWS.SNS.SMS.SMSType' => ['DataType' => 'String', 'StringValue' => 'Transactional'],
-                    'AWS.SNS.SMS.SenderID' => ['DataType' => 'String', 'StringValue' => substr(preg_replace('/[^A-Za-z0-9]/', '', config('booksuite.sns_sender', 'BookSuite')), 0, 11)],
-                ],
+                'MessageAttributes' => self::smsAttributes(),
             ]);
             $log->update(['status' => 'sent', 'provider_id' => $res['MessageId'] ?? null]);
         } catch (\Throwable $e) {
@@ -108,10 +106,7 @@ class Notifier
             $res = $sns->publish([
                 'PhoneNumber' => $to,
                 'Message' => $text,
-                'MessageAttributes' => [
-                    'AWS.SNS.SMS.SMSType' => ['DataType' => 'String', 'StringValue' => 'Transactional'],
-                    'AWS.SNS.SMS.SenderID' => ['DataType' => 'String', 'StringValue' => substr(preg_replace('/[^A-Za-z0-9]/', '', config('booksuite.sns_sender', 'BookSuite')), 0, 11)],
-                ],
+                'MessageAttributes' => self::smsAttributes(),
             ]);
             $log->update(['status' => 'sent', 'provider_id' => $res['MessageId'] ?? null]);
             if ($kind === 'reminder') {
@@ -139,5 +134,17 @@ class Notifier
             return '+44' . substr($p, 1);
         }
         return strlen($p) >= 10 ? '+' . $p : null;
+    }
+
+    /** Sender: the two-way number when there is one (so guests can reply), otherwise the BookSuite name. */
+    public static function smsAttributes(): array
+    {
+        $a = ['AWS.SNS.SMS.SMSType' => ['DataType' => 'String', 'StringValue' => 'Transactional']];
+        if ($n = config('booksuite.sms_two_way_number')) {
+            $a['AWS.MM.SMS.OriginationNumber'] = ['DataType' => 'String', 'StringValue' => $n];
+        } else {
+            $a['AWS.SNS.SMS.SenderID'] = ['DataType' => 'String', 'StringValue' => substr(preg_replace('/[^A-Za-z0-9]/', '', config('booksuite.sns_sender', 'BookSuite')), 0, 11)];
+        }
+        return $a;
     }
 }

@@ -59,7 +59,7 @@ class ReportsController extends Controller
                 'noShowRate' => $real->count() ? round($noShows->count() / $real->count() * 100, 1) : 0,
                 'noShows' => $noShows->count(),
                 'cancelled' => $cancelled->count(),
-                'online' => $real->whereIn('source', ['online', 'widget', 'gdg'])->count(),
+                'online' => $real->whereIn('source', \App\Models\Booking::ONLINE)->count(),
                 'deposits' => $all->where('paid', 'paid')->sum('deposit_pence') + $all->where('paid', 'kept')->sum('deposit_pence'),
             ],
             'sources' => $sources,

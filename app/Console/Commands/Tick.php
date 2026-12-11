@@ -19,16 +19,24 @@ class Tick extends Command
             ->chunkById(100, function ($restaurants) use ($notify) {
                 foreach ($restaurants as $r) {
                     $now = $r->wallNow();
-                    $hours = max(2, (int) $r->setting('reminder_hours'));
+                    $hours = (int) $r->setting('reminder_hours');
                     if ($r->setting('email_reminders') || $r->setting('sms_reminders')) {
-                        Booking::where('restaurant_id', $r->id)->where('status', 'confirmed')->whereNull('reminded_at')
-                            ->whereBetween('starts_at', [$now->addHours(1), $now->addHours($hours)])
-                            ->where('created_at', '<', now()->subHours(2))
-                            ->limit(300)->get()
-                            ->each(function (Booking $b) use ($notify) {
-                                $b->update(['reminded_at' => now()]);
-                                $notify->diner($b, 'reminder');
-                            });
+                        $q = Booking::where('restaurant_id', $r->id)->where('status', 'confirmed')->whereNull('reminded_at')
+                            ->where('created_at', '<', now()->subHours(2));
+                        if ($hours === 0) {
+                            // The day before: from 10am until 8pm, for tomorrow's bookings.
+                            if ($now->hour < 10 || $now->hour >= 20) {
+                                $q = null;
+                            } else {
+                                $q->where('starts_at', '>=', $now->startOfDay()->addDay())->where('starts_at', '<', $now->startOfDay()->addDays(2));
+                            }
+                        } else {
+                            $q->whereBetween('starts_at', [$now->addHours(1), $now->addHours(max(2, $hours))]);
+                        }
+                        $q?->limit(300)->get()->each(function (Booking $b) use ($notify) {
+                            $b->update(['reminded_at' => now()]);
+                            $notify->diner($b, 'reminder');
+                        });
                     }
                     Booking::where('restaurant_id', $r->id)->where('status', 'awaiting_payment')->where('hold_until', '<', $now->subMinutes(15))->update(['status' => 'expired']);
                     Booking::where('restaurant_id', $r->id)->whereIn('status', ['confirmed', 'seated', 'arrived'])->where('ends_at', '<', $now->subHours(6))->update(['status' => 'completed']);

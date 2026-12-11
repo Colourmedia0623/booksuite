@@ -22,7 +22,7 @@
         </div>
       </div>
     @endforeach
-    <div class="legend floor-legend"><span><i class="lg-free"></i>Free</span><span><i class="lg-later"></i>Booked later today</span><span><i class="lg-due"></i>Booked now / due</span><span><i class="lg-arrived"></i>Arrived</span><span><i class="lg-seated"></i>Occupied</span></div>
+    <div class="legend floor-legend"><span><i class="lg-free"></i>Free</span><span><i class="lg-later"></i>Booked later today</span><span><i class="lg-due"></i>Booked now / due</span><span><i class="lg-arrived"></i>Arrived</span><span><i class="lg-seated"></i>Occupied (with time seated)</span><span><i class="lg-over"></i>Over their time</span><span>⚠ Allergies</span></div>
   </div>
   <div class="card">
     <div class="card-head"><h2>Coming up</h2><span class="muted" style="font-size:13px">Updates every 20s</span></div>

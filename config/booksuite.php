@@ -27,6 +27,10 @@ return [
     // Text messages through AWS SNS (uses the server's AWS role).
     'sns_region' => env('AWS_DEFAULT_REGION', 'eu-west-2'),
     'sns_sender' => env('SNS_SENDER_ID', 'BookSuite'),
+    // Two-way texts: a UK long number (AWS End User Messaging) whose replies go to the SNS topic below.
+    'sms_two_way' => env('SMS_TWO_WAY_NUMBER') ? true : false,
+    'sms_two_way_number' => env('SMS_TWO_WAY_NUMBER'),
+    'sms_inbound_topic' => env('SMS_INBOUND_TOPIC_ARN'),
 
     // Prices are Stripe Price IDs, set in .env once the products exist in Stripe.
     'plans' => [

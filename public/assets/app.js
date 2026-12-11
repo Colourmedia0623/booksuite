@@ -11,6 +11,14 @@
 		if (f.matches && f.matches('form[data-confirm]') && !window.confirm(f.getAttribute('data-confirm'))) { e.preventDefault(); }
 	}, true);
 
+	// Copy buttons.
+	document.addEventListener('click', function (e) {
+		var b = e.target.closest('[data-copy]');
+		if (!b) { return; }
+		var done = function () { var t = b.textContent; b.textContent = 'Copied'; setTimeout(function () { b.textContent = t; }, 1500); };
+		if (navigator.clipboard) { navigator.clipboard.writeText(b.getAttribute('data-copy')).then(done, function () {}); }
+	});
+
 	// Date picker jumps to that day.
 	$$('[data-jump]').forEach(function (i) {
 		i.addEventListener('change', function () {
@@ -91,6 +99,101 @@
 
 		if (opt.openAdd) { loadSlots(); }
 
+		// Turn timers on seated tables: "seated 45m", red once past the booked end.
+		var t0 = Date.now(), wall0 = Date.parse(String(opt.now || '').replace(' ', 'T') + 'Z');
+		function wallNow() { return wall0 + (Date.now() - t0); }
+		function wallMs(v) { return Date.parse(String(v).replace(' ', 'T') + 'Z'); }
+		function fmtMins(m) { return m >= 60 ? Math.floor(m / 60) + 'h ' + ('0' + (m % 60)).slice(-2) + 'm' : m + 'm'; }
+		function tickTimers() {
+			if (isNaN(wall0)) { return; }
+			$$('[data-seated]').forEach(function (el) {
+				var mins = Math.max(0, Math.floor((wallNow() - wallMs(el.getAttribute('data-seated'))) / 60000));
+				var over = Math.floor((wallNow() - wallMs(el.getAttribute('data-ends'))) / 60000);
+				var t = el.querySelector('[data-timer]');
+				if (t) { t.textContent = 'seated ' + fmtMins(mins) + (over > 0 ? ', ' + fmtMins(over) + ' over' : ''); }
+				el.classList.toggle(el.classList.contains('bk') ? 'bk-over' : 'over', over > 0);
+			});
+		}
+		tickTimers();
+		setInterval(tickTimers, 30000);
+
+		// Drag a booking along its row (new time) or onto another row (new table).
+		function toast(msg, actions) {
+			var old = $('.toast'); if (old) { old.remove(); }
+			var t = document.createElement('div'); t.className = 'toast';
+			var p = document.createElement('span'); p.textContent = msg; t.appendChild(p);
+			(actions || []).forEach(function (a) {
+				var b = document.createElement('button'); b.type = 'button'; b.className = 'btn btn-sm ' + (a.cls || 'btn-ghost'); b.textContent = a.label;
+				b.addEventListener('click', function () { t.remove(); a.run(); }); t.appendChild(b);
+			});
+			document.body.appendChild(t);
+			if (!actions || !actions.length) { setTimeout(function () { t.remove(); }, 4000); }
+		}
+		var drag = null, justDragged = false;
+		document.addEventListener('click', function (e) {
+			if (justDragged) { e.stopImmediatePropagation(); e.preventDefault(); justDragged = false; }
+		}, true);
+		$$('[data-drag]').forEach(function (el) {
+			el.addEventListener('pointerdown', function (e) {
+				if (e.button !== 0) { return; }
+				var lane = el.closest('[data-lane]');
+				if (!lane) { return; }
+				drag = { el: el, lane: lane, x: e.clientX, y: e.clientY, moving: false, target: lane, start: +el.getAttribute('data-start'), newStart: +el.getAttribute('data-start') };
+			});
+		});
+		document.addEventListener('pointermove', function (e) {
+			if (!drag) { return; }
+			var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+			if (!drag.moving) {
+				if (Math.abs(dx) < 6 && Math.abs(dy) < 6) { return; }
+				drag.moving = true;
+				drag.el.classList.add('dragging');
+				drag.tip = document.createElement('span'); drag.tip.className = 'drag-tip'; drag.el.appendChild(drag.tip);
+			}
+			e.preventDefault();
+			var rect = drag.lane.getBoundingClientRect();
+			var from = +drag.lane.getAttribute('data-from'), to = +drag.lane.getAttribute('data-to');
+			var shift = Math.round(dx / rect.width * (to - from) / 15) * 15;
+			drag.newStart = Math.max(0, Math.min(24 * 60 - 15, drag.start + shift));
+			var px = (drag.newStart - drag.start) / (to - from) * rect.width;
+			var under = document.elementFromPoint(e.clientX, e.clientY);
+			var lane = under && under.closest('[data-lane]');
+			if (lane) { drag.target = lane; }
+			$$('.tl-lane.drop').forEach(function (l) { l.classList.remove('drop'); });
+			drag.target.classList.add('drop');
+			var dy2 = drag.target.getBoundingClientRect().top - drag.lane.getBoundingClientRect().top;
+			drag.el.style.transform = 'translate(' + px + 'px,' + dy2 + 'px)';
+			var name = drag.target.closest('.tl-row').querySelector('.tl-label b').textContent;
+			drag.tip.textContent = ('0' + Math.floor(drag.newStart / 60)).slice(-2) + ':' + ('0' + drag.newStart % 60).slice(-2) + ' · ' + name;
+		});
+		document.addEventListener('pointerup', function () {
+			if (!drag) { return; }
+			var d = drag; drag = null;
+			if (!d.moving) { return; }
+			justDragged = true; setTimeout(function () { justDragged = false; }, 300);
+			$$('.tl-lane.drop').forEach(function (l) { l.classList.remove('drop'); });
+			if (d.newStart === d.start && d.target === d.lane) { reset(); return; }
+			function reset() { d.el.style.transform = ''; d.el.classList.remove('dragging'); if (d.tip) { d.tip.remove(); } }
+			var time = ('0' + Math.floor(d.newStart / 60)).slice(-2) + ':' + ('0' + d.newStart % 60).slice(-2);
+			function send(force) {
+				var body = new FormData();
+				body.append('date', d.el.getAttribute('data-day')); body.append('time', time); body.append('table_id', d.target.getAttribute('data-lane'));
+				if (force) { body.append('force', '1'); }
+				fetch(opt.moveUrl.replace('__ID__', d.el.getAttribute('data-booking')), { method: 'POST', headers: { Accept: 'application/json', 'X-CSRF-TOKEN': csrf }, body: body })
+					.then(function (r) { return r.json().then(function (j) { return { status: r.status, j: j }; }); })
+					.then(function (res) {
+						if (res.status === 200) { toast(res.j.message); setTimeout(function () { location.reload(); }, 500); return; }
+						if (res.status === 409) {
+							toast(res.j.clash, [{ label: 'Move anyway', cls: 'btn-primary', run: function () { send(true); } }, { label: 'Undo', run: reset }]);
+							return;
+						}
+						reset(); toast(res.j.error || res.j.message || 'Could not move that booking.');
+					})
+					.catch(function () { reset(); toast('Could not move that booking. Check your connection.'); });
+			}
+			send(false);
+		});
+
 		// Click an empty spot on a table's timeline row to book that table at that time.
 		$$('[data-lane]').forEach(function (lane) {
 			lane.addEventListener('click', function (e) {
@@ -156,15 +259,23 @@
 					var next = list.find(function (b) { return b.start > now && b !== cur; });
 					el.className = el.className.replace(/\bst-\S+/g, '').trim();
 					var state = el.querySelector('.tstate'), detail = el.querySelector('.tdetail'), st, label, info;
-					if (cur && cur.status === 'seated') { st = 'seated'; label = 'Occupied'; info = cur.party + ' · ' + cur.name; }
+					var fm = function (m) { return m >= 60 ? Math.floor(m / 60) + 'h ' + ('0' + (m % 60)).slice(-2) + 'm' : m + 'm'; };
+					if (cur && cur.status === 'seated') { st = cur.over > 0 ? 'over' : 'seated'; label = cur.over > 0 ? fm(cur.over) + ' over' : 'Seated ' + fm(cur.seatedMins || 0); info = cur.party + ' · ' + cur.name; }
 					else if (cur && cur.status === 'arrived') { st = 'arrived'; label = 'Arrived'; info = cur.party + ' · ' + cur.name; }
 					else if (cur) { st = 'due'; label = 'Due ' + cur.start; info = cur.party + ' · ' + cur.name; }
 					else if (next) { st = 'later'; label = 'Booked ' + next.start; info = next.party + ' · ' + next.name; }
 					else { st = 'free'; label = 'Free'; info = ''; }
-					sum[st]++;
+					sum[st === 'over' ? 'seated' : st]++;
+					if (st === 'over') { el.classList.add('st-seated'); }
 					el.classList.add('st-' + st);
 					state.textContent = label;
 					detail.textContent = info;
+					var who = cur || next;
+					var al = el.querySelector('.tallergy');
+					if (who && who.allergies) {
+						if (!al) { al = document.createElement('span'); al.className = 'tallergy'; al.textContent = '⚠'; el.appendChild(al); }
+					} else if (al) { al.remove(); }
+					if (who && (who.visit || who.allergies)) { info += (info ? ' · ' : '') + [who.visit, who.allergies ? 'Allergies: ' + who.allergies : ''].filter(Boolean).join(' · '); }
 					el.title = el.querySelector('.tn').textContent + ': ' + label + (info ? ' (' + info + ')' : '');
 					el._cur = cur || null;
 					el._next = next || null;
@@ -193,7 +304,7 @@
 						row.innerHTML = '<div class="t" style="font-size:16px"></div><div class="who"><b></b><div class="meta"></div></div>';
 						row.querySelector('.t').textContent = b.start;
 						row.querySelector('b').textContent = b.name;
-						row.querySelector('.meta').textContent = b.party + ' people · ' + b.statusLabel;
+						row.querySelector('.meta').textContent = b.party + ' people · ' + b.statusLabel + (b.guestConfirmed ? ' ✓' : '') + (b.visit ? ' · ' + b.visit : '') + (b.allergies ? ' · ⚠ ' + b.allergies : '');
 						up.appendChild(row);
 					});
 				}

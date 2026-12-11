@@ -2,7 +2,7 @@
 @section('title', 'Admin')
 @section('content')
 <div style="max-width:1200px;margin:30px auto;padding:0 20px">
-  <div class="row" style="justify-content:space-between;margin-bottom:18px"><a class="brand" href="{{ route('app') }}">@include('partials.logo') BookSuite admin</a><span class="row"><a class="btn btn-ghost" href="{{ route('admin.stripe') }}">Stripe set-up</a><a class="btn btn-ghost" href="{{ route('app') }}">Back to app</a></span></div>
+  <div class="row" style="justify-content:space-between;margin-bottom:18px"><a class="brand" href="{{ route('app') }}">@include('partials.logo') BookSuite admin</a><span class="row"><a class="btn btn-ghost" href="{{ route('admin.dashboard') }}">Business dashboard</a><a class="btn btn-ghost" href="{{ route('admin.stripe') }}">Stripe set-up</a><a class="btn btn-ghost" href="{{ route('app') }}">Back to app</a></span></div>
   @include('partials.flash')
   <div class="stats">
     <div class="stat stat-1"><b>{{ $stats['restaurants'] }}</b><span>Restaurants</span></div>

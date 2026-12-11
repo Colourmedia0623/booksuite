@@ -23,7 +23,10 @@ class Booking extends Model
     /** Statuses that hold a table. */
     public const HOLDING = ['pending', 'confirmed', 'arrived', 'seated', 'awaiting_payment'];
 
-    public const SOURCES = ['online' => 'Online', 'widget' => 'Website', 'gdg' => 'Green Dining Guide', 'phone' => 'Phone', 'walkin' => 'Walk-in'];
+    public const SOURCES = ['online' => 'Online', 'widget' => 'Website', 'gdg' => 'Green Dining Guide', 'google' => 'Google', 'phone' => 'Phone', 'walkin' => 'Walk-in'];
+
+    /** Sources where the guest booked themselves. */
+    public const ONLINE = ['online', 'widget', 'gdg', 'google'];
 
     protected function casts(): array
     {
@@ -35,6 +38,8 @@ class Booking extends Model
             'hold_until' => 'immutable_datetime',
             'reminded_at' => 'datetime',
             'sms_reminded_at' => 'datetime',
+            'seated_at' => 'datetime',
+            'guest_confirmed_at' => 'datetime',
         ];
     }
 
@@ -94,5 +99,38 @@ class Booking extends Model
     public static function money(int $pence): string
     {
         return '£' . number_format($pence / 100, $pence % 100 ? 2 : 0);
+    }
+
+    /** "First visit", "2nd visit", "12th visit": counts this visit too. */
+    public function visitLabel(): ?string
+    {
+        if (! $this->guest || in_array($this->source, ['walkin'], true) && ! $this->guest->email && ! $this->guest->phone) {
+            return null;
+        }
+        $n = (int) $this->guest->visits + (in_array($this->status, ['seated', 'completed'], true) ? 0 : 1);
+        if ($n <= 1) {
+            return 'First visit';
+        }
+        $suffix = in_array($n % 100, [11, 12, 13], true) ? 'th' : (['th', 'st', 'nd', 'rd'][$n % 10] ?? 'th');
+        return $n . $suffix . ' visit';
+    }
+
+    /** Minutes since the table was seated (null when not seated). */
+    public function seatedMinutes(\DateTimeInterface $now): ?int
+    {
+        if ($this->status !== 'seated') {
+            return null;
+        }
+        $from = $this->seated_at ? \Carbon\CarbonImmutable::parse($this->seated_at->format('Y-m-d H:i:s'), 'UTC') : $this->starts_at;
+        return max(0, (int) floor(($now->getTimestamp() - $from->getTimestamp()) / 60));
+    }
+
+    /** Minutes a seated table has run past its booked end time (0 when on time). */
+    public function overMinutes(\DateTimeInterface $now): int
+    {
+        if ($this->status !== 'seated') {
+            return 0;
+        }
+        return max(0, (int) floor(($now->getTimestamp() - $this->ends_at->getTimestamp()) / 60));
     }
 }

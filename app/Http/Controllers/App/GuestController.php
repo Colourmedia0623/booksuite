@@ -38,12 +38,13 @@ class GuestController extends Controller
             'tags.*' => 'string|max:30',
             'new_tag' => 'nullable|string|max:30',
             'notes' => 'nullable|string|max:3000',
+            'allergies' => 'nullable|string|max:500',
             'marketing_opt_in' => 'boolean',
         ]);
         $tags = array_values(array_unique(array_filter(array_merge($d['tags'] ?? [], [trim((string) ($d['new_tag'] ?? ''))]))));
         $guest->fill([
             'name' => $d['name'], 'email' => $d['email'] ?? null, 'phone' => $d['phone'] ?? null,
-            'tags' => $tags, 'notes' => $d['notes'] ?? null, 'marketing_opt_in' => (bool) ($d['marketing_opt_in'] ?? false),
+            'tags' => $tags, 'notes' => $d['notes'] ?? null, 'allergies' => $d['allergies'] ?? null, 'marketing_opt_in' => (bool) ($d['marketing_opt_in'] ?? false),
         ])->save();
         return back()->with('ok', 'Guest saved.');
     }

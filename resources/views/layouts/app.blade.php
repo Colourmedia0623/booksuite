@@ -40,7 +40,7 @@
     <div class="side-foot">
       <div style="font-weight:700">{{ auth()->user()->name }}</div>
       <div class="muted" style="margin-bottom:8px">{{ ucfirst($role ?? '') }}</div>
-      @if (auth()->user()->is_admin)<a href="{{ route('admin.index') }}">Admin</a> · @endif
+      @if (auth()->user()->is_admin)<a href="{{ route('admin.dashboard') }}">Admin</a> · @endif
       <form method="post" action="{{ route('logout') }}" style="display:inline">@csrf<button class="btn btn-sm btn-ghost" style="margin-top:6px">@include('partials.icon', ['name' => 'logout']) Log out</button></form>
     </div>
   </aside>

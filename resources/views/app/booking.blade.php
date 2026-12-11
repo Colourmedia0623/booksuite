@@ -11,6 +11,9 @@
   <span class="badge badge-{{ $b->status }}">{{ $b->statusLabel() }}</span>
   <span class="badge">{{ \App\Models\Booking::SOURCES[$b->source] ?? $b->source }}</span>
   @foreach ($g?->tags ?? [] as $tg)<span class="tag tag-{{ $tg }}">{{ $tg }}</span>@endforeach
+  @if ($b->visitLabel())<span class="badge">{{ $b->visitLabel() }}</span>@endif
+  @if ($b->guest_confirmed_at)<span class="badge badge-confirmed">Guest confirmed ✓</span>@endif
+  @if ($b->status === 'seated')<span class="badge {{ $b->overMinutes($r->wallNow()) ? 'badge-cancelled' : 'badge-seated' }}">Seated {{ $b->seatedMinutes($r->wallNow()) }} min{{ $b->overMinutes($r->wallNow()) ? ', ' . $b->overMinutes($r->wallNow()) . ' over' : '' }}</span>@endif
   @if ($b->deposit_pence)<span class="badge">Deposit {{ \App\Models\Booking::money($b->deposit_pence) }}: {{ $b->paid ?: 'unpaid' }}</span>@endif
 </p>
 
@@ -34,6 +37,7 @@
 <div class="card" style="padding:16px;margin-bottom:16px;background:var(--bg);box-shadow:none">
   @if ($b->phone)<div class="row" style="margin-bottom:6px">@include('partials.icon', ['name' => 'phone']) <a href="tel:{{ preg_replace('/[^\d+]/', '', $b->phone) }}">{{ $b->phone }}</a></div>@endif
   @if ($b->email)<div class="row" style="margin-bottom:6px">@include('partials.icon', ['name' => 'mail']) <a href="mailto:{{ $b->email }}">{{ $b->email }}</a></div>@endif
+  @if ($g?->allergies)<div class="allergy-line" style="margin-bottom:6px">⚠ Allergies: {{ $g->allergies }}</div>@endif
   @if ($b->notes)<div class="note-line">✎ {{ $b->notes }}</div>@endif
   @if ($g)
     <div style="margin-top:10px;font-size:13px">
@@ -65,6 +69,7 @@
   <label class="field"><span>Email</span><input type="email" name="email" value="{{ $b->email }}"></label>
   <label class="field"><span>Guest’s notes</span><textarea name="notes" rows="2">{{ $b->notes }}</textarea></label>
   <label class="field"><span>Staff notes <small>(not shown to the guest)</small></span><textarea name="staff_notes" rows="2">{{ $b->staff_notes }}</textarea></label>
+  <label class="field"><span>Allergies <small>(saved on the guest, so they show on every future booking)</small></span><input name="allergies" value="{{ $g?->allergies }}" maxlength="500"></label>
   <label class="check"><input type="checkbox" name="force" value="1"> Double-book the table if it’s taken</label>
   <button class="btn btn-primary btn-block">Save changes</button>
 </form>

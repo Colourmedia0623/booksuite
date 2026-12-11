@@ -92,12 +92,12 @@ class DiaryController extends Controller
         $day = $this->day($request, $restaurant);
         return response()->json([
             'stamp' => Booking::where('restaurant_id', $restaurant->id)->max('updated_at'),
-            'bookings' => $this->bookingsOn($restaurant, $day)->map(fn (Booking $b) => $this->json($b))->values(),
+            'bookings' => $this->bookingsOn($restaurant, $day)->map(fn (Booking $b) => $this->json($b, $restaurant->wallNow()))->values(),
             'now' => $restaurant->wallNow()->format('Y-m-d H:i'),
         ]);
     }
 
-    private function json(Booking $b): array
+    private function json(Booking $b, \DateTimeInterface $now): array
     {
         return [
             'id' => $b->id,
@@ -116,6 +116,11 @@ class DiaryController extends Controller
             'visits' => $b->guest?->visits ?? 0,
             'phone' => $b->phone,
             'deposit' => $b->deposit_pence ? Booking::money($b->deposit_pence) . ' ' . ($b->paid ?: 'unpaid') : null,
+            'seatedMins' => $b->seatedMinutes($now),
+            'over' => $b->overMinutes($now),
+            'visit' => $b->visitLabel(),
+            'allergies' => $b->guest?->allergies,
+            'guestConfirmed' => (bool) $b->guest_confirmed_at,
         ];
     }
 
@@ -146,6 +151,7 @@ class DiaryController extends Controller
             'force' => 'nullable|boolean',
             'send_email' => 'nullable|boolean',
             'waitlist_entry' => 'nullable|integer',
+            'allergies' => 'nullable|string|max:500',
         ]);
         if ($d['source'] === 'walkin') {
             $now = $restaurant->wallNow();
@@ -181,6 +187,7 @@ class DiaryController extends Controller
             'email' => 'nullable|email|max:190',
             'notes' => 'nullable|string|max:1000',
             'staff_notes' => 'nullable|string|max:2000',
+            'allergies' => 'nullable|string|max:500',
             'force' => 'nullable|boolean',
         ]);
         $start = CarbonImmutable::createFromFormat('Y-m-d H:i', $d['date'] . ' ' . $d['time'], 'UTC');
@@ -204,6 +211,9 @@ class DiaryController extends Controller
             'starts_at' => $start, 'ends_at' => $end, 'party' => $d['party'], 'table_id' => $seat ? $seat[0]->id : null, 'joined' => $seat && $seat[1] ? $seat[1] : null,
             'name' => $d['name'], 'phone' => $d['phone'], 'email' => $d['email'], 'notes' => $d['notes'], 'staff_notes' => $d['staff_notes'],
         ])->save();
+        if ($booking->guest && $request->has('allergies')) {
+            $booking->guest->update(['allergies' => $d['allergies'] ?: null]);
+        }
         return redirect()->route('app.diary', [$restaurant, 'day' => $start->format('Y-m-d')])->with('ok', 'Booking updated.');
     }
 
@@ -219,6 +229,41 @@ class DiaryController extends Controller
             return response()->json(['ok' => true, 'status' => $booking->status]);
         }
         return back()->with('ok', $booking->name . ': ' . strtolower($booking->statusLabel()) . '.');
+    }
+
+    /** Drag and drop on the timeline: same length, new time and/or table. */
+    public function move(Request $request, Restaurant $restaurant, Booking $booking)
+    {
+        abort_unless($booking->restaurant_id === $restaurant->id, 404);
+        $d = $request->validate([
+            'date' => 'required|date_format:Y-m-d',
+            'time' => 'required|date_format:H:i',
+            'table_id' => ['nullable', 'regex:/^c?\d{1,9}$/'],
+            'force' => 'nullable|boolean',
+        ]);
+        if (! in_array($booking->status, Booking::HOLDING, true)) {
+            return response()->json(['error' => 'Only upcoming or seated bookings can be moved.'], 422);
+        }
+        $start = CarbonImmutable::createFromFormat('Y-m-d H:i', $d['date'] . ' ' . $d['time'], 'UTC');
+        $end = $start->addMinutes($booking->starts_at->diffInMinutes($booking->ends_at));
+        $avail = new Availability($restaurant);
+        $tables = $restaurant->tables()->get();
+        $seat = $d['table_id'] ? $avail->seatFor((string) $d['table_id'], $tables, $restaurant->combos()->get()) : null;
+        if ($d['table_id'] && ! $seat) {
+            return response()->json(['error' => 'That table no longer exists.'], 422);
+        }
+        if ($seat && empty($d['force'])) {
+            $ids = array_merge([$seat[0]->id], $seat[1]);
+            $clash = $avail->holding($start, $end, $booking->id)->first(fn ($b) => array_intersect($ids, $b->tableIds()));
+            if ($clash) {
+                return response()->json(['clash' => $seat[0]->name . ' is taken then by ' . $clash->name . ' (' . $clash->starts_at->format('H:i') . ').'], 409);
+            }
+            if ($seat[0]->max_covers && $booking->party > $seat[0]->max_covers + collect($seat[1])->sum(fn ($id) => (int) $tables->firstWhere('id', $id)?->max_covers)) {
+                return response()->json(['clash' => $seat[0]->name . ' only seats ' . $seat[0]->max_covers . ' and this booking is for ' . $booking->party . '.'], 409);
+            }
+        }
+        $booking->fill(['starts_at' => $start, 'ends_at' => $end, 'table_id' => $seat ? $seat[0]->id : null, 'joined' => $seat && $seat[1] ? $seat[1] : null])->save();
+        return response()->json(['ok' => true, 'message' => $booking->name . ' moved to ' . $start->format('H:i') . ($seat ? ' on ' . $booking->seatName($tables) : '') . '.']);
     }
 
     /** Staff view of free times (ignores notice period, includes all tables). */

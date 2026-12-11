@@ -34,7 +34,8 @@
       </div>
       <input class="input" name="new_tag" placeholder="Add your own tag" maxlength="30" style="margin-top:8px">
     </div>
-    <label class="field"><span>Notes <small>(staff only: allergies, preferences, favourite table)</small></span><textarea name="notes" rows="4">{{ $g->notes }}</textarea></label>
+    <label class="field"><span>Allergies and dietary needs <small>(shown in red on every booking)</small></span><input name="allergies" value="{{ $g->allergies }}" maxlength="500" placeholder="e.g. Nut allergy (severe), coeliac"></label>
+    <label class="field"><span>Notes <small>(staff only: preferences, favourite table)</small></span><textarea name="notes" rows="4">{{ $g->notes }}</textarea></label>
     <label class="check"><input type="checkbox" name="marketing_opt_in" value="1" @checked($g->marketing_opt_in)> Happy to receive news and offers</label>
     <button class="btn btn-primary">Save guest</button>
   </form>

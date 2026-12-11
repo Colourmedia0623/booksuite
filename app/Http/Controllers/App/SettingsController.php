@@ -131,7 +131,7 @@ class SettingsController extends Controller
             'pacing' => 'required|integer|min:0|max:999',
             'policy' => 'nullable|string|max:600',
             'notify_email' => 'nullable|email|max:190',
-            'reminder_hours' => 'required|integer|min:2|max:72',
+            'reminder_hours' => 'required|integer|in:0,3,6,12,24,48',
             'deposit_pp' => 'nullable|numeric|min:1|max:200',
             'deposit_from' => 'nullable|integer|min:1|max:50',
             'refund_hours' => 'nullable|integer|min:0|max:336',
@@ -152,6 +152,7 @@ class SettingsController extends Controller
         foreach (['auto_confirm', 'email_reminders', 'sms_reminders', 'deposit_on', 'ask_marketing', 'after_visit'] as $k) {
             $s[$k] = $request->boolean($k);
         }
+        $s['rules_saved'] = true;
         $restaurant->settings = $s;
         $restaurant->save();
         return back()->with('ok', 'Booking rules saved.');
@@ -159,7 +160,20 @@ class SettingsController extends Controller
 
     public function widget(Restaurant $restaurant)
     {
+        $restaurant->markSetting('widget_seen');
         return view('app.settings.widget', ['s' => $restaurant->allSettings()]);
+    }
+
+    public function google(Restaurant $restaurant)
+    {
+        $restaurant->markSetting('widget_seen');
+        return view('app.settings.google');
+    }
+
+    public function hideSetup(Restaurant $restaurant)
+    {
+        $restaurant->markSetting('setup_hidden');
+        return back();
     }
 
     public function saveWidget(Request $request, Restaurant $restaurant)

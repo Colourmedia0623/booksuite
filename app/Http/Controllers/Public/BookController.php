@@ -63,7 +63,7 @@ class BookController extends Controller
         if ($request->filled('website')) { // Honeypot.
             return response()->json(['error' => 'Something went wrong.'], 400);
         }
-        $source = in_array($request->input('src'), ['widget', 'gdg'], true) ? $request->input('src') : 'online';
+        $source = in_array($request->input('src'), ['widget', 'gdg', 'google'], true) ? $request->input('src') : 'online';
         try {
             $b = $svc->create($restaurant, [
                 'date' => (string) $request->input('date'),
@@ -119,6 +119,10 @@ class BookController extends Controller
         if ($do === 'cancel' && $future && in_array($b->status, ['pending', 'confirmed', 'awaiting_payment'], true)) {
             $svc->setStatus($b, 'cancelled', 'diner');
             return redirect()->route('public.manage', $token)->with('ok', 'Your booking is cancelled. We’ve emailed you to confirm.');
+        }
+        if ($do === 'confirm' && $future && $b->status === 'confirmed') {
+            $b->update(['guest_confirmed_at' => now()]);
+            return redirect()->route('public.manage', $token)->with('ok', 'Thanks for confirming. See you then!');
         }
         if ($do === 'pay' && $future && in_array($b->status, ['awaiting_payment', 'expired'], true) && $b->paid !== 'paid') {
             $a = new Availability($b->restaurant);

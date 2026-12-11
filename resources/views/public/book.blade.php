@@ -2,6 +2,18 @@
 @section('title', 'Book a table at ' . $r->name)
 @section('bodyclass', $embed ? 'embed-body' : '')
 @push('head')
+@unless ($embed)
+<script type="application/ld+json">{!! json_encode(array_filter([
+  '@context' => 'https://schema.org',
+  '@type' => 'Restaurant',
+  'name' => $r->name,
+  'url' => $r->website ?: $r->publicUrl(),
+  'telephone' => $r->phone,
+  'address' => $r->address || $r->postcode ? array_filter(['@type' => 'PostalAddress', 'streetAddress' => $r->address, 'addressLocality' => $r->town, 'postalCode' => $r->postcode, 'addressCountry' => 'GB']) : null,
+  'acceptsReservations' => true,
+  'potentialAction' => ['@type' => 'ReserveAction', 'target' => ['@type' => 'EntryPoint', 'urlTemplate' => $r->publicUrl(), 'inLanguage' => 'en-GB', 'actionPlatform' => ['http://schema.org/DesktopWebPlatform', 'http://schema.org/MobileWebPlatform']], 'result' => ['@type' => 'FoodEstablishmentReservation', 'name' => 'Table booking']],
+]), JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) !!}</script>
+@endunless
 <style>
   :root { {!! $r->widgetVars() !!} }
   @if ($embed) body { background: transparent; } @endif
@@ -15,7 +27,7 @@
   $startParty = $startParty >= 1 && $startParty <= $maxParty ? $startParty : 2;
 @endphp
 <div class="bookpage {{ $embed ? 'embed' : '' }}">
-  <div class="bookcard" data-party-start="{{ $startParty }}" data-book data-slots="{{ route('public.slots', $r) }}" data-post="{{ route('public.create', $r) }}" data-src="{{ $embed ? ($src ?? 'widget') : 'online' }}">
+  <div class="bookcard" data-party-start="{{ $startParty }}" data-book data-slots="{{ route('public.slots', $r) }}" data-post="{{ route('public.create', $r) }}" data-src="{{ $embed ? ($src ?? 'widget') : (request('src') === 'google' ? 'google' : 'online') }}">
     <div class="bookcard-head">
       <h1>{{ $r->name }}</h1>
       <p>{{ collect([$r->address, $r->town])->filter()->implode(', ') ?: 'Book a table' }}</p>

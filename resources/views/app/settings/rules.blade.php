@@ -28,7 +28,7 @@
       <label class="switch" style="margin-bottom:10px"><input type="checkbox" name="email_reminders" value="1" @checked($s['email_reminders'])> Email reminders</label><br>
       <label class="switch" style="margin-bottom:10px"><input type="checkbox" name="sms_reminders" value="1" @checked($s['sms_reminders'])> Text message confirmations and reminders</label>
       <div class="grid-2">
-        <label class="field"><span>Send reminders</span><select name="reminder_hours">@foreach ([3, 6, 12, 24, 48] as $h)<option value="{{ $h }}" @selected($s['reminder_hours'] == $h)>{{ $h }} hours before</option>@endforeach</select></label>
+        <label class="field"><span>Send reminders</span><select name="reminder_hours"><option value="0" @selected((int) $s['reminder_hours'] === 0)>The day before, from 10am</option>@foreach ([3, 6, 12, 24, 48] as $h)<option value="{{ $h }}" @selected($s['reminder_hours'] == $h)>{{ $h }} hours before</option>@endforeach</select><small class="muted">Reminders ask guests to confirm or cancel. Confirmed bookings show a ✓ in the diary.</small></label>
         <label class="field"><span>New bookings emailed to</span><input type="email" name="notify_email" value="{{ $s['notify_email'] }}" placeholder="{{ $r->email ?: 'you@restaurant.co.uk' }}"></label>
       </div>
       <label class="field"><span>Booking policy <small>(shown when booking and in confirmations)</small></span><textarea name="policy" rows="3" maxlength="600" placeholder="e.g. We hold tables for 15 minutes. Please tell us about allergies when you book.">{{ $s['policy'] }}</textarea></label>

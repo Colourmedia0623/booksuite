@@ -53,6 +53,7 @@ Route::get('/widget.js', [BookController::class, 'widgetJs'])->name('widget.js')
 /* Stripe */
 Route::post('/stripe/webhook', [StripeWebhookController::class, 'handleWebhook'])->name('cashier.webhook');
 Route::post('/ses/events', \App\Http\Controllers\SesEventsController::class)->name('ses.events');
+Route::post('/sms/inbound', \App\Http\Controllers\SmsInboundController::class)->middleware('throttle:120,1')->name('sms.inbound');
 
 /* Restaurant app */
 Route::middleware('auth')->group(function () {
@@ -79,6 +80,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/bookings/{booking}', [DiaryController::class, 'show'])->name('bookings.show');
         Route::post('/bookings/{booking}', [DiaryController::class, 'update'])->name('bookings.update');
         Route::post('/bookings/{booking}/status', [DiaryController::class, 'status'])->name('bookings.status');
+        Route::post('/bookings/{booking}/move', [DiaryController::class, 'move'])->name('bookings.move');
         Route::get('/availability', [DiaryController::class, 'availability'])->name('availability');
 
         Route::get('/floor', [FloorController::class, 'live'])->middleware('feature:floor')->name('floor');
@@ -102,6 +104,8 @@ Route::middleware('auth')->group(function () {
             Route::get('/settings/rules', [SettingsController::class, 'rules'])->name('settings.rules');
             Route::post('/settings/rules', [SettingsController::class, 'saveRules']);
             Route::get('/settings/widget', [SettingsController::class, 'widget'])->name('settings.widget');
+            Route::get('/settings/google', [SettingsController::class, 'google'])->name('settings.google');
+            Route::post('/setup/hide', [SettingsController::class, 'hideSetup'])->name('setup.hide');
             Route::post('/settings/widget', [SettingsController::class, 'saveWidget']);
             Route::get('/settings/deposits', [SettingsController::class, 'deposits'])->name('settings.deposits');
             Route::post('/settings/deposits/connect', [SettingsController::class, 'connect'])->name('settings.connect');
@@ -119,7 +123,8 @@ Route::middleware('auth')->group(function () {
     });
 
     Route::middleware('admin')->prefix('/admin')->name('admin.')->group(function () {
-        Route::get('/', [AdminController::class, 'index'])->name('index');
+        Route::get('/', \App\Http\Controllers\Admin\DashboardController::class)->name('dashboard');
+        Route::get('/restaurants', [AdminController::class, 'index'])->name('index');
         Route::post('/restaurants/{restaurant}/comp', [AdminController::class, 'comp'])->name('comp');
         Route::get('/stripe', [\App\Http\Controllers\Admin\StripeController::class, 'show'])->name('stripe');
         Route::post('/stripe/keys', [\App\Http\Controllers\Admin\StripeController::class, 'saveKeys'])->name('stripe.keys');

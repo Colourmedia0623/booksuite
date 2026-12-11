@@ -31,7 +31,7 @@ class Restaurant extends Model
         'refund_hours' => 48,
         'email_reminders' => true,
         'sms_reminders' => false,
-        'reminder_hours' => 24,
+        'reminder_hours' => 0, // 0 = the day before
         'notify_email' => '',
         'ask_marketing' => true,
         'after_visit' => false,  // thank-you email the morning after a visit
@@ -196,4 +196,28 @@ class Restaurant extends Model
     public function stripeEmail(): ?string { return $this->email ?: $this->users()->wherePivot('role', 'owner')->value('email'); }
 
     public function publicUrl(): string { return route('public.book', $this); }
+
+    /** The "first 10 minutes" set-up steps, each with whether it's done and where to do it. */
+    public function setupSteps(): array
+    {
+        $st = $this->settings ?? [];
+        return [
+            ['done' => (bool) ($this->phone && ($this->address || $this->postcode)), 'title' => 'Add your address and phone', 'why' => 'Shown on your booking page and in guests’ emails.', 'route' => 'app.settings'],
+            ['done' => $this->periods()->exists(), 'title' => 'Set your opening hours', 'why' => 'Guests can only book when you’re open.', 'route' => 'app.settings.hours'],
+            ['done' => $this->tables()->count() > 0, 'title' => 'Add your tables', 'why' => 'Draw your room so bookings go on the right tables.', 'route' => 'app.floor.edit'],
+            ['done' => ! empty($st['rules_saved']), 'title' => 'Check your booking rules', 'why' => 'How long tables are kept, notice needed, reminders.', 'route' => 'app.settings.rules'],
+            ['done' => $this->bookings()->exists(), 'title' => 'Make a test booking', 'why' => 'Try it as a guest would, then cancel it.', 'url' => $this->publicUrl()],
+            ['done' => ! empty($st['widget_seen']), 'title' => 'Add booking to your website and Google', 'why' => 'Copy your link or widget code.', 'route' => 'app.settings.widget'],
+            ['done' => (bool) $this->online_enabled, 'title' => 'Switch on online booking', 'why' => 'Go live when you’re happy.', 'route' => 'app.settings'],
+        ];
+    }
+
+    public function markSetting(string $key, mixed $value = true): void
+    {
+        if (($this->settings[$key] ?? null) === $value) {
+            return;
+        }
+        $this->settings = array_merge($this->settings ?? [], [$key => $value]);
+        $this->save();
+    }
 }

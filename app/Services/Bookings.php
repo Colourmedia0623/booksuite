@@ -26,7 +26,7 @@ class Bookings
      */
     public function create(Restaurant $r, array $d, string $source = 'online', ?int $userId = null): Booking
     {
-        $online = in_array($source, ['online', 'widget', 'gdg'], true);
+        $online = in_array($source, Booking::ONLINE, true);
         $party = (int) ($d['party'] ?? 0);
         try {
             $start = CarbonImmutable::createFromFormat('Y-m-d H:i', ($d['date'] ?? '') . ' ' . ($d['time'] ?? ''), 'UTC');
@@ -93,6 +93,7 @@ class Bookings
                 'ends_at' => $end,
                 'party' => $party,
                 'status' => array_key_exists($status, Booking::STATUSES) ? $status : 'confirmed',
+                'seated_at' => $status === 'seated' ? $r->wallNow() : null,
                 'source' => $source,
                 'name' => $name,
                 'email' => $email,
@@ -107,6 +108,9 @@ class Bookings
             DB::select('SELECT RELEASE_LOCK(?)', [$lock]);
         }
         $b->setRelation('restaurant', $r);
+        if (! empty($d['allergies']) && $b->guest) {
+            $b->guest->update(['allergies' => Str::limit(strip_tags((string) $d['allergies']), 500, '')]);
+        }
         $this->clearWaitlist($r, $b, $d['waitlist_entry'] ?? null);
         if (! $deposit && $online) {
             $this->notify->newBooking($b);
@@ -122,6 +126,11 @@ class Bookings
         }
         $was = $b->status;
         $b->status = $status;
+        if ($status === 'seated' && $was !== 'completed') {
+            $b->seated_at = $b->restaurant->wallNow(); // turn timer starts
+        } elseif (in_array($status, ['confirmed', 'arrived', 'pending'], true)) {
+            $b->seated_at = null;
+        }
         $b->save();
         $r = $b->restaurant;
         $guest = $b->guest;
