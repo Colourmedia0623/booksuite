@@ -31,5 +31,12 @@
 </div>
 @endsection
 @push('scripts')
-<script>BookSuite.floorLive({ feedUrl: @json(route('app.diary.feed', [$restaurant, 'day' => $day])), diaryUrl: @json(route('app.diary', [$restaurant, 'view' => 'list', 'day' => $day])), addUrl: @json(route('app.diary', [$restaurant, 'day' => $day, 'add' => 1])) });</script>
+@php
+  $floorOpts = [
+    'feedUrl' => route('app.diary.feed', [$restaurant, 'day' => $day]),
+    'diaryUrl' => route('app.diary', [$restaurant, 'view' => 'list', 'day' => $day]),
+    'addUrl' => route('app.diary', [$restaurant, 'day' => $day, 'add' => 1]),
+  ];
+@endphp
+<script>BookSuite.floorLive({!! json_encode($floorOpts, JSON_HEX_TAG | JSON_UNESCAPED_SLASHES) !!});</script>
 @endpush
