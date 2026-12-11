@@ -89,6 +89,27 @@
 				});
 		}
 
+		// Click an empty spot on a table's timeline row to book that table at that time.
+		$$('[data-lane]').forEach(function (lane) {
+			lane.addEventListener('click', function (e) {
+				if (e.target.closest('[data-booking]')) { return; }
+				var rect = lane.getBoundingClientRect();
+				var from = +lane.getAttribute('data-from'), to = +lane.getAttribute('data-to');
+				var m = from + (e.clientX - rect.left) / rect.width * (to - from);
+				m = Math.max(from, Math.floor(m / 15) * 15) % 1440;
+				var hhmm = ('0' + Math.floor(m / 60)).slice(-2) + ':' + ('0' + (m % 60)).slice(-2);
+				var radio = form.querySelector('input[name=source][value="phone"]');
+				if (radio) { radio.checked = true; radio.dispatchEvent(new Event('change', { bubbles: true })); }
+				timeBox.value = hhmm;
+				var sel = form.querySelector('select[name=table_id]');
+				if (sel) { sel.value = lane.getAttribute('data-lane'); }
+				var min = +lane.getAttribute('data-min') || 1, max = +lane.getAttribute('data-max') || 99, p = +partyBox.value || 2;
+				if (p < min || p > max) { partyBox.value = Math.min(max, Math.max(min, 2)); partyBox.dispatchEvent(new Event('change', { bubbles: true })); }
+				openDrawer('drawer-add');
+				loadSlots();
+			});
+		});
+
 		// Booking details drawer.
 		document.addEventListener('click', function (e) {
 			if (e.target.closest('[data-stop]')) { return; }
@@ -143,8 +164,8 @@
 					state.textContent = label;
 					detail.textContent = info;
 					el.title = el.querySelector('.tn').textContent + ': ' + label + (info ? ' (' + info + ')' : '');
-					var b = cur || next;
-					if (b) { el.setAttribute('data-booking', b.id); } else { el.removeAttribute('data-booking'); }
+					el._cur = cur || null;
+					el._next = next || null;
 				});
 				var fs = $('[data-floor-sum]');
 				if (fs) {
@@ -178,10 +199,36 @@
 		}
 		paint();
 		setInterval(function () { if (!document.hidden) { paint(); } }, 20000);
+		// Coming-up list: open the booking.
 		document.addEventListener('click', function (e) {
-			var el = e.target.closest('[data-booking]');
-			if (el && opt.diaryUrl) { location.href = opt.diaryUrl + '&open=' + el.getAttribute('data-booking'); }
+			var row = e.target.closest('[data-upcoming] [data-booking]');
+			if (row && opt.diaryUrl) { location.href = opt.diaryUrl + '&open=' + row.getAttribute('data-booking'); }
 		});
+		// Click a table: book it, seat a walk-in on it, or open its booking.
+		var pop = document.createElement('div');
+		pop.className = 'tbl-pop'; pop.hidden = true;
+		document.body.appendChild(pop);
+		function link(text, href, cls) {
+			var a = document.createElement('a'); a.href = href; a.className = 'btn btn-sm ' + (cls || 'btn-ghost'); a.textContent = text; pop.appendChild(a);
+		}
+		document.addEventListener('click', function (e) {
+			var el = e.target.closest('[data-table]');
+			if (!el) { if (!e.target.closest('.tbl-pop')) { pop.hidden = true; } return; }
+			var id = el.getAttribute('data-table'), name = el.querySelector('.tn').textContent;
+			var party = Math.min(+el.getAttribute('data-max') || 2, Math.max(+el.getAttribute('data-min') || 1, 2));
+			pop.innerHTML = '';
+			var h = document.createElement('b'); h.textContent = name + ' · ' + el.getAttribute('data-min') + '–' + el.getAttribute('data-max') + ' seats'; pop.appendChild(h);
+			var c = el._cur, n = el._next;
+			if (c) { link('Open booking: ' + c.party + ' · ' + c.name + ' (' + c.statusLabel + ')', opt.diaryUrl + '&open=' + c.id, 'btn-primary'); }
+			link('New booking on ' + name, opt.addUrl + '&table=' + id + '&party=' + party, c ? 'btn-ghost' : 'btn-primary');
+			if (!c) { link('Seat a walk-in on ' + name, opt.addUrl + '&table=' + id + '&party=' + party + '&source=walkin'); }
+			if (n) { link('Next: ' + n.start + ' · ' + n.party + ' · ' + n.name, opt.diaryUrl + '&open=' + n.id); }
+			pop.hidden = false;
+			var r = el.getBoundingClientRect(), w = 260;
+			pop.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, r.left + window.scrollX + r.width / 2 - w / 2)) + 'px';
+			pop.style.top = (r.bottom + window.scrollY + 8) + 'px';
+		});
+		document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { pop.hidden = true; } });
 	};
 
 	/* ---------- Floor plan editor ---------- */

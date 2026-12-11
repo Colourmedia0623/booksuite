@@ -9,12 +9,13 @@
 <div class="floor-wrap">
   <div>
     <div class="floor-sum" data-floor-sum></div>
+    <p class="muted" style="margin:-6px 0 10px;font-size:13px">Click a table to book it, seat a walk-in or open its booking.</p>
     @foreach ($areas as $a)
       <h3 style="margin:4px 0 10px">{{ $a->name }}</h3>
       <div class="room" style="margin-bottom:18px">
         <div class="room-canvas" style="width: {{ $a->width }}px; height: {{ $a->height }}px">
           @foreach ($a->tables as $t)
-            <div class="tbl {{ $t->shape === 'round' ? 'round' : '' }} {{ $t->online ? '' : 'offline' }}" data-table="{{ $t->id }}" style="left: {{ $t->x }}px; top: {{ $t->y }}px; width: {{ $t->w }}px; height: {{ $t->h }}px; {{ $t->rotation ? 'transform: rotate(' . $t->rotation . 'deg);' : '' }} cursor:pointer">
+            <div class="tbl {{ $t->shape === 'round' ? 'round' : '' }} {{ $t->online ? '' : 'offline' }}" data-table="{{ $t->id }}" data-min="{{ $t->min_covers }}" data-max="{{ $t->max_covers }}" style="left: {{ $t->x }}px; top: {{ $t->y }}px; width: {{ $t->w }}px; height: {{ $t->h }}px; {{ $t->rotation ? 'transform: rotate(' . $t->rotation . 'deg);' : '' }} cursor:pointer">
               <span class="tn">{{ $t->name }}</span><small>{{ $t->min_covers }}–{{ $t->max_covers }}</small><span class="tstate"></span><span class="tdetail"></span>
             </div>
           @endforeach
@@ -30,5 +31,5 @@
 </div>
 @endsection
 @push('scripts')
-<script>BookSuite.floorLive({ feedUrl: @json(route('app.diary.feed', [$restaurant, 'day' => $day])), diaryUrl: @json(route('app.diary', [$restaurant, 'view' => 'list'])) });</script>
+<script>BookSuite.floorLive({ feedUrl: @json(route('app.diary.feed', [$restaurant, 'day' => $day])), diaryUrl: @json(route('app.diary', [$restaurant, 'view' => 'list', 'day' => $day])), addUrl: @json(route('app.diary', [$restaurant, 'day' => $day, 'add' => 1])) });</script>
 @endpush

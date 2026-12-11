@@ -477,3 +477,11 @@ body:not(.site) .btn-grad { box-shadow: none; }
 .floor-sum .fs-arrived { background: #5e85a0; border-color: #5e85a0; color: #fff; }
 .floor-sum .fs-due { background: #b98a45; border-color: #b98a45; color: #fff; }
 .floor-sum .fs-later { border-color: #b98a45; }
+
+/* Click-to-book */
+.tbl-pop { position: absolute; z-index: 90; width: 260px; background: #fff; border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow-lg); padding: 12px; display: grid; gap: 8px; }
+.tbl-pop[hidden] { display: none; }
+.tbl-pop b { font-size: 14px; }
+.tbl-pop .btn { justify-content: flex-start; width: 100%; white-space: normal; text-align: left; }
+.tl-lane[data-lane] { cursor: copy; }
+.tl-lane[data-lane]:hover { background: rgba(95, 109, 82, .05); }

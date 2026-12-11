@@ -6,6 +6,7 @@
   <button class="btn btn-grad" type="button" data-open="add" data-source="phone">@include('partials.icon', ['name' => 'plus']) New booking</button>
 @endsection
 @section('content')
+@php $presetParty = (int) old('party', max(1, min(99, (int) request('party', 2)))); @endphp
 @php
   $r = $restaurant;
   $isToday = $day->equalTo($today);
@@ -91,7 +92,7 @@
         @foreach ($list as $t)
           <div class="tl-row">
             <div class="tl-label"><b>{{ $t->name }}</b><small>{{ $t->min_covers }}–{{ $t->max_covers }} seats{{ $t->online ? '' : ' · walk-in' }}</small></div>
-            <div class="tl-lane">
+            <div class="tl-lane" data-lane="{{ $t->id }}" data-from="{{ $startMin }}" data-to="{{ $endMin }}" data-min="{{ $t->min_covers }}" data-max="{{ $t->max_covers }}" title="Click a free space to book {{ $t->name }}">
               @for ($m = $startMin + 60; $m < $endMin; $m += 60)<i class="tl-grid" style="left: {{ $pct($m) }}%"></i>@endfor
               @foreach ($byTable->get($t->id, collect()) as $b)
                 @php $a = $mins($b->starts_at); $z = $b->ends_at->isSameDay($day) ? $mins($b->ends_at) : 24 * 60; @endphp
@@ -181,19 +182,19 @@
     @csrf
     @if (old('waitlist_entry'))<input type="hidden" name="waitlist_entry" value="{{ old('waitlist_entry') }}">@endif
     <div class="seg">
-      <label><input type="radio" name="source" value="phone" {{ old('source', 'phone') === 'phone' ? 'checked' : '' }}> Booking</label>
-      <label><input type="radio" name="source" value="walkin" {{ old('source') === 'walkin' ? 'checked' : '' }}> Walk-in now</label>
+      <label><input type="radio" name="source" value="phone" {{ old('source', request('source') === 'walkin' ? 'walkin' : 'phone') === 'phone' ? 'checked' : '' }}> Booking</label>
+      <label><input type="radio" name="source" value="walkin" {{ old('source', request('source')) === 'walkin' ? 'checked' : '' }}> Walk-in now</label>
     </div>
     <div class="field"><span>People</span>
       <div class="party" data-party>
-        @for ($i = 1; $i <= 10; $i++)<button type="button" data-n="{{ $i }}" class="{{ (int) old('party', 2) === $i ? 'on' : '' }}">{{ $i }}</button>@endfor
-        <input type="number" name="party" min="1" max="99" value="{{ old('party', 2) }}" class="input" style="width:80px;height:46px" aria-label="People">
+        @for ($i = 1; $i <= 10; $i++)<button type="button" data-n="{{ $i }}" class="{{ $presetParty === $i ? 'on' : '' }}">{{ $i }}</button>@endfor
+        <input type="number" name="party" min="1" max="99" value="{{ $presetParty }}" class="input" style="width:80px;height:46px" aria-label="People">
       </div>
     </div>
-    <div data-when>
+    <div data-when @if (old('source', request('source')) === 'walkin') hidden @endif>
       <div class="grid-2">
         <label class="field"><span>Date</span><input type="date" name="date" value="{{ old('date', $day->format('Y-m-d')) }}" required></label>
-        <label class="field"><span>Time</span><input type="time" name="time" step="900" value="{{ old('time') }}"></label>
+        <label class="field"><span>Time</span><input type="time" name="time" step="900" value="{{ old('time', preg_match('/^\d{2}:\d{2}$/', (string) request('time')) ? request('time') : '') }}"></label>
       </div>
       <div class="field"><span>Free times <small>(tap one, or type any time above)</small></span><div class="slots" data-slots></div></div>
     </div>
@@ -205,7 +206,7 @@
     <div class="grid-2">
       <label class="field"><span>Table</span>
         <select name="table_id"><option value="">Best free table</option>
-          @foreach ($tables as $t)<option value="{{ $t->id }}" @selected(old('table_id') == $t->id)>{{ $t->label() }}</option>@endforeach
+          @foreach ($tables as $t)<option value="{{ $t->id }}" @selected(old('table_id', request('table')) == $t->id)>{{ $t->label() }}</option>@endforeach
           @if (($combos ?? collect())->isNotEmpty())<optgroup label="Joined tables">@foreach ($combos as $c)<option value="c{{ $c->id }}" @selected(old('table_id') === 'c' . $c->id)>{{ $c->label($tables) }}</option>@endforeach</optgroup>@endif
         </select></label>
       <label class="field"><span>Length (minutes)</span><input type="number" name="minutes" min="15" max="600" step="15" value="{{ old('minutes') }}" placeholder="Automatic"></label>
