@@ -89,6 +89,8 @@
 				});
 		}
 
+		if (opt.openAdd) { loadSlots(); }
+
 		// Click an empty spot on a table's timeline row to book that table at that time.
 		$$('[data-lane]').forEach(function (lane) {
 			lane.addEventListener('click', function (e) {
