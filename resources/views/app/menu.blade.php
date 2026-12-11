@@ -3,7 +3,7 @@
 @section('heading', 'Menu')
 @php $r = $restaurant; $mgr = auth()->user()->can_($r, 'manager'); @endphp
 @section('actions')
-  @if ($menus->isNotEmpty())<a class="btn btn-ghost" href="{{ $r->menuUrl() }}" target="_blank" rel="noopener">@include('partials.icon', ['name' => 'globe']) View public menu</a>@endif
+  @if ($r->menuItems()->exists())<a class="btn btn-ghost" href="{{ $r->menuUrl() }}" target="_blank" rel="noopener">@include('partials.icon', ['name' => 'globe']) View public menu</a>@endif
 @endsection
 @section('content')
 @if ($menus->isEmpty())
