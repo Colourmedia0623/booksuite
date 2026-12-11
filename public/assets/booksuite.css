@@ -139,10 +139,10 @@ img { max-width: 100%; }
 .stat { border-radius: var(--radius); padding: 16px 18px; color: #fff; position: relative; overflow: hidden; }
 .stat b { display: block; font-size: 28px; font-weight: 800; line-height: 1.1; }
 .stat span { font-weight: 650; opacity: .9; font-size: 13px; }
-.stat-1 { background: linear-gradient(135deg, #5f6d52, #8c9a7d); }
-.stat-2 { background: linear-gradient(135deg, #d4848a, #f3ab95); }
-.stat-3 { background: linear-gradient(135deg, #4f7a5a, #8fae94); }
-.stat-4 { background: linear-gradient(135deg, #6f93ab, #9db8ca); }
+.stat-1 { background: #5f6d52; }
+.stat-2 { background: #c9727a; }
+.stat-3 { background: #4f7a5a; }
+.stat-4 { background: #5e85a0; }
 @media (max-width: 900px) { .stats { grid-template-columns: repeat(2, 1fr); } }
 .week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; margin-bottom: 18px; }
 .week a { display: block; padding: 10px; border-radius: 12px; background: #fff; border: 1.5px solid var(--line); color: var(--ink); text-decoration: none !important; text-align: center; }
@@ -174,10 +174,10 @@ img { max-width: 100%; }
 .bk { position: absolute; top: 6px; bottom: 6px; border-radius: 10px; padding: 4px 10px; font-size: 12.5px; line-height: 1.25; overflow: hidden; white-space: nowrap; cursor: pointer; color: #fff; text-decoration: none !important; box-shadow: 0 3px 10px rgba(43, 47, 39, .12); transition: transform .1s, box-shadow .1s; border: 0; text-align: left; font-family: inherit; }
 .bk:hover { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(43, 47, 39, .2); }
 .bk b { display: block; font-size: 13px; overflow: hidden; text-overflow: ellipsis; }
-.bk-confirmed { background: linear-gradient(135deg, #5f6d52, #7f8c71); }
-.bk-pending, .bk-awaiting_payment { background: linear-gradient(135deg, #c49a55, #d6ac68); }
-.bk-arrived { background: linear-gradient(135deg, #6f93ab, #9db8ca); }
-.bk-seated { background: linear-gradient(135deg, #4f7a5a, #8fae94); }
+.bk-confirmed { background: #5f6d52; }
+.bk-pending, .bk-awaiting_payment { background: #b98a45; }
+.bk-arrived { background: #5e85a0; }
+.bk-seated { background: #4f7a5a; }
 .bk-completed { background: #cfc6be; color: #3f443a; }
 .tl-unassigned .tl-label b { color: #a5555b; }
 
@@ -443,3 +443,7 @@ body.site { background: #fff; }
 .site-foot-grid > div > a:not(.brand) { display: block; color: var(--ink-2); padding: 4px 0; font-size: 15px; }
 .site-foot-legal { max-width: 1180px; margin: 0 auto; padding: 16px 24px 34px; color: var(--ink-3); font-size: 13px; border-top: 1px solid var(--line); }
 @media (max-width: 860px) { .site-foot-grid { grid-template-columns: 1fr 1fr; } }
+
+/* Booking admin: solid colours only (the marketing site keeps its gradient). */
+body:not(.site) { --grad: #5f6d52; }
+body:not(.site) .btn-grad { box-shadow: none; }
