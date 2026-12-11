@@ -31,7 +31,23 @@ class WaitlistController extends Controller
     public function update(Request $request, Restaurant $restaurant, WaitlistEntry $entry, Waitlist $waitlist)
     {
         abort_unless($entry->restaurant_id === $restaurant->id, 404);
-        $do = $request->validate(['do' => 'required|in:offer,booked,remove'])['do'];
+        $do = $request->validate(['do' => 'required|in:offer,book,booked,remove'])['do'];
+        if ($do === 'book') {
+            // Open the diary's new-booking form for that day with their details filled in.
+            return redirect()->route('app.diary', [$restaurant, 'day' => $entry->date->format('Y-m-d')])
+                ->withInput([
+                    'source' => 'phone',
+                    'date' => $entry->date->format('Y-m-d'),
+                    'time' => $entry->from_time ? substr($entry->from_time, 0, 5) : null,
+                    'party' => $entry->party,
+                    'name' => $entry->name,
+                    'phone' => $entry->phone,
+                    'email' => $entry->email,
+                    'notes' => $entry->notes,
+                    'waitlist_entry' => $entry->id,
+                ])
+                ->with('from_waitlist', $entry->name);
+        }
         if ($do === 'offer') {
             $waitlist->offer($entry);
             return back()->with('ok', 'Offer sent to ' . $entry->name . '.');

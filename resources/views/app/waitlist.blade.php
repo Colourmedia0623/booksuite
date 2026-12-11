@@ -2,7 +2,7 @@
 @section('title', 'Waitlist')
 @section('heading', 'Waitlist')
 @section('content')
-<p class="muted" style="margin-top:0">When a booking is cancelled, BookSuite offers the table to people waiting for that day by email and text. You can also offer a table yourself. Diners join the list when their time is full.</p>
+<p class="muted" style="margin-top:0">When a booking is cancelled, BookSuite offers the table to people waiting for that day by email and text. You can also offer a table yourself, or press Book to put them straight in the diary. Diners join the list when their time is full.</p>
 <div class="grid-2" style="gap:18px;align-items:start">
   <div>
     @forelse ($entries as $date => $list)
@@ -16,7 +16,8 @@
                 @if ($w->notes)<br><small>{{ $w->notes }}</small>@endif</div>
               <form method="post" action="{{ route('app.waitlist.update', [$restaurant, $w]) }}" class="row">@csrf
                 <button class="btn btn-soft btn-sm" name="do" value="offer">{{ $w->status === 'offered' ? 'Offer again' : 'Offer table' }}</button>
-                <button class="btn btn-ghost btn-sm" name="do" value="booked">Booked</button>
+                <button class="btn btn-primary btn-sm" name="do" value="book">Book</button>
+                <button class="btn btn-ghost btn-sm" name="do" value="booked" title="They booked another way: take them off the list">Already booked</button>
                 <button class="btn btn-ghost btn-sm" name="do" value="remove">Remove</button>
               </form>
             </div>

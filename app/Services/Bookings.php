@@ -107,6 +107,7 @@ class Bookings
             DB::select('SELECT RELEASE_LOCK(?)', [$lock]);
         }
         $b->setRelation('restaurant', $r);
+        $this->clearWaitlist($r, $b, $d['waitlist_entry'] ?? null);
         if (! $deposit && $online) {
             $this->notify->newBooking($b);
         }
@@ -156,6 +157,26 @@ class Bookings
         }
         if ($status === 'confirmed' && $was === 'pending' && $by === 'venue') {
             $this->notify->diner($b, 'confirmed');
+        }
+    }
+
+    /** Takes the guest off the waitlist once they have a booking: the entry staff booked from, or one with the same email or mobile that day. */
+    private function clearWaitlist(Restaurant $r, Booking $b, $entryId): void
+    {
+        $q = $r->waitlist()->whereIn('status', ['waiting', 'offered'])->whereDate('date', $b->starts_at->format('Y-m-d'));
+        if ($entryId) {
+            (clone $q)->whereKey((int) $entryId)->update(['status' => 'booked']);
+        }
+        $digits = fn ($p) => substr(preg_replace('/\D/', '', (string) $p), -9);
+        $email = $b->email ? strtolower($b->email) : null;
+        $phone = $b->phone ? $digits($b->phone) : null;
+        if (! $email && strlen((string) $phone) < 9) {
+            return;
+        }
+        foreach ($q->get() as $w) {
+            if (($email && strtolower((string) $w->email) === $email) || (strlen((string) $phone) === 9 && $digits($w->phone) === $phone)) {
+                $w->update(['status' => 'booked']);
+            }
         }
     }
 }

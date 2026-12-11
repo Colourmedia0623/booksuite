@@ -145,6 +145,7 @@ class DiaryController extends Controller
             'minutes' => 'nullable|integer|min:15|max:600',
             'force' => 'nullable|boolean',
             'send_email' => 'nullable|boolean',
+            'waitlist_entry' => 'nullable|integer',
         ]);
         if ($d['source'] === 'walkin') {
             $now = $restaurant->wallNow();
