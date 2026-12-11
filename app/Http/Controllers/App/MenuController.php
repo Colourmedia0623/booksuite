@@ -1,0 +1,257 @@
+<?php
+
+namespace App\Http\Controllers\App;
+
+use App\Http\Controllers\Controller;
+use App\Models\Menu;
+use App\Models\MenuItem;
+use App\Models\MenuSection;
+use App\Models\Restaurant;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+
+/** The restaurant's menus: sections, dishes, prices, dietary labels, allergens and options. */
+class MenuController extends Controller
+{
+    public function index(Request $request, Restaurant $restaurant)
+    {
+        $menus = $restaurant->menus()->get();
+        $menu = $menus->firstWhere('id', (int) $request->query('menu')) ?? $menus->first();
+        $menu?->load('sections.items');
+        return view('app.menu', ['menus' => $menus, 'menu' => $menu]);
+    }
+
+    /** First menu, with the usual sections to start from. */
+    public function starter(Restaurant $restaurant)
+    {
+        $m = $this->newMenu($restaurant, 'Main menu');
+        foreach (['Starters', 'Mains', 'Sides', 'Desserts'] as $i => $name) {
+            $m->sections()->create(['name' => $name, 'sort' => $i]);
+        }
+        return redirect()->route('app.menu', [$restaurant, 'menu' => $m->id])->with('ok', 'Menu started. Add your dishes to each section.');
+    }
+
+    public function storeMenu(Request $request, Restaurant $restaurant)
+    {
+        $d = $request->validate(['name' => 'required|string|max:80']);
+        $m = $this->newMenu($restaurant, $d['name']);
+        return redirect()->route('app.menu', [$restaurant, 'menu' => $m->id])->with('ok', $m->name . ' added.');
+    }
+
+    public function updateMenu(Request $request, Restaurant $restaurant, Menu $menu)
+    {
+        abort_unless($menu->restaurant_id === $restaurant->id, 404);
+        $d = $request->validate(['name' => 'required|string|max:80', 'note' => 'nullable|string|max:200', 'visible' => 'nullable|boolean']);
+        $menu->update(['name' => $d['name'], 'note' => $d['note'] ?? null, 'visible' => (bool) ($d['visible'] ?? false)]);
+        return back()->with('ok', 'Menu saved.');
+    }
+
+    public function destroyMenu(Restaurant $restaurant, Menu $menu)
+    {
+        abort_unless($menu->restaurant_id === $restaurant->id, 404);
+        foreach ($restaurant->menuItems()->whereIn('menu_section_id', $menu->sections()->pluck('id'))->whereNotNull('photo')->pluck('photo') as $p) {
+            Storage::disk('public')->delete($p);
+        }
+        $menu->delete();
+        return redirect()->route('app.menu', $restaurant)->with('ok', 'Menu deleted.');
+    }
+
+    public function storeSection(Request $request, Restaurant $restaurant, Menu $menu)
+    {
+        abort_unless($menu->restaurant_id === $restaurant->id, 404);
+        $d = $request->validate(['name' => 'required|string|max:80']);
+        $menu->sections()->create(['name' => $d['name'], 'sort' => (int) $menu->sections()->max('sort') + 1]);
+        return back()->with('ok', $d['name'] . ' added.');
+    }
+
+    public function updateSection(Request $request, Restaurant $restaurant, MenuSection $section)
+    {
+        $this->own($restaurant, $section);
+        $d = $request->validate(['name' => 'required|string|max:80', 'note' => 'nullable|string|max:200']);
+        $section->update($d);
+        return back()->with('ok', 'Section saved.');
+    }
+
+    public function destroySection(Restaurant $restaurant, MenuSection $section)
+    {
+        $this->own($restaurant, $section);
+        foreach ($section->items()->whereNotNull('photo')->pluck('photo') as $p) {
+            Storage::disk('public')->delete($p);
+        }
+        $section->delete();
+        return back()->with('ok', 'Section deleted.');
+    }
+
+    public function createItem(Request $request, Restaurant $restaurant)
+    {
+        $section = MenuSection::with('menu')->findOrFail((int) $request->query('section'));
+        $this->own($restaurant, $section);
+        return view('app.menu-item', ['item' => new MenuItem(['menu_section_id' => $section->id, 'available' => true]), 'section' => $section, 'sections' => $this->sections($restaurant)]);
+    }
+
+    public function editItem(Restaurant $restaurant, MenuItem $item)
+    {
+        abort_unless($item->restaurant_id === $restaurant->id, 404);
+        return view('app.menu-item', ['item' => $item, 'section' => $item->section()->with('menu')->first(), 'sections' => $this->sections($restaurant)]);
+    }
+
+    public function saveItem(Request $request, Restaurant $restaurant, ?MenuItem $item = null)
+    {
+        $item ??= new MenuItem();
+        if ($item->exists) {
+            abort_unless($item->restaurant_id === $restaurant->id, 404);
+        }
+        $d = $request->validate([
+            'menu_section_id' => 'required|integer',
+            'name' => 'required|string|max:120',
+            'description' => 'nullable|string|max:1000',
+            'price' => 'nullable|numeric|min:0|max:10000',
+            'dietary' => 'array',
+            'dietary.*' => 'in:' . implode(',', array_keys(MenuItem::DIETARY)),
+            'allergens' => 'array',
+            'allergens.*' => 'in:' . implode(',', array_keys(MenuItem::ALLERGENS)),
+            'options' => 'nullable|string|max:3000',
+            'kcal' => 'nullable|integer|min:0|max:9999',
+            'available' => 'nullable|boolean',
+            'photo' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:8192',
+            'remove_photo' => 'nullable|boolean',
+        ]);
+        $section = MenuSection::with('menu')->findOrFail($d['menu_section_id']);
+        $this->own($restaurant, $section);
+        $isNew = ! $item->exists;
+        $item->fill([
+            'menu_section_id' => $section->id,
+            'name' => $d['name'],
+            'description' => $d['description'] ?? null,
+            'price_pence' => isset($d['price']) && $d['price'] !== '' ? (int) round($d['price'] * 100) : null,
+            'dietary' => array_values($d['dietary'] ?? []),
+            'allergens' => array_values($d['allergens'] ?? []),
+            'options' => MenuItem::parseOptions($d['options'] ?? ''),
+            'kcal' => $d['kcal'] ?? null,
+            'available' => (bool) ($d['available'] ?? false),
+        ]);
+        if ($isNew) {
+            $item->restaurant_id = $restaurant->id;
+            $item->sort = (int) $section->items()->max('sort') + 1;
+        }
+        if (! empty($d['remove_photo']) && $item->photo) {
+            Storage::disk('public')->delete($item->photo);
+            $item->photo = null;
+        }
+        if ($request->hasFile('photo')) {
+            $path = $this->storePhoto($request->file('photo')->getRealPath(), $restaurant);
+            if ($path) {
+                if ($item->photo) {
+                    Storage::disk('public')->delete($item->photo);
+                }
+                $item->photo = $path;
+            }
+        }
+        $item->save();
+        $back = route('app.menu', [$restaurant, 'menu' => $section->menu_id]) . '#section-' . $section->id;
+        if ($request->input('next') === 'another') {
+            return redirect()->route('app.menu.items.create', [$restaurant, 'section' => $section->id])->with('ok', $item->name . ' saved. Add the next one.');
+        }
+        return redirect($back)->with('ok', $item->name . ' saved.');
+    }
+
+    public function destroyItem(Restaurant $restaurant, MenuItem $item)
+    {
+        abort_unless($item->restaurant_id === $restaurant->id, 404);
+        $menuId = $item->section?->menu_id;
+        if ($item->photo) {
+            Storage::disk('public')->delete($item->photo);
+        }
+        $item->delete();
+        return redirect()->route('app.menu', [$restaurant, 'menu' => $menuId])->with('ok', 'Dish deleted.');
+    }
+
+    /** Sold out / back on: any staff member can do this during service. */
+    public function toggleItem(Request $request, Restaurant $restaurant, MenuItem $item)
+    {
+        abort_unless($item->restaurant_id === $restaurant->id, 404);
+        $item->update(['available' => ! $item->available]);
+        if ($request->wantsJson()) {
+            return response()->json(['available' => $item->available]);
+        }
+        return back()->with('ok', $item->name . ($item->available ? ' is back on.' : ' is marked sold out.'));
+    }
+
+    /** Move a menu, section or dish up or down one place. */
+    public function move(Request $request, Restaurant $restaurant)
+    {
+        $d = $request->validate(['type' => 'required|in:menu,section,item', 'id' => 'required|integer', 'dir' => 'required|in:up,down']);
+        [$row, $siblings] = match ($d['type']) {
+            'menu' => [$m = $restaurant->menus()->findOrFail($d['id']), $restaurant->menus()->get()],
+            'section' => [$s = MenuSection::with('menu')->findOrFail($d['id']), $s->menu->restaurant_id === $restaurant->id ? $s->menu->sections()->get() : abort(404)],
+            'item' => [$i = $restaurant->menuItems()->findOrFail($d['id']), $i->section->items()->get()],
+        };
+        $list = $siblings->values();
+        $pos = $list->search(fn ($x) => $x->id === $row->id);
+        $swap = $d['dir'] === 'up' ? $pos - 1 : $pos + 1;
+        if ($swap >= 0 && $swap < $list->count()) {
+            $tmp = $list[$swap];
+            $list[$swap] = $list[$pos];
+            $list[$pos] = $tmp;
+        }
+        foreach ($list as $n => $x) {
+            if ($x->sort !== $n) {
+                $x->forceFill(['sort' => $n])->save();
+            }
+        }
+        return back();
+    }
+
+    private function newMenu(Restaurant $r, string $name): Menu
+    {
+        $m = new Menu(['name' => $name, 'visible' => true, 'sort' => (int) $r->menus()->max('sort') + 1]);
+        $m->restaurant_id = $r->id;
+        $m->save();
+        return $m;
+    }
+
+    private function own(Restaurant $r, MenuSection $section): void
+    {
+        abort_unless($section->menu && $section->menu->restaurant_id === $r->id, 404);
+    }
+
+    private function sections(Restaurant $r)
+    {
+        return MenuSection::with('menu')->whereIn('menu_id', $r->menus()->pluck('id'))->get()->sortBy(fn ($s) => sprintf('%05d-%05d', $s->menu->sort, $s->sort));
+    }
+
+    /** Resizes to at most 1400px, strips camera data, saves as JPEG. */
+    private function storePhoto(string $file, Restaurant $r): ?string
+    {
+        $info = @getimagesize($file);
+        if (! $info || ! in_array($info[2], [IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_WEBP], true) || $info[0] * $info[1] > 40_000_000) {
+            return null;
+        }
+        $src = match ($info[2]) {
+            IMAGETYPE_JPEG => @imagecreatefromjpeg($file),
+            IMAGETYPE_PNG => @imagecreatefrompng($file),
+            IMAGETYPE_WEBP => @imagecreatefromwebp($file),
+        };
+        if (! $src) {
+            return null;
+        }
+        if ($info[2] === IMAGETYPE_JPEG && function_exists('exif_read_data')) {
+            $o = (int) (@exif_read_data($file)['Orientation'] ?? 1);
+            $src = match ($o) { 3 => imagerotate($src, 180, 0), 6 => imagerotate($src, -90, 0), 8 => imagerotate($src, 90, 0), default => $src };
+        }
+        $w = imagesx($src); $h = imagesy($src);
+        $scale = min(1, 1400 / max($w, $h));
+        $nw = (int) round($w * $scale); $nh = (int) round($h * $scale);
+        $dst = imagecreatetruecolor($nw, $nh);
+        imagefill($dst, 0, 0, imagecolorallocate($dst, 255, 255, 255));
+        imagecopyresampled($dst, $src, 0, 0, 0, 0, $nw, $nh, $w, $h);
+        $path = 'menu/' . $r->id . '/' . Str::random(24) . '.jpg';
+        ob_start();
+        imagejpeg($dst, null, 82);
+        Storage::disk('public')->put($path, ob_get_clean());
+        imagedestroy($src);
+        imagedestroy($dst);
+        return $path;
+    }
+}

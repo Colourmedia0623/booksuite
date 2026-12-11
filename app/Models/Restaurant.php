@@ -125,6 +125,10 @@ class Restaurant extends Model
     public function closures(): HasMany { return $this->hasMany(Closure::class)->orderBy('date'); }
     public function guests(): HasMany { return $this->hasMany(Guest::class); }
     public function bookings(): HasMany { return $this->hasMany(Booking::class); }
+    public function menus(): HasMany { return $this->hasMany(Menu::class)->orderBy('sort')->orderBy('id'); }
+    public function menuItems(): HasMany { return $this->hasMany(MenuItem::class); }
+
+    public function menuUrl(): string { return route('public.menu', $this); }
 
     /** Whether the restaurant can use BookSuite right now (trial, subscription, or granted). */
     public function hasAccess(): bool

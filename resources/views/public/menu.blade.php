@@ -1,0 +1,97 @@
+@extends('layouts.bare')
+@section('title', 'Menu · ' . $r->name)
+@push('head')<meta name="description" content="Menu at {{ $r->name }}{{ $r->town ? ', ' . $r->town : '' }}, with vegan, vegetarian and gluten-free dishes marked and allergen information."><style>:root { {!! $r->widgetVars() !!} }</style>@endpush
+@section('content')
+@php
+  use App\Models\MenuItem;
+  $usedDiet = $menus->flatMap(fn ($m) => $m->sections->flatMap(fn ($s) => $s->items->flatMap(fn ($i) => $i->dietary ?? [])))->unique()->values();
+@endphp
+<div class="bookpage">
+  <div class="bookcard menucard" data-menu>
+    <div class="bookcard-head">
+      <h1>{{ $r->name }}</h1>
+      <p>Menu</p>
+    </div>
+    <div class="bookcard-body">
+      @if ($menus->count() > 1)
+        <div class="pm-tabs" role="tablist">@foreach ($menus as $m)<button type="button" role="tab" data-tab="{{ $m->id }}" class="{{ $loop->first ? 'on' : '' }}">{{ $m->name }}</button>@endforeach</div>
+      @endif
+      <div class="pm-filters">
+        @foreach ($usedDiet->intersect(['vegan', 'vegetarian', 'gluten_free', 'dairy_free']) as $dk)
+          <label class="pm-chip"><input type="checkbox" data-diet="{{ $dk }}"> {{ MenuItem::DIETARY[$dk][1] }} only</label>
+        @endforeach
+        <label class="pm-chip pm-select"><span>Avoid</span>
+          <select data-avoid aria-label="Hide dishes containing an allergen"><option value="">an allergen…</option>@foreach (MenuItem::ALLERGENS as $k => $label)<option value="{{ $k }}">{{ $label }}</option>@endforeach</select></label>
+      </div>
+      @foreach ($menus as $m)
+        <div class="pm-menu" data-menu-id="{{ $m->id }}" @unless ($loop->first) hidden @endunless>
+          @if ($m->note)<p class="muted">{{ $m->note }}</p>@endif
+          @foreach ($m->sections as $sec)
+            @continue($sec->items->isEmpty())
+            <section class="pm-sec">
+              <h2>{{ $sec->name }}</h2>
+              @if ($sec->note)<p class="muted pm-note">{{ $sec->note }}</p>@endif
+              @foreach ($sec->items as $it)
+                <article class="pm-item {{ $it->available ? '' : 'soldout' }}" data-dietary="{{ implode(' ', $it->dietary ?? []) }}" data-allergens="{{ implode(' ', $it->allergens ?? []) }}">
+                  @if ($it->photoUrl())<img src="{{ $it->photoUrl() }}" alt="{{ $it->name }}" loading="lazy">@endif
+                  <div class="pm-body">
+                    <div class="pm-top"><h3>{{ $it->name }}</h3><span class="pm-price">{{ $it->price() }}</span></div>
+                    <div class="pm-tags">
+                      @foreach ($it->dietary ?? [] as $dk)<span class="diet" title="{{ MenuItem::DIETARY[$dk][1] ?? $dk }}">{{ MenuItem::DIETARY[$dk][0] ?? $dk }}</span>@endforeach
+                      @unless ($it->available)<span class="pm-out">Sold out today</span>@endunless
+                    </div>
+                    @if ($it->description)<p>{{ $it->description }}</p>@endif
+                    @if ($it->options)
+                      <p class="pm-opts">@foreach ($it->options as $g){{ $g['name'] }}: {{ collect($g['choices'])->map(fn ($c) => $c['name'] . ($c['price_pence'] ? ' (+' . \App\Models\Booking::money($c['price_pence']) . ')' : ''))->implode(', ') }}@if (! $loop->last) · @endif @endforeach</p>
+                    @endif
+                    <details class="pm-allergens"><summary>Allergens{{ $it->kcal ? ' · ' . $it->kcal . ' kcal' : '' }}</summary>
+                      <p>{{ $it->allergens ? 'Contains ' . collect($it->allergens)->map(fn ($a) => strtolower(MenuItem::ALLERGENS[$a] ?? $a))->implode(', ') . '.' : 'None of the 14 main allergens are listed for this dish.' }}</p></details>
+                  </div>
+                </article>
+              @endforeach
+            </section>
+          @endforeach
+        </div>
+      @endforeach
+      <p class="pm-empty muted" hidden>No dishes match. Clear the filters to see everything.</p>
+      <div class="pm-legal">
+        <p><b>Allergies:</b> please tell us about any allergies or intolerances before you order. Our dishes are made in a kitchen that handles all 14 major allergens, and recipes can change, so we can’t promise any dish is completely free of them.</p>
+        <p class="pm-key">@foreach ($usedDiet as $dk)<span><span class="diet">{{ MenuItem::DIETARY[$dk][0] }}</span> {{ MenuItem::DIETARY[$dk][1] }}</span>@endforeach</p>
+      </div>
+      <div class="row" style="justify-content:center;gap:10px;flex-wrap:wrap;margin-top:10px">
+        <a class="btn btn-primary btn-lg pm-book" href="{{ $r->publicUrl() }}">Book a table</a>
+        @if ($r->phone)<a class="btn btn-ghost btn-lg" href="tel:{{ preg_replace('/[^\d+]/', '', $r->phone) }}">Call {{ $r->phone }}</a>@endif
+      </div>
+    </div>
+  </div>
+  <p class="powered">Menu by <a href="{{ config('booksuite.site_url') }}">BookSuite</a></p>
+</div>
+<script>
+(function () {
+  var root = document.querySelector('[data-menu]');
+  var tabs = root.querySelectorAll('[data-tab]'), menus = root.querySelectorAll('[data-menu-id]');
+  tabs.forEach(function (t) { t.addEventListener('click', function () {
+    tabs.forEach(function (x) { x.classList.toggle('on', x === t); });
+    menus.forEach(function (m) { m.hidden = m.getAttribute('data-menu-id') !== t.getAttribute('data-tab'); });
+    filter();
+  }); });
+  var diets = root.querySelectorAll('[data-diet]'), avoid = root.querySelector('[data-avoid]');
+  function filter() {
+    var need = Array.prototype.filter.call(diets, function (d) { return d.checked; }).map(function (d) { return d.getAttribute('data-diet'); });
+    var bad = avoid.value, shown = 0;
+    root.querySelectorAll('.pm-menu:not([hidden]) .pm-sec').forEach(function (sec) {
+      var any = 0;
+      sec.querySelectorAll('.pm-item').forEach(function (it) {
+        var d = (it.getAttribute('data-dietary') || '').split(' '), a = (it.getAttribute('data-allergens') || '').split(' ');
+        var ok = need.every(function (n) { return d.indexOf(n) > -1 || (n === 'vegetarian' && d.indexOf('vegan') > -1); }) && (!bad || a.indexOf(bad) === -1);
+        it.hidden = !ok; if (ok) { any++; }
+      });
+      sec.hidden = !any; shown += any;
+    });
+    root.querySelector('.pm-empty').hidden = shown > 0;
+  }
+  diets.forEach(function (d) { d.addEventListener('change', filter); });
+  avoid.addEventListener('change', filter);
+})();
+</script>
+@endsection

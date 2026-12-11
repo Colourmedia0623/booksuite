@@ -1,0 +1,95 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Storage;
+
+class MenuItem extends Model
+{
+    protected $guarded = ['id', 'restaurant_id'];
+
+    /** Short label, full name. */
+    public const DIETARY = [
+        'vegan' => ['VG', 'Vegan'],
+        'vegetarian' => ['V', 'Vegetarian'],
+        'gluten_free' => ['GF', 'Gluten-free'],
+        'dairy_free' => ['DF', 'Dairy-free'],
+        'nut_free' => ['NF', 'Nut-free'],
+        'halal' => ['H', 'Halal'],
+        'spicy' => ['🌶', 'Spicy'],
+    ];
+
+    /** The 14 allergens UK food businesses must tell customers about. */
+    public const ALLERGENS = [
+        'celery' => 'Celery',
+        'gluten' => 'Cereals containing gluten',
+        'crustaceans' => 'Crustaceans',
+        'eggs' => 'Eggs',
+        'fish' => 'Fish',
+        'lupin' => 'Lupin',
+        'milk' => 'Milk',
+        'molluscs' => 'Molluscs',
+        'mustard' => 'Mustard',
+        'nuts' => 'Tree nuts',
+        'peanuts' => 'Peanuts',
+        'sesame' => 'Sesame',
+        'soya' => 'Soya',
+        'sulphites' => 'Sulphur dioxide and sulphites',
+    ];
+
+    protected function casts(): array
+    {
+        return ['dietary' => 'array', 'allergens' => 'array', 'options' => 'array', 'available' => 'boolean'];
+    }
+
+    public function restaurant() { return $this->belongsTo(Restaurant::class); }
+    public function section() { return $this->belongsTo(MenuSection::class, 'menu_section_id'); }
+
+    public function price(): ?string
+    {
+        return $this->price_pence === null ? null : Booking::money((int) $this->price_pence);
+    }
+
+    public function photoUrl(): ?string
+    {
+        return $this->photo ? Storage::disk('public')->url($this->photo) : null;
+    }
+
+    /** Options as editable text, one group per line: "Size (choose 1): Small, Large +1.50". */
+    public function optionsText(): string
+    {
+        return collect($this->options ?? [])->map(function ($g) {
+            $rule = $g['min'] > 0 && $g['min'] === $g['max'] ? 'choose ' . $g['max'] : ($g['max'] ? 'up to ' . $g['max'] : 'any');
+            $choices = collect($g['choices'])->map(fn ($c) => $c['name'] . ($c['price_pence'] ? ' +' . number_format($c['price_pence'] / 100, 2) : ''))->implode(', ');
+            return $g['name'] . ' (' . $rule . '): ' . $choices;
+        })->implode("\n");
+    }
+
+    /** Reads the text form back into option groups. */
+    public static function parseOptions(?string $text): array
+    {
+        $groups = [];
+        foreach (preg_split('/\R/', (string) $text) as $line) {
+            if (! preg_match('/^\s*([^:(]+?)\s*(?:\(([^)]*)\))?\s*:\s*(.+)$/u', $line, $m)) {
+                continue;
+            }
+            $rule = strtolower(trim($m[2] ?? ''));
+            $min = 0; $max = 0;
+            if (preg_match('/choose\s+(\d+)/', $rule, $n)) { $min = $max = (int) $n[1]; }
+            elseif (preg_match('/up to\s+(\d+)/', $rule, $n)) { $max = (int) $n[1]; }
+            $choices = [];
+            foreach (explode(',', $m[3]) as $c) {
+                $c = trim($c);
+                if ($c === '') { continue; }
+                $price = 0;
+                if (preg_match('/^(.*?)\s*\+\s*£?\s*(\d+(?:\.\d{1,2})?)$/u', $c, $p)) { $c = trim($p[1]); $price = (int) round((float) $p[2] * 100); }
+                $choices[] = ['name' => mb_substr($c, 0, 60), 'price_pence' => $price];
+            }
+            if ($choices) {
+                $groups[] = ['name' => mb_substr(trim($m[1]), 0, 60), 'min' => $min, 'max' => $max, 'choices' => array_slice($choices, 0, 30)];
+            }
+        }
+        return array_slice($groups, 0, 10);
+    }
+}

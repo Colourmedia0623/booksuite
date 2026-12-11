@@ -1,0 +1,18 @@
+<?php
+
+namespace App\Http\Controllers\Public;
+
+use App\Http\Controllers\Controller;
+use App\Models\Restaurant;
+
+/** The restaurant's public menu: booksuite.net/r/{slug}/menu */
+class MenuController extends Controller
+{
+    public function show(Restaurant $restaurant)
+    {
+        $menus = $restaurant->menus()->where('visible', true)->with('sections.items')->get()
+            ->filter(fn ($m) => $m->sections->sum(fn ($s) => $s->items->count()) > 0)->values();
+        abort_if($menus->isEmpty(), 404);
+        return response()->view('public.menu', ['r' => $restaurant, 'menus' => $menus])->header('Cache-Control', 'public, max-age=60');
+    }
+}

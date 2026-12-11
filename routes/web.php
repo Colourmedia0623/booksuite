@@ -44,6 +44,7 @@ Route::post('/r/{restaurant}/book', [BookController::class, 'book'])->middleware
 Route::get('/b/{token}', [BookController::class, 'manage'])->name('public.manage');
 Route::get('/r/{restaurant}/waitlist', [\App\Http\Controllers\Public\WaitlistController::class, 'form'])->name('public.waitlist');
 Route::post('/r/{restaurant}/waitlist', [\App\Http\Controllers\Public\WaitlistController::class, 'store'])->middleware('throttle:10,10')->name('public.waitlist.store');
+Route::get('/r/{restaurant}/menu', [\App\Http\Controllers\Public\MenuController::class, 'show'])->name('public.menu');
 Route::get('/r/{restaurant}/events', [\App\Http\Controllers\Public\EventController::class, 'index'])->name('public.events');
 Route::get('/r/{restaurant}/events/{event}', [\App\Http\Controllers\Public\EventController::class, 'show'])->name('public.event');
 Route::post('/r/{restaurant}/events/{event}', [\App\Http\Controllers\Public\EventController::class, 'book'])->middleware('throttle:10,10')->name('public.event.book');
@@ -75,6 +76,23 @@ Route::middleware('auth')->group(function () {
         Route::post('/events/{event}', [\App\Http\Controllers\App\EventController::class, 'update'])->middleware(['feature:events', 'role:manager'])->name('events.update');
         Route::post('/events/{event}/delete', [\App\Http\Controllers\App\EventController::class, 'destroy'])->middleware(['feature:events', 'role:manager'])->name('events.destroy');
         Route::get('/reports', [\App\Http\Controllers\App\ReportsController::class, 'index'])->middleware('feature:reports')->name('reports');
+        Route::get('/menu', [\App\Http\Controllers\App\MenuController::class, 'index'])->name('menu');
+        Route::post('/menu/items/{item}/toggle', [\App\Http\Controllers\App\MenuController::class, 'toggleItem'])->name('menu.items.toggle');
+        Route::middleware('role:manager')->group(function () {
+            Route::post('/menu/starter', [\App\Http\Controllers\App\MenuController::class, 'starter'])->name('menu.starter');
+            Route::post('/menu/menus', [\App\Http\Controllers\App\MenuController::class, 'storeMenu'])->name('menu.store');
+            Route::post('/menu/menus/{menu}', [\App\Http\Controllers\App\MenuController::class, 'updateMenu'])->name('menu.update');
+            Route::post('/menu/menus/{menu}/delete', [\App\Http\Controllers\App\MenuController::class, 'destroyMenu'])->name('menu.destroy');
+            Route::post('/menu/menus/{menu}/sections', [\App\Http\Controllers\App\MenuController::class, 'storeSection'])->name('menu.sections.store');
+            Route::post('/menu/sections/{section}', [\App\Http\Controllers\App\MenuController::class, 'updateSection'])->name('menu.sections.update');
+            Route::post('/menu/sections/{section}/delete', [\App\Http\Controllers\App\MenuController::class, 'destroySection'])->name('menu.sections.destroy');
+            Route::get('/menu/items/new', [\App\Http\Controllers\App\MenuController::class, 'createItem'])->name('menu.items.create');
+            Route::post('/menu/items', [\App\Http\Controllers\App\MenuController::class, 'saveItem'])->name('menu.items.store');
+            Route::get('/menu/items/{item}', [\App\Http\Controllers\App\MenuController::class, 'editItem'])->name('menu.items.edit');
+            Route::post('/menu/items/{item}', [\App\Http\Controllers\App\MenuController::class, 'saveItem'])->name('menu.items.update');
+            Route::post('/menu/items/{item}/delete', [\App\Http\Controllers\App\MenuController::class, 'destroyItem'])->name('menu.items.destroy');
+            Route::post('/menu/move', [\App\Http\Controllers\App\MenuController::class, 'move'])->name('menu.move');
+        });
         Route::get('/diary/feed', [DiaryController::class, 'feed'])->name('diary.feed');
         Route::post('/bookings', [DiaryController::class, 'store'])->name('bookings.store');
         Route::get('/bookings/{booking}', [DiaryController::class, 'show'])->name('bookings.show');

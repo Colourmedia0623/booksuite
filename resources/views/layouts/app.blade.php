@@ -23,6 +23,7 @@
         <a class="{{ $is('app.guests*') }}" href="{{ route('app.guests', $r) }}">@include('partials.icon', ['name' => 'users']) Guests</a>
         <a class="{{ $is('app.waitlist') }}" href="{{ route('app.waitlist', $r) }}">@include('partials.icon', ['name' => 'clock']) Waitlist</a>
         <a class="{{ $is('app.events*') }}" href="{{ route('app.events', $r) }}">@include('partials.icon', ['name' => 'sparkle']) Events</a>
+        <a class="{{ $is('app.menu*') }}" href="{{ route('app.menu', $r) }}">@include('partials.icon', ['name' => 'list']) Menu</a>
         <a class="{{ $is('app.reports') }}" href="{{ route('app.reports', $r) }}">@include('partials.icon', ['name' => 'globe']) Reports</a>
         @if ($mgr)
           <div class="nav-sec">Set up</div>
