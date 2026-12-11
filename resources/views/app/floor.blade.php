@@ -8,19 +8,20 @@
 @section('content')
 <div class="floor-wrap">
   <div>
+    <div class="floor-sum" data-floor-sum></div>
     @foreach ($areas as $a)
       <h3 style="margin:4px 0 10px">{{ $a->name }}</h3>
       <div class="room" style="margin-bottom:18px">
         <div class="room-canvas" style="width: {{ $a->width }}px; height: {{ $a->height }}px">
           @foreach ($a->tables as $t)
             <div class="tbl {{ $t->shape === 'round' ? 'round' : '' }} {{ $t->online ? '' : 'offline' }}" data-table="{{ $t->id }}" style="left: {{ $t->x }}px; top: {{ $t->y }}px; width: {{ $t->w }}px; height: {{ $t->h }}px; {{ $t->rotation ? 'transform: rotate(' . $t->rotation . 'deg);' : '' }} cursor:pointer">
-              <span>{{ $t->name }}</span><small>{{ $t->min_covers }}–{{ $t->max_covers }}</small><span class="who"></span>
+              <span class="tn">{{ $t->name }}</span><small>{{ $t->min_covers }}–{{ $t->max_covers }}</small><span class="tstate"></span><span class="tdetail"></span>
             </div>
           @endforeach
         </div>
       </div>
     @endforeach
-    <div class="legend"><span><i style="background:#eef1e9;border:2px solid #c9d2bd"></i>Free</span><span><i style="background:#e2e8da;border:2px solid var(--violet)"></i>Booked now</span><span><i style="background:var(--sky-soft);border:2px solid var(--sky)"></i>Arrived</span><span><i style="background:var(--teal)"></i>Seated</span></div>
+    <div class="legend floor-legend"><span><i class="lg-free"></i>Free</span><span><i class="lg-later"></i>Booked later today</span><span><i class="lg-due"></i>Booked now / due</span><span><i class="lg-arrived"></i>Arrived</span><span><i class="lg-seated"></i>Occupied</span></div>
   </div>
   <div class="card">
     <div class="card-head"><h2>Coming up</h2><span class="muted" style="font-size:13px">Updates every 20s</span></div>

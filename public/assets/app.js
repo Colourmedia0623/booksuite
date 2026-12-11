@@ -126,24 +126,38 @@
 					if (!b.table || ['cancelled', 'no_show', 'expired', 'completed'].indexOf(b.status) > -1) { return; }
 					(b.tables && b.tables.length ? b.tables : [b.table]).forEach(function (t) { (byTable[t] = byTable[t] || []).push(b); });
 				});
+				var sum = { free: 0, later: 0, due: 0, arrived: 0, seated: 0 };
 				$$('[data-table]').forEach(function (el) {
 					var list = (byTable[el.getAttribute('data-table')] || []).sort(function (a, b) { return a.start < b.start ? -1 : 1; });
 					var cur = list.find(function (b) { return b.status === 'seated' || b.status === 'arrived' || (b.start <= now && (b.end > now || b.endsNextDay)); });
 					var next = list.find(function (b) { return b.start > now && b !== cur; });
 					el.className = el.className.replace(/\bst-\S+/g, '').trim();
-					var who = el.querySelector('.who');
-					if (cur) {
-						el.classList.add('st-' + cur.status);
-						who.textContent = cur.party + ' · ' + cur.name;
-						el.setAttribute('data-booking', cur.id);
-					} else if (next) {
-						who.textContent = 'Next ' + next.start + ' (' + next.party + ')';
-						el.setAttribute('data-booking', next.id);
-					} else {
-						who.textContent = 'Free';
-						el.removeAttribute('data-booking');
-					}
+					var state = el.querySelector('.tstate'), detail = el.querySelector('.tdetail'), st, label, info;
+					if (cur && cur.status === 'seated') { st = 'seated'; label = 'Occupied'; info = cur.party + ' · ' + cur.name; }
+					else if (cur && cur.status === 'arrived') { st = 'arrived'; label = 'Arrived'; info = cur.party + ' · ' + cur.name; }
+					else if (cur) { st = 'due'; label = 'Due ' + cur.start; info = cur.party + ' · ' + cur.name; }
+					else if (next) { st = 'later'; label = 'Booked ' + next.start; info = next.party + ' · ' + next.name; }
+					else { st = 'free'; label = 'Free'; info = ''; }
+					sum[st]++;
+					el.classList.add('st-' + st);
+					state.textContent = label;
+					detail.textContent = info;
+					el.title = el.querySelector('.tn').textContent + ': ' + label + (info ? ' (' + info + ')' : '');
+					var b = cur || next;
+					if (b) { el.setAttribute('data-booking', b.id); } else { el.removeAttribute('data-booking'); }
 				});
+				var fs = $('[data-floor-sum]');
+				if (fs) {
+					fs.innerHTML = '';
+					[['seated', 'occupied'], ['arrived', 'arrived'], ['due', 'booked now'], ['later', 'booked later'], ['free', 'free']].forEach(function (p) {
+						var c = document.createElement('span');
+						c.className = 'fs fs-' + p[0];
+						c.innerHTML = '<b></b> ';
+						c.querySelector('b').textContent = sum[p[0]];
+						c.appendChild(document.createTextNode(p[1]));
+						fs.appendChild(c);
+					});
+				}
 				var up = $('[data-upcoming]');
 				if (up) {
 					var soon = d.bookings.filter(function (b) { return b.start >= now && ['confirmed', 'pending', 'arrived'].indexOf(b.status) > -1; }).slice(0, 12);

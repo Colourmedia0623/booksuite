@@ -389,9 +389,9 @@ body.site { background: #fff; }
 @media (max-width: 860px) { .spot { grid-template-columns: 1fr; gap: 24px; } .spot.flip .spot-art { order: 0; } }
 
 .who-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 30px; }
-.who { background: #fff; border-radius: 18px; padding: 22px; box-shadow: var(--shadow); }
-.who h3 { margin: 0 0 6px; font-size: 18px; }
-.who p { margin: 0; color: var(--ink-2); font-size: 15px; }
+.site .who { background: #fff; border-radius: 18px; padding: 22px; box-shadow: var(--shadow); }
+.site .who h3 { margin: 0 0 6px; font-size: 18px; }
+.site .who p { margin: 0; color: var(--ink-2); font-size: 15px; }
 @media (max-width: 960px) { .who-grid { grid-template-columns: repeat(2, 1fr); } }
 @media (max-width: 560px) { .who-grid { grid-template-columns: 1fr; } }
 
@@ -447,3 +447,33 @@ body.site { background: #fff; }
 /* Booking admin: solid colours only (the marketing site keeps its gradient). */
 body:not(.site) { --grad: #5f6d52; }
 body:not(.site) .btn-grad { box-shadow: none; }
+
+/* Live floor plan: bold, solid table states */
+.room .tbl { gap: 1px; padding: 4px; text-align: center; overflow: hidden; }
+.room .tbl .tn { font-size: 14px; line-height: 1.1; }
+.room .tbl small { line-height: 1.1; }
+.tbl .tstate { font-size: 11px; font-weight: 800; line-height: 1.15; text-transform: uppercase; letter-spacing: .03em; }
+.tbl .tdetail { font-size: 11px; font-weight: 600; line-height: 1.15; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tbl.round .tdetail { display: none; }
+.tbl.st-free { background: #fff; border: 2px solid #b9c4ac; color: var(--ink); }
+.tbl.st-free .tstate { color: #4f7a5a; }
+.tbl.st-later { background: #fff; border: 3px solid #b98a45; color: var(--ink); }
+.tbl.st-later .tstate { color: #9a6f2e; }
+.tbl.st-due { background: #b98a45; border: 3px solid #8f6a31; color: #fff; }
+.tbl.st-arrived { background: #5e85a0; border: 3px solid #456a83; color: #fff; }
+.tbl.st-seated { background: #c2575b; border: 3px solid #9e3f43; color: #fff; }
+.tbl.st-due small, .tbl.st-arrived small, .tbl.st-seated small { color: rgba(255, 255, 255, .85); }
+.tbl.st-due, .tbl.st-arrived, .tbl.st-seated { box-shadow: 0 6px 16px rgba(43, 47, 39, .18); }
+.floor-legend i { width: 14px; height: 14px; border-radius: 4px; display: inline-block; }
+.lg-free { background: #fff; border: 2px solid #b9c4ac; }
+.lg-later { background: #fff; border: 3px solid #b98a45; }
+.lg-due { background: #b98a45; }
+.lg-arrived { background: #5e85a0; }
+.lg-seated { background: #c2575b; }
+.floor-sum { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
+.floor-sum .fs { padding: 6px 12px; border-radius: 99px; font-size: 13px; font-weight: 600; background: #fff; border: 2px solid #b9c4ac; }
+.floor-sum .fs b { font-size: 15px; }
+.floor-sum .fs-seated { background: #c2575b; border-color: #c2575b; color: #fff; }
+.floor-sum .fs-arrived { background: #5e85a0; border-color: #5e85a0; color: #fff; }
+.floor-sum .fs-due { background: #b98a45; border-color: #b98a45; color: #fff; }
+.floor-sum .fs-later { border-color: #b98a45; }
