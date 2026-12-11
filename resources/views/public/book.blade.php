@@ -32,6 +32,7 @@
       <h1>{{ $r->name }}</h1>
       <p>{{ collect([$r->address, $r->town])->filter()->implode(', ') ?: 'Book a table' }}</p>
       @if ($r->menus()->where('visible', true)->whereHas('sections.items')->exists())<a class="bookcard-menu" href="{{ $r->menuUrl() }}" @if ($embed) target="_blank" rel="noopener" @endif>See our menu →</a>@endif
+      @if ($r->sellsVouchers())<a class="bookcard-menu" href="{{ route('public.vouchers', $r) }}" @if ($embed) target="_blank" rel="noopener" @endif>Buy a gift voucher →</a>@endif
     </div>
     <div class="bookcard-body">
       @unless ($live)

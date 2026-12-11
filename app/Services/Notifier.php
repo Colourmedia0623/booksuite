@@ -47,6 +47,36 @@ class Notifier
         }
     }
 
+    /** After payment (or issuing in person): the voucher to whoever should have it now, and a receipt to the buyer. */
+    public function voucherIssued(\App\Models\Voucher $v): void
+    {
+        $r = $v->restaurant;
+        $reply = $r->setting('notify_email') ?: $r->email;
+        $later = $v->send_on && $v->send_on->isFuture() && $v->recipient_email;
+        if ($v->recipient_email && ! $later) {
+            $this->voucherSend($v);
+        }
+        if ($v->buyer_email) {
+            $kind = $v->recipient_email ? ($later ? 'receipt_later' : 'receipt_sent') : 'receipt_own';
+            $this->mail($v->buyer_email, $kind === 'receipt_own' ? "Your gift voucher for {$r->name}" : "Thanks for buying a gift voucher for {$r->name}", 'mail.voucher', ['v' => $v, 'r' => $r, 'kind' => $kind], $reply);
+        }
+        if (! $v->recipient_email) {
+            $v->forceFill(['sent_at' => now()])->save();
+        }
+        $to = $r->setting('notify_email') ?: $r->email;
+        if ($to && $v->paid_by === 'online') {
+            $this->mail($to, "Gift voucher sold: {$v->value()} ({$v->code})", 'mail.voucher', ['v' => $v, 'r' => $r, 'kind' => 'venue']);
+        }
+    }
+
+    /** The gift itself, to the recipient. */
+    public function voucherSend(\App\Models\Voucher $v): void
+    {
+        $r = $v->restaurant;
+        $this->mail($v->recipient_email, ($v->buyer_name ? $v->buyer_name . ' has sent you' : 'You’ve been sent') . " a gift voucher for {$r->name}", 'mail.voucher', ['v' => $v, 'r' => $r, 'kind' => 'gift'], $r->setting('notify_email') ?: $r->email);
+        $v->forceFill(['sent_at' => now()])->save();
+    }
+
     public function venue(Booking $b, string $kind): void
     {
         $r = $b->restaurant;

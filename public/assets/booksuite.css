@@ -596,3 +596,20 @@ details.mini > summary::-webkit-details-marker { display: none; }
 .pm-legal p { margin: 0 0 6px; }
 .pm-key { display: flex; gap: 12px; flex-wrap: wrap; color: var(--ink-2); }
 .bookcard-menu { display: inline-block; margin-top: 8px; color: inherit; font-weight: 700; font-size: 14px; text-decoration: underline; }
+
+/* Gift vouchers */
+.vfind { display: flex; gap: 10px; align-items: flex-end; }
+.vchoices { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.vchoice { position: relative; display: grid; gap: 2px; border: 2px solid var(--line); border-radius: 14px; padding: 12px 14px; cursor: pointer; background: #fff; }
+.vchoice input[type=radio] { position: absolute; opacity: 0; pointer-events: none; }
+.vchoice b { font-size: 17px; }
+.vchoice span { color: var(--ink-3); font-size: 13px; }
+.vchoice:has(input[type=radio]:checked) { border-color: var(--brand, var(--violet)); background: var(--brand-soft, #e9ede2); }
+.voucher-card { border: 2px dashed var(--brand, var(--violet)); border-radius: 18px; padding: 22px; text-align: center; margin-bottom: 16px; }
+.voucher-card > small { text-transform: uppercase; letter-spacing: .08em; color: var(--ink-3); font-weight: 700; }
+.vc-title { font-size: 26px; font-weight: 800; margin: 6px 0; }
+.vc-msg { font-style: italic; color: var(--ink-2); }
+.vc-code { font-size: 26px; font-weight: 800; letter-spacing: .14em; margin: 14px 0 4px; }
+.vc-status { margin-top: 8px; font-weight: 700; }
+.vc-balance { font-size: 34px; font-weight: 800; margin: 8px 0; }
+.vc-balance small { font-size: 15px; color: var(--ink-3); font-weight: 600; }

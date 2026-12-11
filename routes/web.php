@@ -44,6 +44,9 @@ Route::post('/r/{restaurant}/book', [BookController::class, 'book'])->middleware
 Route::get('/b/{token}', [BookController::class, 'manage'])->name('public.manage');
 Route::get('/r/{restaurant}/waitlist', [\App\Http\Controllers\Public\WaitlistController::class, 'form'])->name('public.waitlist');
 Route::post('/r/{restaurant}/waitlist', [\App\Http\Controllers\Public\WaitlistController::class, 'store'])->middleware('throttle:10,10')->name('public.waitlist.store');
+Route::get('/r/{restaurant}/vouchers', [\App\Http\Controllers\Public\VoucherController::class, 'form'])->name('public.vouchers');
+Route::post('/r/{restaurant}/vouchers', [\App\Http\Controllers\Public\VoucherController::class, 'buy'])->middleware('throttle:10,10')->name('public.vouchers.buy');
+Route::get('/v/{token}', [\App\Http\Controllers\Public\VoucherController::class, 'show'])->name('public.voucher');
 Route::get('/r/{restaurant}/menu', [\App\Http\Controllers\Public\MenuController::class, 'show'])->name('public.menu');
 Route::get('/r/{restaurant}/events', [\App\Http\Controllers\Public\EventController::class, 'index'])->name('public.events');
 Route::get('/r/{restaurant}/events/{event}', [\App\Http\Controllers\Public\EventController::class, 'show'])->name('public.event');
@@ -76,6 +79,15 @@ Route::middleware('auth')->group(function () {
         Route::post('/events/{event}', [\App\Http\Controllers\App\EventController::class, 'update'])->middleware(['feature:events', 'role:manager'])->name('events.update');
         Route::post('/events/{event}/delete', [\App\Http\Controllers\App\EventController::class, 'destroy'])->middleware(['feature:events', 'role:manager'])->name('events.destroy');
         Route::get('/reports', [\App\Http\Controllers\App\ReportsController::class, 'index'])->middleware('feature:reports')->name('reports');
+        Route::middleware('feature:vouchers')->group(function () {
+            Route::get('/vouchers', [\App\Http\Controllers\App\VoucherController::class, 'index'])->name('vouchers');
+            Route::post('/vouchers', [\App\Http\Controllers\App\VoucherController::class, 'store'])->name('vouchers.store');
+            Route::post('/vouchers/settings', [\App\Http\Controllers\App\VoucherController::class, 'settings'])->middleware('role:manager')->name('vouchers.settings');
+            Route::get('/vouchers/{voucher}', [\App\Http\Controllers\App\VoucherController::class, 'show'])->name('vouchers.show');
+            Route::post('/vouchers/{voucher}/redeem', [\App\Http\Controllers\App\VoucherController::class, 'redeem'])->name('vouchers.redeem');
+            Route::post('/vouchers/{voucher}/resend', [\App\Http\Controllers\App\VoucherController::class, 'resend'])->name('vouchers.resend');
+            Route::post('/vouchers/{voucher}/cancel', [\App\Http\Controllers\App\VoucherController::class, 'cancel'])->middleware('role:manager')->name('vouchers.cancel');
+        });
         Route::get('/menu', [\App\Http\Controllers\App\MenuController::class, 'index'])->name('menu');
         Route::post('/menu/items/{item}/toggle', [\App\Http\Controllers\App\MenuController::class, 'toggleItem'])->name('menu.items.toggle');
         Route::middleware('role:manager')->group(function () {

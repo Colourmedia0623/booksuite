@@ -32,6 +32,11 @@ class Restaurant extends Model
         'email_reminders' => true,
         'sms_reminders' => false,
         'reminder_hours' => 0, // 0 = the day before
+        'vouchers_on' => false,
+        'voucher_amounts' => '25,50,75,100',
+        'voucher_custom' => true,
+        'voucher_months' => 12,
+        'voucher_experiences' => '',
         'notify_email' => '',
         'ask_marketing' => true,
         'after_visit' => false,  // thank-you email the morning after a visit
@@ -127,6 +132,28 @@ class Restaurant extends Model
     public function bookings(): HasMany { return $this->hasMany(Booking::class); }
     public function menus(): HasMany { return $this->hasMany(Menu::class)->orderBy('sort')->orderBy('id'); }
     public function menuItems(): HasMany { return $this->hasMany(MenuItem::class); }
+    public function vouchers(): HasMany { return $this->hasMany(Voucher::class); }
+
+    /** Gift vouchers can be sold online: switched on, on a plan that has them, and paid into the restaurant's Stripe. */
+    public function sellsVouchers(): bool
+    {
+        return (bool) $this->setting('vouchers_on') && $this->allows('vouchers') && $this->connect_ready && app(\App\Services\Payments::class)->enabled();
+    }
+
+    /** Fixed amounts in pence, e.g. [2500, 5000, 10000]. */
+    public function voucherAmounts(): array
+    {
+        return collect(explode(',', (string) $this->setting('voucher_amounts')))->map(fn ($x) => (int) round((float) trim($x) * 100))->filter(fn ($p) => $p >= 500 && $p <= 100000)->unique()->sort()->values()->all();
+    }
+
+    /** Experiences: [[title, pence], ...] from lines like "Afternoon tea for two | 45". */
+    public function voucherExperiences(): array
+    {
+        return collect(preg_split('/\R/', (string) $this->setting('voucher_experiences')))->map(function ($line) {
+            $parts = array_map('trim', explode('|', $line));
+            return count($parts) === 2 && $parts[0] !== '' && is_numeric($parts[1]) && $parts[1] >= 5 ? [mb_substr($parts[0], 0, 120), (int) round($parts[1] * 100)] : null;
+        })->filter()->values()->all();
+    }
 
     public function menuUrl(): string { return route('public.menu', $this); }
 

@@ -60,6 +60,7 @@
       </div>
       <div class="row" style="justify-content:center;gap:10px;flex-wrap:wrap;margin-top:10px">
         <a class="btn btn-primary btn-lg pm-book" href="{{ $r->publicUrl() }}">Book a table</a>
+        @if ($r->sellsVouchers())<a class="btn btn-ghost btn-lg" href="{{ route('public.vouchers', $r) }}">Gift vouchers</a>@endif
         @if ($r->phone)<a class="btn btn-ghost btn-lg" href="tel:{{ preg_replace('/[^\d+]/', '', $r->phone) }}">Call {{ $r->phone }}</a>@endif
       </div>
     </div>

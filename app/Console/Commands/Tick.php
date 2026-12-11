@@ -52,6 +52,11 @@ class Tick extends Command
                     }
                 }
             });
+        // Gift vouchers: send the ones dated for today, and close off expired ones.
+        \App\Models\Voucher::where('status', 'active')->whereNull('sent_at')->whereNotNull('recipient_email')->whereDate('send_on', '<=', now()->toDateString())
+            ->with('restaurant')->limit(200)->get()->each(fn ($v) => $notify->voucherSend($v));
+        \App\Models\Voucher::where('status', 'active')->whereDate('expires_on', '<', now()->toDateString())->update(['status' => 'expired']);
+        \App\Models\Voucher::where('status', 'pending_payment')->where('created_at', '<', now()->subDays(2))->delete();
         return self::SUCCESS;
     }
 }

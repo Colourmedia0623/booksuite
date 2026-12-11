@@ -120,6 +120,46 @@ class Payments
         return $b;
     }
 
+    /** Stripe Checkout for a gift voucher, paid straight to the restaurant. */
+    public function voucherCheckout(\App\Models\Voucher $v): string
+    {
+        $r = $v->restaurant;
+        $session = $this->stripe()->checkout->sessions->create([
+            'mode' => 'payment',
+            'customer_email' => $v->buyer_email,
+            'line_items' => [[
+                'quantity' => 1,
+                'price_data' => ['currency' => 'gbp', 'unit_amount' => $v->value_pence, 'product_data' => ['name' => 'Gift voucher: ' . $v->label() . ', ' . $r->name]],
+            ]],
+            'payment_intent_data' => [
+                'transfer_data' => ['destination' => $r->connect_id],
+                'on_behalf_of' => $r->connect_id,
+                'description' => 'Gift voucher ' . $v->code . ', ' . $r->name,
+                'metadata' => ['voucher_id' => $v->id],
+            ],
+            'metadata' => ['voucher_id' => $v->id, 'kind' => 'voucher'],
+            'expires_at' => time() + 31 * 60,
+            'success_url' => $v->url() . '?paid=1&session_id={CHECKOUT_SESSION_ID}',
+            'cancel_url' => route('public.vouchers', $r) . '?cancelled=1',
+        ]);
+        $v->update(['stripe_session' => $session->id]);
+        return $session->url;
+    }
+
+    /** A completed voucher Checkout: activate and send. Safe to call twice. */
+    public function markVoucherPaid(array|object $session): ?\App\Models\Voucher
+    {
+        $session = (array) (is_object($session) && method_exists($session, 'toArray') ? $session->toArray() : $session);
+        $v = \App\Models\Voucher::find((int) ($session['metadata']['voucher_id'] ?? 0));
+        if (! $v || $v->status !== 'pending_payment' || ($session['payment_status'] ?? '') !== 'paid' || $v->stripe_session !== ($session['id'] ?? null)) {
+            return null;
+        }
+        $pi = $session['payment_intent'] ?? null;
+        $v->forceFill(['status' => 'active', 'paid_at' => now(), 'stripe_pi' => is_array($pi) ? $pi['id'] : $pi])->save();
+        app(Notifier::class)->voucherIssued($v);
+        return $v;
+    }
+
     public function refund(Booking $b): bool
     {
         if (! $b->stripe_pi || ! $this->enabled()) {
