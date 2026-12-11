@@ -18,7 +18,15 @@ class AuthController extends Controller
 {
     public function signupForm(Request $request)
     {
-        return view('auth.signup', ['plan' => $request->query('plan', 'growth')]);
+        // Links from the Green Dining Guide owner dashboard prefill the form.
+        return view('auth.signup', [
+            'plan' => $request->query('plan', 'growth'),
+            'prefill' => [
+                'restaurant' => mb_substr((string) $request->query('restaurant', ''), 0, 120),
+                'email' => filter_var($request->query('email'), FILTER_VALIDATE_EMAIL) ?: '',
+                'src' => $request->query('src') === 'gdg' ? 'gdg' : '',
+            ],
+        ]);
     }
 
     public function signup(Request $request)
@@ -36,7 +44,8 @@ class AuthController extends Controller
             'terms' => ['accepted'],
         ], ['email.unique' => 'There’s already an account with this email. Log in instead.', 'terms.accepted' => 'Please accept the terms to continue.']);
 
-        $r = DB::transaction(function () use ($d) {
+        $src = $request->input('src') === 'gdg' ? 'gdg' : null;
+        $r = DB::transaction(function () use ($d, $src) {
             $user = User::create(['name' => $d['name'], 'email' => strtolower($d['email']), 'phone' => $d['phone'] ?? null, 'password' => $d['password']]);
             $r = Restaurant::create([
                 'name' => $d['restaurant'],
@@ -45,6 +54,9 @@ class AuthController extends Controller
                 'phone' => $d['phone'] ?? null,
                 'trial_ends_at' => now()->addDays((int) config('booksuite.trial_days', 30)),
             ]);
+            if ($src) {
+                $r->forceFill(['source' => $src])->save(); // Shown in admin, so free access can be given.
+            }
             $r->users()->attach($user->id, ['role' => 'owner']);
             app(Setup::class)->starter($r);
             Auth::login($user, true);
