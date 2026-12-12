@@ -809,3 +809,17 @@ body.kds .ocard li { font-size: 18px; }
 .add-from-h { font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-3); margin: 10px 0 4px; }
 .add-from-row { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: center; padding: 6px 4px; border-bottom: 1px solid var(--line); cursor: pointer; }
 .add-from-row:hover { background: #fff; }
+
+/* Timeline: first hour label isn't cut off */
+.tl-hours span:first-child { transform: none; margin-left: 6px; }
+/* Diary full screen */
+body.diary-fs .shell { grid-template-columns: 1fr; }
+body.diary-fs .side, body.diary-fs .burger { display: none; }
+body.diary-fs .topbar { padding: 8px 16px; }
+body.diary-fs .page { padding: 4px 16px 10px; }
+body.diary-fs .page > .notice, body.diary-fs .stats, body.diary-fs .week, body.diary-fs .card.setup, body.diary-fs .page > .card:not(.blocks-card) { display: none; }
+body.diary-fs .daybar { margin-bottom: 8px; }
+body.diary-fs .tl { max-height: var(--tl-max, calc(100vh - 150px)); overflow: auto; }
+body.diary-fs .tl-row { min-height: var(--row-h, 50px); }
+body.diary-fs .tl-row .tl-label b { font-size: 16px; }
+body.diary-fs .legend { margin-top: 6px; }

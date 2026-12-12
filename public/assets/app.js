@@ -578,3 +578,41 @@
 	q('[data-block-none]').addEventListener('click', function () { bf.querySelectorAll('[data-block-table]').forEach(function (c) { c.checked = false; }); });
 	if (document.querySelector('[data-block-open]')) { showBlock(true); }
 })();
+
+/* Diary full screen: hides everything but the day bar and timeline, rows stretch to fill. Stays on while you change day. */
+(function () {
+	var btn = document.querySelector('[data-fs]'), tl = document.querySelector('[data-timeline]');
+	if (!btn || !tl) { return; }
+	var KEY = 'bsDiaryFs', label = btn.querySelector('[data-fs-label]');
+	function store(on) { try { if (on) { sessionStorage.setItem(KEY, '1'); } else { sessionStorage.removeItem(KEY); } } catch (e) { /* private mode */ } }
+	function stored() { try { return sessionStorage.getItem(KEY) === '1'; } catch (e) { return false; } }
+	function size() {
+		if (!document.body.classList.contains('diary-fs')) { tl.style.removeProperty('--row-h'); tl.style.removeProperty('--tl-max'); return; }
+		var top = tl.getBoundingClientRect().top + window.scrollY, legend = document.querySelector('.legend');
+		var avail = window.innerHeight - top - (legend ? legend.offsetHeight + 16 : 16);
+		var head = tl.querySelector('.tl-head'), rows = tl.querySelectorAll('.tl-row:not(.tl-head)').length || 1;
+		var h = Math.max(46, Math.min(120, Math.floor((avail - (head ? head.offsetHeight : 40) - 30 * tl.querySelectorAll('.tl-area').length) / rows)));
+		tl.style.setProperty('--row-h', h + 'px');
+		tl.style.setProperty('--tl-max', Math.max(240, avail) + 'px');
+	}
+	function set(on) {
+		document.body.classList.toggle('diary-fs', on);
+		label.textContent = on ? 'Exit full screen' : 'Full screen';
+		store(on);
+		window.scrollTo(0, 0);
+		size();
+	}
+	btn.addEventListener('click', function () {
+		var on = !document.body.classList.contains('diary-fs');
+		set(on);
+		var el = document.documentElement;
+		if (on && !document.fullscreenElement && el.requestFullscreen) { el.requestFullscreen().catch(function () { /* the browser said no: the page still fills the window */ }); }
+		if (!on && document.fullscreenElement && document.exitFullscreen) { document.exitFullscreen().catch(function () {}); }
+	});
+	document.addEventListener('fullscreenchange', function () {
+		if (!document.fullscreenElement && document.body.classList.contains('diary-fs') && !set.leaving) { set(false); }
+		size();
+	});
+	window.addEventListener('resize', size);
+	if (stored()) { set(true); }
+})();

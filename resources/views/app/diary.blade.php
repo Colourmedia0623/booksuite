@@ -43,6 +43,7 @@
   <span class="title">{{ $isToday ? 'Today, ' : '' }}{{ $day->format('l j F') }}</span>
   <input type="date" class="input" style="width:auto;height:36px" value="{{ $day->format('Y-m-d') }}" data-jump aria-label="Go to a date">
   <span style="flex:1"></span>
+  @if ($view === 'timeline')<button type="button" class="btn btn-ghost btn-sm" data-fs title="Fill the screen with the timeline (press Esc to leave)">@include('partials.icon', ['name' => 'grid']) <span data-fs-label>Full screen</span></button>@endif
   <a class="btn btn-ghost btn-sm" href="{{ route('app.diary.print', [$r, 'day' => $day->format('Y-m-d')]) }}" target="_blank">Print day sheet</a>
   @if ($bookings->whereNotNull('menu_id')->isNotEmpty())<a class="btn btn-ghost btn-sm" href="{{ route('app.kitchen', [$r, 'day' => $day->format('Y-m-d')]) }}" target="_blank">Kitchen sheet</a>@endif
   <nav class="tabs" aria-label="View">
