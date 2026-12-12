@@ -7,6 +7,9 @@
   $scale = $d['size'] / 100 * ($pw < 150 ? .82 : ($pw > 280 ? 1.25 : 1));
   $money = fn ($p) => $p === null ? '' : '£' . rtrim(rtrim(number_format($p / 100, 2), '0'), '.');
   $used = $sections->flatMap(fn ($s) => $s->items->flatMap(fn ($i) => $i->dietary ?? []))->unique();
+  // Share the sections between the columns, keeping each column about the same length.
+  $cols = array_fill(0, $d['columns'], []); $weight = array_fill(0, $d['columns'], 0);
+  foreach ($sections as $sec) { $i = array_keys($weight, min($weight))[0]; $cols[$i][] = $sec; $weight[$i] += 2 + $sec->items->count() * ($d['show_desc'] ? 1.6 : 1); }
   $orn = ['ornament' => '❦', 'leaf' => '❧', 'wave' => '〰', 'dot' => '•'][$d['rule']] ?? null;
 @endphp
 <!doctype html>
@@ -28,7 +31,7 @@
   h1 { font-family: var(--head); font-weight: 700; font-size: calc(30pt * var(--s)); margin: 0; line-height: 1.1; color: var(--ink); letter-spacing: {{ $d['case'] === 'upper' ? '.08em' : '0' }}; text-transform: {{ $d['case'] === 'upper' ? 'uppercase' : 'none' }}; font-variant: {{ $d['case'] === 'small' ? 'small-caps' : 'normal' }}; }
   .sub { font-family: var(--head); color: var(--accent); font-size: calc(13pt * var(--s)); margin-top: 2mm; letter-spacing: .12em; text-transform: uppercase; }
   .intro { max-width: 140mm; margin: 4mm {{ $d['align'] === 'center' ? 'auto' : '0' }} 0; font-style: italic; }
-  .cols { column-count: {{ $d['columns'] }}; column-gap: calc(10mm * var(--s)); }
+  .cols { display: grid; grid-template-columns: repeat({{ $d['columns'] }}, minmax(0, 1fr)); gap: 0 calc(10mm * var(--s)); align-items: start; }
   section { break-inside: avoid; margin-bottom: calc(7mm * var(--s)); }
   h2 { font-family: var(--head); font-size: calc(15pt * var(--s)); color: var(--accent); margin: 0 0 calc(3mm * var(--s)); text-align: {{ $d['align'] === 'center' ? 'center' : 'left' }}; text-transform: {{ $d['case'] === 'upper' ? 'uppercase' : 'none' }}; letter-spacing: {{ $d['case'] === 'upper' ? '.1em' : '0' }}; font-variant: {{ $d['case'] === 'small' ? 'small-caps' : 'normal' }}; }
   .rule-line h2 { border-bottom: .8pt solid var(--accent); padding-bottom: 1.5mm; }
@@ -41,7 +44,7 @@
   .dish { margin-bottom: calc(3.2mm * var(--s)); text-align: {{ $d['align'] === 'center' ? 'center' : 'left' }}; break-inside: avoid; }
   .dl { display: flex; gap: 2mm; align-items: baseline; justify-content: {{ $d['align'] === 'center' && $d['price'] !== 'right' && $d['price'] !== 'dots' ? 'center' : 'flex-start' }}; }
   .dn { font-weight: 700; font-family: var(--head); font-size: 1.06em; }
-  .lead { flex: 1; border-bottom: 1pt dotted currentColor; opacity: .5; transform: translateY(-1mm); min-width: 6mm; }
+  .lead { flex: 1 1 auto; border-bottom: 1pt dotted currentColor; opacity: .5; margin-bottom: 1mm; min-width: 6mm; height: 1px; }
   .sp { flex: 1; }
   .pr { font-weight: 700; white-space: nowrap; }
   .pr.after { color: var(--accent); font-weight: 600; }
@@ -68,7 +71,10 @@
     @if ($d['intro'])<p class="intro">{{ $d['intro'] }}</p>@endif
   </header>
   <div class="cols">
-    @forelse ($sections as $sec)
+    @if ($sections->isEmpty())<p>This menu has no dishes yet. Add them in Menu.</p>@endif
+    @foreach ($cols as $colSections)
+    <div class="col">
+    @foreach ($colSections as $sec)
       <section>
         <h2>{{ $sec->name }}</h2>
         @if ($orn)<span class="orn">{{ $orn }}</span>@endif
@@ -91,9 +97,9 @@
           </div>
         @endforeach
       </section>
-    @empty
-      <p>This menu has no dishes yet. Add them in Menu.</p>
-    @endforelse
+    @endforeach
+    </div>
+    @endforeach
   </div>
   <footer>
     @if ($d['show_diet'] && $used->isNotEmpty())<div class="key">@foreach ($used as $k)<span><b>{{ MenuItem::DIETARY[$k][0] ?? '' }}</b> {{ MenuItem::DIETARY[$k][1] ?? '' }}</span>@endforeach</div>@endif
