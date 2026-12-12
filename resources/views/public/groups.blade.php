@@ -38,6 +38,7 @@
       @endif
     </div>
   </div>
+  @include('public.partials.legal-links')
   <p class="powered">Bookings by <a href="{{ config('booksuite.site_url') }}">BookSuite</a></p>
 </div>
 @endsection

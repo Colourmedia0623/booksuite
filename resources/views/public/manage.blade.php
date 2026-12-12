@@ -38,6 +38,7 @@
       @if ($future && $r->phone)<p class="muted" style="margin-top:14px">To change the time or number of people, please call {{ $r->phone }}.</p>@endif
     </div>
   </div>
+  @include('public.partials.legal-links')
   <p class="powered">Bookings by <a href="{{ config('booksuite.site_url') }}">BookSuite</a></p>
 </div>
 @endsection

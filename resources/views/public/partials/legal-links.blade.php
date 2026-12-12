@@ -1,0 +1,1 @@
+<p class="legal-links">@if ($r->privacyUrl())<a href="{{ $r->privacyUrl() }}" target="_blank" rel="noopener">Privacy notice</a> · @endif @if ($r->termsUrl())<a href="{{ $r->termsUrl() }}" target="_blank" rel="noopener">Terms</a> · @endif {{ $r->legalLine() }}</p>

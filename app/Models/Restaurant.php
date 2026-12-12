@@ -42,6 +42,19 @@ class Restaurant extends Model
         'order_pay' => 'online', // online | later | either
         'collection_lead' => 20,
         'order_note' => '',
+        'privacy_url' => '',
+        'privacy_text' => '',
+        'terms_url' => '',
+        'terms_text' => '',
+        'policy_agree' => 'deposit', // never | deposit | always: when guests must tick to agree to the booking policy
+        'marketing_wording' => '',
+        'legal_name' => '',
+        'company_no' => '',
+        'vat_number' => '',
+        'registered_address' => '',
+        'allergy_statement' => '',
+        'access' => [],
+        'access_notes' => '',
         'pos_lock_minutes' => 2,
         'pos_service_percent' => 0,
         'pos_staff_discount' => false, // staff (not managers) may give discounts without a manager PIN
@@ -305,5 +318,66 @@ class Restaurant extends Model
         }
         $this->settings = array_merge($this->settings ?? [], [$key => $value]);
         $this->save();
+    }
+
+    public const ACCESS = [
+        'step_free' => 'Step-free entrance', 'accessible_toilet' => 'Accessible toilet', 'wheelchair_tables' => 'Tables suit wheelchairs', 'hearing_loop' => 'Hearing loop',
+        'large_print' => 'Large-print menu', 'dogs' => 'Dogs welcome', 'assistance_dogs' => 'Assistance dogs welcome', 'baby_change' => 'Baby changing', 'high_chairs' => 'High chairs', 'parking' => 'Parking', 'quiet' => 'Quiet area available',
+    ];
+
+    public const DPA_VERSION = '2026-12';
+
+    /** The restaurant's own privacy notice: their link, their text hosted by us, or none. */
+    public function privacyUrl(): ?string
+    {
+        return $this->setting('privacy_url') ?: ($this->setting('privacy_text') ? route('public.legal', [$this, 'privacy']) : null);
+    }
+
+    public function termsUrl(): ?string
+    {
+        return $this->setting('terms_url') ?: ($this->setting('terms_text') ? route('public.legal', [$this, 'terms']) : null);
+    }
+
+    /** "Send me news and offers from …", in the restaurant's own words if set. */
+    public function marketingWording(): string
+    {
+        return $this->setting('marketing_wording') ?: 'Send me news and offers from ' . $this->name . ' by email. I can unsubscribe at any time.';
+    }
+
+    /** One line for the bottom of emails and receipts: legal name, address, company and VAT numbers. */
+    public function legalLine(): string
+    {
+        return collect([
+            $this->setting('legal_name') ?: $this->name,
+            $this->setting('registered_address') ?: collect([$this->address, $this->town, $this->postcode])->filter()->implode(', '),
+            $this->setting('company_no') ? 'Company no. ' . $this->setting('company_no') : null,
+            $this->setting('vat_number') ? 'VAT no. ' . $this->setting('vat_number') : null,
+        ])->filter()->implode(' · ');
+    }
+
+    public function accessList(): array
+    {
+        return collect((array) $this->setting('access'))->map(fn ($k) => self::ACCESS[$k] ?? null)->filter()->values()->all();
+    }
+
+    /** Whether a guest must tick to accept the booking policy, given the deposit for this booking. */
+    public function needsPolicyAgreement(int $depositPence): bool
+    {
+        if (! trim((string) $this->setting('policy'))) {
+            return false;
+        }
+        return match ($this->setting('policy_agree')) {
+            'always' => true,
+            'deposit' => $depositPence > 0,
+            default => false,
+        };
+    }
+
+    public function recordConsent(?Guest $guest, ?string $email, bool $given, string $source, ?string $ip = null, ?string $wording = null): void
+    {
+        \Illuminate\Support\Facades\DB::table('consents')->insert([
+            'restaurant_id' => $this->id, 'guest_id' => $guest?->id, 'email' => $email ? mb_substr(strtolower($email), 0, 190) : null, 'given' => $given,
+            'wording' => mb_substr($wording ?? ($given ? $this->marketingWording() : 'Unsubscribed from marketing'), 0, 300), 'source' => $source, 'ip' => $ip, 'created_at' => now(),
+        ]);
     }
 }

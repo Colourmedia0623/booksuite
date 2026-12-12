@@ -33,4 +33,5 @@
   }, 12000);
 })();
 </script>
+@include('public.partials.legal-links')
 @endsection

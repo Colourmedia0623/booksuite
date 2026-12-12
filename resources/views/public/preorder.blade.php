@@ -49,4 +49,5 @@
     </div>
   </div>
 </div>
+@include('public.partials.legal-links')
 @endsection

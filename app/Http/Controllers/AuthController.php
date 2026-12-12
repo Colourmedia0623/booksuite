@@ -54,6 +54,7 @@ class AuthController extends Controller
                 'phone' => $d['phone'] ?? null,
                 'trial_ends_at' => now()->addDays((int) config('booksuite.trial_days', 30)),
             ]);
+            $r->forceFill(['dpa_accepted_at' => now(), 'dpa_version' => Restaurant::DPA_VERSION, 'dpa_accepted_by' => $d['name'] . ' <' . strtolower($d['email']) . '>'])->save();
             if ($src) {
                 $r->forceFill(['source' => $src])->save(); // Shown in admin, so free access can be given.
             }

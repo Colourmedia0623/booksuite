@@ -17,6 +17,7 @@
       @endforelse
     </div>
   </div>
+  @include('public.partials.legal-links')
   <p class="powered">Bookings by BookSuite</p>
 </div>
 @endsection

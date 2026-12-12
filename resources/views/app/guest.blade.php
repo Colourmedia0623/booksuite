@@ -50,4 +50,14 @@
     </table>
   </div>
 </div>
+@if (auth()->user()->can_($restaurant, 'manager'))
+<div class="card" style="margin-top:18px">
+  <h2>Their data</h2>
+  <p class="muted" style="margin-top:0">If this guest asks what you hold about them, or asks you to delete it, you have one month to reply.</p>
+  <div class="row" style="gap:8px;flex-wrap:wrap">
+    <a class="btn btn-ghost" href="{{ route('app.guests.data', [$restaurant, $g]) }}">Download everything we hold</a>
+    <form method="post" action="{{ route('app.guests.forget', [$restaurant, $g]) }}" onsubmit="return confirm('Remove this guest’s name, email, phone, notes and allergies from everything? This can’t be undone.')">@csrf<button class="btn btn-danger">Delete their personal details</button></form>
+  </div>
+</div>
+@endif
 @endsection

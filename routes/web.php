@@ -50,6 +50,9 @@ Route::get('/r/{restaurant}/order', [\App\Http\Controllers\Public\OrderControlle
 Route::post('/r/{restaurant}/order', [\App\Http\Controllers\Public\OrderController::class, 'place'])->middleware('throttle:20,10')->name('public.order.place');
 Route::get('/t/{code}', [\App\Http\Controllers\Public\OrderController::class, 'table'])->name('public.order.table');
 Route::get('/o/{token}', [\App\Http\Controllers\Public\OrderController::class, 'status'])->name('public.order.status');
+Route::get('/r/{restaurant}/info/{page}', [\App\Http\Controllers\Public\LegalController::class, 'show'])->whereIn('page', ['privacy', 'terms'])->name('public.legal');
+Route::get('/u/{guest}', [\App\Http\Controllers\Public\LegalController::class, 'unsubscribe'])->middleware('signed')->name('public.unsubscribe');
+Route::post('/u/{guest}', [\App\Http\Controllers\Public\LegalController::class, 'unsubscribe'])->middleware('signed');
 Route::get('/r/{restaurant}/groups', [\App\Http\Controllers\Public\EnquiryController::class, 'form'])->name('public.groups');
 Route::post('/r/{restaurant}/groups', [\App\Http\Controllers\Public\EnquiryController::class, 'send'])->middleware('throttle:5,10')->name('public.groups.send');
 Route::get('/r/{restaurant}/vouchers', [\App\Http\Controllers\Public\VoucherController::class, 'form'])->name('public.vouchers');
@@ -204,6 +207,8 @@ Route::middleware('auth')->group(function () {
         Route::get('/guests/export', [GuestController::class, 'export'])->middleware(['role:manager', 'feature:export'])->name('guests.export');
         Route::get('/guests/{guest}', [GuestController::class, 'show'])->middleware('feature:guests')->name('guests.show');
         Route::post('/guests/{guest}', [GuestController::class, 'update'])->name('guests.update');
+        Route::get('/guests/{guest}/data', [GuestController::class, 'data'])->middleware('role:manager')->name('guests.data');
+        Route::post('/guests/{guest}/forget', [GuestController::class, 'forget'])->middleware('role:manager')->name('guests.forget');
 
         Route::middleware('role:manager')->group(function () {
             Route::get('/settings', [SettingsController::class, 'general'])->name('settings');
@@ -216,6 +221,9 @@ Route::middleware('auth')->group(function () {
             Route::post('/settings/rules', [SettingsController::class, 'saveRules']);
             Route::get('/settings/widget', [SettingsController::class, 'widget'])->name('settings.widget');
             Route::get('/settings/google', [SettingsController::class, 'google'])->name('settings.google');
+            Route::get('/settings/legal', [SettingsController::class, 'legal'])->name('settings.legal');
+            Route::post('/settings/legal', [SettingsController::class, 'saveLegal'])->name('settings.legal.save');
+            Route::post('/settings/dpa', [SettingsController::class, 'acceptDpa'])->name('settings.dpa');
             Route::post('/setup/hide', [SettingsController::class, 'hideSetup'])->name('setup.hide');
             Route::post('/settings/widget', [SettingsController::class, 'saveWidget']);
             Route::get('/settings/deposits', [SettingsController::class, 'deposits'])->name('settings.deposits');

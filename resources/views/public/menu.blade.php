@@ -56,7 +56,8 @@
       @endforeach
       <p class="pm-empty muted" hidden>No dishes match. Clear the filters to see everything.</p>
       <div class="pm-legal">
-        <p><b>Allergies:</b> please tell us about any allergies or intolerances before you order. Our dishes are made in a kitchen that handles all 14 major allergens, and recipes can change, so we can’t promise any dish is completely free of them.</p>
+        <p><b>Allergies:</b> {{ $r->setting('allergy_statement') ?: 'please tell us about any allergies or intolerances before you order. Our dishes are made in a kitchen that handles all 14 major allergens, and recipes can change, so we can’t promise any dish is completely free of them.' }}</p>
+        @if ($r->accessList() || $r->setting('access_notes'))<p><b>Access:</b> {{ implode(', ', $r->accessList()) }}{{ $r->accessList() && $r->setting('access_notes') ? '. ' : '' }}{{ $r->setting('access_notes') }}</p>@endif
         <p class="pm-key">@foreach ($usedDiet as $dk)<span><span class="diet">{{ MenuItem::DIETARY[$dk][0] }}</span> {{ MenuItem::DIETARY[$dk][1] }}</span>@endforeach</p>
       </div>
       <div class="row" style="justify-content:center;gap:10px;flex-wrap:wrap;margin-top:10px">
@@ -67,6 +68,7 @@
       </div>
     </div>
   </div>
+  @include('public.partials.legal-links')
   <p class="powered">Menu by <a href="{{ config('booksuite.site_url') }}">BookSuite</a></p>
 </div>
 <script>

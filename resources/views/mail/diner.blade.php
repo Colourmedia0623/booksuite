@@ -1,4 +1,5 @@
 @extends('mail.layout', ['heading' => $r->name, 'brand' => $r->brand_colour, 'brandInk' => $r->brandInk(), 'sender' => $r->name])
+@php if ($kind === 'thanks' && $b->guest?->marketing_opt_in) { $unsubscribe = $b->guest->unsubscribeUrl(); } @endphp
 @section('body')
 @php $btn = 'display:inline-block;background:' . $r->brand_colour . ';color:' . $r->brandInk() . ';text-decoration:none;font-weight:700;padding:12px 22px;border-radius:12px'; @endphp
 <p>Hi {{ $b->name }},</p>

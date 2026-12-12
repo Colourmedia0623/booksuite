@@ -59,6 +59,7 @@
       <p style="text-align:center;margin-top:16px"><a href="{{ $r->publicUrl() }}">Book a table instead</a></p>
     </div>
   </div>
+  @include('public.partials.legal-links')
   <p class="powered">Vouchers by <a href="{{ config('booksuite.site_url') }}">BookSuite</a></p>
 </div>
 @endsection

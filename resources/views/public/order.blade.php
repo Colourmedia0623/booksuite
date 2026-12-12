@@ -79,6 +79,7 @@
       @endif
     </div>
   </div>
+  @include('public.partials.legal-links')
   <p class="powered">Ordering by <a href="{{ config('booksuite.site_url') }}">BookSuite</a></p>
 </div>
 @if ($open)<script src="{{ asset('assets/order.js') }}?v={{ @filemtime(public_path('assets/order.js')) }}"></script>@endif

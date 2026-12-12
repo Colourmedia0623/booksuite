@@ -164,6 +164,40 @@ class SettingsController extends Controller
         return view('app.settings.widget', ['s' => $restaurant->allSettings()]);
     }
 
+    public function legal(Restaurant $restaurant)
+    {
+        return view('app.settings.legal', ['s' => $restaurant->allSettings()]);
+    }
+
+    public function saveLegal(Request $request, Restaurant $restaurant)
+    {
+        $d = $request->validate([
+            'privacy_url' => 'nullable|url:https,http|max:300', 'privacy_text' => 'nullable|string|max:20000',
+            'terms_url' => 'nullable|url:https,http|max:300', 'terms_text' => 'nullable|string|max:20000',
+            'policy_agree' => 'required|in:never,deposit,always', 'marketing_wording' => 'nullable|string|max:250',
+            'legal_name' => 'nullable|string|max:150', 'company_no' => 'nullable|string|max:20', 'vat_number' => ['nullable', 'string', 'max:20', 'regex:/^[A-Za-z]{0,2}[\d\s]{9,12}$/'],
+            'registered_address' => 'nullable|string|max:250', 'allergy_statement' => 'nullable|string|max:600',
+            'access' => 'array', 'access.*' => 'in:' . implode(',', array_keys(Restaurant::ACCESS)), 'access_notes' => 'nullable|string|max:300',
+        ], ['vat_number.regex' => 'That doesn’t look like a UK VAT number (e.g. GB123456789).']);
+        $clean = [];
+        foreach (['privacy_url', 'privacy_text', 'terms_url', 'terms_text', 'marketing_wording', 'legal_name', 'company_no', 'vat_number', 'registered_address', 'allergy_statement', 'access_notes'] as $k) {
+            $clean[$k] = trim(strip_tags((string) ($d[$k] ?? '')));
+        }
+        $clean['vat_number'] = strtoupper(str_replace(' ', '', $clean['vat_number']));
+        $clean['policy_agree'] = $d['policy_agree'];
+        $clean['access'] = array_values($d['access'] ?? []);
+        $restaurant->settings = array_merge($restaurant->settings ?? [], $clean);
+        $restaurant->save();
+        return back()->with('ok', 'Policies and details saved.');
+    }
+
+    /** BookSuite's data processing agreement, accepted by an owner. */
+    public function acceptDpa(Request $request, Restaurant $restaurant)
+    {
+        $restaurant->forceFill(['dpa_accepted_at' => now(), 'dpa_version' => Restaurant::DPA_VERSION, 'dpa_accepted_by' => $request->user()->name . ' <' . $request->user()->email . '>'])->save();
+        return back()->with('ok', 'Thank you. The data processing agreement is accepted.');
+    }
+
     public function google(Restaurant $restaurant)
     {
         $restaurant->markSetting('widget_seen');

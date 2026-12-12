@@ -65,4 +65,47 @@ class GuestController extends Controller
             fclose($out);
         }, $file, ['Content-Type' => 'text/csv; charset=utf-8']);
     }
+
+    /** Everything held about one guest, for a subject access request. */
+    public function data(Restaurant $restaurant, Guest $guest)
+    {
+        abort_unless($guest->restaurant_id === $restaurant->id, 404);
+        $bookings = $restaurant->bookings()->where('guest_id', $guest->id)->orderBy('starts_at')->get();
+        $email = $guest->email ? strtolower($guest->email) : null;
+        $data = [
+            'restaurant' => ['name' => $restaurant->name, 'details' => $restaurant->legalLine()],
+            'exported_at' => now()->toIso8601String(),
+            'guest' => $guest->only(['name', 'email', 'phone', 'notes', 'allergies', 'tags', 'visits', 'no_shows', 'marketing_opt_in', 'last_visit_at', 'created_at']),
+            'bookings' => $bookings->map(fn ($b) => ['when' => $b->starts_at->format('Y-m-d H:i'), 'party' => $b->party, 'status' => $b->status, 'source' => $b->source, 'notes' => $b->notes, 'deposit_pence' => $b->deposit_pence, 'paid' => $b->paid,
+                'food_choices' => $b->preorders()->get()->map(fn ($p) => ['guest' => $p->guest, 'notes' => $p->notes])->all()])->all(),
+            'marketing_consent_history' => \Illuminate\Support\Facades\DB::table('consents')->where('restaurant_id', $restaurant->id)->where(fn ($q) => $q->where('guest_id', $guest->id)->when($email, fn ($q2) => $q2->orWhere('email', $email)))->orderBy('created_at')->get(['given', 'wording', 'source', 'created_at'])->all(),
+            'gift_vouchers' => $email ? $restaurant->vouchers()->where(fn ($q) => $q->where('buyer_email', $email)->orWhere('recipient_email', $email))->get(['code', 'value_pence', 'balance_pence', 'status', 'buyer_name', 'recipient_name', 'created_at'])->all() : [],
+            'orders' => $email ? $restaurant->orders()->where('email', $email)->with('items')->get()->map(fn ($o) => ['number' => $o->number, 'when' => $o->placed_at?->toIso8601String(), 'total_pence' => $o->total_pence, 'items' => $o->items->map(fn ($i) => $i->qty . ' x ' . $i->name)->all()])->all() : [],
+            'group_enquiries' => $email ? $restaurant->enquiries()->where('email', $email)->get(['date', 'party', 'occasion', 'message', 'status', 'created_at'])->all() : [],
+        ];
+        return response()->json($data, 200, [], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)
+            ->header('Content-Disposition', 'attachment; filename="guest-' . $guest->id . '-data.json"');
+    }
+
+    /** Erase a guest's personal details on request. Booking counts and money records stay, without names. */
+    public function forget(Request $request, Restaurant $restaurant, Guest $guest)
+    {
+        abort_unless($guest->restaurant_id === $restaurant->id, 404);
+        $email = $guest->email ? strtolower($guest->email) : null;
+        \Illuminate\Support\Facades\DB::transaction(function () use ($restaurant, $guest, $email, $request) {
+            $restaurant->bookings()->where('guest_id', $guest->id)->update(['name' => 'Removed guest', 'email' => null, 'phone' => null, 'notes' => null, 'staff_notes' => null]);
+            if ($email) {
+                $restaurant->orders()->where('email', $email)->update(['name' => null, 'email' => null, 'phone' => null, 'notes' => null]);
+                $restaurant->enquiries()->where('email', $email)->update(['name' => 'Removed', 'email' => 'removed@invalid', 'phone' => null, 'message' => null]);
+                $restaurant->vouchers()->where('buyer_email', $email)->update(['buyer_name' => 'Removed', 'buyer_email' => null]);
+                $restaurant->vouchers()->where('recipient_email', $email)->update(['recipient_name' => null, 'recipient_email' => null, 'message' => null]);
+                \Illuminate\Support\Facades\DB::table('consents')->where('restaurant_id', $restaurant->id)->where('email', $email)->update(['email' => null]);
+            }
+            \Illuminate\Support\Facades\DB::table('sms_messages')->where('restaurant_id', $restaurant->id)->where('to', \App\Services\Notifier::e164((string) $guest->phone) ?? '-')->update(['to' => 'removed', 'body' => '']);
+            $guest->update(['name' => 'Removed guest', 'email' => null, 'phone' => null, 'notes' => null, 'allergies' => null, 'tags' => [], 'marketing_opt_in' => false]);
+            app(\App\Services\Till::class); // keep the till log as it is: it holds no guest details
+            \Illuminate\Support\Facades\Log::info('Guest erased', ['restaurant' => $restaurant->id, 'guest' => $guest->id, 'by' => $request->user()->id]);
+        });
+        return redirect()->route('app.guests', $restaurant)->with('ok', 'The guest’s personal details have been removed. Visit counts and payment records stay, without their name.');
+    }
 }

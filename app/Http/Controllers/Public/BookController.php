@@ -64,6 +64,10 @@ class BookController extends Controller
             return response()->json(['error' => 'Something went wrong.'], 400);
         }
         $source = in_array($request->input('src'), ['widget', 'gdg', 'google'], true) ? $request->input('src') : 'online';
+        $deposit = (new \App\Services\Availability($restaurant))->depositFor((int) $request->input('party'));
+        if ($restaurant->needsPolicyAgreement($deposit) && ! $request->boolean('agree')) {
+            return response()->json(['error' => 'Please tick to agree to the booking policy.'], 422);
+        }
         try {
             $b = $svc->create($restaurant, [
                 'date' => (string) $request->input('date'),
@@ -77,6 +81,12 @@ class BookController extends Controller
             ], $source);
         } catch (BookingException $e) {
             return response()->json(['error' => $e->getMessage(), 'taken' => $e->taken], 422);
+        }
+        if ($request->boolean('marketing') && $restaurant->setting('ask_marketing')) {
+            $restaurant->recordConsent($b->guest, $b->email, true, 'booking', $request->ip());
+        }
+        if ($restaurant->needsPolicyAgreement($deposit)) {
+            $b->forceFill(['staff_notes' => trim(($b->staff_notes ? $b->staff_notes . "\n" : '') . 'Agreed to booking policy online ' . now()->format('j M Y H:i'))])->save();
         }
         if ($b->status === 'awaiting_payment') {
             try {

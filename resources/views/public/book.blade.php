@@ -35,6 +35,13 @@
       @if ($r->sellsVouchers())<a class="bookcard-menu" href="{{ route('public.vouchers', $r) }}" @if ($embed) target="_blank" rel="noopener" @endif>Buy a gift voucher →</a>@endif
     </div>
     <div class="bookcard-body">
+      @if ($r->setting('allergy_statement') || $r->accessList() || $r->setting('access_notes'))
+        <details class="infobox"><summary><b>Allergies and access</b></summary>
+          @if ($r->setting('allergy_statement'))<p style="margin:6px 0">{{ $r->setting('allergy_statement') }}</p>@endif
+          @if ($r->accessList())<ul>@foreach ($r->accessList() as $a)<li>{{ $a }}</li>@endforeach</ul>@endif
+          @if ($r->setting('access_notes'))<p style="margin:6px 0 0">{{ $r->setting('access_notes') }}</p>@endif
+        </details>
+      @endif
       @unless ($live)
         <p style="font-size:16px">Online booking isn’t available right now.@if ($r->phone) Please call us on <a href="tel:{{ preg_replace('/[^\d+]/', '', $r->phone) }}">{{ $r->phone }}</a>.@endif</p>
       @else
@@ -60,15 +67,18 @@
           <label class="field"><span>Email</span><input name="email" type="email" required autocomplete="email" maxlength="190"></label>
           <label class="field"><span>Anything we should know? <small>(allergies, dietary needs, occasion, high chair)</small></span><textarea name="notes" rows="2" maxlength="1000"></textarea></label>
           <div class="hp"><label>Leave empty <input name="website" tabindex="-1" autocomplete="off"></label></div>
-          @if ($r->setting('ask_marketing'))<label class="check"><input type="checkbox" name="marketing" value="1"> <span>Send me news and offers from {{ $r->name }}</span></label>@endif
+          @if ($r->setting('ask_marketing'))<label class="check"><input type="checkbox" name="marketing" value="1"> <span>{{ $r->marketingWording() }}</span></label>@endif
           <div class="notice notice-warn" data-deposit hidden></div>
-          @if ($r->setting('policy'))<p class="muted" style="font-size:13px">{{ $r->setting('policy') }}</p>@endif
+          @if ($r->setting('policy'))<p class="muted" style="font-size:13px">{{ $r->setting('policy') }}@if ($r->termsUrl()) <a href="{{ $r->termsUrl() }}" target="_blank" rel="noopener">Full booking terms</a>@endif</p>@endif
+          @if (trim((string) $r->setting('policy')) && $r->setting('policy_agree') !== 'never')
+            <label class="check" data-agree data-agree-mode="{{ $r->setting('policy_agree') }}" @if ($r->setting('policy_agree') === 'deposit') hidden @endif><input type="checkbox" name="agree" value="1"> <span>I agree to the booking policy above</span></label>
+          @endif
           <p class="notice notice-err" data-err hidden></p>
           <div style="display:flex;gap:10px;flex-wrap:wrap">
             <button class="btn btn-primary btn-lg" data-submit>Confirm booking</button>
             <button class="btn btn-ghost btn-lg" type="button" data-back>Back</button>
           </div>
-          <p class="muted" style="font-size:12px;margin-top:12px">Your details go to {{ $r->name }} to manage your booking. <a href="{{ route('privacy') }}" target="_blank">Privacy</a></p>
+          <p class="muted" style="font-size:12px;margin-top:12px">Your details go to {{ $r->name }} to manage your booking.@if ($r->privacyUrl()) <a href="{{ $r->privacyUrl() }}" target="_blank" rel="noopener">{{ $r->name }}’s privacy notice</a>@endif · <a href="{{ route('privacy') }}" target="_blank" rel="noopener">BookSuite privacy</a></p>
         </form>
         <div data-step="done" hidden class="done-big">
           <div class="tick">@include('partials.icon', ['name' => 'check', 'class' => 'big'])</div>
@@ -79,6 +89,7 @@
       @endunless
     </div>
   </div>
+  @include('public.partials.legal-links')
   <p class="powered">Bookings by <a href="{{ config('booksuite.site_url') }}" target="_blank" rel="noopener">BookSuite</a></p>
 </div>
 @endsection

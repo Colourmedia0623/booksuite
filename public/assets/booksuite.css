@@ -699,3 +699,9 @@ body.kds .ocard li { font-size: 18px; }
 .row-low td { background: #fdf1ef; }
 .neg { color: #9e3f43; }
 .pos { color: #3c6146; }
+
+.legal-text p { line-height: 1.6; }
+.legal-links { font-size: 12.5px; text-align: center; margin-top: 12px; color: var(--ink-3); }
+.legal-links a { color: inherit; }
+.infobox { background: var(--bg); border-radius: 12px; padding: 10px 14px; font-size: 13.5px; margin: 10px 0; }
+.infobox ul { margin: 4px 0 0; padding-left: 18px; columns: 2; }

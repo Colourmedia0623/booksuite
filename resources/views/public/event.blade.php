@@ -26,6 +26,7 @@
       <p class="muted" style="margin-top:14px"><a href="{{ route('public.events', $r) }}">All events</a> · <a href="{{ $r->publicUrl() }}">Book a table</a></p>
     </div>
   </div>
+  @include('public.partials.legal-links')
   <p class="powered">Bookings by BookSuite</p>
 </div>
 @endsection

@@ -60,6 +60,8 @@
 		var d = new Date(date.value + 'T12:00:00');
 		$('[data-chosen]').textContent = party + (party === 1 ? ' person' : ' people') + ' · ' + d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }) + ' at ' + nice(t);
 		var dep = $('[data-deposit]');
+		var agree = $('[data-agree]');
+		if (agree && agree.getAttribute('data-agree-mode') === 'deposit') { agree.hidden = !deposit; }
 		if (deposit) {
 			dep.hidden = false;
 			dep.textContent = 'A deposit of ' + money(deposit) + ' secures this table. You’ll pay securely on the next page.';
@@ -94,6 +96,12 @@
 	$('[data-back]').addEventListener('click', function () { form.hidden = true; pick.hidden = false; fit(); });
 
 	form.addEventListener('submit', function (e) {
+		var ag = $('[data-agree]');
+		if (ag && !ag.hidden && !ag.querySelector('input').checked) {
+			e.preventDefault();
+			var er = $('[data-err]'); er.textContent = 'Please tick to agree to the booking policy.'; er.hidden = false;
+			return;
+		}
 		e.preventDefault();
 		var err = $('[data-err]'), btn = $('[data-submit]'), label = btn.textContent;
 		err.hidden = true; btn.disabled = true; btn.textContent = 'Booking…';

@@ -39,4 +39,9 @@ class Guest extends Model
         }
         return $g;
     }
+
+    public function unsubscribeUrl(): string
+    {
+        return \Illuminate\Support\Facades\URL::signedRoute('public.unsubscribe', ['guest' => $this->id]);
+    }
 }

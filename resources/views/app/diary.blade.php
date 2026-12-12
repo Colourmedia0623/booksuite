@@ -51,6 +51,12 @@
   </nav>
 </div>
 
+@if (! $r->dpa_accepted_at && auth()->user()->can_($r, 'owner'))
+  <div class="notice notice-info" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+    <span>BookSuite looks after your guests’ details for you. Please accept our <a href="{{ route('dpa') }}" target="_blank" rel="noopener">data processing agreement</a> (UK GDPR requires one between you and us).</span>
+    <form method="post" action="{{ route('app.settings.dpa', $r) }}">@csrf<button class="btn btn-primary btn-sm">I accept</button></form>
+  </div>
+@endif
 @php $steps = empty(($r->settings ?? [])['setup_hidden']) ? $r->setupSteps() : []; $doneSteps = collect($steps)->where('done', true)->count(); @endphp
 @if ($steps && $doneSteps < count($steps) && auth()->user()->can_($r, 'manager'))
   <div class="card setup">

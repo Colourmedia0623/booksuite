@@ -5,6 +5,7 @@
   <a class="{{ $is('app.settings.hours') }}" href="{{ route('app.settings.hours', $r) }}">Hours &amp; closures</a>
   <a class="{{ $is('app.settings.deposits') }}" href="{{ route('app.settings.deposits', $r) }}">Deposits</a>
   <a class="{{ $is('app.settings.widget') }}" href="{{ route('app.settings.widget', $r) }}">Website widget</a>
+  <a class="{{ $is('app.settings.legal') }}" href="{{ route('app.settings.legal', $r) }}">Policies &amp; info</a>
   <a class="{{ $is('app.settings.google') }}" href="{{ route('app.settings.google', $r) }}">Google</a>
   <a class="{{ $is('app.team') }}" href="{{ route('app.team', $r) }}">Team</a>
 </nav>
