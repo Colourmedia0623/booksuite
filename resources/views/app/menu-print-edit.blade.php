@@ -63,6 +63,7 @@
   <div class="pe-preview">
     <iframe src="{{ route('app.menu.prints.show', [$r, $p]) }}?live={{ urlencode(json_encode(['template' => $p->template] + ($p->design ?? []))) }}" title="Preview" data-frame></iframe>
     <div class="row" style="gap:8px;justify-content:center;margin-top:8px">
+      <button class="btn btn-ghost btn-sm" type="button" data-copy="{{ \App\Http\Controllers\App\MenuPrintController::shareUrl($p) }}" title="A private link to the saved design, e.g. for a print shop">Copy share link</button>
       <form method="post" action="{{ route('app.menu.prints.copy', [$r, $p]) }}">@csrf<button class="btn btn-ghost btn-sm">Make a copy</button></form>
       <form method="post" action="{{ route('app.menu.prints.destroy', [$r, $p]) }}" data-confirm="Delete this design?">@csrf<button class="btn btn-danger btn-sm">Delete</button></form>
     </div>

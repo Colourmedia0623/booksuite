@@ -60,6 +60,9 @@
 </style>
 </head>
 <body class="frame-{{ $d['frame'] }} rule-{{ $d['rule'] }}">
+@if (! empty($shared))
+  <div class="bar noprint"><button onclick="window.print()">Print or save as PDF</button><span>{{ $r->name }}: {{ $d['paper'] }} paper, margins “None”, background graphics on.</span></div>
+@endif
 @unless ($live)
   <div class="bar noprint"><a href="{{ route('app.menu.prints.edit', [$r, $p]) }}">← Edit design</a><button onclick="window.print()">Print or save as PDF</button><span>Set your printer to “{{ $d['paper'] }}”, margins “None”, and turn on background graphics.</span></div>
 @endunless

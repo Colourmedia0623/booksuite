@@ -67,6 +67,21 @@ class MenuPrintController extends Controller
         return view('app.menu-print', ['p' => $print, 'menu' => $menu, 'd' => $d, 'sections' => $sections, 'r' => $restaurant, 'live' => $request->filled('live')]);
     }
 
+    /** Signed link anyone can open, e.g. to send to a print shop. */
+    public function shared(Request $request, MenuPrint $print)
+    {
+        $restaurant = $print->restaurant;
+        $menu = $print->menu()->with('sections.items')->first();
+        $d = MenuPrint::designFor($print->template, $print->design ?? [], $restaurant, $menu);
+        $sections = $menu ? $menu->sections->filter(fn ($s) => (! $d['sections'] || in_array($s->id, array_map('intval', $d['sections']), true)) && $s->items->filter(fn ($i) => $d['show_soldout'] || $i->available)->isNotEmpty()) : collect();
+        return response()->view('app.menu-print', ['p' => $print, 'menu' => $menu, 'd' => $d, 'sections' => $sections, 'r' => $restaurant, 'live' => true, 'shared' => true])->header('X-Robots-Tag', 'noindex');
+    }
+
+    public static function shareUrl(MenuPrint $p): string
+    {
+        return \Illuminate\Support\Facades\URL::signedRoute('public.menu.print', ['print' => $p->id]);
+    }
+
     public function duplicate(Restaurant $restaurant, MenuPrint $print)
     {
         $this->own($restaurant, $print);
