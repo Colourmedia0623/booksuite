@@ -15,7 +15,7 @@
       <div class="room" style="margin-bottom:18px">
         <div class="room-canvas" style="width: {{ $a->width }}px; height: {{ $a->height }}px">
           @foreach ($a->tables as $t)
-            <div class="tbl {{ $t->shape === 'round' ? 'round' : '' }} {{ $t->online ? '' : 'offline' }}" data-table="{{ $t->id }}" data-min="{{ $t->min_covers }}" data-max="{{ $t->max_covers }}" style="left: {{ $t->x }}px; top: {{ $t->y }}px; width: {{ $t->w }}px; height: {{ $t->h }}px; {{ $t->rotation ? 'transform: rotate(' . $t->rotation . 'deg);' : '' }} cursor:pointer">
+            <div class="tbl {{ in_array($t->shape, ['round', 'oval'], true) ? 'round' : '' }} {{ $t->shape === 'booth' ? 'booth' : '' }} {{ $t->online ? '' : 'offline' }}" data-table="{{ $t->id }}" data-min="{{ $t->min_covers }}" data-max="{{ $t->max_covers }}" style="left: {{ $t->x }}px; top: {{ $t->y }}px; width: {{ $t->w }}px; height: {{ $t->h }}px; {{ $t->rotation ? 'transform: rotate(' . $t->rotation . 'deg);' : '' }} cursor:pointer">
               <span class="tn">{{ $t->name }}</span><small>{{ $t->min_covers }}–{{ $t->max_covers }}</small><span class="tstate"></span><span class="tdetail"></span>
             </div>
           @endforeach

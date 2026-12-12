@@ -51,7 +51,14 @@ class FloorController extends Controller
             'tables.*.min' => 'required|integer|min:1|max:99',
             'tables.*.max' => 'required|integer|min:1|max:99',
             'tables.*.online' => 'boolean',
-            'tables.*.shape' => 'in:rect,round',
+            'tables.*.shape' => 'in:rect,round,oval,booth',
+            'presets' => 'nullable|array|max:30',
+            'presets.*.label' => 'required|string|max:40',
+            'presets.*.shape' => 'required|in:rect,round,oval,booth',
+            'presets.*.w' => 'required|integer|min:30|max:800',
+            'presets.*.h' => 'required|integer|min:30|max:800',
+            'presets.*.min' => 'required|integer|min:1|max:99',
+            'presets.*.max' => 'required|integer|min:1|max:99',
             'tables.*.x' => 'integer|min:0|max:4000',
             'tables.*.y' => 'integer|min:0|max:4000',
             'tables.*.w' => 'integer|min:30|max:800',
@@ -61,6 +68,12 @@ class FloorController extends Controller
         $max = $restaurant->limit('tables');
         if ($max !== null && count($data['tables'] ?? []) > $max) {
             return response()->json(['message' => 'Your plan allows up to ' . $max . ' tables. Move to Growth for unlimited tables.'], 422);
+        }
+        if (array_key_exists('presets', $data)) {
+            $restaurant->settings = array_merge($restaurant->settings ?? [], ['table_types' => array_map(fn ($p) => [
+                'label' => strip_tags($p['label']), 'shape' => $p['shape'], 'w' => (int) $p['w'], 'h' => (int) $p['h'], 'min' => (int) min($p['min'], $p['max']), 'max' => (int) max($p['min'], $p['max']),
+            ], array_values($data['presets'] ?? []))]);
+            $restaurant->save();
         }
         DB::transaction(function () use ($data, $restaurant) {
             $areaIds = [];

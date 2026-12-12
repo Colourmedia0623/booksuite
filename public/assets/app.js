@@ -378,7 +378,7 @@
 			canvas.style.width = a.width + 'px'; canvas.style.height = a.height + 'px';
 			state.tables.filter(function (t) { return t.area === a.key; }).forEach(function (t) {
 				var el = document.createElement('div');
-				el.className = 'tbl' + (t.shape === 'round' ? ' round' : '') + (t.online ? '' : ' offline') + (t === sel ? ' sel' : '');
+				el.className = 'tbl' + (t.shape === 'round' || t.shape === 'oval' ? ' round' : '') + (t.shape === 'booth' ? ' booth' : '') + (t.online ? '' : ' offline') + (t === sel ? ' sel' : '');
 				el.style.left = t.x + 'px'; el.style.top = t.y + 'px'; el.style.width = t.w + 'px'; el.style.height = t.h + 'px';
 				el.style.transform = t.rotation ? 'rotate(' + t.rotation + 'deg)' : '';
 				el.innerHTML = '<span></span><small></small><i class="grip"></i>';
@@ -425,7 +425,18 @@
 		}
 		function renderPanel() {
 			if (!sel) {
-				panel.innerHTML = '<h3>Tables &amp; rooms</h3><p class="muted">Drag tables to match your room. Click one to change its name, seats or shape; drag the corner to resize. Arrow keys nudge the selected table.</p>';
+				panel.innerHTML = '<h3>Tables &amp; rooms</h3><p class="muted">Pick a size from Add table, or choose Custom size. Drag tables to match your room. Click one to change its name, seats, shape or size; drag the corner to resize. Arrow keys nudge the selected table.</p>';
+				if ((state.presets || []).length) {
+					var h = '<h3 style="margin-top:16px">Your table types</h3><div class="blist">';
+					state.presets.forEach(function (p, i) { h += '<div class="brow" style="grid-template-columns:1fr auto;cursor:default"><div><b></b><br><small class="muted"></small></div><button type="button" class="btn btn-ghost btn-sm" data-rm-type="' + i + '">Remove</button></div>'; });
+					panel.insertAdjacentHTML('beforeend', h + '</div>');
+					$$('[data-rm-type]', panel).forEach(function (b, i) {
+						var p = state.presets[i], row = b.parentNode;
+						row.querySelector('b').textContent = p.label;
+						row.querySelector('small').textContent = p.min + '–' + p.max + ' seats · ' + p.w + ' × ' + p.h;
+						b.addEventListener('click', function () { state.presets.splice(i, 1); mark(); fillPresets(); renderPanel(); });
+					});
+				}
 				return;
 			}
 			var t = sel;
@@ -434,12 +445,14 @@
 				'<label class="field"><span>Name</span><input data-k="name" maxlength="40"></label>' +
 				'<div class="grid-2"><label class="field"><span>Seats from</span><input type="number" min="1" max="99" data-k="min"></label>' +
 				'<label class="field"><span>Up to</span><input type="number" min="1" max="99" data-k="max"></label></div>' +
-				'<div class="seg"><label><input type="radio" name="shape" value="rect"> Square</label><label><input type="radio" name="shape" value="round"> Round</label></div>' +
+				'<div class="seg"><label><input type="radio" name="shape" value="rect"> Square or long</label><label><input type="radio" name="shape" value="round"> Round</label><label><input type="radio" name="shape" value="oval"> Oval</label><label><input type="radio" name="shape" value="booth"> Booth</label></div>' +
+				'<div class="grid-2"><label class="field"><span>Width</span><input type="number" min="30" max="800" step="10" data-k="w"></label>' +
+				'<label class="field"><span>Length</span><input type="number" min="30" max="800" step="10" data-k="h"></label></div>' +
 				'<label class="field"><span>Rotate</span><input type="range" min="0" max="345" step="15" data-k="rotation"></label>' +
 				'<label class="switch" style="margin-bottom:14px"><input type="checkbox" data-k="online"> Bookable online</label>' +
 				'<p class="muted" style="font-size:13px">Untick for tables you keep for walk-ins and phone bookings.</p>' +
 				'<label class="field"><span>Room</span><select data-k="area"></select></label>' +
-				'<div style="display:flex;gap:8px"><button type="button" class="btn btn-ghost btn-sm" data-dup>Duplicate</button><button type="button" class="btn btn-danger btn-sm" data-del>Remove</button></div>';
+				'<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn btn-ghost btn-sm" data-dup>Duplicate</button><button type="button" class="btn btn-ghost btn-sm" data-save-type>Save as a table type</button><button type="button" class="btn btn-danger btn-sm" data-del>Remove</button></div>';
 			var areaSel = panel.querySelector('[data-k=area]');
 			state.areas.forEach(function (a) { var o = document.createElement('option'); o.value = a.key; o.textContent = a.name; areaSel.appendChild(o); });
 			$$('[data-k]', panel).forEach(function (inp) {
@@ -449,12 +462,21 @@
 					t[k] = inp.type === 'checkbox' ? inp.checked : (inp.type === 'number' || inp.type === 'range' ? parseInt(inp.value || '0', 10) : inp.value);
 					mark();
 					if (k === 'area') { sel = null; }
+					if (k === 'w' || k === 'h') { t[k] = Math.max(30, Math.min(800, t[k] || 30)); if (t.shape === 'round') { t.h = t.w = t[k]; } }
 					render();
 				});
 			});
 			$$('input[name=shape]', panel).forEach(function (r) {
 				r.checked = r.value === t.shape;
-				r.addEventListener('change', function () { t.shape = r.value; if (t.shape === 'round') { t.h = t.w; } mark(); render(); });
+				r.addEventListener('change', function () { t.shape = r.value; if (t.shape === 'round') { t.h = t.w; } mark(); render(); renderPanel(); });
+			});
+			panel.querySelector('[data-save-type]').addEventListener('click', function () {
+				var label = window.prompt('Name this table type (e.g. "Long 14" or "Window booth"):', (t.shape === 'round' ? 'Round ' : t.shape === 'oval' ? 'Oval ' : t.shape === 'booth' ? 'Booth ' : 'Table ') + t.max);
+				if (!label) { return; }
+				state.presets = state.presets || [];
+				if (state.presets.length >= 30) { window.alert('You can save up to 30 table types.'); return; }
+				state.presets.push({ label: label.slice(0, 40), shape: t.shape, w: t.w, h: t.h, min: t.min, max: t.max });
+				mark(); fillPresets(); window.alert('Saved. It’s in the Add table list once you save the floor plan.');
 			});
 			panel.querySelector('[data-del]').addEventListener('click', function () { remove(t); });
 			panel.querySelector('[data-dup]').addEventListener('click', function () {
@@ -463,15 +485,33 @@
 			});
 		}
 
-		$('[data-add-table]').addEventListener('click', function () {
-			var a = area(); if (!a) { return; }
-			var t = { id: null, area: a.key, name: nextName(), min: 2, max: 4, online: true, shape: 'rect', x: 20, y: 20, w: 100, h: 80, rotation: 0 };
+		var PRESETS = [
+			['Round', [['Round 2', 'round', 70, 70, 1, 2], ['Round 4', 'round', 100, 100, 2, 4], ['Round 6', 'round', 130, 130, 4, 6], ['Round 8', 'round', 160, 160, 6, 8], ['Round 10', 'round', 190, 190, 8, 10], ['Round 12', 'round', 220, 220, 10, 12]]],
+			['Square', [['Square 2', 'rect', 70, 70, 1, 2], ['Square 4', 'rect', 100, 100, 2, 4], ['Square 8', 'rect', 160, 160, 6, 8]]],
+			['Long', [['Long 4', 'rect', 120, 70, 2, 4], ['Long 6', 'rect', 160, 80, 4, 6], ['Long 8', 'rect', 210, 80, 6, 8], ['Long 10', 'rect', 260, 80, 8, 10], ['Long 12', 'rect', 310, 80, 10, 12], ['Long 14', 'rect', 360, 80, 12, 14], ['Long 16', 'rect', 410, 80, 14, 16], ['Banquet 20', 'rect', 510, 90, 16, 20], ['Banquet 24', 'rect', 610, 90, 20, 24], ['Banquet 30', 'rect', 760, 90, 24, 30]]],
+			['Oval', [['Oval 6', 'oval', 170, 100, 4, 6], ['Oval 8', 'oval', 220, 110, 6, 8], ['Oval 10', 'oval', 270, 120, 8, 10]]],
+			['Booths, bar and lounge', [['Booth 2', 'booth', 90, 80, 1, 2], ['Booth 4', 'booth', 130, 90, 2, 4], ['Booth 6', 'booth', 180, 100, 4, 6], ['Bar seat', 'round', 40, 40, 1, 1], ['Bar counter 6', 'rect', 300, 50, 1, 6], ['Sofa / lounge 4', 'booth', 160, 110, 2, 4], ['High table 4', 'round', 80, 80, 2, 4]]],
+		];
+		var presetSel = $('[data-add-preset]');
+		function fillPresets() {
+			presetSel.innerHTML = '<option value="">+ Add table…</option>';
+			var all = PRESETS.slice();
+			if ((state.presets || []).length) { all.unshift(['Your table types', state.presets.map(function (p) { return [p.label, p.shape, p.w, p.h, p.min, p.max]; })]); }
+			all.forEach(function (g) {
+				var og = document.createElement('optgroup'); og.label = g[0];
+				g[1].forEach(function (p) { var o = document.createElement('option'); o.value = JSON.stringify(p); o.textContent = p[0] + ' (' + (p[4] === p[5] ? p[5] : p[4] + '–' + p[5]) + ' seats)'; og.appendChild(o); });
+				presetSel.appendChild(og);
+			});
+			var c = document.createElement('option'); c.value = 'custom'; c.textContent = 'Custom size…'; presetSel.appendChild(c);
+		}
+		fillPresets();
+		presetSel.addEventListener('change', function () {
+			var v = presetSel.value; presetSel.value = '';
+			var a = area(); if (!v || !a) { return; }
+			var p = v === 'custom' ? ['Custom', 'rect', 120, 80, 2, 4] : JSON.parse(v);
+			var t = { id: null, area: a.key, name: nextName(), min: p[4], max: p[5], online: true, shape: p[1], x: 20, y: 20, w: Math.min(p[2], a.width - 20), h: p[3], rotation: 0 };
 			state.tables.push(t); sel = t; mark(); render();
-		});
-		$('[data-add-round]').addEventListener('click', function () {
-			var a = area(); if (!a) { return; }
-			var t = { id: null, area: a.key, name: nextName(), min: 1, max: 2, online: true, shape: 'round', x: 20, y: 20, w: 70, h: 70, rotation: 0 };
-			state.tables.push(t); sel = t; mark(); render();
+			if (v === 'custom') { var w = panel.querySelector('[data-k=w]'); if (w) { w.focus(); w.select(); } }
 		});
 		$('[data-add-area]').addEventListener('click', function () {
 			var name = window.prompt('Name of the room or area (e.g. Terrace, Upstairs):');

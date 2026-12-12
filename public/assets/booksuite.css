@@ -705,3 +705,5 @@ body.kds .ocard li { font-size: 18px; }
 .legal-links a { color: inherit; }
 .infobox { background: var(--bg); border-radius: 12px; padding: 10px 14px; font-size: 13.5px; margin: 10px 0; }
 .infobox ul { margin: 4px 0 0; padding-left: 18px; columns: 2; }
+
+.tbl.booth { border-radius: 10px 10px 6px 6px; border-top-width: 9px; }
