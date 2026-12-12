@@ -8,6 +8,7 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; background: 
 .k { position: fixed; inset: 0; }
 .k-screen { position: absolute; inset: 0; display: none; }
 .k-screen.on { display: flex; }
+.k-screen:not(.on) { display: none !important; }
 
 .k-btn { background: var(--brand); color: var(--brand-ink); border-radius: 16px; padding: 16px 26px; font-weight: 800; font-size: 19px; min-height: 60px; }
 .k-btn:active { transform: scale(.98); }
