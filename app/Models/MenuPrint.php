@@ -10,6 +10,7 @@ class MenuPrint extends Model
     protected $guarded = ['id', 'restaurant_id'];
 
     public const FONTS = [
+        'jakarta' => ['Jakarta (BookSuite sans)', '"Plus Jakarta Sans", "Segoe UI", Helvetica, Arial, sans-serif'],
         'georgia' => ['Georgia (classic serif)', 'Georgia, "Times New Roman", serif'],
         'garamond' => ['Garamond (book serif)', 'Garamond, "EB Garamond", "Palatino Linotype", Palatino, Georgia, serif'],
         'didot' => ['Didot (elegant)', 'Didot, "Bodoni 72", "Bodoni MT", "Playfair Display", Georgia, serif'],

@@ -748,3 +748,5 @@ body.kds .ocard li { font-size: 18px; }
   .bp-side { position: fixed; left: 0; top: 0; bottom: 0; width: 45vw; background-size: cover; background-position: center; }
   .bp-has-side .bookcard { margin-left: 0; }
 }
+
+[hidden] { display: none !important; }

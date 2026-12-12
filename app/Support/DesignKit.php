@@ -110,7 +110,7 @@ class DesignKit
      */
     public const TEMPLATES = [
         'email' => [
-            'classic' => ['name' => 'Classic', 'blurb' => 'Your colour across the top', 'layout' => 'bar', 'bg' => '#faf6f2', 'panel' => '#ffffff', 'ink' => '#2b2f27', 'accent' => 'brand', 'head' => 'helvetica', 'body' => 'helvetica', 'radius' => 18, 'blocks' => ['logo', 'name', 'message']],
+            'classic' => ['name' => 'Classic', 'blurb' => 'Your colour across the top', 'layout' => 'bar', 'bg' => '#faf6f2', 'panel' => '#ffffff', 'ink' => '#2b2f27', 'accent' => 'brand', 'head' => 'jakarta', 'body' => 'jakarta', 'radius' => 18, 'blocks' => ['logo', 'name', 'message']],
             'photo' => ['name' => 'Photo', 'blurb' => 'Your photo leads', 'layout' => 'bar', 'bg' => '#f4f1ec', 'panel' => '#ffffff', 'ink' => '#2b2f27', 'accent' => 'brand', 'head' => 'avenir', 'body' => 'avenir', 'radius' => 16, 'blocks' => ['photo', 'logo', 'name', 'message', 'contact', 'website']],
             'minimal' => ['name' => 'Minimal', 'blurb' => 'White, logo centred', 'layout' => 'centred', 'bg' => '#ffffff', 'panel' => '#ffffff', 'ink' => '#222222', 'accent' => 'brand', 'head' => 'avenir', 'body' => 'avenir', 'radius' => 0, 'blocks' => ['logo', 'name', 'message', 'contact']],
             'elegant' => ['name' => 'Elegant', 'blurb' => 'Serif type, gold accents', 'layout' => 'centred', 'bg' => '#f7f3ea', 'panel' => '#fffdf8', 'ink' => '#2a241c', 'accent' => '#9a8657', 'head' => 'didot', 'body' => 'georgia', 'radius' => 4, 'blocks' => ['logo', 'name', 'message', 'contact']],
@@ -118,7 +118,7 @@ class DesignKit
             'night' => ['name' => 'Night', 'blurb' => 'Dark and moody', 'layout' => 'centred', 'bg' => '#15181a', 'panel' => '#1f2326', 'ink' => '#f1efe9', 'accent' => '#d8b56a', 'head' => 'didot', 'body' => 'avenir', 'radius' => 12, 'blocks' => ['logo', 'name', 'photo', 'message', 'contact']],
         ],
         'booking' => [
-            'classic' => ['name' => 'Classic', 'blurb' => 'Your colour across the top', 'layout' => 'band', 'bg' => '#f6f3ee', 'panel' => '#ffffff', 'ink' => '#2b2f27', 'accent' => 'brand', 'head' => 'helvetica', 'body' => 'helvetica', 'radius' => 22, 'blocks' => ['name', 'address', 'links', 'info', 'form']],
+            'classic' => ['name' => 'Classic', 'blurb' => 'Your colour across the top', 'layout' => 'band', 'bg' => '#f6f3ee', 'panel' => '#ffffff', 'ink' => '#2b2f27', 'accent' => 'brand', 'head' => 'jakarta', 'body' => 'jakarta', 'radius' => 22, 'blocks' => ['name', 'address', 'links', 'info', 'form']],
             'photo' => ['name' => 'Photo header', 'blurb' => 'Your photo behind your name', 'layout' => 'photo', 'bg' => '#f2efe9', 'panel' => '#ffffff', 'ink' => '#2b2f27', 'accent' => 'brand', 'head' => 'avenir', 'body' => 'avenir', 'radius' => 18, 'blocks' => ['photo', 'logo', 'name', 'address', 'links', 'info', 'form']],
             'clean' => ['name' => 'Clean', 'blurb' => 'White, colour only on buttons', 'layout' => 'clean', 'bg' => '#ffffff', 'panel' => '#ffffff', 'ink' => '#222222', 'accent' => 'brand', 'head' => 'avenir', 'body' => 'avenir', 'radius' => 12, 'blocks' => ['logo', 'name', 'address', 'intro', 'links', 'form', 'info']],
             'bistro' => ['name' => 'Bistro', 'blurb' => 'Cream and serif', 'layout' => 'clean', 'bg' => '#f5efe3', 'panel' => '#fffaf1', 'ink' => '#2d2620', 'accent' => '#8c2f2f', 'head' => 'didot', 'body' => 'georgia', 'radius' => 6, 'blocks' => ['logo', 'name', 'address', 'intro', 'links', 'info', 'form']],
