@@ -47,6 +47,32 @@ class Notifier
         }
     }
 
+    /** Order received: a receipt to the guest if they gave an email. */
+    public function orderPlaced(\App\Models\Order $o): void
+    {
+        if ($o->email) {
+            $r = $o->restaurant;
+            $this->mail($o->email, "Order #{$o->number} at {$r->name}", 'mail.order', ['o' => $o->load('items'), 'r' => $r, 'kind' => 'placed'], $r->setting('notify_email') ?: $r->email);
+        }
+    }
+
+    /** Collection order ready: text if we can, otherwise email. */
+    public function orderReady(\App\Models\Order $o): void
+    {
+        if ($o->type !== 'collection') {
+            return;
+        }
+        $r = $o->restaurant;
+        $text = "{$r->name}: your order #{$o->number} is ready to collect.";
+        if ($o->phone && $r->allows('sms') && self::e164($o->phone)) {
+            $this->smsTo($r, $o->phone, 'order_ready', $text);
+            return;
+        }
+        if ($o->email) {
+            $this->mail($o->email, "Your order #{$o->number} is ready", 'mail.order', ['o' => $o, 'r' => $r, 'kind' => 'ready'], $r->setting('notify_email') ?: $r->email);
+        }
+    }
+
     /** New group enquiry: tell the restaurant, and let the guest know it arrived. */
     public function enquiryReceived(\App\Models\Enquiry $e): void
     {

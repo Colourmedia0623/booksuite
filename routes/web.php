@@ -46,6 +46,10 @@ Route::get('/b/{token}/food', [\App\Http\Controllers\PreorderController::class, 
 Route::post('/b/{token}/food', [\App\Http\Controllers\PreorderController::class, 'save'])->middleware('throttle:30,10');
 Route::get('/r/{restaurant}/waitlist', [\App\Http\Controllers\Public\WaitlistController::class, 'form'])->name('public.waitlist');
 Route::post('/r/{restaurant}/waitlist', [\App\Http\Controllers\Public\WaitlistController::class, 'store'])->middleware('throttle:10,10')->name('public.waitlist.store');
+Route::get('/r/{restaurant}/order', [\App\Http\Controllers\Public\OrderController::class, 'collection'])->name('public.order');
+Route::post('/r/{restaurant}/order', [\App\Http\Controllers\Public\OrderController::class, 'place'])->middleware('throttle:20,10')->name('public.order.place');
+Route::get('/t/{code}', [\App\Http\Controllers\Public\OrderController::class, 'table'])->name('public.order.table');
+Route::get('/o/{token}', [\App\Http\Controllers\Public\OrderController::class, 'status'])->name('public.order.status');
 Route::get('/r/{restaurant}/groups', [\App\Http\Controllers\Public\EnquiryController::class, 'form'])->name('public.groups');
 Route::post('/r/{restaurant}/groups', [\App\Http\Controllers\Public\EnquiryController::class, 'send'])->middleware('throttle:5,10')->name('public.groups.send');
 Route::get('/r/{restaurant}/vouchers', [\App\Http\Controllers\Public\VoucherController::class, 'form'])->name('public.vouchers');
@@ -83,6 +87,14 @@ Route::middleware('auth')->group(function () {
         Route::post('/events/{event}', [\App\Http\Controllers\App\EventController::class, 'update'])->middleware(['feature:events', 'role:manager'])->name('events.update');
         Route::post('/events/{event}/delete', [\App\Http\Controllers\App\EventController::class, 'destroy'])->middleware(['feature:events', 'role:manager'])->name('events.destroy');
         Route::get('/reports', [\App\Http\Controllers\App\ReportsController::class, 'index'])->middleware('feature:reports')->name('reports');
+        Route::middleware('feature:ordering')->group(function () {
+            Route::get('/orders', [\App\Http\Controllers\App\OrderController::class, 'index'])->name('orders');
+            Route::get('/orders/feed', [\App\Http\Controllers\App\OrderController::class, 'feed'])->name('orders.feed');
+            Route::get('/orders/all', [\App\Http\Controllers\App\OrderController::class, 'history'])->name('orders.history');
+            Route::get('/orders/qr', [\App\Http\Controllers\App\OrderController::class, 'qr'])->name('orders.qr');
+            Route::post('/orders/settings', [\App\Http\Controllers\App\OrderController::class, 'settings'])->middleware('role:manager')->name('orders.settings');
+            Route::post('/orders/{order}/status', [\App\Http\Controllers\App\OrderController::class, 'status'])->name('orders.status');
+        });
         Route::get('/groups', [\App\Http\Controllers\App\GroupController::class, 'index'])->name('groups');
         Route::get('/groups/{enquiry}', [\App\Http\Controllers\App\GroupController::class, 'show'])->name('groups.show');
         Route::post('/groups/{enquiry}/reply', [\App\Http\Controllers\App\GroupController::class, 'reply'])->name('groups.reply');

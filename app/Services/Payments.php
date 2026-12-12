@@ -160,6 +160,46 @@ class Payments
         return $v;
     }
 
+    /** Stripe Checkout for a food order. */
+    public function orderCheckout(\App\Models\Order $o): string
+    {
+        $r = $o->restaurant;
+        $session = $this->stripe()->checkout->sessions->create([
+            'mode' => 'payment',
+            'customer_email' => $o->email ?: null,
+            'line_items' => $o->items->map(fn ($i) => [
+                'quantity' => $i->qty,
+                'price_data' => ['currency' => 'gbp', 'unit_amount' => $i->unit_pence, 'product_data' => ['name' => $i->name . ($i->options ? ' (' . implode(', ', $i->options) . ')' : '')]],
+            ])->values()->all(),
+            'payment_intent_data' => [
+                'transfer_data' => ['destination' => $r->connect_id],
+                'on_behalf_of' => $r->connect_id,
+                'description' => 'Order ' . $o->label() . ', ' . $r->name,
+                'metadata' => ['order_id' => $o->id],
+            ],
+            'metadata' => ['order_id' => $o->id, 'kind' => 'order'],
+            'expires_at' => time() + 31 * 60,
+            'success_url' => $o->url() . '?session_id={CHECKOUT_SESSION_ID}',
+            'cancel_url' => $o->url() . '?cancelled=1',
+        ]);
+        $o->update(['stripe_session' => $session->id]);
+        return $session->url;
+    }
+
+    /** A paid order goes to the kitchen. Safe to call twice. */
+    public function markOrderPaid(array|object $session): ?\App\Models\Order
+    {
+        $session = (array) (is_object($session) && method_exists($session, 'toArray') ? $session->toArray() : $session);
+        $o = \App\Models\Order::find((int) ($session['metadata']['order_id'] ?? 0));
+        if (! $o || $o->status !== 'pending_payment' || ($session['payment_status'] ?? '') !== 'paid' || $o->stripe_session !== ($session['id'] ?? null)) {
+            return null;
+        }
+        $pi = $session['payment_intent'] ?? null;
+        $o->forceFill(['status' => 'new', 'paid' => 'paid', 'placed_at' => now(), 'stripe_pi' => is_array($pi) ? $pi['id'] : $pi])->save();
+        app(Notifier::class)->orderPlaced($o);
+        return $o;
+    }
+
     public function refund(Booking $b): bool
     {
         if (! $b->stripe_pi || ! $this->enabled()) {

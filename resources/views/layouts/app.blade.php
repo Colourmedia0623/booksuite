@@ -23,6 +23,8 @@
         <a class="{{ $is('app.guests*') }}" href="{{ route('app.guests', $r) }}">@include('partials.icon', ['name' => 'users']) Guests</a>
         <a class="{{ $is('app.waitlist') }}" href="{{ route('app.waitlist', $r) }}">@include('partials.icon', ['name' => 'clock']) Waitlist</a>
         <a class="{{ $is('app.events*') }}" href="{{ route('app.events', $r) }}">@include('partials.icon', ['name' => 'sparkle']) Events</a>
+        @if ($r->allows('ordering'))@php $liveOrders = $r->orders()->where('status', 'new')->count(); @endphp
+        <a class="{{ $is('app.orders*') }}" href="{{ route('app.orders', $r) }}">@include('partials.icon', ['name' => 'list']) Orders @if ($liveOrders)<span class="navcount">{{ $liveOrders }}</span>@endif</a>@endif
         @php $newEnq = $r->enquiries()->where('status', 'new')->count(); @endphp
         <a class="{{ $is('app.groups*') }}" href="{{ route('app.groups', $r) }}">@include('partials.icon', ['name' => 'users']) Groups @if ($newEnq)<span class="navcount">{{ $newEnq }}</span>@endif</a>
         <a class="{{ $is('app.menu*') }}" href="{{ route('app.menu', $r) }}">@include('partials.icon', ['name' => 'list']) Menu</a>

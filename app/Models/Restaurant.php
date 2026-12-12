@@ -37,6 +37,11 @@ class Restaurant extends Model
         'voucher_custom' => true,
         'voucher_months' => 12,
         'voucher_experiences' => '',
+        'ordering_on' => false,
+        'collection_on' => false,
+        'order_pay' => 'online', // online | later | either
+        'collection_lead' => 20,
+        'order_note' => '',
         'notify_email' => '',
         'ask_marketing' => true,
         'after_visit' => false,  // thank-you email the morning after a visit
@@ -134,6 +139,43 @@ class Restaurant extends Model
     public function menuItems(): HasMany { return $this->hasMany(MenuItem::class); }
     public function vouchers(): HasMany { return $this->hasMany(Voucher::class); }
     public function enquiries(): HasMany { return $this->hasMany(Enquiry::class); }
+    public function orders(): HasMany { return $this->hasMany(Order::class); }
+
+    /** Orders can be paid online only with Stripe connected. */
+    public function takesOrderPayments(): bool
+    {
+        return $this->connect_ready && app(\App\Services\Payments::class)->enabled();
+    }
+
+    public function ordersOpen(string $type): bool
+    {
+        if (! $this->allows('ordering') || ! $this->setting($type === 'table' ? 'ordering_on' : 'collection_on')) {
+            return false;
+        }
+        return $this->setting('order_pay') === 'later' || $this->takesOrderPayments();
+    }
+
+    /** Collection times for today: every 15 minutes inside today's service periods, after the lead time. */
+    public function collectionSlots(): array
+    {
+        $now = $this->wallNow();
+        $today = $now->format('Y-m-d');
+        if ($this->closures()->whereDate('date', $today)->whereNull('from_time')->whereNull('until_time')->exists()) {
+            return [];
+        }
+        $earliest = $now->addMinutes(max(5, (int) $this->setting('collection_lead')));
+        $out = [];
+        foreach ($this->periods()->where('weekday', $now->isoWeekday())->orderBy('first_booking')->get() as $p) {
+            $t = \Carbon\CarbonImmutable::parse($today . ' ' . $p->first_booking, 'UTC');
+            $end = \Carbon\CarbonImmutable::parse($today . ' ' . $p->last_booking, 'UTC')->addMinutes(60);
+            for (; $t->lte($end); $t = $t->addMinutes(15)) {
+                if ($t->gte($earliest)) {
+                    $out[$t->format('H:i')] = true;
+                }
+            }
+        }
+        return array_keys($out);
+    }
     public function setMenus(): HasMany { return $this->menus()->where('is_set', true); }
 
     /** Gift vouchers can be sold online: switched on, on a plan that has them, and paid into the restaurant's Stripe. */

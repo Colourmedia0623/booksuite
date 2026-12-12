@@ -13,6 +13,8 @@ class StripeWebhookController extends WebhookController
         $session = $payload['data']['object'] ?? [];
         if (($session['metadata']['kind'] ?? '') === 'deposit') {
             app(Payments::class)->markPaid($session);
+        } elseif (($session['metadata']['kind'] ?? '') === 'order') {
+            app(Payments::class)->markOrderPaid($session);
         } elseif (($session['metadata']['kind'] ?? '') === 'voucher') {
             app(Payments::class)->markVoucherPaid($session);
         }

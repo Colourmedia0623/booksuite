@@ -1,0 +1,36 @@
+@extends('layouts.bare')
+@section('title', 'Order #' . $o->number . ' · ' . $r->name)
+@push('head')<meta name="robots" content="noindex"><style>:root { {!! $r->widgetVars() !!} }</style>@endpush
+@section('content')
+@php $steps = ['new' => 'Received', 'preparing' => 'Being prepared', 'ready' => $o->type === 'collection' ? 'Ready to collect' : 'On its way', 'done' => $o->type === 'collection' ? 'Collected' : 'Served']; $keys = array_keys($steps); $at = array_search($o->status, $keys, true); @endphp
+<div class="bookpage">
+  <div class="bookcard">
+    <div class="bookcard-head"><h1>{{ $r->name }}</h1><p>Order #{{ $o->number }}{{ $o->type === 'table' ? ' · ' . ($o->table?->name ?? '') : ' · collect at ' . $o->collect_at?->format('g:ia') }}</p></div>
+    <div class="bookcard-body" data-status-url="{{ $o->url() }}" data-status="{{ $o->status }}">
+      @if ($o->status === 'pending_payment')
+        <div class="notice notice-warn">{{ request('cancelled') ? 'Payment cancelled, so the order hasn’t been sent.' : 'Waiting for your payment. If you’ve just paid, this page will update in a moment.' }}</div>
+        @if (request('cancelled'))<p><a class="btn btn-primary" href="{{ $o->type === 'table' && $o->table ? $o->table->orderUrl() : route('public.order', $r) }}">Back to the menu</a></p>@endif
+      @elseif ($o->status === 'cancelled')
+        <div class="notice notice-warn">This order was cancelled. Please speak to a member of staff.</div>
+      @else
+        <div class="ostep-big">{{ $steps[$o->status] ?? $o->statusLabel() }}</div>
+        <ol class="osteps">@foreach ($steps as $k => $label)<li class="{{ $at !== false && array_search($k, $keys, true) <= $at ? 'on' : '' }}">{{ $label }}</li>@endforeach</ol>
+      @endif
+      <div class="olist">
+        @foreach ($o->items as $i)<div class="bline"><div><b>{{ $i->qty }} × {{ $i->name }}</b>@if ($i->options)<br><small>{{ implode(', ', $i->options) }}</small>@endif @if ($i->notes)<br><small>“{{ $i->notes }}”</small>@endif</div><div></div><div class="bprice">{{ \App\Models\Booking::money($i->lineTotal()) }}</div></div>@endforeach
+        <div class="basket-total"><span>Total {{ $o->paid === 'paid' ? '(paid)' : ($o->status === 'pending_payment' ? '' : '(to pay ' . ($o->type === 'table' ? 'at the end' : 'when you collect') . ')') }}</span><b>{{ $o->total() }}</b></div>
+      </div>
+      @if ($o->type === 'table' && $o->table && in_array($o->status, ['new', 'preparing', 'ready', 'done']))<p style="text-align:center"><a href="{{ $o->table->orderUrl() }}">Order something else</a></p>@endif
+    </div>
+  </div>
+</div>
+<script>
+(function () {
+  var box = document.querySelector('[data-status-url]'), st = box.getAttribute('data-status');
+  if (['done', 'cancelled'].indexOf(st) > -1) { return; }
+  setInterval(function () {
+    fetch(box.getAttribute('data-status-url'), { headers: { Accept: 'application/json' } }).then(function (r) { return r.json(); }).then(function (j) { if (j.status !== st) { location.reload(); } }).catch(function () {});
+  }, 12000);
+})();
+</script>
+@endsection

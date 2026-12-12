@@ -20,4 +20,16 @@ class Table extends Model
     {
         return $this->name . ' (' . $this->min_covers . '–' . $this->max_covers . ')';
     }
+
+    /** The link in this table's QR code: orders from it go to this table. */
+    public function orderUrl(): string
+    {
+        if (! $this->order_code) {
+            do {
+                $code = \Illuminate\Support\Str::lower(\Illuminate\Support\Str::random(10));
+            } while (static::where('order_code', $code)->exists());
+            $this->forceFill(['order_code' => $code])->save();
+        }
+        return route('public.order.table', $this->order_code);
+    }
 }
