@@ -686,3 +686,11 @@ body.kds .ocard li { font-size: 18px; }
 .pe-form input[type=color] { height: 40px; padding: 2px; width: 100%; }
 .pe-preview { position: sticky; top: 12px; }
 .pe-preview iframe { width: 100%; height: calc(100vh - 140px); min-height: 560px; border: 0; border-radius: 12px; background: #888; }
+
+/* Sidebar: scrolls on short screens, grouped and compact */
+.side { overflow-y: auto; overscroll-behavior: contain; height: 100vh; height: 100dvh; scrollbar-width: thin; }
+.side .nav { gap: 1px; }
+.side .nav a { padding-top: 7px; padding-bottom: 7px; }
+.side .nav-sec { margin-top: 10px; }
+.side .nav-sec:first-child { margin-top: 2px; }
+.side-foot { flex-shrink: 0; }
