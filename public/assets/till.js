@@ -84,7 +84,11 @@
 		$('[data-lock]').style.visibility = view === 'lock' ? 'hidden' : '';
 	}
 	function showLock() { S.pin = ''; dots(); S.state = null; S.check = null; $('[data-staffname]').textContent = ''; show('lock'); }
-	function dots() { $$('[data-dots] i').forEach(function (d, i) { d.classList.toggle('on', i < S.pin.length); }); }
+	function dots() {
+		var box = $('[data-dots]'), n = Math.max(4, S.pin.length), html = '';
+		for (var i = 0; i < n; i++) { html += '<i' + (i < S.pin.length ? ' class="on"' : '') + '></i>'; }
+		box.innerHTML = html;
+	}
 	$$('[data-pin]').forEach(function (b) {
 		b.addEventListener('click', function () {
 			var k = b.getAttribute('data-pin');
@@ -95,7 +99,7 @@
 	});
 	document.addEventListener('keydown', function (e) {
 		if ($('[data-view=lock]').hidden || dlg.open) { return; }
-		if (/^\d$/.test(e.key) && S.pin.length < 6) { S.pin += e.key; dots(); }
+		if (/^\d$/.test(e.key) && S.pin.length < 6) { S.pin += e.key; dots(); if (S.pin.length === 6) { unlock(); } }
 		if (e.key === 'Backspace') { S.pin = S.pin.slice(0, -1); dots(); }
 		if (e.key === 'Enter') { unlock(); }
 	});
