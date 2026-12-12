@@ -361,6 +361,20 @@ class Restaurant extends Model
     }
 
     /** Whether a guest must tick to accept the booking policy, given the deposit for this booking. */
+    /** A starting booking policy built from this restaurant's own rules (under 600 characters). */
+    public function samplePolicy(): string
+    {
+        $hours = (int) $this->setting('refund_hours');
+        $lines = ['We hold tables for 15 minutes; after that we may give the table to other guests.',
+            'If your plans change, please cancel or change your booking using the link in your confirmation email, at least ' . $hours . ' hours before.'];
+        if ($this->setting('deposit_on')) {
+            $lines[] = 'Groups of ' . (int) $this->setting('deposit_from') . ' or more pay a deposit of ' . Booking::money((int) $this->setting('deposit_pp')) . ' per person, taken off the bill. It is refunded if you cancel at least ' . $hours . ' hours before; after that it is kept.';
+        }
+        $lines[] = 'Please tell us about any allergies when you book and again when you order.';
+        $lines[] = 'For groups larger than ' . (int) $this->setting('max_party') . ', please contact us.';
+        return implode(' ', $lines);
+    }
+
     public function needsPolicyAgreement(int $depositPence): bool
     {
         if (! trim((string) $this->setting('policy'))) {
