@@ -375,6 +375,27 @@ class Restaurant extends Model
         return implode(' ', $lines);
     }
 
+    /** Table lengths by group size: [['upto' => 2, 'minutes' => 90], ..., ['upto' => null, 'minutes' => 120]]. */
+    public function durationBands(): array
+    {
+        $bands = $this->setting('durations');
+        if (! is_array($bands) || ! $bands) {
+            return [['upto' => 2, 'minutes' => (int) $this->setting('dur_small')], ['upto' => 4, 'minutes' => (int) $this->setting('dur_mid')], ['upto' => null, 'minutes' => (int) $this->setting('dur_large')]];
+        }
+        return $bands;
+    }
+
+    /** How long a table is held for a group of this size, in minutes. */
+    public function durationFor(int $party): int
+    {
+        foreach ($this->durationBands() as $b) {
+            if ($b['upto'] === null || $party <= (int) $b['upto']) {
+                return max(15, min(720, (int) $b['minutes']));
+            }
+        }
+        return 120;
+    }
+
     public function needsPolicyAgreement(int $depositPence): bool
     {
         if (! trim((string) $this->setting('policy'))) {

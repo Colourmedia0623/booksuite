@@ -121,10 +121,10 @@ class SettingsController extends Controller
     public function saveRules(Request $request, Restaurant $restaurant)
     {
         $d = $request->validate([
-            'interval' => 'required|in:15,30',
-            'dur_small' => 'required|integer|min:30|max:360',
-            'dur_mid' => 'required|integer|min:30|max:360',
-            'dur_large' => 'required|integer|min:30|max:360',
+            'interval' => 'required|integer|min:5|max:120|multiple_of:5',
+            'bands' => 'required|array|min:1|max:12',
+            'bands.*.upto' => 'nullable|integer|min:1|max:200',
+            'bands.*.minutes' => 'required|integer|min:15|max:720',
             'max_party' => 'required|integer|min:1|max:50',
             'lead' => 'required|integer|min:0|max:10080',
             'days_ahead' => 'required|integer|min:1|max:365',
@@ -138,7 +138,17 @@ class SettingsController extends Controller
             'review_url' => 'nullable|url|max:300',
         ]);
         $s = $restaurant->allSettings();
-        foreach (['interval', 'dur_small', 'dur_mid', 'dur_large', 'max_party', 'lead', 'days_ahead', 'pacing', 'reminder_hours', 'deposit_from', 'refund_hours'] as $k) {
+        $bands = [];
+        foreach (array_values($d['bands']) as $b) {
+            $bands[] = ['upto' => isset($b['upto']) && $b['upto'] !== '' ? (int) $b['upto'] : null, 'minutes' => (int) $b['minutes']];
+        }
+        // Sorted smallest group first; one "and more" row at the end.
+        $sized = array_values(array_filter($bands, fn ($b) => $b['upto'] !== null));
+        usort($sized, fn ($a, $b) => $a['upto'] <=> $b['upto']);
+        $sized = array_values(array_reduce($sized, function ($c, $b) { $c[$b['upto']] = $b; return $c; }, []));
+        $rest = array_values(array_filter($bands, fn ($b) => $b['upto'] === null));
+        $s['durations'] = array_merge($sized, [['upto' => null, 'minutes' => $rest ? $rest[0]['minutes'] : (end($sized)['minutes'] ?? 120)]]);
+        foreach (['interval', 'max_party', 'lead', 'days_ahead', 'pacing', 'reminder_hours', 'deposit_from', 'refund_hours'] as $k) {
             if (isset($d[$k])) {
                 $s[$k] = (int) $d[$k];
             }

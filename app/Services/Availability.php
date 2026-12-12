@@ -19,8 +19,7 @@ class Availability
 
     public function duration(int $party): int
     {
-        $key = $party <= 2 ? 'dur_small' : ($party <= 4 ? 'dur_mid' : 'dur_large');
-        return max(30, min(360, (int) $this->r->setting($key)));
+        return $this->r->durationFor($party);
     }
 
     public function depositFor(int $party): int
@@ -146,7 +145,8 @@ class Availability
         $existing = $this->holding($day, $day->addDay()->addHours(8));
         $tables = $r->tables()->get();
         $combos = $r->combos()->get();
-        $step = in_array((int) $r->setting('interval'), [15, 30], true) ? (int) $r->setting('interval') : 15;
+        $step = (int) $r->setting('interval');
+        $step = $step >= 5 && $step <= 120 ? $step : 15;
         $pacing = (int) $r->setting('pacing');
         $seen = [];
         foreach ($periods as $p) {

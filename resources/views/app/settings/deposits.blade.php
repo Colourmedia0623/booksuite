@@ -20,7 +20,8 @@
         @endif
       </div>
       <form class="card" method="post" action="{{ route('app.settings.rules', $r) }}">@csrf
-        @foreach (['interval', 'dur_small', 'dur_mid', 'dur_large', 'max_party', 'lead', 'days_ahead', 'pacing', 'reminder_hours', 'notify_email', 'policy'] as $k)<input type="hidden" name="{{ $k }}" value="{{ $s[$k] }}">@endforeach
+        @foreach ($restaurant->durationBands() as $i => $b)<input type="hidden" name="bands[{{ $i }}][upto]" value="{{ $b['upto'] }}"><input type="hidden" name="bands[{{ $i }}][minutes]" value="{{ $b['minutes'] }}">@endforeach
+        @foreach (['interval', 'max_party', 'lead', 'days_ahead', 'pacing', 'reminder_hours', 'notify_email', 'policy'] as $k)<input type="hidden" name="{{ $k }}" value="{{ $s[$k] }}">@endforeach
         @foreach (['auto_confirm', 'email_reminders', 'sms_reminders', 'ask_marketing'] as $k)@if ($s[$k])<input type="hidden" name="{{ $k }}" value="1">@endif @endforeach
         <h2>Deposit rules</h2>
         <label class="switch" style="margin-bottom:14px"><input type="checkbox" name="deposit_on" value="1" @checked($s['deposit_on'])> Ask for a deposit</label>

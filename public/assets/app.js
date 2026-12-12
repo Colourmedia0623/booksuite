@@ -445,7 +445,7 @@
 				'<label class="field"><span>Name</span><input data-k="name" maxlength="40"></label>' +
 				'<div class="grid-2"><label class="field"><span>Seats from</span><input type="number" min="1" max="99" data-k="min"></label>' +
 				'<label class="field"><span>Up to</span><input type="number" min="1" max="99" data-k="max"></label></div>' +
-				'<div class="seg"><label><input type="radio" name="shape" value="rect"> Square or long</label><label><input type="radio" name="shape" value="round"> Round</label><label><input type="radio" name="shape" value="oval"> Oval</label><label><input type="radio" name="shape" value="booth"> Booth</label></div>' +
+				'<div class="seg"><label><input type="radio" name="shape" value="rect"> Straight</label><label><input type="radio" name="shape" value="round"> Round</label><label><input type="radio" name="shape" value="oval"> Oval</label><label><input type="radio" name="shape" value="booth"> Booth</label></div>' +
 				'<div class="grid-2"><label class="field"><span>Width</span><input type="number" min="30" max="800" step="10" data-k="w"></label>' +
 				'<label class="field"><span>Length</span><input type="number" min="30" max="800" step="10" data-k="h"></label></div>' +
 				'<label class="field"><span>Rotate</span><input type="range" min="0" max="345" step="15" data-k="rotation"></label>' +
