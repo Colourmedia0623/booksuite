@@ -1,0 +1,38 @@
+<?php
+
+namespace App\Support;
+
+use Illuminate\Support\Facades\Storage;
+
+/** Photo spots on the booksuite.co.uk website. Upload them in Admin → Website images. */
+class SiteImages
+{
+    /** key => [where it shows, what to use, suggested size] */
+    public const SLOTS = [
+        'home-hero' => ['Home: top of the page', 'A busy, warm dining room or a host greeting guests', '1600 × 1100'],
+        'home-collage-1' => ['Home: “One place” collage, large', 'Staff at the host stand with a tablet', '1000 × 1200'],
+        'home-collage-2' => ['Home: “One place” collage, small', 'A plated dish or a table set for dinner', '800 × 800'],
+        'home-guests' => ['Home: Guests section', 'Guests laughing at a table', '1200 × 900'],
+        'home-operations' => ['Home: Operations section', 'A team member seating guests or the pass in the kitchen', '1200 × 900'],
+        'home-growth' => ['Home: Growth section', 'A full room on a weekend night', '1200 × 900'],
+        'home-cta' => ['Home: bottom of the page', 'A wide shot of a restaurant exterior or bar', '1800 × 900'],
+        'guests-hero' => ['Guests page: top', 'A guest booking on their phone', '1400 × 1000'],
+        'operations-hero' => ['Operations page: top', 'A host looking at a tablet at the door', '1400 × 1000'],
+        'growth-hero' => ['Growth page: top', 'A happy table raising glasses', '1400 × 1000'],
+        'about' => ['About page', 'Your team, or a restaurant you work with', '1400 × 900'],
+    ];
+
+    private static ?array $files = null;
+
+    public static function url(string $key): ?string
+    {
+        self::$files ??= collect(Storage::disk('public')->files('site'))->mapWithKeys(fn ($f) => [pathinfo($f, PATHINFO_FILENAME) => $f])->all();
+        $f = self::$files[$key] ?? null;
+        return $f ? url(Storage::disk('public')->url($f)) . '?v=' . Storage::disk('public')->lastModified($f) : null;
+    }
+
+    public static function forget(): void
+    {
+        self::$files = null;
+    }
+}

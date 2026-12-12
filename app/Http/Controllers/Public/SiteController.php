@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Mail;
 /** The marketing website at booksuite.co.uk. */
 class SiteController extends Controller
 {
-    public const PAGES = ['features', 'who-its-for', 'green-dining-guide', 'about', 'help', 'contact', 'privacy', 'terms', 'cookies', 'dpa'];
+    public const PAGES = ['guests', 'operations', 'growth', 'features', 'who-its-for', 'green-dining-guide', 'about', 'help', 'contact', 'privacy', 'terms', 'cookies', 'dpa'];
 
     public const FAQS = [
         ['Is there a fee for each booking?', 'No. You pay one monthly or yearly price and that’s it, however many bookings or covers you take.'],
