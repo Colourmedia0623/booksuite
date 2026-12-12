@@ -206,7 +206,17 @@ class DesignController extends Controller
     private function render(Request $request, Restaurant $r, string $kind, array $D, bool $preview, ?Design $poster = null)
     {
         app()->instance('design.preview.' . $kind, $D);
-        $html = match ($kind) {
+        try {
+            $html = $this->html($request, $r, $kind, $D, $preview);
+        } finally {
+            app()->forgetInstance('design.preview.' . $kind);
+        }
+        return response($html)->header('X-Frame-Options', 'SAMEORIGIN');
+    }
+
+    private function html(Request $request, Restaurant $r, string $kind, array $D, bool $preview): string
+    {
+        return match ($kind) {
             'email' => $this->emailSample($r, (string) $request->input('sample', 'confirmed')),
             'booking' => view('public.book', [
                 'r' => $r, 'live' => $r->isLive(), 'embed' => (bool) $request->input('embed'),
@@ -216,12 +226,12 @@ class DesignController extends Controller
             'qrcard' => view('app.design.print-qrcards', ['r' => $r, 'D' => $D, 'tables' => $preview ? $r->tables()->orderBy('sort')->take(4)->get() : $r->tables()->orderBy('sort')->get(), 'preview' => $preview])->render(),
             'poster' => view('app.design.print-poster', ['r' => $r, 'D' => $D, 'preview' => $preview])->render(),
         };
-        return response($html)->header('X-Frame-Options', 'SAMEORIGIN');
     }
 
     private function sampleBooking(Restaurant $r): Booking
     {
-        $b = new Booking(['starts_at' => $r->wallNow()->addDays(3)->setTime(19, 30), 'ends_at' => $r->wallNow()->addDays(3)->setTime(21, 0), 'party' => 4, 'name' => 'Alex Morgan', 'status' => 'confirmed', 'token' => 'sample']);
+        $b = new Booking();
+        $b->forceFill(['starts_at' => $r->wallNow()->addDays(3)->setTime(19, 30), 'ends_at' => $r->wallNow()->addDays(3)->setTime(21, 0), 'party' => 4, 'name' => 'Alex Morgan', 'status' => 'confirmed', 'token' => 'sample']);
         $b->restaurant_id = $r->id;
         $b->setRelation('restaurant', $r);
         return $b;
@@ -229,7 +239,8 @@ class DesignController extends Controller
 
     private function sampleVoucher(Restaurant $r): Voucher
     {
-        $v = new Voucher(['code' => 'GIFT-7K2P-9QXA', 'token' => 'sample', 'value_pence' => 5000, 'balance_pence' => 5000, 'status' => 'active', 'buyer_name' => 'Sam', 'recipient_name' => 'Jo', 'message' => 'Happy birthday! Enjoy a night out on us.', 'expires_on' => now()->addYear()]);
+        $v = new Voucher();
+        $v->forceFill(['code' => 'GIFT-7K2P-9QXA', 'token' => 'sample', 'value_pence' => 5000, 'balance_pence' => 5000, 'status' => 'active', 'buyer_name' => 'Sam', 'recipient_name' => 'Jo', 'message' => 'Happy birthday! Enjoy a night out on us.', 'expires_on' => now()->addYear()]);
         $v->restaurant_id = $r->id;
         $v->setRelation('restaurant', $r);
         return $v;
