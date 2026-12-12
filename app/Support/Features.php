@@ -157,6 +157,20 @@ class Features
             'faqs' => [['Do I pay commission on orders?', 'No. Card payments go to your own Stripe account and BookSuite takes no commission.'], ['Do I need special kiosk hardware?', 'No. Kiosk mode runs in the web browser on any tablet or touch screen. Mount it on a stand or wall and open your kiosk link.'], ['Can I pause orders on a busy night?', 'Yes. Switch collection or delivery off at any time and the order page says you’re not taking orders.'], ['How do delivery zones work?', 'List postcode areas (CA), districts (CA1) or sectors (CA1 2) in each zone. Guests outside your zones are told you don’t deliver there yet.']],
             'related' => ['menus', 'till', 'inventory'],
         ],
+        'menu-screens' => [
+            'name' => 'Digital menu screens', 'icon' => 'grid', 'pillar' => 'operations', 'mock' => 'till', 'img' => 'home-collage-2',
+            'card' => 'Your menu on TVs above the counter, from one screen to six, updated live.',
+            'title' => 'Menu boards that update themselves',
+            'lead' => 'Show your menu on the TVs above the counter: one screen or a row of up to six, wide or tall. Pick a look, choose which sections go where, and open each screen’s link on its TV. Change a price or mark a dish as sold out, and every screen updates within 30 seconds.',
+            'sections' => [
+                ['Looks great in minutes', 'Start from nine designs, from a deli chalkboard and kraft paper to bold takeaway, bright café and street food. Then change the colours with one-tap colourways or your own brand colours, and choose the fonts. The menu sizes itself to fill each screen.', ['Nine designs and twelve colourways', 'Your logo, colours and fonts', 'Text sizes itself to fit every screen']],
+                ['One menu, many screens', 'Your sections are shared out across the screens automatically, and you can move any section to another screen. Each screen can show the menu, the menu with a featured panel, or rotating featured dishes and offers like “Hot meals for £4.99”.', ['1 to 6 screens, landscape or portrait', 'Featured dishes and offer panels', 'See every screen side by side before you hang them']],
+                ['Always up to date', 'Screens read from the same menu as your till, kiosk and online ordering. Prices change everywhere at once, and sold-out dishes are marked or hidden automatically. Drinks with sizes show as a neat price grid.', ['Sold-out dishes marked or hidden', 'Size prices in columns: small, medium, large', 'Runs in any TV browser or streaming stick']],
+            ],
+            'steps' => [['Pick a look', 'Choose a design, the number of screens and which menus to show.'], ['Arrange', 'Move sections between screens and add featured dishes or offers.'], ['Open on your TVs', 'Open each screen’s link on its TV. Done.']],
+            'faqs' => [['What do I need?', 'A TV with a web browser, or any streaming stick or small media player that can open a web page.'], ['Do I need to update the screens myself?', 'No. When you change a dish, its price or whether it’s sold out, the screens update within 30 seconds.'], ['Can screens show different things?', 'Yes. Each screen has its own sections, heading and featured panel, and you can have several sets of screens, such as breakfast and lunch.']],
+            'related' => ['menus', 'self-serve-ordering', 'design-studio'],
+        ],
         'till' => [
             'name' => 'Till (POS)', 'icon' => 'register', 'pillar' => 'operations', 'mock' => 'till', 'img' => 'operations-till',
             'card' => 'Bills by table, courses to the kitchen, staff PINs and an audit trail.',

@@ -85,6 +85,13 @@ class Demos
             'new' => [['12:30', 'Guests order and pay at the kiosk or by QR code.', 'Ordering'], ['12:31', 'Each order lands on the kitchen board with a number.', 'Preparing'], ['12:39', 'The number flashes up on the screen: ready to collect.', 'Ready']],
             'result' => ['Time in the queue', '8 minutes', 'None'],
         ],
+        'menu-screens' => [
+            'scenario' => 'Lunch rush, and the soup sells out',
+            'who' => ['MS', 'Three screens above the counter', 'Deli · 12:20'],
+            'old' => [['12:20', 'The soup sells out but the printed board still shows it.', 'Out of date'], ['12:25', 'Customers queue, then ask for soup.', 'Disappointed'], ['Tomorrow', 'Someone reprints the menu board for a price change.', 'Reprinting']],
+            'new' => [['12:20', 'Staff tap “sold out” on the soup.', 'Sold out'], ['12:20', 'All three screens mark it within 30 seconds.', 'Updated'], ['12:21', 'A featured panel shows the sandwich deal instead.', 'Promoted']],
+            'result' => ['Time to update every screen', 'A reprint', '30 seconds'],
+        ],
         'till' => [
             'scenario' => 'A table orders mains while starters are out',
             'who' => ['T4', 'Table 4, party of 4', 'Starters served · mains on hold'],

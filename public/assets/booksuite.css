@@ -1091,3 +1091,31 @@ body.diary-fs .legend { margin-top: 6px; }
 .pill-ok { background: #dcebdf; color: #2f5a3a; }
 .pill-off { background: #f6dedb; color: #8e2a22; }
 .afeat td { vertical-align: middle; }
+
+/* Menu screens: template picker and editor */
+.mbt-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px; }
+.mbt { cursor: pointer; display: flex; flex-direction: column; gap: 4px; }
+.mbt input { position: absolute; opacity: 0; }
+.mbt-tv { aspect-ratio: 16 / 9; background: var(--bg); border-radius: 10px; border: 6px solid #1b1b1b; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 9px; outline: 3px solid transparent; outline-offset: 2px; position: relative; overflow: hidden; }
+.mbt input:checked + .mbt-tv { outline-color: var(--violet); }
+.mbt input:focus-visible + .mbt-tv { outline-color: var(--violet); }
+.mbt-col { display: flex; flex-direction: column; gap: 5px; }
+.mbt-col b { color: var(--ac); font-size: 13px; line-height: 1; }
+.mbt-col i { height: 5px; border-radius: 3px; background: var(--ink); opacity: .55; }
+.mbt-col em { flex: 1; min-height: 14px; border-radius: 5px; background: var(--ac); opacity: .9; }
+.mbt-bold .mbt-col b, .mbt-market .mbt-col b, .mbt-street .mbt-col b { background: var(--pn); color: #fff; padding: 3px 5px; border-radius: 4px; align-self: flex-start; }
+.mbt-street::before { content: ""; position: absolute; width: 60px; height: 60px; border-radius: 50%; background: var(--ac); left: -22px; top: -22px; }
+.mbt-chalk { box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--ink) 30%, transparent); }
+.mbt-name { font-weight: 700; }
+.mbt small { color: var(--ink-3); font-size: 12.5px; margin-top: -3px; }
+.mb-wallprev { width: 100%; height: 330px; border: 0; border-radius: 14px; background: #2b2b2b; display: block; }
+.mb-links { display: flex; flex-wrap: wrap; gap: 8px; }
+.mb-place { display: grid; grid-template-columns: 1fr auto; gap: 6px 14px; align-items: center; }
+.mb-place select { height: 34px; }
+.mb-swatches { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 12px; }
+.mb-sw { width: 54px; height: 34px; border-radius: 8px; border: 2px solid #fff; box-shadow: 0 0 0 1px var(--line); cursor: pointer; padding: 0; display: grid; grid-template-columns: 2fr 1fr; overflow: hidden; }
+.mb-sw span:first-child { background: var(--a); } .mb-sw span:last-child { background: var(--b); }
+.mb-screens { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+.mb-screen { border: 1.5px solid var(--line); border-radius: 14px; padding: 12px 14px; }
+.mb-screen h3 { margin: 0 0 8px; font-size: 15px; }
+.mb-promo-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 4px 14px; max-height: 260px; overflow: auto; }

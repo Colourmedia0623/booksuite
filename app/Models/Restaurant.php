@@ -28,6 +28,7 @@ class Restaurant extends Model
         'ordering' => ['Ordering', 'Ordering at the table and for collection, and the orders board'],
         'delivery' => ['Delivery', 'Delivery orders with postcode zones'],
         'kiosk' => ['Kiosk', 'Self-serve kiosk and order-number screen'],
+        'boards' => ['Menu screens', 'Digital menu boards on TV screens'],
         'pos' => ['Till (POS)', 'Bills, staff PINs and the audit log'],
         'stock' => ['Stock', 'Stock items, recipes and stock orders'],
     ];

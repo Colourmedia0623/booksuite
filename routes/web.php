@@ -51,6 +51,9 @@ Route::get('/r/{restaurant}/order', [\App\Http\Controllers\Public\OrderControlle
 Route::post('/r/{restaurant}/order', [\App\Http\Controllers\Public\OrderController::class, 'place'])->middleware('throttle:20,10')->name('public.order.place');
 Route::get('/t/{code}', [\App\Http\Controllers\Public\OrderController::class, 'table'])->name('public.order.table');
 Route::get('/o/{token}', [\App\Http\Controllers\Public\OrderController::class, 'status'])->name('public.order.status');
+Route::get('/s/{token}/wall', [\App\Http\Controllers\Public\BoardController::class, 'wall'])->name('public.board.wall');
+Route::get('/s/{token}/{n}', [\App\Http\Controllers\Public\BoardController::class, 'show'])->whereNumber('n')->name('public.board');
+Route::get('/s/{token}/{n}/v', [\App\Http\Controllers\Public\BoardController::class, 'ping'])->whereNumber('n')->middleware('throttle:120,1')->name('public.board.ping');
 Route::get('/k/{token}', [\App\Http\Controllers\Public\KioskController::class, 'show'])->name('public.kiosk');
 Route::post('/k/{token}/order', [\App\Http\Controllers\Public\KioskController::class, 'place'])->middleware('throttle:60,10')->name('public.kiosk.place');
 Route::get('/k/{token}/screen', [\App\Http\Controllers\Public\KioskController::class, 'screen'])->name('public.kiosk.screen');
@@ -193,6 +196,14 @@ Route::middleware('auth')->group(function () {
             Route::post('/menu/items/{item}', [\App\Http\Controllers\App\MenuController::class, 'saveItem'])->name('menu.items.update');
             Route::post('/menu/items/{item}/delete', [\App\Http\Controllers\App\MenuController::class, 'destroyItem'])->name('menu.items.destroy');
             Route::post('/menu/move', [\App\Http\Controllers\App\MenuController::class, 'move'])->name('menu.move');
+            Route::middleware('feature:boards')->group(function () {
+                Route::get('/screens', [\App\Http\Controllers\App\BoardController::class, 'index'])->name('boards');
+                Route::post('/screens', [\App\Http\Controllers\App\BoardController::class, 'store'])->name('boards.store');
+                Route::get('/screens/{board}', [\App\Http\Controllers\App\BoardController::class, 'edit'])->name('boards.edit');
+                Route::post('/screens/{board}', [\App\Http\Controllers\App\BoardController::class, 'update'])->name('boards.update');
+                Route::post('/screens/{board}/delete', [\App\Http\Controllers\App\BoardController::class, 'destroy'])->name('boards.destroy');
+                Route::post('/screens/{board}/link', [\App\Http\Controllers\App\BoardController::class, 'newLink'])->name('boards.link');
+            });
         });
         Route::get('/diary/feed', [DiaryController::class, 'feed'])->name('diary.feed');
         Route::post('/bookings', [DiaryController::class, 'store'])->name('bookings.store');
