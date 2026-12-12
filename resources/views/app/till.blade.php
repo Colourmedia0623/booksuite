@@ -72,6 +72,7 @@
   <dialog class="tdlg" data-dlg><form method="dialog" data-dlgform></form></dialog>
   <div class="ttoast" data-toast hidden></div>
 </div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <script src="{{ asset('assets/till.js') }}?v={{ @filemtime(public_path('assets/till.js')) }}"></script>
 </body>
 </html>

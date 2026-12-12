@@ -51,7 +51,7 @@
 	/** Simple form dialog. Resolves with the values, or null when cancelled. */
 	function ask(o) {
 		return new Promise(function (resolve) {
-			var html = '<h2>' + esc(o.title) + '</h2>' + (o.text ? '<p>' + esc(o.text) + '</p>' : '');
+			var html = '<h2>' + esc(o.title) + '</h2>' + (o.text ? '<p>' + esc(o.text) + '</p>' : '') + (o.html || '');
 			(o.fields || []).forEach(function (f) {
 				if (f.type === 'select') {
 					html += '<label class="f">' + esc(f.label) + '<select name="' + f.name + '">' + f.options.map(function (op) { return '<option value="' + esc(op[0]) + '"' + (String(op[0]) === String(f.value) ? ' selected' : '') + '>' + esc(op[1]) + '</option>'; }).join('') + '</select></label>';
@@ -73,6 +73,7 @@
 			dlg.returnValue = '';
 			dlg.showModal();
 			var first = $('input', dlgForm); if (first) { first.focus(); }
+			if (o.onOpen) { o.onOpen(dlgForm, finish); }
 		});
 	}
 
@@ -164,6 +165,7 @@
 	function gotCheck(j) {
 		if (j.closed) { S.check = null; refresh(); show('tables'); return; }
 		S.check = j.check;
+		if (S.check.status === 'paid') { toast('Paid in full. Bill closed.'); S.check = null; refresh(); show('tables'); return; }
 		if (S.check.status !== 'open') { toast('That bill is closed.'); S.check = null; refresh(); return; }
 		show('bill'); renderBill();
 		if (!$('[data-mitems]').children.length) { renderMenu(); }
@@ -247,8 +249,39 @@
 					.then(function (v) { if (!v) { return; } return guarded('POST', p + '/void', { reason: v.reason || null }).then(gotCheck); });
 			},
 			pay: function () {
-				if (window.BookSuiteTillPay) { return window.BookSuiteTillPay(S, api, ask, gotCheck, toast); }
-				toast('Taking payments arrives in the next update.'); return Promise.resolve();
+				var due = c.due;
+				if (due <= 0) { toast('Nothing left to pay on this bill.'); return Promise.resolve(); }
+				var pence = function (v) { return Math.round((parseFloat(String(v || '0').replace(/[^0-9.]/g, '')) || 0) * 100); };
+				return ask({ title: 'Take payment · ' + money(due), text: 'How is the guest paying?', choices: [{ label: 'Card machine', cls: 'primary' }, { label: 'Cash' }, { label: 'Guest pays on their phone' }] })
+					.then(function (v) {
+						if (!v) { return; }
+						if (v.choice === 0) {
+							return ask({ title: 'Card machine · ' + money(due), text: 'Enter what went through on the card machine. Any tip the guest added there goes in Tip.', fields: [{ name: 'amount', label: 'Towards the bill (£)', type: 'number', step: '0.01', inputmode: 'decimal', value: (due / 100).toFixed(2) }, { name: 'tip', label: 'Tip (£)', type: 'number', step: '0.01', inputmode: 'decimal', value: '0' }], ok: 'Paid' })
+								.then(function (x) { if (!x) { return; } return api('POST', p + '/pay', { method: 'card', amount: pence(x.amount), tip: pence(x.tip) }).then(gotCheck); });
+						}
+						if (v.choice === 1) {
+							return ask({ title: 'Cash · ' + money(due), fields: [{ name: 'tendered', label: 'Cash handed over (£)', type: 'number', step: '0.01', inputmode: 'decimal', value: (due / 100).toFixed(2) }, { name: 'tip', label: 'Of which a tip (£), if the guest says to keep it', type: 'number', step: '0.01', inputmode: 'decimal', value: '0' }], ok: 'Paid' })
+								.then(function (x) {
+									if (!x) { return; }
+									var given = pence(x.tendered), tip = pence(x.tip), amount = Math.min(due, Math.max(0, given - tip));
+									return api('POST', p + '/pay', { method: 'cash', amount: amount, tip: tip, tendered: given }).then(function (j) {
+										var change = given - tip - amount; gotCheck(j); if (change > 0) { toast('Change to give: ' + money(change)); }
+									});
+								});
+						}
+						return api('POST', p + '/paylink', {}).then(function (j) {
+							var qr = '';
+							if (window.qrcode) { var q = qrcode(0, 'M'); q.addData(j.url); q.make(); qr = q.createSvgTag({ cellSize: 6, margin: 2, scalable: true }); }
+							var timer = null;
+							return ask({ title: 'Scan to pay ' + money(j.due), text: 'The guest scans this, adds a tip if they like, and pays by card, Apple Pay or Google Pay. This closes by itself when they’ve paid.',
+								html: '<div class="payqr">' + qr + '</div><p class="payurl">' + esc(j.url) + '</p>',
+								onOpen: function (form, finish) {
+									timer = setInterval(function () {
+										api('GET', p).then(function (k) { if (k.check && k.check.status === 'paid') { clearInterval(timer); finish(null); gotCheck(k); } }).catch(function () {});
+									}, 3000);
+								} }).then(function () { clearInterval(timer); return api('GET', p).then(gotCheck); });
+						});
+					});
 			},
 		}[name];
 		if (run) { run().catch(fail); }

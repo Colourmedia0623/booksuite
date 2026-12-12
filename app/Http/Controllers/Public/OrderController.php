@@ -62,6 +62,7 @@ class OrderController extends Controller
             'time' => 'nullable|string|max:5',
             'notes' => 'nullable|string|max:500',
             'pay' => 'required|in:online,later',
+            'tip_percent' => 'nullable|numeric|min:0|max:30',
         ]);
         $type = $d['type'];
         abort_unless($restaurant->ordersOpen($type), 403, 'Ordering is closed just now.');
@@ -109,6 +110,9 @@ class OrderController extends Controller
             }
             $guest['fee'] = Restaurant::deliveryFee($zone, $total);
             $total += $guest['fee'];
+        }
+        if ($payNow && $restaurant->takesTips() && ! empty($d['tip_percent'])) {
+            $guest['tip'] = (int) round($total * (float) $d['tip_percent'] / 100);
         }
         $o = $orders->place($restaurant, $type, $table, $guest, $lines, $total, $payNow);
         if ($payNow) {

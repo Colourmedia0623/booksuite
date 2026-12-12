@@ -18,10 +18,12 @@
       @endif
       <div class="olist">
         @foreach ($o->items as $i)<div class="bline"><div><b>{{ $i->qty }} × {{ $i->name }}</b>@if ($i->options)<br><small>{{ implode(', ', $i->options) }}</small>@endif @if ($i->notes)<br><small>“{{ $i->notes }}”</small>@endif</div><div></div><div class="bprice">{{ \App\Models\Booking::money($i->lineTotal()) }}</div></div>@endforeach
+        @if ($o->tip_pence)<div class="bline"><div>Tip for the team</div><div></div><div class="bprice">{{ \App\Models\Booking::money($o->tip_pence) }}</div></div>@endif
         @if ($o->delivery_fee_pence)<div class="bline"><div>Delivery</div><div></div><div class="bprice">{{ \App\Models\Booking::money($o->delivery_fee_pence) }}</div></div>@endif
         <div class="basket-total"><span>Total {{ $o->paid === 'paid' ? '(paid)' : ($o->status === 'pending_payment' ? '' : '(to pay ' . (['table' => 'at the end', 'delivery' => 'on delivery'][$o->type] ?? 'when you collect') . ')') }}</span><b>{{ $o->total() }}</b></div>
       </div>
       @if ($o->type === 'table' && $o->table && in_array($o->status, ['new', 'preparing', 'ready', 'done']))<p style="text-align:center"><a href="{{ $o->table->orderUrl() }}">Order something else</a></p>@endif
+      @if ($o->restaurant->takesTips() && ! $o->tip_pence && $o->status !== 'pending_payment')<p style="text-align:center"><a href="{{ route('public.tip', [$o->restaurant, 'src' => 'order', 'o' => $o->token]) }}">Leave a tip for the team</a></p>@endif
     </div>
   </div>
 </div>

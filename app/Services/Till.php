@@ -47,7 +47,7 @@ class Till
         try {
             $wall = $r->wallNow();
             $since = now()->subSeconds((int) $wall->startOfDay()->diffInSeconds($wall, true));
-            $c = new Check(['status' => 'open', 'discount_pence' => 0, 'table_id' => $table?->id, 'covers' => max(0, min(200, $covers)), 'name' => $name, 'opened_by' => $by->id, 'service_percent' => (int) $r->setting('pos_service_percent')]);
+            $c = new Check(['status' => 'open', 'discount_pence' => 0, 'table_id' => $table?->id, 'covers' => max(0, min(200, $covers)), 'name' => $name, 'opened_by' => $by->id, 'service_percent' => $r->servicePercentFor(max(0, min(200, $covers)))]);
             $c->restaurant_id = $r->id;
             $c->number = (int) $r->checks()->where('created_at', '>=', $since)->max('number') + 1;
             if ($table) {
@@ -177,10 +177,10 @@ class Till
         $this->audit($c->restaurant, $by, 'discount', $c, ['pence' => $amount, 'percent' => $percent, 'note' => $note], $ok === $by ? null : $ok);
     }
 
-    public function service(Check $c, PosStaff $by, int $percent): void
+    public function service(Check $c, PosStaff $by, float $percent): void
     {
         $this->mustBeOpen($c);
-        $c->update(['service_percent' => max(0, min(25, $percent))]);
+        $c->update(['service_percent' => round(max(0, min(25, $percent)), 2)]);
         $this->audit($c->restaurant, $by, 'service', $c, ['percent' => $c->service_percent]);
     }
 
@@ -210,6 +210,28 @@ class Till
         }
         $c->update(['status' => 'void', 'closed_at' => now(), 'closed_by' => $by->id]);
         $this->audit($c->restaurant, $by, 'void_check', $c, ['pence' => $c->subtotal(), 'reason' => $reason], $ok);
+    }
+
+    /**
+     * Take a payment towards a bill: cash, card on the card machine, or by the guest's phone (stripe).
+     * Any tip is kept separately from the bill. The bill closes when nothing is left to pay.
+     */
+    public function pay(Check $c, ?PosStaff $by, string $method, int $amount, int $tip, ?int $tendered = null, ?string $pi = null): \App\Models\CheckPayment
+    {
+        $this->mustBeOpen($c);
+        $c->loadMissing('items', 'payments');
+        $amount = max(0, min($amount, $c->due()));
+        if ($amount === 0 && $tip === 0) {
+            throw ValidationException::withMessages(['amount' => 'Nothing to pay on this bill.']);
+        }
+        $p = $c->payments()->create(['method' => $method, 'amount_pence' => $amount, 'tip_pence' => max(0, $tip), 'tendered_pence' => $tendered,
+            'status' => 'done', 'stripe_pi' => $pi, 'staff_id' => $by?->id]);
+        $c->unsetRelation('payments');
+        if ($c->due() <= 0) {
+            $c->update(['status' => 'paid', 'closed_by' => $by?->id, 'closed_at' => now()]);
+        }
+        $this->audit($c->restaurant, $by, 'pay', $c, ['method' => $method, 'amount' => $amount, 'tip' => $tip]);
+        return $p;
     }
 
     private function mustBeOpen(Check $c): void

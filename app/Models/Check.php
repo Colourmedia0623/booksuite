@@ -41,6 +41,19 @@ class Check extends Model
 
     public function total(): int { return $this->subtotal() - $this->discount() + $this->service(); }
 
+    public function tips(): int
+    {
+        return (int) $this->payments->where('status', 'done')->sum('tip_pence');
+    }
+
+    public function payUrl(): string
+    {
+        if (! $this->pay_token) {
+            $this->forceFill(['pay_token' => \Illuminate\Support\Str::random(40)])->save();
+        }
+        return route('public.bill', $this->pay_token);
+    }
+
     public function paid(): int
     {
         return (int) $this->payments->where('status', 'done')->sum('amount_pence');
@@ -61,7 +74,8 @@ class Check extends Model
             $gross = $i->qty * $i->unit_pence * $factor;
             $out[$i->vat_rate][0] = ($out[$i->vat_rate][0] ?? 0) + $gross;
         }
-        if ($this->service()) {
+        // A compulsory service charge is standard-rated; a discretionary one is outside the scope of VAT.
+        if ($this->service() && ! $this->restaurant?->setting('service_optional')) {
             $out[20][0] = ($out[20][0] ?? 0) + $this->service();
         }
         foreach ($out as $rate => [$gross]) {

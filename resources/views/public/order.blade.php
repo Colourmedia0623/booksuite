@@ -85,6 +85,12 @@
               <label class="field"><span>Your name <small>(optional)</small></span><input name="name" maxlength="120" autocomplete="given-name"></label>
             @endif
             <label class="field"><span>Anything else? <small>(optional)</small></span><input name="notes" maxlength="500"></label>
+            @if ($pay !== 'later' && $r->takesTips())
+              <div data-tipbox>
+                <p class="lbl" style="margin-top:6px">Add a tip for the team? <small class="muted">(card payments only)</small></p>
+                <div class="tipgrid"><label class="tipopt"><input type="radio" name="tip_pick" value="0" checked><span>No tip</span></label>@foreach ($r->tipList('tips_presets') ?: [10, 12.5, 15] as $pc)<label class="tipopt"><input type="radio" name="tip_pick" value="{{ $pc }}"><span>{{ rtrim(rtrim(number_format($pc, 2), '0'), '.') }}%<small data-tipamt="{{ $pc }}"></small></span></label>@endforeach</div>
+              </div>
+            @endif
             @if ($pay === 'either')
               <div class="seg" style="margin-bottom:12px"><label><input type="radio" name="pay" value="online" checked> Pay now by card</label><label><input type="radio" name="pay" value="later"> Pay {{ $type === 'table' ? 'at the end' : 'on collection or delivery' }}</label></div>
             @else

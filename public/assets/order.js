@@ -23,6 +23,7 @@
 		$('[data-bar]').hidden = n === 0;
 		$('[data-count]').textContent = n + (n === 1 ? ' item' : ' items');
 		$$('[data-sum]').forEach(function (s) { s.textContent = money(sum); });
+		$$('[data-tipamt]').forEach(function (s) { s.textContent = money(Math.round(sum * parseFloat(s.getAttribute('data-tipamt')) / 100)); });
 		delivery(sum);
 		var box = $('[data-lines]');
 		box.innerHTML = cart.length ? '' : '<p class="muted">Nothing here yet.</p>';
@@ -144,6 +145,10 @@
 		var f = e.target, btn = $('[data-submit]'), err = $('[data-err]');
 		var data = { type: root.getAttribute('data-type'), table: root.getAttribute('data-table'), cart: cart.map(function (l) { return { id: l.id, qty: l.qty, opts: l.opts, notes: l.notes }; }) };
 		new FormData(f).forEach(function (v, k) { data[k] = v; });
+		// A tip only goes with a card payment; the server works out the real amount.
+		var tp = f.querySelector('input[name=tip_pick]:checked');
+		data.tip_percent = tp && (data.pay === 'online' || !f.querySelector('input[name=pay][value=later]')) ? +tp.value : 0;
+		delete data.tip_pick;
 		if (data.type === 'delivery') { data.time = data.dtime; } else if (data.ctime !== undefined) { data.time = data.ctime; }
 		delete data.dtime; delete data.ctime;
 		btn.disabled = true; err.hidden = true;

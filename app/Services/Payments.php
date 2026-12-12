@@ -171,7 +171,8 @@ class Payments
             'line_items' => $o->items->map(fn ($i) => [
                 'quantity' => $i->qty,
                 'price_data' => ['currency' => 'gbp', 'unit_amount' => $i->unit_pence, 'product_data' => ['name' => $i->name . ($i->options ? ' (' . implode(', ', $i->options) . ')' : '')]],
-            ])->values()->when($o->delivery_fee_pence > 0, fn ($c) => $c->push(['quantity' => 1, 'price_data' => ['currency' => 'gbp', 'unit_amount' => (int) $o->delivery_fee_pence, 'product_data' => ['name' => 'Delivery']]]))->all(),
+            ])->values()->when($o->delivery_fee_pence > 0, fn ($c) => $c->push(['quantity' => 1, 'price_data' => ['currency' => 'gbp', 'unit_amount' => (int) $o->delivery_fee_pence, 'product_data' => ['name' => 'Delivery']]]))
+                ->when($o->tip_pence > 0, fn ($c) => $c->push(['quantity' => 1, 'price_data' => ['currency' => 'gbp', 'unit_amount' => (int) $o->tip_pence, 'product_data' => ['name' => 'Tip for the team']]]))->all(),
             'payment_intent_data' => [
                 'transfer_data' => ['destination' => $r->connect_id],
                 'on_behalf_of' => $r->connect_id,
@@ -185,6 +186,73 @@ class Payments
         ]);
         $o->update(['stripe_session' => $session->id]);
         return $session->url;
+    }
+
+    /** A tip on its own, from the Tip the team page. */
+    public function tipCheckout(\App\Models\Tip $t, string $back): string
+    {
+        $r = $t->restaurant;
+        $session = $this->stripe()->checkout->sessions->create([
+            'mode' => 'payment',
+            'line_items' => [['quantity' => 1, 'price_data' => ['currency' => 'gbp', 'unit_amount' => $t->amount_pence, 'product_data' => ['name' => 'Tip for ' . ($t->staff_name ?: 'the team') . ' at ' . $r->name]]]],
+            'payment_intent_data' => ['transfer_data' => ['destination' => $r->connect_id], 'on_behalf_of' => $r->connect_id, 'description' => 'Tip, ' . $r->name, 'metadata' => ['tip_id' => $t->id]],
+            'metadata' => ['tip_id' => $t->id, 'kind' => 'tip'],
+            'expires_at' => time() + 31 * 60,
+            'success_url' => $back . '?session_id={CHECKOUT_SESSION_ID}',
+            'cancel_url' => $back . '?cancelled=1',
+        ]);
+        $t->update(['stripe_session' => $session->id]);
+        return $session->url;
+    }
+
+    public function markTipPaid(array|object $session): ?\App\Models\Tip
+    {
+        $session = (array) (is_object($session) && method_exists($session, 'toArray') ? $session->toArray() : $session);
+        $t = \App\Models\Tip::find((int) ($session['metadata']['tip_id'] ?? 0));
+        if (! $t || $t->status !== 'pending_payment' || ($session['payment_status'] ?? '') !== 'paid' || $t->stripe_session !== ($session['id'] ?? null)) {
+            return null;
+        }
+        $pi = $session['payment_intent'] ?? null;
+        $t->forceFill(['status' => 'paid', 'paid_at' => now(), 'stripe_pi' => is_array($pi) ? $pi['id'] : $pi])->save();
+        return $t;
+    }
+
+    /** A guest paying a till bill from their phone, with an optional tip. */
+    public function billCheckout(\App\Models\Check $c, int $tip, string $back): string
+    {
+        $r = $c->restaurant;
+        $due = $c->due();
+        $lines = [['quantity' => 1, 'price_data' => ['currency' => 'gbp', 'unit_amount' => $due, 'product_data' => ['name' => 'Your bill at ' . $r->name . ' (' . $c->label() . ')']]]];
+        if ($tip > 0) {
+            $lines[] = ['quantity' => 1, 'price_data' => ['currency' => 'gbp', 'unit_amount' => $tip, 'product_data' => ['name' => 'Tip for the team']]];
+        }
+        $session = $this->stripe()->checkout->sessions->create([
+            'mode' => 'payment',
+            'line_items' => $lines,
+            'payment_intent_data' => ['transfer_data' => ['destination' => $r->connect_id], 'on_behalf_of' => $r->connect_id, 'description' => 'Bill #' . $c->number . ', ' . $r->name, 'metadata' => ['check_id' => $c->id]],
+            'metadata' => ['check_id' => $c->id, 'kind' => 'bill', 'amount' => $due, 'tip' => $tip],
+            'expires_at' => time() + 31 * 60,
+            'success_url' => $back . '?session_id={CHECKOUT_SESSION_ID}',
+            'cancel_url' => $back . '?cancelled=1',
+        ]);
+        return $session->url;
+    }
+
+    /** Safe to call twice: one payment per Stripe payment. */
+    public function markBillPaid(array|object $session): ?\App\Models\Check
+    {
+        $session = (array) (is_object($session) && method_exists($session, 'toArray') ? $session->toArray() : $session);
+        $c = \App\Models\Check::find((int) ($session['metadata']['check_id'] ?? 0));
+        if (! $c || ($session['payment_status'] ?? '') !== 'paid') {
+            return null;
+        }
+        $pi = $session['payment_intent'] ?? null;
+        $pi = is_array($pi) ? $pi['id'] : $pi;
+        if ($pi && $c->payments()->where('stripe_pi', $pi)->exists()) {
+            return $c;
+        }
+        app(\App\Services\Till::class)->pay($c, null, 'stripe', (int) ($session['metadata']['amount'] ?? 0), (int) ($session['metadata']['tip'] ?? 0), null, $pi);
+        return $c->fresh();
     }
 
     /** A paid order goes to the kitchen. Safe to call twice. */

@@ -133,6 +133,25 @@ class TillController extends Controller
         return $this->check($request, $r, $c->fresh());
     }
 
+    /** Cash or the card machine, with any tip the guest added. Amounts arrive in pence. */
+    public function pay(Request $request, Restaurant $restaurant, Check $check)
+    {
+        $staff = $this->staff($request, $restaurant);
+        $this->mine($restaurant, $check);
+        $d = $request->validate(['method' => 'required|in:cash,card', 'amount' => 'required|integer|min:0|max:10000000', 'tip' => 'nullable|integer|min:0|max:1000000', 'tendered' => 'nullable|integer|min:0|max:10000000']);
+        $this->till->pay($check, $staff, $d['method'], (int) $d['amount'], (int) ($d['tip'] ?? 0), $d['method'] === 'cash' ? ($d['tendered'] ?? null) : null);
+        return $this->fresh($request, $restaurant, $check);
+    }
+
+    /** A link (shown as a QR code) for the guest to pay this bill, and tip, on their phone. */
+    public function payLink(Request $request, Restaurant $restaurant, Check $check)
+    {
+        $this->staff($request, $restaurant);
+        $this->mine($restaurant, $check);
+        abort_unless($restaurant->takesOrderPayments(), 422, 'Connect Stripe first, in Settings → Deposits.');
+        return response()->json(['url' => $check->payUrl(), 'due' => $check->load('items', 'payments')->due()]);
+    }
+
     private function mine(Restaurant $r, Check $c): void
     {
         abort_unless($c->restaurant_id === $r->id, 404);
@@ -208,7 +227,7 @@ class TillController extends Controller
     {
         $staff = $this->staff($request, $restaurant);
         $this->mine($restaurant, $check);
-        $this->till->service($check, $staff, $request->integer('percent'));
+        $this->till->service($check, $staff, (float) $request->input('percent', 0));
         return $this->fresh($request, $restaurant, $check);
     }
 
@@ -262,6 +281,7 @@ class TillController extends Controller
         $staff->fill(['name' => $d['name'], 'role' => $d['role'], 'active' => $staff->exists ? (bool) ($d['active'] ?? false) : true]);
         if (! empty($d['pin'])) {
             $staff->setPin($d['pin']);
+            $staff->till = true;
         }
         $staff->save();
         return back()->with('ok', $staff->name . ' saved.');
@@ -269,8 +289,8 @@ class TillController extends Controller
 
     public function tillSettings(Request $request, Restaurant $restaurant)
     {
-        $d = $request->validate(['pos_lock_minutes' => 'required|integer|min:0|max:60', 'pos_service_percent' => 'required|integer|min:0|max:25', 'pos_staff_discount' => 'nullable|boolean']);
-        $restaurant->settings = array_merge($restaurant->settings ?? [], ['pos_lock_minutes' => (int) $d['pos_lock_minutes'], 'pos_service_percent' => (int) $d['pos_service_percent'], 'pos_staff_discount' => (bool) ($d['pos_staff_discount'] ?? false)]);
+        $d = $request->validate(['pos_lock_minutes' => 'required|integer|min:0|max:60', 'pos_service_percent' => 'nullable|numeric|min:0|max:25', 'pos_staff_discount' => 'nullable|boolean']);
+        $restaurant->settings = array_merge($restaurant->settings ?? [], ['pos_lock_minutes' => (int) $d['pos_lock_minutes'], 'pos_service_percent' => (float) ($d['pos_service_percent'] ?? $restaurant->setting('pos_service_percent')), 'pos_staff_discount' => (bool) ($d['pos_staff_discount'] ?? false)]);
         $restaurant->save();
         return back()->with('ok', 'Till settings saved.');
     }

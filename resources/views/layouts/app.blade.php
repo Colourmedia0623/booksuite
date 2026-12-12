@@ -31,6 +31,7 @@
         @if ($r->allows('ordering'))@php $liveOrders = $r->orders()->where('status', 'new')->count(); @endphp
         <a class="{{ $is('app.orders*') }}" href="{{ route('app.orders', $r) }}">@include('partials.icon', ['name' => 'bag']) Orders @if ($liveOrders)<span class="navcount">{{ $liveOrders }}</span>@endif</a>@endif
         <a class="{{ $is('app.menu*') }}" href="{{ route('app.menu', $r) }}">@include('partials.icon', ['name' => 'utensils']) Menu</a>
+        @if ($mgr && $r->allows('tips'))<a class="{{ $is('app.rota*') }}" href="{{ route('app.rota', $r) }}">@include('partials.icon', ['name' => 'calendar']) Rota</a><a class="{{ $is('app.staff*') }}" href="{{ route('app.staff', $r) }}">@include('partials.icon', ['name' => 'team']) Staff</a><a class="{{ $is('app.tips*') }}" href="{{ route('app.tips', $r) }}">@include('partials.icon', ['name' => 'pound']) Tips &amp; service</a>@endif
         @if ($mgr && $r->allows('boards'))<a class="{{ $is('app.boards*') }}" href="{{ route('app.boards', $r) }}">@include('partials.icon', ['name' => 'grid']) Menu screens</a>@endif
         @if ($mgr && $r->allows('stock'))@php $lowStock = $r->stockItems()->where('active', true)->whereNotNull('par')->whereColumn('on_hand', '<', 'par')->count(); @endphp
         <a class="{{ $is('app.stock*') }}" href="{{ route('app.stock', $r) }}">@include('partials.icon', ['name' => 'box']) Stock @if ($lowStock)<span class="navcount" title="Running low">{{ $lowStock }}</span>@endif</a>@endif

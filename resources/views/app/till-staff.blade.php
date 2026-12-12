@@ -31,7 +31,7 @@
   <form class="card" method="post" action="{{ route('app.till.settings', $r) }}">@csrf
     <h2>Till settings</h2>
     <label class="field"><span>Lock the till after this many idle minutes <small>(0 = never)</small></span><input type="number" name="pos_lock_minutes" min="0" max="60" value="{{ $s['pos_lock_minutes'] }}"></label>
-    <label class="field"><span>Service charge added to new bills (%)</span><input type="number" name="pos_service_percent" min="0" max="25" value="{{ $s['pos_service_percent'] }}"></label>
+    <p class="muted" style="font-size:13.5px">Service charge and tips are set in <a href="{{ route('app.tips', $restaurant) }}">Tips &amp; service</a>.</p>
     <label class="switch" style="margin-bottom:12px"><input type="checkbox" name="pos_staff_discount" value="1" @checked($s['pos_staff_discount'])> Staff can give discounts without a manager</label>
     <p class="muted" style="font-size:13px">VAT: each dish is standard rated (20%) unless you change it on the dish in Menu. Prices include VAT.</p>
     <button class="btn btn-primary">Save</button>

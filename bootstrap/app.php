@@ -18,7 +18,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'feature' => \App\Http\Middleware\Feature::class,
         ]);
         $middleware->web(prepend: [\App\Http\Middleware\SplitDomains::class]);
-        $middleware->validateCsrfTokens(except: ['stripe/webhook', 'ses/events', 'sms/inbound', 'u/*', 'r/*/book', 'r/*/waitlist', 'r/*/events/*', 'k/*']);
+        $middleware->validateCsrfTokens(except: ['stripe/webhook', 'ses/events', 'sms/inbound', 'u/*', 'r/*/book', 'r/*/waitlist', 'r/*/events/*', 'k/*', 'r/*/tip', 'p/*']);
         $middleware->trustProxies(at: '*');
         $middleware->redirectGuestsTo('/login');
         $middleware->redirectUsersTo('/app');

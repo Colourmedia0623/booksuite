@@ -54,6 +54,11 @@ Route::get('/o/{token}', [\App\Http\Controllers\Public\OrderController::class, '
 Route::get('/s/{token}/wall', [\App\Http\Controllers\Public\BoardController::class, 'wall'])->name('public.board.wall');
 Route::get('/s/{token}/{n}', [\App\Http\Controllers\Public\BoardController::class, 'show'])->whereNumber('n')->name('public.board');
 Route::get('/s/{token}/{n}/v', [\App\Http\Controllers\Public\BoardController::class, 'ping'])->whereNumber('n')->middleware('throttle:120,1')->name('public.board.ping');
+Route::get('/r/{restaurant}/tip', [\App\Http\Controllers\Public\TipController::class, 'show'])->name('public.tip');
+Route::post('/r/{restaurant}/tip', [\App\Http\Controllers\Public\TipController::class, 'store'])->middleware('throttle:20,10')->name('public.tip.store');
+Route::get('/r/{restaurant}/tip/{token}', [\App\Http\Controllers\Public\TipController::class, 'done'])->name('public.tip.done');
+Route::get('/p/{token}', [\App\Http\Controllers\Public\BillController::class, 'show'])->name('public.bill');
+Route::post('/p/{token}', [\App\Http\Controllers\Public\BillController::class, 'pay'])->middleware('throttle:20,10')->name('public.bill.pay');
 Route::get('/k/{token}', [\App\Http\Controllers\Public\KioskController::class, 'show'])->name('public.kiosk');
 Route::post('/k/{token}/order', [\App\Http\Controllers\Public\KioskController::class, 'place'])->middleware('throttle:60,10')->name('public.kiosk.place');
 Route::get('/k/{token}/screen', [\App\Http\Controllers\Public\KioskController::class, 'screen'])->name('public.kiosk.screen');
@@ -140,6 +145,8 @@ Route::middleware('auth')->group(function () {
             Route::post('/till/checks/{check}/details', [\App\Http\Controllers\App\TillController::class, 'details']);
             Route::post('/till/checks/{check}/move', [\App\Http\Controllers\App\TillController::class, 'move']);
             Route::post('/till/checks/{check}/void', [\App\Http\Controllers\App\TillController::class, 'voidCheck']);
+            Route::post('/till/checks/{check}/pay', [\App\Http\Controllers\App\TillController::class, 'pay']);
+            Route::post('/till/checks/{check}/paylink', [\App\Http\Controllers\App\TillController::class, 'payLink']);
             Route::post('/till/items/{item}/qty', [\App\Http\Controllers\App\TillController::class, 'qty']);
             Route::post('/till/items/{item}/void', [\App\Http\Controllers\App\TillController::class, 'void']);
             Route::middleware('role:manager')->group(function () {
@@ -149,6 +156,24 @@ Route::middleware('auth')->group(function () {
                 Route::post('/till/settings', [\App\Http\Controllers\App\TillController::class, 'tillSettings'])->name('till.settings');
                 Route::get('/till/log', [\App\Http\Controllers\App\TillController::class, 'audit'])->name('till.audit');
             });
+        });
+        Route::middleware(['feature:tips', 'role:manager'])->group(function () {
+            Route::get('/tips', [\App\Http\Controllers\App\TipsController::class, 'index'])->name('tips');
+            Route::post('/tips/settings', [\App\Http\Controllers\App\TipsController::class, 'settings'])->name('tips.settings');
+            Route::get('/tips/share', [\App\Http\Controllers\App\TipsController::class, 'preview'])->name('tips.preview');
+            Route::post('/tips/share', [\App\Http\Controllers\App\TipsController::class, 'store'])->name('tips.store');
+            Route::get('/tips/shares/{share}', [\App\Http\Controllers\App\TipsController::class, 'show'])->name('tips.share');
+            Route::get('/tips/shares/{share}/csv', [\App\Http\Controllers\App\TipsController::class, 'csv'])->name('tips.csv');
+            Route::get('/rota', [\App\Http\Controllers\App\RotaController::class, 'index'])->name('rota');
+            Route::post('/rota/shift', [\App\Http\Controllers\App\RotaController::class, 'save'])->name('rota.save');
+            Route::post('/rota/shift/delete', [\App\Http\Controllers\App\RotaController::class, 'delete'])->name('rota.delete');
+            Route::post('/rota/copy', [\App\Http\Controllers\App\RotaController::class, 'copy'])->name('rota.copy');
+            Route::get('/staff', [\App\Http\Controllers\App\StaffController::class, 'index'])->name('staff');
+            Route::post('/staff', [\App\Http\Controllers\App\StaffController::class, 'store'])->name('staff.store');
+            Route::get('/staff/{staff}', [\App\Http\Controllers\App\StaffController::class, 'show'])->name('staff.show');
+            Route::post('/staff/{staff}', [\App\Http\Controllers\App\StaffController::class, 'update'])->name('staff.update');
+            Route::post('/staff/{staff}/off', [\App\Http\Controllers\App\StaffController::class, 'addOff'])->name('staff.off');
+            Route::post('/staff-off/{absence}/delete', [\App\Http\Controllers\App\StaffController::class, 'deleteOff'])->name('staff.off.delete');
         });
         Route::middleware('feature:ordering')->group(function () {
             Route::get('/orders', [\App\Http\Controllers\App\OrderController::class, 'index'])->name('orders');

@@ -28,6 +28,7 @@ class Restaurant extends Model
         'ordering' => ['Ordering', 'Ordering at the table and for collection, and the orders board'],
         'delivery' => ['Delivery', 'Delivery orders with postcode zones'],
         'kiosk' => ['Kiosk', 'Self-serve kiosk and order-number screen'],
+        'tips' => ['Tips, rota and staff', 'Tips, service charge, staff profiles and the rota'],
         'boards' => ['Menu screens', 'Digital menu boards on TV screens'],
         'pos' => ['Till (POS)', 'Bills, staff PINs and the audit log'],
         'stock' => ['Stock', 'Stock items, recipes and stock orders'],
@@ -61,6 +62,8 @@ class Restaurant extends Model
         'order_pay' => 'online', // online | later | either
         'collection_lead' => 20,
         'delivery_on' => false,
+        'tips_on' => false, 'tips_staff' => false, 'tips_presets' => '10, 12.5, 15', 'tips_amounts' => '2, 5, 10', 'tips_thanks' => '', 'tips_policy' => '',
+        'service_on' => false, 'service_percent' => 12.5, 'service_min_party' => 6, 'service_optional' => true,
         'kiosk_on' => false, 'kiosk_pay' => 'counter', 'kiosk_dine' => 'ask', 'kiosk_idle' => 90, 'kiosk_token' => null,
         'delivery_lead' => 45,
         'delivery_zones' => [],
@@ -190,6 +193,38 @@ class Restaurant extends Model
     public function tickets(): HasMany { return $this->hasMany(Ticket::class); }
 
     /** Orders can be paid online only with Stripe connected. */
+    /** Service charge for a new bill with this many covers, as a percentage. */
+    public function servicePercentFor(int $covers): float
+    {
+        if (! $this->setting('service_on')) {
+            return (float) $this->setting('pos_service_percent');
+        }
+        $min = (int) $this->setting('service_min_party');
+        return $min === 0 || $covers >= $min ? (float) $this->setting('service_percent') : 0.0;
+    }
+
+    /** The line guests see about service charge, or null. */
+    public function serviceNote(): ?string
+    {
+        if (! $this->setting('service_on') || ! (float) $this->setting('service_percent')) {
+            return null;
+        }
+        $p = rtrim(rtrim(number_format((float) $this->setting('service_percent'), 2), '0'), '.');
+        $min = (int) $this->setting('service_min_party');
+        return ($this->setting('service_optional') ? 'A discretionary ' : 'A ') . $p . '% service charge is added' . ($min ? ' for tables of ' . $min . ' or more' : '') . '. All of it goes to the team.';
+    }
+
+    /** Tip choices as numbers, e.g. [10, 12.5, 15]. */
+    public function tipList(string $key): array
+    {
+        return collect(preg_split('/[\s,;]+/', (string) $this->setting($key)))->map(fn ($v) => (float) $v)->filter(fn ($v) => $v > 0 && $v <= 100)->unique()->take(4)->values()->all();
+    }
+
+    public function takesTips(): bool
+    {
+        return (bool) $this->setting('tips_on') && $this->takesOrderPayments();
+    }
+
     /** How guests pay at the kiosk: counter | card | either. Card needs Stripe. */
     public function kioskPay(): string
     {
@@ -429,6 +464,12 @@ class Restaurant extends Model
     public function wallNow(): \Carbon\CarbonImmutable
     {
         return \Carbon\CarbonImmutable::parse(now($this->timezone)->format('Y-m-d H:i:s'), 'UTC');
+    }
+
+    /** A real (UTC) timestamp as the restaurant's local time, e.g. to know which day a payment fell on. */
+    public function wallTime($ts): \Carbon\CarbonImmutable
+    {
+        return \Carbon\CarbonImmutable::parse($ts)->setTimezone($this->timezone ?: 'Europe/London');
     }
 
     public function stripeName(): ?string { return $this->name; }
