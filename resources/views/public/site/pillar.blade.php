@@ -1,5 +1,10 @@
 {{-- Shared layout for the Guests, Operations and Growth pages. --}}
-@php $app = config('booksuite.app_url'); $site = config('booksuite.site_url'); @endphp
+@php
+  $app = config('booksuite.app_url'); $site = config('booksuite.site_url');
+  $learn = ['Online bookings' => 'online-bookings', 'Reminders that get replies' => 'reminders', 'Deposits for bigger groups' => 'deposits', 'Waitlist and guest profiles' => 'waitlist',
+    'The diary' => 'diary', 'The floor plan' => 'floor-plan', 'The till' => 'till', 'Ordering and stock' => 'self-serve-ordering',
+    'Reports' => 'reports', 'Reviews and return visits' => 'reviews-marketing', 'Gift vouchers and events' => 'gift-vouchers'];
+@endphp
 <section class="x-hero x-hero-sm">
   <div class="x-wrap x-hero-grid">
     <div>
@@ -23,6 +28,7 @@
         <h2>{{ $title }}</h2>
         <p class="x-sub">{{ $text }}</p>
         <ul class="x-ticks">@foreach ($points as $pt)<li>{{ $pt }}</li>@endforeach</ul>
+        @isset($learn[$title])<a class="btn btn-ghost" href="{{ $site }}/features/{{ $learn[$title] }}">Learn more about {{ \Illuminate\Support\Str::lower(\App\Support\Features::ALL[$learn[$title]]['name']) }} →</a>@endisset
       </div>
       @if ($rowImg)
         <div class="x-pillar-art">@include('public.partials.ph', ['key' => $rowImg, 'ratio' => '4 / 3'])<div class="x-float x-float-b">@include('public.site.mock.' . $mock)</div></div>
@@ -34,8 +40,12 @@
 @endforeach
 <section class="x-sec">
   <div class="x-wrap">
-    <h2 class="center">Also in {{ $P['name'] }}</h2>
-    <div class="x-tools">@foreach ($P['more'] as [$ic, $t, $d])<div class="x-tool">@include('partials.icon', ['name' => $ic])<b>{{ $t }}</b><span>{{ $d }}</span></div>@endforeach</div>
+    <h2 class="center">Every {{ \Illuminate\Support\Str::lower($P['name']) }} feature</h2>
+    <div class="x-fcards">
+      @foreach (\App\Support\Features::forPillar($P['page']) as $slug => $ff)
+        <a class="x-fcard" href="{{ $site }}/features/{{ $slug }}">@include('partials.icon', ['name' => $ff['icon']])<b>{{ $ff['name'] }}</b><span>{{ $ff['card'] }}</span><em>Learn more →</em></a>
+      @endforeach
+    </div>
   </div>
 </section>
 <section class="x-sec x-tint">

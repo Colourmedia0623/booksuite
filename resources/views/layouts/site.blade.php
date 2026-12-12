@@ -2,7 +2,7 @@
   $site = config('booksuite.site_url');
   $app = config('booksuite.app_url');
   $co = config('booksuite.company');
-  $nav = [['guests', 'Guests'], ['operations', 'Operations'], ['growth', 'Growth'], ['pricing', 'Pricing'], ['help', 'Help']];
+  $nav = [['guests', 'Guests'], ['operations', 'Operations'], ['growth', 'Growth'], ['features', 'Features'], ['pricing', 'Pricing'], ['help', 'Help']];
   $here = request()->path();
 @endphp
 <!doctype html>
@@ -25,7 +25,7 @@
   <div class="site-nav">
     <a class="brand" href="{{ $site }}/" style="padding:0">@include('partials.logo') BookSuite</a>
     <nav class="site-links" aria-label="Main">
-      @foreach ($nav as [$path, $label])<a class="lnk {{ $here === $path ? 'on' : '' }}" href="{{ $site }}/{{ $path }}">{{ $label }}</a>@endforeach
+      @foreach ($nav as [$path, $label])<a class="lnk {{ $here === $path || ($path === 'features' && str_starts_with($here, 'features/')) ? 'on' : '' }}" href="{{ $site }}/{{ $path }}">{{ $label }}</a>@endforeach
     </nav>
     <span class="sp"></span>
     <a class="lnk hide-sm" href="{{ $site }}/contact">Book a demo</a>

@@ -27,6 +27,7 @@ class SiteImages
         'banner-help' => ['Banner: Help page', 'Staff at the counter', '2000 × 800'],
         'banner-contact' => ['Banner: Contact page', 'A friendly host or team member', '2000 × 800'],
         'banner-gdg' => ['Banner: Green Dining Guide page', 'Plant-based food', '2000 × 800'],
+        'self-serve' => ['Feature page: self-serve ordering', 'A guest ordering at a screen or by QR code', '1600 × 1140'],
         'about' => ['About page', 'Your team, or a restaurant you work with', '1400 × 900'],
     ];
 

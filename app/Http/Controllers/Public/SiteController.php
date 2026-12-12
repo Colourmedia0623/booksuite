@@ -37,6 +37,13 @@ class SiteController extends Controller
         return view('public.site.' . $page, ['plans' => config('booksuite.plans'), 'co' => config('booksuite.company')]);
     }
 
+    public function feature(string $feature)
+    {
+        $f = \App\Support\Features::get($feature);
+        abort_unless($f, 404);
+        return view('public.site.feature', ['f' => $f]);
+    }
+
     public function contact(Request $request)
     {
         if ($request->filled('website')) { // Honeypot.
@@ -66,7 +73,7 @@ class SiteController extends Controller
     public function sitemap()
     {
         $site = config('booksuite.site_url');
-        $urls = array_merge([''], ['pricing'], self::PAGES);
+        $urls = array_merge([''], ['pricing'], self::PAGES, array_map(fn ($k) => 'features/' . $k, array_keys(\App\Support\Features::ALL)));
         $xml = '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">';
         foreach ($urls as $u) {
             $xml .= '<url><loc>' . e($site . '/' . $u) . '</loc></url>';

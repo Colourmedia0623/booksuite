@@ -1,0 +1,58 @@
+@extends('layouts.site')
+@php
+  use App\Support\Features;
+  $app = config('booksuite.app_url'); $site = config('booksuite.site_url');
+  [$pnum, $pname] = Features::PILLARS[$f['pillar']];
+@endphp
+@section('title', $f['name'] . ': ' . $f['title'] . ' · BookSuite')
+@section('description', \Illuminate\Support\Str::limit($f['lead'], 155))
+@section('content')
+<section class="x-hero x-hero-sm">
+  <div class="x-wrap x-hero-grid">
+    <div>
+      <p class="x-crumbs"><a href="{{ $site }}/features">Features</a> › <a href="{{ $site }}/{{ $f['pillar'] }}">{{ $pname }}</a> › {{ $f['name'] }}</p>
+      <p class="x-eyebrow"><span class="x-tag">@include('partials.icon', ['name' => $f['icon']])</span> {{ $f['name'] }}</p>
+      <h1>{{ $f['title'] }}</h1>
+      <p class="x-lead">{{ $f['lead'] }}</p>
+      <div class="x-ctas"><a class="btn btn-grad btn-lg" href="{{ $app }}/signup">Start free trial</a><a class="btn btn-ghost btn-lg" href="{{ $site }}/contact">Book a demo</a></div>
+    </div>
+    <div class="x-hero-art">
+      @include('public.partials.ph', ['key' => $f['img'], 'ratio' => '7 / 5', 'eager' => true])
+      <div class="x-float x-float-a">@include('public.site.mock.' . $f['mock'])</div>
+    </div>
+  </div>
+</section>
+@foreach ($f['sections'] as $i => [$h, $t, $pts])
+  <section class="x-sec x-feat {{ $i % 2 ? 'x-tint' : '' }}">
+    <div class="x-wrap x-feat-grid">
+      <div><span class="x-num">{{ str_pad($i + 1, 2, '0', STR_PAD_LEFT) }}</span><h2>{{ $h }}</h2><p class="x-sub">{{ $t }}</p></div>
+      <div class="x-feat-card"><b>What you get</b><ul class="x-ticks">@foreach ($pts as $pt)<li>{{ $pt }}</li>@endforeach</ul></div>
+    </div>
+  </section>
+@endforeach
+<section class="x-sec">
+  <div class="x-wrap">
+    <h2 class="center">How it works</h2>
+    <ol class="x-steps">@foreach ($f['steps'] as $n => [$st, $sd])<li><span>{{ $n + 1 }}</span><b>{{ $st }}</b><p>{{ $sd }}</p></li>@endforeach</ol>
+  </div>
+</section>
+<section class="x-sec x-tint">
+  <div class="x-wrap x-narrow">
+    <h2 class="center">Questions about {{ \Illuminate\Support\Str::lower($f['name']) }}</h2>
+    @include('public.partials.faq', ['faqs' => $f['faqs']])
+  </div>
+</section>
+<section class="x-sec">
+  <div class="x-wrap">
+    <h2 class="center">Works well with</h2>
+    <div class="x-next">
+      @foreach ($f['related'] as $rs)
+        @php $rf = Features::ALL[$rs]; @endphp
+        <a class="x-next-card" href="{{ $site }}/features/{{ $rs }}"><span class="x-tag">@include('partials.icon', ['name' => $rf['icon']])</span><b>{{ $rf['name'] }}</b><span>{{ $rf['card'] }} →</span></a>
+      @endforeach
+    </div>
+    <p class="center" style="margin-top:22px"><a href="{{ $site }}/features">See every feature →</a></p>
+  </div>
+</section>
+@include('public.site.cta')
+@endsection

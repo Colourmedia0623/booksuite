@@ -1011,3 +1011,29 @@ body.diary-fs .legend { margin-top: 6px; }
 .zone-row label { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 2px; margin: 0; font-weight: 700; }
 .zone-row label small { grid-column: 1 / -1; font-weight: 500; color: var(--ink-3); font-size: 11px; }
 @media (max-width: 760px) { .zone-row { grid-template-columns: 1fr 1fr 1fr; } }
+
+/* Feature pages */
+.x-crumbs { font-size: 14px; color: var(--ink-3); margin: 0 0 10px; }
+.x-crumbs a { color: var(--ink-3); }
+.x-eyebrow .x-tag svg { width: 15px; height: 15px; vertical-align: -2px; }
+.x-feat-grid { display: grid; grid-template-columns: 1.3fr 1fr; gap: 48px; align-items: center; }
+.x-feat .x-num { display: inline-block; font-weight: 800; color: var(--violet); margin-bottom: 6px; }
+.x-feat-card { background: #fff; border-radius: 20px; padding: 26px 28px 8px; box-shadow: var(--shadow); }
+.x-feat-card > b { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-3); }
+.x-steps { list-style: none; padding: 0; margin: 30px 0 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; counter-reset: none; }
+.x-steps li { background: #fff; border-radius: 20px; padding: 24px; box-shadow: var(--shadow); }
+.x-steps li span { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: var(--violet); color: #fff; font-weight: 800; margin-bottom: 12px; }
+.x-steps li b { font-size: 17px; }
+.x-steps li p { color: var(--ink-2); margin: 6px 0 0; }
+.x-next-card .x-tag svg { width: 15px; height: 15px; }
+.x-fcards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 26px; }
+.x-fcard { background: #fff; border-radius: 20px; padding: 22px; display: flex; flex-direction: column; gap: 6px; color: var(--ink); text-decoration: none; box-shadow: var(--shadow); border: 1.5px solid transparent; transition: border-color .15s, transform .15s; }
+.x-fcard:hover { border-color: var(--violet); transform: translateY(-2px); }
+.x-fcard svg { width: 28px; height: 28px; color: var(--violet); margin-bottom: 6px; }
+.x-fcard b { font-size: 17px; }
+.x-fcard span { color: var(--ink-2); font-size: 14.5px; flex: 1; }
+.x-fcard em { font-style: normal; font-weight: 700; color: var(--violet); font-size: 14px; margin-top: 6px; }
+.x-tool-link { color: var(--ink); text-decoration: none; border: 1.5px solid transparent; }
+.x-tool-link:hover { border-color: var(--violet); }
+@media (max-width: 900px) { .x-feat-grid { grid-template-columns: 1fr; gap: 22px; } .x-steps, .x-fcards { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 560px) { .x-steps, .x-fcards { grid-template-columns: 1fr; } }
