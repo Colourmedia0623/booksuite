@@ -36,12 +36,13 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; background: 
 .k-dine h2 { font-size: clamp(30px, 4vw, 46px); margin: 0 0 34px; }
 .k-dine-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; width: min(760px, 100%); }
 .k-dine-pick button { background: #fff; border: 3px solid var(--line); border-radius: 26px; padding: 40px 20px; display: grid; justify-items: center; gap: 14px; }
-.k-dine-pick button:active { border-color: var(--brand); }
-.k-dine-pick svg { width: 96px; height: 96px; color: var(--brand); }
+.k-dine-pick button:active { border-color: var(--ink); background: var(--bg); }
+.k-dine-pick svg { width: 96px; height: 96px; color: var(--ink); }
 .k-dine-pick b { font-size: 28px; }
 
 /* Menu */
-.k-menu { display: grid; grid-template-columns: 210px 1fr 360px; grid-template-rows: auto 1fr; }
+.k-screen.k-menu.on { display: grid; }
+.k-menu { grid-template-columns: 210px 1fr 360px; grid-template-rows: auto 1fr; }
 .k-top { grid-column: 1 / -1; display: flex; align-items: center; gap: 16px; padding: 12px 20px; background: #fff; border-bottom: 1px solid var(--line); }
 .k-brand { display: flex; align-items: center; gap: 12px; font-size: 21px; flex: 1; min-width: 0; }
 .k-brand img { height: 44px; max-width: 120px; object-fit: contain; }
