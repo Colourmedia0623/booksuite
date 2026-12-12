@@ -3,7 +3,7 @@
 @section('content')
 <div style="max-width:1200px;margin:30px auto;padding:0 20px">
   <div class="row" style="justify-content:space-between;margin-bottom:18px;flex-wrap:wrap;gap:10px"><a class="brand" href="{{ route('app') }}">@include('partials.logo') BookSuite business</a>
-    <span class="row"><a class="btn btn-ghost" href="{{ route('admin.index') }}">All restaurants</a><a class="btn btn-ghost" href="{{ route('admin.stripe') }}">Stripe set-up</a><a class="btn btn-ghost" href="{{ route('admin.site-images') }}">Website images</a><a class="btn btn-ghost" href="{{ route('app') }}">Back to app</a></span></div>
+    <span class="row"><a class="btn btn-ghost" href="{{ route('admin.index') }}">All restaurants</a><a class="btn btn-ghost" href="{{ route('admin.stripe') }}">Stripe set-up</a><a class="btn btn-ghost" href="{{ route('admin.site-images') }}">Website images</a><a class="btn btn-ghost" href="{{ route('admin.site-videos') }}">Website videos</a><a class="btn btn-ghost" href="{{ route('app') }}">Back to app</a></span></div>
   <div class="stats">
     <div class="stat stat-1"><b>£{{ number_format($mrr, 0) }}</b><span>Monthly revenue (MRR)</span></div>
     <div class="stat stat-3"><b>{{ $paying }}</b><span>Paying restaurants</span></div>

@@ -22,6 +22,24 @@
     </div>
   </div>
 </section>
+@php $video = \App\Support\SiteVideos::url($f['slug']); @endphp
+@if ($video)
+<section class="x-sec x-video-sec">
+  <div class="x-wrap">
+    <h2 class="center">See it in action</h2>
+    <div class="x-video"><video src="{{ $video }}" poster="{{ \App\Support\SiteVideos::url($f['slug'], 'jpg') }}" controls muted playsinline loop preload="none" data-autoplay aria-label="{{ $f['name'] }} in BookSuite, a short video with captions"></video></div>
+  </div>
+</section>
+@once
+<script>
+(function () {
+  var v = document.querySelector('[data-autoplay]');
+  if (!v || !('IntersectionObserver' in window) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) { return; }
+  new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { v.play().catch(function () {}); } else { v.pause(); } }); }, { threshold: .5 }).observe(v);
+})();
+</script>
+@endonce
+@endif
 @include('public.site.demo', ['slug' => $f['slug']])
 @foreach ($f['sections'] as $i => [$h, $t, $pts])
   <section class="x-sec x-feat {{ $i % 2 ? 'x-tint' : '' }}">
