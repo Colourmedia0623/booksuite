@@ -5,7 +5,7 @@
   [$pw, $ph] = $papers[$d['paper']];
   if ($d['landscape']) { [$pw, $ph] = [$ph, $pw]; }
   $scale = $d['size'] / 100 * ($pw < 150 ? .82 : ($pw > 280 ? 1.25 : 1));
-  $money = fn ($p) => $p === null ? '' : '£' . rtrim(rtrim(number_format($p / 100, 2), '0'), '.');
+  $money = fn ($p) => $p === null ? '' : '£' . preg_replace('/\.00$/', '', number_format($p / 100, 2));
   $used = $sections->flatMap(fn ($s) => $s->items->flatMap(fn ($i) => $i->dietary ?? []))->unique();
   // Share the sections between the columns, keeping each column about the same length.
   $cols = array_fill(0, $d['columns'], []); $weight = array_fill(0, $d['columns'], 0);
