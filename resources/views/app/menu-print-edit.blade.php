@@ -86,7 +86,7 @@
   var printLink = document.querySelector('[data-print-link]');
   function update() {
     var u = f.getAttribute('data-live') + '?live=' + encodeURIComponent(JSON.stringify(values()));
-    frame.src = u; printLink.href = u + '&print=1';
+    frame.src = u; printLink.href = u + '&autoprint=1';
   }
   f.addEventListener('input', function (e) {
     if (e.target.name === 'size') { document.querySelector('[data-sizeval]').textContent = e.target.value + '%'; }
@@ -97,7 +97,7 @@
     ['head', 'body', 'bg', 'ink', 'accent', 'columns', 'align', 'price', 'rule', 'frame', 'case'].forEach(function (k) { var el = f.elements[k]; if (el) { el.value = t[k]; } });
     update();
   });
-  printLink.href = frame.src + '&print=1';
+  printLink.href = frame.src + '&autoprint=1';
   f.querySelector('[data-menu-select]').addEventListener('change', function () { f.requestSubmit(); });
 })();
 </script>

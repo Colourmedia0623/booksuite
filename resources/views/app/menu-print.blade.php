@@ -110,6 +110,6 @@
     @if ($d['footer'])<div>{{ $d['footer'] }}</div>@endif
   </footer>
 </div>
-@if (request('print'))<script>window.addEventListener('load', function () { setTimeout(function () { window.print(); }, 300); });</script>@endif
+@if (request()->query('autoprint'))<script>window.addEventListener('load', function () { setTimeout(function () { window.print(); }, 300); });</script>@endif
 </body>
 </html>
