@@ -22,6 +22,7 @@
     </div>
   </div>
 </section>
+@include('public.site.demo', ['slug' => $f['slug']])
 @foreach ($f['sections'] as $i => [$h, $t, $pts])
   <section class="x-sec x-feat {{ $i % 2 ? 'x-tint' : '' }}">
     <div class="x-wrap x-feat-grid">

@@ -19,6 +19,7 @@
     </div>
   </div>
 </section>
+@include('public.site.demo', ['slug' => ['guests' => 'reminders', 'operations' => 'floor-plan', 'growth' => 'events'][$P['page']] ?? ''])
 <nav class="x-jump"><div class="x-wrap">@foreach ($P['rows'] as $row)<a href="#{{ \Illuminate\Support\Str::slug($row[0]) }}">{{ $row[0] }}</a>@endforeach</div></nav>
 @foreach ($P['rows'] as $i => $row)
   @php [$title, $text, $points, $mock] = $row; $rowImg = $row[4] ?? null; @endphp
