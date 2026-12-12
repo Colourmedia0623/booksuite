@@ -11,7 +11,7 @@ use Illuminate\Http\Request;
  */
 class SplitDomains
 {
-    private const SITE_PATHS = ['/', 'pricing', 'features', 'who-its-for', 'green-dining-guide', 'about', 'help', 'contact', 'privacy', 'terms', 'cookies', 'dpa', 'sitemap.xml'];
+    private const SITE_PATHS = ['/', 'pricing', 'guests', 'operations', 'growth', 'features', 'who-its-for', 'green-dining-guide', 'about', 'help', 'contact', 'privacy', 'terms', 'cookies', 'dpa', 'sitemap.xml'];
 
     public function handle(Request $request, Closure $next)
     {
