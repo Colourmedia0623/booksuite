@@ -20,6 +20,7 @@ class SiteImages
         'operations-hero' => ['Operations page: top', 'A host looking at a tablet at the door', '1400 × 1000'],
         'growth-hero' => ['Growth page: top', 'A happy table raising glasses', '1400 × 1000'],
         'who-its-for' => ['Who it’s for page: top', 'A busy café counter or bar', '1800 × 770'],
+        'operations-till' => ['Operations page: the till', 'Staff using a tablet at the counter', '1200 × 900'],
         'growth-events' => ['Growth page: vouchers and events', 'A buffet, set menu or event table', '1200 × 900'],
         'about' => ['About page', 'Your team, or a restaurant you work with', '1400 × 900'],
     ];

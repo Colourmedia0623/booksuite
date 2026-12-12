@@ -9,7 +9,7 @@
   'rows' => [
     ['The diary', 'Every table across the whole service on one timeline. Drag a booking to move it, see allergies and occasions at a glance, and go full screen on the host stand tablet.', ['Phone bookings and walk-ins in a couple of taps', 'Block tables for private parties or walk-ins', 'Set how long tables are held for each group size'], 'diary'],
     ['The floor plan', 'Draw your rooms once, then watch tables turn from free to booked to seated as the night goes on. Tap a free table to book it.', ['Round, square, long, banquet, booth and custom sizes', 'Tables that join for bigger groups', 'Turn timers show who’s been sat the longest'], 'floor'],
-    ['The till', 'Open a bill for a table, add dishes by course and send them to the kitchen when you’re ready. Staff log in with their own PIN, and every void and discount is recorded. Card payments at the till are coming soon.', ['Courses sent to the kitchen one at a time', 'Voids and discounts need a manager', 'Move a bill to another table in a tap'], 'till'],
+    ['The till', 'Open a bill for a table, add dishes by course and send them to the kitchen when you’re ready. Staff log in with their own PIN, and every void and discount is recorded. Card payments at the till are coming soon.', ['Courses sent to the kitchen one at a time', 'Voids and discounts need a manager', 'Move a bill to another table in a tap'], 'till', 'operations-till'],
     ['Ordering and stock', 'Guests scan a QR code on the table to order and pay, or order ahead to collect. As dishes sell, the stock they use counts down, so you know what to order.', ['Live orders board for the kitchen and bar', 'Low-stock warnings and suggested orders', 'Recipes for each dish and drink size'], 'till'],
   ],
   'more' => [
