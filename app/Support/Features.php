@@ -143,7 +143,7 @@ class Features
             'related' => ['till', 'design-studio', 'events'],
         ],
         'self-serve-ordering' => [
-            'name' => 'Self-serve ordering', 'icon' => 'bag', 'pillar' => 'operations', 'mock' => 'till', 'img' => 'self-serve',
+            'name' => 'Self-serve ordering', 'icon' => 'bag', 'pillar' => 'operations', 'mock' => 'till', 'img' => 'self-serve', 'photoOnly' => true,
             'card' => 'Guests order themselves: by QR code at the table, on a counter screen, or ahead for collection and delivery.',
             'title' => 'Let guests order for themselves',
             'lead' => 'Guests scan a QR code at the table, tap through your menu on a screen by the counter, or order ahead online for collection or delivery. Every order lands on a live board for the kitchen and bar, with no one queuing at the till.',

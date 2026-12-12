@@ -18,7 +18,7 @@
     </div>
     <div class="x-hero-art">
       @include('public.partials.ph', ['key' => $f['img'], 'ratio' => '7 / 5', 'eager' => true])
-      <div class="x-float x-float-a">@include('public.site.mock.' . $f['mock'])</div>
+      @unless ($f['photoOnly'] ?? false)<div class="x-float x-float-a">@include('public.site.mock.' . $f['mock'])</div>@endunless
     </div>
   </div>
 </section>
