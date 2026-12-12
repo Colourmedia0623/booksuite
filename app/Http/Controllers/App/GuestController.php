@@ -103,8 +103,7 @@ class GuestController extends Controller
             }
             \Illuminate\Support\Facades\DB::table('sms_messages')->where('restaurant_id', $restaurant->id)->where('to', \App\Services\Notifier::e164((string) $guest->phone) ?? '-')->update(['to' => 'removed', 'body' => '']);
             $guest->update(['name' => 'Removed guest', 'email' => null, 'phone' => null, 'notes' => null, 'allergies' => null, 'tags' => [], 'marketing_opt_in' => false]);
-            app(\App\Services\Till::class); // keep the till log as it is: it holds no guest details
-            \Illuminate\Support\Facades\Log::info('Guest erased', ['restaurant' => $restaurant->id, 'guest' => $guest->id, 'by' => $request->user()->id]);
+            \Illuminate\Support\Facades\Log::info('Guest erased', ['restaurant' => $restaurant->id, 'guest' => $guest->id, 'by' => $request->user()?->id]);
         });
         return redirect()->route('app.guests', $restaurant)->with('ok', 'The guest’s personal details have been removed. Visit counts and payment records stay, without their name.');
     }
