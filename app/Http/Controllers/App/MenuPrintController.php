@@ -122,7 +122,7 @@ class MenuPrintController extends Controller
                 $out[$k] = (int) $in[$k];
             }
         }
-        foreach (['landscape', 'show_desc', 'show_prices', 'show_diet', 'show_allergens', 'show_kcal', 'show_notice', 'show_soldout'] as $k) {
+        foreach (['landscape', 'show_desc', 'show_prices', 'show_currency', 'show_diet', 'show_allergens', 'show_kcal', 'show_notice', 'show_soldout'] as $k) {
             if (array_key_exists($k, $in)) {
                 $out[$k] = filter_var($in[$k], FILTER_VALIDATE_BOOLEAN);
             }
