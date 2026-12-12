@@ -985,3 +985,9 @@ body.diary-fs .legend { margin-top: 6px; }
   .x-jump { top: 70px; }
 }
 @media (max-width: 520px) { .x-tools, .x-stats { grid-template-columns: 1fr 1fr; } .x-diff { grid-template-columns: 1fr; } .x-hero h1 { font-size: 36px; } }
+/* Hero: let the photo show more */
+@media (min-width: 981px) {
+  .x-hero-art { padding: 0 0 70px 60px; }
+  .x-float-a { width: min(280px, 52%); left: -10px; bottom: -14px; }
+  .x-float-a .mk { padding: 12px; font-size: 12px; }
+}
