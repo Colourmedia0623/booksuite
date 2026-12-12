@@ -9,7 +9,7 @@
   'rows' => [
     ['Reports', 'Covers, bookings, no-shows and where bookings come from, compared with the month before. Spot your busy times and your quiet ones.', ['Online, phone, walk-in, Google and widget sources', 'No-show rate and cancellations', 'Stock usage reports'], 'report'],
     ['Reviews and return visits', 'The day after a visit, guests get a thank-you email with your review link and a button to book again. Guests who opted in can hear about your news and offers.', ['Your review link, from Google or anywhere', 'Marketing consent recorded properly', 'One-click unsubscribe in every email'], 'sms'],
-    ['Gift vouchers and events', 'Sell vouchers for any amount on your own page, printed or emailed on the day the buyer chooses. Run tasting nights and set-menu events that guests book like a table.', ['Vouchers redeemed at the till, over more than one visit', 'Group enquiries with set menus and pre-orders', 'Event pages with their own booking'], 'voucher'],
+    ['Gift vouchers and events', 'Sell vouchers for any amount on your own page, printed or emailed on the day the buyer chooses. Run tasting nights and set-menu events that guests book like a table.', ['Vouchers redeemed at the till, over more than one visit', 'Group enquiries with set menus and pre-orders', 'Event pages with their own booking'], 'voucher', 'growth-events'],
   ],
   'more' => [
     ['palette', 'Design studio', 'Emails, vouchers, booking page'],

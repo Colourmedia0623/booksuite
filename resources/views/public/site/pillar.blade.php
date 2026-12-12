@@ -15,7 +15,8 @@
   </div>
 </section>
 <nav class="x-jump"><div class="x-wrap">@foreach ($P['rows'] as $row)<a href="#{{ \Illuminate\Support\Str::slug($row[0]) }}">{{ $row[0] }}</a>@endforeach</div></nav>
-@foreach ($P['rows'] as $i => [$title, $text, $points, $mock])
+@foreach ($P['rows'] as $i => $row)
+  @php [$title, $text, $points, $mock] = $row; $rowImg = $row[4] ?? null; @endphp
   <section class="x-sec x-row {{ $i % 2 ? 'flip x-tint' : '' }}" id="{{ \Illuminate\Support\Str::slug($title) }}">
     <div class="x-wrap x-pillar-grid">
       <div>
@@ -23,7 +24,11 @@
         <p class="x-sub">{{ $text }}</p>
         <ul class="x-ticks">@foreach ($points as $pt)<li>{{ $pt }}</li>@endforeach</ul>
       </div>
-      <div class="x-row-art">@include('public.site.mock.' . $mock)</div>
+      @if ($rowImg)
+        <div class="x-pillar-art">@include('public.partials.ph', ['key' => $rowImg, 'ratio' => '4 / 3'])<div class="x-float x-float-b">@include('public.site.mock.' . $mock)</div></div>
+      @else
+        <div class="x-row-art">@include('public.site.mock.' . $mock)</div>
+      @endif
     </div>
   </section>
 @endforeach
