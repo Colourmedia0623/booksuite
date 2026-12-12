@@ -47,7 +47,7 @@ class Till
         try {
             $wall = $r->wallNow();
             $since = now()->subSeconds((int) $wall->startOfDay()->diffInSeconds($wall, true));
-            $c = new Check(['table_id' => $table?->id, 'covers' => max(0, min(200, $covers)), 'name' => $name, 'opened_by' => $by->id, 'service_percent' => (int) $r->setting('pos_service_percent')]);
+            $c = new Check(['status' => 'open', 'discount_pence' => 0, 'table_id' => $table?->id, 'covers' => max(0, min(200, $covers)), 'name' => $name, 'opened_by' => $by->id, 'service_percent' => (int) $r->setting('pos_service_percent')]);
             $c->restaurant_id = $r->id;
             $c->number = (int) $r->checks()->where('created_at', '>=', $since)->max('number') + 1;
             if ($table) {
