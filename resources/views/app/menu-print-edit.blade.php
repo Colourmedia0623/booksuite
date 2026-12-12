@@ -1,0 +1,103 @@
+@extends('layouts.app')
+@section('title', $p->name)
+@section('heading', 'Printable menu')
+@php use App\Models\MenuPrint; $r = $restaurant; @endphp
+@section('actions')
+  <a class="btn btn-ghost" href="{{ route('app.menu.prints', $r) }}">← All designs</a>
+  <a class="btn btn-primary" href="{{ route('app.menu.prints.show', [$r, $p]) }}" target="_blank" rel="noopener" data-print-link>Print or PDF</a>
+@endsection
+@section('content')
+<div class="pe">
+  <form class="card pe-form" method="post" action="{{ route('app.menu.prints.update', [$r, $p]) }}" data-pe data-live="{{ route('app.menu.prints.show', [$r, $p]) }}">@csrf
+    <label class="field"><span>Design name</span><input name="name" value="{{ $p->name }}" maxlength="80"></label>
+    <div class="grid-2">
+      <label class="field"><span>Menu</span><select name="menu_id" data-menu-select>@foreach ($menus as $m)<option value="{{ $m->id }}" @selected($m->id === $p->menu_id)>{{ $m->name }}</option>@endforeach</select></label>
+      <label class="field"><span>Template</span><select name="template" data-template>@foreach (MenuPrint::TEMPLATES as $k => $t)<option value="{{ $k }}" @selected($k === $p->template)>{{ $t['name'] }}</option>@endforeach</select></label>
+    </div>
+    <details open><summary>Words</summary>
+      <label class="field"><span>Title</span><input name="title" value="{{ $d['title'] }}" maxlength="80"></label>
+      <label class="field"><span>Subtitle</span><input name="subtitle" value="{{ $d['subtitle'] }}" maxlength="120"></label>
+      <label class="field"><span>Introduction <small>(optional)</small></span><textarea name="intro" rows="2" maxlength="600">{{ $d['intro'] }}</textarea></label>
+      <label class="field"><span>Footer</span><input name="footer" value="{{ $d['footer'] }}" maxlength="300"></label>
+    </details>
+    <details open><summary>Page</summary>
+      <div class="grid-2">
+        <label class="field"><span>Paper</span><select name="paper">@foreach (MenuPrint::PAPERS as $k => $l)<option value="{{ $k }}" @selected($d['paper'] === $k)>{{ $l }}</option>@endforeach</select></label>
+        <label class="field"><span>Columns</span><select name="columns">@foreach ([1, 2, 3] as $c)<option @selected($d['columns'] === $c)>{{ $c }}</option>@endforeach</select></label>
+      </div>
+      <label class="check"><input type="hidden" name="landscape" value="0"><input type="checkbox" name="landscape" value="1" @checked($d['landscape'])> Landscape</label>
+      <label class="field"><span>Text size <small data-sizeval>{{ $d['size'] }}%</small></span><input type="range" name="size" min="70" max="140" step="5" value="{{ $d['size'] }}"></label>
+    </details>
+    <details open><summary>Look</summary>
+      <div class="grid-2">
+        <label class="field"><span>Heading font</span><select name="head">@foreach (MenuPrint::FONTS as $k => [$l])<option value="{{ $k }}" @selected($d['head'] === $k)>{{ $l }}</option>@endforeach</select></label>
+        <label class="field"><span>Text font</span><select name="body">@foreach (MenuPrint::FONTS as $k => [$l])<option value="{{ $k }}" @selected($d['body'] === $k)>{{ $l }}</option>@endforeach</select></label>
+      </div>
+      <div class="grid-3">
+        <label class="field"><span>Background</span><input type="color" name="bg" value="{{ $d['bg'] }}"></label>
+        <label class="field"><span>Text</span><input type="color" name="ink" value="{{ $d['ink'] }}"></label>
+        <label class="field"><span>Accent</span><input type="color" name="accent" value="{{ $d['accent'] }}"></label>
+      </div>
+      <div class="grid-2">
+        <label class="field"><span>Line up</span><select name="align"><option value="left" @selected($d['align'] === 'left')>Left</option><option value="center" @selected($d['align'] === 'center')>Centred</option></select></label>
+        <label class="field"><span>Prices</span><select name="price"><option value="right" @selected($d['price'] === 'right')>On the right</option><option value="dots" @selected($d['price'] === 'dots')>Dotted line to the right</option><option value="after" @selected($d['price'] === 'after')>After the name</option></select></label>
+        <label class="field"><span>Section headings</span><select name="rule">@foreach (['none' => 'Plain', 'line' => 'Underlined', 'dash' => 'Dashed line', 'bar' => 'Side bar', 'pill' => 'Coloured label', 'card' => 'Boxes', 'ornament' => 'Ornament ❦', 'leaf' => 'Leaf ❧', 'wave' => 'Wave 〰', 'dot' => 'Dot •'] as $k => $l)<option value="{{ $k }}" @selected($d['rule'] === $k)>{{ $l }}</option>@endforeach</select></label>
+        <label class="field"><span>Border</span><select name="frame"><option value="none" @selected($d['frame'] === 'none')>None</option><option value="line" @selected($d['frame'] === 'line')>Single line</option><option value="double" @selected($d['frame'] === 'double')>Double line</option></select></label>
+        <label class="field"><span>Headings</span><select name="case"><option value="upper" @selected($d['case'] === 'upper')>CAPITALS</option><option value="small" @selected($d['case'] === 'small')>Small capitals</option><option value="normal" @selected($d['case'] === 'normal')>As typed</option></select></label>
+      </div>
+    </details>
+    <details open><summary>What to show</summary>
+      @foreach (['show_prices' => 'Prices', 'show_desc' => 'Descriptions', 'show_diet' => 'Dietary labels (V, VG, GF…) and key', 'show_allergens' => 'Allergens under each dish', 'show_kcal' => 'Calories', 'show_notice' => 'Allergy notice', 'show_soldout' => 'Include dishes marked sold out'] as $k => $l)
+        <label class="check"><input type="hidden" name="{{ $k }}" value="0"><input type="checkbox" name="{{ $k }}" value="1" @checked($d[$k])> {{ $l }}</label>
+      @endforeach
+      @if ($p->menu && $p->menu->sections->isNotEmpty())
+        <div class="field"><span>Sections <small>(none ticked = all)</small></span>
+          <div class="chips">@foreach ($p->menu->sections as $s)<label class="chip"><input type="checkbox" name="sections[]" value="{{ $s->id }}" @checked(in_array($s->id, $d['sections']))> {{ $s->name }}</label>@endforeach</div></div>
+      @endif
+    </details>
+    <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:10px">
+      <button class="btn btn-primary">Save</button>
+      <button class="btn btn-ghost" name="reset" value="1">Reset to template</button>
+    </div>
+  </form>
+  <div class="pe-preview">
+    <iframe src="{{ route('app.menu.prints.show', [$r, $p]) }}?live={{ urlencode(json_encode(['template' => $p->template] + ($p->design ?? []))) }}" title="Preview" data-frame></iframe>
+    <div class="row" style="gap:8px;justify-content:center;margin-top:8px">
+      <form method="post" action="{{ route('app.menu.prints.copy', [$r, $p]) }}">@csrf<button class="btn btn-ghost btn-sm">Make a copy</button></form>
+      <form method="post" action="{{ route('app.menu.prints.destroy', [$r, $p]) }}" data-confirm="Delete this design?">@csrf<button class="btn btn-danger btn-sm">Delete</button></form>
+    </div>
+  </div>
+</div>
+<script>
+(function () {
+  var f = document.querySelector('[data-pe]'), frame = document.querySelector('[data-frame]'), timer = null;
+  var T = @json(MenuPrint::TEMPLATES);
+  function values() {
+    var o = {};
+    new FormData(f).forEach(function (v, k) {
+      if (k === '_token' || k === 'name' || k === 'menu_id' || k === 'reset') { return; }
+      if (k === 'sections[]') { (o.sections = o.sections || []).push(+v); return; }
+      o[k] = v; // later checkbox value overrides the hidden "0"
+    });
+    if (!o.sections) { o.sections = []; }
+    return o;
+  }
+  var printLink = document.querySelector('[data-print-link]');
+  function update() {
+    var u = f.getAttribute('data-live') + '?live=' + encodeURIComponent(JSON.stringify(values()));
+    frame.src = u; printLink.href = u + '&print=1';
+  }
+  f.addEventListener('input', function (e) {
+    if (e.target.name === 'size') { document.querySelector('[data-sizeval]').textContent = e.target.value + '%'; }
+    clearTimeout(timer); timer = setTimeout(update, 350);
+  });
+  f.querySelector('[data-template]').addEventListener('change', function (e) {
+    var t = T[e.target.value]; if (!t) { return; }
+    ['head', 'body', 'bg', 'ink', 'accent', 'columns', 'align', 'price', 'rule', 'frame', 'case'].forEach(function (k) { var el = f.elements[k]; if (el) { el.value = t[k]; } });
+    update();
+  });
+  printLink.href = frame.src + '&print=1';
+  f.querySelector('[data-menu-select]').addEventListener('change', function () { f.requestSubmit(); });
+})();
+</script>
+@endsection

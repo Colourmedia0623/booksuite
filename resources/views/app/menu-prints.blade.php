@@ -1,0 +1,39 @@
+@extends('layouts.app')
+@section('title', 'Printable menus')
+@section('heading', 'Printable menus')
+@php use App\Models\MenuPrint; $r = $restaurant; @endphp
+@section('actions')<a class="btn btn-ghost" href="{{ route('app.menu', $r) }}">← Menu</a>@endsection
+@section('content')
+@if ($prints->isNotEmpty())
+  <div class="card" style="padding:8px">
+    <table class="dtable">
+      <thead><tr><th>Design</th><th>Menu</th><th>Template</th><th>Changed</th><th></th></tr></thead>
+      @foreach ($prints as $pr)
+        <tr><td><a href="{{ route('app.menu.prints.edit', [$r, $pr]) }}"><b>{{ $pr->name }}</b></a></td><td>{{ $pr->menu?->name ?? '—' }}</td><td>{{ MenuPrint::TEMPLATES[$pr->template]['name'] ?? $pr->template }}</td><td>{{ $pr->updated_at->diffForHumans() }}</td>
+          <td style="white-space:nowrap"><a class="btn btn-ghost btn-sm" href="{{ route('app.menu.prints.edit', [$r, $pr]) }}">Edit</a> <a class="btn btn-ghost btn-sm" href="{{ route('app.menu.prints.show', [$r, $pr]) }}" target="_blank" rel="noopener">Print</a></td></tr>
+      @endforeach
+    </table>
+  </div>
+@endif
+<form class="card" method="post" action="{{ route('app.menu.prints.store', $r) }}">@csrf
+  <h2>Make a printable menu</h2>
+  @if ($menus->isEmpty())
+    <p>Add a menu with some dishes first, in <a href="{{ route('app.menu', $r) }}">Menu</a>.</p>
+  @else
+    <label class="field" style="max-width:360px"><span>Which menu?</span><select name="menu_id">@foreach ($menus as $m)<option value="{{ $m->id }}">{{ $m->name }}</option>@endforeach</select></label>
+    <div class="field"><span>Start from a template <small>(you can change everything afterwards)</small></span></div>
+    <div class="tpl-grid">
+      @foreach (MenuPrint::TEMPLATES as $key => $t)
+        <label class="tpl" style="--bg: {{ $t['bg'] }}; --ink: {{ $t['ink'] }}; --ac: {{ $t['accent'] }}">
+          <input type="radio" name="template" value="{{ $key }}" @checked($loop->first)>
+          <span class="tpl-page" style="font-family: {!! MenuPrint::FONTS[$t['head']][1] !!}; text-align: {{ $t['align'] }}; {{ $t['frame'] !== 'none' ? 'outline: 2px ' . ($t['frame'] === 'double' ? 'double' : 'solid') . ' ' . $t['accent'] . '; outline-offset: -6px;' : '' }}">
+            <b>{{ $r->name }}</b><i>Starters</i><em></em><em></em><i>Mains</i><em></em><em></em>
+          </span>
+          <span class="tpl-name"><b>{{ $t['name'] }}</b><small>{{ $t['blurb'] }}</small></span>
+        </label>
+      @endforeach
+    </div>
+    <button class="btn btn-primary" style="margin-top:14px">Create and edit</button>
+  @endif
+</form>
+@endsection

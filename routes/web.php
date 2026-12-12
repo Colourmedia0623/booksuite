@@ -144,6 +144,13 @@ Route::middleware('auth')->group(function () {
             Route::post('/menu/menus/{menu}/sections', [\App\Http\Controllers\App\MenuController::class, 'storeSection'])->name('menu.sections.store');
             Route::post('/menu/sections/{section}', [\App\Http\Controllers\App\MenuController::class, 'updateSection'])->name('menu.sections.update');
             Route::post('/menu/sections/{section}/delete', [\App\Http\Controllers\App\MenuController::class, 'destroySection'])->name('menu.sections.destroy');
+            Route::get('/menu/print', [\App\Http\Controllers\App\MenuPrintController::class, 'index'])->name('menu.prints');
+            Route::post('/menu/print', [\App\Http\Controllers\App\MenuPrintController::class, 'store'])->name('menu.prints.store');
+            Route::get('/menu/print/{print}/edit', [\App\Http\Controllers\App\MenuPrintController::class, 'edit'])->name('menu.prints.edit');
+            Route::post('/menu/print/{print}', [\App\Http\Controllers\App\MenuPrintController::class, 'update'])->name('menu.prints.update');
+            Route::get('/menu/print/{print}', [\App\Http\Controllers\App\MenuPrintController::class, 'show'])->name('menu.prints.show');
+            Route::post('/menu/print/{print}/copy', [\App\Http\Controllers\App\MenuPrintController::class, 'duplicate'])->name('menu.prints.copy');
+            Route::post('/menu/print/{print}/delete', [\App\Http\Controllers\App\MenuPrintController::class, 'destroy'])->name('menu.prints.destroy');
             Route::get('/menu/items/new', [\App\Http\Controllers\App\MenuController::class, 'createItem'])->name('menu.items.create');
             Route::post('/menu/items', [\App\Http\Controllers\App\MenuController::class, 'saveItem'])->name('menu.items.store');
             Route::get('/menu/items/{item}', [\App\Http\Controllers\App\MenuController::class, 'editItem'])->name('menu.items.edit');

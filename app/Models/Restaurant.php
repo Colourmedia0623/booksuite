@@ -140,6 +140,7 @@ class Restaurant extends Model
     public function bookings(): HasMany { return $this->hasMany(Booking::class); }
     public function menus(): HasMany { return $this->hasMany(Menu::class)->orderBy('sort')->orderBy('id'); }
     public function menuItems(): HasMany { return $this->hasMany(MenuItem::class); }
+    public function menuPrints(): HasMany { return $this->hasMany(MenuPrint::class); }
     public function vouchers(): HasMany { return $this->hasMany(Voucher::class); }
     public function enquiries(): HasMany { return $this->hasMany(Enquiry::class); }
     public function orders(): HasMany { return $this->hasMany(Order::class); }
