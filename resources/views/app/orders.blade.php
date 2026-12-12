@@ -24,6 +24,7 @@
     <a class="btn btn-ghost btn-sm" href="{{ route('app.orders.qr', $r) }}" target="_blank" rel="noopener">Print table QR codes</a>
     <p style="margin-top:14px"><b>Collection and delivery:</b> share this link on your website and social media.</p>
     <div class="row"><input class="input" readonly value="{{ route('public.order', $r) }}" onclick="this.select()" aria-label="Collection ordering link"><button class="btn btn-ghost btn-sm" type="button" data-copy="{{ route('public.order', $r) }}">Copy</button></div>
+    @if ($r->allows('kiosk'))
     <p style="margin-top:14px"><b>Kiosk:</b> a self-serve ordering screen for a tablet or touch screen in your restaurant.</p>
     @if ($s['kiosk_on'] && $r->kioskUrl())
       <p class="muted" style="font-size:13px;margin:-4px 0 8px">Open the kiosk link on the tablet and tap “Tap to order” to go full screen. Staff can leave full screen by tapping the top-right corner five times. Keep these links private: anyone with them can place orders.</p>
@@ -31,13 +32,14 @@
     @else
       <p class="muted" style="font-size:13px;margin:-4px 0 0">Switch on the kiosk in the settings to get its link.</p>
     @endif
+    @endif
   </div>
   @if ($mgr)
     <form class="card" method="post" action="{{ route('app.orders.settings', $r) }}">@csrf
       <h2>Ordering settings</h2>
       <label class="switch" style="margin-bottom:10px"><input type="checkbox" name="ordering_on" value="1" @checked($s['ordering_on'])> Take orders at the table (QR codes)</label>
       <label class="switch" style="margin-bottom:12px"><input type="checkbox" name="collection_on" value="1" @checked($s['collection_on'])> Take orders for collection (today, during opening hours)</label>
-      <label class="switch" style="margin-bottom:12px"><input type="checkbox" name="delivery_on" value="1" @checked($s['delivery_on']) data-delivery-on> Deliver orders (today, during opening hours)</label>
+      @if ($r->allows('delivery'))<label class="switch" style="margin-bottom:12px"><input type="checkbox" name="delivery_on" value="1" @checked($s['delivery_on']) data-delivery-on> Deliver orders (today, during opening hours)</label>@else<input type="hidden" name="delivery_on" value="{{ $s['delivery_on'] ? 1 : 0 }}">@endif
       <div class="grid-2">
         <label class="field"><span>Payment</span><select name="order_pay">
           <option value="online" @selected($s['order_pay'] === 'online')>Pay by card when ordering</option>
@@ -64,6 +66,7 @@
         </div>
         <button type="button" class="btn btn-ghost btn-sm" data-zone-add style="margin:8px 0 14px">+ Add a zone</button>
       </div>
+      @if ($r->allows('kiosk'))
       <h3 style="margin:16px 0 6px">Kiosk</h3>
       <label class="switch" style="margin-bottom:12px"><input type="checkbox" name="kiosk_on" value="1" @checked($s['kiosk_on'])> Self-serve kiosk (a tablet or touch screen in the restaurant)</label>
       <div class="grid-2">
@@ -80,6 +83,7 @@
         <label class="field"><span>Start again after (seconds with no taps)</span><input type="number" name="kiosk_idle" min="30" max="600" value="{{ $s['kiosk_idle'] }}"></label>
         @if ($s['kiosk_token'])<label class="switch" style="align-self:end;margin-bottom:14px"><input type="checkbox" name="kiosk_reset" value="1"> Make a new kiosk link (the old one stops working)</label>@endif
       </div>
+      @endif
       @unless ($stripeReady)<p class="muted" style="font-size:13px">Card payments need Stripe connected (Settings → Deposits). Until then, orders are paid at the end.</p>@endunless
       <label class="field"><span>Note at the top of the order page <small>(optional)</small></span><input name="order_note" value="{{ $s['order_note'] }}" maxlength="300" placeholder="e.g. Food is served from 12 till 9"></label>
       <p class="muted" style="font-size:13px">Guests order from your visible menus (not set menus), using the prices on each dish. Mark dishes sold out in Menu.</p>

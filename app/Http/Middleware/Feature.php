@@ -23,7 +23,8 @@ class Feature
     {
         $r = $request->route('restaurant');
         if ($r instanceof Restaurant && ! $r->allows($feature)) {
-            return response()->view('app.upgrade', ['feature' => self::NAMES[$feature] ?? 'This feature', 'plan' => Restaurant::planFor($feature)]);
+            $name = self::NAMES[$feature] ?? (Restaurant::FEATURES[$feature][0] ?? 'This feature');
+            return response()->view('app.upgrade', ['feature' => $name, 'plan' => Restaurant::planFor($feature), 'switchedOff' => $r->featureState($feature) === 'off']);
         }
         return $next($request);
     }

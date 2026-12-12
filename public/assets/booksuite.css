@@ -1082,3 +1082,12 @@ body.diary-fs .legend { margin-top: 6px; }
 .x-demo-replay { border: 0; background: none; font: inherit; font-size: 14px; font-weight: 600; color: var(--ink-2); margin-top: 10px; cursor: pointer; }
 @media (max-width: 900px) { .x-demo-wrap { grid-template-columns: 1fr; gap: 24px; } }
 @media (max-width: 520px) { .x-demo-steps li { grid-template-columns: 64px 18px 1fr; } .x-demo { padding: 14px; } .x-demo-card { padding: 16px; } }
+
+/* Admin: features per restaurant */
+.seg-sm { margin: 0; display: inline-grid; }
+.seg-sm label { padding: 6px 12px; font-size: 13px; white-space: nowrap; }
+.seg-sm label:has(input[value=on]:checked) { background: #3c6146; color: #fff; }
+.seg-sm label:has(input[value=off]:checked) { background: #b3261e; color: #fff; }
+.pill-ok { background: #dcebdf; color: #2f5a3a; }
+.pill-off { background: #f6dedb; color: #8e2a22; }
+.afeat td { vertical-align: middle; }

@@ -13,7 +13,7 @@
   <form method="get" class="row" style="margin:16px 0"><input class="input" name="q" value="{{ $q }}" placeholder="Search restaurants" style="max-width:320px"><button class="btn btn-primary">Search</button></form>
   <div class="card" style="padding:8px">
     <table class="dtable">
-      <thead><tr><th>Restaurant</th><th>Joined</th><th>Plan</th><th>Bookings</th><th>Free access</th></tr></thead>
+      <thead><tr><th>Restaurant</th><th>Joined</th><th>Plan</th><th>Bookings</th><th>Free access</th><th>Features</th></tr></thead>
       @foreach ($restaurants as $r)
         <tr>
           <td><b><a href="{{ route('app.diary', $r) }}">{{ $r->name }}</a></b><div class="muted" style="font-size:13px">{{ $r->town }} · <a href="{{ $r->publicUrl() }}" target="_blank">booking page</a></div></td>
@@ -23,6 +23,7 @@
           <td><form method="post" action="{{ route('admin.comp', $r) }}" class="row">@csrf
             <select class="input" name="source" style="width:auto;height:34px"><option value="">—</option><option value="gdg" @selected($r->source === 'gdg')>Green Dining Guide</option></select>
             <label class="switch"><input type="hidden" name="comped" value="0"><input type="checkbox" name="comped" value="1" @checked($r->comped) onchange="this.form.submit()"></label></form></td>
+          <td>@php $fo = $r->features ?? []; $nOn = count($fo['on'] ?? []); $nOff = count($fo['off'] ?? []); @endphp<a class="btn btn-ghost btn-sm" href="{{ route('admin.features', $r) }}">Features</a>@if ($nOn || $nOff || ! empty($fo['limits']))<div class="muted" style="font-size:12px;margin-top:4px">{{ $nOn ? $nOn . ' on' : '' }}{{ $nOn && $nOff ? ' · ' : '' }}{{ $nOff ? $nOff . ' off' : '' }}{{ ! empty($fo['limits']) ? ($nOn || $nOff ? ' · ' : '') . 'custom limits' : '' }}</div>@endif</td>
         </tr>
       @endforeach
     </table>

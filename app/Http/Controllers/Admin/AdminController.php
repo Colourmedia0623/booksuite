@@ -26,6 +26,33 @@ class AdminController extends Controller
         ]);
     }
 
+    /** Switch features on or off for one restaurant, whatever its plan. */
+    public function features(Restaurant $restaurant)
+    {
+        return view('admin.features', ['r' => $restaurant]);
+    }
+
+    public function saveFeatures(Request $request, Restaurant $restaurant)
+    {
+        $d = $request->validate([
+            'f' => 'nullable|array', 'f.*' => 'in:plan,on,off',
+            'limits.tables' => 'nullable|integer|min:0|max:1000', 'limits.staff' => 'nullable|integer|min:0|max:1000',
+            'note' => 'nullable|string|max:500',
+        ]);
+        $on = $off = [];
+        foreach (Restaurant::FEATURES as $k => $_) {
+            $v = $d['f'][$k] ?? 'plan';
+            if ($v === 'on') { $on[] = $k; }
+            if ($v === 'off') { $off[] = $k; }
+        }
+        $limits = array_filter(['tables' => $d['limits']['tables'] ?? null, 'staff' => $d['limits']['staff'] ?? null], fn ($v) => $v !== null && $v !== '');
+        $old = $restaurant->features;
+        $restaurant->features = ($on || $off || $limits || ! empty($d['note'])) ? ['on' => $on, 'off' => $off, 'limits' => array_map('intval', $limits), 'note' => (string) ($d['note'] ?? ''), 'by' => $request->user()->email, 'at' => now()->toIso8601String()] : null;
+        $restaurant->save();
+        \Illuminate\Support\Facades\Log::info('Admin features changed', ['restaurant' => $restaurant->id, 'by' => $request->user()->email, 'from' => $old, 'to' => $restaurant->features]);
+        return back()->with('ok', 'Features saved for ' . $restaurant->name . '.');
+    }
+
     /** Free access, e.g. when included with a Green Dining Guide Premium plan. */
     public function comp(Request $request, Restaurant $restaurant)
     {

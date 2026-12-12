@@ -271,6 +271,8 @@ Route::middleware('auth')->group(function () {
         Route::get('/', \App\Http\Controllers\Admin\DashboardController::class)->name('dashboard');
         Route::get('/restaurants', [AdminController::class, 'index'])->name('index');
         Route::post('/restaurants/{restaurant}/comp', [AdminController::class, 'comp'])->name('comp');
+        Route::get('/restaurants/{restaurant}/features', [AdminController::class, 'features'])->name('features');
+        Route::post('/restaurants/{restaurant}/features', [AdminController::class, 'saveFeatures'])->name('features.save');
         Route::get('/site-images', [\App\Http\Controllers\Admin\SiteImagesController::class, 'index'])->name('site-images');
         Route::post('/site-images', [\App\Http\Controllers\Admin\SiteImagesController::class, 'store'])->name('site-images.store');
         Route::post('/site-images/remove', [\App\Http\Controllers\Admin\SiteImagesController::class, 'destroy'])->name('site-images.destroy');

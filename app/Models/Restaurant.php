@@ -12,7 +12,25 @@ class Restaurant extends Model
 {
     use Billable;
 
-    protected $guarded = ['id', 'stripe_id', 'pm_type', 'pm_last_four', 'connect_id', 'connect_ready', 'comped', 'source'];
+    protected $guarded = ['id', 'stripe_id', 'pm_type', 'pm_last_four', 'connect_id', 'connect_ready', 'comped', 'source', 'features'];
+
+    /** Features that can be switched on or off for each restaurant, by plan or by BookSuite staff. */
+    public const FEATURES = [
+        'floor' => ['Live floor plan', 'The floor plan view and table statuses'],
+        'guests' => ['Guest profiles', 'Guest list, profiles, tags and notes'],
+        'export' => ['Guest data export', 'Downloading the guest list'],
+        'deposits' => ['Deposits', 'Card deposits on bookings'],
+        'sms' => ['Text messages', 'Confirmations, reminders and alerts by text'],
+        'waitlist' => ['Waitlist', 'Waitlist and offers when tables free up'],
+        'events' => ['Ticketed events', 'Events, tickets and group enquiries'],
+        'vouchers' => ['Gift vouchers', 'Selling and redeeming vouchers'],
+        'reports' => ['Reports', 'Covers, no-shows and sources'],
+        'ordering' => ['Ordering', 'Ordering at the table and for collection, and the orders board'],
+        'delivery' => ['Delivery', 'Delivery orders with postcode zones'],
+        'kiosk' => ['Kiosk', 'Self-serve kiosk and order-number screen'],
+        'pos' => ['Till (POS)', 'Bills, staff PINs and the audit log'],
+        'stock' => ['Stock', 'Stock items, recipes and stock orders'],
+    ];
 
     public const DEFAULTS = [
         'interval' => 15,
@@ -78,6 +96,7 @@ class Restaurant extends Model
             'online_enabled' => 'boolean',
             'connect_ready' => 'boolean',
             'comped' => 'boolean',
+            'features' => 'array',
             'trial_ends_at' => 'datetime',
         ];
     }
@@ -200,6 +219,9 @@ class Restaurant extends Model
         }
         if ($type === 'kiosk') {
             return (bool) $this->setting('kiosk_token');
+        }
+        if (in_array($type, ['delivery', 'kiosk'], true) && ! $this->allows($type)) {
+            return false;
         }
         if ($type === 'delivery' && ! $this->deliveryZones()) {
             return false;
@@ -350,12 +372,35 @@ class Restaurant extends Model
 
     public function allows(string $feature): bool
     {
+        $f = $this->features ?? [];
+        if (in_array($feature, $f['off'] ?? [], true)) {
+            return false;
+        }
+        if (in_array($feature, $f['on'] ?? [], true)) {
+            return true;
+        }
+        return $this->planAllows($feature);
+    }
+
+    public function planAllows(string $feature): bool
+    {
         return in_array($feature, config('booksuite.plans.' . $this->plan() . '.allows', []), true);
     }
 
-    /** Null means unlimited. */
+    /** plan | on | off: how BookSuite staff have set a feature for this restaurant. */
+    public function featureState(string $feature): string
+    {
+        $f = $this->features ?? [];
+        return in_array($feature, $f['off'] ?? [], true) ? 'off' : (in_array($feature, $f['on'] ?? [], true) ? 'on' : 'plan');
+    }
+
+    /** Null means unlimited. BookSuite staff can set a different limit for one restaurant. */
     public function limit(string $what): ?int
     {
+        $set = $this->features['limits'][$what] ?? null;
+        if ($set !== null && $set !== '') {
+            return (int) $set === 0 ? null : (int) $set;
+        }
         return config('booksuite.plans.' . $this->plan() . '.limits.' . $what);
     }
 

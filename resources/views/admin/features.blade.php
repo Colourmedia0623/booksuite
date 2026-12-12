@@ -1,0 +1,47 @@
+@extends('layouts.bare')
+@section('title', 'Features · ' . $r->name)
+@section('content')
+@php
+  use App\Models\Restaurant;
+  $planKey = $r->plan(); $planName = config('booksuite.plans.' . $planKey . '.name');
+  $fo = $r->features ?? [];
+@endphp
+<div style="max-width:980px;margin:30px auto;padding:0 20px">
+  <div class="row" style="justify-content:space-between;margin-bottom:18px"><a class="brand" href="{{ route('admin.index') }}">@include('partials.logo') BookSuite admin</a><a class="btn btn-ghost" href="{{ route('admin.index') }}">All restaurants</a></div>
+  @include('partials.flash')
+  <h1 style="margin:0 0 4px">{{ $r->name }}</h1>
+  <p class="muted" style="margin:0 0 18px">{{ $r->town }} · on the <b>{{ $planName }}</b> plan{{ $r->trial_ends_at?->isFuture() ? ' (free trial to ' . $r->trial_ends_at->format('j M') . ')' : '' }}{{ $r->comped ? ' · free access' : '' }}.
+    “Follow plan” uses whatever the plan includes; “On” and “Off” override the plan for this restaurant only, and stay in place if they change plan.</p>
+  <form method="post" action="{{ route('admin.features.save', $r) }}">@csrf
+    <div class="card" style="padding:8px 18px">
+      <table class="dtable afeat">
+        <thead><tr><th>Feature</th><th>Plan includes it</th><th>Setting</th><th>Result</th></tr></thead>
+        @foreach (Restaurant::FEATURES as $k => [$label, $desc])
+          @php $state = $r->featureState($k); $inPlan = $r->planAllows($k); @endphp
+          <tr>
+            <td><b>{{ $label }}</b><div class="muted" style="font-size:13px">{{ $desc }}</div></td>
+            <td>{{ $inPlan ? 'Yes' : 'No' }}</td>
+            <td><div class="seg seg-sm" role="radiogroup" aria-label="{{ $label }}">
+              @foreach (['plan' => 'Follow plan', 'on' => 'On', 'off' => 'Off'] as $v => $t)
+                <label><input type="radio" name="f[{{ $k }}]" value="{{ $v }}" @checked($state === $v)> {{ $t }}</label>
+              @endforeach
+            </div></td>
+            <td>@if ($r->allows($k))<span class="pill pill-ok">On</span>@else<span class="pill pill-off">Off</span>@endif</td>
+          </tr>
+        @endforeach
+      </table>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <h2>Limits</h2>
+      <p class="muted" style="font-size:13px;margin-top:-4px">Leave blank to follow the plan. Enter 0 for unlimited.</p>
+      <div class="grid-2" style="max-width:520px">
+        <label class="field"><span>Tables <small>(plan: {{ config('booksuite.plans.' . $planKey . '.limits.tables') ?? 'unlimited' }})</small></span><input type="number" name="limits[tables]" min="0" max="1000" value="{{ $fo['limits']['tables'] ?? '' }}"></label>
+        <label class="field"><span>Staff logins <small>(plan: {{ config('booksuite.plans.' . $planKey . '.limits.staff') ?? 'unlimited' }})</small></span><input type="number" name="limits[staff]" min="0" max="1000" value="{{ $fo['limits']['staff'] ?? '' }}"></label>
+      </div>
+      <label class="field"><span>Note <small>(only BookSuite staff see this, e.g. why a feature was switched on)</small></span><input name="note" maxlength="500" value="{{ $fo['note'] ?? '' }}"></label>
+      @if (! empty($fo['by']))<p class="muted" style="font-size:13px">Last changed by {{ $fo['by'] }} on {{ \Illuminate\Support\Carbon::parse($fo['at'])->format('j M Y, H:i') }}.</p>@endif
+      <div class="row" style="gap:8px"><button class="btn btn-primary">Save features</button><button type="button" class="btn btn-ghost" onclick="this.form.querySelectorAll('input[value=plan]').forEach(function(i){i.checked=true});this.form.querySelectorAll('input[type=number]').forEach(function(i){i.value=''})">Reset everything to the plan</button></div>
+    </div>
+  </form>
+</div>
+@endsection
