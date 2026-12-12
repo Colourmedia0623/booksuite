@@ -35,12 +35,16 @@ class Availability
     public function holding(CarbonImmutable $from, CarbonImmutable $to, ?int $except = null): Collection
     {
         $now = $this->r->wallNow();
+        $blocks = \App\Models\TableBlock::where('restaurant_id', $this->r->id)
+            ->where('starts_at', '<', $to)->where('ends_at', '>', $from)->get()
+            ->map(fn ($t) => $t->asBooking());
         return Booking::where('restaurant_id', $this->r->id)
             ->where('starts_at', '<', $to)->where('ends_at', '>', $from)
             ->whereIn('status', Booking::HOLDING)
             ->when($except, fn ($q) => $q->where('id', '!=', $except))
             ->get()
             ->filter(fn (Booking $b) => $b->status !== 'awaiting_payment' || ($b->hold_until && $b->hold_until->gt($now)))
+            ->concat($blocks)
             ->values();
     }
 

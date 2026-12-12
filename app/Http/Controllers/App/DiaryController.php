@@ -83,6 +83,7 @@ class DiaryController extends Controller
             'pending' => $pending,
             'week' => $week,
             'view' => $request->query('view', 'timeline'),
+            'blocks' => $restaurant->tableBlocks()->with('table')->where('starts_at', '<', $day->addDay()->addHours(6))->where('ends_at', '>', $day)->orderBy('starts_at')->get(),
         ]);
     }
 

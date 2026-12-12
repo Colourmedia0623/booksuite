@@ -82,11 +82,11 @@ class SmsInboundController extends Controller
         $r = $booking->restaurant;
         if ($action === 'confirm') {
             $booking->update(['guest_confirmed_at' => now()]);
-            $notify->smsTo($r, $from, 'reply', "{$r->name}: thanks, you're confirmed for " . $booking->starts_at->format('D j M \a\t g:ia') . '.');
+            $notify->smsTo($r, $from, 'reply', \App\Support\Wording::sms($r, 'reply_yes', \App\Support\Wording::bookingVars($booking)));
             return 'confirmed';
         }
         $svc->setStatus($booking, 'cancelled', 'diner');
-        $notify->smsTo($r, $from, 'reply', "{$r->name}: your booking for " . $booking->starts_at->format('D j M \a\t g:ia') . ' is cancelled. Thanks for letting us know.');
+        $notify->smsTo($r, $from, 'reply', \App\Support\Wording::sms($r, 'reply_cancel', \App\Support\Wording::bookingVars($booking)));
         return 'cancelled';
     }
 }

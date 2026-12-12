@@ -37,9 +37,10 @@ class Waitlist
         $url = $r->publicUrl() . '?' . http_build_query(['date' => $w->date->format('Y-m-d'), 'party' => $w->party]);
         $when = $w->date->format('l j F') . ($time ? ' around ' . date('g:ia', strtotime($time)) : '');
         if ($w->email) {
-            $this->notify->mail($w->email, "A table has come up at {$r->name}", 'mail.waitlist', ['w' => $w, 'r' => $r, 'url' => $url, 'when' => $when], $r->setting('notify_email') ?: $r->email);
+            $words = \App\Support\Wording::email($r, 'waitlist', ['name' => $w->name, 'restaurant' => $r->name, 'party' => $w->party, 'when' => $when]);
+            $this->notify->mail($w->email, $words['subject'], 'mail.waitlist', ['w' => $w, 'r' => $r, 'url' => $url, 'when' => $when, 'words' => $words], $r->setting('notify_email') ?: $r->email);
         }
-        $this->notify->smsTo($r, $w->phone, 'waitlist', "{$r->name}: a table for {$w->party} has come up on {$when}. First to book gets it: {$url}");
+        $this->notify->smsTo($r, $w->phone, 'waitlist', \App\Support\Wording::sms($r, 'waitlist', ['restaurant' => $r->name, 'party' => $w->party, 'when' => $when, 'link' => $url]));
         $w->update(['status' => 'offered', 'offered_at' => now()]);
     }
 }

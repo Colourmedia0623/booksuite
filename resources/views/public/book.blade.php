@@ -26,22 +26,30 @@
   $startParty = (int) request('party');
   $startParty = $startParty >= 1 && $startParty <= $maxParty ? $startParty : 2;
 @endphp
-<div class="bookpage {{ $embed ? 'embed' : '' }}">
+@php
+  $D = \App\Support\DesignKit::resolve($r, 'booking');
+  $ds = $D['style'];
+  $fi = collect($D['blocks'])->search(fn ($b) => $b['type'] === 'form');
+  $before = array_values(array_filter(array_slice($D['blocks'], 0, $fi), fn ($b) => $b['on']));
+  $after = array_values(array_filter(array_slice($D['blocks'], $fi + 1), fn ($b) => $b['on']));
+  $headTypes = ['logo', 'name', 'address', 'links'];
+  $headBlocks = array_values(array_filter($before, fn ($b) => in_array($b['type'], $headTypes, true)));
+  $bodyBefore = array_values(array_filter($before, fn ($b) => ! in_array($b['type'], array_merge($headTypes, ['photo']), true)));
+  $photoOn = $D['photo'] && collect($before)->contains(fn ($b) => $b['type'] === 'photo');
+  $layout = $ds['layout'];
+  $vars = '--bp-bg:' . $ds['bg'] . ';--bp-panel:' . $ds['panel'] . ';--bp-radius:' . $ds['radius'] . 'px;--bp-head:' . $ds['headFont'] . ';--bp-body:' . $ds['bodyFont'] . ';--brand:' . $ds['accent'] . ';--brand-soft:' . $ds['accent'] . '1f;--brand-ink:' . $ds['accentInk'] . ';--w-text:' . $ds['ink'] . ';--bp-bg-ink:' . $ds['bgInk'] . ';';
+@endphp
+<div class="bookpage bp bp-{{ $layout }} {{ $embed ? 'embed' : '' }} {{ $photoOn && $layout === 'split' && ! $embed ? 'bp-has-side' : '' }}" style="{{ $vars }}">
+  @if ($photoOn && $layout === 'split' && ! $embed)<div class="bp-side" style="background-image:url('{{ $D['photo'] }}')"></div>@endif
   <div class="bookcard" data-party-start="{{ $startParty }}" data-book data-slots="{{ route('public.slots', $r) }}" data-post="{{ route('public.create', $r) }}" data-src="{{ $embed ? ($src ?? 'widget') : (request('src') === 'google' ? 'google' : 'online') }}">
-    <div class="bookcard-head">
-      <h1>{{ $r->name }}</h1>
-      <p>{{ collect([$r->address, $r->town])->filter()->implode(', ') ?: 'Book a table' }}</p>
-      @if ($r->menus()->where('visible', true)->whereHas('sections.items')->exists())<a class="bookcard-menu" href="{{ $r->menuUrl() }}" @if ($embed) target="_blank" rel="noopener" @endif>See our menu →</a>@endif
-      @if ($r->sellsVouchers())<a class="bookcard-menu" href="{{ route('public.vouchers', $r) }}" @if ($embed) target="_blank" rel="noopener" @endif>Buy a gift voucher →</a>@endif
-    </div>
+    @if ($photoOn && ($layout !== 'photo') && ! ($layout === 'split' && ! $embed))<img class="bp-strip" src="{{ $D['photo'] }}" alt="">@endif
+    @if ($headBlocks)
+      <div class="bookcard-head" @if ($photoOn && $layout === 'photo') style="background-image:linear-gradient(rgba(0,0,0,.28),rgba(0,0,0,.6)),url('{{ $D['photo'] }}')" @endif>
+        @foreach ($headBlocks as $b)@include('public.partials.book-block', ['b' => $b, 'where' => 'head'])@endforeach
+      </div>
+    @endif
     <div class="bookcard-body">
-      @if ($r->setting('allergy_statement') || $r->accessList() || $r->setting('access_notes'))
-        <details class="infobox"><summary><b>Allergies and access</b></summary>
-          @if ($r->setting('allergy_statement'))<p style="margin:6px 0">{{ $r->setting('allergy_statement') }}</p>@endif
-          @if ($r->accessList())<ul>@foreach ($r->accessList() as $a)<li>{{ $a }}</li>@endforeach</ul>@endif
-          @if ($r->setting('access_notes'))<p style="margin:6px 0 0">{{ $r->setting('access_notes') }}</p>@endif
-        </details>
-      @endif
+      @foreach ($bodyBefore as $b)@include('public.partials.book-block', ['b' => $b, 'where' => 'body'])@endforeach
       @unless ($live)
         <p style="font-size:16px">Online booking isn’t available right now.@if ($r->phone) Please call us on <a href="tel:{{ preg_replace('/[^\d+]/', '', $r->phone) }}">{{ $r->phone }}</a>.@endif</p>
       @else
@@ -87,6 +95,7 @@
           <a class="btn btn-ghost" data-done-link href="#">View or cancel your booking</a>
         </div>
       @endunless
+      @if ($after)<div class="bp-after">@foreach ($after as $b)@include('public.partials.book-block', ['b' => $b, 'where' => 'body'])@endforeach</div>@endif
     </div>
   </div>
   @include('public.partials.legal-links')

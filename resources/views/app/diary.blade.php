@@ -100,6 +100,18 @@
   @endforeach
 </div>
 
+@if ($blocks->isNotEmpty())
+  <div class="card blocks-card">
+    <b>Blocked tables</b>
+    @foreach ($blocks->groupBy(fn ($b) => $b->label() . '|' . $b->note . '|' . $b->series) as $grp)
+      @php $first = $grp->first(); @endphp
+      <span class="block-chip">{{ $grp->map(fn ($b) => $b->table?->name)->filter()->implode(', ') }} · {{ $first->label() }}{{ $first->note ? ' · ' . $first->note : '' }}
+        @foreach ($grp as $bl)<form method="post" action="{{ route('app.blocks.destroy', [$r, $bl]) }}" style="display:inline">@csrf<button class="linkish" title="Unblock {{ $bl->table?->name }}">Unblock {{ $grp->count() > 1 ? $bl->table?->name : '' }}</button></form>@endforeach
+        @if ($first->series)<form method="post" action="{{ route('app.blocks.destroy', [$r, $first]) }}" style="display:inline" data-confirm="Remove this block and all its repeats from here on?">@csrf<input type="hidden" name="series" value="1"><button class="linkish">Remove repeats</button></form>@endif
+      </span>
+    @endforeach
+  </div>
+@endif
 @if ($view === 'timeline')
   <div class="tl" data-timeline>
     <div class="tl-inner">
@@ -117,6 +129,11 @@
             <div class="tl-label"><b>{{ $t->name }}</b><small>{{ $t->min_covers }}–{{ $t->max_covers }} seats{{ $t->online ? '' : ' · walk-in' }}</small></div>
             <div class="tl-lane" data-lane="{{ $t->id }}" data-from="{{ $startMin }}" data-to="{{ $endMin }}" data-min="{{ $t->min_covers }}" data-max="{{ $t->max_covers }}" title="Click a free space to book {{ $t->name }}">
               @for ($m = $startMin + 60; $m < $endMin; $m += 60)<i class="tl-grid" style="left: {{ $pct($m) }}%"></i>@endfor
+              @foreach ($blocks->where('table_id', $t->id) as $bl)
+                @php $a = $bl->starts_at->lt($day) ? 0 : $mins($bl->starts_at); $z = $bl->ends_at->isSameDay($day) ? $mins($bl->ends_at) : 24 * 60; $a = max($a, $startMin); $z = min($z, $endMin); @endphp
+                @if ($z > $a)<div class="tl-block" style="left: {{ $pct($a) }}%; width: calc({{ max(1, $pct($z) - $pct($a)) }}% - 4px)" title="Blocked {{ $bl->label() }}{{ $bl->note ? ': ' . $bl->note : '' }}"><span>Blocked{{ $bl->note ? ' · ' . $bl->note : '' }}</span>
+                  <form method="post" action="{{ route('app.blocks.destroy', [$r, $bl]) }}">@csrf<button class="tl-block-x" aria-label="Remove this block">×</button></form></div>@endif
+              @endforeach
               @foreach ($byTable->get($t->id, collect()) as $b)
                 @php $a = $mins($b->starts_at); $z = $b->ends_at->isSameDay($day) ? $mins($b->ends_at) : 24 * 60; @endphp
                 @php $over = $b->overMinutes($r->wallNow()); $vis = $b->visitLabel(); @endphp
@@ -207,6 +224,29 @@
   @if (session('from_enquiry') && ! $errors->any())<div class="notice">Booking the group enquiry from {{ session('from_enquiry') }}. Pick a time and tables, then save: the enquiry is marked as booked.</div>@endif
   @if (session('from_waitlist') && ! $errors->any())<div class="notice">Booking {{ session('from_waitlist') }} from the waitlist. Pick a time and table, then save: they come off the waitlist.</div>@endif
   @if ($errors->has('booking') || session('open_add'))<div class="notice notice-err">{{ $errors->first('booking') ?: $errors->first() }}</div>@endif
+  <form method="post" action="{{ route('app.blocks.store', $r) }}" data-block-form hidden>
+    @csrf
+    <div class="seg"><label><input type="radio" data-back-booking> Booking</label><label><input type="radio" data-back-walkin> Walk-in now</label><label><input type="radio" checked> Block table</label></div>
+    <p class="muted" style="margin-top:0">Take tables out of use for a time, e.g. a private party, repairs or tables kept for walk-ins. Nobody can book them then, online or here.</p>
+    @php $blockErr = collect(['block', 'tables', 'from', 'until', 'date', 'times'])->first(fn ($k) => $errors->has($k)); @endphp
+    @if ($blockErr)<div class="notice notice-err" data-block-open>{{ $errors->first($blockErr) }}</div>@endif
+    <div class="field"><span>Tables <button type="button" class="linkish" data-block-all>All</button> · <button type="button" class="linkish" data-block-none>None</button></span>
+      <div class="chips">@foreach ($tables as $t)<label class="chip"><input type="checkbox" name="tables[]" value="{{ $t->id }}" data-block-table> {{ $t->name }}</label>@endforeach</div></div>
+    <div class="grid-2">
+      <label class="field"><span>Date</span><input type="date" name="date" value="{{ $day->format('Y-m-d') }}" required data-block-date></label>
+      <label class="check" style="align-self:end;margin-bottom:18px"><input type="checkbox" name="all_day" value="1" data-block-allday> All day</label>
+    </div>
+    <div class="grid-2" data-block-times>
+      <label class="field"><span>From</span><input type="time" name="from" step="300" data-block-from></label>
+      <label class="field"><span>Until</span><input type="time" name="until" step="300" data-block-until></label>
+    </div>
+    <label class="field"><span>Reason <small>(optional, staff only)</small></span><input name="note" maxlength="120" placeholder="e.g. Private party, broken chair"></label>
+    <div class="grid-2">
+      <label class="field"><span>Repeat</span><select name="repeat" data-block-repeat><option value="none">Just this once</option><option value="daily">Every day</option><option value="weekly">Every week</option></select></label>
+      <label class="field" data-block-times-n hidden><span>How many times</span><input type="number" name="times" min="1" max="52" value="4"></label>
+    </div>
+    <button class="btn btn-primary">Block tables</button>
+  </form>
   <form method="post" action="{{ route('app.bookings.store', $r) }}" data-add-form data-avail="{{ route('app.availability', $r) }}">
     @csrf
     @if (old('waitlist_entry'))<input type="hidden" name="waitlist_entry" value="{{ old('waitlist_entry') }}">@endif
@@ -214,6 +254,7 @@
     <div class="seg">
       <label><input type="radio" name="source" value="phone" {{ old('source', request('source') === 'walkin' ? 'walkin' : 'phone') === 'phone' ? 'checked' : '' }}> Booking</label>
       <label><input type="radio" name="source" value="walkin" {{ old('source', request('source')) === 'walkin' ? 'checked' : '' }}> Walk-in now</label>
+      <label><input type="radio" name="source" value="block" data-block-tab> Block table</label>
     </div>
     <div class="field"><span>People</span>
       <div class="party" data-party>

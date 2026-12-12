@@ -203,6 +203,8 @@ Route::middleware('auth')->group(function () {
         Route::post('/floor/combos', [FloorController::class, 'addCombo'])->middleware('role:manager')->name('floor.combos');
         Route::post('/floor/combos/{combo}/delete', [FloorController::class, 'deleteCombo'])->middleware('role:manager')->name('floor.combos.delete');
 
+        Route::post('/blocks', [\App\Http\Controllers\App\BlockController::class, 'store'])->name('blocks.store');
+        Route::post('/blocks/{block}/delete', [\App\Http\Controllers\App\BlockController::class, 'destroy'])->name('blocks.destroy');
         Route::get('/guests', [GuestController::class, 'index'])->middleware('feature:guests')->name('guests');
         Route::get('/guests/export', [GuestController::class, 'export'])->middleware(['role:manager', 'feature:export'])->name('guests.export');
         Route::get('/guests/{guest}', [GuestController::class, 'show'])->middleware('feature:guests')->name('guests.show');

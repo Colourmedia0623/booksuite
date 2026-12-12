@@ -23,27 +23,20 @@ class Notifier
     public function diner(Booking $b, string $kind): void
     {
         $r = $b->restaurant;
-        $subjects = [
-            'confirmed' => "Booking confirmed: {$r->name}, " . $b->starts_at->format('D j M, g:ia'),
-            'requested' => "Booking request sent to {$r->name}",
-            'reminder' => "Reminder: {$r->name}, " . $b->starts_at->format('D j M, g:ia'),
-            'cancelled_by_you' => "Booking cancelled: {$r->name}",
-            'cancelled_by_venue' => "{$r->name} has cancelled your booking",
-            'thanks' => "Thanks for visiting {$r->name}",
-            'waitlist' => "A table has come up at {$r->name}",
-        ];
-        if (! isset($subjects[$kind])) {
+        if ((\App\Support\Wording::EMAILS[$kind]['fills'] ?? null) !== 'booking') {
             return;
         }
+        $vars = \App\Support\Wording::bookingVars($b);
+        $w = \App\Support\Wording::email($r, $kind, $vars);
         if ($b->email && ($kind !== 'reminder' || $r->setting('email_reminders'))) {
-            $this->mail($b->email, $subjects[$kind], 'mail.diner', ['b' => $b->fresh(['restaurant']), 'r' => $r, 'kind' => $kind], $r->setting('notify_email') ?: $r->email);
+            $this->mail($b->email, $w['subject'], 'mail.diner', ['b' => $b->fresh(['restaurant']), 'r' => $r, 'kind' => $kind, 'w' => $w], $r->setting('notify_email') ?: $r->email);
         }
         if ($kind === 'reminder' && $r->setting('sms_reminders') && $b->phone) {
             $ask = config('booksuite.sms_two_way') ? 'Reply Y to confirm or C to cancel.' : 'Confirm or cancel: ' . $b->manageUrl() . '?confirm=1';
-            $this->sms($b, 'reminder', "{$r->name}: see you " . $b->starts_at->format('D j M \a\t g:ia') . " (table for {$b->party}). {$ask}");
+            $this->sms($b, 'reminder', \App\Support\Wording::sms($r, 'reminder', $vars + ['reply' => $ask]));
         }
         if ($kind === 'confirmed' && $r->setting('sms_reminders') && $b->phone && in_array($b->source, Booking::ONLINE, true)) {
-            $this->sms($b, 'confirm', "{$r->name}: you're booked for {$b->party} on " . $b->starts_at->format('D j M \a\t g:ia') . '. Manage: ' . $b->manageUrl());
+            $this->sms($b, 'confirm', \App\Support\Wording::sms($r, 'confirm', $vars + ['link' => $b->manageUrl()]));
         }
     }
 
@@ -52,7 +45,8 @@ class Notifier
     {
         if ($o->email) {
             $r = $o->restaurant;
-            $this->mail($o->email, "Order #{$o->number} at {$r->name}", 'mail.order', ['o' => $o->load('items'), 'r' => $r, 'kind' => 'placed'], $r->setting('notify_email') ?: $r->email);
+            $w = \App\Support\Wording::email($r, 'order_placed', ['name' => $o->name, 'number' => $o->number, 'restaurant' => $r->name]);
+            $this->mail($o->email, $w['subject'], 'mail.order', ['o' => $o->load('items'), 'r' => $r, 'kind' => 'placed', 'w' => $w], $r->setting('notify_email') ?: $r->email);
         }
     }
 
@@ -63,13 +57,14 @@ class Notifier
             return;
         }
         $r = $o->restaurant;
-        $text = "{$r->name}: your order #{$o->number} is ready to collect.";
+        $text = \App\Support\Wording::sms($r, 'order_ready', ['restaurant' => $r->name, 'number' => $o->number]);
         if ($o->phone && $r->allows('sms') && self::e164($o->phone)) {
             $this->smsTo($r, $o->phone, 'order_ready', $text);
             return;
         }
         if ($o->email) {
-            $this->mail($o->email, "Your order #{$o->number} is ready", 'mail.order', ['o' => $o, 'r' => $r, 'kind' => 'ready'], $r->setting('notify_email') ?: $r->email);
+            $w = \App\Support\Wording::email($r, 'order_ready', ['number' => $o->number, 'restaurant' => $r->name]);
+            $this->mail($o->email, $w['subject'], 'mail.order', ['o' => $o, 'r' => $r, 'kind' => 'ready', 'w' => $w], $r->setting('notify_email') ?: $r->email);
         }
     }
 
@@ -81,7 +76,8 @@ class Notifier
         if ($to) {
             $this->mail($to, "Group enquiry: {$e->party} people, " . $e->date->format('D j M') . " ({$e->name})", 'mail.enquiry', ['e' => $e, 'r' => $r, 'kind' => 'venue'], $e->email);
         }
-        $this->mail($e->email, "We’ve got your enquiry, {$r->name}", 'mail.enquiry', ['e' => $e, 'r' => $r, 'kind' => 'ack'], $to);
+        $w = \App\Support\Wording::email($r, 'enquiry_ack', ['name' => $e->name, 'party' => $e->party, 'date' => $e->date->format('l j F'), 'restaurant' => $r->name]);
+        $this->mail($e->email, $w['subject'], 'mail.enquiry', ['e' => $e, 'r' => $r, 'kind' => 'ack', 'w' => $w], $to);
     }
 
     /** Staff reply to an enquiry. The guest's reply goes straight to the restaurant. */
@@ -98,7 +94,8 @@ class Notifier
             return;
         }
         $r = $b->restaurant;
-        $this->mail($b->email, "Choose your food for {$r->name}, " . $b->starts_at->format('D j M'), 'mail.diner', ['b' => $b, 'r' => $r, 'kind' => 'preorder'], $r->setting('notify_email') ?: $r->email);
+        $w = \App\Support\Wording::email($r, 'preorder', \App\Support\Wording::bookingVars($b));
+        $this->mail($b->email, $w['subject'], 'mail.diner', ['b' => $b, 'r' => $r, 'kind' => 'preorder', 'w' => $w], $r->setting('notify_email') ?: $r->email);
     }
 
     /** After payment (or issuing in person): the voucher to whoever should have it now, and a receipt to the buyer. */
@@ -112,7 +109,8 @@ class Notifier
         }
         if ($v->buyer_email) {
             $kind = $v->recipient_email ? ($later ? 'receipt_later' : 'receipt_sent') : 'receipt_own';
-            $this->mail($v->buyer_email, $kind === 'receipt_own' ? "Your gift voucher for {$r->name}" : "Thanks for buying a gift voucher for {$r->name}", 'mail.voucher', ['v' => $v, 'r' => $r, 'kind' => $kind], $reply);
+            $w = $kind === 'receipt_own' ? \App\Support\Wording::email($r, 'voucher_own', ['name' => $v->buyer_name, 'restaurant' => $r->name, 'value' => $v->value()]) : null;
+            $this->mail($v->buyer_email, $w ? $w['subject'] : "Thanks for buying a gift voucher for {$r->name}", 'mail.voucher', ['v' => $v, 'r' => $r, 'kind' => $kind, 'w' => $w], $reply);
         }
         if (! $v->recipient_email) {
             $v->forceFill(['sent_at' => now()])->save();
@@ -127,7 +125,8 @@ class Notifier
     public function voucherSend(\App\Models\Voucher $v): void
     {
         $r = $v->restaurant;
-        $this->mail($v->recipient_email, ($v->buyer_name ? $v->buyer_name . ' has sent you' : 'You’ve been sent') . " a gift voucher for {$r->name}", 'mail.voucher', ['v' => $v, 'r' => $r, 'kind' => 'gift'], $r->setting('notify_email') ?: $r->email);
+        $w = \App\Support\Wording::email($r, 'voucher_gift', ['name' => $v->recipient_name ?: 'there', 'from' => $v->buyer_name ?: 'Someone', 'restaurant' => $r->name, 'value' => $v->value()]);
+        $this->mail($v->recipient_email, $w['subject'], 'mail.voucher', ['v' => $v, 'r' => $r, 'kind' => 'gift', 'w' => $w], $r->setting('notify_email') ?: $r->email);
         $v->forceFill(['sent_at' => now()])->save();
     }
 

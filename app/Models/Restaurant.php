@@ -396,6 +396,32 @@ class Restaurant extends Model
         return 120;
     }
 
+    public function designs() { return $this->hasMany(Design::class); }
+    public function tableBlocks() { return $this->hasMany(TableBlock::class); }
+
+    /** The email design (cached for this request). */
+    public function emailDesign(): array
+    {
+        if (app()->bound('design.preview.email')) {
+            return app('design.preview.email');
+        }
+        return $this->emailDesignCache ??= \App\Support\DesignKit::resolve($this, 'email');
+    }
+
+    private ?array $emailDesignCache = null;
+
+    public function emailAccent(): string
+    {
+        return $this->emailDesign()['style']['accent'];
+    }
+
+    /** Inline style for a button in an email, in the email design's colours. */
+    public function emailButton(): string
+    {
+        $s = $this->emailDesign()['style'];
+        return 'display:inline-block;background:' . $s['accent'] . ';color:' . $s['accentInk'] . ';text-decoration:none;font-weight:700;padding:12px 22px;border-radius:' . min(14, $s['radius']) . 'px;font-family:' . e($s['bodyFont']);
+    }
+
     public function needsPolicyAgreement(int $depositPence): bool
     {
         if (! trim((string) $this->setting('policy'))) {

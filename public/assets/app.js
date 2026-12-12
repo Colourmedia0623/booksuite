@@ -75,6 +75,7 @@
 			loadSlots();
 		});
 		form.addEventListener('change', function (e) {
+			if (e.target.name === 'source' && e.target.value === 'block') { showBlock(true); return; }
 			if (e.target.name === 'source') { $('[data-when]', form).hidden = e.target.value === 'walkin'; }
 			if (e.target.name === 'date') { loadSlots(); }
 		});
@@ -547,4 +548,33 @@
 		canvas.addEventListener('pointerdown', function (e) { if (e.target === canvas) { sel = null; render(); } });
 		render();
 	};
+})();
+
+/* Block tables: a third tab in the New booking drawer. */
+(function () {
+	var bf = document.querySelector('[data-block-form]'), af = document.querySelector('[data-add-form]');
+	if (!bf || !af) { return; }
+	function q(sel) { return bf.querySelector(sel); }
+	window.showBlock = function (on) {
+		bf.hidden = !on; af.hidden = on;
+		if (on) {
+			var d = af.querySelector('input[name=date]'), t = af.querySelector('input[name=time]'), tb = af.querySelector('select[name=table_id]');
+			if (d && d.value) { q('[data-block-date]').value = d.value; }
+			if (t && t.value && !q('[data-block-from]').value) {
+				q('[data-block-from]').value = t.value;
+				var p = t.value.split(':'), m = (+p[0] * 60 + +p[1] + 120) % 1440;
+				q('[data-block-until]').value = ('0' + Math.floor(m / 60)).slice(-2) + ':' + ('0' + m % 60).slice(-2);
+			}
+			if (tb && tb.value && /^\d+$/.test(tb.value)) { var c = bf.querySelector('[data-block-table][value="' + tb.value + '"]'); if (c) { c.checked = true; } }
+		} else {
+			var r = af.querySelector('input[name=source][value=phone]'); if (r) { r.checked = true; }
+		}
+	};
+	q('[data-back-booking]').addEventListener('change', function () { this.checked = false; showBlock(false); });
+	q('[data-back-walkin]').addEventListener('change', function () { this.checked = false; showBlock(false); var w = af.querySelector('input[name=source][value=walkin]'); if (w) { w.checked = true; w.dispatchEvent(new Event('change', { bubbles: true })); } });
+	q('[data-block-allday]').addEventListener('change', function () { q('[data-block-times]').hidden = this.checked; });
+	q('[data-block-repeat]').addEventListener('change', function () { q('[data-block-times-n]').hidden = this.value === 'none'; });
+	q('[data-block-all]').addEventListener('click', function () { bf.querySelectorAll('[data-block-table]').forEach(function (c) { c.checked = true; }); });
+	q('[data-block-none]').addEventListener('click', function () { bf.querySelectorAll('[data-block-table]').forEach(function (c) { c.checked = false; }); });
+	if (document.querySelector('[data-block-open]')) { showBlock(true); }
 })();
