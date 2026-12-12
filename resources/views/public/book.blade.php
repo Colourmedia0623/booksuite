@@ -44,6 +44,7 @@
             @for ($i = 1; $i <= min(8, $maxParty); $i++)<button type="button" data-n="{{ $i }}" class="{{ $i === $startParty ? 'on' : '' }}">{{ $i }}</button>@endfor
             @if ($maxParty > 8)<select class="input" style="width:auto;height:46px" data-more aria-label="More people"><option value="">More…</option>@for ($i = 9; $i <= $maxParty; $i++)<option @selected($i === $startParty)>{{ $i }}</option>@endfor</select>@endif
           </div>
+          <p class="muted" style="font-size:14px;margin:-4px 0 10px">More than {{ $maxParty }}, or planning a party? <a href="{{ route('public.groups', $r) }}" @if ($embed) target="_blank" rel="noopener" @endif>Send a group enquiry</a></p>
           <div class="step-title"><i>2</i> Which day?</div>
           <input class="input" type="date" data-date value="{{ $startDate }}" min="{{ $minDate }}" max="{{ $maxDate }}" style="max-width:240px">
           <div class="step-title"><i>3</i> What time?</div>

@@ -24,7 +24,8 @@
           <select data-avoid aria-label="Hide dishes containing an allergen"><option value="">an allergen…</option>@foreach (MenuItem::ALLERGENS as $k => $label)<option value="{{ $k }}">{{ $label }}</option>@endforeach</select></label>
       </div>
       @foreach ($menus as $m)
-        <div class="pm-menu" data-menu-id="{{ $m->id }}" @unless ($loop->first) hidden @endunless>
+        <div class="pm-menu" id="menu-{{ $m->id }}" data-menu-id="{{ $m->id }}" @unless ($loop->first) hidden @endunless>
+          @if ($m->is_set)<p class="pm-set"><b>{{ $m->setPrice() ? $m->setPrice() : 'Set menu' }}</b> · choose one dish from each course</p>@endif
           @if ($m->note)<p class="muted">{{ $m->note }}</p>@endif
           @foreach ($m->sections as $sec)
             @continue($sec->items->isEmpty())
@@ -35,7 +36,7 @@
                 <article class="pm-item {{ $it->available ? '' : 'soldout' }}" data-dietary="{{ implode(' ', $it->dietary ?? []) }}" data-allergens="{{ implode(' ', $it->allergens ?? []) }}">
                   @if ($it->photoUrl())<img src="{{ $it->photoUrl() }}" alt="{{ $it->name }}" loading="lazy">@endif
                   <div class="pm-body">
-                    <div class="pm-top"><h3>{{ $it->name }}</h3><span class="pm-price">{{ $it->price() }}</span></div>
+                    <div class="pm-top"><h3>{{ $it->name }}</h3><span class="pm-price">{{ $m->is_set ? ($it->price_pence ? '+' . $it->price() : '') : $it->price() }}</span></div>
                     <div class="pm-tags">
                       @foreach ($it->dietary ?? [] as $dk)<span class="diet" title="{{ MenuItem::DIETARY[$dk][1] ?? $dk }}">{{ MenuItem::DIETARY[$dk][0] ?? $dk }}</span>@endforeach
                       @unless ($it->available)<span class="pm-out">Sold out today</span>@endunless
@@ -91,6 +92,8 @@
     });
     root.querySelector('.pm-empty').hidden = shown > 0;
   }
+  var want = (location.hash.match(/^#menu-(\d+)$/) || [])[1];
+  if (want) { var tb = root.querySelector('[data-tab="' + want + '"]'); if (tb) { tb.click(); } }
   diets.forEach(function (d) { d.addEventListener('change', filter); });
   avoid.addEventListener('change', filter);
 })();

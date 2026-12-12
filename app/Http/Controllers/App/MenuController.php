@@ -42,8 +42,11 @@ class MenuController extends Controller
     public function updateMenu(Request $request, Restaurant $restaurant, Menu $menu)
     {
         abort_unless($menu->restaurant_id === $restaurant->id, 404);
-        $d = $request->validate(['name' => 'required|string|max:80', 'note' => 'nullable|string|max:200', 'visible' => 'nullable|boolean']);
-        $menu->update(['name' => $d['name'], 'note' => $d['note'] ?? null, 'visible' => (bool) ($d['visible'] ?? false)]);
+        $d = $request->validate(['name' => 'required|string|max:80', 'note' => 'nullable|string|max:200', 'visible' => 'nullable|boolean', 'is_set' => 'nullable|boolean', 'set_price' => 'nullable|numeric|min:0|max:1000']);
+        $menu->update([
+            'name' => $d['name'], 'note' => $d['note'] ?? null, 'visible' => (bool) ($d['visible'] ?? false),
+            'is_set' => (bool) ($d['is_set'] ?? false), 'set_price_pence' => ! empty($d['is_set']) && ! empty($d['set_price']) ? (int) round($d['set_price'] * 100) : null,
+        ]);
         return back()->with('ok', 'Menu saved.');
     }
 

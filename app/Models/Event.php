@@ -16,6 +16,7 @@ class Event extends Model
 
     public function restaurant() { return $this->belongsTo(Restaurant::class); }
     public function bookings() { return $this->hasMany(Booking::class); }
+    public function menu() { return $this->belongsTo(Menu::class); }
 
     public function taken(?int $except = null): int
     {

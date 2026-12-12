@@ -133,6 +133,8 @@ class Restaurant extends Model
     public function menus(): HasMany { return $this->hasMany(Menu::class)->orderBy('sort')->orderBy('id'); }
     public function menuItems(): HasMany { return $this->hasMany(MenuItem::class); }
     public function vouchers(): HasMany { return $this->hasMany(Voucher::class); }
+    public function enquiries(): HasMany { return $this->hasMany(Enquiry::class); }
+    public function setMenus(): HasMany { return $this->menus()->where('is_set', true); }
 
     /** Gift vouchers can be sold online: switched on, on a plan that has them, and paid into the restaurant's Stripe. */
     public function sellsVouchers(): bool

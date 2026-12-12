@@ -36,7 +36,7 @@
         <td>{{ $b->seatName($tables) }}</td>
         <td>{{ $b->name }}@if ($b->guest && $b->guest->tags)<br><small>{{ implode(', ', $b->guest->tags) }}</small>@endif @if ($b->guest && $b->guest->visits > 1)<br><small>{{ $b->guest->visits }} visits</small>@endif</td>
         <td>{{ $b->phone }}</td>
-        <td>@if ($b->guest?->allergies)<b style="color:#9e3f43">⚠ ALLERGIES: {{ $b->guest->allergies }}</b><br>@endif @if ($b->visitLabel())<small>{{ $b->visitLabel() }}</small><br>@endif<span class="note">{{ $b->notes }}</span>@if ($b->staff_notes)<br><small>Staff: {{ $b->staff_notes }}</small>@endif @if ($b->guest && $b->guest->notes)<br><small>Guest: {{ $b->guest->notes }}</small>@endif</td>
+        <td>@if ($b->guest?->allergies)<b style="color:#9e3f43">⚠ ALLERGIES: {{ $b->guest->allergies }}</b><br>@endif @if ($b->visitLabel())<small>{{ $b->visitLabel() }}</small><br>@endif<span class="note">{{ $b->notes }}</span>@if ($b->menu_id && $b->menu)<br><small><b>{{ $b->menu->name }}</b> ({{ $b->preorders->count() }}/{{ $b->party }}): @foreach ($b->preorderCounts() as $sec => $dishes){{ $sec }}: @foreach ($dishes as $dish => $n){{ $n }}× {{ $dish }}@if (! $loop->last), @endif @endforeach @if (! $loop->last) · @endif @endforeach</small>@endif@if ($b->staff_notes)<br><small>Staff: {{ $b->staff_notes }}</small>@endif @if ($b->guest && $b->guest->notes)<br><small>Guest: {{ $b->guest->notes }}</small>@endif</td>
         <td><div class="tick"></div></td>
       </tr>
     @endforeach

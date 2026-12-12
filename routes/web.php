@@ -42,8 +42,12 @@ Route::get('/r/{restaurant}/embed', [BookController::class, 'embed'])->name('pub
 Route::get('/r/{restaurant}/slots', [BookController::class, 'slots'])->middleware('throttle:120,1')->name('public.slots');
 Route::post('/r/{restaurant}/book', [BookController::class, 'book'])->middleware('throttle:10,10')->name('public.create');
 Route::get('/b/{token}', [BookController::class, 'manage'])->name('public.manage');
+Route::get('/b/{token}/food', [\App\Http\Controllers\PreorderController::class, 'edit'])->name('public.preorder');
+Route::post('/b/{token}/food', [\App\Http\Controllers\PreorderController::class, 'save'])->middleware('throttle:30,10');
 Route::get('/r/{restaurant}/waitlist', [\App\Http\Controllers\Public\WaitlistController::class, 'form'])->name('public.waitlist');
 Route::post('/r/{restaurant}/waitlist', [\App\Http\Controllers\Public\WaitlistController::class, 'store'])->middleware('throttle:10,10')->name('public.waitlist.store');
+Route::get('/r/{restaurant}/groups', [\App\Http\Controllers\Public\EnquiryController::class, 'form'])->name('public.groups');
+Route::post('/r/{restaurant}/groups', [\App\Http\Controllers\Public\EnquiryController::class, 'send'])->middleware('throttle:5,10')->name('public.groups.send');
 Route::get('/r/{restaurant}/vouchers', [\App\Http\Controllers\Public\VoucherController::class, 'form'])->name('public.vouchers');
 Route::post('/r/{restaurant}/vouchers', [\App\Http\Controllers\Public\VoucherController::class, 'buy'])->middleware('throttle:10,10')->name('public.vouchers.buy');
 Route::get('/v/{token}', [\App\Http\Controllers\Public\VoucherController::class, 'show'])->name('public.voucher');
@@ -79,6 +83,11 @@ Route::middleware('auth')->group(function () {
         Route::post('/events/{event}', [\App\Http\Controllers\App\EventController::class, 'update'])->middleware(['feature:events', 'role:manager'])->name('events.update');
         Route::post('/events/{event}/delete', [\App\Http\Controllers\App\EventController::class, 'destroy'])->middleware(['feature:events', 'role:manager'])->name('events.destroy');
         Route::get('/reports', [\App\Http\Controllers\App\ReportsController::class, 'index'])->middleware('feature:reports')->name('reports');
+        Route::get('/groups', [\App\Http\Controllers\App\GroupController::class, 'index'])->name('groups');
+        Route::get('/groups/{enquiry}', [\App\Http\Controllers\App\GroupController::class, 'show'])->name('groups.show');
+        Route::post('/groups/{enquiry}/reply', [\App\Http\Controllers\App\GroupController::class, 'reply'])->name('groups.reply');
+        Route::post('/groups/{enquiry}/book', [\App\Http\Controllers\App\GroupController::class, 'book'])->name('groups.book');
+        Route::post('/groups/{enquiry}/status', [\App\Http\Controllers\App\GroupController::class, 'status'])->name('groups.status');
         Route::middleware('feature:vouchers')->group(function () {
             Route::get('/vouchers', [\App\Http\Controllers\App\VoucherController::class, 'index'])->name('vouchers');
             Route::post('/vouchers', [\App\Http\Controllers\App\VoucherController::class, 'store'])->name('vouchers.store');
@@ -111,6 +120,8 @@ Route::middleware('auth')->group(function () {
         Route::post('/bookings/{booking}', [DiaryController::class, 'update'])->name('bookings.update');
         Route::post('/bookings/{booking}/status', [DiaryController::class, 'status'])->name('bookings.status');
         Route::post('/bookings/{booking}/move', [DiaryController::class, 'move'])->name('bookings.move');
+        Route::post('/bookings/{booking}/menu', [\App\Http\Controllers\PreorderController::class, 'setMenu'])->name('bookings.menu');
+        Route::get('/kitchen', [\App\Http\Controllers\PreorderController::class, 'kitchen'])->name('kitchen');
         Route::get('/availability', [DiaryController::class, 'availability'])->name('availability');
 
         Route::get('/floor', [FloorController::class, 'live'])->middleware('feature:floor')->name('floor');

@@ -112,6 +112,9 @@ class Bookings
             $b->guest->update(['allergies' => Str::limit(strip_tags((string) $d['allergies']), 500, '')]);
         }
         $this->clearWaitlist($r, $b, $d['waitlist_entry'] ?? null);
+        if (! empty($d['enquiry'])) {
+            $r->enquiries()->whereKey((int) $d['enquiry'])->update(['status' => 'booked', 'booking_id' => $b->id]);
+        }
         if (! $deposit && $online) {
             $this->notify->newBooking($b);
         }

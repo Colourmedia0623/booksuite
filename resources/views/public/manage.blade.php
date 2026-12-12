@@ -20,6 +20,7 @@
       @endif
       @if ($s['policy'])<p class="muted" style="font-size:13px">{{ $s['policy'] }}</p>@endif
       <p class="muted">{{ collect([$r->address, $r->town, $r->postcode])->filter()->implode(', ') }}@if ($r->phone) · <a href="tel:{{ preg_replace('/[^\d+]/', '', $r->phone) }}">{{ $r->phone }}</a>@endif</p>
+      @if ($b->menu_id && $b->menu)<div class="notice notice-info">{{ $b->menu->name }}: {{ $b->preorders()->count() }} of {{ $b->party }} have chosen. <a href="{{ $b->preorderUrl() }}">{{ $b->preorderOpen() ? 'Choose the food' : 'See the choices' }}</a></div>@endif
       @if ($future && $b->status === 'confirmed' && $b->guest_confirmed_at)<div class="notice notice-ok">You’ve confirmed you’re coming. Thank you.</div>@endif
       <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:18px">
         @if ($future && $b->status === 'confirmed' && ! $b->guest_confirmed_at)

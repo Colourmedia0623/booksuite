@@ -47,6 +47,34 @@ class Notifier
         }
     }
 
+    /** New group enquiry: tell the restaurant, and let the guest know it arrived. */
+    public function enquiryReceived(\App\Models\Enquiry $e): void
+    {
+        $r = $e->restaurant;
+        $to = $r->setting('notify_email') ?: $r->email;
+        if ($to) {
+            $this->mail($to, "Group enquiry: {$e->party} people, " . $e->date->format('D j M') . " ({$e->name})", 'mail.enquiry', ['e' => $e, 'r' => $r, 'kind' => 'venue'], $e->email);
+        }
+        $this->mail($e->email, "We’ve got your enquiry, {$r->name}", 'mail.enquiry', ['e' => $e, 'r' => $r, 'kind' => 'ack'], $to);
+    }
+
+    /** Staff reply to an enquiry. The guest's reply goes straight to the restaurant. */
+    public function enquiryReply(\App\Models\Enquiry $e, string $text, ?\App\Models\Menu $menu = null): void
+    {
+        $r = $e->restaurant;
+        $this->mail($e->email, "Your group booking at {$r->name}", 'mail.enquiry', ['e' => $e, 'r' => $r, 'kind' => 'reply', 'text' => $text, 'menu' => $menu], $r->setting('notify_email') ?: $r->email);
+    }
+
+    /** Ask the organiser to choose everyone's food. */
+    public function preorderRequest(Booking $b): void
+    {
+        if (! $b->email || ! $b->menu) {
+            return;
+        }
+        $r = $b->restaurant;
+        $this->mail($b->email, "Choose your food for {$r->name}, " . $b->starts_at->format('D j M'), 'mail.diner', ['b' => $b, 'r' => $r, 'kind' => 'preorder'], $r->setting('notify_email') ?: $r->email);
+    }
+
     /** After payment (or issuing in person): the voucher to whoever should have it now, and a receipt to the buyer. */
     public function voucherIssued(\App\Models\Voucher $v): void
     {

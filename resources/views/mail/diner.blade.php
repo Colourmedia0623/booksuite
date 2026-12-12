@@ -4,8 +4,9 @@
 <p>Hi {{ $b->name }},</p>
 @if ($b->event)<p style="font-weight:700">{{ $b->event->title }}</p>@endif
 @switch($kind)
-  @case('confirmed')<p style="font-size:18px;font-weight:700">You’re booked! {{ $b->who() }}, {{ $b->when() }}.</p>@break
+  @case('confirmed')<p style="font-size:18px;font-weight:700">You’re booked! {{ $b->who() }}, {{ $b->when() }}.</p>@if ($b->menu_id && $b->menu)<p>We’re serving our {{ $b->menu->label() }}. <a href="{{ $b->preorderUrl() }}">Choose everyone’s food</a> before you come.</p>@endif @break
   @case('requested')<p>We’ve sent your request for <b>{{ $b->who() }}, {{ $b->when() }}</b> to {{ $r->name }}. They’ll confirm by email: until then it isn’t final.</p>@break
+  @case('preorder')<p style="font-size:18px;font-weight:700">Please choose your food: {{ $b->who() }}, {{ $b->when() }}.</p><p>We’re serving our {{ $b->menu->label() }} for your booking. Choose a dish from each course for everyone in your group, so the kitchen can have it ready. You can change it until 24 hours before.</p><p><a href="{{ $b->preorderUrl() }}" style="{{ $btn }}">Choose the food</a></p>@break
   @case('reminder')<p style="font-size:18px;font-weight:700">See you soon: {{ $b->who() }}, {{ $b->when() }}.</p><p>Please let us know you’re still coming. If your plans have changed, cancel so someone else can have the table.</p>
     <p><a href="{{ $b->manageUrl() }}?confirm=1" style="{{ $btn }}">Yes, I’m coming</a> &nbsp; <a href="{{ $b->manageUrl() }}" style="display:inline-block;color:#575d50;font-weight:700;padding:12px 4px">Cancel booking</a></p>@break
   @case('cancelled_by_you')<p>Your booking for {{ $b->when() }} is cancelled.</p>@break

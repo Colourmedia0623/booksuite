@@ -613,3 +613,11 @@ details.mini > summary::-webkit-details-marker { display: none; }
 .vc-status { margin-top: 8px; font-weight: 700; }
 .vc-balance { font-size: 34px; font-weight: 800; margin: 8px 0; }
 .vc-balance small { font-size: 15px; color: var(--ink-3); font-weight: 600; }
+.navcount { margin-left: auto; background: #c2575b; color: #fff; border-radius: 99px; font-size: 11px; font-weight: 800; padding: 1px 7px; }
+.pm-set { background: var(--brand-soft, #e9ede2); border-radius: 12px; padding: 10px 14px; }
+
+/* Pre-orders */
+.po-rows { display: grid; gap: 12px; }
+.po-row { border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px 2px; margin: 0; }
+.po-row legend { font-weight: 800; padding: 0 6px; }
+.po-row[disabled] { opacity: .7; }

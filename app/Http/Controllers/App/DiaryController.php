@@ -44,7 +44,7 @@ class DiaryController extends Controller
 
     private function bookingsOn(Restaurant $r, CarbonImmutable $day)
     {
-        return Booking::with(['guest', 'table'])->where('restaurant_id', $r->id)
+        return Booking::with(['guest', 'table', 'menu.sections', 'preorders'])->where('restaurant_id', $r->id)
             ->where('starts_at', '>=', $day)->where('starts_at', '<', $day->addDay())
             ->orderBy('starts_at')->orderBy('id')->get();
     }
@@ -151,6 +151,7 @@ class DiaryController extends Controller
             'force' => 'nullable|boolean',
             'send_email' => 'nullable|boolean',
             'waitlist_entry' => 'nullable|integer',
+            'enquiry' => 'nullable|integer',
             'allergies' => 'nullable|string|max:500',
         ]);
         if ($d['source'] === 'walkin') {

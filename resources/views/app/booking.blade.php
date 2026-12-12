@@ -74,6 +74,21 @@
   <button class="btn btn-primary btn-block">Save changes</button>
 </form>
 
+@php $setMenus = $r->setMenus()->get(); @endphp
+@if ($setMenus->isNotEmpty() || $b->menu_id)
+  <h3 style="margin-top:22px">Food pre-order</h3>
+  <form method="post" action="{{ route('app.bookings.menu', [$r, $b]) }}" class="card" style="padding:12px">@csrf
+    <label class="field"><span>Set menu</span><select name="menu_id"><option value="">No pre-order</option>@foreach ($setMenus as $m)<option value="{{ $m->id }}" @selected($b->menu_id === $m->id)>{{ $m->label() }}</option>@endforeach</select></label>
+    @if ($b->email)<label class="check"><input type="checkbox" name="send" value="1" @checked(! $b->menu_id)> Email {{ $b->name }} a link to choose everyone’s food</label>@endif
+    <button class="btn btn-ghost btn-sm">Save</button>
+  </form>
+  @if ($b->menu)
+    @php $counts = $b->preorderCounts(); @endphp
+    <p style="margin:8px 0"><b>{{ $b->preorders->count() }} of {{ $b->party }}</b> chosen · <a href="{{ $b->preorderUrl() }}" target="_blank" rel="noopener">View or fill in</a> · <a href="{{ route('app.kitchen', [$r, 'day' => $b->starts_at->format('Y-m-d')]) }}" target="_blank" rel="noopener">Kitchen sheet</a></p>
+    @foreach ($counts as $sec => $dishes)<p style="margin:0 0 4px;font-size:14px"><b>{{ $sec }}:</b> @foreach ($dishes as $dish => $n){{ $n }} × {{ $dish }}@if (! $loop->last), @endif @endforeach</p>@endforeach
+  @endif
+@endif
+
 @if ($history->isNotEmpty())
   <h3 style="margin-top:22px">Previous bookings</h3>
   <table class="dtable">

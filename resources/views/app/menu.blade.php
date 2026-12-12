@@ -15,7 +15,7 @@
 @else
   <div class="menu-tabs">
     @foreach ($menus as $m)
-      <a href="{{ route('app.menu', [$r, 'menu' => $m->id]) }}" class="{{ $menu && $m->id === $menu->id ? 'on' : '' }}">{{ $m->name }}@unless ($m->visible) <small>(hidden)</small>@endunless</a>
+      <a href="{{ route('app.menu', [$r, 'menu' => $m->id]) }}" class="{{ $menu && $m->id === $menu->id ? 'on' : '' }}">{{ $m->name }}@if ($m->is_set) <small>(set{{ $m->set_price_pence ? ', ' . \App\Models\Booking::money($m->set_price_pence) : '' }})</small>@endif @unless ($m->visible) <small>(hidden)</small>@endunless</a>
     @endforeach
     @if ($mgr)
       <form method="post" action="{{ route('app.menu.store', $r) }}" class="menu-add">@csrf<input name="name" class="input" placeholder="New menu, e.g. Drinks" required maxlength="80"><button class="btn btn-ghost btn-sm">Add menu</button></form>
@@ -33,6 +33,10 @@
               <label class="field"><span>Note <small>(e.g. when it’s served)</small></span><input name="note" value="{{ $menu->note }}" maxlength="200" placeholder="Monday to Friday, 12 till 3"></label>
             </div>
             <label class="switch" style="margin-bottom:12px"><input type="checkbox" name="visible" value="1" @checked($menu->visible)> Show on the public menu</label>
+            <div class="grid-2" style="align-items:end">
+              <label class="switch" style="margin-bottom:12px"><input type="checkbox" name="is_set" value="1" @checked($menu->is_set)> Set menu: guests choose one dish from each section (for groups, events and pre-orders)</label>
+              <label class="field"><span>Price per person (£)</span><input type="number" name="set_price" min="0" max="1000" step="0.5" value="{{ $menu->set_price_pence ? number_format($menu->set_price_pence / 100, 2, '.', '') : '' }}" placeholder="e.g. 35"></label>
+            </div>
             <div class="row" style="justify-content:space-between">
               <span class="row"><button class="btn btn-primary btn-sm">Save</button>
                 <button class="btn btn-ghost btn-sm" form="mv-up-{{ $menu->id }}">← Move left</button><button class="btn btn-ghost btn-sm" form="mv-dn-{{ $menu->id }}">Move right →</button></span>

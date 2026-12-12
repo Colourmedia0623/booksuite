@@ -60,7 +60,7 @@ class EventController extends Controller
             }
             $guest = Guest::match($restaurant, $d['name'], $d['email'], $d['phone'] ?? null);
             $b = Booking::create([
-                'restaurant_id' => $restaurant->id, 'guest_id' => $guest->id, 'event_id' => $event->id,
+                'restaurant_id' => $restaurant->id, 'guest_id' => $guest->id, 'event_id' => $event->id, 'menu_id' => $event->menu_id,
                 'starts_at' => $event->starts_at, 'ends_at' => $event->ends_at, 'party' => $d['party'],
                 'status' => $paid ? 'awaiting_payment' : 'confirmed', 'source' => 'online',
                 'name' => $d['name'], 'email' => $d['email'], 'phone' => $d['phone'] ?? null,

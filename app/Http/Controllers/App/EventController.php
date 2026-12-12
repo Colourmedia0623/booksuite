@@ -66,6 +66,7 @@ class EventController extends Controller
             'capacity' => 'required|integer|min:1|max:2000',
             'max_per_booking' => 'required|integer|min:1|max:50',
             'price' => 'nullable|numeric|min:0|max:1000',
+            'menu_id' => 'nullable|integer',
             'published' => 'nullable|boolean',
         ]);
         $price = (int) round(($d['price'] ?? 0) * 100);
@@ -80,6 +81,7 @@ class EventController extends Controller
         $e->fill([
             'title' => $d['title'], 'description' => $d['description'] ?? null, 'starts_at' => $start, 'ends_at' => $end,
             'capacity' => $d['capacity'], 'max_per_booking' => $d['max_per_booking'], 'price_pence' => $price, 'published' => $request->boolean('published'),
+            'menu_id' => ! empty($d['menu_id']) ? $restaurant->setMenus()->find($d['menu_id'])?->id : null,
         ])->save();
         return redirect()->route('app.events.edit', [$restaurant, $e])->with('ok', 'Event saved.');
     }

@@ -44,6 +44,7 @@
   <input type="date" class="input" style="width:auto;height:36px" value="{{ $day->format('Y-m-d') }}" data-jump aria-label="Go to a date">
   <span style="flex:1"></span>
   <a class="btn btn-ghost btn-sm" href="{{ route('app.diary.print', [$r, 'day' => $day->format('Y-m-d')]) }}" target="_blank">Print day sheet</a>
+  @if ($bookings->whereNotNull('menu_id')->isNotEmpty())<a class="btn btn-ghost btn-sm" href="{{ route('app.kitchen', [$r, 'day' => $day->format('Y-m-d')]) }}" target="_blank">Kitchen sheet</a>@endif
   <nav class="tabs" aria-label="View">
     <a class="{{ $view === 'timeline' ? 'on' : '' }}" href="{{ route('app.diary', [$r, 'day' => $day->format('Y-m-d'), 'view' => 'timeline']) }}">Timeline</a>
     <a class="{{ $view === 'list' ? 'on' : '' }}" href="{{ route('app.diary', [$r, 'day' => $day->format('Y-m-d'), 'view' => 'list']) }}">List</a>
@@ -197,11 +198,13 @@
 <aside class="drawer" id="drawer-add" aria-label="Add a booking" data-drawer>
   <button class="btn btn-ghost btn-sm drawer-x" type="button" data-close aria-label="Close">@include('partials.icon', ['name' => 'x'])</button>
   <h2>New booking</h2>
+  @if (session('from_enquiry') && ! $errors->any())<div class="notice">Booking the group enquiry from {{ session('from_enquiry') }}. Pick a time and tables, then save: the enquiry is marked as booked.</div>@endif
   @if (session('from_waitlist') && ! $errors->any())<div class="notice">Booking {{ session('from_waitlist') }} from the waitlist. Pick a time and table, then save: they come off the waitlist.</div>@endif
   @if ($errors->has('booking') || session('open_add'))<div class="notice notice-err">{{ $errors->first('booking') ?: $errors->first() }}</div>@endif
   <form method="post" action="{{ route('app.bookings.store', $r) }}" data-add-form data-avail="{{ route('app.availability', $r) }}">
     @csrf
     @if (old('waitlist_entry'))<input type="hidden" name="waitlist_entry" value="{{ old('waitlist_entry') }}">@endif
+    @if (old('enquiry'))<input type="hidden" name="enquiry" value="{{ old('enquiry') }}">@endif
     <div class="seg">
       <label><input type="radio" name="source" value="phone" {{ old('source', request('source') === 'walkin' ? 'walkin' : 'phone') === 'phone' ? 'checked' : '' }}> Booking</label>
       <label><input type="radio" name="source" value="walkin" {{ old('source', request('source')) === 'walkin' ? 'checked' : '' }}> Walk-in now</label>
@@ -251,7 +254,7 @@
   BookSuite.diary({
     showUrl: @json(route('app.bookings.show', [$r, '__ID__'])),
     feedUrl: @json(route('app.diary.feed', [$r, 'day' => $day->format('Y-m-d')])),
-    openAdd: @json((bool) ($errors->any() || session('open_add') || session('from_waitlist') || request('add'))),
+    openAdd: @json((bool) ($errors->any() || session('open_add') || session('from_waitlist') || session('from_enquiry') || request('add'))),
     openId: @json((int) request('open')),
     moveUrl: @json(route('app.bookings.move', [$r, '__ID__'])),
     now: @json($r->wallNow()->format('Y-m-d H:i:s')),

@@ -133,4 +133,35 @@ class Booking extends Model
         }
         return max(0, (int) floor(($now->getTimestamp() - $this->ends_at->getTimestamp()) / 60));
     }
+
+    public function menu() { return $this->belongsTo(Menu::class); }
+    public function preorders() { return $this->hasMany(Preorder::class)->orderBy('sort')->orderBy('id'); }
+
+    public function preorderUrl(): string { return $this->manageUrl() . '/food'; }
+
+    /** Pre-orders can be changed until 24 hours before (or until the restaurant locks them by starting). */
+    public function preorderOpen(): bool
+    {
+        return $this->menu_id && in_array($this->status, ['confirmed', 'pending', 'awaiting_payment'], true)
+            && $this->starts_at->gt($this->restaurant->wallNow()->addHours(24));
+    }
+
+    /** Dish counts for the kitchen: [section name => [dish name => count]]. */
+    public function preorderCounts(): array
+    {
+        if (! $this->menu) {
+            return [];
+        }
+        $items = MenuItem::whereIn('menu_section_id', $this->menu->sections->pluck('id'))->pluck('name', 'id');
+        $out = [];
+        foreach ($this->menu->sections as $sec) {
+            foreach ($this->preorders as $p) {
+                $id = $p->choices[$sec->id] ?? null;
+                if ($id && isset($items[$id])) {
+                    $out[$sec->name][$items[$id]] = ($out[$sec->name][$items[$id]] ?? 0) + 1;
+                }
+            }
+        }
+        return $out;
+    }
 }
