@@ -41,8 +41,14 @@
 		fetch(ping, { headers: { Accept: 'application/json' }, cache: 'no-store' }).then(function (r) { return r.json(); })
 			.then(function (j) { if (j.v && j.v !== v) { location.reload(); } }).catch(function () {});
 	}, 30000);
-	// A fresh page every few hours keeps long-running TV browsers healthy.
-	setTimeout(function () { location.reload(); }, 4 * 3600 * 1000);
+	// A fresh page every few hours keeps long-running TV browsers healthy, but only when the
+	// internet is there: if it's down, keep showing the menu and try again in ten minutes.
+	function freshen() {
+		fetch(ping, { headers: { Accept: 'application/json' }, cache: 'no-store' })
+			.then(function (r) { if (r.ok) { location.reload(); } else { throw new Error(); } })
+			.catch(function () { setTimeout(freshen, 600000); });
+	}
+	setTimeout(freshen, 4 * 3600 * 1000);
 	if ('wakeLock' in navigator) { navigator.wakeLock.request('screen').catch(function () {}); }
 	document.addEventListener('dblclick', function () { if (!document.fullscreenElement && document.documentElement.requestFullscreen) { document.documentElement.requestFullscreen().catch(function () {}); } });
 })();
