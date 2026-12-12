@@ -217,11 +217,11 @@ class Restaurant extends Model
         if (! $this->allows('ordering') || ! $this->setting($flag)) {
             return false;
         }
-        if ($type === 'kiosk') {
-            return (bool) $this->setting('kiosk_token');
-        }
         if (in_array($type, ['delivery', 'kiosk'], true) && ! $this->allows($type)) {
             return false;
+        }
+        if ($type === 'kiosk') {
+            return (bool) $this->setting('kiosk_token');
         }
         if ($type === 'delivery' && ! $this->deliveryZones()) {
             return false;
