@@ -1,8 +1,8 @@
 /* BookSuite digital menu boards. A fixed 1920×1080 (or 1080×1920) canvas, scaled to the screen. Solid colours only. */
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); cursor: none; }
-.mb-body { display: grid; place-items: center; }
-.mb { --fs: 1; width: var(--W); height: var(--H); background: var(--bg); color: var(--ink); font-family: var(--body); display: flex; flex-direction: column; padding: 46px 54px 34px; position: relative; overflow: hidden; transform-origin: center center; flex: none; }
+.mb-body { position: relative; }
+.mb { --fs: 1; width: var(--W); height: var(--H); background: var(--bg); color: var(--ink); font-family: var(--body); display: flex; flex-direction: column; padding: 46px 54px 34px; position: relative; overflow: hidden; position: absolute; left: 50%; top: 50%; transform-origin: center center; transform: translate(-50%, -50%); }
 .mb-port { padding: 54px 46px 40px; }
 
 /* Header */
@@ -30,7 +30,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); c
 .mb-dots { flex: 1; border-bottom: .08em dotted var(--muted); opacity: .55; transform: translateY(-.25em); min-width: .6em; }
 .mb-p { font-weight: 800; color: var(--accent); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .mb-desc { margin: .12em 0 0; font-size: .64em; color: var(--muted); line-height: 1.3; }
-.mb-diet { font-style: normal; font-weight: 800; font-size: .9em; color: var(--accent); margin-right: .3em; letter-spacing: .04em; }
+.mb-diet { margin-left: .35em; font-style: normal; font-weight: 800; font-size: .9em; color: var(--accent); margin-right: .3em; letter-spacing: .04em; }
 .mb-out { font-style: normal; font-weight: 800; font-size: .85em; background: var(--ink); color: var(--bg); padding: .05em .4em; border-radius: .25em; margin-right: .35em; }
 li.out .mb-name, tr.out b { text-decoration: line-through; opacity: .55; }
 li.out .mb-p, tr.out .mb-p { opacity: .4; }

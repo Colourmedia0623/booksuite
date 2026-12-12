@@ -5,8 +5,7 @@
 	var W = b.offsetWidth, H = b.offsetHeight;
 	function scale() {
 		var s = Math.min(window.innerWidth / W, window.innerHeight / H);
-		b.style.transform = 'scale(' + s + ')';
-		document.body.style.width = window.innerWidth + 'px';
+		b.style.transform = 'translate(-50%, -50%) scale(' + s + ')';
 	}
 	window.addEventListener('resize', scale);
 	scale();
