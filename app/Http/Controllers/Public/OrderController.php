@@ -29,22 +29,31 @@ class OrderController extends Controller
 
     private function page(Restaurant $r, string $type, ?Table $table, Orders $orders)
     {
-        $open = $r->ordersOpen($type);
+        $modes = [];
+        if ($type !== 'table') {
+            if ($r->ordersOpen('collection') && $r->collectionSlots()) { $modes[] = 'collection'; }
+            if ($r->ordersOpen('delivery') && $r->deliverySlots()) { $modes[] = 'delivery'; }
+        }
+        $open = $type === 'table' ? $r->ordersOpen('table') : (bool) $modes;
         $slots = $type === 'collection' ? $r->collectionSlots() : [];
         $pay = $r->setting('order_pay');
         if (! $r->takesOrderPayments()) {
             $pay = 'later';
         }
         return response()->view('public.order', [
-            'r' => $r, 'type' => $type, 'table' => $table, 'open' => $open && ($type === 'table' || $slots),
+            'r' => $r, 'type' => $type, 'table' => $table, 'open' => $open,
             'menus' => $open ? $orders->menus($r) : collect(), 'slots' => $slots, 'pay' => $pay,
+            'modes' => $modes, 'deliverySlots' => in_array('delivery', $modes, true) ? $r->deliverySlots() : [],
+            'zones' => in_array('delivery', $modes, true) ? $r->deliveryZones() : [],
         ])->header('X-Robots-Tag', $type === 'table' ? 'noindex' : 'all');
     }
 
     public function place(Request $request, Restaurant $restaurant, Orders $orders, Payments $payments)
     {
         $d = $request->validate([
-            'type' => 'required|in:table,collection',
+            'type' => 'required|in:table,collection,delivery',
+            'address' => 'nullable|string|max:200',
+            'postcode' => 'nullable|string|max:12',
             'table' => 'nullable|string|max:16',
             'cart' => 'required|array|min:1|max:60',
             'name' => 'nullable|string|max:120',
@@ -63,6 +72,25 @@ class OrderController extends Controller
             if (! $table) {
                 throw ValidationException::withMessages(['table' => 'Please scan the QR code on your table again.']);
             }
+        } elseif ($type === 'delivery') {
+            if (empty($d['name']) || empty($d['phone'])) {
+                throw ValidationException::withMessages(['name' => 'Add your name and mobile number, so the driver can reach you.']);
+            }
+            $pc = Restaurant::cleanPostcode((string) ($d['postcode'] ?? ''));
+            if (! $pc) {
+                throw ValidationException::withMessages(['postcode' => 'Please enter your full postcode, e.g. CA1 2AB.']);
+            }
+            $zone = $restaurant->deliveryZoneFor($pc);
+            if (! $zone) {
+                throw ValidationException::withMessages(['postcode' => 'Sorry, we don’t deliver to ' . $pc . '.']);
+            }
+            if (trim((string) ($d['address'] ?? '')) === '') {
+                throw ValidationException::withMessages(['address' => 'Please add your address.']);
+            }
+            if (! in_array($d['time'] ?? '', $restaurant->deliverySlots(), true)) {
+                throw ValidationException::withMessages(['time' => 'Please choose a delivery time.']);
+            }
+            $guest += ['collect_at' => $restaurant->wallNow()->format('Y-m-d') . ' ' . $d['time'] . ':00', 'address' => trim(strip_tags($d['address'])), 'postcode' => $pc, 'zone' => $zone['name']];
         } else {
             if (empty($d['name']) || (empty($d['phone']) && empty($d['email']))) {
                 throw ValidationException::withMessages(['name' => 'Add your name and a mobile number or email, so we can tell you when it’s ready.']);
@@ -75,6 +103,13 @@ class OrderController extends Controller
         $mode = $restaurant->takesOrderPayments() ? $restaurant->setting('order_pay') : 'later';
         $payNow = $mode === 'online' || ($mode === 'either' && $d['pay'] === 'online');
         [$lines, $total] = $orders->price($restaurant, $d['cart']);
+        if ($type === 'delivery') {
+            if ($total < $zone['min']) {
+                throw ValidationException::withMessages(['cart' => 'The minimum order for delivery to ' . $guest['postcode'] . ' is ' . \App\Models\Booking::money($zone['min']) . '.']);
+            }
+            $guest['fee'] = Restaurant::deliveryFee($zone, $total);
+            $total += $guest['fee'];
+        }
         $o = $orders->place($restaurant, $type, $table, $guest, $lines, $total, $payNow);
         if ($payNow) {
             try {

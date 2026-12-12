@@ -41,6 +41,9 @@ class Restaurant extends Model
         'collection_on' => false,
         'order_pay' => 'online', // online | later | either
         'collection_lead' => 20,
+        'delivery_on' => false,
+        'delivery_lead' => 45,
+        'delivery_zones' => [],
         'order_note' => '',
         'privacy_url' => '',
         'privacy_text' => '',
@@ -173,7 +176,11 @@ class Restaurant extends Model
 
     public function ordersOpen(string $type): bool
     {
-        if (! $this->allows('ordering') || ! $this->setting($type === 'table' ? 'ordering_on' : 'collection_on')) {
+        $flag = ['table' => 'ordering_on', 'collection' => 'collection_on', 'delivery' => 'delivery_on'][$type] ?? 'collection_on';
+        if (! $this->allows('ordering') || ! $this->setting($flag)) {
+            return false;
+        }
+        if ($type === 'delivery' && ! $this->deliveryZones()) {
             return false;
         }
         return $this->setting('order_pay') === 'later' || $this->takesOrderPayments();
@@ -182,12 +189,78 @@ class Restaurant extends Model
     /** Collection times for today: every 15 minutes inside today's service periods, after the lead time. */
     public function collectionSlots(): array
     {
+        return $this->orderSlots((int) $this->setting('collection_lead'));
+    }
+
+    /** Delivery times for today, after the delivery notice. */
+    public function deliverySlots(): array
+    {
+        return $this->orderSlots((int) $this->setting('delivery_lead'));
+    }
+
+    /** Delivery zones: [['name', 'areas' => ['CA1', 'CA2 7', 'CA'], 'fee' => pence, 'min' => pence, 'free' => pence|0]]. */
+    public function deliveryZones(): array
+    {
+        $out = [];
+        foreach ((array) $this->setting('delivery_zones') as $z) {
+            $areas = array_values(array_filter(array_map([self::class, 'cleanArea'], preg_split('/[,;\n]+/', (string) ($z['areas'] ?? '')))));
+            if ($areas) {
+                $out[] = ['name' => (string) ($z['name'] ?? 'Delivery'), 'areas' => $areas, 'fee' => (int) ($z['fee'] ?? 0), 'min' => (int) ($z['min'] ?? 0), 'free' => (int) ($z['free'] ?? 0)];
+            }
+        }
+        return $out;
+    }
+
+    public static function cleanArea(string $a): string
+    {
+        $a = strtoupper(trim(preg_replace('/\s+/', ' ', $a)));
+        return preg_match('/^[A-Z]{1,2}(\d[A-Z\d]?( \d)?)?$/', $a) ? $a : '';
+    }
+
+    /** "ca12ab" → "CA1 2AB", or null if it isn't a UK postcode. */
+    public static function cleanPostcode(string $p): ?string
+    {
+        $p = strtoupper(preg_replace('/\s+/', '', $p));
+        return preg_match('/^([A-Z]{1,2}\d[A-Z\d]?)(\d[A-Z]{2})$/', $p, $m) ? $m[1] . ' ' . $m[2] : null;
+    }
+
+    /** The first zone that covers a postcode: whole area (CA), district (CA1) or sector (CA1 2). */
+    public function deliveryZoneFor(string $postcode): ?array
+    {
+        $pc = self::cleanPostcode($postcode);
+        if (! $pc) {
+            return null;
+        }
+        [$out, $in] = explode(' ', $pc);
+        $letters = preg_replace('/\d.*/', '', $out);
+        foreach ($this->deliveryZones() as $z) {
+            foreach ($z['areas'] as $a) {
+                if (str_contains($a, ' ')) {
+                    [$ao, $as] = explode(' ', $a);
+                    if ($ao === $out && $as === $in[0]) { return $z; }
+                } elseif (preg_match('/\d/', $a)) {
+                    if ($a === $out) { return $z; }
+                } elseif ($a === $letters) {
+                    return $z;
+                }
+            }
+        }
+        return null;
+    }
+
+    public static function deliveryFee(array $zone, int $itemsPence): int
+    {
+        return $zone['free'] > 0 && $itemsPence >= $zone['free'] ? 0 : $zone['fee'];
+    }
+
+    private function orderSlots(int $lead): array
+    {
         $now = $this->wallNow();
         $today = $now->format('Y-m-d');
         if ($this->closures()->whereDate('date', $today)->whereNull('from_time')->whereNull('until_time')->exists()) {
             return [];
         }
-        $earliest = $now->addMinutes(max(5, (int) $this->setting('collection_lead')));
+        $earliest = $now->addMinutes(max(5, $lead));
         $out = [];
         foreach ($this->periods()->where('weekday', $now->isoWeekday())->orderBy('first_booking')->get() as $p) {
             $t = \Carbon\CarbonImmutable::parse($today . ' ' . $p->first_booking, 'UTC');

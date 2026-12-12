@@ -170,7 +170,7 @@ class Payments
             'line_items' => $o->items->map(fn ($i) => [
                 'quantity' => $i->qty,
                 'price_data' => ['currency' => 'gbp', 'unit_amount' => $i->unit_pence, 'product_data' => ['name' => $i->name . ($i->options ? ' (' . implode(', ', $i->options) . ')' : '')]],
-            ])->values()->all(),
+            ])->values()->when($o->delivery_fee_pence > 0, fn ($c) => $c->push(['quantity' => 1, 'price_data' => ['currency' => 'gbp', 'unit_amount' => (int) $o->delivery_fee_pence, 'product_data' => ['name' => 'Delivery']]]))->all(),
             'payment_intent_data' => [
                 'transfer_data' => ['destination' => $r->connect_id],
                 'on_behalf_of' => $r->connect_id,

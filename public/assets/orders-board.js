@@ -31,6 +31,8 @@
 		var acts = el.querySelector('.oacts');
 		if (next[o.status]) {
 			var b = document.createElement('button'); b.className = 'btn btn-primary btn-sm'; b.textContent = next[o.status][1];
+			if (o.type === 'delivery' && o.status === 'preparing') { b.textContent = 'Out for delivery'; }
+			if (o.type === 'delivery' && o.status === 'ready') { b.textContent = 'Delivered'; }
 			b.addEventListener('click', function () { setStatus(o.id, next[o.status][0], o.status === 'ready' && !o.paid); });
 			acts.appendChild(b);
 		}

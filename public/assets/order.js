@@ -23,6 +23,7 @@
 		$('[data-bar]').hidden = n === 0;
 		$('[data-count]').textContent = n + (n === 1 ? ' item' : ' items');
 		$$('[data-sum]').forEach(function (s) { s.textContent = money(sum); });
+		delivery(sum);
 		var box = $('[data-lines]');
 		box.innerHTML = cart.length ? '' : '<p class="muted">Nothing here yet.</p>';
 		cart.forEach(function (l, i) {
@@ -85,6 +86,54 @@
 		optDlg.close();
 	});
 
+	// Collection or delivery
+	var zones = JSON.parse(root.getAttribute('data-zones') || '[]');
+	function mode() {
+		var r = $('[data-mode]:checked'), f = $('[data-mode-fixed]');
+		return r ? r.value : (f ? f.value : root.getAttribute('data-type'));
+	}
+	function cleanPc(p) {
+		var m = String(p || '').toUpperCase().replace(/\s+/g, '').match(/^([A-Z]{1,2}\d[A-Z\d]?)(\d[A-Z]{2})$/);
+		return m ? [m[1], m[2]] : null;
+	}
+	function zoneFor(p) {
+		var pc = cleanPc(p); if (!pc) { return null; }
+		var letters = pc[0].replace(/\d.*/, '');
+		for (var i = 0; i < zones.length; i++) {
+			for (var j = 0; j < zones[i].areas.length; j++) {
+				var a = zones[i].areas[j];
+				if (a.indexOf(' ') > -1) { var s = a.split(' '); if (s[0] === pc[0] && s[1] === pc[1][0]) { return zones[i]; } }
+				else if (/\d/.test(a)) { if (a === pc[0]) { return zones[i]; } }
+				else if (a === letters) { return zones[i]; }
+			}
+		}
+		return false;
+	}
+	var feeNow = 0;
+	function delivery(sum) {
+		var dRow = $('[data-fee-row]'), grand = $('[data-grand]');
+		if (!grand) { return; }
+		var isD = mode() === 'delivery', msg = $('[data-zone-msg]');
+		$$('[data-delivery-fields]').forEach(function (el) { el.hidden = !isD; });
+		$$('[data-collect-fields]').forEach(function (el) { el.hidden = isD; });
+		feeNow = 0;
+		if (isD) {
+			var pc = $('[data-postcode]').value, z = zoneFor(pc);
+			if (!pc.trim()) { msg.textContent = 'Enter your postcode to check we deliver to you.'; }
+			else if (z === null) { msg.textContent = 'Please enter your full postcode.'; }
+			else if (z === false) { msg.textContent = 'Sorry, we don’t deliver there yet.'; }
+			else {
+				feeNow = z.free > 0 && sum >= z.free ? 0 : z.fee;
+				msg.textContent = 'We deliver to you: ' + (feeNow ? money(feeNow) + ' delivery' : 'free delivery') + (z.free > 0 && sum < z.free ? ', free over ' + money(z.free) : '') + (z.min > sum ? '. Minimum order ' + money(z.min) + ' (add ' + money(z.min - sum) + ' more).' : '.');
+			}
+		}
+		dRow.hidden = !isD || !feeNow;
+		$('[data-fee]').textContent = money(feeNow);
+		grand.textContent = money(sum + feeNow);
+	}
+	root.addEventListener('change', function (e) { if (e.target.matches('[data-mode]')) { render(); } });
+	root.addEventListener('input', function (e) { if (e.target.matches('[data-postcode]')) { render(); } });
+
 	// Basket and checkout
 	var basket = $('[data-basket]');
 	$('[data-open-basket]').addEventListener('click', function () { render(); basket.showModal(); });
@@ -95,6 +144,8 @@
 		var f = e.target, btn = $('[data-submit]'), err = $('[data-err]');
 		var data = { type: root.getAttribute('data-type'), table: root.getAttribute('data-table'), cart: cart.map(function (l) { return { id: l.id, qty: l.qty, opts: l.opts, notes: l.notes }; }) };
 		new FormData(f).forEach(function (v, k) { data[k] = v; });
+		if (data.type === 'delivery') { data.time = data.dtime; } else if (data.ctime !== undefined) { data.time = data.ctime; }
+		delete data.dtime; delete data.ctime;
 		btn.disabled = true; err.hidden = true;
 		fetch(root.getAttribute('data-post'), { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content }, body: JSON.stringify(data) })
 			.then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })

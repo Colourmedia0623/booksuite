@@ -53,17 +53,18 @@ class Notifier
     /** Collection order ready: text if we can, otherwise email. */
     public function orderReady(\App\Models\Order $o): void
     {
-        if ($o->type !== 'collection') {
+        if (! in_array($o->type, ['collection', 'delivery'], true)) {
             return;
         }
         $r = $o->restaurant;
-        $text = \App\Support\Wording::sms($r, 'order_ready', ['restaurant' => $r->name, 'number' => $o->number]);
+        $key = $o->type === 'delivery' ? 'order_out' : 'order_ready';
+        $text = \App\Support\Wording::sms($r, $key, ['restaurant' => $r->name, 'number' => $o->number]);
         if ($o->phone && $r->allows('sms') && self::e164($o->phone)) {
-            $this->smsTo($r, $o->phone, 'order_ready', $text);
+            $this->smsTo($r, $o->phone, $key, $text);
             return;
         }
         if ($o->email) {
-            $w = \App\Support\Wording::email($r, 'order_ready', ['number' => $o->number, 'restaurant' => $r->name]);
+            $w = \App\Support\Wording::email($r, $key, ['number' => $o->number, 'restaurant' => $r->name]);
             $this->mail($o->email, $w['subject'], 'mail.order', ['o' => $o, 'r' => $r, 'kind' => 'ready', 'w' => $w], $r->setting('notify_email') ?: $r->email);
         }
     }

@@ -38,6 +38,8 @@ class Wording
             'subject' => 'Order #{number} at {restaurant}', 'heading' => 'Thanks! Order #{number} is in.', 'text' => ''],
         'order_ready' => ['label' => 'Order ready', 'when' => 'Collection orders, if there’s no mobile number', 'fills' => ['number' => 'Order number', 'restaurant' => 'Your restaurant'],
             'subject' => 'Your order #{number} is ready', 'heading' => 'Order #{number} is ready to collect.', 'text' => ''],
+        'order_out' => ['label' => 'Delivery on its way', 'when' => 'Delivery orders, if there’s no mobile number', 'fills' => ['number' => 'Order number', 'restaurant' => 'Your restaurant'],
+            'subject' => 'Your order #{number} is on its way', 'heading' => 'Order #{number} is on its way.', 'text' => ''],
         'enquiry_ack' => ['label' => 'Group enquiry received', 'when' => 'When someone sends a group enquiry', 'fills' => ['name' => 'Their name', 'party' => 'Number of people', 'date' => 'Date', 'restaurant' => 'Your restaurant'],
             'subject' => 'We’ve got your enquiry, {restaurant}', 'heading' => 'Thanks for your enquiry for {party} on {date}.', 'text' => 'We’ll check what we can do and email you back soon. If anything changes, just reply to this email.'],
     ];
@@ -52,6 +54,8 @@ class Wording
             'text' => "{restaurant}: a table for {party} has come up on {when}. First to book gets it: {link}"],
         'order_ready' => ['label' => 'Order ready', 'when' => 'Collection orders', 'fills' => ['restaurant' => 'Your restaurant', 'number' => 'Order number'], 'need' => [],
             'text' => "{restaurant}: your order #{number} is ready to collect."],
+        'order_out' => ['label' => 'Delivery on its way', 'when' => 'Delivery orders', 'fills' => ['restaurant' => 'Your restaurant', 'number' => 'Order number'], 'need' => [],
+            'text' => "{restaurant}: your order #{number} is on its way."],
         'reply_yes' => ['label' => 'Reply: confirmed', 'when' => 'When a guest texts back Y', 'fills' => ['restaurant' => 'Your restaurant', 'date' => 'Date', 'time' => 'Time'], 'need' => [],
             'text' => "{restaurant}: thanks, you're confirmed for {date} at {time}."],
         'reply_cancel' => ['label' => 'Reply: cancelled', 'when' => 'When a guest texts back C', 'fills' => ['restaurant' => 'Your restaurant', 'date' => 'Date', 'time' => 'Time'], 'need' => [],

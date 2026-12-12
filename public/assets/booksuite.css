@@ -1004,3 +1004,10 @@ body.diary-fs .legend { margin-top: 6px; }
 .page-head.x-banner .meta, .page-head.x-banner .muted { color: rgba(255, 255, 255, .78); }
 .page-head.x-banner-plain { padding-top: 64px; padding-bottom: 44px; background: var(--violet); }
 @media (max-width: 700px) { .page-head.x-banner { padding-top: 64px; padding-bottom: 48px; } .page-head.x-banner h1 { font-size: 34px; } }
+
+.zones { display: grid; gap: 8px; }
+.zone-row { display: grid; grid-template-columns: 1fr 2fr repeat(3, 92px) auto; gap: 6px; align-items: center; }
+.zone-row input { height: 38px; border: 1.5px solid var(--line); border-radius: 10px; padding: 0 9px; font: inherit; width: 100%; min-width: 0; }
+.zone-row label { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 2px; margin: 0; font-weight: 700; }
+.zone-row label small { grid-column: 1 / -1; font-weight: 500; color: var(--ink-3); font-size: 11px; }
+@media (max-width: 760px) { .zone-row { grid-template-columns: 1fr 1fr 1fr; } }

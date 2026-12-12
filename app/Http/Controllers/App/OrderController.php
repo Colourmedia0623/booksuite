@@ -23,7 +23,7 @@ class OrderController extends Controller
             ->orderBy('placed_at')->limit(200)->get();
         return response()->json([
             'orders' => $orders->map(fn (Order $o) => [
-                'id' => $o->id, 'number' => $o->number, 'type' => $o->type, 'where' => $o->type === 'table' ? ($o->table?->name ?? 'Table') : 'Collect ' . $o->collect_at?->format('H:i'),
+                'id' => $o->id, 'number' => $o->number, 'type' => $o->type, 'where' => $o->type === 'table' ? ($o->table?->name ?? 'Table') : ($o->type === 'delivery' ? 'Deliver ' . $o->collect_at?->format('H:i') . ' · ' . $o->address . ', ' . $o->postcode : 'Collect ' . $o->collect_at?->format('H:i')),
                 'name' => $o->name, 'phone' => $o->phone, 'status' => $o->status, 'paid' => $o->paid === 'paid', 'total' => $o->total(), 'notes' => $o->notes,
                 'placed' => $o->placed_at?->getTimestamp(), 'items' => $o->items->map(fn ($i) => ['qty' => $i->qty, 'name' => $i->name, 'section' => $i->section, 'options' => $i->options, 'notes' => $i->notes])->values(),
             ])->values(),
@@ -56,11 +56,19 @@ class OrderController extends Controller
     public function settings(Request $request, Restaurant $restaurant)
     {
         $d = $request->validate([
-            'ordering_on' => 'nullable|boolean', 'collection_on' => 'nullable|boolean',
+            'ordering_on' => 'nullable|boolean', 'collection_on' => 'nullable|boolean', 'delivery_on' => 'nullable|boolean',
+            'delivery_lead' => 'nullable|integer|min:10|max:300',
+            'zones' => 'nullable|array|max:20', 'zones.*.name' => 'nullable|string|max:60', 'zones.*.areas' => 'nullable|string|max:600',
+            'zones.*.fee' => 'nullable|numeric|min:0|max:100', 'zones.*.min' => 'nullable|numeric|min:0|max:1000', 'zones.*.free' => 'nullable|numeric|min:0|max:1000',
             'order_pay' => 'required|in:online,later,either', 'collection_lead' => 'required|integer|min:5|max:240', 'order_note' => 'nullable|string|max:300',
         ]);
         $restaurant->settings = array_merge($restaurant->settings ?? [], [
             'ordering_on' => (bool) ($d['ordering_on'] ?? false), 'collection_on' => (bool) ($d['collection_on'] ?? false),
+            'delivery_on' => (bool) ($d['delivery_on'] ?? false), 'delivery_lead' => (int) ($d['delivery_lead'] ?? 45),
+            'delivery_zones' => collect($d['zones'] ?? [])->filter(fn ($z) => trim((string) ($z['areas'] ?? '')) !== '')->map(fn ($z) => [
+                'name' => trim(strip_tags((string) ($z['name'] ?? ''))) ?: 'Delivery', 'areas' => implode(', ', array_filter(array_map([\App\Models\Restaurant::class, 'cleanArea'], preg_split('/[,;\n]+/', (string) $z['areas'])))),
+                'fee' => (int) round(((float) ($z['fee'] ?? 0)) * 100), 'min' => (int) round(((float) ($z['min'] ?? 0)) * 100), 'free' => (int) round(((float) ($z['free'] ?? 0)) * 100),
+            ])->filter(fn ($z) => $z['areas'] !== '')->values()->all(),
             'order_pay' => $d['order_pay'], 'collection_lead' => (int) $d['collection_lead'], 'order_note' => (string) ($d['order_note'] ?? ''),
         ]);
         $restaurant->save();

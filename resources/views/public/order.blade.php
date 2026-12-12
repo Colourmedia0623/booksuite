@@ -1,14 +1,15 @@
 @extends('layouts.bare')
-@section('title', ($type === 'table' ? 'Order · ' : 'Order for collection · ') . $r->name)
+@php $modesLabel = $type === 'table' ? 'Order' : (($modes ?? []) === ['delivery'] ? 'Order for delivery' : (count($modes ?? []) > 1 ? 'Order for collection or delivery' : 'Order for collection')); @endphp
+@section('title', $modesLabel . ' · ' . $r->name)
 @push('head')<meta name="csrf-token" content="{{ csrf_token() }}"><style>:root { {!! $r->widgetVars() !!} }</style>@endpush
 @section('content')
 @php use App\Models\MenuItem; @endphp
 <div class="bookpage">
-  <div class="bookcard menucard ordercard" data-order data-type="{{ $type }}" data-table="{{ $table?->order_code }}" data-post="{{ route('public.order.place', $r) }}" data-key="bs-cart-{{ $r->id }}-{{ $type }}">
-    <div class="bookcard-head"><h1>{{ $r->name }}</h1><p>{{ $type === 'table' ? 'Order to ' . $table->name : 'Order for collection' }}</p></div>
+  <div class="bookcard menucard ordercard" data-order data-type="{{ $type }}" data-table="{{ $table?->order_code }}" data-post="{{ route('public.order.place', $r) }}" data-key="bs-cart-{{ $r->id }}-{{ $type }}" data-zones="{{ json_encode($zones ?? []) }}">
+    <div class="bookcard-head"><h1>{{ $r->name }}</h1><p>{{ $type === 'table' ? 'Order to ' . $table->name : $modesLabel }}</p></div>
     <div class="bookcard-body">
       @if (! $open)
-        <p style="font-size:16px">{{ $type === 'table' ? 'Ordering from the table isn’t available right now. Please ask a member of staff.' : 'We’re not taking collection orders right now.' }}@if ($r->phone) You can call us on <a href="tel:{{ preg_replace('/[^\d+]/', '', $r->phone) }}">{{ $r->phone }}</a>.@endif</p>
+        <p style="font-size:16px">{{ $type === 'table' ? 'Ordering from the table isn’t available right now. Please ask a member of staff.' : 'We’re not taking orders for collection or delivery right now.' }}@if ($r->phone) You can call us on <a href="tel:{{ preg_replace('/[^\d+]/', '', $r->phone) }}">{{ $r->phone }}</a>.@endif</p>
       @else
         @if ($r->setting('order_note'))<div class="notice notice-info">{{ $r->setting('order_note') }}</div>@endif
         @if ($menus->count() > 1)<div class="pm-tabs">@foreach ($menus as $m)<button type="button" data-tab="{{ $m->id }}" class="{{ $loop->first ? 'on' : '' }}">{{ $m->name }}</button>@endforeach</div>@endif
@@ -55,20 +56,37 @@
           <form data-checkout>
             <h2>Your order{{ $type === 'table' ? ' · ' . $table->name : '' }}</h2>
             <div data-lines></div>
-            <div class="basket-total"><span>Total</span><b data-sum></b></div>
-            @if ($type === 'collection')
-              <label class="field"><span>Collect at</span><select name="time" required><option value="">Choose a time…</option>@foreach ($slots as $s)<option>{{ $s }}</option>@endforeach</select></label>
+            @if ($type !== 'table')
+              @if (count($modes) > 1)
+                <div class="seg" style="margin:10px 0 12px"><label><input type="radio" name="type" value="collection" data-mode checked> Collection</label><label><input type="radio" name="type" value="delivery" data-mode> Delivery</label></div>
+              @else
+                <input type="hidden" name="type" value="{{ $modes[0] }}" data-mode-fixed>
+              @endif
+              <div data-delivery-fields @if ($modes[0] !== 'delivery' || count($modes) > 1) hidden @endif>
+                <div class="grid-2">
+                  <label class="field"><span>Postcode</span><input name="postcode" maxlength="12" autocomplete="postal-code" data-postcode placeholder="e.g. CA1 2AB" style="text-transform:uppercase"></label>
+                  <label class="field"><span>Deliver at</span><select name="dtime" data-dtime><option value="">Choose a time…</option>@foreach ($deliverySlots as $s)<option>{{ $s }}</option>@endforeach</select></label>
+                </div>
+                <p class="muted" data-zone-msg style="margin:-4px 0 10px;font-size:13.5px"></p>
+                <label class="field"><span>Address</span><input name="address" maxlength="200" autocomplete="street-address" placeholder="House number, street, town"></label>
+              </div>
+              <div data-collect-fields @if ($modes[0] !== 'collection') hidden @endif>
+                <label class="field"><span>Collect at</span><select name="ctime" data-ctime><option value="">Choose a time…</option>@foreach ($slots as $s)<option>{{ $s }}</option>@endforeach</select></label>
+              </div>
+              <div class="basket-total" data-fee-row hidden><span>Delivery</span><b data-fee></b></div>
+              <div class="basket-total"><span>Total</span><b data-grand></b></div>
               <div class="grid-2">
                 <label class="field"><span>Name</span><input name="name" required maxlength="120" autocomplete="name"></label>
                 <label class="field"><span>Mobile</span><input name="phone" type="tel" maxlength="40" autocomplete="tel"></label>
               </div>
               <label class="field"><span>Email <small>(for your receipt)</small></span><input name="email" type="email" maxlength="190" autocomplete="email"></label>
             @else
+              <div class="basket-total"><span>Total</span><b data-sum></b></div>
               <label class="field"><span>Your name <small>(optional)</small></span><input name="name" maxlength="120" autocomplete="given-name"></label>
             @endif
             <label class="field"><span>Anything else? <small>(optional)</small></span><input name="notes" maxlength="500"></label>
             @if ($pay === 'either')
-              <div class="seg" style="margin-bottom:12px"><label><input type="radio" name="pay" value="online" checked> Pay now by card</label><label><input type="radio" name="pay" value="later"> Pay {{ $type === 'table' ? 'at the end' : 'when I collect' }}</label></div>
+              <div class="seg" style="margin-bottom:12px"><label><input type="radio" name="pay" value="online" checked> Pay now by card</label><label><input type="radio" name="pay" value="later"> Pay {{ $type === 'table' ? 'at the end' : 'on collection or delivery' }}</label></div>
             @else
               <input type="hidden" name="pay" value="{{ $pay === 'online' ? 'online' : 'later' }}">
             @endif

@@ -91,6 +91,7 @@ class Orders
             $o = new Order([
                 'type' => $type, 'table_id' => $table?->id, 'name' => $guest['name'] ?? null, 'phone' => $guest['phone'] ?? null, 'email' => $guest['email'] ?? null,
                 'collect_at' => $guest['collect_at'] ?? null, 'notes' => $guest['notes'] ?? null,
+                'address' => $guest['address'] ?? null, 'postcode' => $guest['postcode'] ?? null, 'zone' => $guest['zone'] ?? null, 'delivery_fee_pence' => (int) ($guest['fee'] ?? 0),
                 'status' => $payNow ? 'pending_payment' : 'new', 'pay' => $payNow ? 'online' : 'later', 'total_pence' => $total,
                 'placed_at' => $payNow ? null : now(),
             ]);

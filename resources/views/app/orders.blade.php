@@ -7,7 +7,7 @@
   <button class="btn btn-ghost" type="button" data-fullscreen>Full screen</button>
 @endsection
 @section('content')
-@if (! $s['ordering_on'] && ! $s['collection_on'])
+@if (! $s['ordering_on'] && ! $s['collection_on'] && ! $s['delivery_on'])
   <div class="notice notice-info">Ordering is switched off. Turn on ordering at the table or collection in the settings below.</div>
 @endif
 <div class="oboard" data-oboard data-feed="{{ route('app.orders.feed', $r) }}" data-status="{{ route('app.orders.status', [$r, '__ID__']) }}">
@@ -22,7 +22,7 @@
     <h2>Get orders in</h2>
     <p><b>At the table:</b> print a QR code for each table. Guests scan it, order and (if you choose) pay on their phone.</p>
     <a class="btn btn-ghost btn-sm" href="{{ route('app.orders.qr', $r) }}" target="_blank" rel="noopener">Print table QR codes</a>
-    <p style="margin-top:14px"><b>Collection:</b> share this link on your website and social media.</p>
+    <p style="margin-top:14px"><b>Collection and delivery:</b> share this link on your website and social media.</p>
     <div class="row"><input class="input" readonly value="{{ route('public.order', $r) }}" onclick="this.select()" aria-label="Collection ordering link"><button class="btn btn-ghost btn-sm" type="button" data-copy="{{ route('public.order', $r) }}">Copy</button></div>
   </div>
   @if ($mgr)
@@ -30,12 +30,32 @@
       <h2>Ordering settings</h2>
       <label class="switch" style="margin-bottom:10px"><input type="checkbox" name="ordering_on" value="1" @checked($s['ordering_on'])> Take orders at the table (QR codes)</label>
       <label class="switch" style="margin-bottom:12px"><input type="checkbox" name="collection_on" value="1" @checked($s['collection_on'])> Take orders for collection (today, during opening hours)</label>
+      <label class="switch" style="margin-bottom:12px"><input type="checkbox" name="delivery_on" value="1" @checked($s['delivery_on']) data-delivery-on> Deliver orders (today, during opening hours)</label>
       <div class="grid-2">
         <label class="field"><span>Payment</span><select name="order_pay">
           <option value="online" @selected($s['order_pay'] === 'online')>Pay by card when ordering</option>
           <option value="later" @selected($s['order_pay'] === 'later')>Pay at the end / on collection</option>
           <option value="either" @selected($s['order_pay'] === 'either')>Guest chooses</option></select></label>
         <label class="field"><span>Collection: minutes’ notice</span><input type="number" name="collection_lead" min="5" max="240" value="{{ $s['collection_lead'] }}"></label>
+      </div>
+      <div data-delivery-box @unless ($s['delivery_on']) hidden @endunless>
+        <h3 style="margin:14px 0 4px">Delivery</h3>
+        <label class="field" style="max-width:240px"><span>Delivery: minutes’ notice</span><input type="number" name="delivery_lead" min="10" max="300" value="{{ $s['delivery_lead'] }}"></label>
+        <p class="muted" style="font-size:13px;margin:0 0 8px">Add the areas you deliver to. Use postcode areas (CA), districts (CA1) or sectors (CA1 2), separated by commas. Each zone can have its own fee, minimum order and free-delivery amount.</p>
+        <div class="zones" data-zones>
+          @php $zs = $s['delivery_zones'] ?: [['name' => 'Local', 'areas' => '', 'fee' => 250, 'min' => 1500, 'free' => 0]]; @endphp
+          @foreach ($zs as $i => $z)
+            <div class="zone-row" data-zone>
+              <input name="zones[{{ $i }}][name]" value="{{ $z['name'] }}" maxlength="60" placeholder="Zone name" aria-label="Zone name">
+              <input name="zones[{{ $i }}][areas]" value="{{ $z['areas'] }}" maxlength="600" placeholder="e.g. CA1, CA2, CA3 9" aria-label="Postcodes">
+              <label>£<input type="number" step="0.10" min="0" name="zones[{{ $i }}][fee]" value="{{ number_format($z['fee'] / 100, 2, '.', '') }}" aria-label="Delivery fee"><small>fee</small></label>
+              <label>£<input type="number" step="1" min="0" name="zones[{{ $i }}][min]" value="{{ $z['min'] ? number_format($z['min'] / 100, 2, '.', '') : '' }}" aria-label="Minimum order"><small>minimum</small></label>
+              <label>£<input type="number" step="1" min="0" name="zones[{{ $i }}][free]" value="{{ $z['free'] ? number_format($z['free'] / 100, 2, '.', '') : '' }}" aria-label="Free delivery over"><small>free over</small></label>
+              <button type="button" class="btn btn-ghost btn-sm" data-zone-rm aria-label="Remove zone">✕</button>
+            </div>
+          @endforeach
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm" data-zone-add style="margin:8px 0 14px">+ Add a zone</button>
       </div>
       @unless ($stripeReady)<p class="muted" style="font-size:13px">Card payments need Stripe connected (Settings → Deposits). Until then, orders are paid at the end.</p>@endunless
       <label class="field"><span>Note at the top of the order page <small>(optional)</small></span><input name="order_note" value="{{ $s['order_note'] }}" maxlength="300" placeholder="e.g. Food is served from 12 till 9"></label>
@@ -46,5 +66,23 @@
 </div>
 @endsection
 @push('scripts')
+<script>
+(function () {
+  var on = document.querySelector('[data-delivery-on]'), box = document.querySelector('[data-delivery-box]'), list = document.querySelector('[data-zones]');
+  if (!on || !list) { return; }
+  on.addEventListener('change', function () { box.hidden = !on.checked; });
+  function renumber() { list.querySelectorAll('[data-zone]').forEach(function (row, i) { row.querySelectorAll('input').forEach(function (inp) { inp.name = inp.name.replace(/zones\[\d+\]/, 'zones[' + i + ']'); }); }); }
+  document.querySelector('[data-zone-add]').addEventListener('click', function () {
+    var rows = list.querySelectorAll('[data-zone]'); if (rows.length >= 20) { return; }
+    var c = rows[rows.length - 1].cloneNode(true); c.querySelectorAll('input').forEach(function (i) { i.value = ''; }); list.appendChild(c); renumber(); c.querySelector('input').focus();
+  });
+  list.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-zone-rm]'); if (!b) { return; }
+    var rows = list.querySelectorAll('[data-zone]');
+    if (rows.length > 1) { b.closest('[data-zone]').remove(); } else { b.closest('[data-zone]').querySelectorAll('input').forEach(function (i) { i.value = ''; }); }
+    renumber();
+  });
+})();
+</script>
 <script src="{{ asset('assets/orders-board.js') }}?v={{ @filemtime(public_path('assets/orders-board.js')) }}"></script>
 @endpush

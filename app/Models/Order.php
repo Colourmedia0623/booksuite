@@ -4,7 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 
-/** A food order: from a table's QR code, or for collection. */
+/** A food order: from a table's QR code, for collection or for delivery. */
 class Order extends Model
 {
     protected $guarded = ['id', 'restaurant_id', 'token', 'number'];
@@ -23,5 +23,7 @@ class Order extends Model
     public function url(): string { return route('public.order.status', $this->token); }
     public function total(): string { return Booking::money($this->total_pence); }
     public function statusLabel(): string { return self::STATUSES[$this->status] ?? $this->status; }
-    public function label(): string { return '#' . $this->number . ($this->type === 'table' ? ' · ' . ($this->getRelationValue('table')?->name ?? 'Table') : ' · Collection'); }
+    public function label(): string { return '#' . $this->number . ($this->type === 'table' ? ' · ' . ($this->getRelationValue('table')?->name ?? 'Table') : ($this->type === 'delivery' ? ' · Delivery' : ' · Collection')); }
+
+    public function itemsTotal(): int { return (int) $this->total_pence - (int) $this->delivery_fee_pence; }
 }
