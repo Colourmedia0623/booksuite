@@ -9,6 +9,7 @@ use App\Models\MenuSection;
 use App\Models\Restaurant;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /** The restaurant's menus: sections, dishes, prices, dietary labels, allergens and options. */
@@ -19,7 +20,11 @@ class MenuController extends Controller
         $menus = $restaurant->menus()->get();
         $menu = $menus->firstWhere('id', (int) $request->query('menu')) ?? $menus->first();
         $menu?->load('sections.items');
-        return view('app.menu', ['menus' => $menus, 'menu' => $menu]);
+        $others = $menu ? MenuItem::where('restaurant_id', $restaurant->id)->with('section.menu')->get()
+            ->filter(fn ($i) => $i->section && $i->section->menu && $i->section->menu_id !== $menu->id)
+            ->sortBy(fn ($i) => sprintf('%05d-%05d-%05d', $i->section->menu->sort, $i->section->sort, $i->sort))
+            ->groupBy(fn ($i) => $i->section->menu->name . ' · ' . $i->section->name) : collect();
+        return view('app.menu', ['menus' => $menus, 'menu' => $menu, 'others' => $others]);
     }
 
     /** First menu, with the usual sections to start from. */
@@ -216,6 +221,40 @@ class MenuController extends Controller
         $m->restaurant_id = $r->id;
         $m->save();
         return $m;
+    }
+
+    /** Put copies of existing dishes into a section: price, options, allergens, photo and stock recipe come too. */
+    public function copyItems(Request $request, Restaurant $restaurant)
+    {
+        $d = $request->validate(['items' => 'required|array|min:1|max:200', 'items.*' => 'integer', 'section_id' => 'required|integer'], ['items.required' => 'Tick at least one dish to add.']);
+        $section = MenuSection::with('menu')->findOrFail($d['section_id']);
+        $this->own($restaurant, $section);
+        $items = MenuItem::where('restaurant_id', $restaurant->id)->whereIn('id', $d['items'])->with('recipe')->get();
+        $sort = (int) $section->items()->max('sort');
+        $n = 0;
+        DB::transaction(function () use ($items, $section, $restaurant, &$sort, &$n) {
+            foreach ($items as $src) {
+                $copy = $src->replicate(['photo']);
+                $copy->restaurant_id = $restaurant->id;
+                $copy->menu_section_id = $section->id;
+                $copy->sort = ++$sort;
+                if ($src->photo && Storage::disk('public')->exists($src->photo)) {
+                    $ext = pathinfo($src->photo, PATHINFO_EXTENSION) ?: 'jpg';
+                    $path = 'menu/' . $restaurant->id . '/' . Str::random(24) . '.' . $ext;
+                    Storage::disk('public')->copy($src->photo, $path);
+                    $copy->photo = $path;
+                }
+                $copy->save();
+                foreach ($src->recipe as $line) {
+                    $l = $line->replicate();
+                    $l->menu_item_id = $copy->id;
+                    $l->save();
+                }
+                $n++;
+            }
+        });
+        return redirect()->route('app.menu', [$restaurant, 'menu' => $section->menu_id])->withFragment('section-' . $section->id)
+            ->with('ok', $n === 1 ? $items->first()->name . ' added to ' . $section->menu->name . ' › ' . $section->name . '.' : $n . ' dishes added to ' . $section->menu->name . ' › ' . $section->name . '.');
     }
 
     private function own(Restaurant $r, MenuSection $section): void

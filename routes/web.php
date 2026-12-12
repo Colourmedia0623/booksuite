@@ -180,6 +180,7 @@ Route::middleware('auth')->group(function () {
             Route::get('/menu/print/{print}', [\App\Http\Controllers\App\MenuPrintController::class, 'show'])->name('menu.prints.show');
             Route::post('/menu/print/{print}/copy', [\App\Http\Controllers\App\MenuPrintController::class, 'duplicate'])->name('menu.prints.copy');
             Route::post('/menu/print/{print}/delete', [\App\Http\Controllers\App\MenuPrintController::class, 'destroy'])->name('menu.prints.destroy');
+            Route::post('/menu/items/copy', [\App\Http\Controllers\App\MenuController::class, 'copyItems'])->name('menu.items.copy');
             Route::get('/menu/items/new', [\App\Http\Controllers\App\MenuController::class, 'createItem'])->name('menu.items.create');
             Route::post('/menu/items', [\App\Http\Controllers\App\MenuController::class, 'saveItem'])->name('menu.items.store');
             Route::get('/menu/items/{item}', [\App\Http\Controllers\App\MenuController::class, 'editItem'])->name('menu.items.edit');

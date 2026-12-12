@@ -71,6 +71,25 @@
               </div>
             @endif
           </div>
+          @if ($mgr && $others->isNotEmpty())
+            <details class="add-from">
+              <summary class="btn btn-ghost btn-sm">@include('partials.icon', ['name' => 'plus']) Add dishes from your other menus</summary>
+              <form method="post" action="{{ route('app.menu.items.copy', $r) }}" class="add-from-box" data-add-from>@csrf
+                <input type="hidden" name="section_id" value="{{ $sec->id }}">
+                <input class="input" type="search" placeholder="Search dishes…" data-add-search aria-label="Search dishes" style="margin-bottom:8px">
+                <div class="add-from-list">
+                  @foreach ($others as $group => $list)
+                    <div class="add-from-group" data-group><div class="add-from-h">{{ $group }}</div>
+                      @foreach ($list as $o)
+                        <label class="add-from-row" data-name="{{ strtolower($o->name . ' ' . $o->description) }}"><input type="checkbox" name="items[]" value="{{ $o->id }}"> <span><b>{{ $o->name }}</b>@if ($o->description)<small class="muted"> · {{ \Illuminate\Support\Str::limit($o->description, 70) }}</small>@endif</span><span class="muted">{{ $o->price() }}</span></label>
+                      @endforeach
+                    </div>
+                  @endforeach
+                </div>
+                <div class="row" style="gap:8px;margin-top:10px;align-items:center"><button class="btn btn-primary btn-sm">Add ticked dishes to {{ $sec->name }}</button><small class="muted">Copies keep price, options, allergens, photo and stock recipe. Change them here without affecting the original.</small></div>
+              </form>
+            </details>
+          @endif
           @forelse ($sec->items as $it)
             <div class="dish {{ $it->available ? '' : 'soldout' }}">
               @if ($it->photoUrl())<img src="{{ $it->photoUrl() }}" alt="" class="dish-img" loading="lazy">@endif
@@ -119,6 +138,17 @@
     </aside>
   </div>
 @endif
+<script>
+document.querySelectorAll('[data-add-from]').forEach(function (f) {
+  var q = f.querySelector('[data-add-search]');
+  q.addEventListener('input', function () {
+    var t = q.value.trim().toLowerCase();
+    f.querySelectorAll('[data-name]').forEach(function (row) { row.hidden = !!t && row.getAttribute('data-name').indexOf(t) < 0; });
+    f.querySelectorAll('[data-group]').forEach(function (g) { g.hidden = !g.querySelector('[data-name]:not([hidden])'); });
+  });
+  q.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); } });
+});
+</script>
 @endsection
 @push('scripts')
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>

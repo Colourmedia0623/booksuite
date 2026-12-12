@@ -78,6 +78,13 @@
   <script>document.querySelectorAll('[data-rstock]').forEach(function (s) { s.addEventListener('change', function () { var o = s.selectedOptions[0]; s.closest('tr').querySelector('[data-runit]').textContent = o ? (o.getAttribute('data-unit') || '') : ''; }); });</script>
 @endif
 @if ($item->exists)
+  @if ($item->exists && $sections->count() > 1)
+    <form method="post" action="{{ route('app.menu.items.copy', $r) }}" class="row" style="gap:8px;margin-top:14px;align-items:end;flex-wrap:wrap">@csrf
+      <input type="hidden" name="items[]" value="{{ $item->id }}">
+      <label class="field" style="margin:0"><span>Also put this dish on</span><select name="section_id">@foreach ($sections as $sx)@if ($sx->id !== $item->menu_section_id)<option value="{{ $sx->id }}">{{ $sx->menu->name }} › {{ $sx->name }}</option>@endif @endforeach</select></label>
+      <button class="btn btn-ghost btn-sm">Copy to that menu</button>
+    </form>
+  @endif
   <form method="post" action="{{ route('app.menu.items.destroy', [$r, $item]) }}" data-confirm="Delete {{ $item->name }}?" style="margin-top:12px">@csrf<button class="btn btn-danger btn-sm">Delete dish</button></form>
 @endif
 @endsection
