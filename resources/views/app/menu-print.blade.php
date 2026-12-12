@@ -32,7 +32,16 @@
   .sub { font-family: var(--head); color: var(--accent); font-size: calc(13pt * var(--s)); margin-top: 2mm; letter-spacing: .12em; text-transform: uppercase; }
   .intro { max-width: 140mm; margin: 4mm {{ $d['align'] === 'center' ? 'auto' : '0' }} 0; font-style: italic; }
   .cols { display: grid; grid-template-columns: repeat({{ $d['columns'] }}, minmax(0, 1fr)); gap: 0 calc(10mm * var(--s)); align-items: start; }
-  section { break-inside: avoid; margin-bottom: calc(7mm * var(--s)); }
+  section { margin-bottom: calc(7mm * var(--s)); }
+  h2, .orn, .snote { break-after: avoid; }
+  .sheet.fitted { height: {{ $ph }}mm; min-height: 0; overflow: hidden; }
+  @media print {
+    /* Grids don't split across pages in every browser; floated columns do. */
+    .cols { display: block; }
+    .cols::after { content: ""; display: block; clear: both; }
+    .col { float: left; width: calc((100% - {{ $d['columns'] - 1 }} * 10mm * var(--s)) / {{ $d['columns'] }}); margin-right: calc(10mm * var(--s)); }
+    .col:last-child { margin-right: 0; }
+  }
   h2 { font-family: var(--head); font-size: calc(15pt * var(--s)); color: var(--accent); margin: 0 0 calc(3mm * var(--s)); text-align: {{ $d['align'] === 'center' ? 'center' : 'left' }}; text-transform: {{ $d['case'] === 'upper' ? 'uppercase' : 'none' }}; letter-spacing: {{ $d['case'] === 'upper' ? '.1em' : '0' }}; font-variant: {{ $d['case'] === 'small' ? 'small-caps' : 'normal' }}; }
   .rule-line h2 { border-bottom: .8pt solid var(--accent); padding-bottom: 1.5mm; }
   .rule-dash h2 { border-bottom: 1.2pt dashed var(--accent); padding-bottom: 1.5mm; }
@@ -110,6 +119,25 @@
     @if ($d['footer'])<div>{{ $d['footer'] }}</div>@endif
   </footer>
 </div>
-@if (request()->query('autoprint'))<script>window.addEventListener('load', function () { setTimeout(function () { window.print(); }, 300); });</script>@endif
+<script>
+(function () {
+  var fit = @json((bool) ($d['fit'] ?? true)), sheet = document.querySelector('.sheet'), root = document.documentElement;
+  var pageH = {{ $ph }} * 96 / 25.4, base = {{ $scale }};
+  function shrink() {
+    if (!fit || !sheet) { return; }
+    sheet.classList.remove('fitted');
+    var s = base;
+    root.style.setProperty('--s', s);
+    while (sheet.scrollHeight > pageH + 1 && s > base * 0.42) { s -= 0.02; root.style.setProperty('--s', s.toFixed(3)); }
+    if (sheet.scrollHeight <= pageH + 1) { sheet.classList.add('fitted'); }
+    else { root.style.setProperty('--s', base); }
+  }
+  var ready = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
+  ready.then(shrink).then(function () {
+    @if (request()->query('autoprint')) setTimeout(function () { window.print(); }, 300); @endif
+  });
+  window.addEventListener('beforeprint', shrink);
+})();
+</script>
 </body>
 </html>

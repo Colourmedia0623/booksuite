@@ -56,7 +56,7 @@ class MenuPrint extends Model
         $base = [
             'title' => $r->name, 'subtitle' => $menu?->name ?? 'Menu', 'intro' => '', 'footer' => collect([$r->address, $r->town, $r->phone])->filter()->implode(' · '),
             'paper' => 'A4', 'landscape' => false, 'size' => 100,
-            'show_desc' => true, 'show_prices' => true, 'show_currency' => true, 'show_diet' => true, 'show_allergens' => false, 'show_kcal' => false, 'show_notice' => true, 'show_soldout' => false,
+            'show_desc' => true, 'show_prices' => true, 'show_currency' => true, 'show_diet' => true, 'show_allergens' => false, 'show_kcal' => false, 'show_notice' => true, 'show_soldout' => false, 'fit' => true,
             'sections' => [], // empty = all
         ] + $t;
         $d = array_merge($base, array_intersect_key($changes, $base));

@@ -47,7 +47,7 @@
       </div>
     </details>
     <details open><summary>What to show</summary>
-      @foreach (['show_prices' => 'Prices', 'show_currency' => 'Pound sign on prices (untick for 12.50 instead of £12.50)', 'show_desc' => 'Descriptions', 'show_diet' => 'Dietary labels (V, VG, GF…) and key', 'show_allergens' => 'Allergens under each dish', 'show_kcal' => 'Calories', 'show_notice' => 'Allergy notice', 'show_soldout' => 'Include dishes marked sold out'] as $k => $l)
+      @foreach (['fit' => 'Shrink to fit on one page', 'show_prices' => 'Prices', 'show_currency' => 'Pound sign on prices (untick for 12.50 instead of £12.50)', 'show_desc' => 'Descriptions', 'show_diet' => 'Dietary labels (V, VG, GF…) and key', 'show_allergens' => 'Allergens under each dish', 'show_kcal' => 'Calories', 'show_notice' => 'Allergy notice', 'show_soldout' => 'Include dishes marked sold out'] as $k => $l)
         <label class="check"><input type="hidden" name="{{ $k }}" value="0"><input type="checkbox" name="{{ $k }}" value="1" @checked($d[$k])> {{ $l }}</label>
       @endforeach
       @if ($p->menu && $p->menu->sections->isNotEmpty())
