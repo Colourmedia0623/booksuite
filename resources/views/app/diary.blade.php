@@ -36,6 +36,7 @@
   $maxWeek = max(1, $week->max('covers'));
 @endphp
 
+<div class="offnewlist" data-offline-new hidden><b>Added while offline</b></div>
 <div class="daybar">
   <a class="btn btn-ghost btn-sm" href="{{ route('app.diary', [$r, 'day' => $day->subDay()->format('Y-m-d'), 'view' => $view]) }}" aria-label="Previous day">@include('partials.icon', ['name' => 'left'])</a>
   <a class="btn btn-ghost btn-sm" href="{{ route('app.diary', [$r, 'day' => $day->addDay()->format('Y-m-d'), 'view' => $view]) }}" aria-label="Next day">@include('partials.icon', ['name' => 'right'])</a>
@@ -205,7 +206,7 @@
               'arrived' => ['seated' => 'Seat'],
               'seated' => ['completed' => 'Finished'],
             ][$b->status] ?? [] as $to => $label)
-              <form method="post" action="{{ route('app.bookings.status', [$r, $b]) }}" @if (in_array($to, ['cancelled', 'no_show'])) data-confirm="{{ $to === 'cancelled' ? 'Decline this booking? We’ll email the guest.' : 'Mark as a no-show?' }}" @endif>@csrf
+              <form method="post" action="{{ route('app.bookings.status', [$r, $b]) }}" data-offline="status" data-offline-label="{{ $b->name }}: {{ $label }}" data-offline-done="{{ $label }}" @if (in_array($to, ['cancelled', 'no_show'])) data-confirm="{{ $to === 'cancelled' ? 'Decline this booking? We’ll email the guest.' : 'Mark as a no-show?' }}" @endif>@csrf
                 <input type="hidden" name="status" value="{{ $to }}">
                 <button class="btn btn-sm {{ in_array($to, ['confirmed', 'seated']) ? 'btn-primary' : 'btn-ghost' }}">{{ $label }}</button>
               </form>
@@ -248,7 +249,7 @@
     </div>
     <button class="btn btn-primary">Block tables</button>
   </form>
-  <form method="post" action="{{ route('app.bookings.store', $r) }}" data-add-form data-avail="{{ route('app.availability', $r) }}">
+  <form method="post" action="{{ route('app.bookings.store', $r) }}" data-offline="booking" data-offline-label="New booking" data-add-form data-avail="{{ route('app.availability', $r) }}">
     @csrf
     @if (old('waitlist_entry'))<input type="hidden" name="waitlist_entry" value="{{ old('waitlist_entry') }}">@endif
     @if (old('enquiry'))<input type="hidden" name="enquiry" value="{{ old('enquiry') }}">@endif

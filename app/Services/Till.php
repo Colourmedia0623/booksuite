@@ -25,10 +25,16 @@ class Till
     }
 
     /** A manager's PIN, needed when a staff member voids sent food or gives a discount. */
+    /** Set while syncing changes made offline: a manager who already approved on the device. */
+    public ?PosStaff $preApproved = null;
+
     public function approver(Restaurant $r, PosStaff $by, ?string $pin): ?PosStaff
     {
         if ($by->isManager()) {
             return $by;
+        }
+        if ($this->preApproved && $this->preApproved->restaurant_id === $r->id && $this->preApproved->isManager()) {
+            return $this->preApproved;
         }
         $m = $pin ? PosStaff::byPin($r, $pin) : null;
         if (! $m || ! $m->isManager()) {
@@ -69,14 +75,15 @@ class Till
     }
 
     /** Add a dish (with its chosen options) to an open bill. Price comes from the menu. */
-    public function add(Check $c, PosStaff $by, MenuItem $item, int $qty, array $opts, ?string $notes, ?int $seat = null, ?int $course = null): CheckItem
+    public function add(Check $c, PosStaff $by, MenuItem $item, int $qty, array $opts, ?string $notes, ?int $seat = null, ?int $course = null, bool $offline = false): CheckItem
     {
         $this->mustBeOpen($c);
         abort_unless($item->restaurant_id === $c->restaurant_id && $item->price_pence !== null, 422, 'That isn’t on the menu.');
-        if (! $item->available) {
+        if (! $item->available && ! $offline) {
             throw ValidationException::withMessages(['item' => $item->name . ' is marked sold out.']);
         }
-        [$lines] = app(Orders::class)->priceAny($c->restaurant, [['id' => $item->id, 'qty' => $qty, 'opts' => $opts, 'notes' => $notes]]);
+        // Sold offline: it was sold, so record it even if it's been marked sold out since.
+        [$lines] = app(Orders::class)->price($c->restaurant, [['id' => $item->id, 'qty' => $qty, 'opts' => $opts, 'notes' => $notes]], true, $offline);
         $l = $lines[0];
         return $c->items()->create([
             'menu_item_id' => $item->id, 'name' => $item->name, 'qty' => $l['qty'], 'unit_pence' => $l['unit_pence'], 'vat_rate' => (int) $item->vat_rate,

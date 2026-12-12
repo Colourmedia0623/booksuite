@@ -20,7 +20,7 @@
 	var taps = [];
 	$('[data-fs]').addEventListener('click', function () {
 		var now = Date.now(); taps = taps.filter(function (t) { return now - t < 2500; }); taps.push(now);
-		if (taps.length >= 5) { taps = []; if (document.fullscreenElement) { document.exitFullscreen(); } else { fullScreen(); } }
+		if (taps.length >= 5) { taps = []; staffSheet(); }
 	});
 	document.addEventListener('contextmenu', function (e) { e.preventDefault(); });
 
@@ -34,7 +34,7 @@
 		var f = $('[data-check-form]'); if (f) { f.reset(); }
 		clearTimeout(idleT); clearInterval(idleTick); clearInterval(doneTick);
 		// Pick up menu changes (sold-out dishes, prices) between guests.
-		if (Date.now() - loadedAt > 5 * 60 * 1000) { location.reload(); return; }
+		if (Date.now() - loadedAt > 5 * 60 * 1000 && !kOff && navigator.onLine) { location.reload(); return; }
 		show('attract');
 	}
 	$$('[data-reset]').forEach(function (b) { b.addEventListener('click', reset); });
@@ -182,14 +182,20 @@
 		new FormData(form).forEach(function (v, k) { data[k] = v; });
 		btns.forEach(function (b) { b.disabled = true; });
 		err.hidden = true;
-		fetch(root.getAttribute('data-post'), { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(data) })
-			.then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+		post(root.getAttribute('data-post'), data, 12000)
 			.then(function (res) {
 				if (!res.ok) { throw new Error(res.j.errors ? Object.values(res.j.errors)[0][0] : (res.j.message || 'Something went wrong.')); }
 				if (res.j.redirect) { location.href = res.j.redirect; return; }
+				setOff(false);
 				finished(res.j);
 			})
-			.catch(function (x) { err.textContent = x.message || 'Something went wrong. Please try again, or order at the counter.'; err.hidden = false; })
+			.catch(function (x) {
+				if (x && x.network) {
+					// No internet: take the order on this tablet, to pay at the counter.
+					try { setOff(true); finished(offlineOrder(data)); return; } catch (y) { x = y; }
+				}
+				err.textContent = x.message || 'Something went wrong. Please try again, or order at the counter.'; err.hidden = false;
+			})
 			.then(function () { btns.forEach(function (b) { b.disabled = false; }); });
 	});
 
@@ -197,14 +203,79 @@
 	function finished(o) {
 		$('[data-done-name]').textContent = o.name ? ', ' + o.name : '';
 		$('[data-done-num]').textContent = o.number;
-		$('[data-done-msg]').textContent = 'Please pay ' + o.total + ' at the counter. We’ll call your number when your order is ready.';
+		$('[data-done-msg]').textContent = o.offline
+			? 'Our internet is down, so please show this screen to a member of staff or tell them your order, and pay ' + o.total + ' at the counter.'
+			: 'Please pay ' + o.total + ' at the counter. We’ll call your number when your order is ready.';
+		var di = $('[data-done-items]');
+		di.hidden = !o.offline;
+		di.innerHTML = o.offline ? o.lines.map(function (l) { return '<div><b>' + l.qty + '×</b> ' + esc(l.name) + (l.labels && l.labels.length ? ' <small>' + esc(l.labels.join(', ')) + '</small>' : '') + '</div>'; }).join('') + (o.dine ? '<div class="k-done-dine">' + (o.dine === 'eatin' ? 'Eat in' : 'Take away') + '</div>' : '') : '';
 		show('done');
 		cart = []; render();
-		var n = 20;
+		var n = o.offline ? 60 : 20;
 		$('[data-done-count]').textContent = 'This screen resets in ' + n + ' seconds';
 		doneTick = setInterval(function () { n--; $('[data-done-count]').textContent = 'This screen resets in ' + n + ' seconds'; if (n <= 0) { reset(); } }, 1000);
 		clearTimeout(idleT);
 	}
+
+	// ---- Offline ---------------------------------------------------------
+	var SYNC = root.getAttribute('data-sync'), QK = 'bs.q.kiosk.' + SYNC, kOff = false;
+	function kq() { try { return JSON.parse(localStorage.getItem(QK) || '[]'); } catch (e) { return []; } }
+	function ksave(q) { try { localStorage.setItem(QK, JSON.stringify(q)); } catch (e) {} }
+	function netErr() { var e = new Error('offline'); e.network = true; return e; }
+	function post(url, data, ms) {
+		var ctl = window.AbortController ? new AbortController() : null, t = ctl ? setTimeout(function () { ctl.abort(); }, ms) : null;
+		return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(data), signal: ctl ? ctl.signal : undefined })
+			.then(function (r) {
+				clearTimeout(t);
+				if (r.status >= 502 && r.status <= 504) { throw netErr(); }
+				return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, j: j }; });
+			}, function () { clearTimeout(t); throw netErr(); });
+	}
+	function setOff(on) { kOff = on; $('[data-koff]').hidden = !on; }
+	function offlineOrder(data) {
+		if (payMode === 'card') { throw new Error('Paying by card needs the internet, which is down just now. Please order at the counter.'); }
+		var today = new Date().toISOString().slice(0, 10), sk = 'bs.cache.kioskno.' + SYNC, s = {};
+		try { s = JSON.parse(localStorage.getItem(sk) || '{}'); } catch (e) {}
+		var n = s.day === today ? s.n + 1 : 1;
+		try { localStorage.setItem(sk, JSON.stringify({ day: today, n: n })); } catch (e) {}
+		var number = 'K' + n, q = kq();
+		q.push({ uid: 'k' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), cart: data.cart, name: data.name, phone: data.phone || null, notes: data.notes || null, dine: data.dine, number: number, at: new Date().toISOString(),
+			lines: cart.map(function (l) { return { qty: l.qty, name: l.name, labels: l.labels }; }), total: total() });
+		ksave(q);
+		return { number: number, total: money(total()), name: data.name, offline: true, dine: data.dine, lines: cart.slice() };
+	}
+	var syncing = false;
+	function ksync() {
+		if (syncing) { return; }
+		var q = kq(); if (!q.length && !kOff) { return; }
+		syncing = true;
+		post(SYNC, { orders: q.slice(0, 50).map(function (o) { return { uid: o.uid, cart: o.cart, name: o.name, phone: o.phone, notes: o.notes, dine: o.dine, number: o.number, at: o.at }; }) }, 20000)
+			.then(function (res) {
+				if (!res.ok) { return; }
+				var done = {}; (res.j.done || []).forEach(function (u) { done[u] = 1; });
+				ksave(kq().filter(function (o) { return !done[o.uid]; }));
+				setOff(false);
+			}, function () { setOff(true); })
+			.then(function () { syncing = false; });
+	}
+	setInterval(ksync, 15000);
+	window.addEventListener('online', ksync);
+	window.addEventListener('offline', function () { setOff(true); });
+	if (kq().length) { setTimeout(ksync, 2000); }
+
+	// Staff sheet: five taps in the top corner. Shows orders taken offline that haven't synced yet.
+	function staffSheet() {
+		var q = kq(), box = $('[data-staff-box]');
+		$('[data-staff-sum]').textContent = q.length ? q.length + ' order' + (q.length === 1 ? '' : 's') + ' taken while offline, waiting to be sent to BookSuite:' : (kOff ? 'The internet is down. Orders taken now are saved on this tablet.' : 'Everything is saved to BookSuite.');
+		$('[data-staff-list]').innerHTML = q.slice().reverse().map(function (o) {
+			return '<div class="k-staff-o"><b>' + esc(o.number) + ' · ' + esc(o.name) + '</b> <small>' + new Date(o.at).toTimeString().slice(0, 5) + ' · ' + money(o.total || 0) + (o.dine ? ' · ' + (o.dine === 'eatin' ? 'eat in' : 'take away') : '') + '</small>' +
+				(o.lines || []).map(function (l) { return '<div>' + l.qty + '× ' + esc(l.name) + (l.labels && l.labels.length ? ' <small>' + esc(l.labels.join(', ')) + '</small>' : '') + '</div>'; }).join('') + '</div>';
+		}).join('');
+		box.hidden = false;
+	}
+	$('[data-staff-close]').addEventListener('click', function () { $('[data-staff-box]').hidden = true; });
+	$('[data-staff-fs]').addEventListener('click', function () { $('[data-staff-box]').hidden = true; if (document.fullscreenElement) { document.exitFullscreen(); } else { fullScreen(); } });
+	if ('serviceWorker' in navigator && location.protocol === 'https:') { navigator.serviceWorker.register('/sw.js').catch(function () {}); }
 
 	// Idle: ask, then start again
 	var idleT = null, idleTick = null, idleBox = $('[data-idle-box]');

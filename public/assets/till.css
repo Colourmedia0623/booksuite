@@ -99,3 +99,13 @@ button { cursor: pointer; }
 .payurl { font-size: 12px; word-break: break-all; opacity: .7; text-align: center; }
 .tsearch { height: 40px; border: 1.5px solid #d9d4cc; border-radius: 10px; padding: 0 12px; font: inherit; min-width: 220px; background: #fff; }
 .tsearch:focus { outline: none; border-color: #5f6d52; }
+/* Offline */
+.toff { background: #8a4b16; color: #fff; padding: 10px 16px; font-size: 14px; line-height: 1.4; }
+.toff.ok { background: #3c6146; }
+.toff.bad { background: #a33b2f; }
+.toff button { background: #fff; color: #2b2f27; border: 0; border-radius: 8px; padding: 4px 10px; font: inherit; font-weight: 600; margin-left: 6px; cursor: pointer; }
+.kchit { border: 2px dashed #2b2f27; border-radius: 10px; padding: 12px 14px; margin: 8px 0 4px; font-size: 18px; line-height: 1.5; background: #fff; }
+.kchit b { display: block; margin-bottom: 4px; }
+.kchit small { color: #6f7468; font-size: 14px; }
+.offlist { margin: 6px 0 12px 18px; padding: 0; line-height: 1.45; }
+.offlist li { margin-bottom: 6px; }

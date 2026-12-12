@@ -84,6 +84,13 @@ class TillController extends Controller
             'locked' => false,
             'staff' => ['id' => $staff->id, 'name' => $staff->name, 'manager' => $staff->isManager()],
             'lockMinutes' => (int) $restaurant->setting('pos_lock_minutes'),
+            // What the till needs to keep working if the internet drops.
+            'offline' => [
+                'serviceOn' => (bool) $restaurant->setting('service_on'), 'servicePercent' => (float) $restaurant->setting('service_percent'),
+                'serviceMin' => (int) $restaurant->setting('service_min_party'), 'posService' => (float) $restaurant->setting('pos_service_percent'),
+                'staffDiscount' => (bool) $restaurant->setting('pos_staff_discount'),
+                'staff' => $restaurant->posStaff()->where('active', true)->where('till', true)->get()->map(fn ($p) => ['id' => $p->id, 'name' => $p->name, 'manager' => $p->isManager()])->values(),
+            ],
             'tables' => $restaurant->tables()->with('area')->orderBy('sort')->orderBy('name')->get()->map(fn ($t) => [
                 'id' => $t->id, 'name' => $t->name, 'area' => $t->area?->name, 'seats' => $t->max_covers,
                 'check' => ($c = $byTable[$t->id] ?? null) ? ['id' => $c->id, 'total' => $c->total(), 'covers' => $c->covers, 'held' => $c->items->where('status', 'held')->count(), 'mins' => (int) $c->created_at->diffInMinutes(now(), true)] : null,
@@ -91,11 +98,26 @@ class TillController extends Controller
             'tabs' => $open->whereNull('table_id')->map(fn ($c) => ['id' => $c->id, 'label' => $c->label(), 'total' => $c->total()])->values(),
             'menus' => $menus->map(fn ($m) => ['id' => $m->id, 'name' => $m->name, 'sections' => $m->sections->map(fn ($s) => [
                 'id' => $s->id, 'name' => $s->name,
-                'items' => $s->items->whereNotNull('price_pence')->map(fn ($i) => ['id' => $i->id, 'name' => $i->name, 'price' => (int) $i->price_pence, 'available' => (bool) $i->available, 'options' => $i->options ?? [], 'allergens' => $i->allergens ?? []])->values(),
+                'items' => $s->items->whereNotNull('price_pence')->map(fn ($i) => ['id' => $i->id, 'name' => $i->name, 'price' => (int) $i->price_pence, 'available' => (bool) $i->available, 'options' => $i->options ?? [], 'allergens' => $i->allergens ?? [], 'course' => CheckItem::courseFor($i->setRelation('section', $s)), 'vat' => (int) $i->vat_rate])->values(),
             ])->filter(fn ($s) => $s['items']->isNotEmpty())->values()])->filter(fn ($m) => $m['sections']->isNotEmpty())->values(),
             'products' => $restaurant->stockItems()->where('active', true)->where('sell_on_till', true)->whereNotNull('sell_price_pence')->orderBy('category')->orderBy('name')->get()
-                ->map(fn ($p) => ['id' => $p->id, 'name' => $p->name, 'code' => $p->code, 'price' => (int) $p->sell_price_pence, 'category' => \App\Models\StockItem::CATEGORIES[$p->category] ?? 'Other', 'left' => $p->show($p->on_hand), 'out' => $p->on_hand < ($p->sell_qty ?: $p->pack_size)])->values(),
+                ->map(fn ($p) => ['id' => $p->id, 'name' => $p->name, 'code' => $p->code, 'kind' => $p->category, 'vat' => (int) $p->sell_vat, 'price' => (int) $p->sell_price_pence, 'category' => \App\Models\StockItem::CATEGORIES[$p->category] ?? 'Other', 'left' => $p->show($p->on_hand), 'out' => $p->on_hand < ($p->sell_qty ?: $p->pack_size)])->values(),
         ]);
+    }
+
+    /** Every open bill in full, kept on the device in case the internet drops. */
+    public function openChecks(Request $request, Restaurant $restaurant)
+    {
+        $this->staff($request, $restaurant);
+        $checks = $restaurant->checks()->where('status', 'open')->with(['items', 'payments', 'table', 'booking.guest'])->get();
+        return response()->json(['checks' => $checks->map(fn ($c) => $this->checkJson($c))->values()]);
+    }
+
+    /** Changes made while offline, played back in order. Staff were checked by PIN on the device. */
+    public function sync(Request $request, Restaurant $restaurant, \App\Services\TillSync $sync)
+    {
+        $request->validate(['ops' => 'required|array|max:2000', 'ops.*.uid' => 'required|string|max:60', 'ops.*.op' => 'required|string|max:12']);
+        return response()->json($sync->run($restaurant, $request->input('ops')));
     }
 
     public function openCheck(Request $request, Restaurant $restaurant)
@@ -119,7 +141,7 @@ class TillController extends Controller
     {
         $g = $c->booking?->guest;
         return [
-            'id' => $c->id, 'number' => $c->number, 'label' => $c->label(), 'table_id' => $c->table_id, 'name' => $c->name, 'covers' => $c->covers, 'status' => $c->status,
+            'id' => $c->id, 'number' => $c->number, 'label' => $c->label(), 'table_id' => $c->table_id, 'name' => $c->name, 'covers' => $c->covers, 'status' => $c->status, 'opened' => $c->created_at?->toIso8601String(),
             'guest' => $g ? ['allergies' => $g->allergies, 'notes' => $g->notes, 'visits' => $g->visits, 'tags' => $g->tags] : null,
             'items' => $c->items->map(fn ($i) => ['id' => $i->id, 'name' => $i->name, 'qty' => $i->qty, 'unit' => $i->unit_pence, 'course' => $i->course, 'options' => $i->options, 'notes' => $i->notes, 'seat' => $i->seat, 'status' => $i->status, 'void_reason' => $i->void_reason])->values(),
             'subtotal' => $c->subtotal(), 'discount' => $c->discount(), 'discount_note' => $c->discount_note, 'service_percent' => $c->service_percent, 'service' => $c->service(),

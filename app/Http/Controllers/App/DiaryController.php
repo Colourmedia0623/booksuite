@@ -154,22 +154,42 @@ class DiaryController extends Controller
             'waitlist_entry' => 'nullable|integer',
             'enquiry' => 'nullable|integer',
             'allergies' => 'nullable|string|max:500',
+            'offline_time' => 'nullable|date_format:H:i',
+            'offline_uid' => 'nullable|string|max:60',
         ]);
+        // Added on a device while the internet was down, now being sent: save it once only.
+        $uid = $d['offline_uid'] ?? null;
+        if ($uid && \App\Models\OfflineOp::seen($restaurant->id, $uid)) {
+            return response()->json(['ok' => true, 'already' => true]);
+        }
         if ($d['source'] === 'walkin') {
             $now = $restaurant->wallNow();
             $d['date'] = $now->format('Y-m-d');
-            $d['time'] = $now->format('H:i');
+            // A walk-in seated while offline: use the time they actually walked in, if it was today.
+            $d['time'] = ! empty($d['offline_time']) && $d['offline_time'] <= $now->format('H:i') ? $d['offline_time'] : $now->format('H:i');
             $d['name'] = $d['name'] ?: 'Walk-in';
         } elseif (empty($d['time'])) {
+            if ($request->wantsJson()) {
+                return response()->json(['message' => 'Choose a time.', 'errors' => ['time' => ['Choose a time.']]], 422);
+            }
             return back()->withErrors(['time' => 'Choose a time.'])->withInput();
         }
         try {
             $b = $svc->create($restaurant, $d, $d['source'], $request->user()->id);
         } catch (BookingException $e) {
+            if ($request->wantsJson()) {
+                return response()->json(['message' => $e->getMessage(), 'errors' => ['booking' => [$e->getMessage()]]], 422);
+            }
             return back()->withErrors(['booking' => $e->getMessage()])->withInput()->with('open_add', true);
+        }
+        if ($uid) {
+            \App\Models\OfflineOp::record($restaurant->id, $uid, 'booking', null, $b->id);
         }
         if (! empty($d['send_email']) && $b->email) {
             $notify->diner($b, 'confirmed');
+        }
+        if ($request->wantsJson()) {
+            return response()->json(['ok' => true, 'id' => $b->id]);
         }
         return redirect()->route('app.diary', [$restaurant, 'day' => $b->starts_at->format('Y-m-d')])->with('ok', 'Booking added for ' . $b->name . ', ' . $b->who() . ' at ' . $b->starts_at->format('g:ia') . ($b->table_id ? ' on ' . $b->seatName() : '') . '.');
     }

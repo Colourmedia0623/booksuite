@@ -83,6 +83,57 @@ class KioskController extends Controller
         return response()->json(['number' => $o->number, 'total' => $o->total(), 'paid' => false, 'name' => $o->name]);
     }
 
+    /**
+     * Orders taken on the kiosk while the internet was down (pay at the counter). The counter has
+     * already dealt with them, so they're saved as done: they count in sales and stock but don't
+     * go to the kitchen now. Each has the device's own id, so sending one twice saves it once.
+     */
+    public function sync(Request $request, string $token, Orders $orders)
+    {
+        $r = $this->venue($token);
+        $d = $request->validate(['orders' => 'present|array|max:200']);
+        $done = [];
+        foreach ($d['orders'] as $o) {
+            $uid = (string) ($o['uid'] ?? '');
+            if (! is_array($o) || ! preg_match('/^[A-Za-z0-9_-]{6,60}$/', $uid)) {
+                continue;
+            }
+            if (\App\Models\OfflineOp::seen($r->id, $uid)) {
+                $done[] = $uid;
+                continue;
+            }
+            $id = null;
+            $problem = null;
+            try {
+                [$lines, $total] = $orders->price($r, (array) ($o['cart'] ?? []), true, true);
+                $fixed = $r->setting('kiosk_dine');
+                $dine = $fixed === 'ask' ? (in_array($o['dine'] ?? null, ['eatin', 'takeaway'], true) ? $o['dine'] : null) : $fixed;
+                $num = mb_substr(preg_replace('/[^A-Z0-9]/', '', strtoupper((string) ($o['number'] ?? ''))), 0, 8);
+                $name = mb_substr(trim(strip_tags((string) ($o['name'] ?? ''))), 0, 60) ?: 'Guest';
+                $notes = trim('Taken while offline as ' . $num . '. ' . mb_substr(strip_tags((string) ($o['notes'] ?? '')), 0, 250));
+                $order = $orders->place($r, 'kiosk', null, ['name' => $name, 'phone' => isset($o['phone']) ? mb_substr((string) $o['phone'], 0, 40) : null, 'notes' => $notes, 'dine' => $dine], $lines, $total, false);
+                try {
+                    $at = \Carbon\CarbonImmutable::parse((string) ($o['at'] ?? 'now'))->utc();
+                } catch (\Throwable) {
+                    $at = now()->toImmutable();
+                }
+                if ($at->isFuture() || $at->lt(now()->subDays(7))) {
+                    $at = now()->toImmutable();
+                }
+                $order->forceFill(['status' => 'done', 'placed_at' => $at, 'created_at' => $at])->saveQuietly();
+                $id = $order->id;
+            } catch (ValidationException $e) {
+                $problem = collect($e->errors())->flatten()->first();
+            } catch (\Throwable $e) {
+                report($e);
+                $problem = 'Couldn’t be saved.';
+            }
+            \App\Models\OfflineOp::record($r->id, $uid, 'kiosk', null, $id, $problem);
+            $done[] = $uid;
+        }
+        return response()->json(['done' => $done]);
+    }
+
     /** Back from card payment (or cancelled). */
     public function done(Request $request, string $token, string $order, Payments $payments)
     {

@@ -59,6 +59,10 @@ Route::post('/r/{restaurant}/tip', [\App\Http\Controllers\Public\TipController::
 Route::get('/r/{restaurant}/tip/{token}', [\App\Http\Controllers\Public\TipController::class, 'done'])->name('public.tip.done');
 Route::get('/p/{token}', [\App\Http\Controllers\Public\BillController::class, 'show'])->name('public.bill');
 Route::post('/p/{token}', [\App\Http\Controllers\Public\BillController::class, 'pay'])->middleware('throttle:20,10')->name('public.bill.pay');
+Route::get('/offline', [\App\Http\Controllers\Public\OfflineController::class, 'page'])->name('offline');
+Route::get('/install/{slug}.webmanifest', [\App\Http\Controllers\Public\OfflineController::class, 'manifest'])->name('offline.manifest');
+Route::get('/k/{token}/manifest.webmanifest', [\App\Http\Controllers\Public\OfflineController::class, 'kiosk'])->name('public.kiosk.manifest');
+Route::post('/k/{token}/sync', [\App\Http\Controllers\Public\KioskController::class, 'sync'])->middleware('throttle:20,10')->name('public.kiosk.sync');
 Route::get('/k/{token}', [\App\Http\Controllers\Public\KioskController::class, 'show'])->name('public.kiosk');
 Route::post('/k/{token}/order', [\App\Http\Controllers\Public\KioskController::class, 'place'])->middleware('throttle:60,10')->name('public.kiosk.place');
 Route::get('/k/{token}/screen', [\App\Http\Controllers\Public\KioskController::class, 'screen'])->name('public.kiosk.screen');
@@ -135,6 +139,8 @@ Route::middleware('auth')->group(function () {
             Route::post('/till/unlock', [\App\Http\Controllers\App\TillController::class, 'unlock'])->middleware('throttle:30,1');
             Route::post('/till/lock', [\App\Http\Controllers\App\TillController::class, 'lock']);
             Route::post('/till/checks', [\App\Http\Controllers\App\TillController::class, 'openCheck']);
+            Route::get('/till/open', [\App\Http\Controllers\App\TillController::class, 'openChecks']);
+            Route::post('/till/sync', [\App\Http\Controllers\App\TillController::class, 'sync'])->middleware('throttle:60,1');
             Route::get('/till/checks/{check}', [\App\Http\Controllers\App\TillController::class, 'check']);
             Route::post('/till/checks/{check}/items', [\App\Http\Controllers\App\TillController::class, 'addItem']);
             Route::post('/till/checks/{check}/custom', [\App\Http\Controllers\App\TillController::class, 'addCustom']);

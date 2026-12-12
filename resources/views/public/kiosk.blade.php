@@ -7,12 +7,15 @@
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="manifest" href="{{ route('public.kiosk.manifest', $token) }}">
+<link rel="apple-touch-icon" href="{{ asset('icons/app-192.png') }}">
 <link rel="stylesheet" href="{{ asset('assets/kiosk.css') }}?v={{ @filemtime(public_path('assets/kiosk.css')) }}">
 <title>Order here · {{ $r->name }}</title>
 <style>:root { {!! $r->widgetVars() !!} }</style>
 </head>
 <body>
-<div class="k" data-kiosk data-post="{{ route('public.kiosk.place', $token) }}" data-pay="{{ $pay }}" data-dine="{{ $dine }}" data-idle="{{ $idle }}">
+<div class="k" data-kiosk data-post="{{ route('public.kiosk.place', $token) }}" data-sync="{{ route('public.kiosk.sync', $token) }}" data-pay="{{ $pay }}" data-dine="{{ $dine }}" data-idle="{{ $idle }}">
+  <div class="k-offline" data-koff hidden>The internet is down just now. You can still order here and pay at the counter.</div>
   {{-- Welcome --}}
   <section class="k-screen k-attract on" data-screen="attract" @if ($photo) style="background-image:url('{{ $photo }}')" @endif>
     <div class="k-attract-in">
@@ -63,6 +66,7 @@
       <p class="k-done-l">Your order number</p>
       <div class="k-num" data-done-num></div>
       <p class="k-done-msg" data-done-msg></p>
+      <div class="k-done-items" data-done-items hidden></div>
       <button type="button" class="k-btn k-btn-lg" data-reset>Done</button>
       <p class="k-hint" data-done-count></p>
     </div>
@@ -106,6 +110,15 @@
   </div>
 
   {{-- Still there? --}}
+  {{-- Staff: five taps in the top corner --}}
+  <div class="k-sheet" data-staff-box hidden>
+    <div class="k-sheet-in k-staff">
+      <h2>Staff</h2>
+      <p data-staff-sum></p>
+      <div data-staff-list></div>
+      <div class="k-staff-acts"><button type="button" class="k-btn" data-staff-fs>Full screen on or off</button> <button type="button" class="k-btn k-btn-ghost" data-staff-close>Close</button></div>
+    </div>
+  </div>
   <div class="k-sheet" data-idle-box hidden>
     <div class="k-sheet-in k-idle">
       <h2>Are you still there?</h2>

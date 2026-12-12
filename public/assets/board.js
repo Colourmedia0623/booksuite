@@ -50,5 +50,7 @@
 	}
 	setTimeout(freshen, 4 * 3600 * 1000);
 	if ('wakeLock' in navigator) { navigator.wakeLock.request('screen').catch(function () {}); }
+	// Keep a copy of this screen so it still shows after a restart with the internet down.
+	if ('serviceWorker' in navigator && location.protocol === 'https:') { navigator.serviceWorker.register('/sw.js').catch(function () {}); }
 	document.addEventListener('dblclick', function () { if (!document.fullscreenElement && document.documentElement.requestFullscreen) { document.documentElement.requestFullscreen().catch(function () {}); } });
 })();

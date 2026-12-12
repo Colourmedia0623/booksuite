@@ -15,25 +15,338 @@
 		clearTimeout(toast.t); toast.t = setTimeout(function () { t.hidden = true; }, 2600);
 	}
 
-	// ---- Server calls ----------------------------------------------------
-	function api(method, path, body) {
+	// ---- Server calls (with offline mode) -----------------------------------
+	// If the internet drops, the till keeps working on this device: bills, dishes, sending and
+	// payments by card machine or cash are saved here and sent to BookSuite, in order, when it's back.
+	var DEV = (function () { var v = null; try { v = localStorage.getItem('bs.device'); if (!v) { v = Math.random().toString(36).slice(2, 8); localStorage.setItem('bs.device', v); } } catch (e) {} return (v || 'x').replace(/[^a-z0-9]/g, ''); })();
+	var CKEY = 'bs.cache.till.' + base, QKEY = 'bs.q.till.' + base, PKEY = 'bs.cache.tillpin.' + base;
+	function ld(k, d) { try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }
+	function sv(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+	var Off = { on: false, c: ld(CKEY, { state: null, checks: {}, seq: 0, problems: [] }), q: ld(QKEY, []), staff: null, lastTry: 0, syncing: null, lastOpen: 0, wrong: 0, waitUntil: 0 };
+	if (!Off.c.checks) { Off.c.checks = {}; }
+	function netErr() { var e = new Error('offline'); e.network = true; return e; }
+
+	function net(method, path, body, ms) {
+		var ctl = window.AbortController ? new AbortController() : null, t = ctl ? setTimeout(function () { ctl.abort(); }, ms || 10000) : null;
 		return fetch(base + path, {
 			method: method,
 			headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf },
 			body: body ? JSON.stringify(body) : undefined,
-			credentials: 'same-origin',
+			credentials: 'same-origin', cache: 'no-store', signal: ctl ? ctl.signal : undefined,
 		}).then(function (r) {
+			clearTimeout(t);
+			if (r.status === 502 || r.status === 503 || r.status === 504) { throw netErr(); }
 			return r.json().catch(function () { return {}; }).then(function (j) {
 				if (r.status === 423) { showLock(); throw new Error('locked'); }
 				if (r.status === 419) { location.reload(); throw new Error('expired'); }
 				if (!r.ok) { var e = new Error(firstError(j)); e.data = j; e.status = r.status; throw e; }
 				return j;
 			});
-		});
+		}, function () { clearTimeout(t); throw netErr(); });
+	}
+	function api(method, path, body) {
+		function viaNet() { return net(method, path, body).then(function (j) { keep(path, j); return j; }); }
+		if (Off.on || Off.q.length) {
+			return goOnline().then(function (ok) { return ok ? viaNet().catch(function (e) { if (e.network) { offline(true); return local(method, path, body); } throw e; }) : local(method, path, body); });
+		}
+		return viaNet().catch(function (e) { if (e.network) { offline(true); return local(method, path, body); } throw e; });
 	}
 	function firstError(j) {
 		if (j && j.errors) { var k = Object.keys(j.errors)[0]; return j.errors[k][0]; }
 		return (j && j.message) || 'Something went wrong. Please try again.';
+	}
+
+	/** Keep what the server tells us, so the till can carry on if the internet drops. */
+	function keep(path, j) {
+		if (!j) { return; }
+		if ((path === '/state' || path === '/unlock') && !j.locked && j.tables) { Off.c.state = j; Off.staff = j.staff; prunePins(j); fetchOpen(false); }
+		if (j.check) { if (j.check.status === 'open') { j.check._disc = null; Off.c.checks[j.check.id] = j.check; } else { delete Off.c.checks[j.check.id]; } }
+		var m = path.match(/^\/checks\/(\d+)\/void$/); if (m && j.closed) { delete Off.c.checks[m[1]]; }
+		sv(CKEY, Off.c);
+	}
+	function fetchOpen(force) {
+		if (!force && Date.now() - Off.lastOpen < 60000) { return Promise.resolve(); }
+		Off.lastOpen = Date.now();
+		return net('GET', '/open', null, 15000).then(function (j) {
+			if (Off.q.length) { return; } // don't overwrite bills changed offline that haven't synced yet
+			Off.c.checks = {}; (j.checks || []).forEach(function (c) { Off.c.checks[c.id] = c; }); sv(CKEY, Off.c);
+		}).catch(function () {});
+	}
+
+	function offline(on) {
+		if (on && !Off.on && S.state && S.state.staff) { Off.staff = S.state.staff; }
+		Off.on = on; paintOff();
+	}
+	function paintOff() {
+		var el = $('[data-off]'); if (!el) { return; }
+		var n = Off.q.length, probs = Off.c.problems || [], html = '', s = function (k) { return k === 1 ? '' : 's'; };
+		if (Off.on) {
+			html = '<b>Offline.</b> The till keeps working on this device' + (n ? '. ' + n + ' change' + s(n) + ' to send when the internet’s back.' : '.') + ' Tell the kitchen what you send, as their screen won’t get it. Paying on a phone is paused.';
+		} else if (n) {
+			html = '<b>Back online.</b> Sending ' + n + ' change' + s(n) + ' made offline…';
+		} else if (probs.length) {
+			html = '<b>' + probs.length + ' change' + s(probs.length) + ' made offline need' + (probs.length === 1 ? 's' : '') + ' checking.</b> <button type="button" data-offsee>See what</button>';
+		}
+		el.innerHTML = html; el.hidden = !html; el.className = 'toff' + (Off.on ? '' : (n ? ' ok' : ' bad'));
+		var b = $('[data-offsee]', el);
+		if (b) {
+			b.addEventListener('click', function () {
+				ask({ title: 'Offline changes to check', text: 'These were made while the internet was down and BookSuite couldn’t save them as they were. Please sort them out on the bills.', html: '<ul class="offlist">' + probs.map(function (p) { return '<li>' + esc(p) + '</li>'; }).join('') + '</ul>', ok: 'Done, clear the list' })
+					.then(function (v) { if (v) { Off.c.problems = []; sv(CKEY, Off.c); paintOff(); } });
+			});
+		}
+	}
+
+	/** Back online? Send anything saved first, in order. Resolves true when the server is reachable. */
+	function goOnline() {
+		if (Off.syncing) { return Off.syncing; }
+		if (Off.on && Date.now() - Off.lastTry < 8000) { return Promise.resolve(false); }
+		Off.lastTry = Date.now();
+		Off.syncing = (Off.q.length ? pushQueue() : net('GET', '/state', null, 5000).then(function (j) { keep('/state', j); return true; }))
+			.then(function (ok) { if (ok) { offline(false); } return ok; }, function (e) { if (e && e.network) { offline(true); return false; } offline(false); return true; })
+			.then(function (ok) { Off.syncing = null; return ok; });
+		return Off.syncing;
+	}
+	function pushQueue() {
+		var ops = Off.q.slice(0, 400), sent = ops.length;
+		paintOff();
+		return net('POST', '/sync', { ops: ops }, 60000).then(function (j) {
+			var done = {}; (j.done || []).forEach(function (u) { done[u] = 1; });
+			var ch = j.checks || {}, it = j.items || {};
+			Off.q = Off.q.filter(function (o) { return !done[o.uid]; }).map(function (o) {
+				if (ch[o.check]) { o.check = ch[o.check]; } if (it[o.item]) { o.item = it[o.item]; } return o;
+			});
+			sv(QKEY, Off.q);
+			if (j.problems && j.problems.length) { Off.c.problems = (Off.c.problems || []).concat(j.problems); }
+			if (S.check && ch[S.check.id]) { S.check.id = ch[S.check.id]; }
+			if (Off.q.length) { return pushQueue(); }
+			Off.lastOpen = 0;
+			return fetchOpen(true).then(function () {
+				offline(false);
+				toast('Back online. ' + sent + ' offline change' + (sent === 1 ? '' : 's') + ' saved.');
+				if (S.check) {
+					if (typeof S.check.id === 'number' || /^\d+$/.test(S.check.id)) { openCheck(S.check.id); } else { S.check = null; refresh(); show('tables'); }
+				} else if (S.state) { refresh(); }
+				return true;
+			});
+		});
+	}
+
+	// ---- PINs offline ----------------------------------------------------
+	// When someone unlocks online, a one-way fingerprint of their PIN is kept on this device,
+	// so they can unlock it again while offline. The PIN itself is never stored.
+	function pinHash(pin) {
+		if (!window.crypto || !crypto.subtle || !window.TextEncoder) { return Promise.resolve(null); }
+		var salt = ld('bs.cache.tillsalt', null);
+		if (!salt) { salt = Math.random().toString(36).slice(2) + Date.now().toString(36); sv('bs.cache.tillsalt', salt); }
+		var enc = new TextEncoder();
+		return crypto.subtle.importKey('raw', enc.encode(pin), 'PBKDF2', false, ['deriveBits'])
+			.then(function (k) { return crypto.subtle.deriveBits({ name: 'PBKDF2', salt: enc.encode(salt + '|' + base), iterations: 150000, hash: 'SHA-256' }, k, 256); })
+			.then(function (bits) { return Array.prototype.map.call(new Uint8Array(bits), function (x) { return ('0' + x.toString(16)).slice(-2); }).join(''); })
+			.catch(function () { return null; });
+	}
+	function rememberPin(pin, staff) {
+		pinHash(pin).then(function (h) { if (!h) { return; } var p = ld(PKEY, {}); p[staff.id] = { h: h, name: staff.name, manager: !!staff.manager }; sv(PKEY, p); });
+	}
+	function prunePins(st) {
+		if (!st.offline || !st.offline.staff) { return; }
+		var p = ld(PKEY, {}), keepIds = {}, changed = false;
+		st.offline.staff.forEach(function (s) { keepIds[s.id] = s; });
+		Object.keys(p).forEach(function (id) { if (!keepIds[id]) { delete p[id]; changed = true; } else if (p[id].manager !== keepIds[id].manager) { p[id].manager = keepIds[id].manager; changed = true; } });
+		if (changed) { sv(PKEY, p); }
+	}
+	function whoseP(pin) {
+		return pinHash(pin).then(function (h) {
+			var p = ld(PKEY, {}), hit = null;
+			Object.keys(p).forEach(function (id) { if (h && p[id].h === h) { hit = { id: +id, name: p[id].name, manager: p[id].manager }; } });
+			return hit;
+		});
+	}
+
+	// ---- The till, offline -------------------------------------------------
+	function bad(msg, field) { var e = new Error(msg); e.data = { errors: {} }; e.data.errors[field || 'offline'] = [msg]; e.status = 422; return e; }
+	function vals() { return Object.keys(Off.c.checks).map(function (k) { return Off.c.checks[k]; }).filter(function (c) { return c.status === 'open'; }); }
+	function nid(p) { Off.c.seq = (Off.c.seq || 0) + 1; return p + DEV + '_' + Off.c.seq.toString(36); }
+	function calc(c) {
+		var sub = 0;
+		c.items.forEach(function (i) { if (i.status !== 'void') { sub += i.qty * i.unit; } });
+		if (c._disc == null) { c._disc = c.discount || 0; }
+		c.subtotal = sub; c.discount = Math.min(sub, c._disc);
+		c.service = Math.round((sub - c.discount) * (+c.service_percent || 0) / 100);
+		c.total = sub - c.discount + c.service;
+		c.paid = (c.payments || []).reduce(function (a, p) { return a + (p.status === 'done' ? p.amount : 0); }, 0);
+		c.due = Math.max(0, c.total - c.paid);
+		c.items.sort(function (a, b) { return a.course - b.course; });
+		return c;
+	}
+	function queue(op, c, data, x) {
+		Off.c.seq = (Off.c.seq || 0) + 1;
+		Off.q.push(Object.assign({ uid: DEV + Date.now().toString(36) + Off.c.seq.toString(36), op: op, check: c ? c.id : null, data: data || {}, staff: Off.staff.id, at: new Date().toISOString(), label: c ? c.label : null }, x || {}));
+		sv(QKEY, Off.q); sv(CKEY, Off.c); paintOff();
+	}
+	function localState() {
+		if (!Off.staff) { return { locked: true, hasStaff: true }; }
+		var s = JSON.parse(JSON.stringify(Off.c.state)); s.locked = false; s.staff = Off.staff;
+		var open = vals();
+		s.tables.forEach(function (t) {
+			var c = open.filter(function (x) { return String(x.table_id) === String(t.id); })[0];
+			t.check = c ? { id: c.id, total: calc(c).total, covers: c.covers, held: c.items.filter(function (i) { return i.status === 'held'; }).length, mins: c.opened ? Math.max(0, Math.round((Date.now() - Date.parse(c.opened)) / 60000)) : 0 } : null;
+		});
+		s.tabs = open.filter(function (c) { return !c.table_id; }).map(function (c) { return { id: c.id, label: c.label, total: calc(c).total }; });
+		return s;
+	}
+	function local(method, path, b) {
+		b = b || {};
+		if (path === '/unlock') {
+			if (Date.now() < Off.waitUntil) { return Promise.reject(new Error('Too many tries. Wait a minute and try again.')); }
+			if (!Off.c.state) { return Promise.reject(new Error('The internet is down and this till hasn’t been used online yet, so it can’t open.')); }
+			return whoseP(String(b.pin || '')).then(function (s) {
+				if (!s) {
+					Off.wrong++; if (Off.wrong >= 6) { Off.wrong = 0; Off.waitUntil = Date.now() + 60000; }
+					throw new Error('That PIN isn’t right. While offline, only people who have used this till online before can unlock it.');
+				}
+				Off.wrong = 0; Off.staff = s; return localState();
+			});
+		}
+		var pinCheck = b.pin ? whoseP(String(b.pin)) : Promise.resolve(null);
+		return pinCheck.then(function (appr) { return L(method, path, b, appr); });
+	}
+	function L(method, path, b, appr) {
+		var m, st = Off.c.state, o = (st && st.offline) || {};
+		if (path === '/state') { return st ? localState() : { locked: true, hasStaff: true }; }
+		if (path === '/lock') { Off.staff = null; return { locked: true }; }
+		if (!Off.staff) { showLock(); throw new Error('locked'); }
+		if (!st) { throw bad('The till hasn’t been used online on this device yet, so it can’t work offline.'); }
+		function manager() {
+			if (Off.staff.manager) { return null; }
+			if (appr && appr.manager) { return appr.id; }
+			throw bad(appr ? 'That isn’t a manager’s PIN.' : 'A manager needs to enter their PIN for this.', 'manager');
+		}
+		function get(id) {
+			var c = Off.c.checks[id];
+			if (!c || c.status !== 'open') { throw bad('This bill isn’t saved on this device, so it can’t be opened while offline. It’ll be back when the internet is.'); }
+			return c;
+		}
+		function reply(c, extra) { return Object.assign({ check: calc(c) }, extra || {}); }
+
+		if (method === 'POST' && path === '/checks') {
+			var tid = b.table_id ? +b.table_id : null;
+			if (tid) { var have = vals().filter(function (x) { return +x.table_id === tid; })[0]; if (have) { return reply(have); } }
+			var t = tid ? st.tables.filter(function (x) { return x.id === tid; })[0] : null, covers = Math.max(0, Math.min(200, +b.covers || 0));
+			var sp = o.serviceOn ? ((o.serviceMin === 0 || covers >= o.serviceMin) ? o.servicePercent : 0) : (o.posService || 0);
+			var c = { id: nid('L'), number: 'new', label: t ? t.name : (b.name || 'Bill (offline)'), table_id: t ? t.id : null, name: b.name || null, covers: covers, status: 'open', guest: null,
+				items: [], payments: [], service_percent: sp, discount_note: null, _disc: 0, opened: new Date().toISOString() };
+			Off.c.checks[c.id] = c;
+			queue('open', c, { table_id: tid, covers: covers, name: b.name || null }, { ref: c.id, check: null });
+			return reply(c);
+		}
+		if ((m = path.match(/^\/checks\/([^/]+)$/))) { return reply(get(m[1])); }
+		if ((m = path.match(/^\/checks\/([^/]+)\/(\w+)$/))) {
+			var ck = get(m[1]), what = m[2], line, mid;
+			if (what === 'items') {
+				var mi = null;
+				st.menus.forEach(function (mm) { mm.sections.forEach(function (ss) { ss.items.forEach(function (x) { if (x.id === +b.item_id) { mi = x; } }); }); });
+				if (!mi) { throw bad('That isn’t on the menu.'); }
+				if (!mi.available) { throw bad(mi.name + ' is marked sold out.'); }
+				var unit = mi.price, names = [];
+				(b.opts || []).forEach(function (pr) { var g = mi.options[pr[0]], ch = g && g.choices[pr[1]]; if (ch) { unit += +ch.price_pence || 0; names.push(ch.name); } });
+				var course = [1, 2, 3, 9].indexOf(+b.course) > -1 ? +b.course : (mi.course || 2);
+				line = { id: nid('i'), name: mi.name, qty: Math.max(1, +b.qty || 1), unit: unit, course: course, options: names.length ? names : null, notes: b.notes || null, seat: b.seat || null, status: 'held' };
+				ck.items.push(line);
+				queue('add', ck, { item_id: mi.id, qty: line.qty, opts: b.opts || [], notes: b.notes || null, seat: b.seat || null, course: b.course || null }, { ref: line.id });
+				return reply(ck);
+			}
+			if (what === 'products') {
+				var pr = (st.products || []).filter(function (x) { return x.id === +b.product_id; })[0];
+				if (!pr) { throw bad('That product isn’t for sale on the till.'); }
+				line = { id: nid('i'), name: pr.name, qty: Math.max(1, +b.qty || 1), unit: pr.price, course: ['beer', 'wine', 'spirits', 'soft', 'hot'].indexOf(pr.kind) > -1 ? 9 : 2, options: null, notes: null, seat: null, status: 'sent' };
+				ck.items.push(line);
+				queue('product', ck, { product_id: pr.id, qty: line.qty }, { ref: line.id });
+				return reply(ck);
+			}
+			if (what === 'custom') {
+				mid = manager();
+				line = { id: nid('i'), name: String(b.name || 'Item').slice(0, 120), qty: 1, unit: Math.round((+b.price || 0) * 100), course: 2, options: null, notes: null, seat: null, status: 'sent' };
+				ck.items.push(line);
+				queue('custom', ck, { name: line.name, pence: line.unit, vat: +b.vat || 20 }, { ref: line.id, approver: mid });
+				return reply(ck);
+			}
+			if (what === 'send') {
+				var sent = ck.items.filter(function (i) { return i.status === 'held' && (!b.course || i.course === +b.course); });
+				sent.forEach(function (i) { i.status = 'sent'; });
+				if (sent.length) { queue('send', ck, { course: b.course || null }); kitchenNote(ck, sent); }
+				return reply(ck, { sent: sent.reduce(function (a, i) { return a + i.qty; }, 0) });
+			}
+			if (what === 'discount') {
+				calc(ck);
+				var amt = b.percent != null ? Math.round(ck.subtotal * Math.max(0, Math.min(100, +b.percent)) / 100) : Math.round((+b.amount || 0) * 100);
+				amt = Math.min(amt, ck.subtotal);
+				mid = (o.staffDiscount || amt === 0) ? null : manager();
+				ck._disc = amt; ck.discount_note = b.note || (b.percent != null ? b.percent + '% off' : null);
+				queue('discount', ck, b.percent != null ? { percent: +b.percent, note: b.note || null } : { pence: amt, note: b.note || null }, { approver: mid });
+				return reply(ck);
+			}
+			if (what === 'service') { ck.service_percent = Math.max(0, Math.min(25, +b.percent || 0)); queue('service', ck, { percent: ck.service_percent }); return reply(ck); }
+			if (what === 'details') {
+				if (b.covers != null) { ck.covers = Math.max(0, Math.min(200, +b.covers || 0)); }
+				if (b.name != null) { ck.name = b.name; if (!ck.table_id) { ck.label = b.name || ck.label; } }
+				queue('details', ck, { covers: b.covers, name: b.name }); return reply(ck);
+			}
+			if (what === 'move') {
+				var to = b.table_id ? +b.table_id : null, tt = to ? st.tables.filter(function (x) { return x.id === to; })[0] : null;
+				if (to && vals().some(function (x) { return +x.table_id === to && x.id !== ck.id; })) { throw bad((tt ? tt.name : 'That table') + ' already has an open bill.'); }
+				ck.table_id = to; ck.label = tt ? tt.name : (ck.name || 'Bill (offline)');
+				queue('move', ck, { table_id: to }); return reply(ck);
+			}
+			if (what === 'void') {
+				calc(ck);
+				if (ck.paid > 0) { throw bad('This bill has payments on it. Refund them first.'); }
+				var hasSent = ck.items.some(function (i) { return i.status === 'sent'; });
+				mid = hasSent ? manager() : null;
+				if (hasSent && !b.reason) { throw bad('Say why the bill is being cancelled.', 'reason'); }
+				ck.status = 'void'; delete Off.c.checks[ck.id];
+				queue('voidcheck', ck, { reason: b.reason || null }, { approver: mid });
+				return { closed: true };
+			}
+			if (what === 'pay') {
+				calc(ck);
+				var amount = Math.max(0, Math.min(+b.amount || 0, ck.due)), tip = Math.max(0, +b.tip || 0);
+				if (!amount && !tip) { throw bad('Nothing to pay on this bill.'); }
+				ck.payments.push({ id: nid('p'), method: b.method === 'cash' ? 'cash' : 'card', amount: amount, tip: tip, status: 'done' });
+				calc(ck);
+				queue('pay', ck, { method: b.method, amount: amount, tip: tip, tendered: b.tendered || null });
+				if (ck.due <= 0) { ck.status = 'paid'; delete Off.c.checks[ck.id]; sv(CKEY, Off.c); }
+				return { check: ck };
+			}
+			if (what === 'paylink') { throw bad('Paying on a phone needs the internet. Use the card machine or cash for now.'); }
+		}
+		if ((m = path.match(/^\/items\/([^/]+)\/(qty|void)$/))) {
+			var host = null, item = null;
+			vals().forEach(function (c) { c.items.forEach(function (i) { if (String(i.id) === m[1]) { host = c; item = i; } }); });
+			if (!item) { throw bad('That line isn’t saved on this device.'); }
+			if (m[2] === 'qty') {
+				if (item.status !== 'held') { throw bad('This has gone to the kitchen. Void it instead.', 'qty'); }
+				var q = Math.max(0, Math.min(99, +b.qty || 0));
+				if (q) { item.qty = q; } else { host.items.splice(host.items.indexOf(item), 1); }
+				queue('qty', host, { qty: q }, { item: item.id });
+				return reply(host);
+			}
+			if (item.status === 'held') { host.items.splice(host.items.indexOf(item), 1); queue('void', host, {}, { item: item.id }); return reply(host); }
+			if (item.status === 'void') { return reply(host); }
+			if (!b.reason) { throw bad('Say why it’s being taken off (e.g. sent back, wrong order).', 'reason'); }
+			mid = manager();
+			item.status = 'void'; item.void_reason = String(b.reason).slice(0, 120);
+			queue('void', host, { reason: b.reason }, { item: item.id, approver: mid });
+			return reply(host);
+		}
+		throw bad('That isn’t available while the internet is down.');
+	}
+	/** Offline, the kitchen screen won't get the order: show it so it can be read out or written down. */
+	function kitchenNote(c, lines) {
+		var html = '<div class="kchit"><b>' + esc(c.label) + (c.covers ? ' · ' + c.covers + ' covers' : '') + '</b>' + lines.map(function (i) {
+			return '<div>' + i.qty + '× ' + esc(i.name) + (i.options ? ' <small>' + esc(i.options.join(', ')) + '</small>' : '') + (i.notes ? ' <small>“' + esc(i.notes) + '”</small>' : '') + (i.seat ? ' <small>seat ' + i.seat + '</small>' : '') + '</div>';
+		}).join('') + '</div>';
+		setTimeout(function () { ask({ title: 'Tell the kitchen', text: 'The internet is down, so this hasn’t reached the kitchen screen. Read it out or write it down for them.', html: html, ok: 'Done' }); }, 50);
 	}
 	/** Runs an action; if it needs a manager, asks for a manager's PIN and tries again. */
 	function guarded(method, path, body) {
@@ -107,7 +420,7 @@
 	function unlock() {
 		if (S.pin.length < 4) { return; }
 		var pin = S.pin; S.pin = ''; dots();
-		api('POST', '/unlock', { pin: pin }).then(function (st) { loaded(st); }).catch(function (e) { $('[data-pinmsg]').innerHTML = '<span class="err">' + esc(e.message) + '</span>'; });
+		api('POST', '/unlock', { pin: pin }).then(function (st) { if (!Off.on && st && st.staff) { rememberPin(pin, st.staff); } loaded(st); }).catch(function (e) { $('[data-pinmsg]').innerHTML = '<span class="err">' + esc(e.message) + '</span>'; });
 	}
 	$('[data-lock]').addEventListener('click', function () { api('POST', '/lock').then(showLock); });
 
@@ -172,7 +485,7 @@
 	}
 	function renderBill() {
 		var c = S.check;
-		$('[data-blabel]').textContent = c.label + ' · #' + c.number;
+		$('[data-blabel]').textContent = c.label + (c.number === 'new' ? ' · saved offline' : ' · #' + c.number);
 		$('[data-bmeta]').textContent = (c.covers ? c.covers + ' covers' : '') + (c.name && c.name !== c.label ? ' · ' + c.name : '') + (c.guest && c.guest.visits ? ' · visit ' + (c.guest.visits + 1) : '');
 		var al = $('[data-ballergy]');
 		al.hidden = !(c.guest && c.guest.allergies);
@@ -386,4 +699,9 @@
 	// Start
 	refresh();
 	setInterval(function () { if (S.state && !S.check && !$('[data-view=tables]').hidden && !dlg.open) { refresh(); } }, 15000);
+	// While offline (or with changes still to send), keep checking for the internet.
+	setInterval(function () { if ((Off.on || Off.q.length) && !dlg.open) { goOnline(); } }, 10000);
+	window.addEventListener('online', function () { Off.lastTry = 0; goOnline(); });
+	paintOff();
+	if ('serviceWorker' in navigator && location.protocol === 'https:') { navigator.serviceWorker.register('/sw.js').catch(function () {}); }
 })();

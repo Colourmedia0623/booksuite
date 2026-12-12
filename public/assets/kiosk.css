@@ -158,3 +158,13 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; background: 
 	.k-grid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
 	.ks-nums span { font-size: 44px; min-width: 100px; }
 }
+/* Offline */
+.k-offline { position: fixed; top: 0; left: 0; right: 0; z-index: 20; background: #8a4b16; color: #fff; text-align: center; padding: 10px 16px; font-weight: 600; font-size: 17px; }
+.k-done-items { background: #fff; color: #2b2f27; border: 2px dashed currentColor; border-radius: 18px; padding: 16px 22px; margin: -10px auto 26px; max-width: 560px; text-align: left; font-size: 21px; line-height: 1.55; }
+.k-done-items small { color: #6f7468; font-size: 16px; }
+.k-done-dine { margin-top: 6px; font-weight: 700; }
+.k-staff { padding: 26px 28px; gap: 10px; }
+.k-staff h2 { margin: 0; }
+.k-staff-o { border-top: 1px solid #e6e2da; padding: 10px 0; line-height: 1.5; }
+.k-staff-o small { color: #6f7468; }
+.k-staff-acts { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 8px; }

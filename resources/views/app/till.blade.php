@@ -8,6 +8,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#2b2f27">
+<link rel="manifest" href="{{ route('offline.manifest', [$restaurant->slug, 'start' => 'till']) }}">
+<link rel="apple-touch-icon" href="{{ asset('icons/app-192.png') }}">
 <title>Till · {{ $restaurant->name }}</title>
 <link rel="stylesheet" href="{{ asset('assets/till.css') }}?v={{ @filemtime(public_path('assets/till.css')) }}">
 </head>
@@ -20,6 +22,7 @@
     <button type="button" class="tlock" data-lock>Lock</button>
     <a class="texit" href="{{ route('app.diary', $restaurant) }}">BookSuite</a>
   </header>
+  <div class="toff" data-off hidden role="status"></div>
 
   <section class="tview" data-view="lock">
     <div class="pinbox">

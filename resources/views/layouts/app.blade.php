@@ -3,6 +3,9 @@
 <head>
 @include('layouts.head')
 <title>@yield('title', 'Diary') · {{ $restaurant->name ?? 'BookSuite' }}</title>
+@isset($r)<link rel="manifest" href="{{ route('offline.manifest', [$r->slug, 'start' => 'diary']) }}">
+<link rel="apple-touch-icon" href="{{ asset('icons/app-192.png') }}">
+<meta name="theme-color" content="#2b2f27">@endisset
 </head>
 <body>
 @php
@@ -82,6 +85,7 @@
     </div>
   </div>
 </div>
+<script src="{{ asset('assets/offline.js') }}?v={{ @filemtime(public_path('assets/offline.js')) }}"></script>
 <script src="{{ asset('assets/app.js') }}?v={{ @filemtime(public_path('assets/app.js')) }}"></script>
 @stack('scripts')
 </body>
