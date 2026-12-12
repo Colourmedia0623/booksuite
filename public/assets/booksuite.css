@@ -928,7 +928,8 @@ body.diary-fs .legend { margin-top: 6px; }
 .mk-floor-head, .mk-rep-head, .mk-diary-head, .mk-till-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 8px; }
 .mk-floor-head span { font-size: 11px; color: var(--ink-3); display: flex; align-items: center; gap: 4px; }
 .mk-floor-head .d { width: 9px; height: 9px; border-radius: 3px; display: inline-block; margin-left: 6px; }
-.d.free, .mk-t.free { background: #f2efe9; } .d.bk, .mk-t.bk { background: #c49a55; color: #fff; } .d.st, .mk-t.st { background: #4f7a5a; color: #fff; }
+.d.x-fr, .mk-t.x-fr { background: #f2efe9; } .d.x-bk, .mk-t.x-bk { background: #c49a55; color: #fff; display: flex; } .d.x-st, .mk-t.x-st { background: #4f7a5a; color: #fff; }
+.d.x-bk { display: inline-block; }
 .mk-room { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; background: #faf8f4; border-radius: 12px; padding: 12px; }
 .mk-t { height: 60px; border-radius: 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 12px; }
 .mk-t.r { border-radius: 50%; aspect-ratio: 1; height: auto; }
