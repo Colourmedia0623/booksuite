@@ -149,3 +149,7 @@ li.out .mb-p, tr.out .mb-p { opacity: .4; }
 .mb-street .mb-ph { border-radius: 50%; width: 2.4em; height: 2.4em; border: .12em solid #fff; box-shadow: 0 .1em .3em rgba(0,0,0,.18); }
 .mb-street .mb-p { color: var(--ink); }
 .mb-street .mb-sec { background: rgba(255,255,255,.72); border-radius: .6em; padding: .55em .7em .7em; }
+.mb-street .mb-h1a, .mb-street .mb-h1b { color: var(--ink); }
+.mb-street .mb-diet { color: #fff; background: var(--panel); padding: 0 .3em; border-radius: .2em; font-size: .8em; }
+.mb-market .mb-diet, .mb-fresh .mb-diet, .mb-cafe .mb-diet { color: var(--panel); }
+.mb-cafe .mb-diet { color: #2e7d32; }
