@@ -53,7 +53,7 @@ class Notifier
     /** Collection order ready: text if we can, otherwise email. */
     public function orderReady(\App\Models\Order $o): void
     {
-        if (! in_array($o->type, ['collection', 'delivery'], true)) {
+        if (! in_array($o->type, ['collection', 'delivery', 'kiosk'], true)) {
             return;
         }
         $r = $o->restaurant;

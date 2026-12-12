@@ -23,7 +23,7 @@ class OrderController extends Controller
             ->orderBy('placed_at')->limit(200)->get();
         return response()->json([
             'orders' => $orders->map(fn (Order $o) => [
-                'id' => $o->id, 'number' => $o->number, 'type' => $o->type, 'where' => $o->type === 'table' ? ($o->table?->name ?? 'Table') : ($o->type === 'delivery' ? 'Deliver ' . $o->collect_at?->format('H:i') . ' · ' . $o->address . ', ' . $o->postcode : 'Collect ' . $o->collect_at?->format('H:i')),
+                'id' => $o->id, 'number' => $o->number, 'type' => $o->type, 'where' => $o->type === 'kiosk' ? 'Kiosk' . ($o->dineLabel() ? ' · ' . $o->dineLabel() : '') : ($o->type === 'table' ? ($o->table?->name ?? 'Table') : ($o->type === 'delivery' ? 'Deliver ' . $o->collect_at?->format('H:i') . ' · ' . $o->address . ', ' . $o->postcode : 'Collect ' . $o->collect_at?->format('H:i'))),
                 'name' => $o->name, 'phone' => $o->phone, 'status' => $o->status, 'paid' => $o->paid === 'paid', 'total' => $o->total(), 'notes' => $o->notes,
                 'placed' => $o->placed_at?->getTimestamp(), 'items' => $o->items->map(fn ($i) => ['qty' => $i->qty, 'name' => $i->name, 'section' => $i->section, 'options' => $i->options, 'notes' => $i->notes])->values(),
             ])->values(),
@@ -60,6 +60,7 @@ class OrderController extends Controller
             'delivery_lead' => 'nullable|integer|min:10|max:300',
             'zones' => 'nullable|array|max:20', 'zones.*.name' => 'nullable|string|max:60', 'zones.*.areas' => 'nullable|string|max:600',
             'zones.*.fee' => 'nullable|numeric|min:0|max:100', 'zones.*.min' => 'nullable|numeric|min:0|max:1000', 'zones.*.free' => 'nullable|numeric|min:0|max:1000',
+            'kiosk_on' => 'nullable|boolean', 'kiosk_pay' => 'nullable|in:counter,card,either', 'kiosk_dine' => 'nullable|in:ask,eatin,takeaway', 'kiosk_idle' => 'nullable|integer|min:30|max:600', 'kiosk_reset' => 'nullable|boolean',
             'order_pay' => 'required|in:online,later,either', 'collection_lead' => 'required|integer|min:5|max:240', 'order_note' => 'nullable|string|max:300',
         ]);
         $restaurant->settings = array_merge($restaurant->settings ?? [], [
@@ -69,6 +70,8 @@ class OrderController extends Controller
                 'name' => trim(strip_tags((string) ($z['name'] ?? ''))) ?: 'Delivery', 'areas' => implode(', ', array_filter(array_map([\App\Models\Restaurant::class, 'cleanArea'], preg_split('/[,;\n]+/', (string) $z['areas'])))),
                 'fee' => (int) round(((float) ($z['fee'] ?? 0)) * 100), 'min' => (int) round(((float) ($z['min'] ?? 0)) * 100), 'free' => (int) round(((float) ($z['free'] ?? 0)) * 100),
             ])->filter(fn ($z) => $z['areas'] !== '')->values()->all(),
+            'kiosk_on' => (bool) ($d['kiosk_on'] ?? false), 'kiosk_pay' => $d['kiosk_pay'] ?? 'counter', 'kiosk_dine' => $d['kiosk_dine'] ?? 'ask', 'kiosk_idle' => (int) ($d['kiosk_idle'] ?? 90),
+            'kiosk_token' => ! empty($d['kiosk_reset']) || (! $restaurant->setting('kiosk_token') && ! empty($d['kiosk_on'])) ? \Illuminate\Support\Str::random(32) : $restaurant->setting('kiosk_token'),
             'order_pay' => $d['order_pay'], 'collection_lead' => (int) $d['collection_lead'], 'order_note' => (string) ($d['order_note'] ?? ''),
         ]);
         $restaurant->save();

@@ -2,7 +2,7 @@
 @section('title', 'Order #' . $o->number . ' · ' . $r->name)
 @push('head')<meta name="robots" content="noindex"><style>:root { {!! $r->widgetVars() !!} }</style>@endpush
 @section('content')
-@php $steps = ['new' => 'Received', 'preparing' => 'Being prepared', 'ready' => $o->type === 'collection' ? 'Ready to collect' : 'On its way', 'done' => ['collection' => 'Collected', 'delivery' => 'Delivered'][$o->type] ?? 'Served']; $keys = array_keys($steps); $at = array_search($o->status, $keys, true); @endphp
+@php $steps = ['new' => 'Received', 'preparing' => 'Being prepared', 'ready' => in_array($o->type, ['collection', 'kiosk'], true) ? 'Ready to collect' : 'On its way', 'done' => ['collection' => 'Collected', 'kiosk' => 'Collected', 'delivery' => 'Delivered'][$o->type] ?? 'Served']; $keys = array_keys($steps); $at = array_search($o->status, $keys, true); @endphp
 <div class="bookpage">
   <div class="bookcard">
     <div class="bookcard-head"><h1>{{ $r->name }}</h1><p>Order #{{ $o->number }}{{ $o->type === 'table' ? ' · ' . ($o->table?->name ?? '') : ($o->type === 'delivery' ? ' · delivery at about ' . $o->collect_at?->format('g:ia') : ' · collect at ' . $o->collect_at?->format('g:ia')) }}</p></div>

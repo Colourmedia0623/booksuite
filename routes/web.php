@@ -51,6 +51,11 @@ Route::get('/r/{restaurant}/order', [\App\Http\Controllers\Public\OrderControlle
 Route::post('/r/{restaurant}/order', [\App\Http\Controllers\Public\OrderController::class, 'place'])->middleware('throttle:20,10')->name('public.order.place');
 Route::get('/t/{code}', [\App\Http\Controllers\Public\OrderController::class, 'table'])->name('public.order.table');
 Route::get('/o/{token}', [\App\Http\Controllers\Public\OrderController::class, 'status'])->name('public.order.status');
+Route::get('/k/{token}', [\App\Http\Controllers\Public\KioskController::class, 'show'])->name('public.kiosk');
+Route::post('/k/{token}/order', [\App\Http\Controllers\Public\KioskController::class, 'place'])->middleware('throttle:60,10')->name('public.kiosk.place');
+Route::get('/k/{token}/screen', [\App\Http\Controllers\Public\KioskController::class, 'screen'])->name('public.kiosk.screen');
+Route::get('/k/{token}/o/{order}', [\App\Http\Controllers\Public\KioskController::class, 'done'])->name('public.kiosk.done');
+Route::post('/k/{token}/o/{order}/counter', [\App\Http\Controllers\Public\KioskController::class, 'counter'])->middleware('throttle:30,10')->name('public.kiosk.counter');
 Route::get('/r/{restaurant}/info/{page}', [\App\Http\Controllers\Public\LegalController::class, 'show'])->whereIn('page', ['privacy', 'terms'])->name('public.legal');
 Route::get('/u/{guest}', [\App\Http\Controllers\Public\LegalController::class, 'unsubscribe'])->middleware('signed')->name('public.unsubscribe');
 Route::post('/u/{guest}', [\App\Http\Controllers\Public\LegalController::class, 'unsubscribe'])->middleware('signed');

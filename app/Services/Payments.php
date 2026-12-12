@@ -161,9 +161,10 @@ class Payments
     }
 
     /** Stripe Checkout for a food order. */
-    public function orderCheckout(\App\Models\Order $o): string
+    public function orderCheckout(\App\Models\Order $o, ?string $back = null): string
     {
         $r = $o->restaurant;
+        $back ??= $o->url();
         $session = $this->stripe()->checkout->sessions->create([
             'mode' => 'payment',
             'customer_email' => $o->email ?: null,
@@ -179,8 +180,8 @@ class Payments
             ],
             'metadata' => ['order_id' => $o->id, 'kind' => 'order'],
             'expires_at' => time() + 31 * 60,
-            'success_url' => $o->url() . '?session_id={CHECKOUT_SESSION_ID}',
-            'cancel_url' => $o->url() . '?cancelled=1',
+            'success_url' => $back . '?session_id={CHECKOUT_SESSION_ID}',
+            'cancel_url' => $back . '?cancelled=1',
         ]);
         $o->update(['stripe_session' => $session->id]);
         return $session->url;

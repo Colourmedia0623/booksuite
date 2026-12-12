@@ -89,7 +89,7 @@ class Orders
             $since = now()->subSeconds((int) $wall->startOfDay()->diffInSeconds($wall, true));
             $number = (int) Order::where('restaurant_id', $r->id)->where('created_at', '>=', $since)->max('number');
             $o = new Order([
-                'type' => $type, 'table_id' => $table?->id, 'name' => $guest['name'] ?? null, 'phone' => $guest['phone'] ?? null, 'email' => $guest['email'] ?? null,
+                'type' => $type, 'dine' => $guest['dine'] ?? null, 'table_id' => $table?->id, 'name' => $guest['name'] ?? null, 'phone' => $guest['phone'] ?? null, 'email' => $guest['email'] ?? null,
                 'collect_at' => $guest['collect_at'] ?? null, 'notes' => $guest['notes'] ?? null,
                 'address' => $guest['address'] ?? null, 'postcode' => $guest['postcode'] ?? null, 'zone' => $guest['zone'] ?? null, 'delivery_fee_pence' => (int) ($guest['fee'] ?? 0),
                 'status' => $payNow ? 'pending_payment' : 'new', 'pay' => $payNow ? 'online' : 'later', 'total_pence' => $total,

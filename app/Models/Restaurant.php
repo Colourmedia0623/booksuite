@@ -42,6 +42,7 @@ class Restaurant extends Model
         'order_pay' => 'online', // online | later | either
         'collection_lead' => 20,
         'delivery_on' => false,
+        'kiosk_on' => false, 'kiosk_pay' => 'counter', 'kiosk_dine' => 'ask', 'kiosk_idle' => 90, 'kiosk_token' => null,
         'delivery_lead' => 45,
         'delivery_zones' => [],
         'order_note' => '',
@@ -169,6 +170,23 @@ class Restaurant extends Model
     public function tickets(): HasMany { return $this->hasMany(Ticket::class); }
 
     /** Orders can be paid online only with Stripe connected. */
+    /** How guests pay at the kiosk: counter | card | either. Card needs Stripe. */
+    public function kioskPay(): string
+    {
+        $p = (string) $this->setting('kiosk_pay');
+        return in_array($p, ['card', 'either'], true) && $this->takesOrderPayments() ? $p : 'counter';
+    }
+
+    public static function byKioskToken(string $token): ?self
+    {
+        return strlen($token) >= 24 ? self::where('settings->kiosk_token', $token)->first() : null;
+    }
+
+    public function kioskUrl(): ?string
+    {
+        return $this->setting('kiosk_token') ? route('public.kiosk', $this->setting('kiosk_token')) : null;
+    }
+
     public function takesOrderPayments(): bool
     {
         return $this->connect_ready && app(\App\Services\Payments::class)->enabled();
@@ -176,9 +194,12 @@ class Restaurant extends Model
 
     public function ordersOpen(string $type): bool
     {
-        $flag = ['table' => 'ordering_on', 'collection' => 'collection_on', 'delivery' => 'delivery_on'][$type] ?? 'collection_on';
+        $flag = ['table' => 'ordering_on', 'collection' => 'collection_on', 'delivery' => 'delivery_on', 'kiosk' => 'kiosk_on'][$type] ?? 'collection_on';
         if (! $this->allows('ordering') || ! $this->setting($flag)) {
             return false;
+        }
+        if ($type === 'kiosk') {
+            return (bool) $this->setting('kiosk_token');
         }
         if ($type === 'delivery' && ! $this->deliveryZones()) {
             return false;
