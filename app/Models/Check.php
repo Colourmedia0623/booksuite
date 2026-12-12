@@ -23,7 +23,8 @@ class Check extends Model
 
     public function label(): string
     {
-        return $this->table ? $this->table->name : ($this->name ?: 'Bill #' . $this->number);
+        $t = $this->getRelationValue('table');
+        return $t ? $t->name : ($this->name ?: 'Bill #' . $this->number);
     }
 
     public function subtotal(): int

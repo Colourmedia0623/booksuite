@@ -23,5 +23,5 @@ class Order extends Model
     public function url(): string { return route('public.order.status', $this->token); }
     public function total(): string { return Booking::money($this->total_pence); }
     public function statusLabel(): string { return self::STATUSES[$this->status] ?? $this->status; }
-    public function label(): string { return '#' . $this->number . ($this->type === 'table' ? ' · ' . ($this->table?->name ?? 'Table') : ' · Collection'); }
+    public function label(): string { return '#' . $this->number . ($this->type === 'table' ? ' · ' . ($this->getRelationValue('table')?->name ?? 'Table') : ' · Collection'); }
 }
