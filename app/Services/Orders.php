@@ -25,11 +25,11 @@ class Orders
      * @param  array  $cart  [{id, qty, opts: [[group, choice], ...], notes}]
      * @return array{0: array, 1: int} lines and total in pence
      */
-    public function price(Restaurant $r, array $cart): array
+    public function price(Restaurant $r, array $cart, bool $anyMenu = false): array
     {
         $cart = array_slice(array_values($cart), 0, 60);
         $ids = collect($cart)->pluck('id')->map(fn ($x) => (int) $x)->unique();
-        $menuIds = $r->menus()->where('visible', true)->where('is_set', false)->pluck('id');
+        $menuIds = $anyMenu ? $r->menus()->pluck('id') : $r->menus()->where('visible', true)->where('is_set', false)->pluck('id');
         $items = MenuItem::with('section')->where('restaurant_id', $r->id)->whereIn('id', $ids)->get()->keyBy('id');
         $lines = [];
         $total = 0;
@@ -71,6 +71,12 @@ class Orders
             throw ValidationException::withMessages(['cart' => 'Your basket is empty.']);
         }
         return [$lines, $total];
+    }
+
+    /** For the till: staff can sell from any menu, including ones hidden from guests. */
+    public function priceAny(Restaurant $r, array $cart): array
+    {
+        return $this->price($r, $cart, true);
     }
 
     public function place(Restaurant $r, string $type, ?Table $table, array $guest, array $lines, int $total, bool $payNow): Order

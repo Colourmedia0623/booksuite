@@ -23,6 +23,7 @@
         <a class="{{ $is('app.guests*') }}" href="{{ route('app.guests', $r) }}">@include('partials.icon', ['name' => 'users']) Guests</a>
         <a class="{{ $is('app.waitlist') }}" href="{{ route('app.waitlist', $r) }}">@include('partials.icon', ['name' => 'clock']) Waitlist</a>
         <a class="{{ $is('app.events*') }}" href="{{ route('app.events', $r) }}">@include('partials.icon', ['name' => 'sparkle']) Events</a>
+        @if ($r->allows('pos'))<a class="{{ $is('app.till*') }}" href="{{ auth()->user()->can_($r, 'manager') && ! $r->posStaff()->exists() ? route('app.till.staff', $r) : route('app.till', $r) }}">@include('partials.icon', ['name' => 'card']) Till</a>@endif
         @if ($r->allows('ordering'))@php $liveOrders = $r->orders()->where('status', 'new')->count(); @endphp
         <a class="{{ $is('app.orders*') }}" href="{{ route('app.orders', $r) }}">@include('partials.icon', ['name' => 'list']) Orders @if ($liveOrders)<span class="navcount">{{ $liveOrders }}</span>@endif</a>@endif
         @php $newEnq = $r->enquiries()->where('status', 'new')->count(); @endphp

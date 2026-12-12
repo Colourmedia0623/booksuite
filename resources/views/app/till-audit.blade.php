@@ -1,0 +1,26 @@
+@extends('layouts.app')
+@section('title', 'Till log')
+@section('heading', 'Till log')
+@php $r = $restaurant; $labels = ['unlock' => 'Unlocked', 'open' => 'Opened a bill', 'send' => 'Sent to kitchen', 'void' => 'Voided an item', 'void_check' => 'Cancelled a bill', 'discount' => 'Discount', 'service' => 'Service charge', 'move' => 'Moved a bill', 'custom_item' => 'Other item']; @endphp
+@section('actions')<a class="btn btn-ghost" href="{{ route('app.till.staff', $r) }}">← Till staff</a>@endsection
+@section('content')
+<div class="menu-tabs">
+  <a href="{{ route('app.till.audit', $r) }}" class="{{ request('action') ? '' : 'on' }}">Everything</a>
+  @foreach (['void' => 'Voids', 'void_check' => 'Cancelled bills', 'discount' => 'Discounts', 'custom_item' => 'Other items'] as $k => $v)<a href="{{ route('app.till.audit', [$r, 'action' => $k]) }}" class="{{ request('action') === $k ? 'on' : '' }}">{{ $v }}</a>@endforeach
+</div>
+<div class="card" style="padding:8px">
+  @if ($list->isEmpty())<p class="muted" style="padding:14px;margin:0">Nothing yet.</p>@else
+  <table class="dtable">
+    <thead><tr><th>When</th><th>Who</th><th>What</th><th>Details</th></tr></thead>
+    @foreach ($list as $a)
+      <tr>
+        <td>{{ $a->created_at->format('D j M, H:i') }}</td>
+        <td>{{ $a->staff?->name ?? '—' }}@if ($a->approver && $a->approver->id !== $a->staff_id)<br><small class="muted">approved by {{ $a->approver->name }}</small>@endif</td>
+        <td>{{ $labels[$a->action] ?? $a->action }}</td>
+        <td><small>@foreach ($a->details ?? [] as $k => $v)@continue($v === null || $v === ''){{ $k === 'pence' ? \App\Models\Booking::money((int) $v) : ($k . ': ' . (is_array($v) ? json_encode($v) : $v)) }}@if (! $loop->last) · @endif @endforeach</small></td>
+      </tr>
+    @endforeach
+  </table>
+  <div class="pager">{{ $list->links('partials.pager') }}</div>@endif
+</div>
+@endsection

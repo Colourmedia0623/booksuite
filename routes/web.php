@@ -87,6 +87,31 @@ Route::middleware('auth')->group(function () {
         Route::post('/events/{event}', [\App\Http\Controllers\App\EventController::class, 'update'])->middleware(['feature:events', 'role:manager'])->name('events.update');
         Route::post('/events/{event}/delete', [\App\Http\Controllers\App\EventController::class, 'destroy'])->middleware(['feature:events', 'role:manager'])->name('events.destroy');
         Route::get('/reports', [\App\Http\Controllers\App\ReportsController::class, 'index'])->middleware('feature:reports')->name('reports');
+        Route::middleware('feature:pos')->group(function () {
+            Route::get('/till', [\App\Http\Controllers\App\TillController::class, 'page'])->name('till');
+            Route::get('/till/state', [\App\Http\Controllers\App\TillController::class, 'state']);
+            Route::post('/till/unlock', [\App\Http\Controllers\App\TillController::class, 'unlock'])->middleware('throttle:30,1');
+            Route::post('/till/lock', [\App\Http\Controllers\App\TillController::class, 'lock']);
+            Route::post('/till/checks', [\App\Http\Controllers\App\TillController::class, 'openCheck']);
+            Route::get('/till/checks/{check}', [\App\Http\Controllers\App\TillController::class, 'check']);
+            Route::post('/till/checks/{check}/items', [\App\Http\Controllers\App\TillController::class, 'addItem']);
+            Route::post('/till/checks/{check}/custom', [\App\Http\Controllers\App\TillController::class, 'addCustom']);
+            Route::post('/till/checks/{check}/send', [\App\Http\Controllers\App\TillController::class, 'send']);
+            Route::post('/till/checks/{check}/discount', [\App\Http\Controllers\App\TillController::class, 'discount']);
+            Route::post('/till/checks/{check}/service', [\App\Http\Controllers\App\TillController::class, 'service']);
+            Route::post('/till/checks/{check}/details', [\App\Http\Controllers\App\TillController::class, 'details']);
+            Route::post('/till/checks/{check}/move', [\App\Http\Controllers\App\TillController::class, 'move']);
+            Route::post('/till/checks/{check}/void', [\App\Http\Controllers\App\TillController::class, 'voidCheck']);
+            Route::post('/till/items/{item}/qty', [\App\Http\Controllers\App\TillController::class, 'qty']);
+            Route::post('/till/items/{item}/void', [\App\Http\Controllers\App\TillController::class, 'void']);
+            Route::middleware('role:manager')->group(function () {
+                Route::get('/till/staff', [\App\Http\Controllers\App\TillController::class, 'staffIndex'])->name('till.staff');
+                Route::post('/till/staff', [\App\Http\Controllers\App\TillController::class, 'staffSave'])->name('till.staff.store');
+                Route::post('/till/staff/{staff}', [\App\Http\Controllers\App\TillController::class, 'staffSave'])->name('till.staff.update');
+                Route::post('/till/settings', [\App\Http\Controllers\App\TillController::class, 'tillSettings'])->name('till.settings');
+                Route::get('/till/log', [\App\Http\Controllers\App\TillController::class, 'audit'])->name('till.audit');
+            });
+        });
         Route::middleware('feature:ordering')->group(function () {
             Route::get('/orders', [\App\Http\Controllers\App\OrderController::class, 'index'])->name('orders');
             Route::get('/orders/feed', [\App\Http\Controllers\App\OrderController::class, 'feed'])->name('orders.feed');

@@ -1,0 +1,204 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Check;
+use App\Models\CheckItem;
+use App\Models\MenuItem;
+use App\Models\PosAudit;
+use App\Models\PosStaff;
+use App\Models\Restaurant;
+use App\Models\Table;
+use App\Models\Ticket;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+/** The till's rules: bills, kitchen tickets, voids and discounts, all written to the audit log. */
+class Till
+{
+    public function audit(Restaurant $r, ?PosStaff $by, string $action, ?Check $check = null, array $details = [], ?PosStaff $approver = null): void
+    {
+        PosAudit::create([
+            'restaurant_id' => $r->id, 'staff_id' => $by?->id, 'approved_by' => $approver?->id,
+            'check_id' => $check?->id, 'action' => $action, 'details' => $details ?: null,
+        ]);
+    }
+
+    /** A manager's PIN, needed when a staff member voids sent food or gives a discount. */
+    public function approver(Restaurant $r, PosStaff $by, ?string $pin): ?PosStaff
+    {
+        if ($by->isManager()) {
+            return $by;
+        }
+        $m = $pin ? PosStaff::byPin($r, $pin) : null;
+        if (! $m || ! $m->isManager()) {
+            throw ValidationException::withMessages(['manager' => 'A manager needs to enter their PIN for this.']);
+        }
+        return $m;
+    }
+
+    public function open(Restaurant $r, PosStaff $by, ?Table $table, int $covers, ?string $name = null): Check
+    {
+        if ($table && ($existing = $r->checks()->where('table_id', $table->id)->where('status', 'open')->first())) {
+            return $existing;
+        }
+        $lock = 'checks-' . $r->id;
+        DB::select('SELECT GET_LOCK(?, 10)', [$lock]);
+        try {
+            $wall = $r->wallNow();
+            $since = now()->subSeconds((int) $wall->startOfDay()->diffInSeconds($wall, true));
+            $c = new Check(['table_id' => $table?->id, 'covers' => max(0, min(200, $covers)), 'name' => $name, 'opened_by' => $by->id, 'service_percent' => (int) $r->setting('pos_service_percent')]);
+            $c->restaurant_id = $r->id;
+            $c->number = (int) $r->checks()->where('created_at', '>=', $since)->max('number') + 1;
+            if ($table) {
+                // Link today's seated or arrived booking for that table, so the bill shows who it is.
+                $b = $r->bookings()->where('table_id', $table->id)->whereIn('status', ['seated', 'arrived', 'confirmed'])
+                    ->where('starts_at', '<=', $wall->addMinutes(30))->where('ends_at', '>=', $wall->subMinutes(30))->orderByRaw("status = 'seated' desc")->first();
+                if ($b) {
+                    $c->booking_id = $b->id;
+                    $c->name = $c->name ?: $b->name;
+                    $c->covers = $c->covers ?: $b->party;
+                }
+            }
+            $c->save();
+        } finally {
+            DB::select('SELECT RELEASE_LOCK(?)', [$lock]);
+        }
+        $this->audit($r, $by, 'open', $c, ['table' => $table?->name, 'covers' => $c->covers]);
+        return $c;
+    }
+
+    /** Add a dish (with its chosen options) to an open bill. Price comes from the menu. */
+    public function add(Check $c, PosStaff $by, MenuItem $item, int $qty, array $opts, ?string $notes, ?int $seat = null, ?int $course = null): CheckItem
+    {
+        $this->mustBeOpen($c);
+        abort_unless($item->restaurant_id === $c->restaurant_id && $item->price_pence !== null, 422, 'That isn’t on the menu.');
+        if (! $item->available) {
+            throw ValidationException::withMessages(['item' => $item->name . ' is marked sold out.']);
+        }
+        [$lines] = app(Orders::class)->priceAny($c->restaurant, [['id' => $item->id, 'qty' => $qty, 'opts' => $opts, 'notes' => $notes]]);
+        $l = $lines[0];
+        return $c->items()->create([
+            'menu_item_id' => $item->id, 'name' => $item->name, 'qty' => $l['qty'], 'unit_pence' => $l['unit_pence'], 'vat_rate' => (int) $item->vat_rate,
+            'course' => in_array($course, [1, 2, 3, 9], true) ? $course : CheckItem::courseFor($item), 'options' => $l['options'], 'notes' => $l['notes'],
+            'seat' => $seat ?: null, 'status' => 'held', 'added_by' => $by->id,
+        ]);
+    }
+
+    /** A one-off item not on the menu, e.g. "Corkage". Managers only, or with a manager's PIN. */
+    public function addCustom(Check $c, PosStaff $by, string $name, int $pence, int $vat, ?string $pin): CheckItem
+    {
+        $this->mustBeOpen($c);
+        $ok = $this->approver($c->restaurant, $by, $pin);
+        $i = $c->items()->create(['name' => mb_substr($name, 0, 120), 'qty' => 1, 'unit_pence' => max(0, min(1000000, $pence)), 'vat_rate' => in_array($vat, [0, 5, 20], true) ? $vat : 20, 'course' => 2, 'status' => 'sent', 'sent_at' => now(), 'added_by' => $by->id]);
+        $this->audit($c->restaurant, $by, 'custom_item', $c, ['name' => $i->name, 'pence' => $i->unit_pence], $ok);
+        return $i;
+    }
+
+    /**
+     * Send held items to the kitchen and bar: one ticket per course and station.
+     * With $course, only that course is sent (e.g. "away mains").
+     */
+    public function send(Check $c, PosStaff $by, ?int $course = null): int
+    {
+        $this->mustBeOpen($c);
+        $held = $c->items()->where('status', 'held')->when($course, fn ($q) => $q->where('course', $course))->get();
+        if ($held->isEmpty()) {
+            return 0;
+        }
+        $label = $c->label();
+        foreach ($held->groupBy(fn ($i) => $i->course === 9 ? 'bar-9' : 'kitchen-' . $i->course) as $key => $group) {
+            [$station, $courseNo] = explode('-', $key);
+            $t = new Ticket([
+                'check_id' => $c->id, 'label' => $label . ' · ' . (CheckItem::COURSES[(int) $courseNo] ?? 'Food') . ($c->covers ? ' · ' . $c->covers . ' covers' : ''),
+                'course' => (int) $courseNo, 'station' => $station,
+                'lines' => $group->map(fn ($i) => ['qty' => $i->qty, 'name' => $i->name, 'options' => $i->options, 'notes' => $i->notes, 'seat' => $i->seat])->values()->all(),
+            ]);
+            $t->restaurant_id = $c->restaurant_id;
+            $t->save();
+            CheckItem::whereIn('id', $group->pluck('id'))->update(['status' => 'sent', 'sent_at' => now(), 'ticket_id' => $t->id]);
+        }
+        $this->audit($c->restaurant, $by, 'send', $c, ['items' => $held->count(), 'course' => $course]);
+        return $held->count();
+    }
+
+    /** Remove an item. Held items go freely; sent items need a reason, and a manager if a staff member does it. */
+    public function void(CheckItem $i, PosStaff $by, ?string $reason, ?string $pin): void
+    {
+        $c = $i->check;
+        $this->mustBeOpen($c);
+        if ($i->status === 'held') {
+            $i->delete();
+            return;
+        }
+        if ($i->status === 'void') {
+            return;
+        }
+        if (! $reason) {
+            throw ValidationException::withMessages(['reason' => 'Say why it’s being taken off (e.g. sent back, wrong order).']);
+        }
+        $ok = $this->approver($c->restaurant, $by, $pin);
+        $i->update(['status' => 'void', 'void_reason' => mb_substr($reason, 0, 120)]);
+        if ($i->ticket_id) {
+            // Tell the kitchen too.
+            $t = new Ticket(['check_id' => $c->id, 'label' => 'VOID · ' . $c->label(), 'course' => $i->course, 'station' => $i->course === 9 ? 'bar' : 'kitchen', 'lines' => [['qty' => $i->qty, 'name' => 'NO ' . $i->name, 'options' => null, 'notes' => $reason, 'seat' => $i->seat]]]);
+            $t->restaurant_id = $c->restaurant_id;
+            $t->save();
+        }
+        $this->audit($c->restaurant, $by, 'void', $c, ['item' => $i->name, 'qty' => $i->qty, 'pence' => $i->qty * $i->unit_pence, 'reason' => $reason], $ok);
+    }
+
+    /** Discount as a percentage or an amount. Needs a manager unless the restaurant lets staff give them. */
+    public function discount(Check $c, PosStaff $by, ?int $percent, ?int $pence, ?string $note, ?string $pin): void
+    {
+        $this->mustBeOpen($c);
+        $c->load('items');
+        $amount = $percent !== null ? (int) round($c->subtotal() * max(0, min(100, $percent)) / 100) : max(0, (int) $pence);
+        $amount = min($amount, $c->subtotal());
+        $ok = $by->isManager() || $c->restaurant->setting('pos_staff_discount') || $amount === 0 ? $by : $this->approver($c->restaurant, $by, $pin);
+        $c->update(['discount_pence' => $amount, 'discount_note' => $note ? mb_substr($note, 0, 120) : ($percent !== null ? $percent . '% off' : null)]);
+        $this->audit($c->restaurant, $by, 'discount', $c, ['pence' => $amount, 'percent' => $percent, 'note' => $note], $ok === $by ? null : $ok);
+    }
+
+    public function service(Check $c, PosStaff $by, int $percent): void
+    {
+        $this->mustBeOpen($c);
+        $c->update(['service_percent' => max(0, min(25, $percent))]);
+        $this->audit($c->restaurant, $by, 'service', $c, ['percent' => $c->service_percent]);
+    }
+
+    public function move(Check $c, PosStaff $by, ?Table $to): void
+    {
+        $this->mustBeOpen($c);
+        if ($to && $c->restaurant->checks()->where('table_id', $to->id)->where('status', 'open')->where('id', '!=', $c->id)->exists()) {
+            throw ValidationException::withMessages(['table' => $to->name . ' already has an open bill.']);
+        }
+        $from = $c->table?->name;
+        $c->update(['table_id' => $to?->id]);
+        $this->audit($c->restaurant, $by, 'move', $c, ['from' => $from, 'to' => $to?->name]);
+    }
+
+    /** Close a bill with nothing on it, or void a whole bill (manager). */
+    public function voidCheck(Check $c, PosStaff $by, ?string $reason, ?string $pin): void
+    {
+        $this->mustBeOpen($c);
+        $c->load('items', 'payments');
+        if ($c->paid() > 0) {
+            throw ValidationException::withMessages(['check' => 'This bill has payments on it. Refund them first.']);
+        }
+        $hasSent = $c->items->where('status', 'sent')->isNotEmpty();
+        $ok = $hasSent ? $this->approver($c->restaurant, $by, $pin) : null;
+        if ($hasSent && ! $reason) {
+            throw ValidationException::withMessages(['reason' => 'Say why the bill is being cancelled.']);
+        }
+        $c->update(['status' => 'void', 'closed_at' => now(), 'closed_by' => $by->id]);
+        $this->audit($c->restaurant, $by, 'void_check', $c, ['pence' => $c->subtotal(), 'reason' => $reason], $ok);
+    }
+
+    private function mustBeOpen(Check $c): void
+    {
+        if ($c->status !== 'open') {
+            throw ValidationException::withMessages(['check' => 'This bill is already closed.']);
+        }
+    }
+}

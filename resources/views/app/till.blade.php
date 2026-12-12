@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="csrf-token" content="{{ csrf_token() }}">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#2b2f27">
+<title>Till · {{ $restaurant->name }}</title>
+<link rel="stylesheet" href="{{ asset('assets/till.css') }}?v={{ @filemtime(public_path('assets/till.css')) }}">
+</head>
+<body>
+<div id="till" data-base="{{ url('/app/' . $restaurant->slug . '/till') }}" data-app="{{ route('app.diary', $restaurant) }}" data-staff-url="{{ route('app.till.staff', $restaurant) }}" data-name="{{ $restaurant->name }}">
+  <header class="tbar">
+    <b class="tname">{{ $restaurant->name }}</b>
+    <nav><button type="button" data-go="tables" class="on">Tables</button><button type="button" data-go="quick">Quick sale</button></nav>
+    <span class="tstaff" data-staffname></span>
+    <button type="button" class="tlock" data-lock>Lock</button>
+    <a class="texit" href="{{ route('app.diary', $restaurant) }}">BookSuite</a>
+  </header>
+
+  <section class="tview" data-view="lock">
+    <div class="pinbox">
+      <h1>{{ $restaurant->name }}</h1>
+      <p data-pinmsg>Enter your PIN</p>
+      <div class="pindots" data-dots><i></i><i></i><i></i><i></i></div>
+      <div class="pinpad">@foreach ([1, 2, 3, 4, 5, 6, 7, 8, 9] as $n)<button type="button" data-pin="{{ $n }}">{{ $n }}</button>@endforeach<button type="button" data-pin="clear">Clear</button><button type="button" data-pin="0">0</button><button type="button" data-pin="ok">OK</button></div>
+      @unless ($hasStaff)<p class="pinhelp">No staff PINs yet. <a href="{{ route('app.till.staff', $restaurant) }}">Set up staff PINs</a> first.</p>@endunless
+    </div>
+  </section>
+
+  <section class="tview" data-view="tables" hidden>
+    <div class="tgrid" data-tables></div>
+    <h2 class="tsub">Bills without a table</h2>
+    <div class="ttabs" data-tabs></div>
+  </section>
+
+  <section class="tview tbill" data-view="bill" hidden>
+    <div class="bpane">
+      <div class="bhead">
+        <button type="button" class="tbtn ghost" data-back>← Tables</button>
+        <div><b data-blabel></b> <small data-bmeta></small></div>
+        <button type="button" class="tbtn ghost" data-act="details">Covers / name</button>
+      </div>
+      <div class="ballergy" data-ballergy hidden></div>
+      <div class="bitems" data-bitems></div>
+      <div class="btotals" data-btotals></div>
+      <div class="bacts">
+        <button type="button" class="tbtn send" data-act="send">Send <span data-heldn></span></button>
+        <button type="button" class="tbtn" data-act="sendcourse">Send a course</button>
+        <button type="button" class="tbtn" data-act="discount">Discount</button>
+        <button type="button" class="tbtn" data-act="service">Service</button>
+        <button type="button" class="tbtn" data-act="move">Move</button>
+        <button type="button" class="tbtn" data-act="custom">Other item</button>
+        <button type="button" class="tbtn danger" data-act="voidcheck">Cancel bill</button>
+        <button type="button" class="tbtn pay" data-act="pay">Pay</button>
+      </div>
+    </div>
+    <div class="mpane">
+      <div class="mtop">
+        <div class="mtabs" data-mtabs></div>
+        <label>Course <select data-course><option value="">Auto</option><option value="1">Starters</option><option value="2">Mains</option><option value="3">Desserts</option><option value="9">Drinks</option></select></label>
+        <label>Seat <select data-seat><option value="">–</option>@for ($i = 1; $i <= 20; $i++)<option>{{ $i }}</option>@endfor</select></label>
+      </div>
+      <div class="msecs" data-msecs></div>
+      <div class="mitems" data-mitems></div>
+    </div>
+  </section>
+
+  <dialog class="tdlg" data-dlg><form method="dialog" data-dlgform></form></dialog>
+  <div class="ttoast" data-toast hidden></div>
+</div>
+<script src="{{ asset('assets/till.js') }}?v={{ @filemtime(public_path('assets/till.js')) }}"></script>
+</body>
+</html>

@@ -42,6 +42,9 @@ class Restaurant extends Model
         'order_pay' => 'online', // online | later | either
         'collection_lead' => 20,
         'order_note' => '',
+        'pos_lock_minutes' => 2,
+        'pos_service_percent' => 0,
+        'pos_staff_discount' => false, // staff (not managers) may give discounts without a manager PIN
         'notify_email' => '',
         'ask_marketing' => true,
         'after_visit' => false,  // thank-you email the morning after a visit
@@ -140,6 +143,9 @@ class Restaurant extends Model
     public function vouchers(): HasMany { return $this->hasMany(Voucher::class); }
     public function enquiries(): HasMany { return $this->hasMany(Enquiry::class); }
     public function orders(): HasMany { return $this->hasMany(Order::class); }
+    public function posStaff(): HasMany { return $this->hasMany(PosStaff::class); }
+    public function checks(): HasMany { return $this->hasMany(Check::class); }
+    public function tickets(): HasMany { return $this->hasMany(Ticket::class); }
 
     /** Orders can be paid online only with Stripe connected. */
     public function takesOrderPayments(): bool

@@ -10,8 +10,10 @@
     <label class="field"><span>Dish name</span><input name="name" value="{{ old('name', $item->name) }}" required maxlength="120" autofocus placeholder="e.g. Wild mushroom risotto"></label>
     <label class="field"><span>Description</span><textarea name="description" rows="3" maxlength="1000" placeholder="What’s in it, how it’s cooked">{{ old('description', $item->description) }}</textarea></label>
     <div class="grid-3">
-      <label class="field"><span>Price (£)</span><input type="number" name="price" min="0" max="10000" step="0.01" value="{{ old('price', $item->price_pence !== null ? number_format($item->price_pence / 100, 2, '.', '') : '') }}" placeholder="12.50"></label>
+      <label class="field"><span>Price (£, including VAT)</span><input type="number" name="price" min="0" max="10000" step="0.01" value="{{ old('price', $item->price_pence !== null ? number_format($item->price_pence / 100, 2, '.', '') : '') }}" placeholder="12.50"></label>
       <label class="field"><span>Section</span><select name="menu_section_id">@foreach ($sections as $s)<option value="{{ $s->id }}" @selected(old('menu_section_id', $item->menu_section_id) == $s->id)>{{ $s->menu->name }}: {{ $s->name }}</option>@endforeach</select></label>
+      <label class="field"><span>VAT</span><select name="vat_rate">@foreach ([20 => '20% standard', 5 => '5% reduced', 0 => '0% zero rated (e.g. cold takeaway food)'] as $v => $l)<option value="{{ $v }}" @selected((int) old('vat_rate', $item->vat_rate ?? 20) === $v)>{{ $l }}</option>@endforeach</select></label>
+      <label class="field"><span>Course on the till</span><select name="course">@foreach ([0 => 'From the section', 1 => 'Starter', 2 => 'Main', 3 => 'Dessert', 9 => 'Drink (goes to the bar)'] as $v => $l)<option value="{{ $v }}" @selected((int) old('course', $item->course ?? 0) === $v)>{{ $l }}</option>@endforeach</select></label>
       <label class="field"><span>Calories <small>(optional)</small></span><input type="number" name="kcal" min="0" max="9999" value="{{ old('kcal', $item->kcal) }}"></label>
     </div>
     <div class="field"><span>Labels</span>

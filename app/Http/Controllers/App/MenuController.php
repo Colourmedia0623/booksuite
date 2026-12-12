@@ -116,6 +116,8 @@ class MenuController extends Controller
             'allergens.*' => 'in:' . implode(',', array_keys(MenuItem::ALLERGENS)),
             'options' => 'nullable|string|max:3000',
             'kcal' => 'nullable|integer|min:0|max:9999',
+            'vat_rate' => 'nullable|in:0,5,20',
+            'course' => 'nullable|in:0,1,2,3,9',
             'available' => 'nullable|boolean',
             'photo' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:8192',
             'remove_photo' => 'nullable|boolean',
@@ -132,6 +134,8 @@ class MenuController extends Controller
             'allergens' => array_values($d['allergens'] ?? []),
             'options' => MenuItem::parseOptions($d['options'] ?? ''),
             'kcal' => $d['kcal'] ?? null,
+            'vat_rate' => (int) ($d['vat_rate'] ?? 20),
+            'course' => (int) ($d['course'] ?? 0),
             'available' => (bool) ($d['available'] ?? false),
         ]);
         if ($isNew) {

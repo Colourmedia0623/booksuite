@@ -1,0 +1,274 @@
+<?php
+
+namespace App\Http\Controllers\App;
+
+use App\Http\Controllers\Controller;
+use App\Models\Check;
+use App\Models\CheckItem;
+use App\Models\MenuItem;
+use App\Models\PosAudit;
+use App\Models\PosStaff;
+use App\Models\Restaurant;
+use App\Services\Till;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * The till. The device is signed in to BookSuite as the restaurant; each person then
+ * unlocks it with their own PIN, and it locks itself after a few idle minutes.
+ */
+class TillController extends Controller
+{
+    public function __construct(private Till $till) {}
+
+    public function page(Restaurant $restaurant)
+    {
+        return view('app.till', ['hasStaff' => $restaurant->posStaff()->where('active', true)->exists()]);
+    }
+
+    /** Who's using the till right now, or null if it's locked. */
+    private function staff(Request $request, Restaurant $r, bool $required = true): ?PosStaff
+    {
+        $key = 'pos.' . $r->id;
+        $s = $request->session()->get($key);
+        $idle = (int) $r->setting('pos_lock_minutes');
+        $staff = null;
+        if ($s && (! $idle || now()->timestamp - ($s['seen'] ?? 0) <= $idle * 60)) {
+            $staff = PosStaff::where('restaurant_id', $r->id)->where('active', true)->find($s['id']);
+        }
+        if ($staff) {
+            $request->session()->put($key, ['id' => $staff->id, 'seen' => now()->timestamp]);
+        } else {
+            $request->session()->forget($key);
+            if ($required) {
+                abort(response()->json(['locked' => true, 'message' => 'The till is locked. Enter your PIN.'], 423));
+            }
+        }
+        return $staff;
+    }
+
+    public function unlock(Request $request, Restaurant $restaurant)
+    {
+        $key = 'pin:' . $restaurant->id . ':' . $request->ip();
+        if (RateLimiter::tooManyAttempts($key, 8)) {
+            return response()->json(['message' => 'Too many tries. Wait a minute and try again.'], 429);
+        }
+        $staff = PosStaff::byPin($restaurant, (string) $request->input('pin'));
+        if (! $staff) {
+            RateLimiter::hit($key, 60);
+            return response()->json(['message' => 'That PIN isn’t right.'], 422);
+        }
+        RateLimiter::clear($key);
+        $request->session()->put('pos.' . $restaurant->id, ['id' => $staff->id, 'seen' => now()->timestamp]);
+        $this->till->audit($restaurant, $staff, 'unlock');
+        return $this->state($request, $restaurant);
+    }
+
+    public function lock(Request $request, Restaurant $restaurant)
+    {
+        $request->session()->forget('pos.' . $restaurant->id);
+        return response()->json(['locked' => true]);
+    }
+
+    public function state(Request $request, Restaurant $restaurant)
+    {
+        $staff = $this->staff($request, $restaurant, false);
+        if (! $staff) {
+            return response()->json(['locked' => true, 'hasStaff' => $restaurant->posStaff()->where('active', true)->exists()]);
+        }
+        $open = $restaurant->checks()->where('status', 'open')->with(['items', 'payments'])->get();
+        $byTable = $open->whereNotNull('table_id')->keyBy('table_id');
+        $menus = $restaurant->menus()->where('is_set', false)->with('sections.items')->get();
+        return response()->json([
+            'locked' => false,
+            'staff' => ['id' => $staff->id, 'name' => $staff->name, 'manager' => $staff->isManager()],
+            'lockMinutes' => (int) $restaurant->setting('pos_lock_minutes'),
+            'tables' => $restaurant->tables()->with('area')->orderBy('sort')->orderBy('name')->get()->map(fn ($t) => [
+                'id' => $t->id, 'name' => $t->name, 'area' => $t->area?->name, 'seats' => $t->max_covers,
+                'check' => ($c = $byTable[$t->id] ?? null) ? ['id' => $c->id, 'total' => $c->total(), 'covers' => $c->covers, 'held' => $c->items->where('status', 'held')->count(), 'mins' => (int) $c->created_at->diffInMinutes(now(), true)] : null,
+            ])->values(),
+            'tabs' => $open->whereNull('table_id')->map(fn ($c) => ['id' => $c->id, 'label' => $c->label(), 'total' => $c->total()])->values(),
+            'menus' => $menus->map(fn ($m) => ['id' => $m->id, 'name' => $m->name, 'sections' => $m->sections->map(fn ($s) => [
+                'id' => $s->id, 'name' => $s->name,
+                'items' => $s->items->whereNotNull('price_pence')->map(fn ($i) => ['id' => $i->id, 'name' => $i->name, 'price' => (int) $i->price_pence, 'available' => (bool) $i->available, 'options' => $i->options ?? [], 'allergens' => $i->allergens ?? []])->values(),
+            ])->filter(fn ($s) => $s['items']->isNotEmpty())->values()])->filter(fn ($m) => $m['sections']->isNotEmpty())->values(),
+        ]);
+    }
+
+    public function openCheck(Request $request, Restaurant $restaurant)
+    {
+        $staff = $this->staff($request, $restaurant);
+        $d = $request->validate(['table_id' => 'nullable|integer', 'covers' => 'nullable|integer|min:0|max:200', 'name' => 'nullable|string|max:80']);
+        $table = ! empty($d['table_id']) ? $restaurant->tables()->findOrFail($d['table_id']) : null;
+        $c = $this->till->open($restaurant, $staff, $table, (int) ($d['covers'] ?? 0), $d['name'] ?? null);
+        return $this->check($request, $restaurant, $c);
+    }
+
+    public function check(Request $request, Restaurant $restaurant, Check $check)
+    {
+        $this->staff($request, $restaurant);
+        abort_unless($check->restaurant_id === $restaurant->id, 404);
+        $check->load(['items', 'payments', 'table', 'booking.guest']);
+        return response()->json(['check' => $this->checkJson($check)]);
+    }
+
+    private function checkJson(Check $c): array
+    {
+        $g = $c->booking?->guest;
+        return [
+            'id' => $c->id, 'number' => $c->number, 'label' => $c->label(), 'table_id' => $c->table_id, 'name' => $c->name, 'covers' => $c->covers, 'status' => $c->status,
+            'guest' => $g ? ['allergies' => $g->allergies, 'notes' => $g->notes, 'visits' => $g->visits, 'tags' => $g->tags] : null,
+            'items' => $c->items->map(fn ($i) => ['id' => $i->id, 'name' => $i->name, 'qty' => $i->qty, 'unit' => $i->unit_pence, 'course' => $i->course, 'options' => $i->options, 'notes' => $i->notes, 'seat' => $i->seat, 'status' => $i->status, 'void_reason' => $i->void_reason])->values(),
+            'subtotal' => $c->subtotal(), 'discount' => $c->discount(), 'discount_note' => $c->discount_note, 'service_percent' => $c->service_percent, 'service' => $c->service(),
+            'total' => $c->total(), 'paid' => $c->paid(), 'due' => $c->due(), 'vat' => $c->vat(),
+            'payments' => $c->payments->map(fn ($p) => ['id' => $p->id, 'method' => $p->method, 'amount' => $p->amount_pence, 'tip' => $p->tip_pence, 'status' => $p->status])->values(),
+        ];
+    }
+
+    private function fresh(Request $request, Restaurant $r, Check $c)
+    {
+        return $this->check($request, $r, $c->fresh());
+    }
+
+    private function mine(Restaurant $r, Check $c): void
+    {
+        abort_unless($c->restaurant_id === $r->id, 404);
+    }
+
+    public function addItem(Request $request, Restaurant $restaurant, Check $check)
+    {
+        $staff = $this->staff($request, $restaurant);
+        $this->mine($restaurant, $check);
+        $d = $request->validate(['item_id' => 'required|integer', 'qty' => 'nullable|integer|min:1|max:99', 'opts' => 'nullable|array', 'notes' => 'nullable|string|max:200', 'seat' => 'nullable|integer|min:1|max:99', 'course' => 'nullable|integer']);
+        $item = MenuItem::with('section')->where('restaurant_id', $restaurant->id)->findOrFail($d['item_id']);
+        $this->till->add($check, $staff, $item, (int) ($d['qty'] ?? 1), $d['opts'] ?? [], $d['notes'] ?? null, $d['seat'] ?? null, isset($d['course']) ? (int) $d['course'] : null);
+        return $this->fresh($request, $restaurant, $check);
+    }
+
+    public function addCustom(Request $request, Restaurant $restaurant, Check $check)
+    {
+        $staff = $this->staff($request, $restaurant);
+        $this->mine($restaurant, $check);
+        $d = $request->validate(['name' => 'required|string|max:120', 'price' => 'required|numeric|min:0|max:10000', 'vat' => 'nullable|integer', 'pin' => 'nullable|string|max:6']);
+        $this->till->addCustom($check, $staff, $d['name'], (int) round($d['price'] * 100), (int) ($d['vat'] ?? 20), $d['pin'] ?? null);
+        return $this->fresh($request, $restaurant, $check);
+    }
+
+    public function send(Request $request, Restaurant $restaurant, Check $check)
+    {
+        $staff = $this->staff($request, $restaurant);
+        $this->mine($restaurant, $check);
+        $n = $this->till->send($check, $staff, $request->integer('course') ?: null);
+        $res = $this->fresh($request, $restaurant, $check);
+        return $res->setData(array_merge($res->getData(true), ['sent' => $n]));
+    }
+
+    public function qty(Request $request, Restaurant $restaurant, CheckItem $item)
+    {
+        $this->staff($request, $restaurant);
+        $this->mine($restaurant, $item->check);
+        $q = max(0, min(99, $request->integer('qty')));
+        if ($item->status !== 'held') {
+            throw ValidationException::withMessages(['qty' => 'This has gone to the kitchen. Void it instead.']);
+        }
+        $q ? $item->update(['qty' => $q]) : $item->delete();
+        return $this->fresh($request, $restaurant, $item->check);
+    }
+
+    public function void(Request $request, Restaurant $restaurant, CheckItem $item)
+    {
+        $staff = $this->staff($request, $restaurant);
+        $this->mine($restaurant, $item->check);
+        $this->till->void($item, $staff, $request->input('reason'), $request->input('pin'));
+        return $this->fresh($request, $restaurant, $item->check);
+    }
+
+    public function discount(Request $request, Restaurant $restaurant, Check $check)
+    {
+        $staff = $this->staff($request, $restaurant);
+        $this->mine($restaurant, $check);
+        $d = $request->validate(['percent' => 'nullable|integer|min:0|max:100', 'amount' => 'nullable|numeric|min:0|max:100000', 'note' => 'nullable|string|max:120', 'pin' => 'nullable|string|max:6']);
+        $this->till->discount($check, $staff, isset($d['percent']) ? (int) $d['percent'] : null, isset($d['amount']) ? (int) round($d['amount'] * 100) : null, $d['note'] ?? null, $d['pin'] ?? null);
+        return $this->fresh($request, $restaurant, $check);
+    }
+
+    public function service(Request $request, Restaurant $restaurant, Check $check)
+    {
+        $staff = $this->staff($request, $restaurant);
+        $this->mine($restaurant, $check);
+        $this->till->service($check, $staff, $request->integer('percent'));
+        return $this->fresh($request, $restaurant, $check);
+    }
+
+    public function details(Request $request, Restaurant $restaurant, Check $check)
+    {
+        $this->staff($request, $restaurant);
+        $this->mine($restaurant, $check);
+        $d = $request->validate(['covers' => 'nullable|integer|min:0|max:200', 'name' => 'nullable|string|max:80']);
+        $check->update(array_filter(['covers' => $d['covers'] ?? null, 'name' => $d['name'] ?? null], fn ($v) => $v !== null));
+        return $this->fresh($request, $restaurant, $check);
+    }
+
+    public function move(Request $request, Restaurant $restaurant, Check $check)
+    {
+        $staff = $this->staff($request, $restaurant);
+        $this->mine($restaurant, $check);
+        $to = $request->filled('table_id') ? $restaurant->tables()->findOrFail($request->integer('table_id')) : null;
+        $this->till->move($check, $staff, $to);
+        return $this->fresh($request, $restaurant, $check);
+    }
+
+    public function voidCheck(Request $request, Restaurant $restaurant, Check $check)
+    {
+        $staff = $this->staff($request, $restaurant);
+        $this->mine($restaurant, $check);
+        $this->till->voidCheck($check, $staff, $request->input('reason'), $request->input('pin'));
+        return response()->json(['closed' => true]);
+    }
+
+    /** Staff PINs: managers of the restaurant's BookSuite account set these up. */
+    public function staffIndex(Restaurant $restaurant)
+    {
+        return view('app.till-staff', ['staff' => $restaurant->posStaff()->orderByDesc('active')->orderBy('name')->get(), 's' => $restaurant->allSettings()]);
+    }
+
+    public function staffSave(Request $request, Restaurant $restaurant, ?PosStaff $staff = null)
+    {
+        $d = $request->validate(['name' => 'required|string|max:60', 'pin' => ($staff ? 'nullable' : 'required') . '|digits_between:4,6', 'role' => 'required|in:staff,manager', 'active' => 'nullable|boolean']);
+        if (! empty($d['pin'])) {
+            $clash = PosStaff::byPin($restaurant, $d['pin']);
+            if ($clash && $clash->id !== $staff?->id) {
+                return back()->withErrors(['pin' => 'Someone else already uses that PIN. Choose another.'])->withInput();
+            }
+        }
+        $staff ??= new PosStaff();
+        if ($staff->exists) {
+            abort_unless($staff->restaurant_id === $restaurant->id, 404);
+        } else {
+            $staff->restaurant_id = $restaurant->id;
+        }
+        $staff->fill(['name' => $d['name'], 'role' => $d['role'], 'active' => $staff->exists ? (bool) ($d['active'] ?? false) : true]);
+        if (! empty($d['pin'])) {
+            $staff->setPin($d['pin']);
+        }
+        $staff->save();
+        return back()->with('ok', $staff->name . ' saved.');
+    }
+
+    public function tillSettings(Request $request, Restaurant $restaurant)
+    {
+        $d = $request->validate(['pos_lock_minutes' => 'required|integer|min:0|max:60', 'pos_service_percent' => 'required|integer|min:0|max:25', 'pos_staff_discount' => 'nullable|boolean']);
+        $restaurant->settings = array_merge($restaurant->settings ?? [], ['pos_lock_minutes' => (int) $d['pos_lock_minutes'], 'pos_service_percent' => (int) $d['pos_service_percent'], 'pos_staff_discount' => (bool) ($d['pos_staff_discount'] ?? false)]);
+        $restaurant->save();
+        return back()->with('ok', 'Till settings saved.');
+    }
+
+    public function audit(Request $request, Restaurant $restaurant)
+    {
+        $list = PosAudit::where('restaurant_id', $restaurant->id)->with(['staff', 'approver'])
+            ->when($request->query('action'), fn ($q, $a) => $q->where('action', $a))
+            ->latest('created_at')->paginate(50)->withQueryString();
+        return view('app.till-audit', ['list' => $list]);
+    }
+}
