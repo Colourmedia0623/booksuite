@@ -991,3 +991,5 @@ body.diary-fs .legend { margin-top: 6px; }
   .x-float-a { width: min(280px, 52%); left: -10px; bottom: -14px; }
   .x-float-a .mk { padding: 12px; font-size: 12px; }
 }
+@media (min-width: 981px) { .x-float-a:has(.mk-floor), .x-float-a:has(.mk-report) { width: min(340px, 62%); } }
+.mk-floor .mk-t { min-width: 0; }
