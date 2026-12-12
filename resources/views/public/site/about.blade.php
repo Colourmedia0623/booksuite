@@ -3,7 +3,7 @@
 @section('description', 'BookSuite is booking software for independent restaurants, made in the UK, with no booking fees.')
 @php $app = config('booksuite.app_url'); @endphp
 @section('content')
-<div class="page-head">
+<div class="page-head x-banner" style="{{ \App\Support\SiteImages::banner('about') }}">
   <p class="eyebrow">About</p>
   <h1>Bookings software that stays out of the way</h1>
 </div>

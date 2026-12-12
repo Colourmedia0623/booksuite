@@ -22,6 +22,11 @@ class SiteImages
         'who-its-for' => ['Who it’s for page: top', 'A busy café counter or bar', '1800 × 770'],
         'operations-till' => ['Operations page: the till', 'Staff using a tablet at the counter', '1200 × 900'],
         'growth-events' => ['Growth page: vouchers and events', 'A buffet, set menu or event table', '1200 × 900'],
+        'banner-features' => ['Banner: Features page', 'A wide dining room or bar', '2000 × 800'],
+        'banner-pricing' => ['Banner: Pricing page', 'A wide shot of food or a table', '2000 × 800'],
+        'banner-help' => ['Banner: Help page', 'Staff at the counter', '2000 × 800'],
+        'banner-contact' => ['Banner: Contact page', 'A friendly host or team member', '2000 × 800'],
+        'banner-gdg' => ['Banner: Green Dining Guide page', 'Plant-based food', '2000 × 800'],
         'about' => ['About page', 'Your team, or a restaurant you work with', '1400 × 900'],
     ];
 
@@ -32,6 +37,13 @@ class SiteImages
         self::$files ??= collect(Storage::disk('public')->files('site'))->mapWithKeys(fn ($f) => [pathinfo($f, PATHINFO_FILENAME) => $f])->all();
         $f = self::$files[$key] ?? null;
         return $f ? url(Storage::disk('public')->url($f)) . '?v=' . Storage::disk('public')->lastModified($f) : null;
+    }
+
+    /** CSS for a page banner: this slot's photo, or a fallback slot's until one is added. */
+    public static function banner(?string $key, ?string $fallback = null): string
+    {
+        $u = ($key ? self::url($key) : null) ?? ($fallback ? self::url($fallback) : null);
+        return $u ? "--bn: url('" . e($u) . "')" : '';
     }
 
     public static function forget(): void

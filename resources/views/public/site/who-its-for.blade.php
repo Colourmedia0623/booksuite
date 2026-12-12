@@ -3,12 +3,11 @@
 @section('description', 'BookSuite suits independent restaurants, cafés, pubs, bars and small groups that want online bookings without per-cover fees.')
 @php $app = config('booksuite.app_url'); @endphp
 @section('content')
-<div class="page-head">
+<div class="page-head x-banner" style="{{ \App\Support\SiteImages::banner('who-its-for') }}">
   <p class="eyebrow">Who it’s for</p>
   <h1>Built for places with a personality</h1>
   <p class="sub">BookSuite is made for independent hospitality: owner-run restaurants, neighbourhood cafés, country pubs and small groups that want their own bookings, on their own terms.</p>
 </div>
-<div class="x-wrap" style="margin:6px auto 10px">@include('public.partials.ph', ['key' => 'who-its-for', 'ratio' => '21 / 9', 'eager' => true, 'alt' => 'A busy café counter'])</div>
 <section class="section">
   @foreach ([
     ['Restaurants', 'Two sittings, a terrace, a birthday table for twelve. BookSuite fits each party to the right table, joins tables when it needs to, and holds big groups with a deposit so the night isn’t ruined by a no-show.', ['Timed sittings and table turn lengths by party size', 'Deposits for larger groups', 'Allergies and occasions on every booking']],

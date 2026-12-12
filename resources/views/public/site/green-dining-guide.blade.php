@@ -3,7 +3,7 @@
 @section('description', 'Restaurants on the Green Dining Guide can take bookings from their listing straight into BookSuite.')
 @php $app = config('booksuite.app_url'); @endphp
 @section('content')
-<div class="page-head">
+<div class="page-head x-banner" style="{{ \App\Support\SiteImages::banner('banner-gdg', 'growth-hero') }}">
   <p class="eyebrow">Partner</p>
   <h1>Bookings from the Green Dining Guide</h1>
   <p class="sub">The <a href="https://www.greendiningguide.co.uk" target="_blank" rel="noopener">Green Dining Guide</a> helps people find great vegan, vegetarian and plant-friendly places to eat. If your restaurant is listed and uses BookSuite, guide readers can book a table without leaving your listing.</p>

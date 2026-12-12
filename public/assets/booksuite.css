@@ -993,3 +993,14 @@ body.diary-fs .legend { margin-top: 6px; }
 }
 @media (min-width: 981px) { .x-float-a:has(.mk-floor), .x-float-a:has(.mk-report) { width: min(340px, 62%); } }
 .mk-floor .mk-t { min-width: 0; }
+
+/* Secondary page banners */
+.page-head.x-banner { max-width: none; margin: 0 0 34px; padding: 96px max(24px, calc((100% - 1180px) / 2 + 24px)) 72px; color: #fff; background: linear-gradient(180deg, rgba(24, 28, 22, .45) 0%, rgba(24, 28, 22, .72) 100%), var(--bn, none) center / cover no-repeat, #3e4836; position: relative; }
+.page-head.x-banner h1 { color: #fff; font-size: 52px; max-width: 820px; }
+.page-head.x-banner.center h1, .page-head.x-banner.center .sub { margin-left: auto; margin-right: auto; }
+.page-head.x-banner .eyebrow { color: #e9ede2; }
+.page-head.x-banner .sub { color: rgba(255, 255, 255, .9); font-size: 19px; max-width: 700px; }
+.page-head.x-banner a { color: #fff; text-decoration: underline; }
+.page-head.x-banner .meta, .page-head.x-banner .muted { color: rgba(255, 255, 255, .78); }
+.page-head.x-banner-plain { padding-top: 64px; padding-bottom: 44px; background: var(--violet); }
+@media (max-width: 700px) { .page-head.x-banner { padding-top: 64px; padding-bottom: 48px; } .page-head.x-banner h1 { font-size: 34px; } }

@@ -3,7 +3,7 @@
 @section('description', 'Everything BookSuite does: online bookings, diary, live floor plan, joined tables, reminders, deposits, waitlist, events, guest profiles and reports.')
 @php $app = config('booksuite.app_url'); @endphp
 @section('content')
-<div class="page-head">
+<div class="page-head x-banner" style="{{ \App\Support\SiteImages::banner('banner-features', 'home-growth') }}">
   <p class="eyebrow">Features</p>
   <h1>Everything you need to run bookings</h1>
   <p class="sub">From the first click on your website to the thank-you email the morning after. Every feature is included in the free trial.</p>

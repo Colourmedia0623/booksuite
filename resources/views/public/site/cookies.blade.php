@@ -2,7 +2,7 @@
 @section('title', 'Cookies · BookSuite')
 @section('description', 'The cookies BookSuite uses. Only essential cookies, no advertising or tracking.')
 @section('content')
-<div class="page-head"><p class="eyebrow">Legal</p><h1>Cookies</h1><p class="meta muted">Last updated 10 December 2026</p></div>
+<div class="page-head x-banner x-banner-plain"><p class="eyebrow">Legal</p><h1>Cookies</h1><p class="meta muted">Last updated 10 December 2026</p></div>
 <article class="legal">
   <p>BookSuite uses only the cookies needed for our websites and app to work. We don’t use advertising cookies, tracking pixels or analytics cookies, so you won’t see a cookie banner. Because these cookies are strictly necessary, the law doesn’t require your consent for them.</p>
   <table>

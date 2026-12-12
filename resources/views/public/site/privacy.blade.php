@@ -2,7 +2,7 @@
 @section('title', 'Privacy policy · BookSuite')
 @section('description', 'How BookSuite collects, uses and protects personal data for restaurants, diners and website visitors.')
 @section('content')
-<div class="page-head"><p class="eyebrow">Legal</p><h1>Privacy policy</h1><p class="meta muted">Last updated 10 December 2026</p></div>
+<div class="page-head x-banner x-banner-plain"><p class="eyebrow">Legal</p><h1>Privacy policy</h1><p class="meta muted">Last updated 10 December 2026</p></div>
 <article class="legal">
   <p>This policy explains what personal data BookSuite handles, why, and your rights. It covers three groups of people: <b>restaurants</b> and their staff who use BookSuite, <b>diners</b> who book a table through BookSuite, and <b>visitors</b> to our websites.</p>
   <nav class="toc" aria-label="Contents">

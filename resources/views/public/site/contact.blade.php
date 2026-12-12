@@ -2,7 +2,7 @@
 @section('title', 'Contact · BookSuite')
 @section('description', 'Get in touch with BookSuite for a demo, sales questions or support.')
 @section('content')
-<div class="page-head">
+<div class="page-head x-banner" style="{{ \App\Support\SiteImages::banner('banner-contact', 'home-collage-1') }}">
   <p class="eyebrow">Contact</p>
   <h1>Talk to us</h1>
   <p class="sub">Want a walk-through, have a question about pricing, or need a hand? Send a message and we’ll reply within one working day.</p>

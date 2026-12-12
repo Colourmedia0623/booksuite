@@ -3,7 +3,7 @@
 @section('description', 'How BookSuite processes guest data on behalf of restaurants under UK GDPR Article 28.')
 @php $site = config('booksuite.site_url'); @endphp
 @section('content')
-<div class="page-head"><p class="eyebrow">Legal</p><h1>Data processing agreement</h1><p class="meta muted">Last updated 10 December 2026</p></div>
+<div class="page-head x-banner x-banner-plain"><p class="eyebrow">Legal</p><h1>Data processing agreement</h1><p class="meta muted">Last updated 10 December 2026</p></div>
 <article class="legal">
   <p>This agreement forms part of our <a href="{{ $site }}/terms">terms of service</a>. It applies whenever BookSuite processes personal data on behalf of a business that uses BookSuite (“you”, the <b>controller</b>). BookSuite (“we”, the <b>processor</b>) is identified below. It is designed to meet Article 28 of the UK GDPR. Words such as “personal data”, “processing” and “personal data breach” have the meanings given in the UK GDPR.</p>
   @include('public.site.partials-who')

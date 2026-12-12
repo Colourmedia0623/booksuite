@@ -3,7 +3,7 @@
 @section('description', 'Answers to common questions about BookSuite: setting up, booking widget, deposits, reminders, billing and data.')
 @php $app = config('booksuite.app_url'); @endphp
 @section('content')
-<div class="page-head">
+<div class="page-head x-banner" style="{{ \App\Support\SiteImages::banner('banner-help', 'operations-till') }}">
   <p class="eyebrow">Help</p>
   <h1>Help and FAQs</h1>
   <p class="sub">Getting started, the questions we hear most, and how to reach us.</p>

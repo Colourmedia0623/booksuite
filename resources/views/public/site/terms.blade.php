@@ -3,7 +3,7 @@
 @section('description', 'The terms that apply when a business uses BookSuite.')
 @php $site = config('booksuite.site_url'); @endphp
 @section('content')
-<div class="page-head"><p class="eyebrow">Legal</p><h1>Terms of service</h1><p class="meta muted">Last updated 10 December 2026</p></div>
+<div class="page-head x-banner x-banner-plain"><p class="eyebrow">Legal</p><h1>Terms of service</h1><p class="meta muted">Last updated 10 December 2026</p></div>
 <article class="legal">
   <p>These terms are an agreement between us and the business that signs up for BookSuite (“you”). BookSuite is for businesses, not consumers. By creating an account or using BookSuite, you agree to these terms on behalf of your business, and you confirm you have authority to do so.</p>
   <nav class="toc" aria-label="Contents">

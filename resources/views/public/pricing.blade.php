@@ -2,7 +2,7 @@
 @section('title', 'Pricing · BookSuite')
 @section('description', 'Simple monthly pricing for BookSuite. No booking fees, no contracts, a free trial with every feature.')
 @section('content')
-<div class="page-head center">
+<div class="page-head x-banner center" style="{{ \App\Support\SiteImages::banner('banner-pricing', 'home-cta') }}">
   <p class="eyebrow">Pricing</p>
   <h1>One flat price. No booking fees.</h1>
   <p class="sub">Every plan starts with a {{ config('booksuite.trial_days') }}-day free trial with all features. No card needed, no contract, cancel any time.</p>
