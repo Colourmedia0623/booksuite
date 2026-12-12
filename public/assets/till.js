@@ -294,7 +294,7 @@
 		if (S.state.products && S.state.products.length) {
 			// Stock products sold as they are, shown as their own tab grouped by category.
 			var cats = {};
-			S.state.products.forEach(function (p) { (cats[p.category] = cats[p.category] || []).push({ id: 'p' + p.id, pid: p.id, name: p.name, price: p.price, available: !p.out, options: [], left: p.left }); });
+			S.state.products.forEach(function (p) { (cats[p.category] = cats[p.category] || []).push({ id: 'p' + p.id, pid: p.id, code: p.code, name: p.name, price: p.price, available: !p.out, options: [], left: p.left }); });
 			menus.push({ id: 'products', name: 'Products', sections: Object.keys(cats).map(function (c, i) { return { id: 'pc' + i, name: c, items: cats[c] }; }) });
 		}
 		var tabs = $('[data-mtabs]'); tabs.innerHTML = '';
@@ -313,7 +313,14 @@
 		});
 		var sec = m.sections.filter(function (s) { return s.id === S.section; })[0];
 		var box = $('[data-mitems]'); box.innerHTML = '';
-		sec.items.forEach(function (it) {
+		var q = (S.q || '').trim().toLowerCase(), list = sec.items;
+		if (q) {
+			// Search across every menu and product, not just this tab.
+			list = [];
+			menus.forEach(function (mm) { mm.sections.forEach(function (ss) { ss.items.forEach(function (it) { if (it.name.toLowerCase().indexOf(q) > -1 || (it.code && String(it.code).toLowerCase() === q)) { list.push(it); } }); }); });
+			if (!list.length) { box.innerHTML = '<p>Nothing matches “' + esc(S.q) + '”.</p>'; return; }
+		}
+		list.forEach(function (it) {
 			var b = document.createElement('button'); b.type = 'button';
 			b.className = 'mi' + (it.available ? '' : ' out') + (it.options.length ? ' opt' : '');
 			b.innerHTML = '<b>' + esc(it.name) + '</b><span>' + (it.available ? money(it.price) : (it.pid ? 'Out of stock' : 'Sold out')) + '</span>' + (it.left ? '<small style="font-size:11px;color:#3c6146">' + esc(it.left) + ' left</small>' : '');
@@ -322,6 +329,23 @@
 			box.appendChild(b);
 		});
 	}
+	// Search box: type to filter; a barcode scanner types the code and presses Enter, which adds the product straight away.
+	(function () {
+		var s = $('[data-tsearch]'); if (!s) { return; }
+		s.addEventListener('input', function () { S.q = s.value; renderMenu(); });
+		s.addEventListener('keydown', function (e) {
+			if (e.key !== 'Enter') { return; }
+			e.preventDefault();
+			var code = s.value.trim(); if (!code || !S.state) { return; }
+			var hit = (S.state.products || []).filter(function (p) { return p.code && String(p.code).toLowerCase() === code.toLowerCase(); })[0];
+			if (hit) {
+				if (!S.check) { toast('Open a bill first.'); return; }
+				if (hit.out) { toast(hit.name + ' is out of stock.', true); }
+				else { addItem({ pid: hit.id, name: hit.name }); }
+				s.value = ''; S.q = ''; renderMenu();
+			}
+		});
+	})();
 	function addItem(it) {
 		if (!S.check) { return; }
 		if (it.pid) {

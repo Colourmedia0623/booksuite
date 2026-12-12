@@ -9,7 +9,7 @@
     @if ($errors->any())<div class="notice notice-warn">{{ $errors->first() }}</div>@endif
     <div class="grid-2">
       <label class="field"><span>Name</span><input name="name" value="{{ old('name', $s->name) }}" required maxlength="120" placeholder="e.g. Gordon’s gin 70cl"></label>
-      <label class="field"><span>Kind</span><select name="category">@foreach (StockItem::CATEGORIES as $k => $l)<option value="{{ $k }}" @selected(old('category', $s->category) === $k)>{{ $l }}</option>@endforeach</select></label>
+      <label class="field"><span>Kind</span><select name="category" data-cat data-retail="{{ implode(',', StockItem::RETAIL) }}">@foreach (StockItem::CATEGORIES as $k => $l)<option value="{{ $k }}" @selected(old('category', $s->category) === $k)>{{ $l }}</option>@endforeach</select></label>
     </div>
     <div class="field"><span>Quick sizes <small>(fills in the pack below)</small></span>
       <div class="chips">@foreach (StockItem::PACKS as $label => [$u, $n])<button type="button" class="chip" data-pack="{{ $label }}" data-unit="{{ $u }}" data-size="{{ $n }}">{{ $label }}</button>@endforeach</div></div>
@@ -21,7 +21,7 @@
     <div class="grid-3">
       <label class="field"><span>Cost of one (£, ex VAT)</span><input type="number" step="0.01" min="0" name="pack_cost" value="{{ old('pack_cost', $s->pack_cost_pence ? number_format($s->pack_cost_pence / 100, 2, '.', '') : '') }}"></label>
       <label class="field"><span>Supplier</span><select name="supplier_id"><option value="">—</option>@foreach ($suppliers as $sp)<option value="{{ $sp->id }}" @selected(old('supplier_id', $s->supplier_id) == $sp->id)>{{ $sp->name }}</option>@endforeach</select></label>
-      <label class="field"><span>Code <small>(supplier’s or barcode)</small></span><input name="code" value="{{ old('code', $s->code) }}" maxlength="60"></label>
+      <label class="field"><span>Barcode or code <small>(scan it here; the till’s search box finds it by scan too)</small></span><input name="code" value="{{ old('code', $s->code) }}" maxlength="60"></label>
     </div>
     <div class="grid-3">
       <label class="field"><span>Warn me below (how many)</span><input type="number" step="0.01" min="0" name="par_packs" value="{{ old('par_packs', $s->par !== null && $s->pack_size ? round($s->par / $s->pack_size, 2) : '') }}"></label>
@@ -29,7 +29,7 @@
       @unless ($s->exists)<label class="field"><span>How many you have now</span><input type="number" step="0.01" min="0" name="opening_packs" value="{{ old('opening_packs') }}"></label>@endunless
     </div>
     <h3>Sell it on the till as it is</h3>
-    <label class="check"><input type="checkbox" name="sell_on_till" value="1" @checked(old('sell_on_till', $s->sell_on_till))> Show under “Products” on the till (e.g. a bottle of wine to take home, a bag of coffee)</label>
+    <label class="check"><input type="checkbox" name="sell_on_till" value="1" data-sell @checked(old('sell_on_till', $s->sell_on_till))> Sell it on the till as it is (e.g. a bottle of wine to take home, a jar of chutney, a branded mug or tote bag)</label>
     <div class="grid-3">
       <label class="field"><span>Price (£, inc VAT)</span><input type="number" step="0.01" min="0" name="sell_price" value="{{ old('sell_price', $s->sell_price_pence !== null ? number_format($s->sell_price_pence / 100, 2, '.', '') : '') }}"></label>
       <label class="field"><span>VAT</span><select name="sell_vat">@foreach ([20 => '20%', 5 => '5%', 0 => '0%'] as $v => $l)<option value="{{ $v }}" @selected((int) old('sell_vat', $s->sell_vat) === $v)>{{ $l }}</option>@endforeach</select></label>
@@ -70,3 +70,13 @@ document.querySelectorAll('[data-pack]').forEach(function (b) { b.addEventListen
 }); });
 </script>
 @endsection
+@push('scripts')
+<script>
+(function () {
+  var c = document.querySelector('[data-cat]'), t = document.querySelector('[data-sell]'); if (!c || !t) { return; }
+  var retail = c.getAttribute('data-retail').split(','), touched = t.checked;
+  t.addEventListener('change', function () { touched = true; });
+  c.addEventListener('change', function () { if (!touched) { t.checked = retail.indexOf(c.value) > -1; t.dispatchEvent(new Event('change')); touched = false; } });
+})();
+</script>
+@endpush

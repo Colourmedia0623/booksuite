@@ -9,7 +9,12 @@ class StockItem extends Model
 {
     protected $guarded = ['id', 'restaurant_id', 'on_hand'];
 
-    public const CATEGORIES = ['food' => 'Food', 'beer' => 'Beer & cider', 'wine' => 'Wine', 'spirits' => 'Spirits', 'soft' => 'Soft drinks', 'hot' => 'Tea & coffee', 'other' => 'Other'];
+    public const CATEGORIES = ['food' => 'Food', 'beer' => 'Beer & cider', 'wine' => 'Wine', 'spirits' => 'Spirits', 'soft' => 'Soft drinks', 'hot' => 'Tea & coffee',
+        'deli' => 'Deli & grocery', 'bakery' => 'Bakery & cakes', 'retail' => 'Retail & merchandise', 'gifts' => 'Gifts & hampers',
+        'packaging' => 'Packaging & takeaway', 'supplies' => 'Cleaning & supplies', 'other' => 'Other'];
+
+    /** Kinds usually sold as they are, so new items in them start ticked for the till. */
+    public const RETAIL = ['deli', 'bakery', 'retail', 'gifts'];
     public const UNITS = ['each' => 'each', 'g' => 'grams', 'ml' => 'ml'];
 
     /** Handy sizes when setting up drinks. Name => [unit, base units]. */
@@ -17,6 +22,7 @@ class StockItem extends Model
         'Bottle 70cl' => ['ml', 700], 'Bottle 75cl' => ['ml', 750], 'Bottle 1 litre' => ['ml', 1000], 'Bottle 33cl' => ['ml', 330], 'Can 330ml' => ['ml', 330],
         'Keg 30 litres' => ['ml', 30000], 'Keg 50 litres' => ['ml', 50000], 'Cask 9 gallons' => ['ml', 40914], 'Bag-in-box 10 litres' => ['ml', 10000],
         'Kilo' => ['g', 1000], 'Case of 24' => ['each', 24], 'Case of 12' => ['each', 12], 'Each' => ['each', 1],
+        'Pack of 6' => ['each', 6], 'Box of 10' => ['each', 10], 'Box of 50' => ['each', 50], 'Sleeve of 100' => ['each', 100], 'Roll' => ['each', 1], 'Jar' => ['each', 1], 'Bag 250g' => ['g', 250], 'Bag 1kg' => ['g', 1000],
     ];
 
     /** Common measures for recipes. Label => base units. */

@@ -61,6 +61,7 @@
     <div class="mpane">
       <div class="mtop">
         <div class="mtabs" data-mtabs></div>
+        <input class="tsearch" type="search" data-tsearch placeholder="Search or scan a barcode" aria-label="Search the menu and products, or scan a barcode" autocomplete="off">
         <label>Course <select data-course><option value="">Auto</option><option value="1">Starters</option><option value="2">Mains</option><option value="3">Desserts</option><option value="9">Drinks</option></select></label>
         <label>Seat <select data-seat><option value="">–</option>@for ($i = 1; $i <= 20; $i++)<option>{{ $i }}</option>@endfor</select></label>
       </div>
