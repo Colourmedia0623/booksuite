@@ -85,6 +85,19 @@ class Till
         ]);
     }
 
+    /** A stock product sold as it is (a bottle to take home, a bag of coffee). Goes straight on the bill. */
+    public function addProduct(Check $c, PosStaff $by, \App\Models\StockItem $p, int $qty): CheckItem
+    {
+        $this->mustBeOpen($c);
+        abort_unless($p->restaurant_id === $c->restaurant_id && $p->sell_on_till && $p->sell_price_pence !== null, 422, 'That product isn’t for sale on the till.');
+        $i = $c->items()->create([
+            'stock_item_id' => $p->id, 'name' => $p->name, 'qty' => max(1, min(99, $qty)), 'unit_pence' => (int) $p->sell_price_pence, 'vat_rate' => (int) $p->sell_vat,
+            'course' => in_array($p->category, ['beer', 'wine', 'spirits', 'soft', 'hot'], true) ? 9 : 2, 'status' => 'sent', 'sent_at' => now(), 'added_by' => $by->id,
+        ]);
+        app(Inventory::class)->checkItemsSold($c, [$i], $by->name);
+        return $i;
+    }
+
     /** A one-off item not on the menu, e.g. "Corkage". Managers only, or with a manager's PIN. */
     public function addCustom(Check $c, PosStaff $by, string $name, int $pence, int $vat, ?string $pin): CheckItem
     {
@@ -118,6 +131,7 @@ class Till
             $t->save();
             CheckItem::whereIn('id', $group->pluck('id'))->update(['status' => 'sent', 'sent_at' => now(), 'ticket_id' => $t->id]);
         }
+        app(Inventory::class)->checkItemsSold($c, $held, $by->name);
         $this->audit($c->restaurant, $by, 'send', $c, ['items' => $held->count(), 'course' => $course]);
         return $held->count();
     }
@@ -139,6 +153,9 @@ class Till
         }
         $ok = $this->approver($c->restaurant, $by, $pin);
         $i->update(['status' => 'void', 'void_reason' => mb_substr($reason, 0, 120)]);
+        if ($reason === 'Not wanted') {
+            app(Inventory::class)->checkItemReturned($i, $by->name); // nothing was made or poured
+        }
         if ($i->ticket_id) {
             // Tell the kitchen too.
             $t = new Ticket(['check_id' => $c->id, 'label' => 'VOID · ' . $c->label(), 'course' => $i->course, 'station' => $i->course === 9 ? 'bar' : 'kitchen', 'lines' => [['qty' => $i->qty, 'name' => 'NO ' . $i->name, 'options' => null, 'notes' => $reason, 'seat' => $i->seat]]]);

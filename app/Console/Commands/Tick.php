@@ -52,6 +52,17 @@ class Tick extends Command
                     }
                 }
             });
+        // Once a day, in the 9 o’clock hour: tell managers what's running low.
+        if (now()->hour === 9 && \Illuminate\Support\Facades\Cache::add('lowstock-' . now()->toDateString(), 1, 7200)) {
+            foreach (\App\Models\Restaurant::whereHas('stockItems', fn ($q) => $q->where('active', true)->whereNotNull('par')->whereColumn('on_hand', '<', 'par'))->get() as $r) {
+                $to = $r->setting('notify_email') ?: $r->email;
+                if (! $to || ! $r->allows('stock')) {
+                    continue;
+                }
+                $low = $r->stockItems()->where('active', true)->whereNotNull('par')->whereColumn('on_hand', '<', 'par')->orderBy('name')->get();
+                $notify->mail($to, $low->count() . ' stock ' . ($low->count() === 1 ? 'item is' : 'items are') . ' running low', 'mail.low-stock', ['r' => $r, 'low' => $low]);
+            }
+        }
         // Gift vouchers: send the ones dated for today, and close off expired ones.
         \App\Models\Voucher::where('status', 'active')->whereNull('sent_at')->whereNotNull('recipient_email')->whereDate('send_on', '<=', now()->toDateString())
             ->with('restaurant')->limit(200)->get()->each(fn ($v) => $notify->voucherSend($v));

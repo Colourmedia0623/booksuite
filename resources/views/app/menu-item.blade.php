@@ -43,6 +43,40 @@
     </div>
   </div>
 </form>
+@if ($item->exists && $r->allows('stock'))
+  @php
+    $stock = $r->stockItems()->where('active', true)->orderBy('category')->orderBy('name')->get();
+    $lines = $item->recipe()->with('stockItem')->get();
+    $choices = collect($item->options ?? [])->flatMap(fn ($g) => collect($g['choices'])->pluck('name'))->unique()->values();
+    $net = $item->price_pence ? $item->price_pence / (1 + ($item->vat_rate ?? 20) / 100) : 0;
+    $cost = $lines->whereNull('option')->sum(fn ($l) => $l->qty * ($l->stockItem?->unitCost() ?? 0));
+  @endphp
+  <form class="card" method="post" action="{{ route('app.stock.recipe', [$r, $item]) }}" style="margin-top:18px">@csrf
+    <h2>Stock used <small class="muted">(taken off stock each time one is sold)</small></h2>
+    @if ($stock->isEmpty())
+      <p class="muted" style="margin:0">Add stock items first under <a href="{{ route('app.stock', $r) }}">Stock</a>.</p>
+    @else
+      <p class="muted" style="font-size:13px;margin-top:0">e.g. a pint of lager: 568 ml of the keg. A gin and tonic: 25 ml gin and 1 tonic. If a choice changes what’s used (Half or Pint, Single or Double), put the amount on that choice instead.</p>
+      <table class="dtable">
+        <thead><tr><th>Stock item</th><th>Amount</th><th>Only when</th></tr></thead>
+        @for ($i = 0; $i < max(4, $lines->count() + 2); $i++)
+          @php $l = $lines[$i] ?? null; @endphp
+          <tr>
+            <td><select class="input" name="r[{{ $i }}][stock]" data-rstock><option value="">—</option>@foreach ($stock as $st)<option value="{{ $st->id }}" data-unit="{{ \App\Models\StockItem::UNITS[$st->unit] }}" @selected($l && $l->stock_item_id === $st->id)>{{ $st->name }}</option>@endforeach</select></td>
+            <td><input class="input" type="number" step="0.001" min="0" name="r[{{ $i }}][qty]" value="{{ $l ? $l->qty + 0 : '' }}" style="max-width:100px" list="measures"> <small class="muted" data-runit>{{ $l ? \App\Models\StockItem::UNITS[$l->stockItem?->unit ?? 'each'] : '' }}</small></td>
+            <td><select class="input" name="r[{{ $i }}][option]"><option value="">Always</option>@foreach ($choices as $ch)<option value="{{ $ch }}" @selected($l && $l->option === $ch)>{{ $ch }} is chosen</option>@endforeach</select></td>
+          </tr>
+        @endfor
+      </table>
+      <datalist id="measures">@foreach (\App\Models\StockItem::MEASURES as $lab => $n)<option value="{{ $n }}">{{ $lab }}</option>@endforeach</datalist>
+      <div class="row" style="gap:12px;align-items:center;margin-top:10px">
+        <button class="btn btn-primary">Save stock used</button>
+        @if ($lines->isNotEmpty() && $net > 0)<span>Costs <b>{{ \App\Models\Booking::money((int) round($cost)) }}</b> · gross profit <b class="{{ ($net - $cost) / $net < .6 ? 'neg' : 'pos' }}">{{ round(($net - $cost) / $net * 100) }}%</b> <small class="muted">(price without VAT{{ $choices->isNotEmpty() ? ', before choices' : '' }})</small></span>@endif
+      </div>
+    @endif
+  </form>
+  <script>document.querySelectorAll('[data-rstock]').forEach(function (s) { s.addEventListener('change', function () { var o = s.selectedOptions[0]; s.closest('tr').querySelector('[data-runit]').textContent = o ? (o.getAttribute('data-unit') || '') : ''; }); });</script>
+@endif
 @if ($item->exists)
   <form method="post" action="{{ route('app.menu.items.destroy', [$r, $item]) }}" data-confirm="Delete {{ $item->name }}?" style="margin-top:12px">@csrf<button class="btn btn-danger btn-sm">Delete dish</button></form>
 @endif

@@ -257,7 +257,13 @@
 
 	// ---- Menu --------------------------------------------------------------
 	function renderMenu() {
-		var menus = S.state.menus;
+		var menus = S.state.menus.slice();
+		if (S.state.products && S.state.products.length) {
+			// Stock products sold as they are, shown as their own tab grouped by category.
+			var cats = {};
+			S.state.products.forEach(function (p) { (cats[p.category] = cats[p.category] || []).push({ id: 'p' + p.id, pid: p.id, name: p.name, price: p.price, available: !p.out, options: [], left: p.left }); });
+			menus.push({ id: 'products', name: 'Products', sections: Object.keys(cats).map(function (c, i) { return { id: 'pc' + i, name: c, items: cats[c] }; }) });
+		}
 		var tabs = $('[data-mtabs]'); tabs.innerHTML = '';
 		if (!menus.length) { $('[data-mitems]').innerHTML = '<p>No dishes with prices yet. Add them in BookSuite under Menu.</p>'; return; }
 		if (S.menu >= menus.length) { S.menu = 0; }
@@ -277,7 +283,7 @@
 		sec.items.forEach(function (it) {
 			var b = document.createElement('button'); b.type = 'button';
 			b.className = 'mi' + (it.available ? '' : ' out') + (it.options.length ? ' opt' : '');
-			b.innerHTML = '<b>' + esc(it.name) + '</b><span>' + (it.available ? money(it.price) : 'Sold out') + '</span>';
+			b.innerHTML = '<b>' + esc(it.name) + '</b><span>' + (it.available ? money(it.price) : (it.pid ? 'Out of stock' : 'Sold out')) + '</span>' + (it.left ? '<small style="font-size:11px;color:#3c6146">' + esc(it.left) + ' left</small>' : '');
 			b.disabled = !it.available;
 			b.addEventListener('click', function () { addItem(it); });
 			box.appendChild(b);
@@ -285,6 +291,10 @@
 	}
 	function addItem(it) {
 		if (!S.check) { return; }
+		if (it.pid) {
+			api('POST', '/checks/' + S.check.id + '/products', { product_id: it.pid, qty: 1 }).then(function (j) { gotCheck(j); toast(it.name + ' added'); refresh(); }).catch(fail);
+			return;
+		}
 		var course = $('[data-course]').value, seat = $('[data-seat]').value;
 		function send(opts, notes) {
 			return api('POST', '/checks/' + S.check.id + '/items', { item_id: it.id, qty: 1, opts: opts, notes: notes || null, course: course ? +course : null, seat: seat ? +seat : null })

@@ -197,6 +197,7 @@ class Payments
         $pi = $session['payment_intent'] ?? null;
         $o->forceFill(['status' => 'new', 'paid' => 'paid', 'placed_at' => now(), 'stripe_pi' => is_array($pi) ? $pi['id'] : $pi])->save();
         app(Notifier::class)->orderPlaced($o);
+        app(Inventory::class)->orderPlaced($o->load('items'));
         return $o;
     }
 

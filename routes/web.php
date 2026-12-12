@@ -88,6 +88,30 @@ Route::middleware('auth')->group(function () {
         Route::post('/events/{event}', [\App\Http\Controllers\App\EventController::class, 'update'])->middleware(['feature:events', 'role:manager'])->name('events.update');
         Route::post('/events/{event}/delete', [\App\Http\Controllers\App\EventController::class, 'destroy'])->middleware(['feature:events', 'role:manager'])->name('events.destroy');
         Route::get('/reports', [\App\Http\Controllers\App\ReportsController::class, 'index'])->middleware('feature:reports')->name('reports');
+        Route::middleware(['feature:stock', 'role:manager'])->group(function () {
+            Route::get('/stock', [\App\Http\Controllers\App\StockController::class, 'index'])->name('stock');
+            Route::get('/stock/new', [\App\Http\Controllers\App\StockController::class, 'create'])->name('stock.new');
+            Route::post('/stock', [\App\Http\Controllers\App\StockController::class, 'save'])->name('stock.store');
+            Route::get('/stock/delivery', [\App\Http\Controllers\App\StockController::class, 'deliveryForm'])->name('stock.delivery');
+            Route::post('/stock/delivery', [\App\Http\Controllers\App\StockController::class, 'delivery'])->name('stock.delivery.save');
+            Route::get('/stock/history', [\App\Http\Controllers\App\StockController::class, 'moves'])->name('stock.moves');
+            Route::get('/stock/counts', [\App\Http\Controllers\App\StockController::class, 'counts'])->name('stock.counts');
+            Route::post('/stock/counts', [\App\Http\Controllers\App\StockController::class, 'startCount'])->name('stock.counts.start');
+            Route::get('/stock/counts/{count}', [\App\Http\Controllers\App\StockController::class, 'count'])->name('stock.count');
+            Route::post('/stock/counts/{count}', [\App\Http\Controllers\App\StockController::class, 'saveCount'])->name('stock.count.save');
+            Route::get('/stock/suppliers', [\App\Http\Controllers\App\StockController::class, 'suppliers'])->name('stock.suppliers');
+            Route::post('/stock/suppliers', [\App\Http\Controllers\App\StockController::class, 'saveSupplier'])->name('stock.suppliers.store');
+            Route::post('/stock/suppliers/{supplier}', [\App\Http\Controllers\App\StockController::class, 'saveSupplier'])->name('stock.suppliers.update');
+            Route::get('/stock/orders', [\App\Http\Controllers\App\StockController::class, 'orders'])->name('stock.orders');
+            Route::post('/stock/orders', [\App\Http\Controllers\App\StockController::class, 'newOrder'])->name('stock.orders.new');
+            Route::get('/stock/orders/{po}', [\App\Http\Controllers\App\StockController::class, 'order'])->name('stock.order');
+            Route::post('/stock/orders/{po}', [\App\Http\Controllers\App\StockController::class, 'saveOrder'])->name('stock.order.save');
+            Route::get('/stock/reports', [\App\Http\Controllers\App\StockController::class, 'report'])->name('stock.report');
+            Route::post('/stock/recipe/{item}', [\App\Http\Controllers\App\StockController::class, 'saveRecipe'])->name('stock.recipe');
+            Route::get('/stock/{item}', [\App\Http\Controllers\App\StockController::class, 'show'])->name('stock.item');
+            Route::post('/stock/{item}', [\App\Http\Controllers\App\StockController::class, 'save'])->name('stock.update');
+            Route::post('/stock/{item}/adjust', [\App\Http\Controllers\App\StockController::class, 'adjust'])->name('stock.adjust');
+        });
         Route::middleware('feature:pos')->group(function () {
             Route::get('/till', [\App\Http\Controllers\App\TillController::class, 'page'])->name('till');
             Route::get('/till/state', [\App\Http\Controllers\App\TillController::class, 'state']);
@@ -97,6 +121,7 @@ Route::middleware('auth')->group(function () {
             Route::get('/till/checks/{check}', [\App\Http\Controllers\App\TillController::class, 'check']);
             Route::post('/till/checks/{check}/items', [\App\Http\Controllers\App\TillController::class, 'addItem']);
             Route::post('/till/checks/{check}/custom', [\App\Http\Controllers\App\TillController::class, 'addCustom']);
+            Route::post('/till/checks/{check}/products', [\App\Http\Controllers\App\TillController::class, 'addProduct']);
             Route::post('/till/checks/{check}/send', [\App\Http\Controllers\App\TillController::class, 'send']);
             Route::post('/till/checks/{check}/discount', [\App\Http\Controllers\App\TillController::class, 'discount']);
             Route::post('/till/checks/{check}/service', [\App\Http\Controllers\App\TillController::class, 'service']);

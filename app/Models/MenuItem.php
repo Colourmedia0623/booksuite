@@ -45,6 +45,13 @@ class MenuItem extends Model
 
     public function restaurant() { return $this->belongsTo(Restaurant::class); }
     public function section() { return $this->belongsTo(MenuSection::class, 'menu_section_id'); }
+    public function recipe() { return $this->hasMany(RecipeLine::class); }
+
+    /** What the ingredients cost, in pence, for the plain dish (no options). */
+    public function cost(?array $choices = null): float
+    {
+        return (float) $this->recipe->filter(fn ($l) => $l->option === null || in_array($l->option, $choices ?? [], true))->sum(fn ($l) => $l->qty * ($l->stockItem?->unitCost() ?? 0));
+    }
 
     public function price(): ?string
     {

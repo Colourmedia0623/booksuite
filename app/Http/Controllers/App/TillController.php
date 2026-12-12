@@ -93,6 +93,8 @@ class TillController extends Controller
                 'id' => $s->id, 'name' => $s->name,
                 'items' => $s->items->whereNotNull('price_pence')->map(fn ($i) => ['id' => $i->id, 'name' => $i->name, 'price' => (int) $i->price_pence, 'available' => (bool) $i->available, 'options' => $i->options ?? [], 'allergens' => $i->allergens ?? []])->values(),
             ])->filter(fn ($s) => $s['items']->isNotEmpty())->values()])->filter(fn ($m) => $m['sections']->isNotEmpty())->values(),
+            'products' => $restaurant->stockItems()->where('active', true)->where('sell_on_till', true)->whereNotNull('sell_price_pence')->orderBy('category')->orderBy('name')->get()
+                ->map(fn ($p) => ['id' => $p->id, 'name' => $p->name, 'price' => (int) $p->sell_price_pence, 'category' => \App\Models\StockItem::CATEGORIES[$p->category] ?? 'Other', 'left' => $p->show($p->on_hand), 'out' => $p->on_hand < ($p->sell_qty ?: $p->pack_size)])->values(),
         ]);
     }
 
@@ -143,6 +145,15 @@ class TillController extends Controller
         $d = $request->validate(['item_id' => 'required|integer', 'qty' => 'nullable|integer|min:1|max:99', 'opts' => 'nullable|array', 'notes' => 'nullable|string|max:200', 'seat' => 'nullable|integer|min:1|max:99', 'course' => 'nullable|integer']);
         $item = MenuItem::with('section')->where('restaurant_id', $restaurant->id)->findOrFail($d['item_id']);
         $this->till->add($check, $staff, $item, (int) ($d['qty'] ?? 1), $d['opts'] ?? [], $d['notes'] ?? null, $d['seat'] ?? null, isset($d['course']) ? (int) $d['course'] : null);
+        return $this->fresh($request, $restaurant, $check);
+    }
+
+    public function addProduct(Request $request, Restaurant $restaurant, Check $check)
+    {
+        $staff = $this->staff($request, $restaurant);
+        $this->mine($restaurant, $check);
+        $p = $restaurant->stockItems()->findOrFail($request->integer('product_id'));
+        $this->till->addProduct($check, $staff, $p, max(1, $request->integer('qty') ?: 1));
         return $this->fresh($request, $restaurant, $check);
     }
 

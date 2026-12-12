@@ -694,3 +694,8 @@ body.kds .ocard li { font-size: 18px; }
 .side .nav-sec { margin-top: 10px; }
 .side .nav-sec:first-child { margin-top: 2px; }
 .side-foot { flex-shrink: 0; }
+
+/* Stock */
+.row-low td { background: #fdf1ef; }
+.neg { color: #9e3f43; }
+.pos { color: #3c6146; }

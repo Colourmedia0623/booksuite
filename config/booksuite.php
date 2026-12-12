@@ -50,7 +50,7 @@ return [
             'popular' => true,
             'features' => ['Everything in Starter', 'Live floor plan', 'Unlimited tables', 'Deposits to cut no-shows', 'Text message reminders', 'Guest profiles and tags', 'Waitlist', 'Gift vouchers', 'Order at the table and collection', 'Reports', 'Unlimited staff logins'],
             'limits' => ['tables' => null, 'staff' => null],
-            'allows' => ['floor', 'deposits', 'sms', 'guests', 'waitlist', 'reports', 'vouchers', 'ordering', 'pos'],
+            'allows' => ['floor', 'deposits', 'sms', 'guests', 'waitlist', 'reports', 'vouchers', 'ordering', 'pos', 'stock'],
             'prices' => ['month' => env('PRICE_GROWTH_MONTH'), 'year' => env('PRICE_GROWTH_YEAR')],
         ],
         'pro' => [
@@ -59,7 +59,7 @@ return [
             'month' => 99, 'year' => 990,
             'features' => ['Everything in Growth', 'Ticketed events', 'Several venues under one login', 'Guest data export', 'Priority support'],
             'limits' => ['tables' => null, 'staff' => null],
-            'allows' => ['floor', 'deposits', 'sms', 'guests', 'waitlist', 'reports', 'events', 'export', 'vouchers', 'ordering', 'pos'],
+            'allows' => ['floor', 'deposits', 'sms', 'guests', 'waitlist', 'reports', 'events', 'export', 'vouchers', 'ordering', 'pos', 'stock'],
             'prices' => ['month' => env('PRICE_PRO_MONTH'), 'year' => env('PRICE_PRO_YEAR')],
         ],
     ],

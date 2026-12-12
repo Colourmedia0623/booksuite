@@ -106,6 +106,7 @@ class Orders
         }
         if (! $payNow) {
             app(Notifier::class)->orderPlaced($o);
+            app(Inventory::class)->orderPlaced($o->load('items'));
         }
         return $o;
     }
