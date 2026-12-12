@@ -70,9 +70,10 @@ class Wording
         $mine = ((array) ($r->setting('wording') ?? []))[$key] ?? [];
         $out = [];
         foreach (['subject', 'heading', 'text'] as $part) {
-            $t = isset($mine[$part]) && trim((string) $mine[$part]) !== '' ? (string) $mine[$part] : $def[$part];
-            if ($part === 'text' && isset($mine['text']) && $mine['text'] === '-') {
-                $t = '';
+            if ($part === 'text') {
+                $t = array_key_exists('text', $mine) ? (string) $mine['text'] : $def['text'];
+            } else {
+                $t = isset($mine[$part]) && trim((string) $mine[$part]) !== '' ? (string) $mine[$part] : $def[$part];
             }
             $out[$part] = self::fill($t, $vars);
         }

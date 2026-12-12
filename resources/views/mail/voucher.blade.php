@@ -20,7 +20,8 @@
     <p>Hi {{ $v->buyer_name }},</p><p style="font-size:18px;font-weight:700">Thank you. We’ve emailed the voucher to {{ $v->recipient_name ?: $v->recipient_email }}.</p>
   @endif
   <table width="100%" cellpadding="0" cellspacing="0" style="border:2px dashed {{ $r->emailAccent() }};border-radius:16px;margin:16px 0"><tr><td style="padding:20px;text-align:center">
-    <div style="font-size:13px;opacity:.75;text-transform:uppercase;letter-spacing:.08em">Gift voucher</div>
+    @php $vTitle = collect(\App\Support\DesignKit::resolve($r, 'voucher')['blocks'])->firstWhere('type', 'title')['text'] ?? 'Gift voucher'; @endphp
+    <div style="font-size:13px;color:{{ $r->emailAccent() }};text-transform:uppercase;letter-spacing:.08em;font-weight:700">{{ $vTitle ?: 'Gift voucher' }}</div>
     <div style="font-size:26px;font-weight:800;margin:6px 0">{{ $v->label() }}</div>
     @if ($v->title)<div style="opacity:.75">Worth {{ $v->value() }}</div>@endif
     <div style="font-size:22px;font-weight:800;letter-spacing:.12em;margin-top:10px">{{ $v->code }}</div>

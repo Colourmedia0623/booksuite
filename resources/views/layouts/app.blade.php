@@ -43,6 +43,15 @@
           <a class="{{ $is('app.settings.widget') }}" href="{{ route('app.settings.widget', $r) }}">@include('partials.icon', ['name' => 'code']) Website widget</a>
           <a class="{{ $is('app.team') }}" href="{{ route('app.team', $r) }}">@include('partials.icon', ['name' => 'team']) Team</a>
         @endif
+        @if ($mgr)
+          <div class="nav-sec">Design</div>
+          <a class="{{ request()->routeIs('app.design') ? 'on' : '' }}" href="{{ route('app.design', $r) }}">@include('partials.icon', ['name' => 'palette']) Design studio</a>
+          <a class="{{ $is('app.design.brand') }}" href="{{ route('app.design.brand', $r) }}">@include('partials.icon', ['name' => 'image']) Brand kit</a>
+          <a class="{{ request()->routeIs('app.design.edit') && request()->route('kind') === 'booking' ? 'on' : '' }}" href="{{ route('app.design.edit', [$r, 'booking']) }}">@include('partials.icon', ['name' => 'globe']) Booking page</a>
+          <a class="{{ $is('app.design.messages') || (request()->routeIs('app.design.edit') && request()->route('kind') === 'email') ? 'on' : '' }}" href="{{ route('app.design.messages', $r) }}">@include('partials.icon', ['name' => 'type']) Emails &amp; texts</a>
+          <a class="{{ request()->routeIs('app.design.edit') && request()->route('kind') === 'voucher' ? 'on' : '' }}" href="{{ route('app.design.edit', [$r, 'voucher']) }}">@include('partials.icon', ['name' => 'card']) Voucher design</a>
+          <a class="{{ $is('app.design.poster*') || (request()->routeIs('app.design.edit') && request()->route('kind') === 'qrcard') ? 'on' : '' }}" href="{{ route('app.design', $r) }}#print">@include('partials.icon', ['name' => 'print']) Print &amp; QR</a>
+        @endif
         @if ($own)
           <a class="{{ $is('app.billing') }}" href="{{ route('app.billing', $r) }}">@include('partials.icon', ['name' => 'pound']) Plan &amp; billing</a>
         @endif
