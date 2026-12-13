@@ -397,10 +397,12 @@
 				});
 			});
 	}
-	/** After putting a sale on a table or tab: show that bill, so it's clear where it went. Send from there when ready. */
+	/** After putting a sale on a table or tab: say where it went, then back to the main screen for the next sale. */
 	function allocated(j, where) {
 		toast('Added to ' + where + '.');
-		gotCheck(j);
+		S.check = null; S.section = null; S.menuPicked = false;
+		$('[data-mitems]').innerHTML = '';
+		showSale(); refresh();
 	}
 	function heldLines(c, course) { return (c.items || []).filter(function (i) { return i.status === 'held' && (!course || i.course === course); }).map(function (i) { return Object.assign({}, i); }); }
 
