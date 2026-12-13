@@ -255,6 +255,8 @@ Route::middleware('auth')->group(function () {
             Route::get('/stays', [\App\Http\Controllers\App\StaysController::class, 'index'])->name('stays');
             Route::get('/stays/new', [\App\Http\Controllers\App\StaysController::class, 'create'])->name('stays.new');
             Route::post('/stays', [\App\Http\Controllers\App\StaysController::class, 'store'])->name('stays.store');
+            Route::get('/stays/desk', [\App\Http\Controllers\App\FrontDeskController::class, 'index'])->name('stays.desk');
+            Route::post('/stays/{stay}/assign', [\App\Http\Controllers\App\FrontDeskController::class, 'assign'])->whereNumber('stay')->name('stays.assign');
             Route::get('/stays/housekeeping', [\App\Http\Controllers\App\StaysController::class, 'housekeeping'])->name('stays.housekeeping');
             Route::post('/stays/housekeeping/{unit}', [\App\Http\Controllers\App\StaysController::class, 'setHousekeeping'])->name('stays.hk');
             Route::get('/stays/reports', [\App\Http\Controllers\App\StaysController::class, 'reports'])->middleware('role:manager')->name('stays.reports');

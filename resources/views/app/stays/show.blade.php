@@ -98,7 +98,7 @@
 
 <div>
   <div class="card">
-    <h2>Bill</h2>
+    <h2 id="bill">Bill</h2>
     <table class="dtable" style="width:100%">
       <tr><td>{{ $s->type->name }} · {{ $s->nightCount() }} night{{ $s->nightCount() === 1 ? '' : 's' }}</td><td style="text-align:right">{{ $m($s->room_pence) }}</td><td></td></tr>
       @foreach ((array) $s->extras as $x)<tr><td>{{ $x['name'] }}{{ ($x['qty'] ?? 1) > 1 ? ' × ' . $x['qty'] : '' }}@if (! empty($x['note']))<br><small class="muted">“{{ $x['note'] }}”</small>@endif</td><td style="text-align:right">{{ $m($x['pence']) }}</td><td></td></tr>@endforeach

@@ -1,5 +1,6 @@
 @php $stayMgr = auth()->user()->can_($restaurant, 'manager'); @endphp
 <nav class="tabs" style="margin-bottom:16px">
+  <a class="{{ request()->routeIs('app.stays.desk') ? 'on' : '' }}" href="{{ route('app.stays.desk', $restaurant) }}">Front desk</a>
   <a class="{{ request()->routeIs('app.stays', 'app.stays.show', 'app.stays.folio', 'app.stays.new') ? 'on' : '' }}" href="{{ route('app.stays', $restaurant) }}">Calendar</a>
   <a class="{{ request()->routeIs('app.stays.housekeeping') ? 'on' : '' }}" href="{{ route('app.stays.housekeeping', $restaurant) }}">Housekeeping</a>
   @if ($stayMgr)

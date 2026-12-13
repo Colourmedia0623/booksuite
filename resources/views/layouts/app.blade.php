@@ -36,7 +36,8 @@
         @if ($r->allows('stays'))
           @php $arrivingToday = \App\Models\Stay::where('restaurant_id', $r->id)->where('arrival', $r->wallNow()->format('Y-m-d'))->whereIn('status', ['confirmed', 'awaiting_payment'])->count(); @endphp
           <div class="nav-sec">Rooms &amp; stays</div>
-          <a class="{{ request()->routeIs('app.stays', 'app.stays.show', 'app.stays.folio') ? 'on' : '' }}" href="{{ route('app.stays', $r) }}">@include('partials.icon', ['name' => 'bed']) Room calendar @if ($arrivingToday)<span class="navcount" title="Arriving today">{{ $arrivingToday }}</span>@endif</a>
+          <a class="{{ $is('app.stays.desk') }}" href="{{ route('app.stays.desk', $r) }}">@include('partials.icon', ['name' => 'grid']) Front desk @if ($arrivingToday)<span class="navcount" title="Arriving today">{{ $arrivingToday }}</span>@endif</a>
+          <a class="{{ request()->routeIs('app.stays', 'app.stays.show', 'app.stays.folio') ? 'on' : '' }}" href="{{ route('app.stays', $r) }}">@include('partials.icon', ['name' => 'bed']) Room calendar</a>
           <a class="{{ $is('app.stays.new') }}" href="{{ route('app.stays.new', $r) }}">@include('partials.icon', ['name' => 'plus']) New stay</a>
           <a class="{{ $is('app.stays.housekeeping') }}" href="{{ route('app.stays.housekeeping', $r) }}">@include('partials.icon', ['name' => 'check']) Housekeeping</a>
           @if ($mgr)
