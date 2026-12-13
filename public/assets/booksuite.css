@@ -1945,3 +1945,12 @@ body.inpanel { background: #f6f4ef; }
   .shell.rail .side:not(:hover):not(:focus-within) .brand { width: 48px; justify-content: center; padding-left: 0; padding-right: 0; }
   .shell.rail .side:not(:hover):not(:focus-within) .railbtn { margin-left: 4px; }
 }
+/* Narrow menu: the user, Admin link and Log out readable on the dark background */
+@media (min-width: 901px) {
+  .shell.rail .side-foot, .shell.rail .side-foot div, .shell.rail .side-foot a { color: #e4eeec !important; }
+  .shell.rail .side-foot .muted { color: rgba(228,238,236,.7) !important; }
+  .shell.rail .side-foot a { text-decoration: underline; }
+  .shell.rail .side-foot .btn, .shell.rail .side-foot .btn-ghost { background: #e4eeec !important; color: #34504e !important; border: 0 !important; font-weight: 700; }
+  .shell.rail .side-foot .btn:hover { background: #fff !important; }
+  .shell.rail .side-foot .btn svg { stroke: currentColor; }
+}
