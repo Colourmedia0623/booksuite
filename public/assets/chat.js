@@ -1,11 +1,13 @@
 /* BookSuite chat bubble: <script src="…/assets/chat.js" data-chat="{slug}" data-base="{app url}" data-name="{assistant name}" async></script> */
+/* Sits higher on pages with a bar along the bottom (the booking steps' Skip / Next). */
+function lift(n) { return document.querySelector('.sdates-foot') ? n + 84 : n; }
 (function () {
 	var me = document.currentScript || document.querySelector('script[data-chat]'); if (!me) { return; }
 	var slug = me.getAttribute('data-chat'), base = me.getAttribute('data-base') || '', who = me.getAttribute('data-name') || 'Ask us', colour = me.getAttribute('data-colour') || '#2f5d50';
 	var key = 'bs-chat-' + slug, token = null, last = 0, timer = null, open = false;
 	try { token = localStorage.getItem(key); } catch (e) {}
-	var css = '.bsc-b{position:fixed;right:18px;bottom:18px;z-index:2147483000;border:0;border-radius:999px;padding:12px 18px;font:700 15px system-ui,sans-serif;color:#fff;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.18)}'
-		+ '.bsc-p{position:fixed;right:18px;bottom:76px;z-index:2147483000;width:min(360px,calc(100vw - 36px));height:min(520px,calc(100vh - 110px));background:#fff;border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,.22);display:flex;flex-direction:column;overflow:hidden;font:14.5px/1.45 system-ui,sans-serif;color:#222}'
+	var css = '.bsc-b{position:fixed;right:18px;bottom:'+lift(18)+'px;z-index:2147483000;border:0;border-radius:999px;padding:12px 18px;font:700 15px system-ui,sans-serif;color:#fff;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.18)}'
+		+ '.bsc-p{position:fixed;right:18px;bottom:'+lift(76)+'px;z-index:2147483000;width:min(360px,calc(100vw - 36px));height:min(520px,calc(100vh - 110px));background:#fff;border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,.22);display:flex;flex-direction:column;overflow:hidden;font:14.5px/1.45 system-ui,sans-serif;color:#222}'
 		+ '.bsc-h{padding:12px 14px;color:#fff;font-weight:800;display:flex;justify-content:space-between;align-items:center}.bsc-h button{background:none;border:0;color:#fff;font-size:22px;cursor:pointer}'
 		+ '.bsc-l{flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:8px;background:#f7f5f1}'
 		+ '.bsc-m{max-width:85%;padding:8px 11px;border-radius:14px;white-space:pre-wrap;word-wrap:break-word}.bsc-m.g{align-self:flex-end;color:#fff}.bsc-m.a,.bsc-m.s{align-self:flex-start;background:#fff;border:1px solid #e6e1d8}'
