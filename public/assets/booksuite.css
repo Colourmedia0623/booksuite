@@ -1936,3 +1936,12 @@ body.inpanel { background: #f6f4ef; }
 .hub-item-r { display: flex; flex-direction: column; align-items: flex-end; justify-content: space-between; gap: 6px; white-space: nowrap; }
 .hub-bin { border: 0; background: transparent; cursor: pointer; font-size: 15px; opacity: .7; }
 .hub-total { display: flex; justify-content: space-between; margin: 14px 0; font-size: 16px; }
+/* Narrow menu: centred icons in even squares; counts as a small badge in the corner */
+@media (min-width: 901px) {
+  .shell.rail .side:not(:hover):not(:focus-within) .nav a { width: 48px; height: 40px; padding: 0; justify-content: center; gap: 0; font-size: 0; margin: 1px 0; }
+  .shell.rail .side:not(:hover):not(:focus-within) .nav a svg { width: 20px; height: 20px; }
+  .shell.rail .side:not(:hover):not(:focus-within) .nav .navcount, .shell.rail .side:not(:hover):not(:focus-within) .nav .count { left: auto; right: 3px; top: 3px; min-width: 15px; height: 15px; line-height: 15px; font-size: 9.5px; padding: 0 3px; border-radius: 99px; box-shadow: 0 0 0 2px #34504e; }
+  .shell.rail .side:not(:hover):not(:focus-within) .nav a.on .navcount, .shell.rail .side:not(:hover):not(:focus-within) .nav a.on .count { box-shadow: 0 0 0 2px #e4eeec; }
+  .shell.rail .side:not(:hover):not(:focus-within) .brand { width: 48px; justify-content: center; padding-left: 0; padding-right: 0; }
+  .shell.rail .side:not(:hover):not(:focus-within) .railbtn { margin-left: 4px; }
+}
