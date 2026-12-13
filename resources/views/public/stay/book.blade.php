@@ -9,8 +9,8 @@
     <div class="bookcard-body">
       <p><a href="{{ route('public.stay.search', [$r, 'arrival' => $arrival->format('Y-m-d'), 'nights' => $nights, 'adults' => $adults, 'children' => $children]) }}">← Other options</a></p>
       @if ($errors->any())<p class="err">{{ $errors->first() }}</p>@endif
-      @if ($t->photos)<div class="stayphotos">@foreach ($t->photos as $ph)<img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($ph) }}" alt="" loading="lazy">@endforeach</div>@endif
-      @if ($t->description)<p>{{ $t->description }}</p>@endif
+      @if ($t->photos)<div class="stayphotos">@foreach ($t->photos as $ph)<img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($ph) }}" alt="{{ $t->name }}" loading="lazy">@endforeach</div>@endif
+      @if ($t->description)<p>{!! nl2br(e($t->description)) !!}</p>@endif
       <p class="muted">{{ $arrival->format('D j M') }} to {{ $departure->format('D j M Y') }} · {{ $nights }} night{{ $nights === 1 ? '' : 's' }} · {{ $adults }} adult{{ $adults === 1 ? '' : 's' }}{{ $children ? ', ' . $children . ' child' . ($children === 1 ? '' : 'ren') : '' }}</p>
 
       @if ($quote['problem'] || ! $free)

@@ -1321,3 +1321,4 @@ body.inpanel { background: #f6f4ef; }
 .hkbtns button.on { background: #2b2f27; color: #fff; border-color: #2b2f27; }
 .unitrow { border-bottom: 1px solid var(--line); padding: 7px 0; }
 .unitrow summary { cursor: pointer; }
+.stayphotos img:only-child { width: 100%; height: auto; max-height: 360px; object-fit: cover; }

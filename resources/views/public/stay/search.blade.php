@@ -24,7 +24,7 @@
           @forelse ($results as $x)
             @php $t = $x['type']; $q = $x['quote']; $photo = ($t->photos ?? [])[0] ?? null; @endphp
             <div class="staytype">
-              @if ($photo)<img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($photo) }}" alt="" loading="lazy">@endif
+              @if ($photo)<img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($photo) }}" alt="{{ $t->name }}" loading="lazy">@endif
               <div class="staytype-in">
                 <h3>{{ $t->name }}</h3>
                 <p class="muted">Sleeps {{ $t->sleeps }}{{ $t->beds ? ' · ' . $t->beds : '' }}{{ $t->breakfast === 'included' ? ' · Breakfast included' : '' }}{{ $t->pets ? ' · Dogs welcome' : '' }}</p>
@@ -45,7 +45,17 @@
           @endforelse
         @else
           @foreach ($types as $t)
-            <div class="staytype small"><div class="staytype-in"><h3>{{ $t->name }}</h3><p class="muted">Sleeps {{ $t->sleeps }} · from {{ $m($t->price_pence) }} a night</p></div></div>
+            @php $photo = ($t->photos ?? [])[0] ?? null; @endphp
+            <div class="staytype">
+              @if ($photo)<img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($photo) }}" alt="{{ $t->name }}" loading="lazy">@endif
+              <div class="staytype-in">
+                <h3>{{ $t->name }}</h3>
+                <p class="muted">Sleeps {{ $t->sleeps }}{{ $t->beds ? ' · ' . $t->beds : '' }}{{ $t->breakfast === 'included' ? ' · Breakfast included' : '' }}{{ $t->pets ? ' · Dogs welcome' : '' }}</p>
+                @if ($t->description)<p>{{ \Illuminate\Support\Str::limit($t->description, 220) }}</p>@endif
+                @if ($t->amenities)<p class="amen">@foreach ($t->amenities as $a)<span>{{ \App\Models\StayType::AMENITIES[$a] ?? $a }}</span>@endforeach</p>@endif
+                <div class="staytype-foot"><div><span class="muted">From</span> <b>{{ $m($t->price_pence) }}</b> <span class="muted">a night</span></div><small class="muted">Choose your dates above</small></div>
+              </div>
+            </div>
           @endforeach
         @endif
       @endif
