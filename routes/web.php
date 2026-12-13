@@ -93,6 +93,20 @@ Route::post('/sms/inbound', \App\Http\Controllers\SmsInboundController::class)->
 Route::middleware('auth')->group(function () {
     Route::get('/app', [DiaryController::class, 'pick'])->name('app');
     Route::get('/app/new', [SettingsController::class, 'newRestaurant'])->name('app.new');
+    // Restaurant groups (chains): every site at a glance.
+    Route::post('/group', [\App\Http\Controllers\App\SiteGroupController::class, 'create'])->name('group.create');
+    Route::get('/group/{group}', [\App\Http\Controllers\App\SiteGroupController::class, 'show'])->name('group.show');
+    Route::post('/group/{group}', [\App\Http\Controllers\App\SiteGroupController::class, 'rename'])->name('group.rename');
+    Route::get('/group/{group}/reports', [\App\Http\Controllers\App\SiteGroupController::class, 'reports'])->name('group.reports');
+    Route::get('/group/{group}/sites', [\App\Http\Controllers\App\SiteGroupController::class, 'sites'])->name('group.sites');
+    Route::post('/group/{group}/sites', [\App\Http\Controllers\App\SiteGroupController::class, 'addSite'])->name('group.sites.add');
+    Route::post('/group/{group}/sites/attach', [\App\Http\Controllers\App\SiteGroupController::class, 'attach'])->name('group.sites.attach');
+    Route::post('/group/{group}/sites/{restaurant}/remove', [\App\Http\Controllers\App\SiteGroupController::class, 'detach'])->name('group.sites.remove');
+    Route::get('/group/{group}/menus', [\App\Http\Controllers\App\SiteGroupController::class, 'menus'])->name('group.menus');
+    Route::post('/group/{group}/menus', [\App\Http\Controllers\App\SiteGroupController::class, 'copyMenu'])->name('group.menus.copy');
+    Route::get('/group/{group}/team', [\App\Http\Controllers\App\SiteGroupController::class, 'team'])->name('group.team');
+    Route::post('/group/{group}/team', [\App\Http\Controllers\App\SiteGroupController::class, 'invite'])->middleware('throttle:20,10')->name('group.team.invite');
+    Route::post('/group/{group}/team/{user}', [\App\Http\Controllers\App\SiteGroupController::class, 'role'])->name('group.team.role');
     Route::post('/app/new', [SettingsController::class, 'createRestaurant']);
 
     Route::prefix('/app/{restaurant}')->middleware('member')->name('app.')->group(function () {
@@ -132,6 +146,14 @@ Route::middleware('auth')->group(function () {
             Route::get('/stock/{item}', [\App\Http\Controllers\App\StockController::class, 'show'])->name('stock.item');
             Route::post('/stock/{item}', [\App\Http\Controllers\App\StockController::class, 'save'])->name('stock.update');
             Route::post('/stock/{item}/adjust', [\App\Http\Controllers\App\StockController::class, 'adjust'])->name('stock.adjust');
+        });
+        Route::middleware(['feature:pos', 'role:manager'])->group(function () {
+            Route::get('/tills', [\App\Http\Controllers\App\TillsController::class, 'index'])->name('tills');
+            Route::post('/tills', [\App\Http\Controllers\App\TillsController::class, 'store'])->name('tills.store');
+            Route::post('/tills/{till}', [\App\Http\Controllers\App\TillsController::class, 'update'])->name('tills.update');
+            Route::get('/tills/{till}/cash-up', [\App\Http\Controllers\App\TillsController::class, 'cashup'])->name('tills.cashup');
+            Route::post('/tills/{till}/cash-up', [\App\Http\Controllers\App\TillsController::class, 'close'])->name('tills.close');
+            Route::get('/cash-ups/{z}', [\App\Http\Controllers\App\TillsController::class, 'show'])->name('zreport');
         });
         Route::middleware('feature:pos')->group(function () {
             Route::get('/till', [\App\Http\Controllers\App\TillController::class, 'page'])->name('till');

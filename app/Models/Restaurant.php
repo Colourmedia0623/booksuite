@@ -164,6 +164,22 @@ class Restaurant extends Model
         return array_merge(self::DEFAULTS, $this->settings ?? []);
     }
 
+    public function group()
+    {
+        return $this->belongsTo(Group::class);
+    }
+
+    public function tills()
+    {
+        return $this->hasMany(Till::class)->orderBy('sort')->orderBy('id');
+    }
+
+    /** The first till. Made the first time it's needed, so every restaurant has one. */
+    public function mainTill(): Till
+    {
+        return $this->tills()->first() ?? $this->tills()->create(['name' => 'Main till', 'sort' => 0]);
+    }
+
     public function users(): BelongsToMany
     {
         return $this->belongsToMany(User::class)->withPivot('role')->withTimestamps();

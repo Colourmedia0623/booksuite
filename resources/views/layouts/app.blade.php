@@ -19,7 +19,8 @@
   <aside class="side">
     <a class="brand" href="{{ route('app') }}">@include('partials.logo') BookSuite</a>
     @if ($r)
-      <a class="venue" href="{{ route('app') }}" title="Switch restaurant">{{ $r->name }}<small>{{ $r->town ?: 'Switch restaurant' }}</small></a>
+      <a class="venue" href="{{ route('app', ['all' => 1]) }}" title="Switch restaurant">{{ $r->name }}<small>{{ $r->town ?: 'Switch restaurant' }}</small></a>
+      @if ($r->group_id && $r->group && auth()->user()->groupRole($r->group))<a class="venue-group" href="{{ route('group.show', $r->group) }}">@include('partials.icon', ['name' => 'chart']) {{ $r->group->name }}</a>@endif
       <nav class="nav">
         <div class="nav-sec">Bookings</div>
         <a class="{{ $is('app.diary') }}" href="{{ route('app.diary', $r) }}">@include('partials.icon', ['name' => 'calendar']) Diary @if ($pendingCount)<span class="count" title="To confirm">{{ $pendingCount }}</span>@endif</a>
@@ -31,6 +32,7 @@
         <a class="{{ $is('app.events*') }}" href="{{ route('app.events', $r) }}">@include('partials.icon', ['name' => 'sparkle']) Events</a>
         <div class="nav-sec">Food &amp; sales</div>
         @if ($r->allows('pos'))<a class="{{ $is('app.till*') }}" href="{{ auth()->user()->can_($r, 'manager') && ! $r->posStaff()->exists() ? route('app.till.staff', $r) : route('app.till', $r) }}">@include('partials.icon', ['name' => 'register']) Till</a>@endif
+        @if ($r->allows('pos') && auth()->user()->can_($r, 'manager'))<a class="{{ $is('app.tills*') }}{{ $is('app.zreport') }}" href="{{ route('app.tills', $r) }}">@include('partials.icon', ['name' => 'pound']) Tills &amp; cash-up</a>@endif
         @if ($r->allows('ordering'))@php $liveOrders = $r->orders()->where('status', 'new')->count(); @endphp
         <a class="{{ $is('app.orders*') }}" href="{{ route('app.orders', $r) }}">@include('partials.icon', ['name' => 'bag']) Orders @if ($liveOrders)<span class="navcount">{{ $liveOrders }}</span>@endif</a>@endif
         <a class="{{ $is('app.menu*') }}" href="{{ route('app.menu', $r) }}">@include('partials.icon', ['name' => 'utensils']) Menu</a>

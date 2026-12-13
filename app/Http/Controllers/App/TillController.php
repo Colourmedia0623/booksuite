@@ -28,8 +28,16 @@ class TillController extends Controller
     }
 
     /** Who's using the till right now, or null if it's locked. */
+    /** Which till this device is: chosen on the device, sent with every call. */
+    private function deviceTill(Request $request, Restaurant $r): \App\Models\Till
+    {
+        $id = (int) $request->header('X-Till');
+        return ($id ? $r->tills()->where('active', true)->find($id) : null) ?? $r->mainTill();
+    }
+
     private function staff(Request $request, Restaurant $r, bool $required = true): ?PosStaff
     {
+        $this->till->onTill = $this->deviceTill($request, $r);
         $key = 'pos.' . $r->id;
         $s = $request->session()->get($key);
         $idle = (int) $r->setting('pos_lock_minutes');
@@ -84,6 +92,8 @@ class TillController extends Controller
             'locked' => false,
             'staff' => ['id' => $staff->id, 'name' => $staff->name, 'manager' => $staff->isManager()],
             'lockMinutes' => (int) $restaurant->setting('pos_lock_minutes'),
+            'tills' => $restaurant->tills()->where('active', true)->get()->whenEmpty(fn () => collect([$restaurant->mainTill()]))->map(fn ($t) => ['id' => $t->id, 'name' => $t->name])->values(),
+            'till' => $this->till->onTill?->id,
             // What the till needs to keep working if the internet drops.
             'offline' => [
                 'serviceOn' => (bool) $restaurant->setting('service_on'), 'servicePercent' => (float) $restaurant->setting('service_percent'),

@@ -17,13 +17,17 @@ class DiaryController extends Controller
     /** /app: straight into the restaurant, or a chooser if there are several. */
     public function pick(Request $request)
     {
-        $list = $request->user()->is_admin && ! $request->user()->restaurants()->exists()
+        $u = $request->user();
+        $list = $u->is_admin && ! $u->restaurants()->exists() && ! $u->groups()->exists()
             ? Restaurant::orderBy('name')->limit(50)->get()
-            : $request->user()->restaurants;
-        if ($list->count() === 1) {
+            : $u->allRestaurants();
+        $groups = $u->groups()->get();
+        if ($list->count() === 1 && $groups->isEmpty() && ! $request->query('all')) {
             return redirect()->route('app.diary', $list->first());
         }
-        return view('app.pick', ['list' => $list]);
+        // Restaurants this person owns that aren't in a group yet: they can start one.
+        $ownable = $list->filter(fn ($r) => ! $r->group_id && $u->can_($r, 'owner'));
+        return view('app.pick', ['list' => $list, 'groups' => $groups, 'ownable' => $ownable]);
     }
 
     public function today(Restaurant $restaurant)

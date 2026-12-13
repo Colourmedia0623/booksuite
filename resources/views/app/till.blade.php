@@ -18,6 +18,7 @@
   <header class="tbar">
     <b class="tname">{{ $restaurant->name }}</b>
     <nav><button type="button" data-go="tables" class="on">Tables</button><button type="button" data-go="quick">Quick sale</button></nav>
+    <button type="button" class="ttill" data-tillname hidden title="Change which till this is"></button>
     <span class="tstaff" data-staffname></span>
     <button type="button" class="tlock" data-lock>Lock</button>
     <a class="texit" href="{{ route('app.diary', $restaurant) }}">BookSuite</a>

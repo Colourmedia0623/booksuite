@@ -25,6 +25,9 @@ class Till
     }
 
     /** A manager's PIN, needed when a staff member voids sent food or gives a discount. */
+    /** The till (register) this is happening on: set per request from the device's choice. */
+    public ?\App\Models\Till $onTill = null;
+
     /** Set while syncing changes made offline: a manager who already approved on the device. */
     public ?PosStaff $preApproved = null;
 
@@ -55,6 +58,7 @@ class Till
             $since = now()->subSeconds((int) $wall->startOfDay()->diffInSeconds($wall, true));
             $c = new Check(['status' => 'open', 'discount_pence' => 0, 'table_id' => $table?->id, 'covers' => max(0, min(200, $covers)), 'name' => $name, 'opened_by' => $by->id, 'service_percent' => $r->servicePercentFor(max(0, min(200, $covers)))]);
             $c->restaurant_id = $r->id;
+            $c->till_id = $this->onTill?->id;
             $c->number = (int) $r->checks()->where('created_at', '>=', $since)->max('number') + 1;
             if ($table) {
                 // Link today's seated or arrived booking for that table, so the bill shows who it is.
@@ -232,10 +236,11 @@ class Till
             throw ValidationException::withMessages(['amount' => 'Nothing to pay on this bill.']);
         }
         $p = $c->payments()->create(['method' => $method, 'amount_pence' => $amount, 'tip_pence' => max(0, $tip), 'tendered_pence' => $tendered,
-            'status' => 'done', 'stripe_pi' => $pi, 'staff_id' => $by?->id]);
+            'status' => 'done', 'stripe_pi' => $pi, 'staff_id' => $by?->id, 'till_id' => $this->onTill?->id]);
         $c->unsetRelation('payments');
         if ($c->due() <= 0) {
-            $c->update(['status' => 'paid', 'closed_by' => $by?->id, 'closed_at' => now()]);
+            // A bill belongs to the till that closed it, for cashing up.
+            $c->update(['status' => 'paid', 'closed_by' => $by?->id, 'closed_at' => now(), 'till_id' => $this->onTill?->id ?? $c->till_id]);
         }
         $this->audit($c->restaurant, $by, 'pay', $c, ['method' => $method, 'amount' => $amount, 'tip' => $tip]);
         return $p;

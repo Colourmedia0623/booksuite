@@ -36,7 +36,7 @@ class AdminController extends Controller
     {
         $d = $request->validate([
             'f' => 'nullable|array', 'f.*' => 'in:plan,on,off',
-            'limits.tables' => 'nullable|integer|min:0|max:1000', 'limits.staff' => 'nullable|integer|min:0|max:1000',
+            'limits.tables' => 'nullable|integer|min:0|max:1000', 'limits.staff' => 'nullable|integer|min:0|max:1000', 'limits.tills' => 'nullable|integer|min:0|max:1000',
             'note' => 'nullable|string|max:500',
         ]);
         $on = $off = [];
@@ -45,7 +45,7 @@ class AdminController extends Controller
             if ($v === 'on') { $on[] = $k; }
             if ($v === 'off') { $off[] = $k; }
         }
-        $limits = array_filter(['tables' => $d['limits']['tables'] ?? null, 'staff' => $d['limits']['staff'] ?? null], fn ($v) => $v !== null && $v !== '');
+        $limits = array_filter(['tables' => $d['limits']['tables'] ?? null, 'staff' => $d['limits']['staff'] ?? null, 'tills' => $d['limits']['tills'] ?? null], fn ($v) => $v !== null && $v !== '');
         $old = $restaurant->features;
         $restaurant->features = ($on || $off || $limits || ! empty($d['note'])) ? ['on' => $on, 'off' => $off, 'limits' => array_map('intval', $limits), 'note' => (string) ($d['note'] ?? ''), 'by' => $request->user()->email, 'at' => now()->toIso8601String()] : null;
         $restaurant->save();

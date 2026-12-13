@@ -100,6 +100,8 @@ class TillSync
         $approver = ! empty($op['approver']) ? PosStaff::where('restaurant_id', $r->id)->find((int) $op['approver']) : null;
         $this->till->preApproved = $approver && $approver->isManager() ? $approver : null;
         $at = $this->when($op['at'] ?? null);
+        $this->till->onTill = ! empty($op['till']) ? $r->tills()->find((int) $op['till']) : null;
+        $this->till->onTill ??= $r->mainTill();
         $d = (array) ($op['data'] ?? []);
 
         try {

@@ -30,7 +30,7 @@
 		var ctl = window.AbortController ? new AbortController() : null, t = ctl ? setTimeout(function () { ctl.abort(); }, ms || 10000) : null;
 		return fetch(base + path, {
 			method: method,
-			headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf },
+			headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf, 'X-Till': String(tillId() || '') },
 			body: body ? JSON.stringify(body) : undefined,
 			credentials: 'same-origin', cache: 'no-store', signal: ctl ? ctl.signal : undefined,
 		}).then(function (r) {
@@ -181,7 +181,7 @@
 	}
 	function queue(op, c, data, x) {
 		Off.c.seq = (Off.c.seq || 0) + 1;
-		Off.q.push(Object.assign({ uid: DEV + Date.now().toString(36) + Off.c.seq.toString(36), op: op, check: c ? c.id : null, data: data || {}, staff: Off.staff.id, at: new Date().toISOString(), label: c ? c.label : null }, x || {}));
+		Off.q.push(Object.assign({ uid: DEV + Date.now().toString(36) + Off.c.seq.toString(36), op: op, check: c ? c.id : null, data: data || {}, staff: Off.staff.id, till: tillId(), at: new Date().toISOString(), label: c ? c.label : null }, x || {}));
 		sv(QKEY, Off.q); sv(CKEY, Off.c); paintOff();
 	}
 	function localState() {
@@ -432,9 +432,28 @@
 	['pointerdown', 'keydown'].forEach(function (ev) { document.addEventListener(ev, poke, true); });
 
 	// ---- Tables ----------------------------------------------------------
+	// ---- Which till this device is ---------------------------------------
+	var TKEY = 'bs.dev.till.' + base;
+	function tillId() { try { return +localStorage.getItem(TKEY) || null; } catch (e) { return null; } }
+	function setTill(id) { try { localStorage.setItem(TKEY, String(id)); } catch (e) {} }
+	function paintTill(st) {
+		var el = $('[data-tillname]'), list = st.tills || [], cur = list.filter(function (t) { return t.id === tillId(); })[0];
+		el.hidden = list.length < 2; el.textContent = cur ? cur.name : 'Choose till';
+	}
+	function pickTill(force) {
+		var list = (S.state && S.state.tills) || [];
+		if (list.length < 2) { if (list[0]) { setTill(list[0].id); } return; }
+		if (!force && list.some(function (t) { return t.id === tillId(); })) { return; }
+		ask({ title: 'Which till is this?', text: 'Each till cashes up on its own. This device will remember its choice.', choices: list.map(function (t) { return { label: t.name, cls: t.id === tillId() ? 'primary' : '' }; }) })
+			.then(function (v) { if (v && v.choice != null) { setTill(list[v.choice].id); toast('This device is now ' + list[v.choice].name + '.'); } paintTill(S.state || {}); });
+	}
+	$('[data-tillname]').addEventListener('click', function () { if (S.state) { pickTill(true); } });
+
 	function loaded(st) {
 		if (st.locked) { showLock(); return; }
 		S.state = st;
+		paintTill(st);
+		if (!dlg.open) { pickTill(false); }
 		$('[data-staffname]').textContent = st.staff.name + (st.staff.manager ? ' (manager)' : '');
 		$('[data-pinmsg]').textContent = 'Enter your PIN';
 		renderTables();

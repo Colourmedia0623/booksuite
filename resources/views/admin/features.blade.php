@@ -37,6 +37,7 @@
       <div class="grid-2" style="max-width:520px">
         <label class="field"><span>Tables <small>(plan: {{ config('booksuite.plans.' . $planKey . '.limits.tables') ?? 'unlimited' }})</small></span><input type="number" name="limits[tables]" min="0" max="1000" value="{{ $fo['limits']['tables'] ?? '' }}"></label>
         <label class="field"><span>Staff logins <small>(plan: {{ config('booksuite.plans.' . $planKey . '.limits.staff') ?? 'unlimited' }})</small></span><input type="number" name="limits[staff]" min="0" max="1000" value="{{ $fo['limits']['staff'] ?? '' }}"></label>
+        <label class="field"><span>Tills <small>(plan: {{ config('booksuite.plans.' . $planKey . '.limits.tills') ?? 'unlimited' }})</small></span><input type="number" name="limits[tills]" min="0" max="1000" value="{{ $fo['limits']['tills'] ?? '' }}"></label>
       </div>
       <label class="field"><span>Note <small>(only BookSuite staff see this, e.g. why a feature was switched on)</small></span><input name="note" maxlength="500" value="{{ $fo['note'] ?? '' }}"></label>
       @if (! empty($fo['by']))<p class="muted" style="font-size:13px">Last changed by {{ $fo['by'] }} on {{ \Illuminate\Support\Carbon::parse($fo['at'])->format('j M Y, H:i') }}.</p>@endif
