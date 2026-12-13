@@ -167,3 +167,21 @@ button { cursor: pointer; }
 .crumb + .crumb::before { content: "›"; margin-right: 8px; color: #8b8f84; }
 .crumb.on { background: #2b2f27; color: #fff; }
 .crumb.on + .crumb::before, .crumb.on::before { color: rgba(255,255,255,.7); }
+/* Favourites and tile colours */
+.favh { grid-column: 1 / -1; font-weight: 800; font-size: 14px; text-transform: uppercase; letter-spacing: .05em; color: #6f7468; padding: 6px 2px 0; }
+.mi.fav { box-shadow: inset 0 0 0 3px #c0822f; }
+.mi.darktile span, .mi.darktile small { color: rgba(255,255,255,.85) !important; }
+.mi.editing, .mcat.editing { outline: 3px dashed #2b2f27; outline-offset: -6px; }
+.crumb.edit { margin-left: auto; background: #fff; border: 1.5px solid #d9d4cc; }
+.crumb.edit::before { content: none !important; }
+.crumb.edit.on { background: #c0822f; color: #fff; border-color: #c0822f; }
+.swatches { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin: 8px 0 14px; }
+.sw { aspect-ratio: 1 / 1; border-radius: 14px; border: 2px solid rgba(0,0,0,.08); cursor: pointer; }
+.sw.on { outline: 4px solid #2b2f27; outline-offset: 2px; }
+.sw.none { background: #fff; font: inherit; font-weight: 700; font-size: 13px; }
+/* Options and extras (e.g. pizza toppings): big tiles to tap */
+.tdlg fieldset { border: 0; padding: 0; margin: 0 0 14px; }
+.tdlg fieldset legend { font-size: 16px; margin-bottom: 8px; }
+.tdlg fieldset label { display: inline-flex; align-items: center; gap: 8px; min-width: 150px; padding: 14px 16px; margin: 0 8px 8px 0; border: 2px solid #e2ded6; border-radius: 14px; font-size: 16px; font-weight: 600; cursor: pointer; background: #fff; }
+.tdlg fieldset label:has(input:checked) { border-color: #5f6d52; background: #e9efe4; }
+.tdlg fieldset input { width: 20px; height: 20px; accent-color: #5f6d52; }

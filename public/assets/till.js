@@ -813,7 +813,7 @@
 		if (S.state.products && S.state.products.length) {
 			// Stock products sold as they are, shown as their own tab grouped by category.
 			var cats = {};
-			S.state.products.forEach(function (p) { (cats[p.category] = cats[p.category] || []).push({ id: 'p' + p.id, pid: p.id, code: p.code, name: p.name, price: p.price, available: !p.out, options: [], left: p.left }); });
+			S.state.products.forEach(function (p) { (cats[p.category] = cats[p.category] || []).push({ id: 'p' + p.id, pid: p.id, code: p.code, name: p.name, price: p.price, available: !p.out, options: [], left: p.left, colour: p.colour }); });
 			menus.push({ id: 'products', name: 'Products', sections: Object.keys(cats).map(function (c, i) { return { id: 'pc' + i, name: c, items: cats[c] }; }) });
 		}
 		var tabs = $('[data-mtabs]'); tabs.innerHTML = '';
@@ -836,6 +836,12 @@
 			var crumb = function (label, fn) { var c = document.createElement('button'); c.type = 'button'; c.className = 'crumb'; c.textContent = label; if (fn) { c.addEventListener('click', fn); } else { c.disabled = true; c.classList.add('on'); } tabs.appendChild(c); };
 			var atTop = S.menuPicked !== true && menus.length > 1;
 			crumb('All', atTop ? null : function () { S.menuPicked = false; S.section = null; renderMenu(); });
+			if (S.state.staff && S.state.staff.manager) {
+				var ed = document.createElement('button'); ed.type = 'button'; ed.className = 'crumb edit' + (S.editTiles ? ' on' : '');
+				ed.textContent = S.editTiles ? 'Done' : 'Edit tiles';
+				ed.addEventListener('click', function () { S.editTiles = !S.editTiles; if (S.editTiles) { toast('Tap a tile to change its colour, or to make a dish a favourite.'); } renderMenu(); });
+				tabs.appendChild(ed);
+			}
 			if (!atTop) {
 				var inSec = S.section !== null && m.sections.some(function (s) { return s.id === S.section; });
 				crumb(m.name, inSec && m.sections.length > 1 ? function () { S.section = null; renderMenu(); } : null);
@@ -843,25 +849,31 @@
 			}
 			if (!q0) {
 				var grid = $('[data-mitems]');
-				var tile = function (name, sub, pic, fn) {
-					var b = document.createElement('button'); b.type = 'button'; b.className = 'mcat' + (pic ? ' pic' : '');
+				var tile = function (name, sub, pic, fn, colour, edit) {
+					var b = document.createElement('button'); b.type = 'button'; b.className = 'mcat' + (pic ? ' pic' : '') + (S.editTiles && edit ? ' editing' : '');
 					if (pic) { b.style.backgroundImage = 'url("' + pic.replace(/"/g, '%22') + '")'; }
+					if (colour) { paint(b, colour); }
+					if (S.editTiles && edit) { fn = edit; }
 					b.innerHTML = '<span><b>' + esc(name) + '</b><small>' + esc(sub) + '</small></span>';
 					b.addEventListener('click', fn); grid.appendChild(b);
 				};
 				var photoOf = function (items) { return S.state.screen.images ? (items.filter(function (it) { return it.photo; })[0] || {}).photo : null; };
 				if (atTop) {
 					grid.innerHTML = ''; grid.classList.add('cats');
+					favourites(menus, grid);
 					menus.forEach(function (mm, idx) {
 						var all = []; mm.sections.forEach(function (sx) { all = all.concat(sx.items); });
-						tile(mm.name, mm.sections.length + ' categor' + (mm.sections.length === 1 ? 'y' : 'ies'), photoOf(all), function () { S.menu = idx; S.menuPicked = true; S.section = mm.sections.length === 1 ? mm.sections[0].id : null; renderMenu(); });
+						tile(mm.name, mm.sections.length + ' categor' + (mm.sections.length === 1 ? 'y' : 'ies'), photoOf(all), function () { S.menu = idx; S.menuPicked = true; S.section = mm.sections.length === 1 ? mm.sections[0].id : null; renderMenu(); },
+							mm.colour, mm.id === 'products' ? null : function () { editTile('menu', mm.id, mm.name, mm.colour, null); });
 					});
 					return;
 				}
 				if (m.sections.length > 1 && (S.section === null || !m.sections.some(function (s) { return s.id === S.section; }))) {
 					S.section = null;
 					grid.innerHTML = ''; grid.classList.add('cats');
-					m.sections.forEach(function (sx) { tile(sx.name, sx.items.length + ' item' + (sx.items.length === 1 ? '' : 's'), photoOf(sx.items), function () { S.section = sx.id; renderMenu(); }); });
+					if (menus.length === 1) { favourites(menus, grid); }
+					m.sections.forEach(function (sx) { tile(sx.name, sx.items.length + ' item' + (sx.items.length === 1 ? '' : 's'), photoOf(sx.items), function () { S.section = sx.id; renderMenu(); },
+						sx.colour, typeof sx.id === 'number' ? function () { editTile('section', sx.id, sx.name, sx.colour, null); } : null); });
 					return;
 				}
 			}
@@ -887,14 +899,54 @@
 			menus.forEach(function (mm) { mm.sections.forEach(function (ss) { ss.items.forEach(function (it) { if (it.name.toLowerCase().indexOf(q) > -1 || (it.code && String(it.code).toLowerCase() === q)) { list.push(it); } }); }); });
 			if (!list.length) { box.innerHTML = '<p>Nothing matches “' + esc(S.q) + '”.</p>'; return; }
 		}
-		list.forEach(function (it) {
+		list.forEach(function (it) { box.appendChild(itemTile(it)); });
+	}
+	/** One item tile: tap to add it (or, editing tiles, to change it). */
+	function itemTile(it) {
 			var b = document.createElement('button'); b.type = 'button';
-			b.className = 'mi' + (it.available ? '' : ' out') + (it.options.length ? ' opt' : '');
+			var key = it.pid ? 'p' + it.pid : 'i' + it.id, fav = favKeys().indexOf(key) > -1;
+			b.className = 'mi' + (it.available ? '' : ' out') + (it.options.length ? ' opt' : '') + (S.editTiles ? ' editing' : '') + (fav ? ' fav' : '');
+			if (it.colour && it.available) { paint(b, it.colour); }
 			b.innerHTML = '<b>' + esc(it.name) + '</b><span>' + (it.available ? money(it.price) : (it.pid ? 'Out of stock' : 'Sold out')) + '</span>' + (it.left ? '<small style="font-size:11px;color:#3c6146">' + esc(it.left) + ' left</small>' : '');
-			b.disabled = !it.available;
-			b.addEventListener('click', function () { addItem(it); });
-			box.appendChild(b);
-		});
+			b.disabled = !it.available && !S.editTiles;
+			b.addEventListener('click', function () {
+				if (S.editTiles) { editTile(it.pid ? 'product' : 'item', it.pid || it.id, it.name, it.colour, key); return; }
+				addItem(it);
+			});
+			return b;
+	}
+	function favKeys() { return (S.state && S.state.screen && S.state.screen.favourites) || []; }
+	/** Favourite items for this till, shown first for quick entry. */
+	function favourites(menus, grid) {
+		var keys = favKeys(); if (!keys.length) { return; }
+		var all = {};
+		menus.forEach(function (mm) { mm.sections.forEach(function (sx) { sx.items.forEach(function (it) { all[it.pid ? 'p' + it.pid : 'i' + it.id] = it; }); }); });
+		var items = keys.map(function (k) { return all[k]; }).filter(Boolean); if (!items.length) { return; }
+		var h = document.createElement('div'); h.className = 'favh'; h.textContent = '★ Favourites'; grid.appendChild(h);
+		items.forEach(function (it) { grid.appendChild(itemTile(it)); });
+		var h2 = document.createElement('div'); h2.className = 'favh'; h2.textContent = 'Menus'; grid.appendChild(h2);
+	}
+	var SWATCHES = ['#5f6d52', '#4f7a5a', '#2f6f6a', '#5e85a0', '#3d5a80', '#6b5b95', '#9a4f5c', '#b5523b', '#c0822f', '#8a5a3c', '#d9c4a1', '#e1ede3', '#f6d6d0', '#2b2f27'];
+	function paint(b, colour) {
+		b.style.backgroundColor = colour;
+		var r = parseInt(colour.substr(1, 2), 16), g = parseInt(colour.substr(3, 2), 16), bl = parseInt(colour.substr(5, 2), 16);
+		var dark = (r * 299 + g * 587 + bl * 114) / 1000 < 150;
+		b.style.color = dark ? '#fff' : '#2b2f27'; b.classList.toggle('darktile', dark);
+	}
+	/** Managers: change a tile's colour, and make dishes favourites on this till. */
+	function editTile(kind, id, name, colour, key) {
+		var fav = key ? favKeys().indexOf(key) > -1 : false;
+		var html = '<div class="swatches">' + SWATCHES.map(function (c) { return '<button type="button" class="sw' + (c === colour ? ' on' : '') + '" data-sw="' + c + '" style="background:' + c + '" aria-label="' + c + '"></button>'; }).join('') +
+			'<button type="button" class="sw none' + (!colour ? ' on' : '') + '" data-sw="">Default</button></div>';
+		return ask({ title: name, text: 'Choose a colour for this tile' + (key ? ', or make it a favourite on this till.' : '.'), html: html,
+			choices: key ? [{ label: fav ? '★ Remove from favourites' : '★ Add to favourites', cls: fav ? '' : 'primary' }] : [],
+			onOpen: function (form, finish) { $$('[data-sw]', form).forEach(function (x) { x.addEventListener('click', function () { finish({ colour: x.getAttribute('data-sw') }); }); }); } })
+			.then(function (v) {
+				if (!v) { return; }
+				var body = { kind: kind, id: id };
+				if (v.choice === 0) { body.favourite = !fav; } else { body.colour = v.colour || null; }
+				return api('POST', '/tiles', body).then(function () { return api('GET', '/state'); }).then(function (st) { S.state = st; renderMenu(); toast(v.choice === 0 ? (fav ? 'Removed from favourites.' : 'Added to favourites.') : 'Colour saved.'); });
+			}).catch(fail);
 	}
 	// Camera scanning (tablets): reads the barcode and does what pressing Enter in the search box does.
 	(function () {

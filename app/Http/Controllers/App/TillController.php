@@ -118,7 +118,7 @@ class TillController extends Controller
             'printing' => $this->printing($restaurant),
             'screen' => (function () {
                 $set = (array) ($this->till->onTill?->settings ?? []);
-                return ['layout' => in_array($set['layout'] ?? 'buttons', ['tabs', 'buttons', 'side'], true) ? ($set['layout'] ?? 'buttons') : 'buttons', 'images' => (bool) ($set['images'] ?? true), 'start' => ($set['start'] ?? 'sale') === 'tables' ? 'tables' : 'sale'];
+                return ['favourites' => array_values((array) ($set['favourites'] ?? [])), 'layout' => in_array($set['layout'] ?? 'buttons', ['tabs', 'buttons', 'side'], true) ? ($set['layout'] ?? 'buttons') : 'buttons', 'images' => (bool) ($set['images'] ?? true), 'start' => ($set['start'] ?? 'sale') === 'tables' ? 'tables' : 'sale'];
             })(),
             // What the till needs to keep working if the internet drops.
             'offline' => [
@@ -132,12 +132,12 @@ class TillController extends Controller
                 'check' => ($c = $byTable[$t->id] ?? null) ? ['id' => $c->id, 'total' => $c->total(), 'covers' => $c->covers, 'held' => $c->items->where('status', 'held')->count(), 'mins' => (int) $c->created_at->diffInMinutes(now(), true)] : null,
             ])->values(),
             'tabs' => $open->whereNull('table_id')->map(fn ($c) => ['id' => $c->id, 'label' => $c->label(), 'total' => $c->total()])->values(),
-            'menus' => $menus->map(fn ($m) => ['id' => $m->id, 'name' => $m->name, 'sections' => $m->sections->map(fn ($s) => [
-                'id' => $s->id, 'name' => $s->name,
-                'items' => $s->items->whereNotNull('price_pence')->map(fn ($i) => ['id' => $i->id, 'name' => $i->name, 'price' => (int) $i->price_pence, 'available' => (bool) $i->available, 'options' => $i->options ?? [], 'allergens' => $i->allergens ?? [], 'course' => CheckItem::courseFor($i->setRelation('section', $s)), 'vat' => (int) $i->vat_rate, 'photo' => $i->photo ? \Illuminate\Support\Facades\Storage::disk('public')->url($i->photo) : null])->values(),
+            'menus' => $menus->map(fn ($m) => ['id' => $m->id, 'name' => $m->name, 'colour' => $m->tile_colour, 'sections' => $m->sections->map(fn ($s) => [
+                'id' => $s->id, 'name' => $s->name, 'colour' => $s->tile_colour,
+                'items' => $s->items->whereNotNull('price_pence')->map(fn ($i) => ['id' => $i->id, 'name' => $i->name, 'colour' => $i->tile_colour, 'price' => (int) $i->price_pence, 'available' => (bool) $i->available, 'options' => $i->options ?? [], 'allergens' => $i->allergens ?? [], 'course' => CheckItem::courseFor($i->setRelation('section', $s)), 'vat' => (int) $i->vat_rate, 'photo' => $i->photo ? \Illuminate\Support\Facades\Storage::disk('public')->url($i->photo) : null])->values(),
             ])->filter(fn ($s) => $s['items']->isNotEmpty())->values()])->filter(fn ($m) => $m['sections']->isNotEmpty())->values(),
             'products' => $restaurant->stockItems()->where('active', true)->where('sell_on_till', true)->whereNotNull('sell_price_pence')->orderBy('category')->orderBy('name')->get()
-                ->map(fn ($p) => ['id' => $p->id, 'name' => $p->name, 'code' => $p->code, 'kind' => $p->category, 'vat' => (int) $p->sell_vat, 'price' => (int) $p->sell_price_pence, 'category' => \App\Models\StockItem::CATEGORIES[$p->category] ?? 'Other', 'left' => $p->show($p->on_hand), 'out' => $p->on_hand < ($p->sell_qty ?: $p->pack_size)])->values(),
+                ->map(fn ($p) => ['id' => $p->id, 'name' => $p->name, 'colour' => $p->tile_colour, 'code' => $p->code, 'kind' => $p->category, 'vat' => (int) $p->sell_vat, 'price' => (int) $p->sell_price_pence, 'category' => \App\Models\StockItem::CATEGORIES[$p->category] ?? 'Other', 'left' => $p->show($p->on_hand), 'out' => $p->on_hand < ($p->sell_qty ?: $p->pack_size)])->values(),
         ]);
     }
 
@@ -362,6 +362,38 @@ class TillController extends Controller
         $d = $request->validate(['covers' => 'nullable|integer|min:0|max:200', 'name' => 'nullable|string|max:80']);
         $check->update(array_filter(['covers' => $d['covers'] ?? null, 'name' => $d['name'] ?? null], fn ($v) => $v !== null));
         return $this->fresh($request, $restaurant, $check);
+    }
+
+    /**
+     * Managers set up the till's tiles: a colour for a menu, category, dish or product, and the
+     * favourites shown first on this till ("i12" a dish, "p7" a product).
+     */
+    public function tiles(Request $request, Restaurant $restaurant)
+    {
+        $staff = $this->staff($request, $restaurant);
+        abort_unless($staff->isManager(), 403, 'Only a manager can change the tiles.');
+        $d = $request->validate(['kind' => 'required|in:menu,section,item,product', 'id' => 'required|integer',
+            'colour' => ['nullable', 'regex:/^#[0-9a-fA-F]{6}$/'], 'favourite' => 'nullable|boolean']);
+        $model = match ($d['kind']) {
+            'menu' => $restaurant->menus()->findOrFail($d['id']),
+            'section' => \App\Models\MenuSection::whereIn('menu_id', $restaurant->menus()->pluck('id'))->findOrFail($d['id']),
+            'item' => \App\Models\MenuItem::where('restaurant_id', $restaurant->id)->findOrFail($d['id']),
+            'product' => $restaurant->stockItems()->findOrFail($d['id']),
+        };
+        if ($request->has('colour')) {
+            $model->forceFill(['tile_colour' => $d['colour'] ? strtolower($d['colour']) : null])->save();
+        }
+        if ($request->has('favourite') && in_array($d['kind'], ['item', 'product'], true) && ($t = $this->till->onTill)) {
+            $key = ($d['kind'] === 'item' ? 'i' : 'p') . $d['id'];
+            $set = (array) $t->settings;
+            $fav = array_values(array_diff((array) ($set['favourites'] ?? []), [$key]));
+            if ($request->boolean('favourite')) {
+                $fav[] = $key;
+            }
+            $set['favourites'] = array_slice($fav, 0, 40);
+            $t->update(['settings' => $set]);
+        }
+        return response()->json(['ok' => true]);
     }
 
     /** Puts this bill onto another open bill: a table's or a bar tab. */
