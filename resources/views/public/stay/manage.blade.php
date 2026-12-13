@@ -13,6 +13,9 @@
       @if (request('paid') && $st === 'awaiting_payment')<p class="notice notice-info">Thank you. We’re just confirming your payment: this page will update in a moment.</p><script>setTimeout(function () { location.replace(location.pathname); }, 4000);</script>@endif
       <p class="staystatus st-{{ $st }}">{{ ['awaiting_payment' => 'Waiting for payment', 'confirmed' => 'Booked', 'checked_in' => 'Checked in', 'checked_out' => 'Thank you for staying', 'cancelled' => 'Cancelled', 'no_show' => 'Cancelled', 'expired' => 'Not completed'][$st] ?? $st }}</p>
       <h2 style="margin:6px 0">{{ $s->type->name }}</h2>
+      @if ($s->unit && ($s->unit->description || $s->unit->photos || $s->unit->features))
+        <div class="yourroom">@include('public.stay.room-card', ['u' => $s->unit])</div>
+      @endif
       <p>{{ $s->dates() }}<br>{{ $s->adults }} adult{{ $s->adults === 1 ? '' : 's' }}{{ $s->children ? ', ' . $s->children . ' child' . ($s->children === 1 ? '' : 'ren') : '' }} · {{ $s->name }}</p>
       <p class="muted">Check-in from {{ $r->setting('stays_checkin') }} · check-out by {{ $r->setting('stays_checkout') }}</p>
       <table class="staysum">

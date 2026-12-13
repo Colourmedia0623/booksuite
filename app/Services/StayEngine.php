@@ -102,7 +102,7 @@ class StayEngine
             $lines[] = ['id' => 'breakfast', 'name' => 'Breakfast for ' . $guests . ', ' . $n . ' morning' . ($n === 1 ? '' : 's'), 'qty' => 1, 'pence' => $bfast];
         }
         $petFee = (int) $r->setting('stays_pet_fee');
-        if ($pets > 0 && $type->pets && $petFee > 0) {
+        if ($pets > 0 && $petFee > 0 && $type->dogsSomewhere()) {
             $lines[] = ['id' => 'pets', 'name' => $pets === 1 ? 'Dog' : $pets . ' dogs', 'qty' => 1, 'pence' => $petFee * $pets];
         }
         if ($extraGuests) {
@@ -136,7 +136,7 @@ class StayEngine
             $problem = 'The shortest stay for these dates is ' . $minNights . ' nights.';
         } elseif ($n > $type->max_nights) {
             $problem = 'The longest stay is ' . $type->max_nights . ' nights.';
-        } elseif ($pets > 0 && ! $type->pets) {
+        } elseif ($pets > 0 && ! $type->dogsSomewhere()) {
             $problem = 'Sorry, ' . $type->name . ' isn’t dog-friendly.';
         } elseif ($guests > $type->sleeps) {
             $problem = $type->name . ' sleeps up to ' . $type->sleeps . '.';
@@ -286,7 +286,12 @@ class StayEngine
                         throw ValidationException::withMessages(['unit' => $unit->name . ' isn’t free for those dates.']);
                     }
                 } else {
-                    $unit = $this->freeUnits($type, $arrival, $departure)->first();
+                    // The first free room that takes this party: enough beds, dogs welcome if they're bringing one, a cot if asked.
+                    $guests = (int) ($d['adults'] ?? 2) + (int) ($d['children'] ?? 0);
+                    $unit = $this->freeUnits($type, $arrival, $departure)->first(fn ($u) => $u->fits($guests, (int) ($d['pets'] ?? 0), ! empty($d['cot'])));
+                    if (! $unit && $this->freeUnits($type, $arrival, $departure)->isNotEmpty()) {
+                        throw ValidationException::withMessages(['dates' => 'Sorry, none of the free ' . mb_strtolower($type->name) . 's for those dates ' . (! empty($d['cot']) ? 'can take a cot' : ((int) ($d['pets'] ?? 0) ? 'takes dogs' : 'sleeps ' . $guests)) . '. Please choose another room or dates.']);
+                    }
                     if (! $unit) {
                         throw ValidationException::withMessages(['dates' => 'Sorry, ' . $type->name . ' has just been booked for those dates. Please choose again.']);
                     }

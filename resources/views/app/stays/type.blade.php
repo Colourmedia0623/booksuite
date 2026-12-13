@@ -28,6 +28,7 @@
   <p style="margin:6px 0;font-weight:700;font-size:13.5px">What’s included</p>
   <div class="row" style="gap:12px;flex-wrap:wrap;margin-bottom:12px">@foreach (\App\Models\StayType::AMENITIES as $k => $v)<label><input type="checkbox" name="amenities[]" value="{{ $k }}" @checked(in_array($k, (array) $t->amenities))> {{ $v }}</label>@endforeach</div>
   <label class="switch" style="margin-bottom:8px"><input type="checkbox" name="pets" value="1" @checked($t->pets)> Dogs welcome</label><br>
+  <label class="switch" style="margin-bottom:8px"><input type="checkbox" name="choose_room" value="1" @checked($t->choose_room)> <span>Let guests choose their room <small class="muted">(they see each free room’s photos and description when booking; otherwise you give out rooms)</small></span></label><br>
   <label class="switch" style="margin-bottom:14px"><input type="checkbox" name="active" value="1" @checked($t->active ?? true)> Bookable</label>
   <p style="margin:6px 0;font-weight:700;font-size:13.5px">Photos (up to 8)</p>
   @if ($t->photos)<div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:8px">@foreach ($t->photos as $ph)<label style="text-align:center;font-size:12px"><img src="{{ asset('storage/' . $ph) }}" alt="" style="width:110px;height:80px;object-fit:cover;border-radius:8px;display:block"><input type="checkbox" name="remove_photos[]" value="{{ $ph }}"> Remove</label>@endforeach</div>@endif

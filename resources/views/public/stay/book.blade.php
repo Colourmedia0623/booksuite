@@ -62,7 +62,12 @@
             @endforeach
             </div>
           @endif
+          @if ($rooms->count())
+            <h3 style="margin-top:18px">Choose your {{ mb_strtolower($t->noun()) }}</h3>
+            <div class="roompick">@foreach ($rooms as $i => $u)<label class="roomopt"><input type="radio" name="unit" value="{{ $u->id }}" @checked((int) old('unit', $rooms->first()->id) === $u->id) style="position:absolute;opacity:0;pointer-events:none">@include('public.stay.room-card', ['u' => $u])</label>@endforeach</div>
+          @endif
           @include('app.stays.more-fields', ['t' => $t, 'petFee' => $petFee, 'opts' => $opts, 'old' => null])
+          @if ($cotOk)<label class="switch" style="margin:4px 0 12px"><input type="checkbox" name="cot" value="1" @checked(old('cot'))> We need a cot</label>@endif
           <p class="staytotal">Total <b data-total>{{ $m($quote['total']) }}</b></p>
 
           @if ($dining)

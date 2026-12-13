@@ -1484,3 +1484,33 @@ body.inpanel { background: #f6f4ef; }
 .desk-chart { width: 100%; height: auto; display: block; }
 .desk-chart { max-height: 260px; }
 .tabs a.on .tabcount { background: rgba(255,255,255,.25); color: inherit; }
+.copyline { display: flex; gap: 8px; align-items: center; margin-bottom: 12px; }
+.copyline input { flex: 1; min-width: 0; padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; background: #f7f5f0; font-size: 12.5px; color: #3d463f; }
+/* Guests choosing their room */
+.roompick { display: grid; gap: 10px; margin: 4px 0 16px; }
+.roomopt { display: grid; grid-template-columns: 120px 1fr; gap: 12px; align-items: start; border: 2px solid var(--line, #e3dfd6); border-radius: 12px; padding: 10px; cursor: pointer; background: #fff; }
+.roomopt:has(input:checked) { border-color: var(--brand, #3f6b52); background: #f4f8f3; }
+.roomopt img { width: 120px; height: 90px; object-fit: cover; border-radius: 8px; }
+.roomopt .noimg { width: 120px; height: 90px; border-radius: 8px; background: #ebe7df; }
+.roomopt b { display: block; }
+.roomopt p { margin: 3px 0 0; font-size: 13.5px; color: #4d564f; }
+.roomopt input { margin-right: 6px; }
+.roomopt .more { display: flex; gap: 4px; margin-top: 6px; }
+.roomopt .more img { width: 46px; height: 34px; border-radius: 5px; }
+@media (max-width: 520px) { .roomopt { grid-template-columns: 90px 1fr; } .roomopt img, .roomopt .noimg { width: 90px; height: 70px; } }
+.yourroom { display: flex; gap: 12px; align-items: flex-start; margin: 12px 0; padding: 10px; background: #f7f5f0; border-radius: 12px; }
+.yourroom img { width: 120px; height: 90px; object-fit: cover; border-radius: 8px; flex-shrink: 0; }
+.yourroom p { margin: 3px 0 0; font-size: 14px; }
+.unitfacts { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+@media (max-width: 800px) { .unitfacts { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.unitfacts .field span { font-size: 12.5px; }
+.roomfeat { margin: 6px 0 0; padding-left: 18px; font-size: 13.5px; color: #3d463f; }
+.roomfeat li { margin: 1px 0; }
+.roombadges { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 6px; }
+.roombadges span { font-size: 11.5px; font-weight: 700; padding: 2px 8px; border-radius: 99px; background: #e9efe4; color: #3f5a46; }
+.roombadges span.no { background: #f0ece4; color: #6b6458; }
+.roomopt { position: relative; }
+.roomopt:has(input:focus-visible) { outline: 3px solid var(--brand, #3f6b52); outline-offset: 2px; }
+.roomopt:has(input:checked)::after { content: "✓ Chosen"; position: absolute; top: 8px; right: 10px; font-size: 12px; font-weight: 700; color: var(--brand, #3f6b52); }
+.yourroom .more img { width: 46px; height: 34px; }
+.yourroom > span { display: block; }

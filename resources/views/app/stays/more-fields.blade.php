@@ -2,7 +2,7 @@
   // $t (type, or null for staff choosing any), $petFee (pence), $opts (request options), $old (stay or null), $staff (bool)
   $old ??= null; $picked = (array) old('special', $old?->special ?? []);
 @endphp
-@if (! $t || $t->pets)
+@if (! $t || $t->dogsSomewhere())
   <div class="morefields">
     <label class="field"><span>Bringing a dog?@if ($petFee) <small class="muted">{{ \App\Support\Region::money($petFee) }} per dog per stay</small>@endif</span>
       <select name="pets" @if ($petFee) data-x="{{ $petFee }}" @endif>@for ($n = 0; $n <= 3; $n++)<option value="{{ $n }}" @selected((int) old('pets', $old?->pets ?? 0) === $n)>{{ $n === 0 ? 'No' : ($n === 1 ? 'Yes, one dog' : 'Yes, ' . $n . ' dogs') }}</option>@endfor</select></label>

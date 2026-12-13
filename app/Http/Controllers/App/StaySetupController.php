@@ -63,7 +63,7 @@ class StaySetupController extends Controller
             'min_nights' => $d['min_nights'], 'max_nights' => max($d['min_nights'], $d['max_nights']),
             'arrival_days' => ! empty($d['arrival_days']) && count($d['arrival_days']) < 7 ? array_values(array_map('intval', $d['arrival_days'])) : null,
             'breakfast' => $d['breakfast'], 'breakfast_pence' => (int) round(($d['breakfast_price'] ?? 0) * 100),
-            'beds' => $d['beds'] ?? null, 'amenities' => $d['amenities'] ?? [], 'pets' => $request->boolean('pets'), 'active' => $request->boolean('active', true),
+            'beds' => $d['beds'] ?? null, 'amenities' => $d['amenities'] ?? [], 'pets' => $request->boolean('pets'), 'choose_room' => $request->boolean('choose_room'), 'active' => $request->boolean('active', true),
         ]);
         $photos = array_values(array_diff((array) $type->photos, (array) ($d['remove_photos'] ?? [])));
         foreach ((array) $request->file('photos', []) as $f) {
@@ -110,9 +110,26 @@ class StaySetupController extends Controller
     public function saveUnit(Request $request, Restaurant $restaurant, StayUnit $unit, StayCalendar $cal)
     {
         abort_unless($unit->restaurant_id === $restaurant->id, 404);
-        $d = $request->validate(['name' => 'required|string|max:60', 'imports' => 'nullable|array|max:6', 'imports.*.name' => 'nullable|string|max:50', 'imports.*.url' => 'nullable|url|max:600']);
+        $d = $request->validate(['name' => 'required|string|max:60', 'description' => 'nullable|string|max:2000', 'features' => 'nullable|string|max:2000',
+            'sleeps' => 'nullable|integer|min:1|max:' . max(1, (int) $unit->type->sleeps), 'beds' => 'nullable|array', 'beds.*' => 'nullable|integer|min:0|max:12',
+            'dogs' => 'nullable|in:type,yes,no',
+            'photos' => 'nullable|array|max:6', 'photos.*' => 'image|mimes:jpg,jpeg,png,webp|max:6144', 'remove_photos' => 'nullable|array',
+            'imports' => 'nullable|array|max:6', 'imports.*.name' => 'nullable|string|max:50', 'imports.*.url' => 'nullable|url|max:600']);
         $imports = collect($d['imports'] ?? [])->filter(fn ($x) => ! empty($x['url']) && preg_match('#^https://#i', $x['url']))->map(fn ($x) => ['name' => trim($x['name'] ?? ''), 'url' => trim($x['url'])])->values()->all();
-        $unit->update(['name' => $d['name'], 'active' => $request->boolean('active', true), 'ical_imports' => $imports]);
+        // This room's own photos (a view, a four-poster…), shown to guests alongside the room type's.
+        $photos = array_values(array_diff((array) $unit->photos, (array) ($d['remove_photos'] ?? [])));
+        foreach ((array) $request->file('photos', []) as $f) {
+            $photos[] = $f->storeAs('stays/' . $restaurant->id, Str::random(20) . '.' . $f->extension(), 'public');
+        }
+        foreach (array_diff((array) $unit->photos, $photos) as $gone) {
+            Storage::disk('public')->delete($gone);
+        }
+        $features = array_values(array_filter(array_map(fn ($x) => mb_substr(trim(ltrim(trim($x), '-•*')), 0, 100), preg_split('/\r?\n/', (string) ($d['features'] ?? '')))));
+        $beds = array_filter(array_map('intval', array_intersect_key((array) ($d['beds'] ?? []), StayUnit::BEDS)));
+        $unit->update(['name' => $d['name'], 'description' => trim((string) ($d['description'] ?? '')) ?: null, 'photos' => array_slice($photos, 0, 6),
+            'features' => array_slice($features, 0, 15) ?: null, 'sleeps' => $d['sleeps'] ?? null, 'beds' => $beds ?: null,
+            'family' => $request->boolean('family'), 'cot' => $request->boolean('cot'), 'dogs' => match ($d['dogs'] ?? 'type') { 'yes' => true, 'no' => false, default => null },
+            'active' => $request->boolean('active', true), 'ical_imports' => $imports]);
         $problem = $imports ? $cal->import($unit->fresh()) : null;
         return back()->with('ok', $unit->name . ' saved.' . ($imports ? ($problem ? ' Calendar sync: ' . $problem : ' Calendars synced.') : ''));
     }

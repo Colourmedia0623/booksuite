@@ -14,7 +14,7 @@ class StayType extends Model
 
     protected function casts(): array
     {
-        return ['arrival_days' => 'array', 'amenities' => 'array', 'photos' => 'array', 'pets' => 'boolean', 'active' => 'boolean'];
+        return ['arrival_days' => 'array', 'amenities' => 'array', 'photos' => 'array', 'pets' => 'boolean', 'choose_room' => 'boolean', 'active' => 'boolean'];
     }
 
     public function restaurant() { return $this->belongsTo(Restaurant::class); }
@@ -24,5 +24,11 @@ class StayType extends Model
     public function noun(): string
     {
         return ['room' => 'room', 'cottage' => 'property', 'pod' => 'unit', 'pitch' => 'pitch', 'tent' => 'tent'][$this->kind] ?? 'room';
+    }
+
+    /** Dogs are welcome in this type, or in at least one of its rooms. */
+    public function dogsSomewhere(): bool
+    {
+        return $this->pets || $this->units()->where('active', true)->where('dogs', true)->exists();
     }
 }

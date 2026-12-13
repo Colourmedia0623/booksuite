@@ -20,12 +20,26 @@
     <h3 style="font-size:14px;margin:14px 0 6px">{{ $t->noun() === 'room' ? 'Rooms' : 'Units' }} ({{ $t->units->count() }})</h3>
     @foreach ($t->units as $u)
       <details class="unitrow"><summary><b>{{ $u->name }}</b>@if (! $u->active) <small class="muted">not in use</small>@endif @if (count((array) $u->ical_imports))<small class="muted"> · syncs with {{ count($u->ical_imports) }} calendar{{ count($u->ical_imports) === 1 ? '' : 's' }}{{ $u->ical_synced_at ? ', ' . $u->ical_synced_at->diffForHumans() : '' }}</small>@endif @if ($u->ical_error)<small style="color:var(--red)"> · {{ $u->ical_error }}</small>@endif</summary>
-        <form method="post" action="{{ route('app.stays.unit.save', [$r, $u]) }}" style="padding:10px 0">@csrf
+        <form method="post" enctype="multipart/form-data" action="{{ route('app.stays.unit.save', [$r, $u]) }}" style="padding:10px 0">@csrf
           <div class="grid-2"><label class="field"><span>Name</span><input name="name" value="{{ $u->name }}" maxlength="60" required></label>
             <label class="switch" style="align-self:center"><input type="checkbox" name="active" value="1" @checked($u->active)> In use</label></div>
+          <label class="field"><span>About this room <small>(optional; shown to guests: the view, the bed, a bath, stairs…)</small></span><textarea name="description" rows="3" maxlength="2000" placeholder="e.g. Corner room with views over Derwentwater, king-size bed and a roll-top bath.">{{ $u->description }}</textarea></label>
+          <label class="field"><span>Features <small>(one per line; guests see them as a list)</small></span><textarea name="features" rows="4" maxlength="2000" placeholder="Views over the lake&#10;Roll-top bath&#10;Nespresso machine&#10;Ground floor">{{ implode("\n", (array) $u->features) }}</textarea></label>
+          <div class="unitfacts">
+            <label class="field"><span>Sleeps</span><input type="number" name="sleeps" min="1" max="{{ $t->sleeps }}" value="{{ $u->sleeps }}" placeholder="{{ $t->sleeps }}"></label>
+            @foreach (\App\Models\StayUnit::BEDS as $bk => [$one, $many])<label class="field"><span>{{ $many }}</span><input type="number" name="beds[{{ $bk }}]" min="0" max="12" value="{{ ($u->beds ?? [])[$bk] ?? '' }}" placeholder="0"></label>@endforeach
+          </div>
+          <div class="row" style="gap:18px;flex-wrap:wrap;margin:2px 0 12px;align-items:center">
+            <label class="switch"><input type="checkbox" name="family" value="1" @checked($u->family)> Family room</label>
+            <label class="switch"><input type="checkbox" name="cot" value="1" @checked($u->cot)> Cot available</label>
+            <label class="field" style="margin:0"><span>Dogs</span><select name="dogs"><option value="type" @selected($u->dogs === null)>As the room type ({{ $t->pets ? 'welcome' : 'not allowed' }})</option><option value="yes" @selected($u->dogs === true)>Welcome in this room</option><option value="no" @selected($u->dogs === false)>Not in this room</option></select></label>
+          </div>
+          <p style="margin:6px 0;font-weight:700;font-size:13.5px">Photos of this room <small class="muted" style="font-weight:400">(up to 6; guests see them with the {{ strtolower($t->name) }} photos)</small></p>
+          @if ($u->photos)<div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:8px">@foreach ($u->photos as $ph)<label style="text-align:center;font-size:12px"><img src="{{ asset('storage/' . $ph) }}" alt="" style="width:110px;height:80px;object-fit:cover;border-radius:8px;display:block"><input type="checkbox" name="remove_photos[]" value="{{ $ph }}"> Remove</label>@endforeach</div>@endif
+          <input type="file" name="photos[]" accept="image/jpeg,image/png,image/webp" multiple style="margin-bottom:14px">
           <p style="margin:6px 0;font-weight:700;font-size:13.5px">Calendar sync</p>
           <p class="muted" style="font-size:13px;margin:0 0 8px">If this room is also on Airbnb, Booking.com or Vrbo, paste each site’s calendar (iCal) link here, so their bookings block it here. Then give them this link, so your bookings block it there:</p>
-          <input readonly value="{{ $u->icalUrl() }}" onclick="this.select()" style="width:100%;margin-bottom:10px;font-size:12.5px">
+          <div class="copyline"><input readonly value="{{ $u->icalUrl() }}" onclick="this.select()" aria-label="{{ $u->name }} calendar link"><button type="button" class="btn btn-ghost btn-sm" onclick="var i=this.previousElementSibling;i.select();navigator.clipboard&&navigator.clipboard.writeText(i.value);this.textContent='Copied'">Copy</button></div>
           @php $im = array_pad((array) $u->ical_imports, 3, ['name' => '', 'url' => '']); @endphp
           @foreach ($im as $i => $x)<div class="grid-2" style="grid-template-columns:1fr 2fr"><label class="field"><span>Site</span><input name="imports[{{ $i }}][name]" value="{{ $x['name'] }}" placeholder="e.g. Airbnb" maxlength="50"></label><label class="field"><span>Calendar link</span><input name="imports[{{ $i }}][url]" value="{{ $x['url'] }}" placeholder="https://…ics" maxlength="600"></label></div>@endforeach
           <div class="row" style="gap:8px"><button class="btn btn-primary btn-sm">Save</button>
