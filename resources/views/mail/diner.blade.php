@@ -11,7 +11,7 @@
     'cancelled_by_you' => 'Cancellation', 'cancelled_by_venue' => 'Cancellation', 'thanks' => 'Thank you'][$kind] ?? '';
   $addr = collect([$r->address, $r->town, $r->postcode])->filter()->implode(', ');
   $map = $addr ? 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode($r->name . ', ' . $addr) : null;
-  $first = trim(explode(' ', trim((string) $b->name))[0] ?? '') ?: $b->name;
+  $first = \App\Support\Wording::greetName((string) $b->name);
   $btn = 'display:inline-block;background:' . $accent . ';color:' . $accentInk . ';text-decoration:none;font-weight:700;font-size:15px;padding:14px 28px;border-radius:8px;font-family:' . $font;
   $btn2 = 'display:inline-block;background:#ffffff;color:' . $ink . ';text-decoration:none;font-weight:600;font-size:14px;padding:12px 22px;border-radius:8px;border:1px solid ' . $line . ';font-family:' . $font;
   $lbl = 'font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:' . $muted . ';padding-bottom:4px';
@@ -51,7 +51,7 @@
     elseif ($b->paid === 'kept' && $kind === 'cancelled_by_you') { $notes[] = 'As this was less than ' . $r->setting('refund_hours') . ' hours before the booking, the deposit of ' . $money($b->deposit_pence) . ' isn’t refundable.'; }
     elseif ($b->paid === 'paid' && $live) { $notes[] = ($b->event ? 'Tickets paid: ' : 'Deposit paid: ') . $money($b->deposit_pence) . '.' . ($b->event ? '' : ' Cancel at least ' . $r->setting('refund_hours') . ' hours before for a full refund.'); }
     if ($kind === 'confirmed' && $b->menu_id && $b->menu) { $notes[] = 'We’re serving our ' . $b->menu->label() . '. Please choose everyone’s food before you come.'; }
-    if ($b->notes && $live) { $notes[] = 'Your notes: “' . \Illuminate\Support\Str::limit($b->notes, 200) . '”'; }
+    if ($b->notes && $live && in_array($b->source, \App\Models\Booking::ONLINE, true)) { $notes[] = 'Your notes: “' . \Illuminate\Support\Str::limit($b->notes, 200) . '”'; }
     if ($r->setting('policy') && in_array($kind, ['confirmed', 'requested'], true)) { $notes[] = $r->setting('policy'); }
   @endphp
   @if ($notes)

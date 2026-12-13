@@ -13,7 +13,7 @@
   $nights = $s->nightCount();
   $addr = collect([$r->address, $r->town, $r->postcode])->filter()->implode(', ');
   $map = $addr ? 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode($r->name . ', ' . $addr) : null;
-  $first = trim(explode(' ', trim($s->name))[0] ?? '') ?: $s->name;
+  $first = \App\Support\Wording::greetName((string) $s->name);
   $live = in_array($kind, ['confirmed', 'reminder'], true);
   $title = ['confirmed' => 'Your stay is confirmed', 'reminder' => 'We’ll see you soon', 'cancelled' => 'Your stay has been cancelled', 'cancelled_by_you' => 'Your stay has been cancelled'][$kind] ?? 'Your stay';
   $kicker = ['confirmed' => 'Booking confirmation', 'reminder' => 'Your stay is coming up', 'cancelled' => 'Cancellation', 'cancelled_by_you' => 'Cancellation'][$kind] ?? '';

@@ -129,4 +129,19 @@ class Wording
         $parts = $uni ? ($len <= 70 ? 1 : (int) ceil($len / 67)) : ($len <= 160 ? 1 : (int) ceil($len / 153));
         return [$len, max(1, $parts), $uni];
     }
+
+    /** How to greet someone by name: "Chris" for "Chris Marshall", but a group or titled name in full ("The Nakamura party", "Dr Patel"). */
+    public static function greetName(string $name): string
+    {
+        $name = trim($name);
+        $words = preg_split('/\s+/', $name);
+        if (count($words) < 2) {
+            return $name;
+        }
+        $first = mb_strtolower(rtrim($words[0], '.'));
+        if (in_array($first, ['the', 'mr', 'mrs', 'ms', 'miss', 'mx', 'dr', 'prof', 'sir', 'lady', 'lord'], true) || preg_match('/\b(party|family|group|team|ltd|limited|club)\b/i', $name) || str_contains($name, '&')) {
+            return $name;
+        }
+        return $words[0];
+    }
 }
