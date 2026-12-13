@@ -616,3 +616,23 @@
 	window.addEventListener('resize', size);
 	if (stored()) { set(true); }
 })();
+
+/* Side panel: links marked data-panel open beside the page instead of leaving it (e.g. stock items from a count). */
+(function () {
+	if (document.body.classList.contains('inpanel')) { return; }
+	var wrap = null;
+	function close() { if (wrap) { wrap.classList.remove('open'); setTimeout(function () { if (wrap && !wrap.classList.contains('open')) { wrap.remove(); wrap = null; } }, 250); } }
+	document.addEventListener('click', function (e) {
+		var a = e.target.closest && e.target.closest('a[data-panel]');
+		if (!a || e.metaKey || e.ctrlKey || e.shiftKey) { return; }
+		e.preventDefault();
+		if (wrap) { wrap.remove(); }
+		var url = a.href + (a.href.indexOf('?') > -1 ? '&' : '?') + 'panel=1';
+		wrap = document.createElement('div'); wrap.className = 'sidepanel';
+		wrap.innerHTML = '<div class="sp-bg" data-spclose></div><aside class="sp-box" role="dialog" aria-label="Details"><div class="sp-bar"><a class="btn btn-ghost btn-sm" href="' + a.href + '">Open full page</a><button type="button" class="btn btn-ghost btn-sm" data-spclose>Close ✕</button></div><iframe src="' + url + '" title="Details"></iframe></aside>';
+		document.body.appendChild(wrap);
+		wrap.querySelectorAll('[data-spclose]').forEach(function (x) { x.addEventListener('click', close); });
+		requestAnimationFrame(function () { wrap.classList.add('open'); });
+	});
+	document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { close(); } });
+})();

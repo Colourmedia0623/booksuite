@@ -25,7 +25,7 @@
       @foreach ($items as $it)
         @if ($it->category !== $last)@php $last = $it->category; @endphp<tr><th colspan="4" style="background:var(--bg)">{{ StockItem::CATEGORIES[$it->category] }}</th></tr>@endif
         @php $v = $c->lines[$it->id] ?? null; $whole = $v !== null && $it->pack_size > 1 ? floor($v / $it->pack_size) : ($v !== null && $it->pack_size <= 1 ? $v : ''); $loose = $v !== null && $it->pack_size > 1 ? round($v - $whole * $it->pack_size, 3) : ''; @endphp
-        <tr><td><a href="{{ route('app.stock.item', [$restaurant, $it]) }}" target="_blank" rel="noopener" title="Open {{ $it->name }} in a new tab (your counts here stay put)">{{ $it->name }}</a></td>
+        <tr><td><a href="{{ route('app.stock.item', [$restaurant, $it]) }}" data-panel title="See {{ $it->name }} (your counts here stay put)">{{ $it->name }}</a></td>
           <td><input class="input" type="number" step="0.01" min="0" name="c[{{ $it->id }}][packs]" value="{{ $whole }}" style="max-width:90px" aria-label="Whole {{ $it->pack_name }}s"> <small class="muted">{{ $it->pack_name }}s</small></td>
           <td>@if ($it->pack_size > 1)<input class="input" type="number" step="0.1" min="0" name="c[{{ $it->id }}][units]" value="{{ $loose ?: '' }}" style="max-width:90px" aria-label="Loose {{ $it->unit }}"> <small class="muted">{{ StockItem::UNITS[$it->unit] }}</small>@endif</td>
           <td class="muted">{{ $it->show($it->on_hand) }}</td></tr>

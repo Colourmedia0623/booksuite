@@ -25,7 +25,7 @@
       <thead><tr><th>Item</th><th>Kind</th><th>In stock</th><th>Alert below</th><th>Cost</th><th>Value</th></tr></thead>
       @foreach ($items as $s)
         <tr class="{{ $s->low() ? 'row-low' : '' }}">
-          <td><a href="{{ route('app.stock.item', [$r, $s]) }}"><b>{{ $s->name }}</b></a>@if ($s->sell_on_till)<span class="badge" style="margin-left:6px">On till</span>@endif<br><small class="muted">{{ $s->supplier?->name }}{{ $s->code ? ' · ' . $s->code : '' }}</small></td>
+          <td><a href="{{ route('app.stock.item', [$r, $s]) }}" data-panel><b>{{ $s->name }}</b></a>@if ($s->sell_on_till)<span class="badge" style="margin-left:6px">On till</span>@endif<br><small class="muted">{{ $s->supplier?->name }}{{ $s->code ? ' · ' . $s->code : '' }}</small></td>
           <td>{{ StockItem::CATEGORIES[$s->category] ?? $s->category }}</td>
           <td>@if (! $s->track)<span class="badge">Not tracked</span>@else<b>{{ $s->show($s->on_hand) }}</b>@endif @if ($s->low())<br><span class="badge badge-cancelled">Low</span>@endif</td>
           <td>{{ $s->par !== null ? $s->show($s->par) : '—' }}</td>

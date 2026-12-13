@@ -86,7 +86,7 @@ class StockController extends Controller
         if ($new && ! empty($d['opening_packs'])) {
             $this->inv->move($item, (float) $d['opening_packs'] * $item->pack_size, 'adjust', null, 'Opening stock', $this->by($request));
         }
-        return redirect()->route('app.stock.item', [$restaurant, $item])->with('ok', $item->name . ' saved.');
+        return redirect()->route('app.stock.item', [$restaurant, $item] + ($request->boolean('panel') ? ['panel' => 1] : []))->with('ok', $item->name . ' saved.');
     }
 
     /** Waste, spillage, staff drinks, breakages, or a correction. */
