@@ -1,21 +1,33 @@
-@extends('mail.layout', ['heading' => $r->name, 'brand' => $r->brand_colour, 'brandInk' => $r->brandInk(), 'sender' => $r->name])
+@php
+  // Group enquiries: the acknowledgement, and the venue's reply.
+  $S = \App\Support\MailStyle::for($r);
+  $fmt = fn ($d, $f) => $d->format(\App\Support\Region::fmt($f));
+  if ($kind === 'ack') {
+      $w ??= \App\Support\Wording::email($r, 'enquiry_ack', ['name' => $e->name, 'party' => $e->party, 'date' => $fmt($e->date, 'l j F'), 'restaurant' => $r->name]);
+      $heading = $w['heading']; $kicker = 'Group enquiry';
+  } else {
+      $heading = 'About your group booking'; $kicker = 'Group booking';
+  }
+@endphp
+@extends('mail.pro', ['r' => $r, 'kicker' => $kicker, 'title' => $heading, 'preheader' => $heading . ': ' . $e->party . ' people, ' . $fmt($e->date, 'D j M')])
 @section('body')
-@php $btn = $r->emailButton(); @endphp
-@if ($kind === 'venue')
-  <p style="font-size:18px;font-weight:700">New group enquiry</p>
-  <p><b>{{ $e->party }} people</b>, {{ $e->date->format(\App\Support\Region::fmt('l j F Y')) }}@if ($e->time) around {{ $e->time }}@endif<br>
-  {{ $e->name }} · {{ $e->email }}@if ($e->phone) · {{ $e->phone }}@endif<br>
-  @if ($e->occasion)Occasion: {{ $e->occasion }}<br>@endif @if ($e->budget)Budget: {{ $e->budget }}<br>@endif</p>
-  @if ($e->message)<p style="background:rgba(127,127,127,.12);border-radius:12px;padding:12px 14px;white-space:pre-line">{{ $e->message }}</p>@endif
-  <p><a href="{{ route('app.groups.show', [$r, $e]) }}" style="{{ $btn }}">Reply in BookSuite</a></p>
-@elseif ($kind === 'ack')
-  <p>Hi {{ $e->name }},</p>
-  @php $w ??= \App\Support\Wording::email($r, 'enquiry_ack', ['name' => $e->name, 'party' => $e->party, 'date' => $e->date->format(\App\Support\Region::fmt('l j F')), 'restaurant' => $r->name]); @endphp
-  <p style="font-size:18px;font-weight:700">{{ $w['heading'] }}</p>@if ($w['text'])<p>{{ $w['text'] }}</p>@endif
-@else
-  <p>Hi {{ $e->name }},</p>
-  <div style="white-space:pre-line">{{ $text }}</div>
-  @if (! empty($menu))<p><a href="{{ $r->menuUrl() }}#menu-{{ $menu->id }}" style="{{ $btn }}">See the {{ $menu->name }}</a></p>@endif
-  <p style="opacity:.75;font-size:13px;margin-top:18px">Your enquiry: {{ $e->party }} people, {{ $e->date->format(\App\Support\Region::fmt('l j F Y')) }}@if ($e->time), around {{ $e->time }}@endif. Reply to this email to answer us.</p>
-@endif
+  <tr><td style="padding:34px 40px 8px">
+    <h1 style="{{ $S['h1'] }}">{{ $heading }}</h1>
+    <p style="{{ $S['p'] }}">Dear {{ \App\Support\Wording::greetName((string) $e->name) }},</p>
+    @if ($kind === 'ack')@if ($w['text'])<p style="{{ $S['p'] }};white-space:pre-line">{{ $w['text'] }}</p>@endif
+    @else<div style="{{ $S['p'] }};white-space:pre-line">{{ $text }}</div>@endif
+  </td></tr>
+  <tr><td style="padding:18px 40px 6px">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid {{ $S['line'] }};border-radius:10px">
+      <tr>
+        <td width="50%" valign="top" style="padding:18px 20px;border-right:1px solid {{ $S['line'] }}"><div style="{{ $S['lbl'] }}">Date</div><div style="{{ $S['val'] }}">{{ $fmt($e->date, 'l j F Y') }}</div>@if ($e->time)<div style="font-size:13px;color:{{ $S['muted'] }}">Around {{ $e->time }}</div>@endif</td>
+        <td width="50%" valign="top" style="padding:18px 20px"><div style="{{ $S['lbl'] }}">Group</div><div style="{{ $S['val'] }}">{{ $e->party }} people</div>@if ($e->occasion)<div style="font-size:13px;color:{{ $S['muted'] }}">{{ $e->occasion }}</div>@endif</td>
+      </tr>
+    </table>
+  </td></tr>
+  <tr><td align="center" style="padding:28px 40px 8px">
+    @if (! empty($menu))<a href="{{ $r->menuUrl() }}#menu-{{ $menu->id }}" style="{{ $S['btn'] }}">See the {{ $menu->name }}</a><div style="height:10px;line-height:10px">&nbsp;</div>@endif
+    <div style="font-size:13px;color:{{ $S['muted'] }}">{{ $kind === 'ack' ? 'We’ll be in touch soon. ' : '' }}Reply to this email to talk to us.</div>
+  </td></tr>
+  @include('mail.pro-contact', ['S' => $S])
 @endsection

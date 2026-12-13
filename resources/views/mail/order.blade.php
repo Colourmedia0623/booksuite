@@ -1,21 +1,46 @@
-@extends('mail.layout', ['heading' => $r->name, 'brand' => $r->brand_colour, 'brandInk' => $r->brandInk(), 'sender' => $r->name])
+@php
+  // Food orders: placed (receipt) and ready.
+  $S = \App\Support\MailStyle::for($r);
+  $m = fn ($p) => \App\Models\Booking::money((int) $p);
+  if ($kind === 'ready') {
+      $w ??= \App\Support\Wording::email($r, 'order_ready', ['number' => $o->number, 'restaurant' => $r->name]);
+      $kicker = 'Order ready';
+  } else {
+      $w ??= \App\Support\Wording::email($r, 'order_placed', ['name' => $o->name, 'number' => $o->number, 'restaurant' => $r->name]);
+      $kicker = 'Order confirmation';
+  }
+  $how = $o->type === 'kiosk' ? 'We’ll call number ' . $o->number . ' when it’s ready' . ($o->phone ? ', and send you a text.' : '.')
+    : ($o->type === 'collection' ? 'Collect it at ' . ($o->collect_at?->format('g:ia') ?? 'the time you chose') . '.'
+    : ($o->type === 'delivery' ? 'We’ll deliver it to ' . $o->address . ', ' . $o->postcode . ' at about ' . ($o->collect_at?->format('g:ia') ?? 'the time you chose') . '.'
+    : 'We’ll bring it to ' . ($o->table?->name ?? 'your table') . '.'));
+  $type = ['collection' => 'Collection', 'delivery' => 'Delivery', 'kiosk' => 'Counter', 'table' => 'At your table'][$o->type] ?? ucfirst((string) $o->type);
+@endphp
+@extends('mail.pro', ['r' => $r, 'kicker' => $kicker, 'title' => $w['heading'], 'preheader' => $w['heading'] . ' · order ' . $o->number])
 @section('body')
-@php $btn = $r->emailButton(); @endphp
-@if ($kind === 'ready')
-  @php $w ??= \App\Support\Wording::email($r, 'order_ready', ['number' => $o->number, 'restaurant' => $r->name]); @endphp
-  <p style="font-size:20px;font-weight:800">{{ $w['heading'] }}</p>@if ($w['text'])<p>{{ $w['text'] }}</p>@endif
-  <p>{{ collect([$r->address, $r->town])->filter()->implode(', ') }}</p>
-@else
-  @php $w ??= \App\Support\Wording::email($r, 'order_placed', ['name' => $o->name, 'number' => $o->number, 'restaurant' => $r->name]); @endphp
-  <p style="font-size:20px;font-weight:800">{{ $w['heading'] }}</p>@if ($w['text'])<p>{{ $w['text'] }}</p>@endif
-  <p>{{ $o->type === 'kiosk' ? 'We’ll call number ' . $o->number . ' when it’s ready' . ($o->phone ? ', and send you a text.' : '.') : ($o->type === 'collection' ? 'Collect it at ' . ($o->collect_at?->format('g:ia') ?? 'the time you chose') . '.' : ($o->type === 'delivery' ? 'We’ll deliver it to ' . $o->address . ', ' . $o->postcode . ' at about ' . ($o->collect_at?->format('g:ia') ?? 'the time you chose') . '.' : 'We’ll bring it to ' . ($o->table?->name ?? 'your table') . '.')) }}</p>
-  <table width="100%" cellpadding="0" cellspacing="0" style="border-top:1px solid #eee;margin:10px 0">
-    @foreach ($o->items as $i)
-      <tr><td style="padding:6px 0;border-bottom:1px solid #eee">{{ $i->qty }} × {{ $i->name }}@if ($i->options)<br><small style="opacity:.75">{{ implode(', ', $i->options) }}</small>@endif</td><td style="padding:6px 0;border-bottom:1px solid #eee;text-align:right">{{ \App\Models\Booking::money($i->lineTotal()) }}</td></tr>
-    @endforeach
-    @if ($o->delivery_fee_pence)<tr><td style="padding:6px 0">Delivery</td><td style="padding:6px 0;text-align:right">{{ \App\Models\Booking::money($o->delivery_fee_pence) }}</td></tr>@endif
-    <tr><td style="padding:8px 0;font-weight:800">Total{{ $o->paid === 'paid' ? ' (paid)' : ' (pay ' . (['collection' => 'when you collect', 'kiosk' => 'at the counter', 'delivery' => 'on delivery'][$o->type] ?? 'at the table') . ')' }}</td><td style="padding:8px 0;text-align:right;font-weight:800">{{ $o->total() }}</td></tr>
-  </table>
-  <p><a href="{{ $o->url() }}" style="{{ $btn }}">Track your order</a></p>
-@endif
+  <tr><td style="padding:34px 40px 8px">
+    <h1 style="{{ $S['h1'] }}">{{ $w['heading'] }}</h1>
+    @if ($kind !== 'ready' && $o->name)<p style="{{ $S['p'] }}">Dear {{ \App\Support\Wording::greetName((string) $o->name) }},</p>@endif
+    @if ($w['text'])<p style="{{ $S['p'] }};white-space:pre-line">{{ $w['text'] }}</p>@endif
+  </td></tr>
+  <tr><td style="padding:18px 40px 6px">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid {{ $S['line'] }};border-radius:10px"><tr>
+      <td width="50%" valign="top" style="padding:18px 20px;border-right:1px solid {{ $S['line'] }}"><div style="{{ $S['lbl'] }}">Order number</div><div style="font-size:22px;font-weight:800;color:{{ $S['ink'] }}">{{ $o->number }}</div></td>
+      <td width="50%" valign="top" style="padding:18px 20px"><div style="{{ $S['lbl'] }}">{{ $type }}</div><div style="font-size:14px;line-height:1.5;color:{{ $S['ink'] }}">{{ $kind === 'ready' ? 'Ready now' : $how }}</div></td>
+    </tr></table>
+  </td></tr>
+  @if ($kind !== 'ready')
+  <tr><td style="padding:22px 40px 4px">
+    <div style="font-size:16px;font-weight:700;margin-bottom:10px;color:{{ $S['ink'] }}">Your order</div>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:14px;color:{{ $S['ink'] }}">
+      @foreach ($o->items as $i)
+        <tr><td style="padding:8px 0;border-bottom:1px solid {{ $S['line'] }}">{{ $i->qty }} × {{ $i->name }}@if ($i->options)<br><span style="font-size:12.5px;color:{{ $S['muted'] }}">{{ implode(', ', $i->options) }}</span>@endif</td><td align="right" valign="top" style="padding:8px 0;border-bottom:1px solid {{ $S['line'] }}">{{ $m($i->lineTotal()) }}</td></tr>
+      @endforeach
+      @if ($o->delivery_fee_pence)<tr><td style="padding:8px 0;border-bottom:1px solid {{ $S['line'] }}">Delivery</td><td align="right" style="padding:8px 0;border-bottom:1px solid {{ $S['line'] }}">{{ $m($o->delivery_fee_pence) }}</td></tr>@endif
+      <tr><td style="padding:12px 0 4px;font-size:16px;font-weight:700">Total</td><td align="right" style="padding:12px 0 4px;font-size:16px;font-weight:700">{{ $o->total() }}</td></tr>
+      <tr><td colspan="2" style="padding:2px 0;color:{{ $S['muted'] }}">{{ $o->paid === 'paid' ? 'Paid, thank you.' : 'To pay ' . (['collection' => 'when you collect', 'kiosk' => 'at the counter', 'delivery' => 'on delivery'][$o->type] ?? 'at the table') . '.' }}</td></tr>
+    </table>
+  </td></tr>
+  <tr><td align="center" style="padding:28px 40px 8px"><a href="{{ $o->url() }}" style="{{ $S['btn'] }}">Track your order</a></td></tr>
+  @endif
+  @include('mail.pro-contact', ['S' => $S, 'directions' => in_array($o->type, ['collection', 'kiosk'], true)])
 @endsection
