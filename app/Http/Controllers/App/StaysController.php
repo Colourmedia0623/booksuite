@@ -32,9 +32,44 @@ class StaysController extends Controller
         $stays = Stay::whereIn('stay_unit_id', $unitIds)->whereNotIn('status', ['cancelled', 'expired'])
             ->where('arrival', '<', $to->format('Y-m-d'))->where('departure', '>', $from->format('Y-m-d'))->get()->groupBy('stay_unit_id');
         $blocks = StayBlock::whereIn('stay_unit_id', $unitIds)->where('date_from', '<', $to->format('Y-m-d'))->where('date_to', '>', $from->format('Y-m-d'))->get()->groupBy('stay_unit_id');
+        // Each room type, each night: rooms free and the price for one night.
+        $summary = [];
+        foreach ($types as $t) {
+            for ($i = 0; $i < $days; $i++) {
+                $d = $from->addDays($i);
+                $ds = $d->format('Y-m-d');
+                $taken = $t->units->filter(fn ($u) => $stays->get($u->id, collect())->contains(fn ($s) => $s->arrival->format('Y-m-d') <= $ds && $s->departure->format('Y-m-d') > $ds)
+                    || $blocks->get($u->id, collect())->contains(fn ($b) => \Carbon\CarbonImmutable::parse($b->date_from)->format('Y-m-d') <= $ds && \Carbon\CarbonImmutable::parse($b->date_to)->format('Y-m-d') > $ds))->count();
+                $q = $this->engine->quote($t, $d, $d->addDay(), $t->included, 0, [], false, 0, ['auto' => false]);
+                $summary[$t->id][$i] = ['free' => max(0, $t->units->count() - $taken), 'price' => $q['room']];
+            }
+        }
         $unplaced = Stay::where('restaurant_id', $restaurant->id)->whereNull('stay_unit_id')->whereIn('status', Stay::HOLDING)->where('departure', '>', $today->format('Y-m-d'))->get();
         return view('app.stays.index', ['types' => $types, 'stays' => $stays, 'blocks' => $blocks, 'from' => $from, 'days' => $days, 'today' => $today,
-            'day' => $this->engine->day($restaurant, $today), 'unplaced' => $unplaced]);
+            'day' => $this->engine->day($restaurant, $today), 'unplaced' => $unplaced, 'summary' => $summary]);
+    }
+
+    /** Dragged on the calendar: to another room, or other dates (same number of nights, same price). */
+    public function move(Request $request, Restaurant $restaurant)
+    {
+        $d = $request->validate(['stay' => 'required|integer', 'unit' => 'required|integer', 'arrival' => 'required|date_format:Y-m-d']);
+        $s = Stay::where('restaurant_id', $restaurant->id)->whereIn('status', ['confirmed', 'awaiting_payment', 'checked_in'])->findOrFail($d['stay']);
+        $unit = $restaurant->stayUnits()->where('active', true)->findOrFail($d['unit']);
+        $arrival = CarbonImmutable::createFromFormat('!Y-m-d', $d['arrival'], 'UTC');
+        if ($s->status === 'checked_in') {
+            $arrival = $s->arrival; // Someone already here can change room, not dates.
+        }
+        $departure = $arrival->addDays($s->nightCount());
+        if (! $this->engine->unitFree($unit, $arrival, $departure, $s->id)) {
+            return response()->json(['message' => $unit->name . ' isn’t free for ' . $arrival->format(\App\Support\Region::fmt('D j M')) . ' to ' . $departure->format(\App\Support\Region::fmt('D j M')) . '.'], 422);
+        }
+        if ($unit->stay_type_id !== $s->stay_type_id && $unit->type->sleeps < $s->guests()) {
+            return response()->json(['message' => $unit->name . ' only sleeps ' . $unit->type->sleeps . '.'], 422);
+        }
+        // Same price; the nights move with the stay so reports count the right dates.
+        $nights = array_values(array_map(fn ($n, $i) => ['date' => $arrival->addDays($i)->format('Y-m-d')] + $n, (array) $s->nights, array_keys((array) $s->nights)));
+        $s->update(['stay_unit_id' => $unit->id, 'stay_type_id' => $unit->stay_type_id, 'arrival' => $arrival->format('Y-m-d'), 'departure' => $departure->format('Y-m-d'), 'nights' => $nights]);
+        return response()->json(['ok' => true]);
     }
 
     public function create(Request $request, Restaurant $restaurant)
@@ -158,9 +193,11 @@ class StaysController extends Controller
         switch ($do) {
             case 'check_in':
                 $stay->update(['status' => 'checked_in', 'checked_in_at' => now()]);
+                app(\App\Services\StayStock::class)->take($stay, $request->user()->name);
                 return back()->with('ok', $stay->name . ' is checked in.');
             case 'undo_check_in':
                 $stay->update(['status' => 'confirmed', 'checked_in_at' => null]);
+                app(\App\Services\StayStock::class)->giveBack($stay, $request->user()->name);
                 return back()->with('ok', 'Check-in undone.');
             case 'check_out':
                 if ($stay->balance() > 0 && ! $request->boolean('anyway')) {

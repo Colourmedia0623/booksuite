@@ -13,7 +13,22 @@ class StayExtra extends Model
 
     protected function casts(): array
     {
-        return ['active' => 'boolean'];
+        return ['active' => 'boolean', 'stock_qty' => 'float'];
+    }
+
+    public function stockItem() { return $this->belongsTo(StockItem::class); }
+
+    /** How many of the extra a stay uses: a bottle per stay, or one breakfast per guest per night. */
+    public function units(int $nights, int $guests, int $qty = 1): int
+    {
+        return match ($this->per) { 'night' => $nights, 'guest' => $guests, 'guest_night' => $guests * $nights, default => 1 } * max(1, $qty);
+    }
+
+    /** Stock (in the stock item's own units) used by one of the extra. */
+    public function stockPer(): float
+    {
+        $s = $this->stockItem;
+        return $this->stock_qty ?: ($s ? ($s->sell_qty ?: $s->pack_size ?: 1) : 1);
     }
 
     public function priceFor(int $nights, int $guests, int $qty = 1): int

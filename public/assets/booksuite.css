@@ -1284,7 +1284,7 @@ body.inpanel { background: #f6f4ef; }
 
 /* Stays: calendar (tape chart) */
 .tape-in { min-width: calc(170px + var(--days) * 46px); }
-.trow { display: grid; grid-template-columns: 170px repeat(var(--days), minmax(46px, 1fr)); grid-template-rows: 46px; position: relative; border-bottom: 1px solid var(--line); }
+.trow { display: grid; grid-template-columns: 170px repeat(var(--days2), minmax(23px, 1fr)); grid-template-rows: 46px; position: relative; border-bottom: 1px solid var(--line); }
 .trow > * { grid-row: 1; }
 .thead { grid-template-rows: auto; background: #faf8f4; position: sticky; top: 0; z-index: 3; }
 .tunit { grid-column: 1; padding: 6px 10px; display: flex; flex-direction: column; justify-content: center; position: sticky; left: 0; background: #fff; z-index: 2; border-right: 1px solid var(--line); font-size: 13.5px; }
@@ -1367,3 +1367,28 @@ body.inpanel { background: #f6f4ef; }
 .pkgopt.on { border-color: var(--brand, #2f5d50); box-shadow: 0 0 0 2px var(--brand, #2f5d50) inset; }
 .pkgopt span { font-size: 13px; color: var(--ink-3, #666); }
 .staysum tr.saving td { color: #3c6146; font-weight: 700; }
+.xadmin { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 12px; align-items: start; }
+.xcard { margin: 0; }
+.xcard.off { opacity: .65; }
+.xcard summary { display: flex; gap: 12px; align-items: center; cursor: pointer; list-style: none; }
+.xcard summary::-webkit-details-marker { display: none; }
+.xcard img, .xcard .xph { width: 84px; height: 56px; object-fit: cover; border-radius: 8px; flex: none; background: #f3f1ec; }
+.xmeta { display: flex; flex-direction: column; gap: 2px; font-size: 14px; }
+.xstock { color: #3c6146; font-size: 12.5px; }
+.xstock.low { color: #a33b2f; font-weight: 700; }
+.xtile.soldout { opacity: .55; }
+
+/* Half-day bars: a stay starts in the afternoon and ends in the morning, so turnovers sit side by side. */
+.tbar { clip-path: polygon(9px 0, 100% 0, calc(100% - 9px) 100%, 0 100%); border-radius: 6px; padding-left: 14px; padding-right: 12px; margin-left: 1px; margin-right: 1px; }
+.tbar.cutl { clip-path: polygon(0 0, 100% 0, calc(100% - 9px) 100%, 0 100%); padding-left: 8px; }
+.tbar.cutr { clip-path: polygon(9px 0, 100% 0, 100% 100%, 0 100%); }
+.tbar.cutl.cutr { clip-path: none; }
+.tbar[draggable="true"] { cursor: grab; }
+.tbar.dragging { opacity: .45; }
+.tcell.over { background: #dfe9f2 !important; box-shadow: inset 0 0 0 2px #5e85a0; }
+.tgrouprow { background: #faf8f4; grid-template-rows: 40px; }
+.tgrouprow .tunit { background: #faf8f4; }
+.tgroup { text-transform: none; letter-spacing: 0; font-size: 13px; color: var(--ink, #222); padding: 6px 10px; border: 0; }
+.tsum { display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 11.5px; line-height: 1.15; border-left: 1px solid var(--line); color: var(--ink-3, #777); }
+.tsum b { font-size: 13px; color: var(--ink, #222); }
+.tsum.full b { color: #a33b2f; }

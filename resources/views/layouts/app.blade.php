@@ -39,6 +39,7 @@
           @if ($mgr)
             <a class="{{ $is('app.stays.reports') }}" href="{{ route('app.stays.reports', $r) }}">@include('partials.icon', ['name' => 'chart']) Room reports</a>
             <a class="{{ request()->routeIs('app.stays.setup', 'app.stays.type.*') ? 'on' : '' }}" href="{{ route('app.stays.setup', $r) }}">@include('partials.icon', ['name' => 'settings']) Rooms &amp; prices</a>
+            <a class="{{ $is('app.stays.extras') }}" href="{{ route('app.stays.extras', $r) }}">@include('partials.icon', ['name' => 'box']) Extras</a>
             <a class="{{ $is('app.stays.offers') }}" href="{{ route('app.stays.offers', $r) }}">@include('partials.icon', ['name' => 'gift']) Offers &amp; packages</a>
           @endif
           <a href="{{ route('public.stay.search', $r) }}" target="_blank" rel="noopener">@include('partials.icon', ['name' => 'globe']) Room booking page</a>

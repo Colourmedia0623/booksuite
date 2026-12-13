@@ -24,6 +24,16 @@ class StaySetupController extends Controller
         ]);
     }
 
+    /** Extras: their own page, each one optionally drawing from a stock item the till also sells. */
+    public function extras(Restaurant $restaurant, \App\Services\StayStock $stock)
+    {
+        return view('app.stays.extras', [
+            'extras' => $restaurant->stayExtras()->with('stockItem')->get(),
+            'stockItems' => $restaurant->stockItems()->where('active', true)->orderBy('name')->get(),
+            'reserved' => $stock->reserved($restaurant),
+        ]);
+    }
+
     public function editType(Restaurant $restaurant, ?StayType $type = null)
     {
         $type ??= new StayType(['kind' => 'room', 'sleeps' => 2, 'included' => 2, 'min_nights' => 1, 'max_nights' => 28, 'breakfast' => 'none', 'active' => true]);
@@ -146,10 +156,12 @@ class StaySetupController extends Controller
     {
         abort_unless(! $extra || $extra->restaurant_id === $restaurant->id, 404);
         $d = $request->validate(['name' => 'required|string|max:80', 'description' => 'nullable|string|max:200', 'price' => 'required|numeric|min:0|max:10000', 'per' => 'required|in:' . implode(',', array_keys(StayExtra::PER)),
-            'ask' => 'nullable|string|max:80', 'photo' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:6144']);
+            'ask' => 'nullable|string|max:80', 'photo' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:6144',
+            'stock_item_id' => 'nullable|integer', 'stock_qty' => 'nullable|numeric|min:0.001|max:10000']);
+        $stockId = ! empty($d['stock_item_id']) ? $restaurant->stockItems()->whereKey($d['stock_item_id'])->value('id') : null;
         $extra ??= new StayExtra();
         $extra->fill(['name' => $d['name'], 'description' => $d['description'] ?? null, 'price_pence' => (int) round($d['price'] * 100), 'per' => $d['per'], 'active' => $request->boolean('active', true),
-            'ask' => trim((string) ($d['ask'] ?? '')) ?: null]);
+            'ask' => trim((string) ($d['ask'] ?? '')) ?: null, 'stock_item_id' => $stockId, 'stock_qty' => $stockId && ! empty($d['stock_qty']) ? (float) $d['stock_qty'] : null]);
         if (! $extra->exists) {
             $extra->restaurant_id = $restaurant->id;
         }
@@ -160,7 +172,7 @@ class StaySetupController extends Controller
             $extra->photo = $request->hasFile('photo') ? $request->file('photo')->storeAs('stays/' . $restaurant->id, Str::random(20) . '.' . $request->file('photo')->extension(), 'public') : null;
         }
         $extra->save();
-        return back()->with('ok', $extra->name . ' saved.');
+        return redirect()->route('app.stays.extras', $restaurant)->with('ok', $extra->name . ' saved.');
     }
 
     public function deleteExtra(Restaurant $restaurant, StayExtra $extra)

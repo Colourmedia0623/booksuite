@@ -45,7 +45,7 @@ class StayController extends Controller
         $quote = $this->engine->quote($type, $arrival, $departure, $adults, $children, [], false, 0, ['code' => $code, 'package' => $package]);
         $free = $this->engine->freeUnits($type, $arrival, $departure)->count();
         return $this->framed(response()->view('public.stay.book', ['r' => $restaurant, 't' => $type, 'arrival' => $arrival, 'departure' => $departure, 'adults' => $adults, 'children' => $children,
-            'quote' => $quote, 'free' => $free, 'extras' => $restaurant->stayExtras()->where('active', true)->get(), 'deposit' => $this->engine->deposit($restaurant, $quote),
+            'quote' => $quote, 'free' => $free, 'extras' => $this->bookableExtras($restaurant), 'deposit' => $this->engine->deposit($restaurant, $quote),
             'payMode' => $this->payMode($restaurant), 'dining' => $this->dining->offersTables($restaurant), 'days' => $this->dayList($arrival, $departure),
             'petFee' => (int) $restaurant->setting('stays_pet_fee'), 'opts' => $restaurant->stayRequestOptions(), 'embed' => $this->embed($request),
             'code' => $code, 'package' => $package, 'packages' => $this->engine->packagesFor($type, $arrival, $departure, $adults, $children, $code)]), $this->embed($request));
@@ -70,6 +70,12 @@ class StayController extends Controller
         $departure = $arrival->addDays((int) $d['nights']);
         $this->bookable($restaurant, $arrival);
         $package = ! empty($d['package']) ? $restaurant->stayPackages()->where('active', true)->find((int) $d['package']) : null;
+        $okExtras = $this->bookableExtras($restaurant)->where('sold_out', false)->pluck('id')->all();
+        foreach ((array) ($d['extras'] ?? []) as $xid => $qty) {
+            if ((int) $qty > 0 && ! in_array((int) $xid, $okExtras, true)) {
+                throw ValidationException::withMessages(['extras' => 'Sorry, one of the extras you chose has just sold out.']);
+            }
+        }
         $quote = $this->engine->quote($type, $arrival, $departure, (int) $d['adults'], (int) ($d['children'] ?? 0), (array) ($d['extras'] ?? []), $request->boolean('breakfast'), (int) ($d['pets'] ?? 0),
             ['code' => $d['code'] ?? null, 'package' => $package]);
         if ($quote['problem']) {
@@ -172,6 +178,14 @@ class StayController extends Controller
     }
 
     // ------------------------------------------------------------------
+
+    /** Active extras, each marked sold out if its stock is all held or gone. */
+    private function bookableExtras(Restaurant $r)
+    {
+        $stock = app(\App\Services\StayStock::class);
+        $held = $stock->reserved($r);
+        return $r->stayExtras()->where('active', true)->with('stockItem')->get()->each(fn ($x) => $x->setAttribute('sold_out', ! $stock->available($x, $held)));
+    }
 
     private function code(Request $request): ?string
     {

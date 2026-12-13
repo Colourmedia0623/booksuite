@@ -60,18 +60,7 @@
   <div class="card"><h2>Nothing set up yet</h2><p class="muted">Start with what guests can book, for example “Double room” with 4 rooms, or “Shepherd’s hut” with 1.</p><a class="btn btn-primary" href="{{ route('app.stays.type.new', $r) }}">Add a room type</a></div>
 @endforelse
 
-<div class="card"><h2>Extras guests can add</h2>
-  @foreach ($extras as $x)
-    <details class="unitrow"><summary>@if ($x->photo)<img src="{{ asset('storage/' . $x->photo) }}" alt="" style="width:36px;height:24px;object-fit:cover;border-radius:4px;vertical-align:middle;margin-right:6px">@endif<b>{{ $x->name }}</b> · {{ $m($x->price_pence) }} {{ \App\Models\StayExtra::PER[$x->per] }}@if (! $x->active) <small class="muted">hidden</small>@endif</summary>
-      <form method="post" enctype="multipart/form-data" action="{{ route('app.stays.extra.save', [$r, $x]) }}" style="padding:8px 0">@csrf
-        @include('app.stays.extra-fields', ['x' => $x])
-        <div class="row" style="gap:8px"><button class="btn btn-primary btn-sm">Save</button><button class="btn btn-ghost btn-sm" formaction="{{ route('app.stays.extra.delete', [$r, $x]) }}">Delete</button></div>
-      </form></details>
-  @endforeach
-  <details style="margin-top:8px"><summary class="muted" style="cursor:pointer">Add an extra (flowers, champagne, dog, cot, late check-out, hamper…)</summary>
-    <form method="post" enctype="multipart/form-data" action="{{ route('app.stays.extra.add', $r) }}" style="margin-top:8px">@csrf @include('app.stays.extra-fields', ['x' => new \App\Models\StayExtra(['per' => 'stay', 'active' => true])])<button class="btn btn-ghost btn-sm">Add</button></form>
-  </details>
-</div>
+<div class="card"><h2>Extras</h2><p class="muted" style="margin:0 0 8px">Flowers, champagne, cots, late check-out: guests add them when they book.</p><a class="btn btn-ghost btn-sm" href="{{ route('app.stays.extras', $r) }}">Manage extras ({{ $extras->count() }})</a></div>
 
 <form method="post" action="{{ route('app.stays.settings', $r) }}" class="card">@csrf
   <h2>Booking and payment</h2>

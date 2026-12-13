@@ -252,6 +252,7 @@ Route::middleware('auth')->group(function () {
             Route::post('/stays/housekeeping/{unit}', [\App\Http\Controllers\App\StaysController::class, 'setHousekeeping'])->name('stays.hk');
             Route::get('/stays/reports', [\App\Http\Controllers\App\StaysController::class, 'reports'])->middleware('role:manager')->name('stays.reports');
             Route::post('/stays/block', [\App\Http\Controllers\App\StaysController::class, 'block'])->name('stays.block');
+            Route::post('/stays/move', [\App\Http\Controllers\App\StaysController::class, 'move'])->name('stays.move');
             Route::post('/stays/block/{block}/delete', [\App\Http\Controllers\App\StaysController::class, 'unblock'])->name('stays.unblock');
             Route::middleware('role:manager')->prefix('stays/setup')->group(function () {
                 Route::get('/', [\App\Http\Controllers\App\StaySetupController::class, 'index'])->name('stays.setup');
@@ -266,6 +267,7 @@ Route::middleware('auth')->group(function () {
                 Route::post('/units/{unit}/sync', [\App\Http\Controllers\App\StaySetupController::class, 'syncUnit'])->name('stays.unit.sync');
                 Route::post('/units/{unit}/delete', [\App\Http\Controllers\App\StaySetupController::class, 'deleteUnit'])->name('stays.unit.delete');
                 Route::post('/rates/{rate}/delete', [\App\Http\Controllers\App\StaySetupController::class, 'deleteRate'])->name('stays.rate.delete');
+                Route::get('/extras', [\App\Http\Controllers\App\StaySetupController::class, 'extras'])->name('stays.extras');
                 Route::post('/extras', [\App\Http\Controllers\App\StaySetupController::class, 'saveExtra'])->name('stays.extra.add');
                 Route::post('/extras/{extra}', [\App\Http\Controllers\App\StaySetupController::class, 'saveExtra'])->name('stays.extra.save');
                 Route::post('/extras/{extra}/delete', [\App\Http\Controllers\App\StaySetupController::class, 'deleteExtra'])->name('stays.extra.delete');

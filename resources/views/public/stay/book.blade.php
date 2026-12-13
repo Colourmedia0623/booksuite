@@ -41,14 +41,15 @@
             <div class="xgrid">
             @foreach ($extras as $x)
               @php $multi = in_array($x->per, ['stay', 'night'], true); @endphp
-              <div class="xtile" data-xtile>
+              <div class="xtile{{ $x->sold_out ? ' soldout' : '' }}" data-xtile>
                 @if ($x->photo)<img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($x->photo) }}" alt="{{ $x->name }}" loading="lazy">@endif
                 <div class="xtile-in">
                   <b>{{ $x->name }}</b>
                   @if ($x->description)<small class="muted">{{ $x->description }}</small>@endif
                   <span class="xprice">{{ $x->price_pence ? $m($x->price_pence) . ' ' . (\App\Models\StayExtra::PER[$x->per] ?? '') : 'Free' }}</span>
-                  <select name="extras[{{ $x->id }}]" data-x="{{ $x->priceFor($nights, $guests) }}" aria-label="{{ $x->name }}">@for ($n = 0; $n <= ($multi ? 5 : 1); $n++)<option value="{{ $n }}" @selected((int) old('extras.' . $x->id) === $n)>{{ $n === 0 ? 'No thanks' : ($multi ? ($n === 1 ? 'Add 1' : 'Add ' . $n) : 'Yes please') }}</option>@endfor</select>
-                  @if ($x->ask)<label class="xask" hidden><span>{{ $x->ask }}</span><input name="extra_notes[{{ $x->id }}]" maxlength="300" value="{{ old('extra_notes.' . $x->id) }}"></label>@endif
+                  @if ($x->sold_out)<span class="muted" style="font-size:13px">Sold out for now</span>@else
+                  <select name="extras[{{ $x->id }}]" data-x="{{ $x->priceFor($nights, $guests) }}" aria-label="{{ $x->name }}">@for ($n = 0; $n <= ($multi ? 5 : 1); $n++)<option value="{{ $n }}" @selected((int) old('extras.' . $x->id) === $n)>{{ $n === 0 ? 'No thanks' : ($multi ? ($n === 1 ? 'Add 1' : 'Add ' . $n) : 'Yes please') }}</option>@endfor</select>@endif
+                  @if ($x->ask && ! $x->sold_out)<label class="xask" hidden><span>{{ $x->ask }}</span><input name="extra_notes[{{ $x->id }}]" maxlength="300" value="{{ old('extra_notes.' . $x->id) }}"></label>@endif
                 </div>
               </div>
             @endforeach
@@ -107,7 +108,7 @@
   f.addEventListener('change', sum);
   // Extras that ask something (a message for the card) show the box once chosen.
   f.querySelectorAll('[data-xtile]').forEach(function (t) {
-    var sel = t.querySelector('select'), ask = t.querySelector('.xask');
+    var sel = t.querySelector('select'), ask = t.querySelector('.xask'); if (!sel) { return; }
     var upd = function () { var on = +sel.value > 0; t.classList.toggle('on', on); if (ask) { ask.hidden = !on; } };
     sel.addEventListener('change', upd); upd();
   });
