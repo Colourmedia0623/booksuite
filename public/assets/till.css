@@ -219,3 +219,4 @@ button { cursor: pointer; }
 .qbtn:active { transform: scale(.96); }
 .qnum { text-align: center; font-size: 44px; }
 .qopts { margin: 0 0 10px; color: #6f7468; }
+.tbtn.done { background: #2b2f27; color: #fff; }

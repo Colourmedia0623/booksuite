@@ -701,6 +701,10 @@
 		$('[data-heldn]').textContent = held ? '(' + held + ')' : '';
 		// Send only appears when there's something for the kitchen waiting to go.
 		$$('[data-act="send"], [data-act="sendcourse"]').forEach(function (x) { x.hidden = !held; });
+		// A bill that's already a tab doesn't need "To a bar tab"; a new sale doesn't need "Done".
+		var isTab = !c.table_id && !!c.name;
+		$$('[data-act="totab"]').forEach(function (x) { x.hidden = isTab; });
+		$$('[data-act="park"]').forEach(function (x) { x.hidden = !c.table_id && !c.name; });
 		$('[data-act=send]').disabled = !held;
 	}
 	/** Lines for the same thing (same name and choices) count together: "3× Rum" even if added at different times. */
@@ -775,6 +779,15 @@
 					.then(function (v) { if (!v) { return; } return guarded('POST', p + '/void', { reason: v.reason || null }).then(gotCheck); });
 			},
 			printbill: function () { printReceipt(c, 'bill'); return Promise.resolve(); },
+			park: function () {
+				// Leave this bill open (on its table or tab) and go back to the main screen.
+				toast((c.table_id ? c.label : (c.name ? c.name + '’s tab' : c.label)) + ' kept open.');
+				S.check = null; S.section = null; S.menuPicked = false; $('[data-mitems]').innerHTML = '';
+				var st = S.state && S.state.screen;
+				if (!st || st.start !== 'tables') { showSale(); } else { show(S.view === 'tabs' ? 'tabs' : 'tables'); }
+				refresh();
+				return Promise.resolve();
+			},
 			totable: function () {
 				var tables = S.state.tables.filter(function (t) { return !t.check || t.check.id !== c.id; });
 				if (!tables.length) { toast('No tables set up yet.'); return Promise.resolve(); }

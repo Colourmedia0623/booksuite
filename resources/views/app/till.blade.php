@@ -64,6 +64,7 @@
         <button type="button" class="tbtn" data-act="custom">Other item</button>
         <button type="button" class="tbtn" data-act="printbill">Print bill</button>
         <button type="button" class="tbtn danger" data-act="voidcheck">Cancel bill</button>
+        <button type="button" class="tbtn done" data-act="park">Done (keep it open)</button>
         <button type="button" class="tbtn pay" data-act="pay">Pay</button>
       </div>
     </div>
