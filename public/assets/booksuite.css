@@ -2095,3 +2095,28 @@ body.inpanel { background: #f6f4ef; }
 .eat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px; }
 .eat-card { color: inherit; text-decoration: none; display: block; } .eat-card .shc-img { position: relative; aspect-ratio: 3 / 2; border-radius: 14px; overflow: hidden; }
 .eat-card img { width: 100%; height: 100%; object-fit: cover; display: block; } .eat-card p { margin: 10px 0 0; }
+
+/* Full-page steps (dates, where to eat): edge to edge like a hotel's own site */
+.sh.sh-full { max-width: none; padding: 0; background: #fff; }
+.sh.sh-full > .sh-top { display: none; }
+.sh-full .sdates { margin: 0; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); }
+.sh-full .sdates-pic { padding: 22px 0 22px 22px; height: 100vh; box-sizing: border-box; }
+.sh-full .sdates-pic img { border-radius: 14px; }
+.sh-full .sdates-r { padding: 48px 7% 0; }
+.sh-full .sdates-back { left: 7%; top: 48px; width: 64px; height: 48px; }
+.sh-full .sbar.sbar-page { font-size: 16px; padding: 4px 8px; }
+.sh-full .sdates-h { font-size: clamp(32px, 3vw, 44px); font-weight: 400; letter-spacing: -.01em; margin: 84px 0 34px; }
+.sh-full .sdates-cal { max-width: 520px; }
+.sh-full .scal-page .scal-wd { font-size: 15px; text-transform: none; letter-spacing: 0; color: #444; padding-bottom: 14px; }
+.sh-full .scal-page .scal-grid { row-gap: 8px; }
+.sh-full .scal-page .scal-title { font-size: 17px; font-weight: 600; border-top: 1px solid #ebe8e1; padding-top: 22px; margin-bottom: 14px; }
+.sh-full .scal-page .scal-d { gap: 3px; }
+.sh-full .scal-page .scal-d b { font-size: 18px; font-weight: 500; }
+.sh-full .scal-page .scal-d small { font-size: 12.5px; color: #8a8780; }
+.sh-full .scal-page .scal-d.past b { color: #d4d1ca; }
+.sh-full .scal-page .scal-d.na { background: #f2f1ee; }
+.sh-full .scal-page .scal-hint { display: none; }
+.sh-full .sdates-foot { padding: 18px 2px 22px; }
+.sh-full .sdates-foot .rp-reserve { border-radius: 999px; padding: 14px 30px; }
+.sh-full .rp-notice { margin: 0; }
+@media (max-width: 860px) { .sh-full .sdates { grid-template-columns: 1fr; } .sh-full .sdates-pic { height: 240px; padding: 0; } .sh-full .sdates-pic img { border-radius: 0; } .sh-full .sdates-back { top: 256px; left: 16px; } .sh-full .sdates-r { padding: 24px 16px 0; } .sh-full .sdates-h { margin-top: 40px; } }
