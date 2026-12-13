@@ -801,7 +801,7 @@
 			},
 			totab: function () {
 				var tabs = (S.state.tabs || []).filter(function (x) { return x.id !== c.id; });
-				return ask({ title: 'Put this on a bar tab', text: tabs.length ? 'Add it to a tab that’s open, or start a new one.' : 'Start a tab with the guest’s name.',
+				return ask({ title: 'Add to a tab', text: tabs.length ? 'Add it to a tab that’s open, or start a new one.' : 'Start a tab with the guest’s name.',
 					fields: [{ name: 'name', label: 'New tab name', placeholder: 'e.g. Sam, or Table by the fire' }],
 					choices: tabs.map(function (x) { return { label: x.label + ' · ' + money(x.total) }; }), ok: 'Start new tab' })
 					.then(function (v) {

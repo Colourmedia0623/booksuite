@@ -58,12 +58,12 @@
         <button type="button" class="tbtn" data-act="sendcourse">Send a course</button>
         <button type="button" class="tbtn" data-act="discount">Discount</button>
         <button type="button" class="tbtn" data-act="service">Service</button>
-        <button type="button" class="tbtn alloc" data-act="totable">To a table</button>
-        <button type="button" class="tbtn alloc" data-act="totab">To a bar tab</button>
         <button type="button" class="tbtn" data-act="move">Move</button>
         <button type="button" class="tbtn" data-act="custom">Other item</button>
         <button type="button" class="tbtn" data-act="printbill">Print bill</button>
         <button type="button" class="tbtn danger" data-act="voidcheck">Cancel bill</button>
+        <button type="button" class="tbtn alloc" data-act="totable">To a table</button>
+        <button type="button" class="tbtn alloc tab" data-act="totab">Add to tab</button>
         <button type="button" class="tbtn done" data-act="park">Done (keep it open)</button>
         <button type="button" class="tbtn pay" data-act="pay">Pay</button>
       </div>
