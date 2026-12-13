@@ -62,7 +62,7 @@ class OrderController extends Controller
             'type' => 'required|in:table,collection,delivery,room',
             'address' => 'nullable|string|max:200',
             'postcode' => 'nullable|string|max:12',
-            'table' => 'nullable|string|max:16',
+            'table' => 'nullable|string|max:64',
             'cart' => 'required|array|min:1|max:60',
             'name' => 'nullable|string|max:120',
             'phone' => 'nullable|string|max:40',
