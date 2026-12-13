@@ -2,6 +2,9 @@
 @php
   $hero = $D['photo'] ?: ($r->setting('stays_dining_photo') ? \Illuminate\Support\Facades\Storage::disk('public')->url($r->setting('stays_dining_photo')) : null);
   $ws = \App\Support\Region::weekStart($r);
+  // Guests add allergies and needs in the notes box here, so the "Allergies and access" block isn't shown.
+  $bodyBefore = collect($bodyBefore)->reject(fn ($b) => ($b['type'] ?? '') === 'info')->all();
+  $after = collect($after ?? [])->reject(fn ($b) => ($b['type'] ?? '') === 'info')->all();
 @endphp
 <div class="bm bm-full {{ $embed ? 'embed' : '' }}" style="{{ $vars }}">
   @if (trim((string) $r->setting('booking_notice')))<div class="rp-notice">{{ $r->setting('booking_notice') }}</div>@endif
