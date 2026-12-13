@@ -5,7 +5,10 @@
   $r = $restaurant; $m = fn ($p) => \App\Models\Booking::money((int) $p);
   $D = \Carbon\CarbonImmutable::createFromFormat('!Y-m-d', $day, 'UTC');
   $toMin = fn ($hm) => (int) substr($hm, 0, 2) * 60 + (int) substr($hm, 3, 2);
-  $o = $toMin($open); $c = $toMin($close); $ppm = 1.2; $H = ($c - $o) * $ppm;
+  $o = $toMin($open); $c = $toMin($close);
+  // Taller for short bookings (10-minute tee times), so each has room to show.
+  $shortest = max(5, (int) ($services->min('duration_min') ?: 30)); $snapMin = max(5, min(15, (int) ($services->min('interval_min') ?: 15)));
+  $ppm = $shortest < 30 ? round(30 / $shortest, 2) : 1.2; $H = ($c - $o) * $ppm;
   $q = fn ($x = []) => route('app.spa', array_merge([$r, 'day' => $day, 'view' => $view, 'cat' => $cat ?: null, 'area' => $A['key']], $x));
   $colKey = $view === 'staff' ? 'staff_id' : 'room_id';
 @endphp
@@ -35,7 +38,7 @@
 @if ($cols->isEmpty())
   <div class="card"><p>No {{ strtolower(\App\Models\SpaResource::KINDS[$view]) }} set up yet. @if (auth()->user()->can_($r, 'manager'))<a href="{{ route('app.spa.setup', $r) }}">Add them in Treatments &amp; set-up</a>.@endif</p></div>
 @else
-<div class="spa-cal" data-spacal data-day="{{ $day }}" data-open="{{ $o }}" data-ppm="{{ $ppm }}" data-view="{{ $view }}" data-move="{{ route('app.spa.move', [$r, '__ID__']) }}" data-token="{{ csrf_token() }}">
+<div class="spa-cal" data-spacal data-day="{{ $day }}" data-open="{{ $o }}" data-ppm="{{ $ppm }}" data-snap="{{ $snapMin }}" data-view="{{ $view }}" data-move="{{ route('app.spa.move', [$r, '__ID__']) }}" data-token="{{ csrf_token() }}">
   <div class="spa-head" style="grid-template-columns: 64px repeat({{ $cols->count() }}, minmax(170px, 1fr))">
     <span></span>
     @foreach ($cols as $col)<div class="spa-colhead"><b>{{ $col->name }}</b><small>{{ $col->subtitle ?: ($col->kind === 'facility' ? 'Up to ' . $col->capacity . ' at once' : '') }}</small></div>@endforeach
@@ -178,7 +181,7 @@
   var open = +cal.dataset.open, ppm = +cal.dataset.ppm, day = cal.dataset.day, view = cal.dataset.view;
   var pad = function (n) { return (n < 10 ? '0' : '') + n; };
   var hm = function (min) { return pad(Math.floor(min / 60)) + ':' + pad(min % 60); };
-  var snap = function (y) { return open + Math.max(0, Math.round(y / ppm / 15) * 15); };
+  var step = +(cal.dataset.snap || 15), snap = function (y) { return open + Math.max(0, Math.round(y / ppm / step) * step); };
   var pasting = null;
   function post(id, data) {
     var body = new FormData(); body.append('_token', cal.dataset.token); Object.keys(data).forEach(function (k) { body.append(k, data[k]); });
