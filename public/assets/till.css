@@ -193,3 +193,17 @@ button { cursor: pointer; }
 .mi.withpic.out img { filter: grayscale(1) opacity(.5); }
 .mpane .mitems:has(.withpic) { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
 .bacts [hidden] { display: none !important; }
+/* Options and extras as tiles (touch screens) */
+.ogroup { margin: 0 0 14px; }
+.olabel { margin: 0 0 8px; font-size: 16px; }
+.olabel small { color: #6f7468; font-weight: 600; }
+.otiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+.otile { min-height: 84px; border: 2px solid #e2ded6; border-radius: 16px; background: #fff; font: inherit; text-align: left; padding: 12px 14px; display: flex; flex-direction: column; justify-content: space-between; cursor: pointer; color: #2b2f27; }
+.otile b { font-size: 17px; }
+.otile span { font-weight: 800; color: #5f6d52; }
+.otile.on { background: #5f6d52; border-color: #5f6d52; color: #fff; }
+.otile.on span { color: #fff; }
+.otile:active { transform: scale(.97); }
+.onote { border: 0; background: none; font: inherit; font-weight: 700; color: #5f6d52; padding: 6px 0; cursor: pointer; }
+.onotein { width: 100%; box-sizing: border-box; padding: 12px; border: 1.5px solid #d9d4cc; border-radius: 12px; font: inherit; font-size: 16px; margin-bottom: 6px; }
+.tdlg:has(.otiles) { width: min(640px, 94vw); }

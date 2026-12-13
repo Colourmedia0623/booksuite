@@ -994,28 +994,45 @@
 				.then(function (j) { gotCheck(j); toast(it.name + ' added'); });
 		}
 		if (!it.options.length) { send([], null).catch(fail); return; }
-		// Options: one fieldset per group, radios for "choose 1", tick boxes otherwise.
+		// Options and extras as big tiles to tap. "Choose 1" groups pick one; others toggle, up to their limit.
+		var pick = it.options.map(function () { return []; });
+		var oneTap = it.options.length === 1 && it.options[0].min === 1 && it.options[0].max === 1;
 		var html = '<h2>' + esc(it.name) + ' · ' + money(it.price) + '</h2>';
 		it.options.forEach(function (g, gi) {
-			html += '<fieldset><legend><b>' + esc(g.name) + '</b> <small>' + (g.min && g.min === g.max ? 'choose ' + g.min : g.max ? 'up to ' + g.max : 'optional') + '</small></legend>';
-			g.choices.forEach(function (c, ci) { html += '<label><input type="' + (g.max === 1 ? 'radio' : 'checkbox') + '" name="g' + gi + '" value="' + ci + '"> ' + esc(c.name) + (c.price_pence ? ' +' + money(c.price_pence) : '') + '</label>'; });
-			html += '</fieldset>';
+			html += '<div class="ogroup"><p class="olabel"><b>' + esc(g.name) + '</b> <small>' + (g.min && g.min === g.max ? 'choose ' + g.min : g.max ? 'up to ' + g.max : 'optional') + '</small></p><div class="otiles">';
+			g.choices.forEach(function (c, ci) { html += '<button type="button" class="otile" data-g="' + gi + '" data-c="' + ci + '"><b>' + esc(c.name) + '</b>' + (c.price_pence ? '<span>+' + money(c.price_pence) + '</span>' : '') + '</button>'; });
+			html += '</div></div>';
 		});
-		html += '<label class="f">Note for the kitchen<input name="notes" autocomplete="off"></label><p class="err" data-operr></p><div class="row"><button class="tbtn ghost" value="cancel" formnovalidate>Cancel</button><button class="tbtn primary" type="button" data-oadd>Add</button></div>';
+		if (it.course !== 9) { html += '<button type="button" class="onote" data-onote>+ Note for the kitchen</button><input class="onotein" name="notes" autocomplete="off" placeholder="e.g. no onions" hidden>'; }
+		html += '<p class="err" data-operr></p><div class="row"><button class="tbtn ghost" value="cancel" formnovalidate>Cancel</button>' + (oneTap ? '' : '<button class="tbtn primary" type="button" data-oadd>Add</button>') + '</div>';
 		dlgForm.innerHTML = html;
 		dlg.onclose = null;
-		$('[data-oadd]', dlgForm).addEventListener('click', function () {
+		function done() {
 			var opts = [], bad = null;
 			it.options.forEach(function (g, gi) {
-				var picked = $$('input[name="g' + gi + '"]:checked', dlgForm);
-				if (picked.length < g.min || (g.max && picked.length > g.max)) { bad = bad || 'Choose ' + g.name.toLowerCase() + '.'; }
-				picked.forEach(function (p) { opts.push([gi, +p.value]); });
+				if (pick[gi].length < g.min || (g.max && pick[gi].length > g.max)) { bad = bad || 'Choose ' + g.name.toLowerCase() + '.'; }
+				pick[gi].forEach(function (ci) { opts.push([gi, ci]); });
 			});
 			if (bad) { $('[data-operr]', dlgForm).textContent = bad; return; }
-			var notes = $('input[name=notes]', dlgForm).value;
+			var n = $('input[name=notes]', dlgForm);
 			dlg.close();
-			send(opts, notes).catch(fail);
+			send(opts, n ? n.value : null).catch(fail);
+		}
+		$$('.otile', dlgForm).forEach(function (t) {
+			t.addEventListener('click', function () {
+				var gi = +t.getAttribute('data-g'), ci = +t.getAttribute('data-c'), g = it.options[gi], at = pick[gi].indexOf(ci);
+				if (g.max === 1) { pick[gi] = at > -1 && !g.min ? [] : [ci]; }
+				else if (at > -1) { pick[gi].splice(at, 1); }
+				else if (!g.max || pick[gi].length < g.max) { pick[gi].push(ci); }
+				else { $('[data-operr]', dlgForm).textContent = 'Up to ' + g.max + ' ' + g.name.toLowerCase() + '.'; return; }
+				$('[data-operr]', dlgForm).textContent = '';
+				$$('.otile[data-g="' + gi + '"]', dlgForm).forEach(function (x) { x.classList.toggle('on', pick[gi].indexOf(+x.getAttribute('data-c')) > -1); });
+				if (oneTap) { done(); }
+			});
 		});
+		var nb = $('[data-onote]', dlgForm);
+		if (nb) { nb.addEventListener('click', function () { nb.hidden = true; var n = $('input[name=notes]', dlgForm); n.hidden = false; n.focus(); }); }
+		var add = $('[data-oadd]', dlgForm); if (add) { add.addEventListener('click', done); }
 		dlg.showModal();
 	}
 
