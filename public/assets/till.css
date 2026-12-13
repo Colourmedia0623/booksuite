@@ -185,3 +185,10 @@ button { cursor: pointer; }
 .tdlg fieldset label { display: inline-flex; align-items: center; gap: 8px; min-width: 150px; padding: 14px 16px; margin: 0 8px 8px 0; border: 2px solid #e2ded6; border-radius: 14px; font-size: 16px; font-weight: 600; cursor: pointer; background: #fff; }
 .tdlg fieldset label:has(input:checked) { border-color: #5f6d52; background: #e9efe4; }
 .tdlg fieldset input { width: 20px; height: 20px; accent-color: #5f6d52; }
+/* Dish photos on item tiles */
+.mi.withpic { padding: 0; overflow: hidden; justify-content: flex-start; background: #fff; border: 1.5px solid #ece4de; color: #2b2f27; }
+.mi.withpic img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; display: block; }
+.mi.withpic .mt { padding: 8px 10px 10px; display: flex; flex-direction: column; gap: 2px; }
+.mi.withpic .mt span { color: #2b2f27; }
+.mi.withpic.out img { filter: grayscale(1) opacity(.5); }
+.mpane .mitems:has(.withpic) { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }

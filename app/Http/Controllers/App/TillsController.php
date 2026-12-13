@@ -60,7 +60,7 @@ class TillsController extends Controller
         $this->mine($restaurant, $till);
         $d = $request->validate(['receipt' => 'required|in:ask,auto,off', 'width' => 'required|in:58,80', 'layout' => 'required|in:tabs,buttons,side', 'start' => 'required|in:sale,tables']);
         $till->update(['settings' => array_merge((array) $till->settings, ['receipt' => $d['receipt'], 'width' => (int) $d['width'], 'kitchen' => $request->boolean('kitchen'),
-            'layout' => $d['layout'], 'images' => $request->boolean('images'), 'start' => $d['start']])]);
+            'layout' => $d['layout'], 'images' => $request->boolean('images'), 'item_images' => $request->boolean('item_images'), 'start' => $d['start']])]);
         return back()->with('ok', 'Saved for ' . $till->name . '. Reopen the till on that device to see it.');
     }
 

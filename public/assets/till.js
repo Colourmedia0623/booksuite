@@ -908,6 +908,11 @@
 			b.className = 'mi' + (it.available ? '' : ' out') + (it.options.length ? ' opt' : '') + (S.editTiles ? ' editing' : '') + (fav ? ' fav' : '');
 			if (it.colour && it.available) { paint(b, it.colour); }
 			b.innerHTML = '<b>' + esc(it.name) + '</b><span>' + (it.available ? money(it.price) : (it.pid ? 'Out of stock' : 'Sold out')) + '</span>' + (it.left ? '<small style="font-size:11px;color:#3c6146">' + esc(it.left) + ' left</small>' : '');
+			if (it.photo && S.state.screen && S.state.screen.itemImages) {
+				// The dish's photo on top, name and price underneath.
+				b.classList.add('withpic');
+				b.innerHTML = '<img src="' + esc(it.photo) + '" alt="" loading="lazy"><div class="mt">' + b.innerHTML + '</div>';
+			}
 			b.disabled = !it.available && !S.editTiles;
 			b.addEventListener('click', function () {
 				if (S.editTiles) { editTile(it.pid ? 'product' : 'item', it.pid || it.id, it.name, it.colour, key); return; }

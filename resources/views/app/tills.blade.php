@@ -47,7 +47,8 @@
               <option value="tabs" @selected(($ps['layout'] ?? '') === 'tabs')>Categories as tabs along the top</option>
             </select></label>
           </div>
-          <label class="switch" style="margin-bottom:12px"><input type="checkbox" name="images" value="1" @checked($ps['images'] ?? true)> Show pictures on the category buttons (from the dishes’ photos)</label>
+          <label class="switch" style="margin-bottom:6px"><input type="checkbox" name="images" value="1" @checked($ps['images'] ?? true)> Show pictures on the category tiles (from the dishes’ photos)</label>
+          <label class="switch" style="margin-bottom:12px"><input type="checkbox" name="item_images" value="1" @checked($ps['item_images'] ?? false)> Show each dish’s photo on its tile</label>
           <p style="margin:0 0 8px;font-weight:700;font-size:13.5px">Printing on this till</p>
           <div class="grid-2">
             <label class="field"><span>Receipts</span><select name="receipt">
