@@ -37,6 +37,57 @@ class SpaController extends Controller
         ]);
     }
 
+    /** The spa at a glance: today, who's in now and next, how busy everyone is, and the days ahead. */
+    public function dashboard(Request $request, Restaurant $restaurant)
+    {
+        $now = $restaurant->wallNow();
+        $today = $now->format('Y-m-d');
+        [$open, $close] = $this->diary->hours($restaurant);
+        $mins = fn ($hm) => (int) substr($hm, 0, 2) * 60 + (int) substr($hm, 3, 2);
+        $dayMins = max(1, $mins($close) - $mins($open));
+        $res = $restaurant->spaResources()->where('active', true)->orderBy('sort')->orderBy('name')->get();
+        $staff = $res->where('kind', 'staff');
+        $rooms = $res->where('kind', 'room');
+        $all = $restaurant->spaAppointments()->with('service', 'staff', 'room', 'stay.unit')->whereDate('starts_at', $today)->orderBy('starts_at')->get();
+        $live = $all->whereIn('status', ['booked', 'arrived', 'completed']);
+        $busy = fn ($list, $col, $ids) => $list->whereIn($col, $ids)->sum(fn ($a) => $a->starts_at->diffInMinutes($a->ends_at));
+        $util = fn ($list, $col, $set) => $set->count() ? (int) round($busy($list, $col, $set->pluck('id')) / ($set->count() * $dayMins) * 100) : 0;
+        $tabs = [
+            'next' => $all->whereIn('status', ['booked', 'arrived'])->filter(fn ($a) => $a->starts_at->gt($now)),
+            'now' => $all->whereIn('status', ['booked', 'arrived'])->filter(fn ($a) => $a->starts_at->lte($now) && $a->ends_at->gt($now)),
+            'arrived' => $all->where('status', 'arrived'),
+            'done' => $all->where('status', 'completed'),
+            'noshow' => $all->where('status', 'no_show'),
+            'cancelled' => $all->where('status', 'cancelled'),
+        ];
+        $tab = array_key_exists($request->query('tab'), $tabs) ? $request->query('tab') : 'next';
+        // Late: booked, start time passed, not arrived.
+        $late = $all->where('status', 'booked')->filter(fn ($a) => $a->starts_at->lt($now) && $a->ends_at->gt($now));
+        // The next 14 days.
+        $span = in_array((int) $request->query('span'), [7, 14, 30], true) ? (int) $request->query('span') : 14;
+        $from = \Carbon\CarbonImmutable::createFromFormat('!Y-m-d', $today, 'UTC');
+        $ahead = $restaurant->spaAppointments()->whereIn('status', ['booked', 'arrived', 'completed'])
+            ->where('starts_at', '>=', $from)->where('starts_at', '<', $from->addDays($span))->get(['starts_at', 'ends_at', 'staff_id', 'price_pence']);
+        $forecast = [];
+        for ($i = 0; $i < $span; $i++) {
+            $d = $from->addDays($i);
+            $day = $ahead->filter(fn ($a) => $a->starts_at->format('Y-m-d') === $d->format('Y-m-d'));
+            $forecast[] = ['date' => $d, 'count' => $day->count(), 'revenue' => (int) $day->sum('price_pence'), 'util' => $util($day, 'staff_id', $staff)];
+        }
+        $top = $restaurant->spaAppointments()->whereIn('status', ['booked', 'arrived', 'completed'])->where('starts_at', '>=', $from->subDays(30))->where('starts_at', '<', $from->addDays(30))
+            ->selectRaw('spa_service_id, count(*) as n, sum(price_pence) as revenue')->groupBy('spa_service_id')->orderByDesc('n')->limit(6)->with('service')->get();
+        return view('app.spa.dashboard', [
+            'now' => $now, 'open' => $open, 'close' => $close, 'openMin' => $mins($open), 'dayMins' => $dayMins,
+            'staff' => $staff, 'rooms' => $rooms, 'facilities' => $res->where('kind', 'facility'), 'all' => $all, 'live' => $live, 'late' => $late,
+            'tabs' => $tabs, 'tab' => $tab, 'span' => $span, 'forecast' => $forecast, 'top' => $top,
+            'stats' => [
+                'treatments' => $live->count(), 'revenue' => (int) $live->sum('price_pence'), 'paid' => (int) $live->where('paid', true)->sum('price_pence'),
+                'staffUtil' => $util($live, 'staff_id', $staff), 'roomUtil' => $util($live, 'room_id', $rooms),
+                'guests' => $live->pluck('name')->unique()->count(), 'inHouse' => $live->whereNotNull('stay_id')->count(), 'medical' => $live->whereNotNull('medical')->where('medical', '!=', '')->count(),
+            ],
+        ]);
+    }
+
     public function store(Request $request, Restaurant $restaurant)
     {
         $d = $request->validate([

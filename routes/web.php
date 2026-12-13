@@ -266,6 +266,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/hub/checkout', [\App\Http\Controllers\App\HubController::class, 'checkout'])->name('hub.checkout');
         Route::middleware('feature:spa')->group(function () {
             Route::get('/spa', [\App\Http\Controllers\App\SpaController::class, 'index'])->name('spa');
+            Route::get('/spa/dashboard', [\App\Http\Controllers\App\SpaController::class, 'dashboard'])->name('spa.dashboard');
             Route::post('/spa', [\App\Http\Controllers\App\SpaController::class, 'store'])->name('spa.store');
             Route::post('/spa/{appointment}/move', [\App\Http\Controllers\App\SpaController::class, 'move'])->whereNumber('appointment')->name('spa.move');
             Route::post('/spa/{appointment}', [\App\Http\Controllers\App\SpaController::class, 'update'])->whereNumber('appointment')->name('spa.update');

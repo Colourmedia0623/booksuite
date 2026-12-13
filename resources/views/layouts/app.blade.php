@@ -56,7 +56,8 @@
         @if ($r->allows('spa'))
           <div class="nav-sec">Spa &amp; treatments</div>
           @php $spaToday = \App\Models\SpaAppointment::where('restaurant_id', $r->id)->whereDate('starts_at', $r->wallNow()->format('Y-m-d'))->whereIn('status', ['booked', 'arrived'])->count(); @endphp
-          <a class="{{ $is('app.spa') }}" href="{{ route('app.spa', $r) }}">@include('partials.icon', ['name' => 'leaf']) Spa diary @if ($spaToday)<span class="navcount" title="Treatments today">{{ $spaToday }}</span>@endif</a>
+          <a class="{{ $is('app.spa.dashboard') }}" href="{{ route('app.spa.dashboard', $r) }}">@include('partials.icon', ['name' => 'chart']) Spa dashboard</a>
+          <a class="{{ request()->routeIs('app.spa') ? 'on' : '' }}" href="{{ route('app.spa', $r) }}">@include('partials.icon', ['name' => 'leaf']) Spa diary @if ($spaToday)<span class="navcount" title="Treatments today">{{ $spaToday }}</span>@endif</a>
           @if ($mgr)<a class="{{ $is('app.spa.setup') }}" href="{{ route('app.spa.setup', $r) }}">@include('partials.icon', ['name' => 'settings']) Treatments &amp; set-up</a>@endif
         @endif
         <div class="nav-sec">Food &amp; sales</div>
