@@ -56,7 +56,7 @@
         <a class="{{ $is('app.reports') }}" href="{{ route('app.reports', $r) }}">@include('partials.icon', ['name' => 'chart']) Reports</a>
         @if ($mgr)
           <div class="nav-sec">Set up</div>
-          <a class="{{ $is('app.floor.edit') }}" href="{{ route('app.floor.edit', $r) }}">@include('partials.icon', ['name' => 'grid']) Tables &amp; rooms</a>
+          <a class="{{ $is('app.floor.edit') }}" href="{{ route('app.floor.edit', $r) }}">@include('partials.icon', ['name' => 'grid']) Tables &amp; dining areas</a>
           <a class="{{ $is('app.settings.hours') }}" href="{{ route('app.settings.hours', $r) }}">@include('partials.icon', ['name' => 'clock']) Hours &amp; closures</a>
           <a class="{{ $is('app.settings') || $is('app.settings.rules') || $is('app.settings.deposits') || $is('app.settings.google') ? 'on' : '' }}" href="{{ route('app.settings', $r) }}">@include('partials.icon', ['name' => 'settings']) Settings</a>
           <a class="{{ $is('app.settings.widget') }}" href="{{ route('app.settings.widget', $r) }}">@include('partials.icon', ['name' => 'code']) Website widget</a>

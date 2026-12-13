@@ -8,7 +8,7 @@
     <div class="q"><h2>{{ $t->name }}</h2><p>{{ $restaurant->name }}</p><div data-qr="{{ $t->orderUrl() }}"></div><p><b>Scan to order</b></p></div>
   @endforeach
 </div>
-@if ($tables->isEmpty())<p>Add your tables first (Tables &amp; rooms).</p>@endif
+@if ($tables->isEmpty())<p>Add your tables first (Tables &amp; dining areas).</p>@endif
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <script>document.querySelectorAll('[data-qr]').forEach(function (b) { if (!window.qrcode) { b.textContent = b.getAttribute('data-qr'); return; } var q = qrcode(0, 'M'); q.addData(b.getAttribute('data-qr')); q.make(); b.innerHTML = q.createSvgTag({ cellSize: 5, margin: 1, scalable: true }); });</script>
 </body></html>

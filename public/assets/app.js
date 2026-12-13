@@ -426,7 +426,7 @@
 		}
 		function renderPanel() {
 			if (!sel) {
-				panel.innerHTML = '<h3>Tables &amp; rooms</h3><p class="muted">Pick a size from Add table, or choose Custom size. Drag tables to match your room. Click one to change its name, seats, shape or size; drag the corner to resize. Arrow keys nudge the selected table.</p>';
+				panel.innerHTML = '<h3>Tables &amp; dining areas</h3><p class="muted">Pick a size from Add table, or choose Custom size. Drag tables to match your room. Click one to change its name, seats, shape or size; drag the corner to resize. Arrow keys nudge the selected table.</p>';
 				if ((state.presets || []).length) {
 					var h = '<h3 style="margin-top:16px">Your table types</h3><div class="blist">';
 					state.presets.forEach(function (p, i) { h += '<div class="brow" style="grid-template-columns:1fr auto;cursor:default"><div><b></b><br><small class="muted"></small></div><button type="button" class="btn btn-ghost btn-sm" data-rm-type="' + i + '">Remove</button></div>'; });
@@ -515,19 +515,19 @@
 			if (v === 'custom') { var w = panel.querySelector('[data-k=w]'); if (w) { w.focus(); w.select(); } }
 		});
 		$('[data-add-area]').addEventListener('click', function () {
-			var name = window.prompt('Name of the room or area (e.g. Terrace, Upstairs):');
+			var name = window.prompt('Name of the dining area (e.g. Bar, Terrace, Upstairs):');
 			if (!name) { return; }
 			var a = { id: null, key: key(), name: name.slice(0, 60), width: 1000, height: 640 };
 			state.areas.push(a); current = a.key; sel = null; mark(); render();
 		});
 		$('[data-rename-area]').addEventListener('click', function () {
 			var a = area(); if (!a) { return; }
-			var name = window.prompt('Rename this room:', a.name);
+			var name = window.prompt('Rename this dining area:', a.name);
 			if (name) { a.name = name.slice(0, 60); mark(); render(); }
 		});
 		$('[data-del-area]').addEventListener('click', function () {
 			var a = area(); if (!a || state.areas.length < 2) { window.alert('You need at least one room.'); return; }
-			if (!window.confirm('Remove the room “' + a.name + '” and its tables?')) { return; }
+			if (!window.confirm('Remove the dining area “' + a.name + '” and its tables?')) { return; }
 			state.tables = state.tables.filter(function (t) { return t.area !== a.key; });
 			state.areas.splice(state.areas.indexOf(a), 1); current = state.areas[0].key; sel = null; mark(); render();
 		});

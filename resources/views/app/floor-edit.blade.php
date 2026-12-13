@@ -1,10 +1,11 @@
 @extends('layouts.app')
-@section('title', 'Tables & rooms')
-@section('heading', 'Tables & rooms')
+@section('title', 'Tables & dining areas')
+@section('heading', 'Tables & dining areas')
 @section('actions')
   <button class="btn btn-primary" type="button" data-save>Save floor plan</button>
 @endsection
 @section('content')
+@if ($restaurant->allows('stays'))<div class="notice" style="margin-bottom:12px">These are the tables in your restaurant and bar. Bedrooms, cottages and pods are set up in <a href="{{ route('app.stays.setup', $restaurant) }}">Rooms &amp; stays → Rooms &amp; prices</a>.</div>@endif
 @php
   $state = ['areas' => [], 'tables' => []];
   foreach ($areas as $a) {
@@ -14,16 +15,16 @@
       }
   }
   $state['presets'] = array_values((array) ($restaurant->settings['table_types'] ?? []));
-  if (! $state['areas']) { $state['areas'][] = ['id' => null, 'key' => 'new', 'name' => 'Main room', 'width' => 1000, 'height' => 640]; }
+  if (! $state['areas']) { $state['areas'][] = ['id' => null, 'key' => 'new', 'name' => 'Restaurant', 'width' => 1000, 'height' => 640]; }
 @endphp
 <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px">
   <nav class="tabs" data-area-tabs></nav>
-  <button class="btn btn-ghost btn-sm" type="button" data-add-area>@include('partials.icon', ['name' => 'plus']) Room</button>
-  <button class="btn btn-ghost btn-sm" type="button" data-rename-area>Rename room</button>
-  <button class="btn btn-ghost btn-sm" type="button" data-del-area>Remove room</button>
+  <button class="btn btn-ghost btn-sm" type="button" data-add-area>@include('partials.icon', ['name' => 'plus']) Dining area</button>
+  <button class="btn btn-ghost btn-sm" type="button" data-rename-area>Rename area</button>
+  <button class="btn btn-ghost btn-sm" type="button" data-del-area>Remove area</button>
   <span style="flex:1"></span>
   <select class="input" style="width:auto;height:36px;font-weight:700" data-add-preset aria-label="Add a table"><option value="">+ Add table…</option></select>
-  <button class="btn btn-ghost btn-sm" type="button" data-grow>Taller room</button>
+  <button class="btn btn-ghost btn-sm" type="button" data-grow>Taller area</button>
 </div>
 <div class="floor-wrap">
   <div class="room edit" data-room><div class="room-canvas" data-canvas></div></div>

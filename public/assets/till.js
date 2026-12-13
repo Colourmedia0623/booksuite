@@ -634,7 +634,7 @@
 			b.addEventListener('click', function () { t.check ? openCheck(t.check.id) : newCheck(t); });
 			box.appendChild(b);
 		});
-		if (!S.state.tables.length) { box.innerHTML = '<p>No tables yet. Add them in BookSuite under Tables &amp; rooms, or use Quick sale.</p>'; }
+		if (!S.state.tables.length) { box.innerHTML = '<p>No tables yet. Add them in BookSuite under Tables &amp; dining areas, or use Quick sale.</p>'; }
 		// Tabs: open bills without a table (bar tabs and individual tabs), with a tile to start a new one.
 		var tabs = $('[data-tabs]'); tabs.innerHTML = '';
 		var nt = document.createElement('button'); nt.type = 'button'; nt.className = 'tt newtab';
