@@ -56,7 +56,11 @@ class FrontDeskController extends Controller
         }
         $total = $this->engine->stats($restaurant, $day, $day->addDays($span - 1));
 
-        return view('app.stays.desk', ['day' => $day, 'today' => $today, 'tab' => $tab, 'occ' => $occ, 'list' => $lists[$tab], 'counts' => $counts,
+        // Messages from guests: web chat, texts and emails, newest first, the ones waiting for a reply at the top.
+        $messages = \App\Models\Conversation::where('restaurant_id', $restaurant->id)->where('status', 'open')
+            ->orderByDesc('needs_staff')->orderByDesc('last_at')->limit(8)
+            ->with(['messages' => fn ($q) => $q->reorder('id', 'desc')->limit(1), 'guest'])->get();
+        return view('app.stays.desk', ['messages' => $messages, 'waiting' => $messages->where('needs_staff', true)->count(), 'day' => $day, 'today' => $today, 'tab' => $tab, 'occ' => $occ, 'list' => $lists[$tab], 'counts' => $counts,
             'forecast' => $forecast, 'total' => $total, 'span' => $span, 'free' => $this->freeByType($restaurant, $lists['arrivals']->merge($lists['overbookings'])->whereNull('stay_unit_id')->merge($lists['overbookings'])->unique('id'))]);
     }
 

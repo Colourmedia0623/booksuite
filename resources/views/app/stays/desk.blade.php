@@ -51,6 +51,23 @@
   </div>
 </div>
 
+<div class="card desk-msgs" style="margin-top:16px" data-deskmsgs>
+  <div class="row" style="justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+    <h2 style="margin:0">Messages @if ($waiting)<span class="tabcount warn" title="Need a reply">{{ $waiting }}</span>@endif</h2>
+    <a class="btn btn-ghost btn-sm" href="{{ route('app.inbox', $r) }}">Open the inbox</a>
+  </div>
+  @forelse ($messages as $c)
+    @php $lm = $c->messages->first(); @endphp
+    <a class="desk-msg{{ $c->needs_staff ? ' needs' : '' }}" href="{{ route('app.inbox', [$r, 'c' => $c->id]) }}">
+      <span class="desk-msg-who"><b>{{ $c->label() }}</b><small class="muted">{{ \App\Models\Conversation::CHANNELS[$c->channel] ?? $c->channel }}{{ $c->guest ? ' · guest profile' : '' }}</small></span>
+      <span class="desk-msg-text">{{ $lm ? ($lm->from === 'guest' ? '' : ($lm->from === 'ai' ? 'Assistant: ' : 'You: ')) . \Illuminate\Support\Str::limit($lm->body, 110) : '' }}</span>
+      <span class="desk-msg-when">@if ($c->needs_staff)<span class="pill pill-warn">Needs a reply</span>@endif<small class="muted">{{ $c->last_at?->timezone($r->timezone)->diffForHumans(short: true) }}</small></span>
+    </a>
+  @empty
+    <p class="muted" style="margin:10px 0 0">No messages waiting. Website chats, texts and emails from guests show here as they come in.</p>
+  @endforelse
+</div>
+
 <div class="card" style="margin-top:16px">
   <nav class="tabs desk-tabs">@foreach (\App\Http\Controllers\App\FrontDeskController::TABS as $k => $l)<a class="{{ $tab === $k ? 'on' : '' }}" href="{{ $q(['tab' => $k]) }}">{{ $l }} <span class="tabcount{{ $k === 'overbookings' && $counts[$k] ? ' warn' : '' }}">{{ $counts[$k] }}</span></a>@endforeach</nav>
   @if ($list->isEmpty())
@@ -128,4 +145,17 @@
   </div>
   <p class="muted" style="font-size:12.5px;margin-bottom:0">Counts confirmed stays only. Nights from Airbnb, Booking.com or Vrbo show as booked on the calendar, but their prices stay with those sites.</p>
 </div>
+<script>
+// New messages appear without reloading: the panel is fetched again every minute.
+(function () {
+  var box = document.querySelector('[data-deskmsgs]'); if (!box) { return; }
+  setInterval(function () {
+    if (document.hidden) { return; }
+    fetch(location.href, { headers: { 'X-Requested-With': 'XMLHttpRequest' } }).then(function (r) { return r.text(); }).then(function (h) {
+      var n = new DOMParser().parseFromString(h, 'text/html').querySelector('[data-deskmsgs]');
+      if (n) { box.innerHTML = n.innerHTML; }
+    }).catch(function () {});
+  }, 60000);
+})();
+</script>
 @endsection

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en-GB">
+<html lang="en-GB" @isset($restaurant) data-weekstart="{{ \App\Support\Region::weekStart($restaurant) }}" data-dates="{{ \App\Support\Region::of($restaurant)['dates'] ?? 'dmy' }}" @endisset>
 <head>
 @include('layouts.head')
 <title>@yield('title', 'Diary') · {{ $restaurant->name ?? 'BookSuite' }}</title>
@@ -109,6 +109,7 @@
 <script src="{{ asset('assets/scan.js') }}?v={{ @filemtime(public_path('assets/scan.js')) }}" defer></script>
 <script src="{{ asset('assets/offline.js') }}?v={{ @filemtime(public_path('assets/offline.js')) }}"></script>
 <script src="{{ asset('assets/app.js') }}?v={{ @filemtime(public_path('assets/app.js')) }}"></script>
+<script src="{{ asset('assets/bsdate.js') }}?v={{ @filemtime(public_path('assets/bsdate.js')) }}" defer></script>
 @stack('scripts')
 </body>
 </html>
