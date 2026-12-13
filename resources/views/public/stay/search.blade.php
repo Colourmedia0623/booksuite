@@ -19,7 +19,10 @@
           <button class="btn btn-primary">Check availability</button>
           <details class="promobox" @if ($code) open @endif><summary>Have a promo code?</summary><input name="code" maxlength="30" value="{{ $code }}" placeholder="Code" style="text-transform:uppercase"></details>
         </form>
-        @foreach ($offers as $o)<p class="offerbar"><b>{{ $o->name }}</b> · {{ $o->summary() }}@if ($o->min_nights > 1) when you stay {{ $o->min_nights }} nights or more@endif @if ($o->stay_from && $o->stay_to)({{ $o->stay_from->format(\App\Support\Region::fmt('j M')) }} to {{ $o->stay_to->format(\App\Support\Region::fmt('j M')) }})@endif. Taken off automatically.</p>@endforeach
+        @foreach ($offers as $o)
+          @php $when = $o->stay_from && $o->stay_to ? ' (' . $o->stay_from->format(\App\Support\Region::fmt('j M')) . ' to ' . $o->stay_to->format(\App\Support\Region::fmt('j M')) . ')' : ''; @endphp
+          <p class="offerbar"><b>{{ $o->name }}</b> · {{ $o->summary() }}{{ $o->min_nights > 1 ? ' when you stay ' . $o->min_nights . ' nights or more' : '' }}{{ $when }}. Taken off automatically.</p>
+        @endforeach
 
         @if ($results !== null)
           <h2 class="stays-h">{{ $arrival->format(\App\Support\Region::fmt('D j M')) }} to {{ $departure->format(\App\Support\Region::fmt('D j M Y')) }}</h2>
