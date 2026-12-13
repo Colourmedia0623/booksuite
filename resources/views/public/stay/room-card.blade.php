@@ -1,6 +1,6 @@
 {{-- One room's details for guests: $u (StayUnit). --}}
-@php $pics = $u->photoUrls(); @endphp
-@if ($pics)<img src="{{ $pics[0] }}" alt="{{ $u->name }}" loading="lazy">@else<span class="noimg" aria-hidden="true"></span>@endif
+@php $pics = $u->photoUrls(); $cover = $pics[0] ?? (($u->type?->photos[0] ?? null) ? \Illuminate\Support\Facades\Storage::disk('public')->url($u->type->photos[0]) : null); @endphp
+@if ($cover)<img src="{{ $cover }}" alt="{{ $u->name }}" loading="lazy">@else<span class="noimg" aria-hidden="true"></span>@endif
 <span>
   <b>{{ $u->name }}</b>
   <small class="muted">Sleeps {{ $u->sleepsUpTo() }}{{ $u->bedsText() ? ' · ' . $u->bedsText() : '' }}</small>
