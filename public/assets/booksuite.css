@@ -2120,3 +2120,49 @@ span.legend.st-checked_in { background: #3c6146; } span.legend.st-checked_out { 
 .sh-full .sdates-foot .rp-reserve { border-radius: 999px; padding: 14px 30px; }
 .sh-full .rp-notice { margin: 0; }
 @media (max-width: 860px) { .sh-full .sdates { grid-template-columns: 1fr; } .sh-full .sdates-pic { height: 240px; padding: 0; } .sh-full .sdates-pic img { border-radius: 0; } .sh-full .sdates-back { top: 256px; left: 16px; } .sh-full .sdates-r { padding: 24px 16px 0; } .sh-full .sdates-h { margin-top: 40px; } }
+
+/* Modern table booking, hotel style: the photo fills the left; cards on the right */
+.bm.bm-full:not(.embed) { padding: 0; }
+.bm.bm-full:not(.embed) > .sh-top { display: none; }
+.bm-full:not(.embed) .bm-split { max-width: none; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 0; }
+.bm-full:not(.embed) .bm-hero { position: sticky; top: 0; height: 100vh; padding: 22px 0 22px 22px; box-sizing: border-box; }
+.bm-full:not(.embed) .bm-hero img, .bm-full:not(.embed) .bm-hero .shc-noimg { width: 100%; height: 100%; object-fit: cover; border-radius: 14px; aspect-ratio: auto; }
+.bm-full .bm-side { max-width: 760px; padding: 44px 6% 40px; box-sizing: border-box; }
+.bm-progress { display: flex; justify-content: center; gap: 0; margin: 10px 0 0; }
+.bm-progress i { width: 50px; height: 3px; background: #e6e4df; border-radius: 2px; }
+.bm-progress i.on { background: var(--brand); }
+.bm-big { font-size: clamp(30px, 2.8vw, 42px); font-weight: 400; text-align: center; line-height: 1.2; margin: 72px auto 44px; max-width: 560px; letter-spacing: -.01em; }
+.bm-big span { color: #9a9a94; }
+.bm-card { border: 1px solid #e4e1da; border-radius: 22px; padding: 30px 32px; margin-bottom: 22px; background: #fff; }
+.bm-q { font-size: 19px; margin: 0 0 22px; display: block; } .bm-q b { font-weight: 500; } .bm-q span { color: #9a9a94; }
+.bm-card .bm-row { border-bottom: 1px solid #ebe8e2; padding: 0 0 20px; }
+.bm-card .bm-step { padding: 8px 12px; } .bm-card .bm-step button { width: 44px; height: 44px; font-size: 24px; }
+.bm-card .bm-note { margin: 12px 0 0; }
+.bm-when { border-bottom: 1px solid #ebe8e2; padding: 26px 0 20px; position: relative; }
+.bm-weekhead { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+.bm-weekhead b { font-size: 17px; font-weight: 600; } .bm-weekhead span { display: flex; gap: 6px; }
+.bm-icon { width: 40px; height: 40px; border: 0; background: transparent; border-radius: 50%; font-size: 22px; cursor: pointer; color: var(--ink); display: inline-flex; align-items: center; justify-content: center; }
+.bm-icon:hover:not(:disabled) { background: #f1f0ed; } .bm-icon:disabled { opacity: .25; cursor: default; }
+.bm-icon svg { width: 18px; height: 18px; }
+.bm-week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.bm-day { border: 0; background: transparent; display: flex; flex-direction: column; align-items: center; gap: 14px; cursor: pointer; font: inherit; color: var(--ink); padding: 0; }
+.bm-day small { font-size: 12px; letter-spacing: .06em; color: #6f7468; }
+.bm-day b { width: 58px; height: 58px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 17px; font-weight: 500; }
+.bm-day:hover:not(:disabled) b { box-shadow: inset 0 0 0 1.5px var(--brand); }
+.bm-day.on b { background: var(--brand); color: var(--brand-ink, #fff); }
+.bm-day:disabled { color: #cfccc4; cursor: default; }
+.bm-monthpop { position: absolute; right: 0; top: 64px; z-index: 5; background: #fff; border-radius: 18px; box-shadow: 0 18px 50px rgba(0,0,0,.16); padding: 18px; width: min(380px, 100%); }
+.bm-timebox { padding-top: 24px; }
+.bm-label { font-size: 17px; margin: 0 0 16px; }
+.bm-card .bm-slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px; }
+.bm-card .bm-slots .slot { border-radius: 6px; padding: 12px 6px; border: 1px solid #dedad2; font-size: 15px; text-align: center; }
+.bm-card .bm-slots .slot:disabled { display: none; }
+.bm-card .bm-slots .slot.on, .bm-card .bm-slots .slot[aria-pressed="true"] { background: var(--brand); color: var(--brand-ink, #fff); border-color: var(--brand); }
+.bm-notescard textarea { width: 100%; box-sizing: border-box; border: 1px solid #e4e1da; border-radius: 12px; padding: 12px; font: inherit; resize: vertical; }
+.bm-full .bm-after, .bm-full + .powered { max-width: 760px; }
+@media (max-width: 900px) {
+  .bm-full:not(.embed) .bm-split { grid-template-columns: 1fr; }
+  .bm-full:not(.embed) .bm-hero { position: static; height: 240px; padding: 0; } .bm-full:not(.embed) .bm-hero img { border-radius: 0; }
+  .bm-full .bm-side { padding: 20px 16px 30px; } .bm-big { margin: 30px auto 26px; } .bm-card { padding: 22px 18px; }
+  .bm-day b { width: 42px; height: 42px; }
+}

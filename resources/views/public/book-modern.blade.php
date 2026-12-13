@@ -3,7 +3,7 @@
   $hero = $D['photo'] ?: ($r->setting('stays_dining_photo') ? \Illuminate\Support\Facades\Storage::disk('public')->url($r->setting('stays_dining_photo')) : null);
   $ws = \App\Support\Region::weekStart($r);
 @endphp
-<div class="bm {{ $embed ? 'embed' : '' }}" style="{{ $vars }}">
+<div class="bm bm-full {{ $embed ? 'embed' : '' }}" style="{{ $vars }}">
   @if (trim((string) $r->setting('booking_notice')))<div class="rp-notice">{{ $r->setting('booking_notice') }}</div>@endif
   <header class="sh-top">@if ($D['logo'])<img src="{{ $D['logo'] }}" alt="{{ $r->name }}" class="bm-logo">@else<span class="sh-name">{{ $r->name }}</span>@endif</header>
   <div class="bm-wrap" data-party-start="{{ $startParty }}" data-book data-slots="{{ route('public.slots', $r) }}" data-post="{{ route('public.create', $r) }}" data-src="{{ $embed ? ($src ?? 'widget') : (request('src') === 'google' ? 'google' : 'online') }}" data-min="{{ $minDate }}" data-max="{{ $maxDate }}" data-weekstart="{{ $ws }}">
@@ -13,10 +13,11 @@
     <div class="bm-split" data-step="pick">
       <div class="sh-hero bm-hero">@if ($hero)<img src="{{ $hero }}" alt="{{ $r->name }}">@else<span class="shc-noimg"></span>@endif</div>
       <div class="bm-side">
-        <div class="sbar bm-pill"><button type="button" class="sbar-btn" data-jump="who"><span data-pillparty>{{ $startParty }} {{ $startParty === 1 ? 'guest' : 'guests' }}</span></button><span class="sbar-dot"></span><button type="button" class="sbar-btn" data-jump="when"><span data-pilldate>Add date</span></button><span class="sbar-dot"></span><button type="button" class="sbar-btn" data-jump="time">Time</button></div>
+        <div class="bm-progress" aria-hidden="true"><i class="on"></i><i></i></div>
+        <h1 class="bm-big">Reserve a table. <span>Pick a time, we’ll save you a seat.</span></h1>
 
-        <section class="bm-sec" id="bm-who">
-          <h1 class="bm-h">Who’s coming?</h1>
+        <section class="bm-card" id="bm-who">
+          <p class="bm-q"><b>Reservation.</b> <span>Pick a time and party size.</span></p>
           <div class="bm-row"><span>Guests</span>
             <span class="bm-step" data-party>
               <button type="button" data-n="{{ max(1, $startParty - 1) }}" aria-label="One fewer">−</button>
@@ -25,18 +26,24 @@
             </span>
           </div>
           <p class="muted bm-note">More than {{ $maxParty }}, or planning a party? <a href="{{ route('public.groups', $r) }}" @if ($embed) target="_blank" rel="noopener" @endif>Send a group enquiry</a></p>
+
+          <div class="bm-when" id="bm-when">
+            <input type="hidden" data-date value="{{ $startDate }}">
+            <div class="bm-weekhead"><b data-weektitle></b><span><button type="button" class="bm-icon" data-wk="-1" aria-label="Earlier week">‹</button><button type="button" class="bm-icon" data-wk="1" aria-label="Later week">›</button><button type="button" class="bm-icon" data-monthbtn aria-label="Show the whole month" aria-expanded="false">@include('partials.icon', ['name' => 'calendar'])</button></span></div>
+            <div class="bm-week" data-week></div>
+            <div class="bm-monthpop" data-monthpop hidden><div class="bm-cal"><div class="scal-head"><button type="button" class="scal-nav" data-cm="-1" aria-label="Earlier month">‹</button><p class="scal-title" data-cmtitle></p><button type="button" class="scal-nav" data-cm="1" aria-label="Later month">›</button></div><div class="scal-grid" data-cmgrid></div></div></div>
+          </div>
+
+          <div class="bm-timebox" id="bm-time">
+            <p class="bm-label">Time</p>
+            <p class="muted" data-msg aria-live="polite"></p>
+            <div class="slots bm-slots" data-times></div>
+          </div>
         </section>
 
-        <section class="bm-sec" id="bm-when">
-          <h2 class="bm-h2">When?</h2>
-          <input type="hidden" data-date value="{{ $startDate }}">
-          <div class="bm-cal"><div class="scal-head"><button type="button" class="scal-nav" data-cm="-1" aria-label="Earlier month">‹</button><p class="scal-title" data-cmtitle></p><button type="button" class="scal-nav" data-cm="1" aria-label="Later month">›</button></div><div class="scal-grid" data-cmgrid></div></div>
-        </section>
-
-        <section class="bm-sec" id="bm-time">
-          <h2 class="bm-h2">What time?</h2>
-          <p class="muted" data-msg aria-live="polite"></p>
-          <div class="slots bm-slots" data-times></div>
+        <section class="bm-card bm-notescard">
+          <label class="bm-q" for="bm-notes-early"><b>Add any notes</b> <span>Allergies, dietary needs, an occasion, a high chair…</span></label>
+          <textarea id="bm-notes-early" rows="3" maxlength="1000" data-earlynotes></textarea>
         </section>
         @foreach ($bodyBefore as $b)@include('public.partials.book-block', ['b' => $b, 'where' => 'body'])@endforeach
       </div>
@@ -93,10 +100,7 @@
   var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'], DAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
   var pad = function (n) { return (n < 10 ? '0' : '') + n; };
   var shown = date.value.slice(0, 7);
-  function label() {
-    var d = new Date(date.value + 'T12:00:00');
-    root.querySelector('[data-pilldate]').textContent = d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
-  }
+  function label() {}
   function draw() {
     var y = +shown.slice(0, 4), m = +shown.slice(5, 7) - 1, first = new Date(Date.UTC(y, m, 1)), html = '';
     title.textContent = MONTHS[m] + ' ' + y;
@@ -111,12 +115,39 @@
     root.querySelector('[data-cm="-1"]').disabled = shown <= min.slice(0, 7);
     root.querySelector('[data-cm="1"]').disabled = shown >= max.slice(0, 7);
   }
+  // A week at a time, like a hotel's own booking page; the calendar button opens the whole month.
+  var week = root.querySelector('[data-week]'), wtitle = root.querySelector('[data-weektitle]'), pop = root.querySelector('[data-monthpop]'), mbtn = root.querySelector('[data-monthbtn]');
+  var DLONG = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
+  var iso = function (d) { return d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate()); };
+  function startOf(s) { var d = new Date(s + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() - (d.getUTCDay() - ws + 7) % 7); return d; }
+  var wk = startOf(date.value);
+  function drawWeek() {
+    var html = '', mid = new Date(wk); mid.setUTCDate(mid.getUTCDate() + 3);
+    wtitle.textContent = MONTHS[mid.getUTCMonth()] + ' ' + mid.getUTCFullYear();
+    for (var i = 0; i < 7; i++) {
+      var d = new Date(wk); d.setUTCDate(d.getUTCDate() + i); var s = iso(d), off = s < min || s > max;
+      html += '<button type="button" class="bm-day' + (s === date.value ? ' on' : '') + '" data-d="' + s + '"' + (off ? ' disabled' : '') + '><small>' + DLONG[d.getUTCDay()] + '</small><b>' + d.getUTCDate() + '</b></button>';
+    }
+    week.innerHTML = html;
+    var prev = new Date(wk); prev.setUTCDate(prev.getUTCDate() - 1); var next = new Date(wk); next.setUTCDate(next.getUTCDate() + 7);
+    root.querySelector('[data-wk="-1"]').disabled = iso(prev) < min;
+    root.querySelector('[data-wk="1"]').disabled = iso(next) > max;
+  }
+  function pick(s) {
+    date.value = s; wk = startOf(s); drawWeek(); draw(); label();
+    date.dispatchEvent(new Event('change'));
+  }
+  week.addEventListener('click', function (e) { var b = e.target.closest('.bm-day'); if (b && !b.disabled) { pick(b.dataset.d); } });
+  root.querySelectorAll('[data-wk]').forEach(function (b) { b.addEventListener('click', function () { wk.setUTCDate(wk.getUTCDate() + 7 * +b.dataset.wk); drawWeek(); }); });
+  mbtn.addEventListener('click', function () { pop.hidden = !pop.hidden; mbtn.setAttribute('aria-expanded', String(!pop.hidden)); if (!pop.hidden) { shown = date.value.slice(0, 7); draw(); } });
   grid.addEventListener('click', function (e) {
     var b = e.target.closest('.scal-d'); if (!b || b.disabled) { return; }
-    date.value = b.dataset.d; draw(); label();
-    date.dispatchEvent(new Event('change'));
-    document.getElementById('bm-time').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    pop.hidden = true; mbtn.setAttribute('aria-expanded', 'false');
+    pick(b.dataset.d);
   });
+  // Notes typed on the first step go with the booking.
+  var early = root.querySelector('[data-earlynotes]'), late = root.querySelector('textarea[name="notes"]');
+  if (early && late) { early.addEventListener('input', function () { late.value = early.value; var dt = late.closest('details'); if (dt && early.value) { dt.open = true; } }); }
   root.querySelectorAll('[data-cm]').forEach(function (b) {
     b.addEventListener('click', function () { var y = +shown.slice(0, 4), m = +shown.slice(5, 7) - 1 + +b.dataset.cm; var d = new Date(Date.UTC(y, m, 1)); shown = d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1); draw(); });
   });
@@ -130,13 +161,11 @@
       setTimeout(function () {
       btns[0].setAttribute('data-n', Math.max(1, n - 1)); btns[1].setAttribute('data-n', Math.min(maxParty, n + 1));
       btns[0].disabled = n <= 1; btns[1].disabled = n >= maxParty;
-      root.querySelector('[data-pillparty]').textContent = n + (n === 1 ? ' guest' : ' guests');
       }, 0);
     });
   });
   btns[0].disabled = +show.textContent <= 1; btns[1].disabled = +show.textContent >= maxParty;
-  root.querySelectorAll('[data-jump]').forEach(function (b) { b.addEventListener('click', function () { document.getElementById('bm-' + b.dataset.jump).scrollIntoView({ behavior: 'smooth', block: 'start' }); }); });
-  draw(); label();
+  drawWeek(); draw(); label();
 })();
 </script>
 @endpush
