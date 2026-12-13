@@ -192,3 +192,4 @@ button { cursor: pointer; }
 .mi.withpic .mt span { color: #2b2f27; }
 .mi.withpic.out img { filter: grayscale(1) opacity(.5); }
 .mpane .mitems:has(.withpic) { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+.bacts [hidden] { display: none !important; }

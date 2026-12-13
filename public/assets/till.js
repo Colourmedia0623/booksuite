@@ -690,6 +690,8 @@
 		t += '<div class="big"><span>' + (c.paid ? 'Left to pay' : 'Total') + '</span><span>' + money(c.paid ? c.due : c.total) + '</span></div>';
 		$('[data-btotals]').innerHTML = t;
 		$('[data-heldn]').textContent = held ? '(' + held + ')' : '';
+		// Send only appears when there's something for the kitchen waiting to go.
+		$$('[data-act="send"], [data-act="sendcourse"]').forEach(function (x) { x.hidden = !held; });
 		$('[data-act=send]').disabled = !held;
 	}
 	function itemActions(i) {
