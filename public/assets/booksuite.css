@@ -1482,3 +1482,5 @@ body.inpanel { background: #f6f4ef; }
 .desk-act select { max-width: 180px; }
 .pill-warn { background: #fbe9d2; color: #7a4a12; }
 .desk-chart { width: 100%; height: auto; display: block; }
+.desk-chart { max-height: 260px; }
+.tabs a.on .tabcount { background: rgba(255,255,255,.25); color: inherit; }

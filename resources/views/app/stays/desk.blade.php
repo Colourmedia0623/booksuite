@@ -58,7 +58,7 @@
   @else
   <div style="overflow-x:auto">
   <table class="dtable desk-table">
-    <tr><th align="left">Guest</th><th align="left">Room</th><th align="left">Dates</th><th align="right">Guests</th><th align="right">To pay</th><th align="left">{{ $tab === 'overbookings' ? 'Problem' : 'Status' }}</th><th></th></tr>
+    <tr><th style="text-align:left">Guest</th><th style="text-align:left">Room</th><th style="text-align:left">Dates</th><th style="text-align:right">Guests</th><th style="text-align:right">To pay</th><th style="text-align:left">{{ $tab === 'overbookings' ? 'Problem' : 'Status' }}</th><th></th></tr>
     @foreach ($list as $s)
       <tr>
         <td><a href="{{ route('app.stays.show', [$r, $s]) }}"><b>{{ $s->name }}</b></a>@if ($s->eta && $tab === 'arrivals')<br><small class="muted">Arriving about {{ $s->eta }}</small>@endif @if ($s->special || $s->requests)<br><small class="muted">{{ \Illuminate\Support\Str::limit(implode(' · ', array_filter(array_merge((array) $s->special, [$s->requests]))), 70) }}</small>@endif</td>
@@ -104,7 +104,7 @@
     <div class="stat stat-4"><b>{{ $m($total['revpar']) }}</b><span>Income per room per night (RevPAR)</span></div>
   </div>
   @php
-    $W = 760; $H = 190; $pad = 30; $n = count($forecast); $bw = ($W - $pad) / max(1, $n);
+    $W = 900; $H = 170; $pad = 42; $n = count($forecast); $bw = ($W - $pad) / max(1, $n);
     $maxRev = max(1, max(array_column($forecast, 'revenue')));
   @endphp
   <svg viewBox="0 0 {{ $W }} {{ $H + 34 }}" class="desk-chart" role="img" aria-label="Occupancy by night">
@@ -120,7 +120,7 @@
   </svg>
   <div style="overflow-x:auto;margin-top:10px">
   <table class="dtable desk-fc">
-    <tr><th align="left">Night</th><th align="right">Occupancy</th><th align="right">Room nights</th><th align="right">ADR</th><th align="right">RevPAR</th><th align="right">Room income</th></tr>
+    <tr><th style="text-align:left">Night</th><th style="text-align:right">Occupancy</th><th style="text-align:right">Room nights</th><th style="text-align:right">ADR</th><th style="text-align:right">RevPAR</th><th style="text-align:right">Room income</th></tr>
     @foreach ($forecast as $f)
       <tr><td><a href="{{ route('app.stays.desk', [$r, 'day' => $f['date']->format('Y-m-d'), 'span' => $span]) }}">{{ $f['date']->format(\App\Support\Region::fmt('D j M')) }}</a></td><td align="right">{{ $f['occupancy'] }}%</td><td align="right">{{ $f['sold'] }} / {{ $f['available'] }}</td><td align="right">{{ $f['sold'] ? $m($f['adr']) : '—' }}</td><td align="right">{{ $m($f['revpar']) }}</td><td align="right">{{ $m($f['revenue']) }}</td></tr>
     @endforeach
