@@ -257,6 +257,13 @@ Route::middleware('auth')->group(function () {
         Route::post('/groups/{enquiry}/reply', [\App\Http\Controllers\App\GroupController::class, 'reply'])->name('groups.reply');
         Route::post('/groups/{enquiry}/book', [\App\Http\Controllers\App\GroupController::class, 'book'])->name('groups.book');
         Route::post('/groups/{enquiry}/status', [\App\Http\Controllers\App\GroupController::class, 'status'])->name('groups.status');
+        Route::get('/hub', [\App\Http\Controllers\App\HubController::class, 'index'])->name('hub');
+        Route::get('/hub/guests', [\App\Http\Controllers\App\HubController::class, 'guests'])->name('hub.guests');
+        Route::post('/hub/customer', [\App\Http\Controllers\App\HubController::class, 'customer'])->name('hub.customer');
+        Route::post('/hub/add', [\App\Http\Controllers\App\HubController::class, 'add'])->name('hub.add');
+        Route::post('/hub/remove/{i}', [\App\Http\Controllers\App\HubController::class, 'remove'])->whereNumber('i')->name('hub.remove');
+        Route::post('/hub/clear', [\App\Http\Controllers\App\HubController::class, 'clear'])->name('hub.clear');
+        Route::post('/hub/checkout', [\App\Http\Controllers\App\HubController::class, 'checkout'])->name('hub.checkout');
         Route::middleware('feature:spa')->group(function () {
             Route::get('/spa', [\App\Http\Controllers\App\SpaController::class, 'index'])->name('spa');
             Route::post('/spa', [\App\Http\Controllers\App\SpaController::class, 'store'])->name('spa.store');
