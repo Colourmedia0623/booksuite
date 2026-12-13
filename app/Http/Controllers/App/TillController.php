@@ -116,6 +116,7 @@ class TillController extends Controller
                     'simulate' => $reader->provider === 'stripe' && app(\App\Services\CardMachines\StripeTerminal::class)->testMode()] : null;
             })(),
             'printing' => $this->printing($restaurant),
+            'rooms' => $restaurant->allows('stays') && $restaurant->stayUnits()->exists(),
             'screen' => (function () {
                 $set = (array) ($this->till->onTill?->settings ?? []);
                 return ['favourites' => array_values((array) ($set['favourites'] ?? [])), 'itemImages' => (bool) ($set['item_images'] ?? false), 'layout' => in_array($set['layout'] ?? 'buttons', ['tabs', 'buttons', 'side'], true) ? ($set['layout'] ?? 'buttons') : 'buttons', 'images' => (bool) ($set['images'] ?? true), 'start' => ($set['start'] ?? 'sale') === 'tables' ? 'tables' : 'sale'];
@@ -198,6 +199,39 @@ class TillController extends Controller
         $this->mine($restaurant, $check);
         $d = $request->validate(['method' => 'required|in:cash,card', 'amount' => 'required|integer|min:0|max:10000000', 'tip' => 'nullable|integer|min:0|max:1000000', 'tendered' => 'nullable|integer|min:0|max:10000000']);
         $this->till->pay($check, $staff, $d['method'], (int) $d['amount'], (int) ($d['tip'] ?? 0), $d['method'] === 'cash' ? ($d['tendered'] ?? null) : null);
+        return $this->fresh($request, $restaurant, $check);
+    }
+
+    // ---- Charge to a room ----------------------------------------------
+
+    /** Guests staying now (and arriving today) that a bill can be charged to. */
+    public function rooms(Request $request, Restaurant $restaurant)
+    {
+        $this->staff($request, $restaurant);
+        abort_unless($restaurant->allows('stays'), 404);
+        $today = $restaurant->wallNow()->format('Y-m-d');
+        $stays = \App\Models\Stay::where('restaurant_id', $restaurant->id)->whereIn('status', ['checked_in', 'confirmed'])
+            ->where('arrival', '<=', $today)->where('departure', '>=', $today)->with('unit')->get()
+            ->sortBy(fn ($s) => $s->unit?->name ?? 'zzz', SORT_NATURAL);
+        return response()->json(['rooms' => $stays->map(fn ($s) => ['id' => $s->id, 'room' => $s->unit?->name ?? '—', 'name' => $s->name, 'in' => $s->status === 'checked_in', 'leaving' => $s->departure->format('Y-m-d') === $today])->values()]);
+    }
+
+    /** Puts what's left on the bill onto a guest's room bill, to pay when they check out. */
+    public function chargeRoom(Request $request, Restaurant $restaurant, Check $check)
+    {
+        $staff = $this->staff($request, $restaurant);
+        $this->mine($restaurant, $check);
+        abort_unless($restaurant->allows('stays'), 404);
+        $d = $request->validate(['stay' => 'required|integer', 'tip' => 'nullable|integer|min:0|max:1000000']);
+        $stay = \App\Models\Stay::where('restaurant_id', $restaurant->id)->whereIn('status', ['checked_in', 'confirmed'])->findOrFail($d['stay']);
+        $check->loadMissing('items', 'payments');
+        $amount = $check->due();
+        $tip = (int) ($d['tip'] ?? 0);
+        \Illuminate\Support\Facades\DB::transaction(function () use ($check, $staff, $amount, $tip, $stay) {
+            $this->till->pay($check, $staff, 'room', $amount, $tip);
+            $stay->charges()->create(['kind' => 'charge', 'description' => trim(($check->label() ?: 'Bill') . ' · ' . ($check->items->count() === 1 ? $check->items->first()->name : $check->items->sum('qty') . ' items')) . ($tip ? ' (incl. tip)' : ''),
+                'amount_pence' => $amount + $tip, 'check_id' => $check->id, 'method' => 'room']);
+        });
         return $this->fresh($request, $restaurant, $check);
     }
 

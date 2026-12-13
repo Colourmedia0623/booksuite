@@ -6,6 +6,10 @@
   @if ($switchedOff ?? false)
     <h2>{{ $feature }} is switched off for {{ $restaurant->name }}</h2>
     <p>To use it, please contact us at <a href="mailto:{{ config('booksuite.company.email') }}">{{ config('booksuite.company.email') }}</a>.</p>
+  @elseif ($bolton ?? false)
+    <h2>{{ $feature }} is an add-on</h2>
+    <p>It adds room, cottage, glamping and campsite bookings to BookSuite: online booking with deposits, a room calendar, housekeeping, charging the bar and restaurant to a room, and calendar sync with Airbnb, Booking.com and Vrbo.</p>
+    <p>To add it to {{ $restaurant->name }}, contact us at <a href="mailto:{{ config('booksuite.company.email') }}">{{ config('booksuite.company.email') }}</a>.</p>
   @else
   <h2>{{ $feature }} is part of the {{ $plan }} plan</h2>
   <p>{{ $restaurant->name }} is on the {{ config('booksuite.plans.' . $restaurant->plan() . '.name') }} plan. Move up to {{ $plan }} to use this.</p>

@@ -21,6 +21,10 @@ class StripeWebhookController extends WebhookController
             app(Payments::class)->markBillPaid($session);
         } elseif (($session['metadata']['kind'] ?? '') === 'voucher') {
             app(Payments::class)->markVoucherPaid($session);
+        } elseif (($session['metadata']['kind'] ?? '') === 'stay') {
+            app(Payments::class)->markStayPaid($session);
+        } elseif (($session['metadata']['kind'] ?? '') === 'stay_setup') {
+            app(Payments::class)->markStaySaved($session);
         }
         return $this->successMethod();
     }

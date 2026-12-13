@@ -32,6 +32,7 @@ class Restaurant extends Model
         'boards' => ['Menu screens', 'Digital menu boards on TV screens'],
         'pos' => ['Till (POS)', 'Bills, staff PINs and the audit log'],
         'stock' => ['Stock', 'Stock items, recipes and stock orders'],
+        'stays' => ['Rooms & stays (bolt-on)', 'Rooms, cottages, glamping and pitches: booking, calendar, housekeeping and calendar sync'],
     ];
 
     public const DEFAULTS = [
@@ -91,6 +92,19 @@ class Restaurant extends Model
         'w_on_brand' => '',   // text on header and buttons; empty = pick automatically
         'w_text' => '#2b2f27', // main text in the booking form
         'w_muted' => '#6f7468', // small print and hints
+        // Rooms & stays
+        'stays_on' => false,            // guests can book rooms online
+        'stays_pay' => 'deposit',       // deposit | full | guarantee | arrival
+        'stays_deposit' => 'night',     // night (first night) | percent
+        'stays_deposit_percent' => 25,
+        'stays_cancel_days' => 7,       // free cancellation up to this many days before arrival
+        'stays_noshow' => 'night',      // what a guaranteed card is charged for a no-show or late cancellation: night | full | none
+        'stays_checkin' => '15:00',
+        'stays_checkout' => '11:00',
+        'stays_ahead_days' => 365,
+        'stays_reminder_days' => 2,
+        'stays_policy' => null,
+        'stays_rules' => null,
     ];
 
     protected function casts(): array
@@ -168,6 +182,11 @@ class Restaurant extends Model
     {
         return $this->belongsTo(Group::class);
     }
+
+    public function stayTypes() { return $this->hasMany(StayType::class)->orderBy('sort')->orderBy('id'); }
+    public function stayUnits() { return $this->hasMany(StayUnit::class)->orderBy('sort')->orderBy('name'); }
+    public function stayExtras() { return $this->hasMany(StayExtra::class)->orderBy('sort')->orderBy('id'); }
+    public function stays() { return $this->hasMany(Stay::class); }
 
     public function tills()
     {

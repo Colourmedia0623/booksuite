@@ -52,6 +52,7 @@ class Tick extends Command
                     }
                 }
             });
+        $this->stays();
         // Once a day, in the 9 o’clock hour: tell managers what's running low.
         if (now()->hour === 9 && \Illuminate\Support\Facades\Cache::add('lowstock-' . now()->toDateString(), 1, 7200)) {
             foreach (\App\Models\Restaurant::whereHas('stockItems', fn ($q) => $q->where('active', true)->where('track', true)->whereNotNull('par')->whereColumn('on_hand', '<', 'par'))->get() as $r) {
@@ -69,5 +70,41 @@ class Tick extends Command
         \App\Models\Voucher::where('status', 'active')->whereDate('expires_on', '<', now()->toDateString())->update(['status' => 'expired']);
         \App\Models\Voucher::where('status', 'pending_payment')->where('created_at', '<', now()->subDays(2))->delete();
         return self::SUCCESS;
+    }
+
+    /** Rooms & stays: let go of unpaid holds, send reminders, and sync calendars every half hour or so. */
+    private function stays(): void
+    {
+        \App\Models\Stay::where('status', 'awaiting_payment')->where('hold_until', '<', now()->subMinutes(10))->update(['status' => 'expired']);
+        Restaurant::query()->whereHas('stayUnits')->chunkById(50, function ($restaurants) {
+            $mail = app(\App\Services\StayMail::class);
+            $cal = app(\App\Services\StayCalendar::class);
+            foreach ($restaurants as $r) {
+                if (! $r->allows('stays')) {
+                    continue;
+                }
+                $now = $r->wallNow();
+                $days = (int) $r->setting('stays_reminder_days');
+                if ($days > 0 && $now->hour >= 9 && $now->hour < 20) {
+                    \App\Models\Stay::where('restaurant_id', $r->id)->where('status', 'confirmed')->whereNull('reminded_at')->whereNotNull('email')
+                        ->where('arrival', '>', $now->format('Y-m-d'))->where('arrival', '<=', $now->addDays($days)->format('Y-m-d'))
+                        ->where('created_at', '<', now()->subHours(12))->limit(200)->get()
+                        ->each(function ($s) use ($mail) {
+                            $s->update(['reminded_at' => now()]);
+                            $mail->reminder($s);
+                        });
+                }
+                $r->stayUnits()->where('active', true)->whereNotNull('ical_imports')
+                    ->where(fn ($q) => $q->whereNull('ical_synced_at')->orWhere('ical_synced_at', '<', now()->subMinutes(25)))->get()
+                    ->filter(fn ($u) => count((array) $u->ical_imports) > 0)
+                    ->each(function ($u) use ($cal) {
+                        try {
+                            $cal->import($u);
+                        } catch (\Throwable $e) {
+                            report($e);
+                        }
+                    });
+            }
+        });
     }
 }

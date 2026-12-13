@@ -1,0 +1,95 @@
+@extends('layouts.app')
+@section('title', 'Rooms & prices')
+@section('heading', 'Rooms & prices')
+@php $r = $restaurant; $m = fn ($p) => \App\Models\Booking::money((int) $p); $set = fn ($k) => $r->setting($k); @endphp
+@section('actions')<a class="btn btn-primary" href="{{ route('app.stays.type.new', $r) }}">@include('partials.icon', ['name' => 'plus']) Add a room type</a>@endsection
+@section('content')
+@include('app.stays.nav')
+@if ($errors->any())<div class="notice notice-warn">{{ $errors->first() }}</div>@endif
+@if ($set('stays_on') && $types->count())<div class="notice">Guests book at <a href="{{ route('public.stay.search', $r) }}" target="_blank">{{ route('public.stay.search', $r) }}</a>. Link to it from your website, or add a “Book a room” button.</div>@endif
+
+@forelse ($types as $t)
+  <div class="card">
+    <div class="row" style="justify-content:space-between;gap:10px;align-items:flex-start">
+      <div><h2 style="margin:0">{{ $t->name }}@if (! $t->active) <span class="badge">Hidden</span>@endif</h2>
+        <small class="muted">{{ \App\Models\StayType::KINDS[$t->kind] ?? '' }} · sleeps {{ $t->sleeps }} · from {{ $m($t->price_pence) }} a night{{ $t->weekend_pence ? ' (' . $m($t->weekend_pence) . ' Fri & Sat)' : '' }} · {{ $t->min_nights }}+ night{{ $t->min_nights === 1 ? '' : 's' }}</small></div>
+      <div class="row" style="gap:6px"><a class="btn btn-ghost btn-sm" href="{{ route('app.stays.type.edit', [$r, $t]) }}">Change</a>
+        <form method="post" action="{{ route('app.stays.type.delete', [$r, $t]) }}" onsubmit="return confirm('Delete {{ addslashes($t->name) }}?')">@csrf<button class="btn btn-ghost btn-sm">Delete</button></form></div>
+    </div>
+
+    <h3 style="font-size:14px;margin:14px 0 6px">{{ $t->noun() === 'room' ? 'Rooms' : 'Units' }} ({{ $t->units->count() }})</h3>
+    @foreach ($t->units as $u)
+      <details class="unitrow"><summary><b>{{ $u->name }}</b>@if (! $u->active) <small class="muted">not in use</small>@endif @if (count((array) $u->ical_imports))<small class="muted"> · syncs with {{ count($u->ical_imports) }} calendar{{ count($u->ical_imports) === 1 ? '' : 's' }}{{ $u->ical_synced_at ? ', ' . $u->ical_synced_at->diffForHumans() : '' }}</small>@endif @if ($u->ical_error)<small style="color:var(--red)"> · {{ $u->ical_error }}</small>@endif</summary>
+        <form method="post" action="{{ route('app.stays.unit.save', [$r, $u]) }}" style="padding:10px 0">@csrf
+          <div class="grid-2"><label class="field"><span>Name</span><input name="name" value="{{ $u->name }}" maxlength="60" required></label>
+            <label class="switch" style="align-self:center"><input type="checkbox" name="active" value="1" @checked($u->active)> In use</label></div>
+          <p style="margin:6px 0;font-weight:700;font-size:13.5px">Calendar sync</p>
+          <p class="muted" style="font-size:13px;margin:0 0 8px">If this room is also on Airbnb, Booking.com or Vrbo, paste each site’s calendar (iCal) link here, so their bookings block it here. Then give them this link, so your bookings block it there:</p>
+          <input readonly value="{{ $u->icalUrl() }}" onclick="this.select()" style="width:100%;margin-bottom:10px;font-size:12.5px">
+          @php $im = array_pad((array) $u->ical_imports, 3, ['name' => '', 'url' => '']); @endphp
+          @foreach ($im as $i => $x)<div class="grid-2" style="grid-template-columns:1fr 2fr"><label class="field"><span>Site</span><input name="imports[{{ $i }}][name]" value="{{ $x['name'] }}" placeholder="e.g. Airbnb" maxlength="50"></label><label class="field"><span>Calendar link</span><input name="imports[{{ $i }}][url]" value="{{ $x['url'] }}" placeholder="https://…ics" maxlength="600"></label></div>@endforeach
+          <div class="row" style="gap:8px"><button class="btn btn-primary btn-sm">Save</button>
+            @if (count((array) $u->ical_imports))<button class="btn btn-ghost btn-sm" formaction="{{ route('app.stays.unit.sync', [$r, $u]) }}">Sync now</button>@endif
+            <button class="btn btn-ghost btn-sm" formaction="{{ route('app.stays.unit.delete', [$r, $u]) }}" onclick="return confirm('Delete {{ addslashes($u->name) }}?')">Delete</button></div>
+        </form>
+      </details>
+    @endforeach
+    <form method="post" action="{{ route('app.stays.unit.add', [$r, $t]) }}" class="row" style="gap:8px;margin-top:8px">@csrf<input name="name" maxlength="60" required placeholder="e.g. Room 5"><button class="btn btn-ghost btn-sm">Add</button></form>
+
+    <h3 style="font-size:14px;margin:16px 0 6px">Seasons and special prices</h3>
+    @foreach ($t->rates as $rate)
+      <div class="row" style="justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--line);font-size:13.5px"><span><b>{{ $rate->name }}</b> · {{ $rate->date_from->format('j M') }} to {{ $rate->date_to->format('j M Y') }} · {{ $m($rate->price_pence) }}{{ $rate->weekend_pence ? ' / ' . $m($rate->weekend_pence) . ' Fri & Sat' : '' }}{{ $rate->week_pence ? ' · ' . $m($rate->week_pence) . ' a week' : '' }}{{ $rate->min_nights ? ' · ' . $rate->min_nights . '+ nights' : '' }}</span>
+        <form method="post" action="{{ route('app.stays.rate.delete', [$r, $rate]) }}">@csrf<button class="linkish">Remove</button></form></div>
+    @endforeach
+    <details style="margin-top:8px"><summary class="muted" style="cursor:pointer">Add a season</summary>
+      <form method="post" action="{{ route('app.stays.rate.add', [$r, $t]) }}" style="margin-top:8px">@csrf
+        <div class="grid-2">
+          <label class="field"><span>Name</span><input name="name" required maxlength="60" placeholder="e.g. Summer"></label>
+          <label class="field"><span>Price a night (£)</span><input type="number" step="0.01" min="0" name="price" required></label>
+          <label class="field"><span>From</span><input type="date" name="date_from" required></label>
+          <label class="field"><span>To</span><input type="date" name="date_to" required></label>
+          <label class="field"><span>Fri & Sat price (£, optional)</span><input type="number" step="0.01" min="0" name="weekend"></label>
+          <label class="field"><span>Price for 7 nights (£, optional)</span><input type="number" step="0.01" min="0" name="week"></label>
+          <label class="field"><span>Shortest stay in this season (optional)</span><input type="number" min="1" max="60" name="min_nights"></label>
+        </div>
+        <button class="btn btn-ghost btn-sm">Add season</button>
+      </form>
+    </details>
+  </div>
+@empty
+  <div class="card"><h2>Nothing set up yet</h2><p class="muted">Start with what guests can book, for example “Double room” with 4 rooms, or “Shepherd’s hut” with 1.</p><a class="btn btn-primary" href="{{ route('app.stays.type.new', $r) }}">Add a room type</a></div>
+@endforelse
+
+<div class="card"><h2>Extras guests can add</h2>
+  @foreach ($extras as $x)
+    <details class="unitrow"><summary><b>{{ $x->name }}</b> · {{ $m($x->price_pence) }} {{ \App\Models\StayExtra::PER[$x->per] }}@if (! $x->active) <small class="muted">hidden</small>@endif</summary>
+      <form method="post" action="{{ route('app.stays.extra.save', [$r, $x]) }}" style="padding:8px 0">@csrf
+        @include('app.stays.extra-fields', ['x' => $x])
+        <div class="row" style="gap:8px"><button class="btn btn-primary btn-sm">Save</button><button class="btn btn-ghost btn-sm" formaction="{{ route('app.stays.extra.delete', [$r, $x]) }}">Delete</button></div>
+      </form></details>
+  @endforeach
+  <details style="margin-top:8px"><summary class="muted" style="cursor:pointer">Add an extra (dog, cot, late checkout, hamper…)</summary>
+    <form method="post" action="{{ route('app.stays.extra.add', $r) }}" style="margin-top:8px">@csrf @include('app.stays.extra-fields', ['x' => new \App\Models\StayExtra(['per' => 'stay', 'active' => true])])<button class="btn btn-ghost btn-sm">Add</button></form>
+  </details>
+</div>
+
+<form method="post" action="{{ route('app.stays.settings', $r) }}" class="card">@csrf
+  <h2>Booking and payment</h2>
+  <label class="switch" style="margin-bottom:12px"><input type="checkbox" name="stays_on" value="1" @checked($set('stays_on'))> Let guests book rooms online</label>
+  <div class="grid-2">
+    <label class="field"><span>When guests book online</span><select name="stays_pay">@foreach (\App\Models\Stay::PAY as $k => $v)<option value="{{ $k }}" @selected($set('stays_pay') === $k)>{{ $v }}</option>@endforeach</select></label>
+    <label class="field"><span>Deposit</span><select name="stays_deposit"><option value="night" @selected($set('stays_deposit') === 'night')>The first night</option><option value="percent" @selected($set('stays_deposit') === 'percent')>A percentage of the stay</option></select></label>
+    <label class="field"><span>Deposit percentage</span><input type="number" min="1" max="100" name="stays_deposit_percent" value="{{ $set('stays_deposit_percent') }}"></label>
+    <label class="field"><span>Free cancellation up to (days before arrival, -1 for never)</span><input type="number" min="-1" max="90" name="stays_cancel_days" value="{{ $set('stays_cancel_days') }}"></label>
+    <label class="field"><span>Charge for a no-show or late cancellation</span><select name="stays_noshow"><option value="night" @selected($set('stays_noshow') === 'night')>The first night</option><option value="full" @selected($set('stays_noshow') === 'full')>The full stay</option><option value="none" @selected($set('stays_noshow') === 'none')>Nothing</option></select></label>
+    <label class="field"><span>Book up to (days ahead)</span><input type="number" min="7" max="730" name="stays_ahead_days" value="{{ $set('stays_ahead_days') }}"></label>
+    <label class="field"><span>Check-in from</span><input type="time" name="stays_checkin" value="{{ $set('stays_checkin') }}"></label>
+    <label class="field"><span>Check-out by</span><input type="time" name="stays_checkout" value="{{ $set('stays_checkout') }}"></label>
+    <label class="field"><span>Reminder email (days before arrival, 0 for none)</span><input type="number" min="0" max="14" name="stays_reminder_days" value="{{ $set('stays_reminder_days') }}"></label>
+  </div>
+  <label class="field"><span>Cancellation policy (shown when booking)</span><textarea name="stays_policy" rows="3" maxlength="2000">{{ $set('stays_policy') }}</textarea></label>
+  <label class="field"><span>House rules and arrival information</span><textarea name="stays_rules" rows="3" maxlength="2000">{{ $set('stays_rules') }}</textarea></label>
+  <p class="muted" style="font-size:13px">Taking payment online needs Stripe set up in Settings → Payments. Without it, every stay is pay on arrival.</p>
+  <button class="btn btn-primary">Save</button>
+</form>
+@endsection

@@ -72,6 +72,12 @@ Route::get('/r/{restaurant}/info/{page}', [\App\Http\Controllers\Public\LegalCon
 Route::get('/u/{guest}', [\App\Http\Controllers\Public\LegalController::class, 'unsubscribe'])->middleware('signed')->name('public.unsubscribe');
 Route::post('/u/{guest}', [\App\Http\Controllers\Public\LegalController::class, 'unsubscribe'])->middleware('signed');
 Route::get('/r/{restaurant}/groups', [\App\Http\Controllers\Public\EnquiryController::class, 'form'])->name('public.groups');
+Route::get('/r/{restaurant}/stay', [\App\Http\Controllers\Public\StayController::class, 'search'])->name('public.stay.search');
+Route::get('/r/{restaurant}/stay/{type}', [\App\Http\Controllers\Public\StayController::class, 'show'])->whereNumber('type')->name('public.stay.show');
+Route::post('/r/{restaurant}/stay/{type}', [\App\Http\Controllers\Public\StayController::class, 'book'])->whereNumber('type')->middleware('throttle:10,10')->name('public.stay.book');
+Route::get('/stay/{token}', [\App\Http\Controllers\Public\StayController::class, 'manage'])->name('public.stay.manage');
+Route::post('/stay/{token}', [\App\Http\Controllers\Public\StayController::class, 'action'])->middleware('throttle:20,10')->name('public.stay.action');
+Route::get('/ical/{token}.ics', [\App\Http\Controllers\Public\StayController::class, 'ical'])->middleware('throttle:60,1')->name('public.ical');
 Route::post('/r/{restaurant}/groups', [\App\Http\Controllers\Public\EnquiryController::class, 'send'])->middleware('throttle:5,10')->name('public.groups.send');
 Route::get('/r/{restaurant}/vouchers', [\App\Http\Controllers\Public\VoucherController::class, 'form'])->name('public.vouchers');
 Route::post('/r/{restaurant}/vouchers', [\App\Http\Controllers\Public\VoucherController::class, 'buy'])->middleware('throttle:10,10')->name('public.vouchers.buy');
@@ -193,6 +199,8 @@ Route::middleware('auth')->group(function () {
             Route::post('/till/checks/{check}/move', [\App\Http\Controllers\App\TillController::class, 'move']);
             Route::post('/till/checks/{check}/void', [\App\Http\Controllers\App\TillController::class, 'voidCheck']);
             Route::post('/till/checks/{check}/pay', [\App\Http\Controllers\App\TillController::class, 'pay']);
+            Route::get('/till/rooms', [\App\Http\Controllers\App\TillController::class, 'rooms']);
+            Route::post('/till/checks/{check}/room', [\App\Http\Controllers\App\TillController::class, 'chargeRoom']);
             Route::post('/till/checks/{check}/paylink', [\App\Http\Controllers\App\TillController::class, 'payLink']);
             Route::post('/till/items/{item}/qty', [\App\Http\Controllers\App\TillController::class, 'qty']);
             Route::post('/till/items/{item}/void', [\App\Http\Controllers\App\TillController::class, 'void']);
@@ -235,6 +243,41 @@ Route::middleware('auth')->group(function () {
         Route::post('/groups/{enquiry}/reply', [\App\Http\Controllers\App\GroupController::class, 'reply'])->name('groups.reply');
         Route::post('/groups/{enquiry}/book', [\App\Http\Controllers\App\GroupController::class, 'book'])->name('groups.book');
         Route::post('/groups/{enquiry}/status', [\App\Http\Controllers\App\GroupController::class, 'status'])->name('groups.status');
+        Route::middleware('feature:stays')->group(function () {
+            Route::get('/stays', [\App\Http\Controllers\App\StaysController::class, 'index'])->name('stays');
+            Route::get('/stays/new', [\App\Http\Controllers\App\StaysController::class, 'create'])->name('stays.new');
+            Route::post('/stays', [\App\Http\Controllers\App\StaysController::class, 'store'])->name('stays.store');
+            Route::get('/stays/housekeeping', [\App\Http\Controllers\App\StaysController::class, 'housekeeping'])->name('stays.housekeeping');
+            Route::post('/stays/housekeeping/{unit}', [\App\Http\Controllers\App\StaysController::class, 'setHousekeeping'])->name('stays.hk');
+            Route::get('/stays/reports', [\App\Http\Controllers\App\StaysController::class, 'reports'])->middleware('role:manager')->name('stays.reports');
+            Route::post('/stays/block', [\App\Http\Controllers\App\StaysController::class, 'block'])->name('stays.block');
+            Route::post('/stays/block/{block}/delete', [\App\Http\Controllers\App\StaysController::class, 'unblock'])->name('stays.unblock');
+            Route::middleware('role:manager')->prefix('stays/setup')->group(function () {
+                Route::get('/', [\App\Http\Controllers\App\StaySetupController::class, 'index'])->name('stays.setup');
+                Route::get('/types/new', [\App\Http\Controllers\App\StaySetupController::class, 'editType'])->name('stays.type.new');
+                Route::post('/types', [\App\Http\Controllers\App\StaySetupController::class, 'saveType'])->name('stays.type.store');
+                Route::get('/types/{type}', [\App\Http\Controllers\App\StaySetupController::class, 'editType'])->name('stays.type.edit');
+                Route::post('/types/{type}', [\App\Http\Controllers\App\StaySetupController::class, 'saveType'])->name('stays.type.update');
+                Route::post('/types/{type}/delete', [\App\Http\Controllers\App\StaySetupController::class, 'deleteType'])->name('stays.type.delete');
+                Route::post('/types/{type}/units', [\App\Http\Controllers\App\StaySetupController::class, 'addUnit'])->name('stays.unit.add');
+                Route::post('/types/{type}/rates', [\App\Http\Controllers\App\StaySetupController::class, 'addRate'])->name('stays.rate.add');
+                Route::post('/units/{unit}', [\App\Http\Controllers\App\StaySetupController::class, 'saveUnit'])->name('stays.unit.save');
+                Route::post('/units/{unit}/sync', [\App\Http\Controllers\App\StaySetupController::class, 'syncUnit'])->name('stays.unit.sync');
+                Route::post('/units/{unit}/delete', [\App\Http\Controllers\App\StaySetupController::class, 'deleteUnit'])->name('stays.unit.delete');
+                Route::post('/rates/{rate}/delete', [\App\Http\Controllers\App\StaySetupController::class, 'deleteRate'])->name('stays.rate.delete');
+                Route::post('/extras', [\App\Http\Controllers\App\StaySetupController::class, 'saveExtra'])->name('stays.extra.add');
+                Route::post('/extras/{extra}', [\App\Http\Controllers\App\StaySetupController::class, 'saveExtra'])->name('stays.extra.save');
+                Route::post('/extras/{extra}/delete', [\App\Http\Controllers\App\StaySetupController::class, 'deleteExtra'])->name('stays.extra.delete');
+                Route::post('/settings', [\App\Http\Controllers\App\StaySetupController::class, 'settings'])->name('stays.settings');
+            });
+            Route::get('/stays/{stay}', [\App\Http\Controllers\App\StaysController::class, 'show'])->whereNumber('stay')->name('stays.show');
+            Route::post('/stays/{stay}', [\App\Http\Controllers\App\StaysController::class, 'update'])->whereNumber('stay')->name('stays.update');
+            Route::post('/stays/{stay}/status', [\App\Http\Controllers\App\StaysController::class, 'status'])->name('stays.status');
+            Route::post('/stays/{stay}/charge', [\App\Http\Controllers\App\StaysController::class, 'charge'])->name('stays.charge');
+            Route::post('/stays/{stay}/charge/{charge}/delete', [\App\Http\Controllers\App\StaysController::class, 'removeCharge'])->name('stays.charge.remove');
+            Route::post('/stays/{stay}/link', [\App\Http\Controllers\App\StaysController::class, 'sendLink'])->name('stays.link');
+            Route::get('/stays/{stay}/bill', [\App\Http\Controllers\App\StaysController::class, 'folio'])->name('stays.folio');
+        });
         Route::middleware('feature:vouchers')->group(function () {
             Route::get('/vouchers', [\App\Http\Controllers\App\VoucherController::class, 'index'])->name('vouchers');
             Route::post('/vouchers', [\App\Http\Controllers\App\VoucherController::class, 'store'])->name('vouchers.store');

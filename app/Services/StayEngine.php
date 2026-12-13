@@ -1,0 +1,239 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Guest;
+use App\Models\Restaurant;
+use App\Models\Stay;
+use App\Models\StayBlock;
+use App\Models\StayExtra;
+use App\Models\StayType;
+use App\Models\StayUnit;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * Rooms, cottages, pods and pitches: what's free, what it costs, and booking it.
+ * Dates are calendar dates: a stay from the 10th to the 12th is the nights of the 10th and 11th.
+ */
+class StayEngine
+{
+    /** Units of this type free for every night from arrival up to departure. */
+    public function freeUnits(StayType $type, CarbonImmutable $arrival, CarbonImmutable $departure, ?int $exceptStay = null): Collection
+    {
+        $units = $type->units()->where('active', true)->where('housekeeping', '!=', 'out')->get();
+        if ($units->isEmpty()) {
+            return $units;
+        }
+        $ids = $units->pluck('id');
+        $taken = Stay::whereIn('stay_unit_id', $ids)->whereIn('status', Stay::HOLDING)
+            ->where('arrival', '<', $departure->format('Y-m-d'))->where('departure', '>', $arrival->format('Y-m-d'))
+            ->when($exceptStay, fn ($q) => $q->where('id', '!=', $exceptStay))
+            ->where(fn ($q) => $q->where('status', '!=', 'awaiting_payment')->orWhere('hold_until', '>', now()))
+            ->pluck('stay_unit_id');
+        $blocked = StayBlock::whereIn('stay_unit_id', $ids)->where('date_from', '<', $departure->format('Y-m-d'))->where('date_to', '>', $arrival->format('Y-m-d'))->pluck('stay_unit_id');
+        return $units->reject(fn ($u) => $taken->contains($u->id) || $blocked->contains($u->id))->values();
+    }
+
+    /** Is one particular unit free? */
+    public function unitFree(StayUnit $u, CarbonImmutable $arrival, CarbonImmutable $departure, ?int $exceptStay = null): bool
+    {
+        return $u->housekeeping !== 'out' && $this->freeIgnoringHousekeeping($u, $arrival, $departure, $exceptStay);
+    }
+
+    private function freeIgnoringHousekeeping(StayUnit $u, CarbonImmutable $a, CarbonImmutable $d, ?int $except): bool
+    {
+        if (! $u->active) {
+            return false;
+        }
+        $stay = Stay::where('stay_unit_id', $u->id)->whereIn('status', Stay::HOLDING)->where('arrival', '<', $d->format('Y-m-d'))->where('departure', '>', $a->format('Y-m-d'))
+            ->when($except, fn ($q) => $q->where('id', '!=', $except))
+            ->where(fn ($q) => $q->where('status', '!=', 'awaiting_payment')->orWhere('hold_until', '>', now()))->exists();
+        $block = StayBlock::where('stay_unit_id', $u->id)->where('date_from', '<', $d->format('Y-m-d'))->where('date_to', '>', $a->format('Y-m-d'))->exists();
+        return ! $stay && ! $block;
+    }
+
+    /**
+     * The price for a stay, night by night. Returns nights [{date, pence}], room, breakfast, guests extra,
+     * extras [{id, name, qty, pence}], extras total, total, and any rule broken (null if bookable).
+     */
+    public function quote(StayType $type, CarbonImmutable $arrival, CarbonImmutable $departure, int $adults, int $children = 0, array $extras = [], bool $breakfast = false): array
+    {
+        $r = $type->restaurant;
+        $n = (int) $arrival->diffInDays($departure);
+        $guests = $adults + $children;
+        $rates = $type->rates()->where('date_from', '<=', $departure->subDay()->format('Y-m-d'))->where('date_to', '>=', $arrival->format('Y-m-d'))->orderByDesc('id')->get();
+        $nights = [];
+        $minNights = $type->min_nights;
+        $seasonIds = [];
+        for ($d = $arrival; $d->lt($departure); $d = $d->addDay()) {
+            $rate = $rates->first(fn ($x) => $x->date_from->format('Y-m-d') <= $d->format('Y-m-d') && $x->date_to->format('Y-m-d') >= $d->format('Y-m-d'));
+            $weekend = in_array($d->dayOfWeekIso, [5, 6], true);
+            $p = $rate ? (($weekend && $rate->weekend_pence) ? $rate->weekend_pence : $rate->price_pence) : (($weekend && $type->weekend_pence) ? $type->weekend_pence : $type->price_pence);
+            $nights[] = ['date' => $d->format('Y-m-d'), 'pence' => (int) $p];
+            if ($rate) {
+                $minNights = max($minNights, (int) $rate->min_nights);
+                $seasonIds[] = $rate->id;
+            }
+        }
+        // A weekly price: the whole stay in one season that has one, in full weeks.
+        $seasonIds = array_unique($seasonIds);
+        if ($n >= 7 && $n % 7 === 0 && count($seasonIds) === 1) {
+            $rate = $rates->firstWhere('id', $seasonIds[0]);
+            $allIn = $rate && $rate->week_pence && $rate->date_from->format('Y-m-d') <= $arrival->format('Y-m-d') && $rate->date_to->format('Y-m-d') >= $departure->subDay()->format('Y-m-d');
+            if ($allIn) {
+                $per = intdiv($rate->week_pence * ($n / 7), $n);
+                foreach ($nights as $k => $x) {
+                    $nights[$k]['pence'] = $per;
+                }
+                $nights[$n - 1]['pence'] += $rate->week_pence * ($n / 7) - $per * $n;
+            }
+        }
+        $room = array_sum(array_column($nights, 'pence'));
+        $extraGuests = max(0, $guests - $type->included) * $type->extra_guest_pence * $n;
+        $bfast = ($type->breakfast === 'extra' && $breakfast) ? $type->breakfast_pence * $guests * $n : 0;
+
+        $lines = [];
+        if ($bfast) {
+            $lines[] = ['id' => 'breakfast', 'name' => 'Breakfast for ' . $guests . ', ' . $n . ' morning' . ($n === 1 ? '' : 's'), 'qty' => 1, 'pence' => $bfast];
+        }
+        if ($extraGuests) {
+            $lines[] = ['id' => 'guests', 'name' => 'Extra guest' . ($guests - $type->included === 1 ? '' : 's') . ' (' . ($guests - $type->included) . ')', 'qty' => 1, 'pence' => $extraGuests];
+        }
+        if ($extras) {
+            $available = StayExtra::where('restaurant_id', $r->id)->where('active', true)->whereIn('id', array_keys($extras))->get();
+            foreach ($available as $x) {
+                $qty = max(0, min(20, (int) ($extras[$x->id] ?? 0)));
+                if ($qty) {
+                    $lines[] = ['id' => $x->id, 'name' => $x->name, 'qty' => $qty, 'pence' => $x->priceFor($n, $guests, $qty)];
+                }
+            }
+        }
+        $extrasTotal = array_sum(array_column($lines, 'pence'));
+
+        $problem = null;
+        if ($n < 1) {
+            $problem = 'Choose at least one night.';
+        } elseif ($n < $minNights) {
+            $problem = 'The shortest stay for these dates is ' . $minNights . ' nights.';
+        } elseif ($n > $type->max_nights) {
+            $problem = 'The longest stay is ' . $type->max_nights . ' nights.';
+        } elseif ($guests > $type->sleeps) {
+            $problem = $type->name . ' sleeps up to ' . $type->sleeps . '.';
+        } elseif ($type->arrival_days && ! in_array($arrival->dayOfWeekIso, array_map('intval', $type->arrival_days), true)) {
+            $names = collect($type->arrival_days)->map(fn ($d) => ['', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'][(int) $d] ?? '')->filter()->implode(' or ');
+            $problem = 'Stays in ' . $type->name . ' start on a ' . $names . '.';
+        } elseif ($room <= 0 && $type->price_pence <= 0 && ! $rates->count()) {
+            $problem = 'No price is set for these dates yet.';
+        }
+        return ['nights' => $nights, 'count' => $n, 'room' => $room, 'extras' => $lines, 'extras_total' => $extrasTotal, 'total' => $room + $extrasTotal, 'problem' => $problem, 'min_nights' => $minNights];
+    }
+
+    /** Every type with free units for these dates, priced. */
+    public function search(Restaurant $r, CarbonImmutable $arrival, CarbonImmutable $departure, int $adults, int $children = 0): Collection
+    {
+        return $r->stayTypes()->where('active', true)->get()->map(function (StayType $t) use ($arrival, $departure, $adults, $children) {
+            $free = $this->freeUnits($t, $arrival, $departure);
+            $q = $this->quote($t, $arrival, $departure, $adults, $children);
+            return ['type' => $t, 'free' => $free->count(), 'quote' => $q];
+        })->filter(fn ($x) => $x['free'] > 0 && ($x['type']->sleeps >= $adults + $children))->values();
+    }
+
+    /** What to take now, by the restaurant's payment setting. */
+    public function deposit(Restaurant $r, array $quote): int
+    {
+        return match ($r->setting('stays_pay')) {
+            'full' => $quote['total'],
+            'deposit' => $r->setting('stays_deposit') === 'percent'
+                ? (int) round($quote['total'] * max(1, min(100, (int) $r->setting('stays_deposit_percent'))) / 100)
+                : min($quote['total'], (int) ($quote['nights'][0]['pence'] ?? 0)),
+            default => 0,
+        };
+    }
+
+    /**
+     * Books a stay. $d: name, email, phone, adults, children, requests, eta. Throws a ValidationException if it's
+     * no longer free. Staff can choose the unit and a price; guests get the first free unit.
+     */
+    public function book(StayType $type, CarbonImmutable $arrival, CarbonImmutable $departure, array $d, array $quote, string $source, ?StayUnit $unit = null, ?string $payMode = null): Stay
+    {
+        $r = $type->restaurant;
+        return DB::transaction(function () use ($r, $type, $arrival, $departure, $d, $quote, $source, $unit, $payMode) {
+            DB::select('SELECT GET_LOCK(?, 10)', ['stays-' . $r->id]);
+            try {
+                if ($unit) {
+                    if (! $this->unitFree($unit, $arrival, $departure)) {
+                        throw ValidationException::withMessages(['unit' => $unit->name . ' isn’t free for those dates.']);
+                    }
+                } else {
+                    $unit = $this->freeUnits($type, $arrival, $departure)->first();
+                    if (! $unit) {
+                        throw ValidationException::withMessages(['dates' => 'Sorry, ' . $type->name . ' has just been booked for those dates. Please choose again.']);
+                    }
+                }
+                $guest = ! empty($d['name']) ? Guest::match($r, $d['name'], $d['email'] ?? null, $d['phone'] ?? null) : null;
+                $mode = $payMode ?? ($source === 'online' ? $r->setting('stays_pay') : 'arrival');
+                $deposit = in_array($mode, ['deposit', 'full'], true) ? $this->deposit($r, $quote) : 0;
+                $s = new Stay([
+                    'stay_type_id' => $type->id, 'stay_unit_id' => $unit->id, 'guest_id' => $guest?->id,
+                    'status' => ($deposit > 0 || $mode === 'guarantee') && $source === 'online' ? 'awaiting_payment' : 'confirmed',
+                    'source' => $source, 'name' => $d['name'], 'email' => $d['email'] ?? null, 'phone' => $d['phone'] ?? null,
+                    'adults' => (int) ($d['adults'] ?? 2), 'children' => (int) ($d['children'] ?? 0),
+                    'arrival' => $arrival->format('Y-m-d'), 'departure' => $departure->format('Y-m-d'), 'eta' => $d['eta'] ?? null,
+                    'room_pence' => $quote['room'], 'extras_pence' => $quote['extras_total'], 'total_pence' => $quote['total'],
+                    'deposit_pence' => $deposit, 'pay_mode' => $mode, 'extras' => $quote['extras'], 'nights' => $quote['nights'],
+                    'requests' => $d['requests'] ?? null, 'notes' => $d['notes'] ?? null,
+                    'hold_until' => $source === 'online' && ($deposit > 0 || $mode === 'guarantee') ? now()->addMinutes(30) : null,
+                ]);
+                $s->restaurant_id = $r->id;
+                $s->save();
+                return $s;
+            } finally {
+                DB::select('SELECT RELEASE_LOCK(?)', ['stays-' . $r->id]);
+            }
+        });
+    }
+
+    /** Arrivals, departures and who's in, for one day. */
+    public function day(Restaurant $r, CarbonImmutable $day): array
+    {
+        $d = $day->format('Y-m-d');
+        $base = Stay::where('restaurant_id', $r->id)->with('unit', 'type');
+        return [
+            'arrivals' => (clone $base)->where('arrival', $d)->whereIn('status', ['confirmed', 'checked_in', 'awaiting_payment'])->orderBy('eta')->get(),
+            'departures' => (clone $base)->where('departure', $d)->whereIn('status', ['checked_in', 'confirmed', 'checked_out'])->get(),
+            'inhouse' => (clone $base)->where('arrival', '<=', $d)->where('departure', '>', $d)->whereIn('status', ['checked_in', 'confirmed'])->get(),
+        ];
+    }
+
+    /** Occupancy, average nightly rate and revenue per available unit-night, for nights from $from to $to. */
+    public function stats(Restaurant $r, CarbonImmutable $from, CarbonImmutable $to): array
+    {
+        $units = $r->stayUnits()->where('active', true)->count();
+        $nightsAvailable = $units * ((int) $from->diffInDays($to) + 1);
+        $stays = Stay::where('restaurant_id', $r->id)->whereIn('status', ['confirmed', 'checked_in', 'checked_out'])
+            ->where('arrival', '<=', $to->format('Y-m-d'))->where('departure', '>', $from->format('Y-m-d'))->with('type')->get();
+        $sold = 0;
+        $revenue = 0;
+        $byType = [];
+        foreach ($stays as $s) {
+            foreach ((array) $s->nights as $n) {
+                if ($n['date'] >= $from->format('Y-m-d') && $n['date'] <= $to->format('Y-m-d')) {
+                    $sold++;
+                    $revenue += (int) $n['pence'];
+                    $k = $s->type?->name ?? '—';
+                    $byType[$k] = ['nights' => ($byType[$k]['nights'] ?? 0) + 1, 'revenue' => ($byType[$k]['revenue'] ?? 0) + (int) $n['pence']];
+                }
+            }
+        }
+        return [
+            'units' => $units, 'available' => $nightsAvailable, 'sold' => $sold, 'revenue' => $revenue,
+            'occupancy' => $nightsAvailable ? round($sold / $nightsAvailable * 100, 1) : 0,
+            'adr' => $sold ? (int) round($revenue / $sold) : 0,
+            'revpar' => $nightsAvailable ? (int) round($revenue / $nightsAvailable) : 0,
+            'stays' => $stays->count(), 'byType' => $byType,
+        ];
+    }
+}

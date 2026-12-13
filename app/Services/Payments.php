@@ -270,6 +270,121 @@ class Payments
         return $o;
     }
 
+    // ---- Rooms & stays ------------------------------------------------------
+
+    /** Pays for a stay (deposit, in full, or the balance) by Stripe Checkout, into the restaurant's account. */
+    public function stayCheckout(\App\Models\Stay $s, int $amount, string $what): string
+    {
+        $r = $s->restaurant;
+        $session = $this->stripe()->checkout->sessions->create([
+            'mode' => 'payment',
+            'customer_email' => $s->email ?: null,
+            'line_items' => [['quantity' => 1, 'price_data' => ['currency' => 'gbp', 'unit_amount' => $amount,
+                'product_data' => ['name' => $what . ': ' . $s->type->name . ', ' . $r->name . ', ' . $s->dates()]]]],
+            'payment_intent_data' => [
+                'transfer_data' => ['destination' => $r->connect_id], 'on_behalf_of' => $r->connect_id,
+                'description' => $what . ', ' . $r->name . ' (' . $s->ref . ')', 'metadata' => ['stay_id' => $s->id],
+            ],
+            'metadata' => ['stay_id' => $s->id, 'kind' => 'stay', 'what' => $what],
+            'expires_at' => time() + 31 * 60,
+            'success_url' => $s->manageUrl() . '?paid=1',
+            'cancel_url' => $s->manageUrl() . '?unpaid=1',
+        ]);
+        $s->update(['stripe_session' => $session->id]);
+        return $session->url;
+    }
+
+    /**
+     * Saves the guest's card to guarantee the stay (nothing charged now). The card is kept on BookSuite's
+     * Stripe account and any later charge is paid on to the restaurant, as with every other payment.
+     */
+    public function stayGuarantee(\App\Models\Stay $s): string
+    {
+        $s->stripe_customer ??= $this->stripe()->customers->create(['email' => $s->email ?: null, 'name' => $s->name, 'metadata' => ['stay_id' => $s->id]])->id;
+        $s->save();
+        $session = $this->stripe()->checkout->sessions->create([
+            'mode' => 'setup', 'customer' => $s->stripe_customer, 'currency' => 'gbp',
+            'setup_intent_data' => ['metadata' => ['stay_id' => $s->id]],
+            'metadata' => ['stay_id' => $s->id, 'kind' => 'stay_setup'],
+            'expires_at' => time() + 31 * 60,
+            'success_url' => $s->manageUrl() . '?saved=1',
+            'cancel_url' => $s->manageUrl() . '?unpaid=1',
+        ]);
+        $s->update(['stripe_session' => $session->id]);
+        return $session->url;
+    }
+
+    public function markStayPaid(array|object $session): ?\App\Models\Stay
+    {
+        $session = (array) (is_object($session) && method_exists($session, 'toArray') ? $session->toArray() : $session);
+        $s = \App\Models\Stay::find($session['metadata']['stay_id'] ?? 0);
+        $pi = $session['payment_intent'] ?? null;
+        if (! $s || ($session['payment_status'] ?? '') !== 'paid' || ($pi && $s->charges()->where('stripe_pi', $pi)->exists())) {
+            return $s;
+        }
+        $s->charges()->create(['kind' => 'payment', 'description' => ($session['metadata']['what'] ?? 'Payment') . ' by card online', 'amount_pence' => (int) ($session['amount_total'] ?? 0), 'method' => 'stripe', 'stripe_pi' => $pi]);
+        $was = $s->status;
+        if (in_array($s->status, ['awaiting_payment', 'expired'], true)) {
+            $s->update(['status' => 'confirmed', 'hold_until' => null]);
+        }
+        $s->update(['paid_pence' => $s->fresh()->load('charges')->paid()]);
+        if (in_array($was, ['awaiting_payment', 'expired'], true)) {
+            app(StayMail::class)->confirmed($s->fresh());
+        }
+        return $s;
+    }
+
+    public function markStaySaved(array|object $session): ?\App\Models\Stay
+    {
+        $session = (array) (is_object($session) && method_exists($session, 'toArray') ? $session->toArray() : $session);
+        $s = \App\Models\Stay::find($session['metadata']['stay_id'] ?? 0);
+        if (! $s || ($session['status'] ?? '') !== 'complete' || empty($session['setup_intent'])) {
+            return $s;
+        }
+        $si = $this->stripe()->setupIntents->retrieve(is_string($session['setup_intent']) ? $session['setup_intent'] : $session['setup_intent']['id']);
+        $was = $s->status;
+        $s->update(['stripe_pm' => $si->payment_method, 'status' => $s->status === 'awaiting_payment' || $s->status === 'expired' ? 'confirmed' : $s->status, 'hold_until' => null]);
+        if (in_array($was, ['awaiting_payment', 'expired'], true)) {
+            app(StayMail::class)->confirmed($s->fresh());
+        }
+        return $s;
+    }
+
+    /** Charges the card a guest saved (no-show, late cancellation, or the bill at check-out). */
+    public function chargeSavedCard(\App\Models\Stay $s, int $amount, string $what): void
+    {
+        if (! $s->stripe_customer || ! $s->stripe_pm) {
+            throw new \RuntimeException('There’s no card saved for this stay.');
+        }
+        $r = $s->restaurant;
+        try {
+            $pi = $this->stripe()->paymentIntents->create([
+                'amount' => $amount, 'currency' => 'gbp', 'customer' => $s->stripe_customer, 'payment_method' => $s->stripe_pm,
+                'off_session' => true, 'confirm' => true,
+                'transfer_data' => ['destination' => $r->connect_id], 'on_behalf_of' => $r->connect_id,
+                'description' => $what . ', ' . $r->name . ' (' . $s->ref . ')', 'metadata' => ['stay_id' => $s->id],
+            ]);
+        } catch (\Stripe\Exception\CardException $e) {
+            throw new \RuntimeException('The card was declined: ' . $e->getMessage());
+        }
+        $s->charges()->create(['kind' => 'payment', 'description' => $what . ' (saved card)', 'amount_pence' => $amount, 'method' => 'stripe', 'stripe_pi' => $pi->id]);
+        $s->update(['paid_pence' => $s->fresh()->load('charges')->paid()]);
+    }
+
+    /** Refunds a card payment taken online for a stay. */
+    public function refundStay(\App\Models\StayCharge $c, int $amount): bool
+    {
+        if (! $c->stripe_pi || ! $this->enabled()) {
+            return false;
+        }
+        try {
+            $this->stripe()->refunds->create(['payment_intent' => $c->stripe_pi, 'amount' => $amount, 'reverse_transfer' => true, 'metadata' => ['stay_id' => $c->stay_id]]);
+            return true;
+        } catch (\Throwable) {
+            return false;
+        }
+    }
+
     public function refund(Booking $b): bool
     {
         if (! $b->stripe_pi || ! $this->enabled()) {

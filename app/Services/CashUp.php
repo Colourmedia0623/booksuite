@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\DB;
  */
 class CashUp
 {
-    public const METHODS = ['card' => 'Card machine', 'cash' => 'Cash', 'stripe' => 'Paid by phone'];
+    public const METHODS = ['card' => 'Card machine', 'cash' => 'Cash', 'stripe' => 'Paid by phone', 'room' => 'Charged to rooms'];
 
     /** Where the next report starts: the last Z on this till, or the start of today. */
     public function from(Till $till): CarbonImmutable
@@ -86,7 +86,7 @@ class CashUp
         $data = [
             'till' => $till->name, 'from' => $from->toIso8601String(), 'to' => $to->toIso8601String(),
             'methods' => $methods,
-            'taken' => (int) $pays->sum('amount_pence'), 'tips' => (int) $pays->sum('tip_pence'),
+            'taken' => (int) $pays->where('method', '!=', 'room')->sum('amount_pence'), 'tips' => (int) $pays->sum('tip_pence'),
             'sales' => $sales, 'vat' => $vat,
             'voids' => ['count' => (int) $voided->sum('qty'), 'amount' => (int) $voided->sum(fn ($i) => $i->qty * $i->unit_pence)],
             'cancelled' => $cancelled,

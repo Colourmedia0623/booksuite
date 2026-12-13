@@ -860,7 +860,7 @@
 				var due = c.due;
 				if (due <= 0) { toast('Nothing left to pay on this bill.'); return Promise.resolve(); }
 				var pence = function (v) { return Math.round((parseFloat(String(v || '0').replace(/[^0-9.]/g, '')) || 0) * 100); };
-				return ask({ title: 'Take payment · ' + money(due), text: 'How is the guest paying?', choices: [{ label: 'Card machine', cls: 'primary' }, { label: 'Cash' }, { label: 'Guest pays on their phone' }] })
+				return ask({ title: 'Take payment · ' + money(due), text: 'How is the guest paying?', choices: [{ label: 'Card machine', cls: 'primary' }, { label: 'Cash' }, { label: 'Guest pays on their phone' }].concat(S.state.rooms && !Off.on ? [{ label: 'Charge to a room' }] : []) })
 					.then(function (v) {
 						if (!v) { return; }
 						if (v.choice === 0 && S.state.card && !Off.on) { return cardMachine(c, due, pence); }
@@ -878,6 +878,7 @@
 									});
 								});
 						}
+						if (v.choice === 3) { return chargeRoom(c, p, due); }
 						return api('POST', p + '/paylink', {}).then(function (j) {
 							var qr = '';
 							if (window.qrcode) { var q = qrcode(0, 'M'); q.addData(j.url); q.make(); qr = q.createSvgTag({ cellSize: 6, margin: 2, scalable: true }); }
@@ -896,6 +897,21 @@
 		if (run) { run().catch(fail); }
 	}
 	$$('[data-act]').forEach(function (b) { b.addEventListener('click', function () { act(b.getAttribute('data-act')); }); });
+
+	// ---- Charge to a room (rooms & stays) ----------------------------------
+	function chargeRoom(c, p, due) {
+		return api('GET', '/rooms').then(function (j) {
+			var rooms = j.rooms || [];
+			if (!rooms.length) { toast('Nobody is staying tonight.', true); return; }
+			return ask({ title: 'Charge ' + money(due) + ' to a room', text: 'It goes on their room bill, to pay when they check out.',
+				choices: rooms.map(function (x) { return { label: x.room + ' · ' + x.name + (x.in ? '' : ' (not checked in)') + (x.leaving ? ' · leaving today' : '') }; }) })
+				.then(function (v) {
+					if (!v || v.choice == null) { return; }
+					var r = rooms[v.choice];
+					return api('POST', p + '/room', { stay: r.id }).then(function (k) { gotCheck(k); toast('Charged to ' + r.room + ' (' + r.name + ').'); });
+				});
+		});
+	}
 
 	// ---- Menu --------------------------------------------------------------
 	function renderMenu() {

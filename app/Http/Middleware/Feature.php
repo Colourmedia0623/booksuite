@@ -10,6 +10,7 @@ use Illuminate\Http\Request;
 class Feature
 {
     public const NAMES = [
+        'stays' => 'Rooms & stays',
         'floor' => 'The live floor plan',
         'guests' => 'Guest profiles',
         'reports' => 'Reports',
@@ -24,7 +25,7 @@ class Feature
         $r = $request->route('restaurant');
         if ($r instanceof Restaurant && ! $r->allows($feature)) {
             $name = self::NAMES[$feature] ?? (Restaurant::FEATURES[$feature][0] ?? 'This feature');
-            return response()->view('app.upgrade', ['feature' => $name, 'plan' => Restaurant::planFor($feature), 'switchedOff' => $r->featureState($feature) === 'off']);
+            return response()->view('app.upgrade', ['feature' => $name, 'plan' => Restaurant::planFor($feature), 'switchedOff' => $r->featureState($feature) === 'off', 'bolton' => in_array($feature, ['stays'], true)]);
         }
         return $next($request);
     }
