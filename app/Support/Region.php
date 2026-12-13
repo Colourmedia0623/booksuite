@@ -110,13 +110,13 @@ class Region
             }
             $rates = $rates ?: $c['rates'];
         }
-        return $c + ['code' => $code] + [
+        return array_merge($c, ['code' => $code], [
             'currency' => $cur, 'symbol' => self::CURRENCIES[$cur][0],
             'dates' => in_array($set['date_order'] ?? null, ['dmy', 'mdy'], true) ? $set['date_order'] : $c['dates'],
             'clock' => in_array((int) ($set['clock'] ?? 0), [12, 24], true) ? (int) $set['clock'] : $c['clock'],
             'week' => in_array((int) ($set['week_start'] ?? 0), [1, 6, 7], true) ? (int) $set['week_start'] : $c['week'],
             'rates' => $rates, 'rate' => array_key_exists($c['rate'], $rates) ? $c['rate'] : (string) array_key_first($rates),
-        ];
+        ]);
     }
 
     /** 20 → "20", 13.5 → "13.5": how a tax rate is written and stored as a key. */
