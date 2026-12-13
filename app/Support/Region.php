@@ -134,7 +134,8 @@ class Region
         $minor = abs($minor);
         $n = number_format($minor / 100, $always2 || $minor % 100 ? 2 : 0, $dec, $thou);
         $sym = $g['symbol'];
-        $s = $before ? $sym . ($space || strlen($sym) > 2 ? ' ' : '') . $n : $n . ' ' . $sym;
+        // A letter code (CHF) always has a space; a sign (£, €, $) only where the country writes one (€ 12,50 in the Netherlands).
+        $s = $before ? $sym . ($space || preg_match('/^[A-Za-z]{2,}$/', $sym) ? ' ' : '') . $n : $n . ' ' . $sym;
         return ($neg ? '−' : '') . $s;
     }
 
