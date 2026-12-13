@@ -27,7 +27,7 @@ class AccountController extends Controller
 {
     private function key(Restaurant $r): string
     {
-        return 'guest_account.' . $r->id;
+        return 'guest_account_' . $r->id;
     }
 
     private function me(Request $request, Restaurant $r): ?Guest
@@ -35,7 +35,7 @@ class AccountController extends Controller
         $id = $request->session()->get($this->key($r));
         $g = $id ? Guest::where('restaurant_id', $r->id)->find($id) : null;
         // Signed out everywhere when the password changes.
-        if ($g && $request->session()->get($this->key($r) . '.pw') !== substr((string) $g->password, -12)) {
+        if ($g && $request->session()->get('guest_account_pw_' . $r->id) !== substr((string) $g->password, -12)) {
             $request->session()->forget($this->key($r));
             return null;
         }
@@ -46,7 +46,7 @@ class AccountController extends Controller
     {
         $request->session()->regenerate();
         $request->session()->put($this->key($r), $g->id);
-        $request->session()->put($this->key($r) . '.pw', substr((string) $g->password, -12));
+        $request->session()->put('guest_account_pw_' . $r->id, substr((string) $g->password, -12));
         $g->forceFill(['last_login_at' => now()])->save();
     }
 
@@ -156,7 +156,7 @@ class AccountController extends Controller
 
     public function logout(Request $request, Restaurant $restaurant)
     {
-        $request->session()->forget([$this->key($restaurant), $this->key($restaurant) . '.pw']);
+        $request->session()->forget([$this->key($restaurant), 'guest_account_pw_' . $restaurant->id]);
         return redirect()->route('public.account.login', $restaurant)->with('ok', 'You’ve signed out.');
     }
 
