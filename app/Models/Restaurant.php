@@ -192,6 +192,8 @@ class Restaurant extends Model
     public function stayUnits() { return $this->hasMany(StayUnit::class)->orderBy('sort')->orderBy('name'); }
     public function stayExtras() { return $this->hasMany(StayExtra::class)->orderBy('sort')->orderBy('id'); }
     public function stays() { return $this->hasMany(Stay::class); }
+    public function stayPromos() { return $this->hasMany(StayPromo::class)->orderByDesc('active')->orderBy('name'); }
+    public function stayPackages() { return $this->hasMany(StayPackage::class)->orderBy('sort')->orderBy('id'); }
 
     /** The quick special requests guests can tick when booking a room. */
     public function stayRequestOptions(): array

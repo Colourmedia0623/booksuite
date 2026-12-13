@@ -13,14 +13,25 @@
       @if ($t->description)<p>{!! nl2br(e($t->description)) !!}</p>@endif
       <p class="muted">{{ $arrival->format(\App\Support\Region::fmt('D j M')) }} to {{ $departure->format(\App\Support\Region::fmt('D j M Y')) }} · {{ $nights }} night{{ $nights === 1 ? '' : 's' }} · {{ $adults }} adult{{ $adults === 1 ? '' : 's' }}{{ $children ? ', ' . $children . ' child' . ($children === 1 ? '' : 'ren') : '' }}</p>
 
+      @if ($packages->count())
+        <div class="pkgpick">
+          <a class="pkgopt {{ ! $package ? 'on' : '' }}" href="{{ route('public.stay.show', [$r, $t] + array_filter(['arrival' => $arrival->format('Y-m-d'), 'nights' => $nights, 'adults' => $adults, 'children' => $children, 'code' => $code, 'embed' => $embed ? 1 : null])) }}"><b>Room only</b><span>{{ $m($quote['room']) }}+</span></a>
+          @foreach ($packages as $pk)<a class="pkgopt {{ $package?->id === $pk['package']->id ? 'on' : '' }}" href="{{ route('public.stay.show', [$r, $t] + array_filter(['arrival' => $arrival->format('Y-m-d'), 'nights' => $nights, 'adults' => $adults, 'children' => $children, 'code' => $code, 'embed' => $embed ? 1 : null]) + ['package' => $pk['package']->id]) }}"><b>{{ $pk['package']->name }}</b><span>{{ $m($pk['quote']['total']) }}</span></a>@endforeach
+        </div>
+        @if ($package && $package->description)<p class="muted">{{ $package->description }}</p>@endif
+      @endif
+      @if ($quote['offer']['error'])<p class="err">{{ $quote['offer']['error'] }}</p>@endif
+      @if ($quote['offer']['label'])<p class="offerbar">{{ $quote['offer']['label'] }}, taken off below.</p>@endif
+      <form method="get" class="row promoform" style="gap:6px;margin:0 0 10px">@foreach (array_filter(['arrival' => $arrival->format('Y-m-d'), 'nights' => $nights, 'adults' => $adults, 'children' => $children, 'package' => $package?->id, 'embed' => $embed ? 1 : null]) as $k => $v)<input type="hidden" name="{{ $k }}" value="{{ $v }}">@endforeach
+        <input name="code" maxlength="30" value="{{ $code }}" placeholder="Promo code" style="text-transform:uppercase;max-width:180px" aria-label="Promo code"><button class="btn btn-ghost btn-sm">Apply</button></form>
       @if ($quote['problem'] || ! $free)
         <p style="font-size:16px">{{ $quote['problem'] ?: 'Sorry, this has just been booked for those dates.' }}</p>
       @else
-        <form method="post" action="{{ route('public.stay.book', [$r, $t]) }}" @if ($embed) target="_top" @endif data-stayform data-room="{{ $quote['room'] }}" data-nights="{{ $nights }}" data-guests="{{ $guests }}" data-extraguests="{{ collect($quote['extras'])->firstWhere('id', 'guests')['pence'] ?? 0 }}">@csrf
-          <input type="hidden" name="arrival" value="{{ $arrival->format('Y-m-d') }}"><input type="hidden" name="nights" value="{{ $nights }}"><input type="hidden" name="adults" value="{{ $adults }}"><input type="hidden" name="children" value="{{ $children }}">
+        <form method="post" action="{{ route('public.stay.book', [$r, $t]) }}" @if ($embed) target="_top" @endif data-stayform data-room="{{ $quote['total'] }}" data-nights="{{ $nights }}" data-guests="{{ $guests }}" data-extraguests="0">@csrf
+          <input type="hidden" name="arrival" value="{{ $arrival->format('Y-m-d') }}"><input type="hidden" name="code" value="{{ $code }}"><input type="hidden" name="package" value="{{ $package?->id }}"><input type="hidden" name="nights" value="{{ $nights }}"><input type="hidden" name="adults" value="{{ $adults }}"><input type="hidden" name="children" value="{{ $children }}">
           <table class="staysum">
             <tr><td>{{ $nights }} night{{ $nights === 1 ? '' : 's' }}</td><td>{{ $m($quote['room']) }}</td></tr>
-            @foreach ($quote['extras'] as $x)<tr><td>{{ $x['name'] }}</td><td>{{ $m($x['pence']) }}</td></tr>@endforeach
+            @foreach ($quote['extras'] as $x)<tr class="{{ $x['pence'] < 0 ? 'saving' : '' }}"><td>{{ $x['name'] }}</td><td>{{ $m($x['pence']) }}</td></tr>@endforeach
           </table>
           @if ($t->breakfast === 'extra' && $t->breakfast_pence)
             <label class="switch stayx"><input type="checkbox" name="breakfast" value="1" data-x="{{ $t->breakfast_pence * $guests * $nights }}"> Breakfast: {{ $m($t->breakfast_pence) }} a person a morning <b>{{ $m($t->breakfast_pence * $guests * $nights) }}</b></label>

@@ -35,6 +35,8 @@ class Stay extends Model
     public function unit() { return $this->belongsTo(StayUnit::class, 'stay_unit_id'); }
     public function guest() { return $this->belongsTo(Guest::class); }
     public function charges() { return $this->hasMany(StayCharge::class)->orderBy('id'); }
+    public function promo() { return $this->belongsTo(StayPromo::class, 'promo_id'); }
+    public function package() { return $this->belongsTo(StayPackage::class, 'package_id'); }
     public function tableBookings() { return $this->hasMany(Booking::class)->orderBy('starts_at'); }
     public function orders() { return $this->hasMany(Order::class); }
 

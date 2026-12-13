@@ -34,6 +34,7 @@
       @if (in_array($s->status, ['cancelled', 'no_show', 'expired'], true))<form method="post" action="{{ route('app.stays.status', [$r, $s]) }}">@csrf<input type="hidden" name="do" value="reinstate"><button class="btn btn-ghost">Reinstate</button></form>@endif
     </div>
     <div style="margin-top:12px">@include('app.stays.tags', ['s' => $s])</div>
+    @if ($s->package || $s->promo)<p style="margin:8px 0 0">@if ($s->package)<span class="badge">Package: {{ $s->package->name }}</span>@endif @if ($s->promo)<span class="badge">{{ $s->promo->code ? 'Code ' . $s->promo->code : 'Offer: ' . $s->promo->name }}</span>@endif</p>@endif
     @if ($s->requests)<p style="margin:10px 0 0"><b>Requests:</b> {{ $s->requests }}</p>@endif
     @if ($s->notes)<p style="margin:6px 0 0"><b>Team notes:</b> {{ $s->notes }}</p>@endif
     @if ($s->cancel_reason)<p class="muted" style="margin:6px 0 0">{{ $s->cancel_reason }}</p>@endif

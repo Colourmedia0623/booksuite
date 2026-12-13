@@ -59,13 +59,17 @@ class StaysController extends Controller
             'extra_notes' => 'nullable|array', 'extra_notes.*' => 'nullable|string|max:300',
             'pets' => 'nullable|integer|min:0|max:3', 'pet_names' => 'nullable|string|max:120', 'dietary' => 'nullable|string|max:300',
             'special' => 'nullable|array|max:20', 'special.*' => 'string|max:60',
+            'code' => 'nullable|string|max:30',
             'dine' => 'nullable|boolean', 'dine_day' => 'nullable|integer|min:0|max:13', 'dine_time' => 'nullable|required_if:dine,1|date_format:H:i', 'dine_party' => 'nullable|integer|min:1|max:40',
         ]);
         $type = $restaurant->stayTypes()->findOrFail($d['stay_type_id']);
         $unit = ! empty($d['stay_unit_id']) ? $type->units()->find($d['stay_unit_id']) : null;
         $arrival = CarbonImmutable::createFromFormat('!Y-m-d', $d['arrival'], 'UTC');
         $departure = $arrival->addDays((int) $d['nights']);
-        $quote = $this->engine->quote($type, $arrival, $departure, (int) $d['adults'], (int) ($d['children'] ?? 0), (array) ($d['extras'] ?? []), $request->boolean('breakfast'), (int) ($d['pets'] ?? 0));
+        $quote = $this->engine->quote($type, $arrival, $departure, (int) $d['adults'], (int) ($d['children'] ?? 0), (array) ($d['extras'] ?? []), $request->boolean('breakfast'), (int) ($d['pets'] ?? 0), ['code' => $d['code'] ?? null]);
+        if ($quote['offer']['error']) {
+            return back()->withErrors(['code' => $quote['offer']['error']])->withInput();
+        }
         foreach ($quote['extras'] as $k => $l) {
             $note = trim(strip_tags((string) ($d['extra_notes'][$l['id']] ?? '')));
             if ($note !== '' && is_int($l['id'])) {

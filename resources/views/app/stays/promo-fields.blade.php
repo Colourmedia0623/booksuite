@@ -1,0 +1,15 @@
+@php $d = fn ($x) => $x?->format('Y-m-d'); @endphp
+<div class="grid-2">
+  <label class="field"><span>Name guests see</span><input name="name" required maxlength="80" value="{{ old('name', $p->name) }}" placeholder="e.g. January sale"></label>
+  <label class="field"><span>Promo code <small>(leave blank for an automatic offer)</small></span><input name="code" maxlength="30" value="{{ old('code', $p->code) }}" placeholder="e.g. WELCOME10" style="text-transform:uppercase"></label>
+  <label class="field"><span>Discount</span><select name="kind">@foreach (\App\Models\StayPromo::KINDS as $k => $l)<option value="{{ $k }}" @selected(old('kind', $p->kind) === $k)>{{ $l }}</option>@endforeach</select></label>
+  <label class="field"><span>Amount <small>(15 for 15%, 20 for @cur20 off, 3 for “stay 3, pay 2”)</small></span><input type="number" step="0.01" min="0.01" name="value" required value="{{ old('value', $p->value) }}"></label>
+  <label class="field"><span>For stays arriving from</span><input type="date" name="stay_from" value="{{ old('stay_from', $d($p->stay_from)) }}"></label>
+  <label class="field"><span>Until</span><input type="date" name="stay_to" value="{{ old('stay_to', $d($p->stay_to)) }}"></label>
+  <label class="field"><span>Book by <small>(optional)</small></span><input type="date" name="book_until" value="{{ old('book_until', $d($p->book_until)) }}"></label>
+  <label class="field"><span>Shortest stay (nights)</span><input type="number" min="1" max="60" name="min_nights" value="{{ old('min_nights', $p->min_nights ?: 1) }}"></label>
+  <label class="field"><span>Can be used <small>(times, blank for no limit)</small></span><input type="number" min="1" name="max_uses" value="{{ old('max_uses', $p->max_uses) }}"></label>
+</div>
+<p style="margin:4px 0 6px;font-weight:700;font-size:13.5px">Rooms <small class="muted">(none ticked: all rooms)</small></p>
+<div class="row" style="gap:12px;flex-wrap:wrap;margin-bottom:10px">@foreach ($types as $t)<label><input type="checkbox" name="type_ids[]" value="{{ $t->id }}" @checked(in_array($t->id, (array) $p->type_ids))> {{ $t->name }}</label>@endforeach</div>
+<label class="switch" style="margin-bottom:12px"><input type="checkbox" name="active" value="1" @checked($p->active ?? true)> On</label>

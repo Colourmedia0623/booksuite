@@ -17,12 +17,15 @@
           <label class="field"><span>Adults</span><select name="adults">@for ($n = 1; $n <= 12; $n++)<option @selected($adults === $n)>{{ $n }}</option>@endfor</select></label>
           <label class="field"><span>Children</span><select name="children">@for ($n = 0; $n <= 8; $n++)<option @selected($children === $n)>{{ $n }}</option>@endfor</select></label>
           <button class="btn btn-primary">Check availability</button>
+          <details class="promobox" @if ($code) open @endif><summary>Have a promo code?</summary><input name="code" maxlength="30" value="{{ $code }}" placeholder="Code" style="text-transform:uppercase"></details>
         </form>
+        @foreach ($offers as $o)<p class="offerbar"><b>{{ $o->name }}</b> · {{ $o->summary() }}@if ($o->min_nights > 1) when you stay {{ $o->min_nights }} nights or more@endif @if ($o->stay_from && $o->stay_to)({{ $o->stay_from->format(\App\Support\Region::fmt('j M')) }} to {{ $o->stay_to->format(\App\Support\Region::fmt('j M')) }})@endif. Taken off automatically.</p>@endforeach
 
         @if ($results !== null)
           <h2 class="stays-h">{{ $arrival->format(\App\Support\Region::fmt('D j M')) }} to {{ $departure->format(\App\Support\Region::fmt('D j M Y')) }}</h2>
           @forelse ($results as $x)
-            @php $t = $x['type']; $q = $x['quote']; $photo = ($t->photos ?? [])[0] ?? null; @endphp
+            @php $t = $x['type']; $q = $x['quote']; $photo = ($t->photos ?? [])[0] ?? null; $link = fn ($extra = []) => route('public.stay.show', [$r, $t, 'arrival' => $arrival->format('Y-m-d'), 'nights' => $q['count'], 'adults' => $adults, 'children' => $children] + ($code ? ['code' => $code] : []) + (($embed ?? false) ? ['embed' => 1] : []) + $extra); @endphp
+            @if ($loop->first && $q['offer']['error'])<p class="err">{{ $q['offer']['error'] }}</p>@endif
             <div class="staytype">
               @if ($photo)<img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($photo) }}" alt="{{ $t->name }}" loading="lazy">@endif
               <div class="staytype-in">
@@ -34,10 +37,13 @@
                   @if ($q['problem'])
                     <p class="muted">{{ $q['problem'] }}</p>
                   @else
-                    <div><b>{{ $m($q['total']) }}</b> <span class="muted">for {{ $q['count'] }} night{{ $q['count'] === 1 ? '' : 's' }}</span>@if ($x['free'] <= 2)<br><small class="left">Only {{ $x['free'] }} left</small>@endif</div>
-                    <a class="btn btn-primary" href="{{ route('public.stay.show', [$r, $t, 'arrival' => $arrival->format('Y-m-d'), 'nights' => $q['count'], 'adults' => $adults, 'children' => $children] + (($embed ?? false) ? ['embed' => 1] : [])) }}">Choose</a>
+                    <div>@if ($x['before'] > $q['total'])<s class="muted">{{ $m($x['before']) }}</s> @endif<b>{{ $m($q['total']) }}</b> <span class="muted">for {{ $q['count'] }} night{{ $q['count'] === 1 ? '' : 's' }}</span>@if ($x['free'] <= 2)<br><small class="left">Only {{ $x['free'] }} left</small>@endif</div>
+                    <a class="btn btn-primary" href="{{ $link() }}">Choose</a>
                   @endif
                 </div>
+                @if (! $q['problem'] && $x['packages']->count())
+                  <div class="pkglist">@foreach ($x['packages'] as $pk)<a class="pkg" href="{{ $link(['package' => $pk['package']->id]) }}">@if ($pk['package']->photo)<img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($pk['package']->photo) }}" alt="">@endif<span><b>{{ $pk['package']->name }}</b><small>{{ \Illuminate\Support\Str::limit((string) $pk['package']->description, 90) }}</small></span><span class="pkgprice">{{ $m($pk['quote']['total']) }}@if ($pk['quote']['offer']['saving'])<small>save {{ $m($pk['quote']['offer']['saving']) }}</small>@endif</span></a>@endforeach</div>
+                @endif
               </div>
             </div>
           @empty

@@ -7,6 +7,8 @@ use App\Models\Restaurant;
 use App\Models\Stay;
 use App\Models\StayBlock;
 use App\Models\StayExtra;
+use App\Models\StayPackage;
+use App\Models\StayPromo;
 use App\Models\StayType;
 use App\Models\StayUnit;
 use Carbon\CarbonImmutable;
@@ -59,7 +61,7 @@ class StayEngine
      * The price for a stay, night by night. Returns nights [{date, pence}], room, breakfast, guests extra,
      * extras [{id, name, qty, pence}], extras total, total, and any rule broken (null if bookable).
      */
-    public function quote(StayType $type, CarbonImmutable $arrival, CarbonImmutable $departure, int $adults, int $children = 0, array $extras = [], bool $breakfast = false, int $pets = 0): array
+    public function quote(StayType $type, CarbonImmutable $arrival, CarbonImmutable $departure, int $adults, int $children = 0, array $extras = [], bool $breakfast = false, int $pets = 0, array $offer = []): array
     {
         $r = $type->restaurant;
         $n = (int) $arrival->diffInDays($departure);
@@ -115,6 +117,7 @@ class StayEngine
                 }
             }
         }
+        $applied = $this->offers($r, $type, $arrival, $departure, $n, $guests, $nights, $room, $bfast, $lines, $offer);
         $extrasTotal = array_sum(array_column($lines, 'pence'));
 
         $problem = null;
@@ -134,16 +137,116 @@ class StayEngine
         } elseif ($room <= 0 && $type->price_pence <= 0 && ! $rates->count()) {
             $problem = 'No price is set for these dates yet.';
         }
-        return ['nights' => $nights, 'count' => $n, 'room' => $room, 'extras' => $lines, 'extras_total' => $extrasTotal, 'total' => $room + $extrasTotal, 'problem' => $problem, 'min_nights' => $minNights];
+        return ['nights' => $nights, 'count' => $n, 'room' => $room, 'extras' => $lines, 'extras_total' => $extrasTotal, 'total' => $room + $extrasTotal, 'problem' => $problem, 'min_nights' => $minNights, 'offer' => $applied];
+    }
+
+    /**
+     * Packages and offers. Adds a package's extras and its saving, then the best special offer, or the promo code given.
+     * Discounts are lines with a negative amount. $offer: code (string), package (StayPackage), auto (bool, default true).
+     */
+    private function offers(Restaurant $r, StayType $type, CarbonImmutable $arrival, CarbonImmutable $departure, int $n, int $guests, array $nights, int $room, int $bfast, array &$lines, array $offer): array
+    {
+        $out = ['promo' => null, 'package' => null, 'error' => null, 'saving' => 0, 'label' => null];
+        $today = $r->wallNow()->startOfDay();
+        $pkg = $offer['package'] ?? null;
+        if ($pkg && ! $this->packageFits($pkg, $type, $arrival, $n)) {
+            $out['error'] = 'The ' . $pkg->name . ' package isn’t available for these dates.';
+            $pkg = null;
+        }
+        if ($pkg) {
+            $sum = $room;
+            if ($pkg->breakfast && $type->breakfast === 'extra' && ! $bfast && $type->breakfast_pence) {
+                $p = $type->breakfast_pence * $guests * $n;
+                $lines[] = ['id' => 'pkg_breakfast', 'name' => 'Breakfast (in the package)', 'qty' => 1, 'pence' => $p];
+                $sum += $p;
+            }
+            $inc = StayExtra::where('restaurant_id', $r->id)->whereIn('id', array_keys((array) $pkg->includes))->get();
+            foreach ($inc as $x) {
+                $qty = max(1, (int) ($pkg->includes[$x->id] ?? 1));
+                $p = $x->priceFor($n, $guests, $qty);
+                $lines[] = ['id' => 'pkg_' . $x->id, 'name' => $x->name . ' (in the package)', 'qty' => $qty, 'pence' => $p];
+                $sum += $p;
+            }
+            $save = (int) round($sum * $pkg->discount / 100);
+            if ($save > 0) {
+                $lines[] = ['id' => 'package', 'name' => $pkg->name . ': you save', 'qty' => 1, 'pence' => -$save];
+            }
+            $out['package'] = $pkg->id;
+            $out['saving'] += $save;
+        }
+        $code = strtoupper(trim((string) ($offer['code'] ?? '')));
+        $promo = null;
+        if ($code !== '') {
+            $promo = StayPromo::where('restaurant_id', $r->id)->where('active', true)->where('code', $code)->first();
+            if (! $promo) {
+                $out['error'] = 'Sorry, the code ' . $code . ' isn’t recognised.';
+            } elseif (! $this->promoFits($promo, $type, $arrival, $n, $today)) {
+                $out['error'] = 'The code ' . $code . ' can’t be used for this stay' . ($promo->min_nights > 1 ? ' (it’s for ' . $promo->min_nights . ' nights or more)' : '') . '.';
+                $promo = null;
+            }
+        } elseif ($offer['auto'] ?? true) {
+            $promo = StayPromo::where('restaurant_id', $r->id)->where('active', true)->whereNull('code')->get()
+                ->filter(fn ($p) => $this->promoFits($p, $type, $arrival, $n, $today))
+                ->sortByDesc(fn ($p) => $this->promoSaving($p, $room, $nights))->first();
+        }
+        if ($promo && ($off = $this->promoSaving($promo, $room, $nights)) > 0) {
+            $lines[] = ['id' => 'promo', 'name' => ($promo->code ? 'Code ' . $promo->code : $promo->name) . ' (' . $promo->summary() . ')', 'qty' => 1, 'pence' => -$off];
+            $out['promo'] = $promo->id;
+            $out['saving'] += $off;
+            $out['label'] = $promo->code ? null : $promo->name . ': ' . $promo->summary();
+        }
+        return $out;
+    }
+
+    private function promoFits(StayPromo $p, StayType $type, CarbonImmutable $arrival, int $n, CarbonImmutable $today): bool
+    {
+        return (! $p->type_ids || in_array($type->id, array_map('intval', $p->type_ids), true))
+            && $n >= $p->min_nights
+            && (! $p->stay_from || $arrival->gte($p->stay_from)) && (! $p->stay_to || $arrival->lte($p->stay_to))
+            && (! $p->book_until || $today->lte($p->book_until))
+            && ($p->max_uses === null || $p->uses < $p->max_uses);
+    }
+
+    /** What an offer takes off the room price (never more than the room). */
+    private function promoSaving(StayPromo $p, int $room, array $nights): int
+    {
+        $off = match ($p->kind) {
+            'percent' => (int) round($room * min(100, $p->value) / 100),
+            'amount' => (int) round($p->value * 100),
+            'free_night' => (function () use ($p, $nights) {
+                $every = max(2, (int) $p->value);
+                $free = intdiv(count($nights), $every);
+                $prices = array_column($nights, 'pence');
+                sort($prices);
+                return (int) array_sum(array_slice($prices, 0, $free));
+            })(),
+            default => 0,
+        };
+        return max(0, min($room, $off));
+    }
+
+    public function packageFits(StayPackage $p, StayType $type, CarbonImmutable $arrival, int $n): bool
+    {
+        return $p->active && (! $p->type_ids || in_array($type->id, array_map('intval', $p->type_ids), true))
+            && $n >= $p->min_nights && (! $p->stay_from || $arrival->gte($p->stay_from)) && (! $p->stay_to || $arrival->lte($p->stay_to));
+    }
+
+    /** Packages a guest can choose for this room and these dates, each priced. */
+    public function packagesFor(StayType $type, CarbonImmutable $arrival, CarbonImmutable $departure, int $adults, int $children, ?string $code = null): \Illuminate\Support\Collection
+    {
+        $n = (int) $arrival->diffInDays($departure);
+        return $type->restaurant->stayPackages()->where('active', true)->get()->filter(fn ($p) => $this->packageFits($p, $type, $arrival, $n))
+            ->map(fn ($p) => ['package' => $p, 'quote' => $this->quote($type, $arrival, $departure, $adults, $children, [], false, 0, ['package' => $p, 'code' => $code])])->values();
     }
 
     /** Every type with free units for these dates, priced. */
-    public function search(Restaurant $r, CarbonImmutable $arrival, CarbonImmutable $departure, int $adults, int $children = 0): Collection
+    public function search(Restaurant $r, CarbonImmutable $arrival, CarbonImmutable $departure, int $adults, int $children = 0, ?string $code = null): Collection
     {
-        return $r->stayTypes()->where('active', true)->get()->map(function (StayType $t) use ($arrival, $departure, $adults, $children) {
+        return $r->stayTypes()->where('active', true)->get()->map(function (StayType $t) use ($arrival, $departure, $adults, $children, $code) {
             $free = $this->freeUnits($t, $arrival, $departure);
-            $q = $this->quote($t, $arrival, $departure, $adults, $children);
-            return ['type' => $t, 'free' => $free->count(), 'quote' => $q];
+            $q = $this->quote($t, $arrival, $departure, $adults, $children, [], false, 0, ['code' => $code]);
+            $before = $this->quote($t, $arrival, $departure, $adults, $children, [], false, 0, ['auto' => false])['total'];
+            return ['type' => $t, 'free' => $free->count(), 'quote' => $q, 'before' => $before, 'packages' => $this->packagesFor($t, $arrival, $departure, $adults, $children, $code)];
         })->filter(fn ($x) => $x['free'] > 0 && ($x['type']->sleeps >= $adults + $children))->values();
     }
 
@@ -196,7 +299,12 @@ class StayEngine
                     'hold_until' => $source === 'online' && ($deposit > 0 || $mode === 'guarantee') ? now()->addMinutes(30) : null,
                 ]);
                 $s->restaurant_id = $r->id;
+                $s->promo_id = $quote['offer']['promo'] ?? null;
+                $s->package_id = $quote['offer']['package'] ?? null;
                 $s->save();
+                if ($s->promo_id) {
+                    StayPromo::whereKey($s->promo_id)->increment('uses');
+                }
                 return $s;
             } finally {
                 DB::select('SELECT RELEASE_LOCK(?)', ['stays-' . $r->id]);

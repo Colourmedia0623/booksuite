@@ -270,6 +270,13 @@ Route::middleware('auth')->group(function () {
                 Route::post('/extras/{extra}', [\App\Http\Controllers\App\StaySetupController::class, 'saveExtra'])->name('stays.extra.save');
                 Route::post('/extras/{extra}/delete', [\App\Http\Controllers\App\StaySetupController::class, 'deleteExtra'])->name('stays.extra.delete');
                 Route::post('/settings', [\App\Http\Controllers\App\StaySetupController::class, 'settings'])->name('stays.settings');
+                Route::get('/offers', [\App\Http\Controllers\App\StayOffersController::class, 'index'])->name('stays.offers');
+                Route::post('/offers/promos', [\App\Http\Controllers\App\StayOffersController::class, 'savePromo'])->name('stays.promo.add');
+                Route::post('/offers/promos/{promo}', [\App\Http\Controllers\App\StayOffersController::class, 'savePromo'])->name('stays.promo.save');
+                Route::post('/offers/promos/{promo}/delete', [\App\Http\Controllers\App\StayOffersController::class, 'deletePromo'])->name('stays.promo.delete');
+                Route::post('/offers/packages', [\App\Http\Controllers\App\StayOffersController::class, 'savePackage'])->name('stays.package.add');
+                Route::post('/offers/packages/{package}', [\App\Http\Controllers\App\StayOffersController::class, 'savePackage'])->name('stays.package.save');
+                Route::post('/offers/packages/{package}/delete', [\App\Http\Controllers\App\StayOffersController::class, 'deletePackage'])->name('stays.package.delete');
             });
             Route::get('/stays/{stay}', [\App\Http\Controllers\App\StaysController::class, 'show'])->whereNumber('stay')->name('stays.show');
             Route::post('/stays/{stay}', [\App\Http\Controllers\App\StaysController::class, 'update'])->whereNumber('stay')->name('stays.update');
