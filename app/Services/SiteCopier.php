@@ -18,7 +18,7 @@ class SiteCopier
     ];
 
     /** Settings that belong to one restaurant only and are never copied. */
-    private const PRIVATE = '/token|stripe|secret|webhook|sms_from|sms_number|google|domain|dpa|_paid|connect/i';
+    private const PRIVATE = '/token|stripe|secret|webhook|sms_from|sms_number|google|domain|dpa|_paid|connect|^card_/i';
 
     public function copy(Restaurant $from, Restaurant $to, array $parts): void
     {

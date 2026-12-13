@@ -27,7 +27,21 @@ class TillController extends Controller
         return view('app.till', ['hasStaff' => $restaurant->posStaff()->where('active', true)->exists()]);
     }
 
-    /** Who's using the till right now, or null if it's locked. */
+    /** What receipts and kitchen tickets need, printed from the till in the browser. */
+    private function printing(Restaurant $r): array
+    {
+        $t = $this->till->onTill;
+        $set = (array) ($t?->settings ?? []);
+        return [
+            'receipt' => $set['receipt'] ?? 'ask',   // ask | auto | off
+            'kitchen' => (bool) ($set['kitchen'] ?? false),
+            'width' => (int) ($set['width'] ?? 80),
+            'name' => $r->name, 'address' => trim(implode(', ', array_filter([$r->address, $r->town, $r->postcode]))),
+            'phone' => $r->phone, 'vat' => $r->setting('vat_number'), 'serviceOptional' => (bool) $r->setting('service_optional'),
+            'footer' => $r->setting('receipt_footer'), 'till' => $t?->name,
+        ];
+    }
+
     /** Which till this device is: chosen on the device, sent with every call. */
     private function deviceTill(Request $request, Restaurant $r): \App\Models\Till
     {
@@ -35,6 +49,7 @@ class TillController extends Controller
         return ($id ? $r->tills()->where('active', true)->find($id) : null) ?? $r->mainTill();
     }
 
+    /** Who's using the till right now, or null if it's locked. */
     private function staff(Request $request, Restaurant $r, bool $required = true): ?PosStaff
     {
         $this->till->onTill = $this->deviceTill($request, $r);
@@ -94,6 +109,13 @@ class TillController extends Controller
             'lockMinutes' => (int) $restaurant->setting('pos_lock_minutes'),
             'tills' => $restaurant->tills()->where('active', true)->get()->whenEmpty(fn () => collect([$restaurant->mainTill()]))->map(fn ($t) => ['id' => $t->id, 'name' => $t->name])->values(),
             'till' => $this->till->onTill?->id,
+            'card' => (function () use ($restaurant) {
+                $cm = app(\App\Services\CardMachines\CardMachines::class);
+                $reader = $restaurant->setting('card_provider') ? $cm->readerFor($restaurant, $this->till->onTill) : null;
+                return $reader ? ['reader' => $reader->name, 'provider' => $reader->provider,
+                    'simulate' => $reader->provider === 'stripe' && app(\App\Services\CardMachines\StripeTerminal::class)->testMode()] : null;
+            })(),
+            'printing' => $this->printing($restaurant),
             // What the till needs to keep working if the internet drops.
             'offline' => [
                 'serviceOn' => (bool) $restaurant->setting('service_on'), 'servicePercent' => (float) $restaurant->setting('service_percent'),
@@ -153,7 +175,7 @@ class TillController extends Controller
         return [
             'id' => $c->id, 'number' => $c->number, 'label' => $c->label(), 'table_id' => $c->table_id, 'name' => $c->name, 'covers' => $c->covers, 'status' => $c->status, 'opened' => $c->created_at?->toIso8601String(),
             'guest' => $g ? ['allergies' => $g->allergies, 'notes' => $g->notes, 'visits' => $g->visits, 'tags' => $g->tags] : null,
-            'items' => $c->items->map(fn ($i) => ['id' => $i->id, 'name' => $i->name, 'qty' => $i->qty, 'unit' => $i->unit_pence, 'course' => $i->course, 'options' => $i->options, 'notes' => $i->notes, 'seat' => $i->seat, 'status' => $i->status, 'void_reason' => $i->void_reason])->values(),
+            'items' => $c->items->map(fn ($i) => ['id' => $i->id, 'name' => $i->name, 'qty' => $i->qty, 'unit' => $i->unit_pence, 'course' => $i->course, 'options' => $i->options, 'notes' => $i->notes, 'seat' => $i->seat, 'status' => $i->status, 'void_reason' => $i->void_reason, 'vat' => (int) $i->vat_rate])->values(),
             'subtotal' => $c->subtotal(), 'discount' => $c->discount(), 'discount_note' => $c->discount_note, 'service_percent' => $c->service_percent, 'service' => $c->service(),
             'total' => $c->total(), 'paid' => $c->paid(), 'due' => $c->due(), 'vat' => $c->vat(),
             'payments' => $c->payments->map(fn ($p) => ['id' => $p->id, 'method' => $p->method, 'amount' => $p->amount_pence, 'tip' => $p->tip_pence, 'status' => $p->status])->values(),
@@ -173,6 +195,72 @@ class TillController extends Controller
         $d = $request->validate(['method' => 'required|in:cash,card', 'amount' => 'required|integer|min:0|max:10000000', 'tip' => 'nullable|integer|min:0|max:1000000', 'tendered' => 'nullable|integer|min:0|max:10000000']);
         $this->till->pay($check, $staff, $d['method'], (int) $d['amount'], (int) ($d['tip'] ?? 0), $d['method'] === 'cash' ? ($d['tendered'] ?? null) : null);
         return $this->fresh($request, $restaurant, $check);
+    }
+
+    // ---- Card machines --------------------------------------------------
+
+    /** Sends the amount (and tip) to this till's card machine. The till then checks how it's going. */
+    public function cardStart(Request $request, Restaurant $restaurant, Check $check, \App\Services\CardMachines\CardMachines $cm)
+    {
+        $staff = $this->staff($request, $restaurant);
+        $this->mine($restaurant, $check);
+        $d = $request->validate(['amount' => 'required|integer|min:1|max:10000000', 'tip' => 'nullable|integer|min:0|max:1000000']);
+        $check->loadMissing('items', 'payments');
+        abort_if($check->status !== 'open', 422, 'This bill is already closed.');
+        $amount = min((int) $d['amount'], $check->due());
+        $reader = $cm->readerFor($restaurant, $this->till->onTill);
+        if (! $reader) {
+            return response()->json(['message' => 'No card machine is linked to this till. A manager can link one in Settings → Card machines.'], 422);
+        }
+        try {
+            $a = $cm->start($check, $staff, $reader, $amount, (int) ($d['tip'] ?? 0), $this->till->onTill);
+        } catch (\App\Services\CardMachines\CardMachineException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
+        return response()->json(['attempt' => $a->id, 'reader' => $reader->name, 'total' => $a->total()]);
+    }
+
+    public function cardStatus(Request $request, Restaurant $restaurant, \App\Models\CardAttempt $attempt, \App\Services\CardMachines\CardMachines $cm)
+    {
+        $this->staff($request, $restaurant);
+        abort_unless($attempt->restaurant_id === $restaurant->id, 404);
+        $attempt = $cm->refresh($attempt);
+        $out = ['status' => $attempt->status, 'message' => $attempt->failure];
+        if ($attempt->status === 'succeeded') {
+            $out += $this->fresh($request, $restaurant, Check::find($attempt->check_id))->getData(true);
+        }
+        return response()->json($out);
+    }
+
+    public function cardCancel(Request $request, Restaurant $restaurant, \App\Models\CardAttempt $attempt, \App\Services\CardMachines\CardMachines $cm)
+    {
+        $this->staff($request, $restaurant);
+        abort_unless($attempt->restaurant_id === $restaurant->id, 404);
+        $attempt = $cm->cancel($attempt);
+        $out = ['status' => $attempt->status, 'message' => $attempt->failure];
+        if ($attempt->status === 'succeeded') {
+            $out += $this->fresh($request, $restaurant, Check::find($attempt->check_id))->getData(true);
+        }
+        return response()->json($out);
+    }
+
+    /** Dojo: the card machine asks staff to check the guest's signature. */
+    public function cardSignature(Request $request, Restaurant $restaurant, \App\Models\CardAttempt $attempt)
+    {
+        $this->staff($request, $restaurant);
+        abort_unless($attempt->restaurant_id === $restaurant->id && $attempt->provider === 'dojo', 404);
+        app(\App\Services\CardMachines\Dojo::class)->signature($attempt, $request->boolean('accepted'));
+        $attempt->update(['status' => 'pending', 'failure' => null]);
+        return response()->json(['status' => 'pending']);
+    }
+
+    /** Stripe test mode only: tap a test card on a simulated reader. */
+    public function cardSimulate(Request $request, Restaurant $restaurant, \App\Models\CardAttempt $attempt)
+    {
+        $this->staff($request, $restaurant);
+        abort_unless($attempt->restaurant_id === $restaurant->id && $attempt->provider === 'stripe', 404);
+        app(\App\Services\CardMachines\StripeTerminal::class)->simulate($attempt);
+        return response()->json(['ok' => true]);
     }
 
     /** A link (shown as a QR code) for the guest to pay this bill, and tip, on their phone. */

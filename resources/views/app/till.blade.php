@@ -58,6 +58,7 @@
         <button type="button" class="tbtn" data-act="service">Service</button>
         <button type="button" class="tbtn" data-act="move">Move</button>
         <button type="button" class="tbtn" data-act="custom">Other item</button>
+        <button type="button" class="tbtn" data-act="printbill">Print bill</button>
         <button type="button" class="tbtn danger" data-act="voidcheck">Cancel bill</button>
         <button type="button" class="tbtn pay" data-act="pay">Pay</button>
       </div>
@@ -66,6 +67,7 @@
       <div class="mtop">
         <div class="mtabs" data-mtabs></div>
         <input class="tsearch" type="search" data-tsearch placeholder="Search or scan a barcode" aria-label="Search the menu and products, or scan a barcode" autocomplete="off">
+        <button type="button" class="tcam" data-camscan title="Scan a barcode with the camera" aria-label="Scan a barcode with the camera"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2"/><path d="M8 8v8M11 8v8M14 8v8M17 8v8"/></svg></button>
         <label>Course <select data-course><option value="">Auto</option><option value="1">Starters</option><option value="2">Mains</option><option value="3">Desserts</option><option value="9">Drinks</option></select></label>
         <label>Seat <select data-seat><option value="">–</option>@for ($i = 1; $i <= 20; $i++)<option>{{ $i }}</option>@endfor</select></label>
       </div>
@@ -78,6 +80,7 @@
   <div class="ttoast" data-toast hidden></div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<script src="{{ asset('assets/scan.js') }}?v={{ @filemtime(public_path('assets/scan.js')) }}"></script>
 <script src="{{ asset('assets/till.js') }}?v={{ @filemtime(public_path('assets/till.js')) }}"></script>
 </body>
 </html>

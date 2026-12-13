@@ -110,3 +110,18 @@ button { cursor: pointer; }
 .offlist { margin: 6px 0 12px 18px; padding: 0; line-height: 1.45; }
 .offlist li { margin-bottom: 6px; }
 .ttill { background: rgba(255,255,255,.12); color: #fff; border: 1px solid rgba(255,255,255,.25); border-radius: 8px; padding: 6px 10px; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; margin-right: 8px; }
+.cardwait { display: flex; align-items: center; gap: 14px; font-size: 18px; padding: 16px 0; }
+.spin { width: 28px; height: 28px; border-radius: 50%; border: 4px solid #e2ded6; border-top-color: #5f6d52; animation: tspin 1s linear infinite; flex: none; }
+@keyframes tspin { to { transform: rotate(360deg); } }
+.cwsig { margin-bottom: 10px; }
+.tcam { height: 40px; width: 44px; border: 1.5px solid #d9d4cc; border-radius: 10px; background: #fff; color: #2b2f27; display: grid; place-items: center; cursor: pointer; flex: none; }
+.camwrap { position: relative; background: #000; border-radius: 12px; overflow: hidden; aspect-ratio: 4 / 3; margin: 6px 0 10px; }
+.camwrap video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.camwrap i { position: absolute; left: 10%; right: 10%; top: 50%; height: 2px; background: #e5484d; box-shadow: 0 0 8px #e5484d; }
+.bsscan { position: fixed; inset: 0; z-index: 1000; background: rgba(20,22,18,.6); display: grid; place-items: center; padding: 16px; }
+.bsscan-in { background: #fff; border-radius: 16px; padding: 16px; width: min(460px, 100%); display: flex; flex-direction: column; gap: 10px; font: 15px/1.4 system-ui, sans-serif; color: #2b2f27; }
+.bsscan-cam { position: relative; background: #000; border-radius: 12px; overflow: hidden; aspect-ratio: 4 / 3; }
+.bsscan-cam video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.bsscan-cam i { position: absolute; left: 10%; right: 10%; top: 50%; height: 2px; background: #e5484d; box-shadow: 0 0 8px #e5484d; }
+.bsscan-msg { margin: 0; color: #a33b2f; }
+.bsscan-close { align-self: flex-end; border: 0; background: #5f6d52; color: #fff; border-radius: 10px; padding: 10px 16px; font: inherit; font-weight: 600; cursor: pointer; }

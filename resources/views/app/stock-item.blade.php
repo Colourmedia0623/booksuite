@@ -21,7 +21,7 @@
     <div class="grid-3">
       <label class="field"><span>Cost of one (£, ex VAT)</span><input type="number" step="0.01" min="0" name="pack_cost" value="{{ old('pack_cost', $s->pack_cost_pence ? number_format($s->pack_cost_pence / 100, 2, '.', '') : '') }}"></label>
       <label class="field"><span>Supplier</span><select name="supplier_id"><option value="">—</option>@foreach ($suppliers as $sp)<option value="{{ $sp->id }}" @selected(old('supplier_id', $s->supplier_id) == $sp->id)>{{ $sp->name }}</option>@endforeach</select></label>
-      <label class="field"><span>Barcode or code <small>(scan it here; the till’s search box finds it by scan too)</small></span><input name="code" value="{{ old('code', $s->code) }}" maxlength="60"></label>
+      <label class="field"><span>Barcode or code <small>(scan it here; the till’s search box finds it by scan too)</small></span><span class="row" style="gap:6px"><input name="code" id="stock-code" value="{{ old('code', $s->code) }}" maxlength="60" style="flex:1"><button type="button" class="btn btn-ghost btn-sm" data-scan-for="#stock-code" title="Scan with the camera">Scan</button></span></label>
     </div>
     <div class="grid-3">
       <label class="field"><span>Warn me below (how many)</span><input type="number" step="0.01" min="0" name="par_packs" value="{{ old('par_packs', $s->par !== null && $s->pack_size ? round($s->par / $s->pack_size, 2) : '') }}"></label>

@@ -54,6 +54,24 @@ class TillsController extends Controller
         return back()->with('ok', 'Saved.');
     }
 
+    /** Printing on this till: receipts (ask, print automatically, or never), kitchen tickets, paper width. */
+    public function printing(Request $request, Restaurant $restaurant, Till $till)
+    {
+        $this->mine($restaurant, $till);
+        $d = $request->validate(['receipt' => 'required|in:ask,auto,off', 'width' => 'required|in:58,80']);
+        $till->update(['settings' => array_merge((array) $till->settings, ['receipt' => $d['receipt'], 'width' => (int) $d['width'], 'kitchen' => $request->boolean('kitchen')])]);
+        return back()->with('ok', 'Printing saved for ' . $till->name . '.');
+    }
+
+    /** What every receipt shows: VAT number and a line at the bottom. */
+    public function receipt(Request $request, Restaurant $restaurant)
+    {
+        $d = $request->validate(['vat_number' => 'nullable|string|max:20', 'receipt_footer' => 'nullable|string|max:200']);
+        $restaurant->settings = array_merge($restaurant->settings ?? [], ['vat_number' => $d['vat_number'] ? strtoupper(trim($d['vat_number'])) : null, 'receipt_footer' => $d['receipt_footer'] ?: null]);
+        $restaurant->save();
+        return back()->with('ok', 'Receipt details saved.');
+    }
+
     public function cashup(Restaurant $restaurant, Till $till, CashUp $cash)
     {
         $this->mine($restaurant, $till);

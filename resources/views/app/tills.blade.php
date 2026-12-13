@@ -33,12 +33,27 @@
           <label class="switch" style="margin-bottom:10px"><input type="checkbox" name="active" value="1" @checked($t->active)> In use</label>
           <button class="btn btn-ghost btn-sm">Save</button>
         </form>
+        @php $ps = (array) ($t->settings ?? []); @endphp
+        <form method="post" action="{{ route('app.tills.printing', [$r, $t]) }}" style="margin-top:14px;border-top:1px solid var(--line);padding-top:12px">@csrf
+          <p style="margin:0 0 8px;font-weight:700;font-size:13.5px">Printing on this till</p>
+          <div class="grid-2">
+            <label class="field"><span>Receipts</span><select name="receipt">
+              <option value="ask" @selected(($ps['receipt'] ?? 'ask') === 'ask')>Offer a receipt after payment</option>
+              <option value="auto" @selected(($ps['receipt'] ?? '') === 'auto')>Print one every time</option>
+              <option value="off" @selected(($ps['receipt'] ?? '') === 'off')>Don’t print receipts</option>
+            </select></label>
+            <label class="field"><span>Paper</span><select name="width"><option value="80" @selected(($ps['width'] ?? 80) == 80)>80 mm receipt roll</option><option value="58" @selected(($ps['width'] ?? 80) == 58)>58 mm receipt roll</option></select></label>
+          </div>
+          <label class="switch" style="margin-bottom:10px"><input type="checkbox" name="kitchen" value="1" @checked($ps['kitchen'] ?? false)> Print a kitchen ticket when orders are sent from this till</label>
+          <button class="btn btn-ghost btn-sm">Save printing</button>
+        </form>
       </details>
     </div>
   @endforeach
 </div>
 
-<form class="card" method="post" action="{{ route('app.tills.store', $r) }}" style="margin-top:18px;max-width:640px">@csrf
+<div class="grid-2" style="gap:18px;align-items:start;margin-top:18px">
+<form class="card" method="post" action="{{ route('app.tills.store', $r) }}">@csrf
   <h2>Add a till</h2>
   @if ($max !== null)<p class="muted" style="margin-top:-4px;font-size:13.5px">Your plan includes {{ $max }} till{{ $max === 1 ? '' : 's' }}.</p>@endif
   <div class="grid-2">
@@ -47,6 +62,23 @@
   </div>
   <button class="btn btn-primary">Add till</button>
 </form>
+<div>
+  <form class="card" method="post" action="{{ route('app.tills.receipt', $r) }}">@csrf
+    <h2>On every receipt</h2>
+    <p class="muted" style="margin-top:-4px;font-size:13.5px">Receipts print from the till through the tablet’s or PC’s normal printing, so any printer works, including receipt printers. Set the receipt printer as the device’s default printer.</p>
+    <div class="grid-2">
+      <label class="field"><span>VAT number <small>(if registered)</small></span><input name="vat_number" maxlength="20" value="{{ $r->setting('vat_number') }}" placeholder="GB123456789"></label>
+      <label class="field"><span>Line at the bottom</span><input name="receipt_footer" maxlength="200" value="{{ $r->setting('receipt_footer') }}" placeholder="Thank you! Book again at …"></label>
+    </div>
+    <button class="btn btn-ghost">Save</button>
+  </form>
+  <div class="card" style="margin-top:18px">
+    <h2>Card machines</h2>
+    <p class="muted" style="margin-top:-4px;font-size:13.5px">Link a Stripe, SumUp or Dojo card machine so the till sends the amount to it and records the payment by itself.</p>
+    <a class="btn btn-ghost" href="{{ route('app.cards', $r) }}">Set up card machines</a>
+  </div>
+</div>
+</div>
 
 <div class="card" style="margin-top:18px">
   <h2>Past cash-ups</h2>

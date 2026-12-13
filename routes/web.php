@@ -87,6 +87,7 @@ Route::get('/widget.js', [BookController::class, 'widgetJs'])->name('widget.js')
 /* Stripe */
 Route::post('/stripe/webhook', [StripeWebhookController::class, 'handleWebhook'])->name('cashier.webhook');
 Route::post('/ses/events', \App\Http\Controllers\SesEventsController::class)->name('ses.events');
+Route::post('/hooks/sumup/{token}', \App\Http\Controllers\CardHooksController::class)->middleware('throttle:120,1')->name('hooks.sumup');
 Route::post('/sms/inbound', \App\Http\Controllers\SmsInboundController::class)->middleware('throttle:120,1')->name('sms.inbound');
 
 /* Restaurant app */
@@ -126,6 +127,8 @@ Route::middleware('auth')->group(function () {
         Route::middleware(['feature:stock', 'role:manager'])->group(function () {
             Route::get('/stock', [\App\Http\Controllers\App\StockController::class, 'index'])->name('stock');
             Route::get('/stock/new', [\App\Http\Controllers\App\StockController::class, 'create'])->name('stock.new');
+            Route::get('/stock/labels', [\App\Http\Controllers\App\StockLabelsController::class, 'index'])->name('stock.labels');
+            Route::post('/stock/labels/codes', [\App\Http\Controllers\App\StockLabelsController::class, 'makeCodes'])->name('stock.labels.codes');
             Route::post('/stock', [\App\Http\Controllers\App\StockController::class, 'save'])->name('stock.store');
             Route::get('/stock/delivery', [\App\Http\Controllers\App\StockController::class, 'deliveryForm'])->name('stock.delivery');
             Route::post('/stock/delivery', [\App\Http\Controllers\App\StockController::class, 'delivery'])->name('stock.delivery.save');
@@ -149,6 +152,13 @@ Route::middleware('auth')->group(function () {
         });
         Route::middleware(['feature:pos', 'role:manager'])->group(function () {
             Route::get('/tills', [\App\Http\Controllers\App\TillsController::class, 'index'])->name('tills');
+            Route::get('/card-machines', [\App\Http\Controllers\App\CardMachinesController::class, 'index'])->name('cards');
+            Route::post('/card-machines', [\App\Http\Controllers\App\CardMachinesController::class, 'save'])->name('cards.save');
+            Route::post('/card-machines/pair', [\App\Http\Controllers\App\CardMachinesController::class, 'pair'])->middleware('throttle:20,10')->name('cards.pair');
+            Route::post('/card-machines/{reader}', [\App\Http\Controllers\App\CardMachinesController::class, 'update'])->name('cards.update');
+            Route::post('/card-machines/{reader}/remove', [\App\Http\Controllers\App\CardMachinesController::class, 'remove'])->name('cards.remove');
+            Route::post('/tills/{till}/printing', [\App\Http\Controllers\App\TillsController::class, 'printing'])->name('tills.printing');
+            Route::post('/tills-receipt', [\App\Http\Controllers\App\TillsController::class, 'receipt'])->name('tills.receipt');
             Route::post('/tills', [\App\Http\Controllers\App\TillsController::class, 'store'])->name('tills.store');
             Route::post('/tills/{till}', [\App\Http\Controllers\App\TillsController::class, 'update'])->name('tills.update');
             Route::get('/tills/{till}/cash-up', [\App\Http\Controllers\App\TillsController::class, 'cashup'])->name('tills.cashup');
@@ -162,6 +172,11 @@ Route::middleware('auth')->group(function () {
             Route::post('/till/lock', [\App\Http\Controllers\App\TillController::class, 'lock']);
             Route::post('/till/checks', [\App\Http\Controllers\App\TillController::class, 'openCheck']);
             Route::get('/till/open', [\App\Http\Controllers\App\TillController::class, 'openChecks']);
+            Route::post('/till/checks/{check}/card', [\App\Http\Controllers\App\TillController::class, 'cardStart'])->middleware('throttle:30,1');
+            Route::get('/till/card/{attempt}', [\App\Http\Controllers\App\TillController::class, 'cardStatus']);
+            Route::post('/till/card/{attempt}/cancel', [\App\Http\Controllers\App\TillController::class, 'cardCancel']);
+            Route::post('/till/card/{attempt}/signature', [\App\Http\Controllers\App\TillController::class, 'cardSignature']);
+            Route::post('/till/card/{attempt}/simulate', [\App\Http\Controllers\App\TillController::class, 'cardSimulate']);
             Route::post('/till/sync', [\App\Http\Controllers\App\TillController::class, 'sync'])->middleware('throttle:60,1');
             Route::get('/till/checks/{check}', [\App\Http\Controllers\App\TillController::class, 'check']);
             Route::post('/till/checks/{check}/items', [\App\Http\Controllers\App\TillController::class, 'addItem']);

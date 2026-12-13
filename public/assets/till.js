@@ -341,11 +341,130 @@
 		}
 		throw bad('That isn’t available while the internet is down.');
 	}
+	// ---- Card machines ---------------------------------------------------
+	/** Sends the amount to this till's card machine, then waits for the guest's card. */
+	function cardMachine(c, due, pence) {
+		var cm = S.state.card;
+		return ask({ title: 'Card machine · ' + money(due), text: 'Sends the amount to ' + cm.reader + '. Add a tip here if the guest asks.',
+			fields: [{ name: 'amount', label: 'Towards the bill (£)', type: 'number', step: '0.01', inputmode: 'decimal', value: (due / 100).toFixed(2) }, { name: 'tip', label: 'Tip (£)', type: 'number', step: '0.01', inputmode: 'decimal', value: '0' }],
+			ok: 'Send to card machine', choices: [{ label: 'Typed it on the machine instead', cls: 'ghost' }] })
+			.then(function (x) {
+				if (!x) { return; }
+				if (x.choice === 0) {
+					return ask({ title: 'Card machine · ' + money(due), text: 'Enter what went through on the card machine.', fields: [{ name: 'amount', label: 'Towards the bill (£)', type: 'number', step: '0.01', inputmode: 'decimal', value: (due / 100).toFixed(2) }, { name: 'tip', label: 'Tip (£)', type: 'number', step: '0.01', inputmode: 'decimal', value: '0' }], ok: 'Paid' })
+						.then(function (y) { if (!y) { return; } return api('POST', '/checks/' + c.id + '/pay', { method: 'card', amount: pence(y.amount), tip: pence(y.tip) }).then(gotCheck); });
+				}
+				var amount = Math.min(due, pence(x.amount)), tip = pence(x.tip);
+				if (amount <= 0) { toast('Nothing to send.', true); return; }
+				return net('POST', '/checks/' + c.id + '/card', { amount: amount, tip: tip }).then(function (j) { return cardWait(c, j, amount + tip); });
+			});
+	}
+	function cardWait(c, j, total) {
+		var timer = null, last = 'pending', result = null;
+		return ask({ title: 'Waiting for the card · ' + money(total), text: 'Ask the guest to tap, insert or swipe their card on ' + j.reader + '.',
+			html: '<div class="cardwait" data-cw><i class="spin"></i><span data-cwmsg>Sent to the card machine…</span></div>' +
+				'<div class="cwsig" data-cwsig hidden><button type="button" class="tbtn primary" data-sig="1">Signature matches</button> <button type="button" class="tbtn danger" data-sig="0">Doesn’t match</button></div>' +
+				(S.state.card.simulate ? '<p><button type="button" class="tbtn ghost" data-sim>Test: tap a test card</button></p>' : ''),
+			onOpen: function (form, finish) {
+				var cancelBtn = $('[value=cancel]', form); if (cancelBtn) { cancelBtn.textContent = 'Cancel payment'; }
+				var sim = $('[data-sim]', form);
+				if (sim) { sim.addEventListener('click', function () { net('POST', '/card/' + j.attempt + '/simulate', {}).catch(fail); }); }
+				$$('[data-sig]', form).forEach(function (b) { b.addEventListener('click', function () { net('POST', '/card/' + j.attempt + '/signature', { accepted: b.getAttribute('data-sig') === '1' }).catch(fail); $('[data-cwsig]', form).hidden = true; }); });
+				function poll() {
+					net('GET', '/card/' + j.attempt, null, 12000).then(function (k) {
+						last = k.status;
+						if (k.status === 'succeeded') { result = k; finish('paid'); return; }
+						if (k.status === 'failed' || k.status === 'cancelled') { result = k; finish('failed'); return; }
+						var sig = k.status === 'signature';
+						$('[data-cwsig]', form).hidden = !sig;
+						$('[data-cwmsg]', form).textContent = sig ? (k.message || 'Check the signature.') : 'Waiting for the card…';
+						timer = setTimeout(poll, 1500);
+					}).catch(function () { timer = setTimeout(poll, 3000); });
+				}
+				timer = setTimeout(poll, 1200);
+			} })
+			.then(function (v) {
+				clearTimeout(timer);
+				if (v === 'paid') { toast('Card payment of ' + money(total) + ' went through.'); return gotCheck(result); }
+				if (v === 'failed') {
+					return ask({ title: 'The card payment didn’t go through', text: (result && result.message) || 'Try again, or take another way to pay.', choices: [{ label: 'Try again', cls: 'primary' }] })
+						.then(function (w) { if (w && w.choice === 0) { act('pay'); } });
+				}
+				// Closed by staff: cancel on the machine (it may already have gone through).
+				return net('POST', '/card/' + j.attempt + '/cancel', {}).then(function (k) {
+					if (k.status === 'succeeded') { toast('The card payment had already gone through.'); return gotCheck(k); }
+					toast('Card payment cancelled.');
+				});
+			});
+	}
+	function heldLines(c, course) { return (c.items || []).filter(function (i) { return i.status === 'held' && (!course || i.course === course); }).map(function (i) { return Object.assign({}, i); }); }
+
+	// ---- Printing (through the device's normal printing: any printer) -----
+	function printHtml(html) {
+		var P = (S.state && S.state.printing) || { width: 80 }, w = P.width || 80;
+		var f = document.createElement('iframe'); f.setAttribute('aria-hidden', 'true'); f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden';
+		document.body.appendChild(f);
+		var d = f.contentWindow.document;
+		d.open();
+		d.write('<!doctype html><html><head><meta charset="utf-8"><title>&nbsp;</title><style>@page{size:' + w + 'mm auto;margin:0}html,body{margin:0}body{width:' + (w - 8) + 'mm;padding:3mm 4mm;font:12px/1.35 "Courier New",Courier,monospace;color:#000}h1{font-size:16px;margin:2px 0 4px;text-align:center}.c{text-align:center}.r{display:flex;justify-content:space-between;gap:6px}.r span:last-child{white-space:nowrap}.b{font-weight:700}.big{font-size:15px}hr{border:0;border-top:1px dashed #000;margin:6px 0}.s{font-size:10.5px}.k{font-size:17px;line-height:1.45}.k small{font-size:13px}.ind{padding-left:10px}</style></head><body>' + html + '</body></html>');
+		d.close();
+		setTimeout(function () { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) {} setTimeout(function () { f.remove(); }, 60000); }, 300);
+	}
+	function stamp() { var d = new Date(); return d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) + ' ' + d.toTimeString().slice(0, 5); }
+	function printReceipt(c, kind) {
+		var P = S.state.printing || {}, live = c.items.filter(function (i) { return i.status !== 'void'; }), html = '';
+		html += '<h1>' + esc(P.name || '') + '</h1>' + (P.address ? '<div class="c s">' + esc(P.address) + '</div>' : '') + (P.phone ? '<div class="c s">' + esc(P.phone) + '</div>' : '') + (P.vat ? '<div class="c s">VAT no. ' + esc(P.vat) + '</div>' : '');
+		html += '<hr><div class="r"><span>' + esc(c.label) + (c.covers ? ' · ' + c.covers + ' cov' : '') + '</span><span>#' + esc(String(c.number)) + '</span></div><div class="s">' + stamp() + (S.state.staff ? ' · ' + esc(S.state.staff.name) : '') + (P.till ? ' · ' + esc(P.till) : '') + '</div><hr>';
+		live.forEach(function (i) {
+			html += '<div class="r"><span>' + i.qty + ' ' + esc(i.name) + '</span><span>' + money(i.qty * i.unit) + '</span></div>';
+			if (i.options && i.options.length) { html += '<div class="s ind">' + esc(i.options.join(', ')) + '</div>'; }
+		});
+		html += '<hr><div class="r"><span>Subtotal</span><span>' + money(c.subtotal) + '</span></div>';
+		if (c.discount) { html += '<div class="r"><span>Discount' + (c.discount_note ? ' (' + esc(c.discount_note) + ')' : '') + '</span><span>-' + money(c.discount) + '</span></div>'; }
+		if (c.service) { html += '<div class="r"><span>Service ' + (+c.service_percent) + '%' + (P.serviceOptional ? ' (optional)' : '') + '</span><span>' + money(c.service) + '</span></div>'; }
+		html += '<div class="r b big"><span>Total</span><span>' + money(c.total) + '</span></div>';
+		var tips = 0;
+		(c.payments || []).forEach(function (pm) { if (pm.status !== 'done') { return; } tips += pm.tip || 0; html += '<div class="r"><span>' + ({ card: 'Card', cash: 'Cash', stripe: 'Paid by phone' }[pm.method] || pm.method) + '</span><span>' + money(pm.amount) + '</span></div>'; });
+		if (tips) { html += '<div class="r"><span>Tip, thank you</span><span>' + money(tips) + '</span></div>'; }
+		if (kind === 'bill' && c.due > 0) { html += '<div class="r b"><span>To pay</span><span>' + money(c.due) + '</span></div>'; }
+		// VAT included, by rate (discount spread across lines; a compulsory service charge is standard rated).
+		var factor = c.subtotal > 0 ? (c.subtotal - c.discount) / c.subtotal : 1, rates = {};
+		live.forEach(function (i) { var g = i.qty * i.unit * factor, rt = i.vat == null ? 20 : i.vat; rates[rt] = (rates[rt] || 0) + g; });
+		if (c.service && !P.serviceOptional) { rates[20] = (rates[20] || 0) + c.service; }
+		html += '<hr>';
+		Object.keys(rates).sort().forEach(function (rt) { var g = Math.round(rates[rt]), v = Math.round(g * rt / (100 + +rt)); html += '<div class="r s"><span>VAT ' + rt + '% on ' + money(g) + '</span><span>' + money(v) + '</span></div>'; });
+		html += '<hr><div class="c">' + esc(P.footer || 'Thank you!') + '</div>';
+		if (kind === 'bill') { html = '<div class="c b">BILL</div>' + html; }
+		printHtml(html);
+	}
+	function printKitchen(c, lines) {
+		var P = S.state && S.state.printing;
+		if (!P || !P.kitchen || !lines.length) { return; }
+		var html = '<div class="k"><div class="r b"><span>' + esc(c.label) + '</span><span>' + new Date().toTimeString().slice(0, 5) + '</span></div><div class="s">' + (c.covers ? c.covers + ' covers · ' : '') + (S.state.staff ? esc(S.state.staff.name) : '') + '</div><hr>', last = null;
+		lines.forEach(function (i) {
+			if (i.course !== last) { html += '<div class="b s">' + esc((COURSES[i.course] || '').toUpperCase()) + '</div>'; last = i.course; }
+			html += '<div><b>' + i.qty + '×</b> ' + esc(i.name) + (i.seat ? ' <small>(seat ' + i.seat + ')</small>' : '') + '</div>';
+			if (i.options && i.options.length) { html += '<div class="ind"><small>' + esc(i.options.join(', ')) + '</small></div>'; }
+			if (i.notes) { html += '<div class="ind"><small>“' + esc(i.notes) + '”</small></div>'; }
+		});
+		html += '</div>';
+		printHtml(html);
+	}
+	function afterPaid(c) {
+		var P = S.state && S.state.printing; if (!P || P.receipt === 'off') { return; }
+		if (P.receipt === 'auto') { printReceipt(c, 'receipt'); return; }
+		setTimeout(function () {
+			if (dlg.open) { return; }
+			ask({ title: 'Receipt?', text: 'Paid in full. Print a receipt for the guest?', choices: [{ label: 'Print receipt', cls: 'primary' }] }).then(function (v) { if (v && v.choice === 0) { printReceipt(c, 'receipt'); } });
+		}, 150);
+	}
+
 	/** Offline, the kitchen screen won't get the order: show it so it can be read out or written down. */
 	function kitchenNote(c, lines) {
 		var html = '<div class="kchit"><b>' + esc(c.label) + (c.covers ? ' · ' + c.covers + ' covers' : '') + '</b>' + lines.map(function (i) {
 			return '<div>' + i.qty + '× ' + esc(i.name) + (i.options ? ' <small>' + esc(i.options.join(', ')) + '</small>' : '') + (i.notes ? ' <small>“' + esc(i.notes) + '”</small>' : '') + (i.seat ? ' <small>seat ' + i.seat + '</small>' : '') + '</div>';
 		}).join('') + '</div>';
+		if (S.state && S.state.printing && S.state.printing.kitchen) { printKitchen(c, lines); return; }
 		setTimeout(function () { ask({ title: 'Tell the kitchen', text: 'The internet is down, so this hasn’t reached the kitchen screen. Read it out or write it down for them.', html: html, ok: 'Done' }); }, 50);
 	}
 	/** Runs an action; if it needs a manager, asks for a manager's PIN and tries again. */
@@ -497,7 +616,7 @@
 	function gotCheck(j) {
 		if (j.closed) { S.check = null; refresh(); show('tables'); return; }
 		S.check = j.check;
-		if (S.check.status === 'paid') { toast('Paid in full. Bill closed.'); S.check = null; refresh(); show('tables'); return; }
+		if (S.check.status === 'paid') { var done = S.check; toast('Paid in full. Bill closed.'); S.check = null; refresh(); show('tables'); afterPaid(done); return; }
 		if (S.check.status !== 'open') { toast('That bill is closed.'); S.check = null; refresh(); return; }
 		show('bill'); renderBill();
 		if (!$('[data-mitems]').children.length) { renderMenu(); }
@@ -550,10 +669,10 @@
 		var c = S.check; if (!c) { return; }
 		var p = '/checks/' + c.id;
 		var run = {
-			send: function () { return api('POST', p + '/send', {}).then(function (j) { gotCheck(j); toast((j.sent || 0) + ' sent to the kitchen'); }); },
+			send: function () { var lines = heldLines(c, null); return api('POST', p + '/send', {}).then(function (j) { gotCheck(j); toast((j.sent || 0) + ' sent to the kitchen'); if (j.sent) { printKitchen(c, lines); } }); },
 			sendcourse: function () {
 				return ask({ title: 'Send which course?', choices: [1, 2, 3, 9].map(function (n) { return { label: COURSES[n] }; }) })
-					.then(function (v) { if (!v) { return; } var n = [1, 2, 3, 9][v.choice]; return api('POST', p + '/send', { course: n }).then(function (j) { gotCheck(j); toast(j.sent ? COURSES[n] + ' sent' : 'No ' + COURSES[n].toLowerCase() + ' waiting'); }); });
+					.then(function (v) { if (!v) { return; } var n = [1, 2, 3, 9][v.choice], lines = heldLines(c, n); return api('POST', p + '/send', { course: n }).then(function (j) { gotCheck(j); toast(j.sent ? COURSES[n] + ' sent' : 'No ' + COURSES[n].toLowerCase() + ' waiting'); if (j.sent) { printKitchen(c, lines); } }); });
 			},
 			discount: function () {
 				return ask({ title: 'Discount', fields: [{ name: 'kind', label: 'Type', type: 'select', options: [['percent', 'Percentage'], ['amount', 'Amount (£)']] }, { name: 'value', label: 'How much', type: 'number', step: '0.01', inputmode: 'decimal', placeholder: 'e.g. 10' }, { name: 'note', label: 'Reason', placeholder: 'e.g. Staff, birthday, complaint' }], ok: 'Apply' })
@@ -580,6 +699,7 @@
 				return ask({ title: 'Cancel this bill?', text: 'Use this for bills opened by mistake. Anything already sent needs a reason and a manager.', fields: [{ name: 'reason', label: 'Reason', placeholder: 'e.g. Opened by mistake' }], ok: 'Cancel bill' })
 					.then(function (v) { if (!v) { return; } return guarded('POST', p + '/void', { reason: v.reason || null }).then(gotCheck); });
 			},
+			printbill: function () { printReceipt(c, 'bill'); return Promise.resolve(); },
 			pay: function () {
 				var due = c.due;
 				if (due <= 0) { toast('Nothing left to pay on this bill.'); return Promise.resolve(); }
@@ -587,6 +707,7 @@
 				return ask({ title: 'Take payment · ' + money(due), text: 'How is the guest paying?', choices: [{ label: 'Card machine', cls: 'primary' }, { label: 'Cash' }, { label: 'Guest pays on their phone' }] })
 					.then(function (v) {
 						if (!v) { return; }
+						if (v.choice === 0 && S.state.card && !Off.on) { return cardMachine(c, due, pence); }
 						if (v.choice === 0) {
 							return ask({ title: 'Card machine · ' + money(due), text: 'Enter what went through on the card machine. Any tip the guest added there goes in Tip.', fields: [{ name: 'amount', label: 'Towards the bill (£)', type: 'number', step: '0.01', inputmode: 'decimal', value: (due / 100).toFixed(2) }, { name: 'tip', label: 'Tip (£)', type: 'number', step: '0.01', inputmode: 'decimal', value: '0' }], ok: 'Paid' })
 								.then(function (x) { if (!x) { return; } return api('POST', p + '/pay', { method: 'card', amount: pence(x.amount), tip: pence(x.tip) }).then(gotCheck); });
@@ -661,6 +782,18 @@
 			box.appendChild(b);
 		});
 	}
+	// Camera scanning (tablets): reads the barcode and does what pressing Enter in the search box does.
+	(function () {
+		var cam = $('[data-camscan]'), s = $('[data-tsearch]'); if (!cam || !s) { return; }
+		if (!window.BookSuiteScan) { cam.hidden = true; return; }
+		cam.addEventListener('click', function () {
+			window.BookSuiteScan.open().then(function (code) {
+				if (!code) { return; }
+				s.value = code; S.q = code; renderMenu();
+				s.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+			});
+		});
+	})();
 	// Search box: type to filter; a barcode scanner types the code and presses Enter, which adds the product straight away.
 	(function () {
 		var s = $('[data-tsearch]'); if (!s) { return; }

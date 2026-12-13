@@ -87,6 +87,7 @@
     </div>
   </div>
 </div>
+<script src="{{ asset('assets/scan.js') }}?v={{ @filemtime(public_path('assets/scan.js')) }}" defer></script>
 <script src="{{ asset('assets/offline.js') }}?v={{ @filemtime(public_path('assets/offline.js')) }}"></script>
 <script src="{{ asset('assets/app.js') }}?v={{ @filemtime(public_path('assets/app.js')) }}"></script>
 @stack('scripts')
