@@ -142,13 +142,14 @@
     date.value = s; wk = startOf(s); drawWeek(); draw(); label();
     date.dispatchEvent(new Event('change'));
   }
-  week.addEventListener('click', function (e) { var b = e.target.closest('.bm-day'); if (b && !b.disabled) { pick(b.dataset.d); } });
+  window.bmPick = pick;
+  week.addEventListener('click', function (e) { var b = e.target.closest('.bm-day'); if (b && !b.disabled) { window.bmPicked = true; pick(b.dataset.d); } });
   root.querySelectorAll('[data-wk]').forEach(function (b) { b.addEventListener('click', function () { wk.setUTCDate(wk.getUTCDate() + 7 * +b.dataset.wk); drawWeek(); }); });
   mbtn.addEventListener('click', function () { pop.hidden = !pop.hidden; mbtn.setAttribute('aria-expanded', String(!pop.hidden)); if (!pop.hidden) { shown = date.value.slice(0, 7); draw(); } });
   grid.addEventListener('click', function (e) {
     var b = e.target.closest('.scal-d'); if (!b || b.disabled) { return; }
     pop.hidden = true; mbtn.setAttribute('aria-expanded', 'false');
-    pick(b.dataset.d);
+    window.bmPicked = true; pick(b.dataset.d);
   });
   // Notes typed on the first step go with the booking.
   var early = root.querySelector('[data-earlynotes]'), late = root.querySelector('textarea[name="notes"]');

@@ -6,7 +6,12 @@
 	var $ = function (s) { return root.querySelector(s); };
 	var $$ = function (s) { return Array.prototype.slice.call(root.querySelectorAll(s)); };
 	var party = parseInt(root.getAttribute('data-party-start'), 10) || 2, time = null, deposit = 0, seq = 0;
-	var minutes = 0;
+	var minutes = 0, picked = false, autoJumps = 0;
+	/** Move to another day: the Modern layout redraws its week strip too. */
+	function goTo(s) {
+		if (window.bmPick) { window.bmPick(s); return; }
+		date.value = s; date.dispatchEvent(new Event('change'));
+	}
 	var date = $('[data-date]'), times = $('[data-times]'), msg = $('[data-msg]');
 	var pick = $('[data-step=pick]'), form = $('[data-step=details]'), done = $('[data-step=done]');
 	if (!pick) { return; }
@@ -47,6 +52,14 @@
 					times.appendChild(b);
 				});
 				msg.textContent = d.message || (any ? '' : 'No times available.');
+				// Nothing free: on the first look, go straight to the next day with a table; after that, offer it.
+				if (!any && d.next) {
+					if (!picked && autoJumps < 1) { autoJumps++; goTo(d.next); return; }
+					var nx = document.createElement('button'); nx.type = 'button'; nx.className = 'btn btn-ghost btn-sm bm-nextday';
+					nx.textContent = 'Next available: ' + new Date(d.next + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+					nx.addEventListener('click', function () { goTo(d.next); });
+					msg.appendChild(document.createTextNode(' ')); msg.appendChild(nx);
+				}
 				if (d.waitlist) {
 					var wl = document.createElement('a');
 					wl.href = d.waitlist; wl.className = 'btn btn-ghost btn-sm'; wl.style.marginLeft = any ? '0' : '8px';
@@ -116,7 +129,7 @@
 			load();
 		});
 	}
-	date.addEventListener('change', load);
+	date.addEventListener('change', function (e) { if (e.isTrusted || window.bmPicked) { picked = true; } load(); });
 	$('[data-back]').addEventListener('click', function () { form.hidden = true; pick.hidden = false; var bar = root.querySelector('[data-reservebar]'); if (bar && time) { bar.hidden = false; } fit(); });
 
 	form.addEventListener('submit', function (e) {

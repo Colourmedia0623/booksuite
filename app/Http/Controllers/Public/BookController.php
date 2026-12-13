@@ -49,6 +49,19 @@ class BookController extends Controller
         $party = (int) $request->query('party', 2);
         $date = (string) $request->query('date');
         $out = $a->slots($date, $party) + ['deposit' => $a->depositFor($party), 'minutes' => $a->duration($party)];
+        // Nothing free that day: the next day that has a table, so the page can move on to it.
+        if (! collect($out['slots'] ?? [])->contains('ok', true)) {
+            try {
+                $d = \Carbon\CarbonImmutable::createFromFormat('!Y-m-d', $date, 'UTC');
+                for ($i = 1; $i <= 30; $i++) {
+                    $try = $d->addDays($i)->format('Y-m-d');
+                    if (collect($a->slots($try, $party)['slots'] ?? [])->contains('ok', true)) {
+                        $out['next'] = $try;
+                        break;
+                    }
+                }
+            } catch (\Throwable) {}
+        }
         if ($out['slots'] && collect($out['slots'])->contains('ok', false) && $restaurant->allows('waitlist')) {
             $out['waitlist'] = route('public.waitlist', [$restaurant, 'date' => $date, 'party' => $party]);
         }
