@@ -7,7 +7,7 @@
   <div class="bookcard stays-card">
     <div class="bookcard-head"><h1>{{ $r->name }}</h1><p>{{ $t->name }}</p></div>
     <div class="bookcard-body">
-      <p><a href="{{ route('public.stay.search', [$r, 'arrival' => $arrival->format('Y-m-d'), 'nights' => $nights, 'adults' => $adults, 'children' => $children]) }}">← Other options</a></p>
+      <p><a href="{{ route('public.stay.search', [$r, 'arrival' => $arrival->format('Y-m-d'), 'nights' => $nights, 'adults' => $adults, 'children' => $children] + ($embed ? ['embed' => 1] : [])) }}">← Other options</a></p>
       @if ($errors->any())<p class="err">{{ $errors->first() }}</p>@endif
       @if ($t->photos)<div class="stayphotos">@foreach ($t->photos as $ph)<img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($ph) }}" alt="{{ $t->name }}" loading="lazy">@endforeach</div>@endif
       @if ($t->description)<p>{!! nl2br(e($t->description)) !!}</p>@endif
@@ -16,7 +16,7 @@
       @if ($quote['problem'] || ! $free)
         <p style="font-size:16px">{{ $quote['problem'] ?: 'Sorry, this has just been booked for those dates.' }}</p>
       @else
-        <form method="post" action="{{ route('public.stay.book', [$r, $t]) }}" data-stayform data-room="{{ $quote['room'] }}" data-nights="{{ $nights }}" data-guests="{{ $guests }}" data-extraguests="{{ collect($quote['extras'])->firstWhere('id', 'guests')['pence'] ?? 0 }}">@csrf
+        <form method="post" action="{{ route('public.stay.book', [$r, $t]) }}" @if ($embed) target="_top" @endif data-stayform data-room="{{ $quote['room'] }}" data-nights="{{ $nights }}" data-guests="{{ $guests }}" data-extraguests="{{ collect($quote['extras'])->firstWhere('id', 'guests')['pence'] ?? 0 }}">@csrf
           <input type="hidden" name="arrival" value="{{ $arrival->format('Y-m-d') }}"><input type="hidden" name="nights" value="{{ $nights }}"><input type="hidden" name="adults" value="{{ $adults }}"><input type="hidden" name="children" value="{{ $children }}">
           <table class="staysum">
             <tr><td>{{ $nights }} night{{ $nights === 1 ? '' : 's' }}</td><td>{{ $m($quote['room']) }}</td></tr>
@@ -43,6 +43,7 @@
             @endforeach
             </div>
           @endif
+          @include('app.stays.more-fields', ['t' => $t, 'petFee' => $petFee, 'opts' => $opts, 'old' => null])
           <p class="staytotal">Total <b data-total>{{ $m($quote['total']) }}</b></p>
 
           @if ($dining)
@@ -64,7 +65,7 @@
             <label class="field"><span>Phone</span><input name="phone" type="tel" required maxlength="40" autocomplete="tel" value="{{ old('phone') }}"></label>
           </div>
           <label class="field"><span>Arriving around <small>(check-in from {{ $r->setting('stays_checkin') }})</small></span><input name="eta" maxlength="20" placeholder="e.g. 4pm" value="{{ old('eta') }}"></label>
-          <label class="field"><span>Anything we should know? <small>(optional)</small></span><textarea name="requests" rows="3" maxlength="1000">{{ old('requests') }}</textarea></label>
+          <label class="field"><span>Anything else we should know? <small>(optional)</small></span><textarea name="requests" rows="3" maxlength="1000">{{ old('requests') }}</textarea></label>
 
           <div class="staypolicy">
             @if ($payMode === 'deposit')<p><b>Pay a deposit of {{ $m($deposit) }} now</b>{{ $r->setting('stays_deposit') === 'percent' ? '' : ' (the first night)' }}, the rest before you arrive or on arrival.</p>
@@ -118,4 +119,8 @@
   }
 })();
 </script>
+@if ($embed ?? false)
+<style>body { background: transparent !important; } .bookpage { padding-top: 0; }</style>
+<script>(function () { function h() { if (window.parent !== window) { window.parent.postMessage({ booksuite: 'height', h: document.documentElement.scrollHeight }, '*'); } } window.addEventListener('load', h); new ResizeObserver(h).observe(document.body); })();</script>
+@endif
 @endsection

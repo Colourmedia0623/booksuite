@@ -6,7 +6,7 @@
 @section('content')
 @include('app.stays.nav')
 @if ($errors->any())<div class="notice notice-warn">{{ $errors->first() }}</div>@endif
-@if ($set('stays_on') && $types->count())<div class="notice">Guests book at <a href="{{ route('public.stay.search', $r) }}" target="_blank">{{ route('public.stay.search', $r) }}</a>. Link to it from your website, or add a “Book a room” button.</div>@endif
+@if ($set('stays_on') && $types->count())<div class="notice">Guests book at <a href="{{ route('public.stay.search', $r) }}" target="_blank">{{ route('public.stay.search', $r) }}</a>. <a href="{{ route('app.settings.widget', $r) }}">Put the booking form on your own website →</a></div>@endif
 
 @forelse ($types as $t)
   <div class="card">
@@ -87,6 +87,12 @@
     <label class="field"><span>Check-out by</span><input type="time" name="stays_checkout" value="{{ $set('stays_checkout') }}"></label>
     <label class="field"><span>Reminder email (days before arrival, 0 for none)</span><input type="number" min="0" max="14" name="stays_reminder_days" value="{{ $set('stays_reminder_days') }}"></label>
   </div>
+  <h3 style="font-size:15px;margin:14px 0 8px">Dogs and special requests</h3>
+  <div class="grid-2">
+    <label class="field"><span>Charge per dog per stay (@cur, 0 for free)</span><input type="number" step="0.01" min="0" name="stays_pet_fee" value="{{ number_format(((int) $set('stays_pet_fee')) / 100, 2, '.', '') }}"></label>
+    <label class="field"><span>Quick requests guests can tick <small>(one per line)</small></span><textarea name="stays_requests" rows="4" maxlength="1500">{{ $set('stays_requests') }}</textarea></label>
+  </div>
+  <p class="muted" style="font-size:13px;margin:-4px 0 8px">Guests are only asked about dogs for rooms marked “Dogs welcome”.</p>
   <h3 style="font-size:15px;margin:14px 0 8px">Eating with us</h3>
   <label class="switch" style="margin-bottom:8px"><input type="checkbox" name="stays_dining" value="1" @checked($set('stays_dining'))> Offer a table in the restaurant when guests book a room</label>
   @if (! $r->isLive())<p class="muted" style="font-size:13px;margin:-2px 0 8px">This needs online table booking switched on, with at least one table bookable online.</p>@endif

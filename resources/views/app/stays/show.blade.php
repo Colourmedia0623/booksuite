@@ -33,7 +33,8 @@
       @if ($s->email && $live)<form method="post" action="{{ route('app.stays.link', [$r, $s]) }}">@csrf<button class="btn btn-ghost">Email booking{{ $s->balance() > 0 ? ' & pay link' : '' }}</button></form>@endif
       @if (in_array($s->status, ['cancelled', 'no_show', 'expired'], true))<form method="post" action="{{ route('app.stays.status', [$r, $s]) }}">@csrf<input type="hidden" name="do" value="reinstate"><button class="btn btn-ghost">Reinstate</button></form>@endif
     </div>
-    @if ($s->requests)<p style="margin:14px 0 0"><b>Requests:</b> {{ $s->requests }}</p>@endif
+    <div style="margin-top:12px">@include('app.stays.tags', ['s' => $s])</div>
+    @if ($s->requests)<p style="margin:10px 0 0"><b>Requests:</b> {{ $s->requests }}</p>@endif
     @if ($s->notes)<p style="margin:6px 0 0"><b>Team notes:</b> {{ $s->notes }}</p>@endif
     @if ($s->cancel_reason)<p class="muted" style="margin:6px 0 0">{{ $s->cancel_reason }}</p>@endif
   </div>
@@ -51,6 +52,7 @@
         <label class="field"><span>Children</span><input type="number" name="children" min="0" max="40" value="{{ $s->children }}"></label>
         <label class="field"><span>Arriving at</span><input name="eta" maxlength="20" value="{{ $s->eta }}"></label>
       </div>
+      @include('app.stays.more-fields', ['t' => null, 'petFee' => 0, 'opts' => array_values(array_unique(array_merge($r->stayRequestOptions(), (array) $s->special))), 'old' => $s])
       <label class="field"><span>Requests</span><textarea name="requests" rows="2" maxlength="1000">{{ $s->requests }}</textarea></label>
       <label class="field"><span>Team notes</span><textarea name="notes" rows="2" maxlength="2000">{{ $s->notes }}</textarea></label>
       <label class="switch" style="margin-bottom:10px"><input type="checkbox" name="keep_price" value="1"> Keep the price if the dates or room change</label>

@@ -18,7 +18,7 @@ class Stay extends Model
 
     protected function casts(): array
     {
-        return ['arrival' => 'immutable_date', 'departure' => 'immutable_date', 'extras' => 'array', 'nights' => 'array',
+        return ['arrival' => 'immutable_date', 'departure' => 'immutable_date', 'extras' => 'array', 'nights' => 'array', 'special' => 'array',
             'hold_until' => 'datetime', 'checked_in_at' => 'datetime', 'checked_out_at' => 'datetime', 'reminded_at' => 'datetime', 'cancelled_at' => 'datetime'];
     }
 

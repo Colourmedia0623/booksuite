@@ -26,8 +26,9 @@ class StayController extends Controller
         $open = $this->open($restaurant);
         [$arrival, $departure, $adults, $children] = $this->criteria($request, $restaurant);
         $results = $open && $request->has('arrival') && $arrival && $departure ? $this->engine->search($restaurant, $arrival, $departure, $adults, $children) : null;
-        return view('public.stay.search', ['r' => $restaurant, 'open' => $open, 'arrival' => $arrival, 'departure' => $departure, 'adults' => $adults, 'children' => $children,
-            'results' => $results, 'types' => $open ? $restaurant->stayTypes()->where('active', true)->get() : collect(), 'today' => $restaurant->wallNow()->startOfDay()]);
+        $embed = $this->embed($request);
+        return $this->framed(response()->view('public.stay.search', ['r' => $restaurant, 'open' => $open, 'arrival' => $arrival, 'departure' => $departure, 'adults' => $adults, 'children' => $children,
+            'results' => $results, 'types' => $open ? $restaurant->stayTypes()->where('active', true)->get() : collect(), 'today' => $restaurant->wallNow()->startOfDay(), 'embed' => $embed]), $embed);
     }
 
     public function show(Request $request, Restaurant $restaurant, StayType $type)
@@ -35,13 +36,14 @@ class StayController extends Controller
         abort_unless($type->restaurant_id === $restaurant->id && $type->active && $this->open($restaurant), 404);
         [$arrival, $departure, $adults, $children] = $this->criteria($request, $restaurant);
         if (! $arrival || ! $departure) {
-            return redirect()->route('public.stay.search', $restaurant);
+            return redirect()->route('public.stay.search', [$restaurant] + ($this->embed($request) ? ['embed' => 1] : []));
         }
         $quote = $this->engine->quote($type, $arrival, $departure, $adults, $children);
         $free = $this->engine->freeUnits($type, $arrival, $departure)->count();
-        return view('public.stay.book', ['r' => $restaurant, 't' => $type, 'arrival' => $arrival, 'departure' => $departure, 'adults' => $adults, 'children' => $children,
+        return $this->framed(response()->view('public.stay.book', ['r' => $restaurant, 't' => $type, 'arrival' => $arrival, 'departure' => $departure, 'adults' => $adults, 'children' => $children,
             'quote' => $quote, 'free' => $free, 'extras' => $restaurant->stayExtras()->where('active', true)->get(), 'deposit' => $this->engine->deposit($restaurant, $quote),
-            'payMode' => $this->payMode($restaurant), 'dining' => $this->dining->offersTables($restaurant), 'days' => $this->dayList($arrival, $departure)]);
+            'payMode' => $this->payMode($restaurant), 'dining' => $this->dining->offersTables($restaurant), 'days' => $this->dayList($arrival, $departure),
+            'petFee' => (int) $restaurant->setting('stays_pet_fee'), 'opts' => $restaurant->stayRequestOptions(), 'embed' => $this->embed($request)]), $this->embed($request));
     }
 
     public function book(Request $request, Restaurant $restaurant, StayType $type, Payments $payments, StayMail $mail)
@@ -54,12 +56,14 @@ class StayController extends Controller
             'eta' => 'nullable|string|max:20', 'requests' => 'nullable|string|max:1000',
             'extras' => 'nullable|array', 'extras.*' => 'integer|min:0|max:20', 'breakfast' => 'nullable|boolean', 'terms' => 'accepted',
             'extra_notes' => 'nullable|array', 'extra_notes.*' => 'nullable|string|max:300',
+            'pets' => 'nullable|integer|min:0|max:3', 'pet_names' => 'nullable|string|max:120', 'dietary' => 'nullable|string|max:300',
+            'special' => 'nullable|array|max:20', 'special.*' => ['string', \Illuminate\Validation\Rule::in($restaurant->stayRequestOptions())],
             'dine' => 'nullable|boolean', 'dine_date' => 'nullable|required_if:dine,1|date_format:Y-m-d', 'dine_time' => 'nullable|required_if:dine,1|date_format:H:i', 'dine_party' => 'nullable|integer|min:1|max:30',
         ], ['terms.accepted' => 'Please agree to the booking terms.', 'dine_time.required_if' => 'Choose a time for your table, or untick “Book a table”.']);
         $arrival = CarbonImmutable::createFromFormat('!Y-m-d', $d['arrival'], 'UTC');
         $departure = $arrival->addDays((int) $d['nights']);
         $this->bookable($restaurant, $arrival);
-        $quote = $this->engine->quote($type, $arrival, $departure, (int) $d['adults'], (int) ($d['children'] ?? 0), (array) ($d['extras'] ?? []), $request->boolean('breakfast'));
+        $quote = $this->engine->quote($type, $arrival, $departure, (int) $d['adults'], (int) ($d['children'] ?? 0), (array) ($d['extras'] ?? []), $request->boolean('breakfast'), (int) ($d['pets'] ?? 0));
         if ($quote['problem']) {
             throw ValidationException::withMessages(['arrival' => $quote['problem']]);
         }
@@ -157,6 +161,17 @@ class StayController extends Controller
     }
 
     // ------------------------------------------------------------------
+
+    private function embed(Request $request): bool
+    {
+        return $request->boolean('embed');
+    }
+
+    /** Pages shown inside a restaurant's own website (the room booking widget) may be framed by any site. */
+    private function framed($response, bool $embed)
+    {
+        return $embed ? $response->header('Content-Security-Policy', 'frame-ancestors *')->header('X-Frame-Options', '') : $response;
+    }
 
     private function dayList(CarbonImmutable $a, CarbonImmutable $d): array
     {

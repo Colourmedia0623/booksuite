@@ -1,10 +1,10 @@
-/* BookSuite booking widget. Usage: <div data-booksuite="slug"></div> or <a data-booksuite-button="slug">Book</a> */
+/* BookSuite booking widget. Tables: <div data-booksuite="slug"></div> or <a data-booksuite-button="slug">Book</a>. Rooms: <div data-booksuite-stay="slug"></div> or <a data-booksuite-stay-button="slug">Book a room</a> */
 (function () {
   var base = @json(rtrim(config('booksuite.app_url'), '/'));
-  function frame(slug, extra) {
+  function frame(slug, extra, rooms) {
     var f = document.createElement('iframe');
-    f.src = base + '/r/' + encodeURIComponent(slug) + '/embed' + (extra || '');
-    f.title = 'Book a table';
+    f.src = base + '/r/' + encodeURIComponent(slug) + (rooms ? '/stay?embed=1' : '/embed' + (extra || ''));
+    f.title = rooms ? 'Book a room' : 'Book a table';
     f.loading = 'lazy';
     f.style.cssText = 'width:100%;border:0;min-height:640px;display:block;background:transparent';
     f.setAttribute('allow', 'payment');
@@ -13,8 +13,10 @@
   function inline() {
     var els = document.querySelectorAll('[data-booksuite]:not([data-bs-done])');
     for (var i = 0; i < els.length; i++) { els[i].setAttribute('data-bs-done', '1'); els[i].appendChild(frame(els[i].getAttribute('data-booksuite'), els[i].getAttribute('data-src') === 'gdg' ? '?src=gdg' : '')); }
+    var rs = document.querySelectorAll('[data-booksuite-stay]:not([data-bs-done])');
+    for (var j = 0; j < rs.length; j++) { rs[j].setAttribute('data-bs-done', '1'); rs[j].appendChild(frame(rs[j].getAttribute('data-booksuite-stay'), '', true)); }
   }
-  function popup(slug) {
+  function popup(slug, rooms) {
     var bg = document.createElement('div');
     bg.style.cssText = 'position:fixed;inset:0;background:rgba(20,20,43,.55);z-index:2147483646;display:flex;align-items:center;justify-content:center;padding:16px';
     var box = document.createElement('div');
@@ -22,14 +24,16 @@
     var x = document.createElement('button');
     x.textContent = '×'; x.setAttribute('aria-label', 'Close');
     x.style.cssText = 'position:absolute;top:10px;right:12px;z-index:2;width:36px;height:36px;border-radius:50%;border:0;background:rgba(255,255,255,.9);font-size:22px;cursor:pointer';
-    box.appendChild(x); box.appendChild(frame(slug)); bg.appendChild(box); document.body.appendChild(bg);
+    box.appendChild(x); box.appendChild(frame(slug, '', rooms)); bg.appendChild(box); document.body.appendChild(bg);
     function close() { bg.remove(); document.removeEventListener('keydown', esc); }
     function esc(e) { if (e.key === 'Escape') { close(); } }
     x.onclick = close; bg.onclick = function (e) { if (e.target === bg) { close(); } }; document.addEventListener('keydown', esc);
   }
   document.addEventListener('click', function (e) {
     var a = e.target.closest && e.target.closest('[data-booksuite-button]');
-    if (a) { e.preventDefault(); popup(a.getAttribute('data-booksuite-button')); }
+    if (a) { e.preventDefault(); popup(a.getAttribute('data-booksuite-button')); return; }
+    var b = e.target.closest && e.target.closest('[data-booksuite-stay-button]');
+    if (b) { e.preventDefault(); popup(b.getAttribute('data-booksuite-stay-button'), true); }
   });
   window.addEventListener('message', function (e) {
     if (e.origin !== base || !e.data || e.data.booksuite !== 'height') { return; }

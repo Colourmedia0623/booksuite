@@ -12,7 +12,7 @@
     <div class="row" style="justify-content:space-between"><b>{{ $u->name }}</b><small class="muted">{{ $u->type->name }}</small></div>
     <p style="margin:6px 0 10px;font-size:13.5px">
       @if ($d)<span>Out today: {{ $d->name }}{{ $d->status === 'checked_out' ? ' (gone)' : '' }}</span><br>@endif
-      @if ($a)<span>In today: <b>{{ $a->name }}</b>{{ $a->eta ? ' at ' . $a->eta : '' }}</span>@elseif ($i && ! $d)<span>Staying: {{ $i->name }}</span>@elseif (! $d)<span class="muted">Empty tonight</span>@endif
+      @if ($a)<span>In today: <b>{{ $a->name }}</b>{{ $a->eta ? ' at ' . $a->eta : '' }}</span>@include('app.stays.tags', ['s' => $a])@elseif ($i && ! $d)<span>Staying: {{ $i->name }}</span>@elseif (! $d)<span class="muted">Empty tonight</span>@endif
     </p>
     <div class="hkbtns">@foreach (\App\Models\StayUnit::HOUSEKEEPING as $k => $label)<form method="post" action="{{ route('app.stays.hk', [$r, $u]) }}">@csrf<input type="hidden" name="housekeeping" value="{{ $k }}"><button class="{{ $u->housekeeping === $k ? 'on' : '' }}">{{ $label }}</button></form>@endforeach</div>
   </div>

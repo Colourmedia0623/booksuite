@@ -11,7 +11,7 @@
         <p style="font-size:16px">Rooms can’t be booked online just now. Please get in touch{{ $r->phone ? ' on ' . $r->phone : '' }}.</p>
       @else
         @if ($errors->any())<p class="err">{{ $errors->first() }}</p>@endif
-        <form method="get" action="{{ route('public.stay.search', $r) }}" class="staysearch">
+        <form method="get" action="{{ route('public.stay.search', $r) }}" class="staysearch">@if ($embed ?? false)<input type="hidden" name="embed" value="1">@endif
           <label class="field"><span>Arriving</span><input type="date" name="arrival" required min="{{ $today->format('Y-m-d') }}" max="{{ $today->addDays((int) $r->setting('stays_ahead_days'))->format('Y-m-d') }}" value="{{ $arrival?->format('Y-m-d') }}"></label>
           <label class="field"><span>Nights</span><select name="nights">@for ($n = 1; $n <= 28; $n++)<option value="{{ $n }}" @selected($arrival && $departure && $arrival->diffInDays($departure) == $n || (! $arrival && $n === 2))>{{ $n }}</option>@endfor</select></label>
           <label class="field"><span>Adults</span><select name="adults">@for ($n = 1; $n <= 12; $n++)<option @selected($adults === $n)>{{ $n }}</option>@endfor</select></label>
@@ -35,7 +35,7 @@
                     <p class="muted">{{ $q['problem'] }}</p>
                   @else
                     <div><b>{{ $m($q['total']) }}</b> <span class="muted">for {{ $q['count'] }} night{{ $q['count'] === 1 ? '' : 's' }}</span>@if ($x['free'] <= 2)<br><small class="left">Only {{ $x['free'] }} left</small>@endif</div>
-                    <a class="btn btn-primary" href="{{ route('public.stay.show', [$r, $t, 'arrival' => $arrival->format('Y-m-d'), 'nights' => $q['count'], 'adults' => $adults, 'children' => $children]) }}">Choose</a>
+                    <a class="btn btn-primary" href="{{ route('public.stay.show', [$r, $t, 'arrival' => $arrival->format('Y-m-d'), 'nights' => $q['count'], 'adults' => $adults, 'children' => $children] + (($embed ?? false) ? ['embed' => 1] : [])) }}">Choose</a>
                   @endif
                 </div>
               </div>
@@ -64,4 +64,8 @@
   @include('public.partials.legal-links')
   <p class="powered">Bookings by <a href="{{ config('booksuite.site_url') }}">BookSuite</a></p>
 </div>
+@if ($embed ?? false)
+<style>body { background: transparent !important; } .bookpage { padding-top: 0; }</style>
+<script>(function () { function h() { if (window.parent !== window) { window.parent.postMessage({ booksuite: 'height', h: document.documentElement.scrollHeight }, '*'); } } window.addEventListener('load', h); new ResizeObserver(h).observe(document.body); })();</script>
+@endif
 @endsection

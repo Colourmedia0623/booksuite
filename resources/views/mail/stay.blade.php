@@ -5,6 +5,9 @@
   <p style="font-size:18px;font-weight:700">{{ $kind === 'venue_table' ? 'A room guest booked a table' : 'New stay booked online' }}</p>
   <p><b>{{ $s->name }}</b> · {{ $s->type->name }}{{ $s->unit ? ' (' . $s->unit->name . ')' : '' }}<br>{{ $s->dates() }} · {{ $s->adults }} adult{{ $s->adults === 1 ? '' : 's' }}{{ $s->children ? ', ' . $s->children . ' child' . ($s->children === 1 ? '' : 'ren') : '' }}<br>{{ $m($s->total_pence) }} · {{ \App\Models\Stay::PAY[$s->pay_mode] ?? '' }}</p>
   @if ($s->requests)<p>“{{ $s->requests }}”</p>@endif
+  @if ($s->pets)<p style="margin:2px 0">Bringing {{ $s->pets === 1 ? 'a dog' : $s->pets . ' dogs' }}{{ $s->pet_names ? ' (' . $s->pet_names . ')' : '' }}</p>@endif
+  @if ($s->special)<p style="margin:2px 0">Requests: {{ implode(', ', (array) $s->special) }}</p>@endif
+  @if ($s->dietary)<p style="margin:2px 0">Dietary needs: {{ $s->dietary }}</p>@endif
   @foreach ((array) $s->extras as $x)@if (is_int($x['id'] ?? null))<p style="margin:2px 0">+ {{ $x['name'] }}{{ ($x['qty'] ?? 1) > 1 ? ' × ' . $x['qty'] : '' }}@if (! empty($x['note'])): “{{ $x['note'] }}”@endif</p>@endif @endforeach
   @foreach ($tables as $b)<p style="margin:2px 0">Table in the restaurant: {{ $b->starts_at->format(\App\Support\Region::fmt('D j M, H:i')) }} for {{ $b->party }}</p>@endforeach
   <p><a href="{{ route('app.stays.show', [$r, $s]) }}" style="{{ $btn }}">Open in BookSuite</a></p>

@@ -22,6 +22,18 @@
       <div class="code">&lt;a href="{{ $r->publicUrl() }}" data-booksuite-button="{{ $r->slug }}"&gt;Book a table&lt;/a&gt;
 &lt;script src="{{ route('widget.js') }}" async&gt;&lt;/script&gt;</div>
     </div>
+    @if ($r->allows('stays'))
+    <div class="card" id="rooms">
+      <h2>Room booking on your website</h2>
+      <p>Guests search dates, choose a room, add extras and a table for dinner, all without leaving your site. Paying opens securely in a new page.</p>
+      <div class="code">&lt;div data-booksuite-stay="{{ $r->slug }}"&gt;&lt;/div&gt;
+&lt;script src="{{ route('widget.js') }}" async&gt;&lt;/script&gt;</div>
+      <h3 style="margin-top:20px">Or a “Book a room” button</h3>
+      <div class="code">&lt;a href="{{ route('public.stay.search', $r) }}" data-booksuite-stay-button="{{ $r->slug }}"&gt;Book a room&lt;/a&gt;
+&lt;script src="{{ route('widget.js') }}" async&gt;&lt;/script&gt;</div>
+      <p class="muted" style="font-size:13px;margin-top:10px">Use both widgets on the same page if you like: the script only needs adding once. Or link straight to <a href="{{ route('public.stay.search', $r) }}" target="_blank" rel="noopener">{{ route('public.stay.search', $r) }}</a>.</p>
+    </div>
+    @endif
     <form class="card" method="post" action="{{ route('app.settings.widget', $r) }}" data-colours>
       @csrf
       <h2>Colours</h2>

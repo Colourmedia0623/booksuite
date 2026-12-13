@@ -31,6 +31,7 @@
       @endif
       @if ($s->pay_mode === 'guarantee' && $s->stripe_pm && $st === 'confirmed')<p class="muted" style="font-size:13px">Your card is saved to guarantee this stay.</p>@endif
       @if ($s->requests)<p class="muted">Your note: “{{ $s->requests }}”</p>@endif
+      @if ($s->pets || $s->special || $s->dietary)<p class="muted">{{ collect([$s->pets ? ($s->pets === 1 ? 'Bringing a dog' : 'Bringing ' . $s->pets . ' dogs') : null, $s->special ? implode(', ', (array) $s->special) : null, $s->dietary ? 'Dietary needs: ' . $s->dietary : null])->filter()->implode(' · ') }}</p>@endif
       @if (in_array($st, ['confirmed', 'awaiting_payment']) && $s->arrival->gte($r->wallNow()->startOfDay()))
         <form method="post" onsubmit="return confirm('{{ $s->canCancelFree() ? 'Cancel this stay? Anything you’ve paid online will be refunded.' : 'Cancel this stay? It’s after the free cancellation date, so payments already made aren’t refunded.' }}')" style="margin-top:16px">@csrf<input type="hidden" name="do" value="cancel">
           <button class="btn btn-ghost">Cancel stay</button>

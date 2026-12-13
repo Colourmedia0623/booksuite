@@ -59,7 +59,7 @@ class StayEngine
      * The price for a stay, night by night. Returns nights [{date, pence}], room, breakfast, guests extra,
      * extras [{id, name, qty, pence}], extras total, total, and any rule broken (null if bookable).
      */
-    public function quote(StayType $type, CarbonImmutable $arrival, CarbonImmutable $departure, int $adults, int $children = 0, array $extras = [], bool $breakfast = false): array
+    public function quote(StayType $type, CarbonImmutable $arrival, CarbonImmutable $departure, int $adults, int $children = 0, array $extras = [], bool $breakfast = false, int $pets = 0): array
     {
         $r = $type->restaurant;
         $n = (int) $arrival->diffInDays($departure);
@@ -99,6 +99,10 @@ class StayEngine
         if ($bfast) {
             $lines[] = ['id' => 'breakfast', 'name' => 'Breakfast for ' . $guests . ', ' . $n . ' morning' . ($n === 1 ? '' : 's'), 'qty' => 1, 'pence' => $bfast];
         }
+        $petFee = (int) $r->setting('stays_pet_fee');
+        if ($pets > 0 && $type->pets && $petFee > 0) {
+            $lines[] = ['id' => 'pets', 'name' => $pets === 1 ? 'Dog' : $pets . ' dogs', 'qty' => 1, 'pence' => $petFee * $pets];
+        }
         if ($extraGuests) {
             $lines[] = ['id' => 'guests', 'name' => 'Extra guest' . ($guests - $type->included === 1 ? '' : 's') . ' (' . ($guests - $type->included) . ')', 'qty' => 1, 'pence' => $extraGuests];
         }
@@ -120,6 +124,8 @@ class StayEngine
             $problem = 'The shortest stay for these dates is ' . $minNights . ' nights.';
         } elseif ($n > $type->max_nights) {
             $problem = 'The longest stay is ' . $type->max_nights . ' nights.';
+        } elseif ($pets > 0 && ! $type->pets) {
+            $problem = 'Sorry, ' . $type->name . ' isn’t dog-friendly.';
         } elseif ($guests > $type->sleeps) {
             $problem = $type->name . ' sleeps up to ' . $type->sleeps . '.';
         } elseif ($type->arrival_days && ! in_array($arrival->dayOfWeekIso, array_map('intval', $type->arrival_days), true)) {
@@ -185,6 +191,8 @@ class StayEngine
                     'room_pence' => $quote['room'], 'extras_pence' => $quote['extras_total'], 'total_pence' => $quote['total'],
                     'deposit_pence' => $deposit, 'pay_mode' => $mode, 'extras' => $quote['extras'], 'nights' => $quote['nights'],
                     'requests' => $d['requests'] ?? null, 'notes' => $d['notes'] ?? null,
+                    'pets' => (int) ($d['pets'] ?? 0), 'pet_names' => $d['pet_names'] ?? null,
+                    'special' => array_values(array_filter((array) ($d['special'] ?? []))) ?: null, 'dietary' => $d['dietary'] ?? null,
                     'hold_until' => $source === 'online' && ($deposit > 0 || $mode === 'guarantee') ? now()->addMinutes(30) : null,
                 ]);
                 $s->restaurant_id = $r->id;

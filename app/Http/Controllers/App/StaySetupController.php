@@ -178,7 +178,9 @@ class StaySetupController extends Controller
             'stays_checkin' => 'required|date_format:H:i', 'stays_checkout' => 'required|date_format:H:i', 'stays_ahead_days' => 'required|integer|min:7|max:730',
             'stays_reminder_days' => 'required|integer|min:0|max:14', 'stays_policy' => 'nullable|string|max:2000', 'stays_rules' => 'nullable|string|max:2000',
             'stays_room_service_note' => 'nullable|string|max:200',
+            'stays_pet_fee' => 'nullable|numeric|min:0|max:500', 'stays_requests' => 'nullable|string|max:1500',
         ]);
+        $d['stays_pet_fee'] = (int) round(((float) ($d['stays_pet_fee'] ?? 0)) * 100);
         $d['stays_on'] = $request->boolean('stays_on');
         $d['stays_dining'] = $request->boolean('stays_dining');
         $d['stays_room_service'] = $request->boolean('stays_room_service');

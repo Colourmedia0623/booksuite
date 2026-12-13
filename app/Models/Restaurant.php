@@ -106,6 +106,8 @@ class Restaurant extends Model
         'stays_policy' => null,
         'stays_rules' => null,
         'stays_dining' => true,          // offer a table in the restaurant when booking a room
+        'stays_pet_fee' => 0,            // charged per dog per stay (pence)
+        'stays_requests' => "Ground floor if possible\nQuiet room\nTwin beds\nEarly check-in\nArriving late\nCelebrating a birthday\nCelebrating an anniversary\nStep-free access",
         'stays_room_service' => false,   // guests can order food to their room from their booking page
         'stays_room_service_note' => null,
     ];
@@ -190,6 +192,12 @@ class Restaurant extends Model
     public function stayUnits() { return $this->hasMany(StayUnit::class)->orderBy('sort')->orderBy('name'); }
     public function stayExtras() { return $this->hasMany(StayExtra::class)->orderBy('sort')->orderBy('id'); }
     public function stays() { return $this->hasMany(Stay::class); }
+
+    /** The quick special requests guests can tick when booking a room. */
+    public function stayRequestOptions(): array
+    {
+        return array_values(array_filter(array_map(fn ($x) => mb_substr(trim($x), 0, 60), preg_split('/\r?\n/', (string) $this->setting('stays_requests')))));
+    }
 
     public function tills()
     {

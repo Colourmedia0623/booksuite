@@ -31,15 +31,34 @@
   </div>
   @if ($extras->count())
     <h2 style="margin-top:10px">Extras</h2>
-    <div class="grid-2">@foreach ($extras as $x)<label class="field"><span>{{ $x->name }} · {{ \App\Models\Booking::money($x->price_pence) }} {{ \App\Models\StayExtra::PER[$x->per] }}</span><input type="number" min="0" max="20" name="extras[{{ $x->id }}]" value="{{ old('extras.' . $x->id, 0) }}"></label>@endforeach</div>
+    <div class="xstaff">@foreach ($extras as $x)@php $multi = in_array($x->per, ['stay', 'night'], true); @endphp
+      <label class="field"><span>{{ $x->name }} <small class="muted">{{ $x->price_pence ? \App\Models\Booking::money($x->price_pence) . ' ' . \App\Models\StayExtra::PER[$x->per] : 'Free' }}</small></span>
+        <select name="extras[{{ $x->id }}]">@for ($n = 0; $n <= ($multi ? 5 : 1); $n++)<option value="{{ $n }}" @selected((int) old('extras.' . $x->id) === $n)>{{ $n === 0 ? 'No' : ($multi ? $n : 'Yes') }}</option>@endfor</select>
+        @if ($x->ask)<input name="extra_notes[{{ $x->id }}]" maxlength="300" placeholder="{{ $x->ask }}" value="{{ old('extra_notes.' . $x->id) }}" style="margin-top:4px">@endif</label>
+    @endforeach</div>
   @endif
   @if ($types->where('breakfast', 'extra')->count())<label class="switch" style="margin-bottom:10px"><input type="checkbox" name="breakfast" value="1" @checked(old('breakfast'))> Add breakfast</label>@endif
+
+  <h2 style="margin-top:10px">Dogs and requests</h2>
+  @include('app.stays.more-fields', ['t' => null, 'petFee' => $petFee, 'opts' => $opts, 'old' => null])
+
+  @if ($dining)
+  <h2 style="margin-top:10px">Dinner</h2>
+  <label class="switch" style="margin-bottom:8px"><input type="checkbox" name="dine" value="1" data-dine @checked(old('dine'))> Book a table in the restaurant</label>
+  <div class="grid-2" data-dinebox @if (! old('dine')) hidden @endif>
+    <label class="field"><span>Day <small>(nights from the arrival date)</small></span><select name="dine_day">@for ($n = 0; $n <= 13; $n++)<option value="{{ $n }}" @selected((int) old('dine_day', 0) === $n)>{{ $n === 0 ? 'Arrival day' : 'Day ' . ($n + 1) }}</option>@endfor</select></label>
+    <label class="field"><span>Time</span><input type="time" name="dine_time" step="900" value="{{ old('dine_time', '19:00') }}"></label>
+    <label class="field"><span>People <small>(blank: everyone staying)</small></span><input type="number" name="dine_party" min="1" max="40" value="{{ old('dine_party') }}"></label>
+  </div>
+  @endif
+
   <label class="field"><span>Requests from the guest</span><textarea name="requests" rows="2" maxlength="1000">{{ old('requests') }}</textarea></label>
   <label class="field"><span>Notes for the team (the guest doesn’t see these)</span><textarea name="notes" rows="2" maxlength="2000">{{ old('notes') }}</textarea></label>
   <label class="switch" style="margin-bottom:14px"><input type="checkbox" name="confirm_email" value="1" @checked(old('confirm_email', true))> Email the guest their confirmation</label>
   <div><button class="btn btn-primary">Book the stay</button> <a class="btn btn-ghost" href="{{ route('app.stays', $r) }}">Cancel</a></div>
 </form>
 <script>
+(() => { const d = document.querySelector('[data-dine]'), b = document.querySelector('[data-dinebox]'); if (d && b) { d.addEventListener('change', () => { b.hidden = !d.checked; }); } })();
 (() => { const t = document.getElementById('stType'), u = document.getElementById('stUnit');
   const f = () => { [...u.options].forEach(o => { if (o.dataset.type) { o.hidden = o.dataset.type !== t.value; if (o.hidden && o.selected) u.value = ''; } }); };
   u.addEventListener('change', () => { const o = u.selectedOptions[0]; if (o && o.dataset.type) t.value = o.dataset.type; f(); });

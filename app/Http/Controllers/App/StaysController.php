@@ -42,7 +42,8 @@ class StaysController extends Controller
         $today = $restaurant->wallNow()->startOfDay();
         $unit = $request->query('unit') ? $restaurant->stayUnits()->find($request->query('unit')) : null;
         return view('app.stays.new', ['types' => $restaurant->stayTypes()->where('active', true)->with('units')->get(), 'unit' => $unit,
-            'arrival' => $this->date($request->query('date')) ?? $today, 'extras' => $restaurant->stayExtras()->where('active', true)->get()]);
+            'arrival' => $this->date($request->query('date')) ?? $today, 'extras' => $restaurant->stayExtras()->where('active', true)->get(),
+            'petFee' => (int) $restaurant->setting('stays_pet_fee'), 'opts' => $restaurant->stayRequestOptions(), 'dining' => (bool) $restaurant->setting('stays_dining')]);
     }
 
     public function store(Request $request, Restaurant $restaurant, StayMail $mail)
@@ -55,12 +56,22 @@ class StaysController extends Controller
             'source' => 'required|in:phone,walkin,email,other', 'price' => 'nullable|numeric|min:0|max:100000',
             'requests' => 'nullable|string|max:1000', 'notes' => 'nullable|string|max:2000', 'eta' => 'nullable|string|max:20',
             'extras' => 'nullable|array', 'extras.*' => 'integer|min:0|max:20', 'breakfast' => 'nullable|boolean', 'confirm_email' => 'nullable|boolean',
+            'extra_notes' => 'nullable|array', 'extra_notes.*' => 'nullable|string|max:300',
+            'pets' => 'nullable|integer|min:0|max:3', 'pet_names' => 'nullable|string|max:120', 'dietary' => 'nullable|string|max:300',
+            'special' => 'nullable|array|max:20', 'special.*' => 'string|max:60',
+            'dine' => 'nullable|boolean', 'dine_day' => 'nullable|integer|min:0|max:13', 'dine_time' => 'nullable|required_if:dine,1|date_format:H:i', 'dine_party' => 'nullable|integer|min:1|max:40',
         ]);
         $type = $restaurant->stayTypes()->findOrFail($d['stay_type_id']);
         $unit = ! empty($d['stay_unit_id']) ? $type->units()->find($d['stay_unit_id']) : null;
         $arrival = CarbonImmutable::createFromFormat('!Y-m-d', $d['arrival'], 'UTC');
         $departure = $arrival->addDays((int) $d['nights']);
-        $quote = $this->engine->quote($type, $arrival, $departure, (int) $d['adults'], (int) ($d['children'] ?? 0), (array) ($d['extras'] ?? []), $request->boolean('breakfast'));
+        $quote = $this->engine->quote($type, $arrival, $departure, (int) $d['adults'], (int) ($d['children'] ?? 0), (array) ($d['extras'] ?? []), $request->boolean('breakfast'), (int) ($d['pets'] ?? 0));
+        foreach ($quote['extras'] as $k => $l) {
+            $note = trim(strip_tags((string) ($d['extra_notes'][$l['id']] ?? '')));
+            if ($note !== '' && is_int($l['id'])) {
+                $quote['extras'][$k]['note'] = mb_substr($note, 0, 300);
+            }
+        }
         // Staff can book outside the rules (a one-night stay in a two-night week), and set their own price.
         if (isset($d['price']) && $d['price'] !== null && $d['price'] !== '') {
             $quote['room'] = (int) round($d['price'] * 100);
@@ -71,10 +82,20 @@ class StaysController extends Controller
         } catch (ValidationException $e) {
             return back()->withErrors($e->errors())->withInput();
         }
+        $tableNote = '';
+        if ($request->boolean('dine')) {
+            $day = $arrival->addDays(min((int) ($d['dine_day'] ?? 0), (int) $d['nights']));
+            try {
+                $b = app(\App\Services\StayDining::class)->bookTable($s->load('restaurant', 'unit', 'type'), $day->format('Y-m-d'), $d['dine_time'], (int) ($d['dine_party'] ?? $s->guests()), true, $request->user()->id);
+                $tableNote = ' Table booked for ' . $b->party . ' on ' . $b->starts_at->format(\App\Support\Region::fmt('D j M')) . ' at ' . \App\Support\Region::time($b->starts_at) . '.';
+            } catch (\App\Services\BookingException $e) {
+                $tableNote = ' The table couldn’t be booked: ' . $e->getMessage();
+            }
+        }
         if ($request->boolean('confirm_email') && $s->email) {
             $mail->confirmed($s);
         }
-        return redirect()->route('app.stays.show', [$restaurant, $s])->with('ok', 'Stay booked for ' . $s->name . '.');
+        return redirect()->route('app.stays.show', [$restaurant, $s])->with('ok', 'Stay booked for ' . $s->name . '.' . $tableNote);
     }
 
     public function show(Restaurant $restaurant, Stay $stay)
@@ -95,6 +116,8 @@ class StaysController extends Controller
             'adults' => 'required|integer|min:1|max:40', 'children' => 'nullable|integer|min:0|max:40', 'eta' => 'nullable|string|max:20',
             'arrival' => 'required|date_format:Y-m-d', 'nights' => 'required|integer|min:1|max:120', 'stay_unit_id' => 'nullable|integer',
             'requests' => 'nullable|string|max:1000', 'notes' => 'nullable|string|max:2000', 'keep_price' => 'nullable|boolean',
+            'pets' => 'nullable|integer|min:0|max:3', 'pet_names' => 'nullable|string|max:120', 'dietary' => 'nullable|string|max:300',
+            'special' => 'nullable|array|max:20', 'special.*' => 'string|max:60',
         ]);
         $arrival = CarbonImmutable::createFromFormat('!Y-m-d', $d['arrival'], 'UTC');
         $departure = $arrival->addDays((int) $d['nights']);
@@ -103,7 +126,8 @@ class StaysController extends Controller
         if ($moved && $unit && $stay->holds() && ! $this->engine->unitFree($unit, $arrival, $departure, $stay->id)) {
             return back()->withErrors(['stay_unit_id' => $unit->name . ' isn’t free for those dates.'])->withInput();
         }
-        $data = collect($d)->only(['name', 'email', 'phone', 'adults', 'eta', 'requests', 'notes'])->all() + ['children' => (int) ($d['children'] ?? 0)];
+        $data = collect($d)->only(['name', 'email', 'phone', 'adults', 'eta', 'requests', 'notes', 'pet_names', 'dietary'])->all() + ['children' => (int) ($d['children'] ?? 0),
+            'pets' => (int) ($d['pets'] ?? 0), 'special' => array_values((array) ($d['special'] ?? [])) ?: null];
         $data['arrival'] = $arrival->format('Y-m-d');
         $data['departure'] = $departure->format('Y-m-d');
         if ($unit) {

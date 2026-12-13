@@ -41,6 +41,7 @@
             <a class="{{ request()->routeIs('app.stays.setup', 'app.stays.type.*') ? 'on' : '' }}" href="{{ route('app.stays.setup', $r) }}">@include('partials.icon', ['name' => 'settings']) Rooms &amp; prices</a>
           @endif
           <a href="{{ route('public.stay.search', $r) }}" target="_blank" rel="noopener">@include('partials.icon', ['name' => 'globe']) Room booking page</a>
+          @if ($mgr)<a class="{{ $is('app.settings.widget') }}" href="{{ route('app.settings.widget', $r) }}#rooms">@include('partials.icon', ['name' => 'code']) On your website</a>@endif
         @endif
         <div class="nav-sec">Food &amp; sales</div>
         @if ($r->allows('pos'))<a class="{{ request()->routeIs('app.tills*') ? '' : $is('app.till*') }}" href="{{ auth()->user()->can_($r, 'manager') && ! $r->posStaff()->exists() ? route('app.till.staff', $r) : route('app.till', $r) }}">@include('partials.icon', ['name' => 'register']) Till</a>@endif
