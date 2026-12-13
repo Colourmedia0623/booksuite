@@ -30,7 +30,7 @@ class StockItem extends Model
 
     protected function casts(): array
     {
-        return ['pack_size' => 'float', 'on_hand' => 'float', 'par' => 'float', 'reorder_packs' => 'float', 'sell_qty' => 'float', 'sell_on_till' => 'boolean', 'active' => 'boolean'];
+        return ['pack_size' => 'float', 'on_hand' => 'float', 'par' => 'float', 'reorder_packs' => 'float', 'sell_qty' => 'float', 'track' => 'boolean', 'sell_on_till' => 'boolean', 'active' => 'boolean'];
     }
 
     public function restaurant() { return $this->belongsTo(Restaurant::class); }
@@ -43,8 +43,8 @@ class StockItem extends Model
         return $this->pack_size > 0 ? $this->pack_cost_pence / $this->pack_size : 0.0;
     }
 
-    public function value(): int { return (int) round(max(0, $this->on_hand) * $this->unitCost()); }
-    public function low(): bool { return $this->par !== null && $this->on_hand < $this->par; }
+    public function value(): int { return $this->track === false ? 0 : (int) round(max(0, $this->on_hand) * $this->unitCost()); }
+    public function low(): bool { return $this->track !== false && $this->par !== null && $this->on_hand < $this->par; }
 
     /** "3 bottles + 250 ml", "12.5 kg", "40 each". */
     public function show(float $qty): string

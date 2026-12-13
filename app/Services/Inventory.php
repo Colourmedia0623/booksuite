@@ -19,7 +19,8 @@ class Inventory
 {
     public function move(StockItem $item, float $change, string $reason, ?string $ref = null, ?string $note = null, ?string $by = null, ?int $costPence = null): ?StockMove
     {
-        if (abs($change) < 0.0005) {
+        // Items not tracked ("unlimited") are always available: nothing to count up or down.
+        if (abs($change) < 0.0005 || $item->track === false) {
             return null;
         }
         return DB::transaction(function () use ($item, $change, $reason, $ref, $note, $by, $costPence) {
@@ -148,7 +149,7 @@ class Inventory
     /** What to order: everything under its alert level, topped up to twice that level (or the set reorder amount). */
     public function suggestions(Restaurant $r, ?int $supplierId = null): array
     {
-        return $r->stockItems()->where('active', true)->whereNotNull('par')->when($supplierId, fn ($q) => $q->where('supplier_id', $supplierId))->get()
+        return $r->stockItems()->where('active', true)->where('track', true)->whereNotNull('par')->when($supplierId, fn ($q) => $q->where('supplier_id', $supplierId))->get()
             ->filter(fn ($s) => $s->low())
             ->map(fn ($s) => [$s, $s->reorder_packs ?: max(1, (int) ceil(($s->par * 2 - $s->on_hand) / max(1, $s->pack_size)))])->values()->all();
     }

@@ -137,7 +137,7 @@ class TillController extends Controller
                 'items' => $s->items->whereNotNull('price_pence')->map(fn ($i) => ['id' => $i->id, 'name' => $i->name, 'colour' => $i->tile_colour, 'price' => (int) $i->price_pence, 'available' => (bool) $i->available, 'options' => $i->options ?? [], 'allergens' => $i->allergens ?? [], 'course' => CheckItem::courseFor($i->setRelation('section', $s)), 'vat' => (int) $i->vat_rate, 'photo' => $i->photo ? \Illuminate\Support\Facades\Storage::disk('public')->url($i->photo) : null])->values(),
             ])->filter(fn ($s) => $s['items']->isNotEmpty())->values()])->filter(fn ($m) => $m['sections']->isNotEmpty())->values(),
             'products' => $restaurant->stockItems()->where('active', true)->where('sell_on_till', true)->whereNotNull('sell_price_pence')->orderBy('category')->orderBy('name')->get()
-                ->map(fn ($p) => ['id' => $p->id, 'name' => $p->name, 'colour' => $p->tile_colour, 'code' => $p->code, 'kind' => $p->category, 'vat' => (int) $p->sell_vat, 'price' => (int) $p->sell_price_pence, 'category' => \App\Models\StockItem::CATEGORIES[$p->category] ?? 'Other', 'left' => $p->show($p->on_hand), 'out' => $p->on_hand < ($p->sell_qty ?: $p->pack_size)])->values(),
+                ->map(fn ($p) => ['id' => $p->id, 'name' => $p->name, 'colour' => $p->tile_colour, 'code' => $p->code, 'kind' => $p->category, 'vat' => (int) $p->sell_vat, 'price' => (int) $p->sell_price_pence, 'category' => \App\Models\StockItem::CATEGORIES[$p->category] ?? 'Other', 'left' => $p->track ? $p->show($p->on_hand) : null, 'out' => $p->track && $p->on_hand < ($p->sell_qty ?: $p->pack_size)])->values(),
         ]);
     }
 

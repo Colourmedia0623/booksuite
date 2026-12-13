@@ -27,7 +27,7 @@
         <tr class="{{ $s->low() ? 'row-low' : '' }}">
           <td><a href="{{ route('app.stock.item', [$r, $s]) }}"><b>{{ $s->name }}</b></a>@if ($s->sell_on_till)<span class="badge" style="margin-left:6px">On till</span>@endif<br><small class="muted">{{ $s->supplier?->name }}{{ $s->code ? ' · ' . $s->code : '' }}</small></td>
           <td>{{ StockItem::CATEGORIES[$s->category] ?? $s->category }}</td>
-          <td><b>{{ $s->show($s->on_hand) }}</b>@if ($s->low())<br><span class="badge badge-cancelled">Low</span>@endif</td>
+          <td>@if (! $s->track)<span class="badge">Not tracked</span>@else<b>{{ $s->show($s->on_hand) }}</b>@endif @if ($s->low())<br><span class="badge badge-cancelled">Low</span>@endif</td>
           <td>{{ $s->par !== null ? $s->show($s->par) : '—' }}</td>
           <td>{{ \App\Models\Booking::money($s->pack_cost_pence) }} / {{ $s->pack_name }}</td>
           <td>{{ \App\Models\Booking::money($s->value()) }}</td>

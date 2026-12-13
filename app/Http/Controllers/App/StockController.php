@@ -63,7 +63,7 @@ class StockController extends Controller
             'pack_cost' => 'nullable|numeric|min:0|max:100000', 'supplier_id' => 'nullable|integer', 'code' => 'nullable|string|max:60',
             'par_packs' => 'nullable|numeric|min:0|max:100000', 'reorder_packs' => 'nullable|numeric|min:0|max:100000',
             'opening_packs' => 'nullable|numeric|min:0|max:1000000',
-            'sell_on_till' => 'nullable|boolean', 'sell_price' => 'nullable|numeric|min:0|max:100000', 'sell_vat' => 'nullable|in:0,5,20', 'sell_qty' => 'nullable|numeric|min:0|max:1000000',
+            'sell_on_till' => 'nullable|boolean', 'track' => 'nullable|boolean', 'sell_price' => 'nullable|numeric|min:0|max:100000', 'sell_vat' => 'nullable|in:0,5,20', 'sell_qty' => 'nullable|numeric|min:0|max:1000000',
             'active' => 'nullable|boolean',
         ]);
         $item ??= new StockItem();
@@ -79,7 +79,7 @@ class StockController extends Controller
             'pack_cost_pence' => (int) round(((float) ($d['pack_cost'] ?? 0)) * 100), 'supplier_id' => $supplier?->id, 'code' => $d['code'] ?? null,
             'par' => isset($d['par_packs']) && $d['par_packs'] !== null ? (float) $d['par_packs'] * (float) $d['pack_size'] : null,
             'reorder_packs' => $d['reorder_packs'] ?? null,
-            'sell_on_till' => (bool) ($d['sell_on_till'] ?? false), 'sell_price_pence' => isset($d['sell_price']) && $d['sell_price'] !== null ? (int) round($d['sell_price'] * 100) : null,
+            'track' => $request->boolean('track'), 'sell_on_till' => (bool) ($d['sell_on_till'] ?? false), 'sell_price_pence' => isset($d['sell_price']) && $d['sell_price'] !== null ? (int) round($d['sell_price'] * 100) : null,
             'sell_vat' => (int) ($d['sell_vat'] ?? 20), 'sell_qty' => ! empty($d['sell_qty']) ? (float) $d['sell_qty'] : null,
             'active' => $new ? true : (bool) ($d['active'] ?? false),
         ])->save();
@@ -148,7 +148,7 @@ class StockController extends Controller
     public function count(Restaurant $restaurant, StockCount $count)
     {
         $this->own($restaurant, $count);
-        $items = $restaurant->stockItems()->where('active', true)->when($count->area, fn ($q) => $q->where('category', $count->area))->orderBy('category')->orderBy('name')->get();
+        $items = $restaurant->stockItems()->where('active', true)->where('track', true)->when($count->area, fn ($q) => $q->where('category', $count->area))->orderBy('category')->orderBy('name')->get();
         return view('app.stock-count', ['c' => $count, 'items' => $items]);
     }
 

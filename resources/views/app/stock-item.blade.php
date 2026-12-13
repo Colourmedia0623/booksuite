@@ -35,11 +35,15 @@
       <label class="field"><span>VAT</span><select name="sell_vat">@foreach ([20 => '20%', 5 => '5%', 0 => '0%'] as $v => $l)<option value="{{ $v }}" @selected((int) old('sell_vat', $s->sell_vat) === $v)>{{ $l }}</option>@endforeach</select></label>
       <label class="field"><span>Each sale uses <small>(blank = one whole)</small></span><input type="number" step="0.001" min="0" name="sell_qty" value="{{ old('sell_qty', $s->sell_qty) }}"></label>
     </div>
+    <label class="check"><input type="checkbox" name="track" value="1" @checked(old('track', $s->exists ? $s->track : true))> Track how many we have <small class="muted">(untick for unlimited: always available on the till, never counted, warned about or reordered)</small></label>
     @if ($s->exists)<label class="check"><input type="checkbox" name="active" value="1" @checked($s->active)> In use (untick to hide it)</label>@endif
     <button class="btn btn-primary">Save</button>
   </form>
   <div>
-    @if ($s->exists)
+    @if ($s->exists && ! $s->track)
+      <div class="card"><h2 style="margin-bottom:4px">Not tracked</h2><p class="muted" style="margin:0">Unlimited: always available on the till, and left out of stock counts, low-stock warnings and orders. Tick “Track how many we have” to count it again.</p></div>
+    @endif
+    @if ($s->exists && $s->track)
       <div class="card">
         <h2 style="margin-bottom:4px">{{ $s->show($s->on_hand) }} in stock</h2>
         <p class="muted" style="margin:0 0 12px">Worth {{ \App\Models\Booking::money($s->value()) }} at cost{{ $s->low() ? '. Below your alert level.' : '.' }}</p>
@@ -50,6 +54,8 @@
           <button class="btn btn-ghost">Record</button>
         </form>
       </div>
+    @endif
+    @if ($s->exists)
       <div class="card">
         <h2>Used in</h2>
         @forelse ($usedIn as $u)<div class="kv"><a href="{{ route('app.menu.items.edit', [$r, $u->menu_item_id]) }}">{{ $u->menuItem?->name }}{{ $u->option ? ' (' . $u->option . ')' : '' }}</a><span>{{ StockItem::amount($u->qty, $s->unit) }}</span></div>@empty<p class="muted" style="margin:0">Not in any recipe yet. Open a dish or drink in Menu to add it.</p>@endforelse
