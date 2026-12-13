@@ -3,7 +3,7 @@
   var base = @json(rtrim(config('booksuite.app_url'), '/'));
   function frame(slug, extra, rooms) {
     var f = document.createElement('iframe');
-    f.src = base + '/r/' + encodeURIComponent(slug) + (rooms ? '/stay?embed=1' : '/embed' + (extra || ''));
+    f.src = rooms === 'group' ? base + '/g/' + encodeURIComponent(slug) + '/stay?embed=1' : base + '/r/' + encodeURIComponent(slug) + (rooms ? '/stay?embed=1' : '/embed' + (extra || ''));
     f.title = rooms ? 'Book a room' : 'Book a table';
     f.loading = 'lazy';
     f.style.cssText = 'width:100%;border:0;min-height:640px;display:block;background:transparent';
@@ -15,6 +15,8 @@
     for (var i = 0; i < els.length; i++) { els[i].setAttribute('data-bs-done', '1'); els[i].appendChild(frame(els[i].getAttribute('data-booksuite'), els[i].getAttribute('data-src') === 'gdg' ? '?src=gdg' : '')); }
     var rs = document.querySelectorAll('[data-booksuite-stay]:not([data-bs-done])');
     for (var j = 0; j < rs.length; j++) { rs[j].setAttribute('data-bs-done', '1'); rs[j].appendChild(frame(rs[j].getAttribute('data-booksuite-stay'), '', true)); }
+    var gs = document.querySelectorAll('[data-booksuite-group]:not([data-bs-done])');
+    for (var k = 0; k < gs.length; k++) { gs[k].setAttribute('data-bs-done', '1'); gs[k].appendChild(frame(gs[k].getAttribute('data-booksuite-group'), '', 'group')); }
   }
   function popup(slug, rooms) {
     var bg = document.createElement('div');

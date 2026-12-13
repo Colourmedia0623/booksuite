@@ -1392,3 +1392,21 @@ body.inpanel { background: #f6f4ef; }
 .tsum { display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 11.5px; line-height: 1.15; border-left: 1px solid var(--line); color: var(--ink-3, #777); }
 .tsum b { font-size: 13px; color: var(--ink, #222); }
 .tsum.full b { color: #a33b2f; }
+/* Group booking across properties */
+.groupstay { max-width: 880px; }
+.gfilters { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 14px; font-size: 13.5px; align-items: center; }
+.gfilters label { display: flex; gap: 6px; align-items: center; }
+.gprops { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; margin-top: 14px; }
+.gprop { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: #fff; }
+.gprop img { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; display: block; }
+.gprop div { padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; }
+.gresult { border: 1px solid var(--line); border-radius: 14px; padding: 12px; margin-bottom: 12px; background: #fff; }
+.gresult.full { opacity: .65; }
+.gresult-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px; }
+.gresult-head > div { display: flex; flex-direction: column; }
+.gresult-head b { font-size: 17px; }
+.groom { display: flex; gap: 12px; align-items: center; text-decoration: none; color: inherit; border-top: 1px solid var(--line); padding: 8px 0; }
+.groom:hover .groom-in b { text-decoration: underline; }
+.groom img { width: 96px; height: 64px; object-fit: cover; border-radius: 8px; flex: none; }
+.groom-in { flex: 1; display: flex; flex-direction: column; font-size: 14px; }
+.groom-in small { color: var(--ink-3, #777); }

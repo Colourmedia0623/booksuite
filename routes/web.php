@@ -75,6 +75,7 @@ Route::get('/r/{restaurant}/groups', [\App\Http\Controllers\Public\EnquiryContro
 Route::get('/r/{restaurant}/stay', [\App\Http\Controllers\Public\StayController::class, 'search'])->name('public.stay.search');
 Route::get('/r/{restaurant}/stay/{type}', [\App\Http\Controllers\Public\StayController::class, 'show'])->whereNumber('type')->name('public.stay.show');
 Route::post('/r/{restaurant}/stay/{type}', [\App\Http\Controllers\Public\StayController::class, 'book'])->whereNumber('type')->middleware('throttle:10,10')->name('public.stay.book');
+Route::get('/g/{slug}/stay', [\App\Http\Controllers\Public\GroupStayController::class, 'search'])->name('public.group.stay');
 Route::get('/stay/{token}', [\App\Http\Controllers\Public\StayController::class, 'manage'])->name('public.stay.manage');
 Route::get('/stay/{token}/room-service', [\App\Http\Controllers\Public\OrderController::class, 'room'])->name('public.stay.roomservice');
 Route::post('/stay/{token}', [\App\Http\Controllers\Public\StayController::class, 'action'])->middleware('throttle:20,10')->name('public.stay.action');

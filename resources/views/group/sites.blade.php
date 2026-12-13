@@ -20,6 +20,17 @@
     </form>
   </div>
 
+  @if ($group->restaurants->contains(fn ($x) => $x->allows('stays')))
+  @php $gslug = $group->publicSlug(); @endphp
+  <div class="card">
+    <h2>Book rooms across your properties</h2>
+    <p>One page where guests search dates and see rooms free at every property in the group that takes room bookings online, cheapest first, with a filter by town.</p>
+    <div class="row"><input class="input" readonly value="{{ route('public.group.stay', $gslug) }}" onclick="this.select()"><a class="btn btn-ghost" href="{{ route('public.group.stay', $gslug) }}" target="_blank" rel="noopener">Open</a></div>
+    <p style="margin-top:12px">On your group website:</p>
+    <div class="code">&lt;div data-booksuite-group="{{ $gslug }}"&gt;&lt;/div&gt;
+&lt;script src="{{ route('widget.js') }}" async&gt;&lt;/script&gt;</div>
+  </div>
+  @endif
   <form class="card" method="post" action="{{ route('group.sites.add', $group) }}">@csrf
     <h2>Open a new site</h2>
     <p class="muted" style="margin-top:-4px;font-size:13.5px">Set it up in one go by copying from a site you already run. You can change anything afterwards. Each site has its own free trial, then its own plan.</p>
