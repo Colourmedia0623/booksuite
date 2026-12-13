@@ -122,7 +122,7 @@ class Region
     /** 20 → "20", 13.5 → "13.5": how a tax rate is written and stored as a key. */
     public static function rateKey(float $rate): string
     {
-        return rtrim(rtrim(number_format($rate, 2, '.', ''), '0'), '.');
+        return rtrim(rtrim(number_format($rate, 3, '.', ''), '0'), '.');
     }
 
     /** 1250 → "£12.50", 1200 → "£12", or "12,50 €" in France. Whole amounts drop the decimals, as before. */
