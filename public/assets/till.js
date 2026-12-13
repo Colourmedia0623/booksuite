@@ -606,7 +606,7 @@
 	}
 	function ensureCheck() {
 		if (S.check) { return Promise.resolve(S.check); }
-		return api('POST', '/checks', { table_id: null, covers: 0, name: null }).then(function (j) { S.check = j.check; return j.check; });
+		return api('POST', '/checks', { table_id: null, covers: 0, name: null }).then(function (j) { S.check = j.check; S.freshId = j.check.id; return j.check; });
 	}
 	function refresh() { return api('GET', '/state').then(loaded).catch(fail); }
 	function renderTables() {
@@ -701,10 +701,10 @@
 		$('[data-heldn]').textContent = held ? '(' + held + ')' : '';
 		// Send only appears when there's something for the kitchen waiting to go.
 		$$('[data-act="send"], [data-act="sendcourse"]').forEach(function (x) { x.hidden = !held; });
-		// A bill that's already a tab doesn't need "To a bar tab"; a new sale doesn't need "Done".
-		var isTab = !c.table_id && !!c.name;
-		$$('[data-act="totab"]').forEach(function (x) { x.hidden = isTab; });
-		$$('[data-act="park"]').forEach(function (x) { x.hidden = !c.table_id && !c.name; });
+		// On a tab, "Add to tab" saves and closes; on a table, "Done" keeps it open; a new sale chooses where it goes.
+		var onTab = !c.table_id && c.id !== S.freshId;
+		$$('[data-act="totab"]').forEach(function (x) { x.textContent = onTab ? 'Add to tab' : 'Add to tab'; });
+		$$('[data-act="park"]').forEach(function (x) { x.hidden = !c.table_id; });
 		$('[data-act=send]').disabled = !held;
 	}
 	/** Lines for the same thing (same name and choices) count together: "3× Rum" even if added at different times. */
@@ -781,7 +781,7 @@
 			printbill: function () { printReceipt(c, 'bill'); return Promise.resolve(); },
 			park: function () {
 				// Leave this bill open (on its table or tab) and go back to the main screen.
-				toast((c.table_id ? c.label : (c.name ? c.name + '’s tab' : c.label)) + ' kept open.');
+				toast(c.table_id ? c.label + ' kept open.' : 'Added to ' + (c.name ? c.name + '’s tab' : c.label) + '.');
 				S.check = null; S.section = null; S.menuPicked = false; $('[data-mitems]').innerHTML = '';
 				var st = S.state && S.state.screen;
 				if (!st || st.start !== 'tables') { showSale(); } else { show(S.view === 'tabs' ? 'tabs' : 'tables'); }
@@ -800,6 +800,8 @@
 					});
 			},
 			totab: function () {
+				// Already on a tab: what's been added is saved on it, so just close and go home.
+				if (!c.table_id && c.id !== S.freshId) { return run.park(); }
 				var tabs = (S.state.tabs || []).filter(function (x) { return x.id !== c.id; });
 				return ask({ title: 'Add to a tab', text: tabs.length ? 'Add it to a tab that’s open, or start a new one.' : 'Start a tab with the guest’s name.',
 					fields: [{ name: 'name', label: 'New tab name', placeholder: 'e.g. Sam, or Table by the fire' }],
