@@ -700,8 +700,8 @@
 		// Identical lines (same thing, same choices, same state) show once with the total: "4× Poretti".
 		c.items.forEach(function (i) {
 			var k = i.course + '|' + i.name + '|' + (i.options || []).join(',') + '|' + (i.notes || '') + '|' + (i.seat || '') + '|' + i.status + '|' + (i.void_reason || '') + '|' + i.unit;
-			var prev = shown[shown.length - 1];
-			if (prev && prev.k === k) { prev.i = Object.assign({}, prev.i, { qty: prev.i.qty + i.qty }); return; }
+			var prev = shown.filter(function (x) { return x.k === k; })[0];
+			if (prev) { prev.i = Object.assign({}, prev.i, { qty: prev.i.qty + i.qty }); return; }
 			shown.push({ k: k, i: i });
 		});
 		shown.map(function (x) { return x.i; }).forEach(function (i) {
