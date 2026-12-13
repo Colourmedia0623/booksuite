@@ -257,6 +257,18 @@ Route::middleware('auth')->group(function () {
         Route::post('/groups/{enquiry}/reply', [\App\Http\Controllers\App\GroupController::class, 'reply'])->name('groups.reply');
         Route::post('/groups/{enquiry}/book', [\App\Http\Controllers\App\GroupController::class, 'book'])->name('groups.book');
         Route::post('/groups/{enquiry}/status', [\App\Http\Controllers\App\GroupController::class, 'status'])->name('groups.status');
+        Route::middleware('feature:spa')->group(function () {
+            Route::get('/spa', [\App\Http\Controllers\App\SpaController::class, 'index'])->name('spa');
+            Route::post('/spa', [\App\Http\Controllers\App\SpaController::class, 'store'])->name('spa.store');
+            Route::post('/spa/{appointment}/move', [\App\Http\Controllers\App\SpaController::class, 'move'])->whereNumber('appointment')->name('spa.move');
+            Route::post('/spa/{appointment}', [\App\Http\Controllers\App\SpaController::class, 'update'])->whereNumber('appointment')->name('spa.update');
+            Route::middleware('role:manager')->group(function () {
+                Route::get('/spa/setup', [\App\Http\Controllers\App\SpaController::class, 'setup'])->name('spa.setup');
+                Route::post('/spa/setup/hours', [\App\Http\Controllers\App\SpaController::class, 'hours'])->name('spa.hours');
+                Route::post('/spa/setup/service/{service?}', [\App\Http\Controllers\App\SpaController::class, 'saveService'])->name('spa.service.save');
+                Route::post('/spa/setup/resource/{resource?}', [\App\Http\Controllers\App\SpaController::class, 'saveResource'])->name('spa.resource.save');
+            });
+        });
         Route::middleware('feature:stays')->group(function () {
             Route::get('/stays', [\App\Http\Controllers\App\StaysController::class, 'index'])->name('stays');
             Route::get('/stays/new', [\App\Http\Controllers\App\StaysController::class, 'create'])->name('stays.new');

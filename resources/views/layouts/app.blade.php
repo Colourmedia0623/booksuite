@@ -16,8 +16,10 @@
   $own = $r && auth()->user()->can_($r, 'owner');
 @endphp
 <div class="shell" id="shell">
+  <script>try { if (localStorage.getItem('bs-rail') !== '0') { document.getElementById('shell').classList.add('rail'); } } catch (e) { document.getElementById('shell').classList.add('rail'); }</script>
   <aside class="side">
-    <a class="brand" href="{{ route('app') }}">@include('partials.logo') BookSuite</a>
+    <div class="side-top"><a class="brand" href="{{ route('app') }}">@include('partials.logo') <span>BookSuite</span></a>
+      <button type="button" class="railbtn" aria-label="Keep the menu open or narrow" title="Keep the menu open / narrow" onclick="var s=document.getElementById('shell');s.classList.toggle('rail');try{localStorage.setItem('bs-rail',s.classList.contains('rail')?'1':'0')}catch(e){}">@include('partials.icon', ['name' => 'menu'])</button></div>
     @if ($r)
       <a class="venue" href="{{ route('app', ['all' => 1]) }}" title="Switch restaurant">{{ $r->name }}<small>{{ $r->town ?: 'Switch restaurant' }}</small></a>
       @if ($r->group_id && $r->group && auth()->user()->groupRole($r->group))<a class="venue-group" href="{{ route('group.show', $r->group) }}">@include('partials.icon', ['name' => 'chart']) {{ $r->group->name }}</a>@endif
@@ -48,6 +50,12 @@
           @endif
           <a href="{{ route('public.stay.search', $r) }}" target="_blank" rel="noopener">@include('partials.icon', ['name' => 'globe']) Room booking page</a>
           @if ($mgr)<a class="{{ $is('app.settings.widget') }}" href="{{ route('app.settings.widget', $r) }}#rooms">@include('partials.icon', ['name' => 'code']) On your website</a>@endif
+        @endif
+        @if ($r->allows('spa'))
+          <div class="nav-sec">Spa &amp; treatments</div>
+          @php $spaToday = \App\Models\SpaAppointment::where('restaurant_id', $r->id)->whereDate('starts_at', $r->wallNow()->format('Y-m-d'))->whereIn('status', ['booked', 'arrived'])->count(); @endphp
+          <a class="{{ $is('app.spa') }}" href="{{ route('app.spa', $r) }}">@include('partials.icon', ['name' => 'leaf']) Spa diary @if ($spaToday)<span class="navcount" title="Treatments today">{{ $spaToday }}</span>@endif</a>
+          @if ($mgr)<a class="{{ $is('app.spa.setup') }}" href="{{ route('app.spa.setup', $r) }}">@include('partials.icon', ['name' => 'settings']) Treatments &amp; set-up</a>@endif
         @endif
         <div class="nav-sec">Food &amp; sales</div>
         @if ($r->allows('pos'))<a class="{{ request()->routeIs('app.tills*') ? '' : $is('app.till*') }}" href="{{ auth()->user()->can_($r, 'manager') && ! $r->posStaff()->exists() ? route('app.till.staff', $r) : route('app.till', $r) }}">@include('partials.icon', ['name' => 'register']) Till</a>@endif
@@ -109,6 +117,10 @@
 <script src="{{ asset('assets/scan.js') }}?v={{ @filemtime(public_path('assets/scan.js')) }}" defer></script>
 <script src="{{ asset('assets/offline.js') }}?v={{ @filemtime(public_path('assets/offline.js')) }}"></script>
 <script src="{{ asset('assets/app.js') }}?v={{ @filemtime(public_path('assets/app.js')) }}"></script>
+<script>
+// Narrow menu: each link's name as a tooltip.
+document.querySelectorAll('.side .nav a').forEach(function (a) { if (!a.title) { a.title = a.textContent.replace(/\s+\d+\s*$/, '').trim(); } });
+</script>
 <script src="{{ asset('assets/bsdate.js') }}?v={{ @filemtime(public_path('assets/bsdate.js')) }}" defer></script>
 @stack('scripts')
 </body>

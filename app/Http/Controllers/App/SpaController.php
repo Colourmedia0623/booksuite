@@ -1,0 +1,133 @@
+<?php
+
+namespace App\Http\Controllers\App;
+
+use App\Http\Controllers\Controller;
+use App\Models\Restaurant;
+use App\Models\SpaAppointment;
+use App\Models\SpaResource;
+use App\Models\SpaService;
+use App\Services\SpaDiary;
+use Carbon\CarbonImmutable;
+use Illuminate\Http\Request;
+use Illuminate\Support\Str;
+
+/** Spa & treatments: the day calendar (by therapist, room or facility) and setting up treatments. */
+class SpaController extends Controller
+{
+    public function __construct(private SpaDiary $diary) {}
+
+    public function index(Request $request, Restaurant $restaurant)
+    {
+        $today = $restaurant->wallNow()->format('Y-m-d');
+        $day = preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $request->query('day')) ? $request->query('day') : $today;
+        $view = array_key_exists($request->query('view'), SpaResource::KINDS) ? $request->query('view') : 'staff';
+        $cat = (string) $request->query('cat');
+        $cols = $restaurant->spaResources()->where('kind', $view)->where('active', true)->orderBy('sort')->orderBy('name')->get();
+        $appts = $restaurant->spaAppointments()->with('service', 'staff', 'room', 'stay.unit')
+            ->whereDate('starts_at', $day)->whereIn('status', ['booked', 'arrived', 'completed', 'no_show'])
+            ->when($cat !== '', fn ($q) => $q->whereHas('service', fn ($s) => $s->where('category', $cat)))
+            ->orderBy('starts_at')->get();
+        $services = $restaurant->spaServices()->where('active', true)->with('resources')->orderBy('category')->orderBy('sort')->orderBy('name')->get();
+        [$open, $close] = $this->diary->hours($restaurant);
+        $inHouse = $restaurant->stays()->whereIn('status', ['checked_in', 'confirmed'])->where('arrival', '<=', $day)->where('departure', '>=', $day)->with('unit')->orderBy('name')->get();
+        return view('app.spa.index', compact('day', 'today', 'view', 'cat', 'cols', 'appts', 'services', 'open', 'close', 'inHouse') + [
+            'categories' => $services->pluck('category')->filter()->unique()->values(),
+            'counts' => ['booked' => $appts->whereIn('status', ['booked', 'arrived'])->count(), 'revenue' => $appts->whereIn('status', ['booked', 'arrived', 'completed'])->sum('price_pence')],
+        ]);
+    }
+
+    public function store(Request $request, Restaurant $restaurant)
+    {
+        $d = $request->validate([
+            'spa_service_id' => 'required|integer', 'start' => 'required|date_format:Y-m-d H:i', 'staff_id' => 'nullable|integer', 'room_id' => 'nullable|integer',
+            'name' => 'nullable|required_without:stay_id|string|max:120', 'email' => 'nullable|email|max:190', 'phone' => 'nullable|string|max:40',
+            'stay_id' => 'nullable|integer', 'to_room' => 'nullable|boolean', 'paid' => 'nullable|boolean', 'price' => 'nullable|numeric|min:0|max:10000',
+            'notes' => 'nullable|string|max:1000', 'medical' => 'nullable|string|max:500',
+        ]);
+        $s = $restaurant->spaServices()->findOrFail((int) $d['spa_service_id']);
+        $a = $this->diary->book($restaurant, $s, $d);
+        return redirect()->route('app.spa', [$restaurant, 'day' => $a->starts_at->format('Y-m-d'), 'view' => $request->input('view', 'staff')])->with('ok', $s->name . ' booked for ' . $a->name . ' at ' . $a->starts_at->format('H:i') . '.');
+    }
+
+    /** Dragged to another time or column, or pasted as a copy. Answers JSON for the calendar. */
+    public function move(Request $request, Restaurant $restaurant, SpaAppointment $appointment)
+    {
+        abort_unless($appointment->restaurant_id === $restaurant->id, 404);
+        $d = $request->validate(['start' => 'required|date_format:Y-m-d H:i', 'column' => 'nullable|integer', 'view' => 'nullable|in:staff,room,facility', 'copy' => 'nullable|boolean', 'all' => 'nullable|boolean']);
+        $view = $d['view'] ?? 'staff';
+        $toCol = fn ($a) => $view === 'staff' ? ['staff_id' => $d['column'] ?? $a->staff_id, 'room_id' => $a->room_id] : ['staff_id' => $a->staff_id, 'room_id' => $d['column'] ?? $a->room_id];
+        try {
+            if ($request->boolean('copy')) {
+                // A copy (or the whole order, keeping the gaps between its treatments) at the new time.
+                $list = $request->boolean('all') && $appointment->order_ref ? $restaurant->spaAppointments()->where('order_ref', $appointment->order_ref)->whereIn('status', SpaAppointment::LIVE)->orderBy('starts_at')->get() : collect([$appointment]);
+                $shift = CarbonImmutable::createFromFormat('!Y-m-d H:i', $d['start'], 'UTC')->diffInMinutes($appointment->starts_at, false) * -1;
+                $order = strtoupper(Str::random(8));
+                foreach ($list as $a) {
+                    $this->diary->book($restaurant, $a->service, ['start' => $a->starts_at->addMinutes((int) $shift)->format('Y-m-d H:i'), 'name' => $a->name, 'email' => $a->email, 'phone' => $a->phone,
+                        'stay_id' => $a->stay_id, 'to_room' => $a->to_room, 'notes' => $a->notes, 'medical' => $a->medical, 'order_ref' => $list->count() > 1 ? $order : null, 'price' => $a->price_pence / 100]
+                        + ($a->id === $appointment->id ? $toCol($a) : ['staff_id' => $a->staff_id, 'room_id' => $a->room_id]));
+                }
+                return response()->json(['ok' => true]);
+            }
+            $this->diary->book($restaurant, $appointment->service, ['start' => $d['start']] + $toCol($appointment), $appointment);
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            return response()->json(['ok' => false, 'message' => collect($e->errors())->flatten()->first()], 422);
+        }
+        return response()->json(['ok' => true]);
+    }
+
+    public function update(Request $request, Restaurant $restaurant, SpaAppointment $appointment)
+    {
+        abort_unless($appointment->restaurant_id === $restaurant->id, 404);
+        $d = $request->validate(['do' => 'required|in:booked,arrived,completed,cancelled,no_show,paid,unpaid,save',
+            'name' => 'nullable|string|max:120', 'email' => 'nullable|email|max:190', 'phone' => 'nullable|string|max:40', 'notes' => 'nullable|string|max:1000', 'medical' => 'nullable|string|max:500']);
+        if ($d['do'] === 'save') {
+            $appointment->update(array_intersect_key($d, array_flip(['name', 'email', 'phone', 'notes', 'medical'])));
+        } elseif (in_array($d['do'], ['paid', 'unpaid'], true)) {
+            $appointment->update(['paid' => $d['do'] === 'paid']);
+        } else {
+            $this->diary->status($appointment, $d['do']);
+        }
+        return back()->with('ok', $appointment->name . ': ' . strtolower(SpaAppointment::STATUSES[$appointment->fresh()->status] ?? 'saved') . '.');
+    }
+
+    public function setup(Restaurant $restaurant)
+    {
+        return view('app.spa.setup', [
+            'services' => $restaurant->spaServices()->with('resources')->orderBy('category')->orderBy('sort')->orderBy('name')->get(),
+            'resources' => $restaurant->spaResources()->orderBy('kind')->orderBy('sort')->orderBy('name')->get(),
+            'hours' => $this->diary->hours($restaurant),
+        ]);
+    }
+
+    public function saveService(Request $request, Restaurant $restaurant, ?SpaService $service = null)
+    {
+        abort_if($service && $service->restaurant_id !== $restaurant->id, 404);
+        $d = $request->validate(['name' => 'required|string|max:100', 'category' => 'nullable|string|max:60', 'description' => 'nullable|string|max:2000',
+            'duration_min' => 'required|integer|min:5|max:600', 'buffer_min' => 'nullable|integer|min:0|max:120', 'price' => 'required|numeric|min:0|max:10000',
+            'needs' => 'required|in:staff_room,staff,facility', 'colour' => ['nullable', 'regex:/^#[0-9a-fA-F]{6}$/'], 'resources' => 'nullable|array', 'resources.*' => 'integer']);
+        $fields = ['name' => $d['name'], 'category' => $d['category'] ?? null, 'description' => $d['description'] ?? null, 'duration_min' => $d['duration_min'],
+            'buffer_min' => (int) ($d['buffer_min'] ?? 0), 'price_pence' => (int) round($d['price'] * 100), 'needs' => $d['needs'], 'colour' => $d['colour'] ?? null, 'active' => $request->boolean('active', true)];
+        $service = $service ? tap($service)->update($fields) : $restaurant->spaServices()->create($fields);
+        $service->resources()->sync($restaurant->spaResources()->whereIn('id', (array) ($d['resources'] ?? []))->pluck('id'));
+        return back()->with('ok', $service->name . ' saved.');
+    }
+
+    public function saveResource(Request $request, Restaurant $restaurant, ?SpaResource $resource = null)
+    {
+        abort_if($resource && $resource->restaurant_id !== $restaurant->id, 404);
+        $d = $request->validate(['kind' => 'required|in:staff,room,facility', 'name' => 'required|string|max:80', 'subtitle' => 'nullable|string|max:80', 'capacity' => 'nullable|integer|min:1|max:50', 'sort' => 'nullable|integer|min:0|max:999']);
+        $fields = ['kind' => $d['kind'], 'name' => $d['name'], 'subtitle' => $d['subtitle'] ?? null, 'capacity' => (int) ($d['capacity'] ?? 1), 'sort' => (int) ($d['sort'] ?? 0), 'active' => $request->boolean('active', true)];
+        $resource ? $resource->update($fields) : $restaurant->spaResources()->create($fields);
+        return back()->with('ok', $d['name'] . ' saved.');
+    }
+
+    public function hours(Request $request, Restaurant $restaurant)
+    {
+        $d = $request->validate(['spa_open' => 'required|date_format:H:i', 'spa_close' => 'required|date_format:H:i|after:spa_open']);
+        $restaurant->settings = array_merge($restaurant->settings ?? [], $d);
+        $restaurant->save();
+        return back()->with('ok', 'Spa hours saved.');
+    }
+}

@@ -33,6 +33,7 @@ class Restaurant extends Model
         'pos' => ['Till (POS)', 'Bills, staff PINs and the audit log'],
         'stock' => ['Stock', 'Stock items, recipes and stock orders'],
         'stays' => ['Rooms & stays (bolt-on)', 'Rooms, cottages, glamping and pitches: booking, calendar, housekeeping and calendar sync'],
+        'spa' => ['Spa & treatments (bolt-on)', 'Treatments, therapists, treatment rooms and facilities, with the spa calendar'],
         'assistant' => ['AI assistant (bolt-on)', 'Answers guests in the website chat and by text, checks tables and rooms, and hands over to staff'],
     ];
 
@@ -197,6 +198,9 @@ class Restaurant extends Model
     public function stayUnits() { return $this->hasMany(StayUnit::class)->orderBy('sort')->orderBy('name'); }
     public function stayExtras() { return $this->hasMany(StayExtra::class)->orderBy('sort')->orderBy('id'); }
     public function stays() { return $this->hasMany(Stay::class); }
+    public function spaResources() { return $this->hasMany(SpaResource::class); }
+    public function spaServices() { return $this->hasMany(SpaService::class); }
+    public function spaAppointments() { return $this->hasMany(SpaAppointment::class); }
     public function stayPromos() { return $this->hasMany(StayPromo::class)->orderByDesc('active')->orderBy('name'); }
     public function stayPackages() { return $this->hasMany(StayPackage::class)->orderBy('sort')->orderBy('id'); }
 
