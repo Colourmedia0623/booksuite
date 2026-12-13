@@ -42,8 +42,8 @@
               <option value="tables" @selected(($ps['start'] ?? '') === 'tables')>Show the tables</option>
             </select></label>
             <label class="field"><span>Menu</span><select name="layout">
-              <option value="side" @selected(($ps['layout'] ?? 'side') === 'side')>Square category buttons down the left</option>
-              <option value="buttons" @selected(($ps['layout'] ?? '') === 'buttons')>Large category buttons, tap to open</option>
+              <option value="buttons" @selected(($ps['layout'] ?? 'buttons') === 'buttons')>A grid of tiles: menu, then category, then items</option>
+              <option value="side" @selected(($ps['layout'] ?? '') === 'side')>Square category buttons down the left</option>
               <option value="tabs" @selected(($ps['layout'] ?? '') === 'tabs')>Categories as tabs along the top</option>
             </select></label>
           </div>

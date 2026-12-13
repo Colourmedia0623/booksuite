@@ -156,3 +156,14 @@ button { cursor: pointer; }
 .msecs .msq.on { opacity: 1; outline: 4px solid #2b2f27; outline-offset: -4px; }
 .msecs .msq.pic span { background: #2b2f27; color: #fff; padding: 4px 7px; border-radius: 8px; position: relative; }
 .msecs .msq:active { transform: scale(.97); }
+/* Tiles: square, in a grid; menus, then categories, then items */
+.mpane.tiles .mitems.cats { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); grid-auto-rows: auto; }
+.mpane.tiles .mcat { aspect-ratio: 1 / 1; height: auto; padding: 14px; align-items: flex-end; }
+.mpane.tiles .mcat.pic { background-size: cover; background-position: center; color: #fff; border: 0; padding: 10px; flex-direction: row; }
+.mpane.tiles .mcat.pic span { flex: none; background: #2b2f27; border-radius: 10px; padding: 6px 9px; }
+.mpane.tiles .mcat b { font-size: 20px; }
+.mpane.tiles .mi { min-height: 96px; }
+.crumb { border: 0; background: #f3efe8; border-radius: 999px; padding: 8px 14px; font: inherit; font-weight: 800; font-size: 15px; color: #2b2f27; cursor: pointer; }
+.crumb + .crumb::before { content: "›"; margin-right: 8px; color: #8b8f84; }
+.crumb.on { background: #2b2f27; color: #fff; }
+.crumb.on + .crumb::before, .crumb.on::before { color: rgba(255,255,255,.7); }

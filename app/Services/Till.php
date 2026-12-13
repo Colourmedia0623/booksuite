@@ -91,8 +91,9 @@ class Till
         $l = $lines[0];
         return $c->items()->create([
             'menu_item_id' => $item->id, 'name' => $item->name, 'qty' => $l['qty'], 'unit_pence' => $l['unit_pence'], 'vat_rate' => (int) $item->vat_rate,
-            'course' => in_array($course, [1, 2, 3, 9], true) ? $course : CheckItem::courseFor($item), 'options' => $l['options'], 'notes' => $l['notes'],
-            'seat' => $seat ?: null, 'status' => 'held', 'added_by' => $by->id,
+            'course' => $crs = (in_array($course, [1, 2, 3, 9], true) ? $course : CheckItem::courseFor($item)), 'options' => $l['options'], 'notes' => $l['notes'],
+            // Drinks are poured at the bar, so they never wait to be sent to the kitchen.
+            'seat' => $seat ?: null, 'status' => $crs === 9 ? 'sent' : 'held', 'sent_at' => $crs === 9 ? now() : null, 'added_by' => $by->id,
         ]);
     }
 

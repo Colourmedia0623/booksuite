@@ -118,7 +118,7 @@ class TillController extends Controller
             'printing' => $this->printing($restaurant),
             'screen' => (function () {
                 $set = (array) ($this->till->onTill?->settings ?? []);
-                return ['layout' => in_array($set['layout'] ?? 'side', ['tabs', 'buttons', 'side'], true) ? ($set['layout'] ?? 'side') : 'side', 'images' => (bool) ($set['images'] ?? true), 'start' => ($set['start'] ?? 'sale') === 'tables' ? 'tables' : 'sale'];
+                return ['layout' => in_array($set['layout'] ?? 'buttons', ['tabs', 'buttons', 'side'], true) ? ($set['layout'] ?? 'buttons') : 'buttons', 'images' => (bool) ($set['images'] ?? true), 'start' => ($set['start'] ?? 'sale') === 'tables' ? 'tables' : 'sale'];
             })(),
             // What the till needs to keep working if the internet drops.
             'offline' => [

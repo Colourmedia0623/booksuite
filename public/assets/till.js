@@ -251,7 +251,7 @@
 				var unit = mi.price, names = [];
 				(b.opts || []).forEach(function (pr) { var g = mi.options[pr[0]], ch = g && g.choices[pr[1]]; if (ch) { unit += +ch.price_pence || 0; names.push(ch.name); } });
 				var course = [1, 2, 3, 9].indexOf(+b.course) > -1 ? +b.course : (mi.course || 2);
-				line = { id: nid('i'), name: mi.name, qty: Math.max(1, +b.qty || 1), unit: unit, course: course, options: names.length ? names : null, notes: b.notes || null, seat: b.seat || null, status: 'held' };
+				line = { id: nid('i'), name: mi.name, qty: Math.max(1, +b.qty || 1), unit: unit, course: course, options: names.length ? names : null, notes: b.notes || null, seat: b.seat || null, status: course === 9 ? 'sent' : 'held' };
 				ck.items.push(line);
 				queue('add', ck, { item_id: mi.id, qty: line.qty, opts: b.opts || [], notes: b.notes || null, seat: b.seat || null, course: b.course || null }, { ref: line.id });
 				return reply(ck);
@@ -598,7 +598,7 @@
 		show('bill'); renderBill();
 		if (!$('[data-mitems]').children.length) { renderMenu(); }
 	}
-	function newSale() { leaveEmpty().then(function () { S.section = null; showSale(); refresh(); }); }
+	function newSale() { leaveEmpty().then(function () { S.section = null; S.menuPicked = false; $('[data-mitems]').innerHTML = ''; showSale(); refresh(); }); }
 	/** Leaving a bill with nothing on it: close it so it doesn't hang about as an empty tab. */
 	function leaveEmpty() {
 		var c = S.check;
@@ -826,21 +826,45 @@
 		var m = menus[S.menu];
 		var secs = $('[data-msecs]'); secs.innerHTML = '';
 		var big = S.state.screen && S.state.screen.layout === 'buttons', q0 = (S.q || '').trim();
-		var side = !S.state.screen || S.state.screen.layout === 'side';
+		var side = S.state.screen && S.state.screen.layout === 'side';
 		$('.mpane').classList.toggle('side', side);
+		$('.mpane').classList.toggle('tiles', big);
 		secs.hidden = big;
-		if (big && !q0 && (S.section === null || !m.sections.some(function (s) { return s.id === S.section; }))) {
-			// Categories as large buttons; tapping one opens its items.
-			S.section = null;
-			var grid = $('[data-mitems]'); grid.innerHTML = ''; grid.classList.add('cats');
-			m.sections.forEach(function (sx) {
-				var pic = S.state.screen.images ? (sx.items.filter(function (it) { return it.photo; })[0] || {}).photo : null;
-				var b = document.createElement('button'); b.type = 'button'; b.className = 'mcat' + (pic ? ' pic' : '');
-				b.innerHTML = (pic ? '<img src="' + esc(pic) + '" alt="" loading="lazy">' : '') + '<span><b>' + esc(sx.name) + '</b><small>' + sx.items.length + ' item' + (sx.items.length === 1 ? '' : 's') + '</small></span>';
-				b.addEventListener('click', function () { S.section = sx.id; renderMenu(); });
-				grid.appendChild(b);
-			});
-			return;
+		if (big) {
+			// A grid of tiles: menus (Food, Drinks…), then their categories, then the items.
+			tabs.innerHTML = '';
+			var crumb = function (label, fn) { var c = document.createElement('button'); c.type = 'button'; c.className = 'crumb'; c.textContent = label; if (fn) { c.addEventListener('click', fn); } else { c.disabled = true; c.classList.add('on'); } tabs.appendChild(c); };
+			var atTop = S.menuPicked !== true && menus.length > 1;
+			crumb('All', atTop ? null : function () { S.menuPicked = false; S.section = null; renderMenu(); });
+			if (!atTop) {
+				var inSec = S.section !== null && m.sections.some(function (s) { return s.id === S.section; });
+				crumb(m.name, inSec && m.sections.length > 1 ? function () { S.section = null; renderMenu(); } : null);
+				if (inSec) { crumb(m.sections.filter(function (s) { return s.id === S.section; })[0].name, null); }
+			}
+			if (!q0) {
+				var grid = $('[data-mitems]');
+				var tile = function (name, sub, pic, fn) {
+					var b = document.createElement('button'); b.type = 'button'; b.className = 'mcat' + (pic ? ' pic' : '');
+					if (pic) { b.style.backgroundImage = 'url("' + pic.replace(/"/g, '%22') + '")'; }
+					b.innerHTML = '<span><b>' + esc(name) + '</b><small>' + esc(sub) + '</small></span>';
+					b.addEventListener('click', fn); grid.appendChild(b);
+				};
+				var photoOf = function (items) { return S.state.screen.images ? (items.filter(function (it) { return it.photo; })[0] || {}).photo : null; };
+				if (atTop) {
+					grid.innerHTML = ''; grid.classList.add('cats');
+					menus.forEach(function (mm, idx) {
+						var all = []; mm.sections.forEach(function (sx) { all = all.concat(sx.items); });
+						tile(mm.name, mm.sections.length + ' categor' + (mm.sections.length === 1 ? 'y' : 'ies'), photoOf(all), function () { S.menu = idx; S.menuPicked = true; S.section = mm.sections.length === 1 ? mm.sections[0].id : null; renderMenu(); });
+					});
+					return;
+				}
+				if (m.sections.length > 1 && (S.section === null || !m.sections.some(function (s) { return s.id === S.section; }))) {
+					S.section = null;
+					grid.innerHTML = ''; grid.classList.add('cats');
+					m.sections.forEach(function (sx) { tile(sx.name, sx.items.length + ' item' + (sx.items.length === 1 ? '' : 's'), photoOf(sx.items), function () { S.section = sx.id; renderMenu(); }); });
+					return;
+				}
+			}
 		}
 		$('[data-mitems]').classList.remove('cats');
 		if (S.section === null || !m.sections.some(function (s) { return s.id === S.section; })) { S.section = m.sections[0].id; }
@@ -862,12 +886,6 @@
 			list = [];
 			menus.forEach(function (mm) { mm.sections.forEach(function (ss) { ss.items.forEach(function (it) { if (it.name.toLowerCase().indexOf(q) > -1 || (it.code && String(it.code).toLowerCase() === q)) { list.push(it); } }); }); });
 			if (!list.length) { box.innerHTML = '<p>Nothing matches “' + esc(S.q) + '”.</p>'; return; }
-		}
-		if (big && !q) {
-			var back = document.createElement('button'); back.type = 'button'; back.className = 'mi mback';
-			back.innerHTML = '<b>← ' + esc(sec.name) + '</b><span>All categories</span>';
-			back.addEventListener('click', function () { S.section = null; renderMenu(); });
-			box.appendChild(back);
 		}
 		list.forEach(function (it) {
 			var b = document.createElement('button'); b.type = 'button';
