@@ -175,23 +175,23 @@ class StaysController extends Controller
             'amount' => 'required|numeric|min:0.01|max:100000', 'method' => 'nullable|in:card,cash,bank']);
         $pence = (int) round($d['amount'] * 100);
         if ($d['kind'] === 'charge') {
-            $stay->charges()->create(['kind' => 'charge', 'description' => $d['description'] ?: 'Charge', 'amount_pence' => $pence, 'user_id' => $request->user()->id]);
+            $stay->charges()->create(['kind' => 'charge', 'description' => ($d['description'] ?? null) ?: 'Charge', 'amount_pence' => $pence, 'user_id' => $request->user()->id]);
             return back()->with('ok', 'Added to the bill.');
         }
         if ($d['kind'] === 'card_on_file') {
             try {
-                $payments->chargeSavedCard($stay, $pence, $d['description'] ?: 'Payment');
+                $payments->chargeSavedCard($stay, $pence, ($d['description'] ?? null) ?: 'Payment');
             } catch (\RuntimeException $e) {
                 return back()->withErrors(['amount' => $e->getMessage()]);
             }
             return back()->with('ok', 'Charged ' . \App\Models\Booking::money($pence) . ' to the saved card.');
         }
         if ($d['kind'] === 'refund_line') {
-            $stay->charges()->create(['kind' => 'refund', 'description' => $d['description'] ?: 'Refund', 'amount_pence' => $pence, 'method' => $d['method'] ?? 'cash', 'user_id' => $request->user()->id]);
+            $stay->charges()->create(['kind' => 'refund', 'description' => ($d['description'] ?? null) ?: 'Refund', 'amount_pence' => $pence, 'method' => $d['method'] ?? 'cash', 'user_id' => $request->user()->id]);
             return back()->with('ok', 'Refund recorded.');
         }
         $label = ['card' => 'Card', 'cash' => 'Cash', 'bank' => 'Bank transfer'][$d['method'] ?? 'card'];
-        $stay->charges()->create(['kind' => 'payment', 'description' => $d['description'] ?: $label, 'amount_pence' => $pence, 'method' => $d['method'] ?? 'card', 'user_id' => $request->user()->id]);
+        $stay->charges()->create(['kind' => 'payment', 'description' => ($d['description'] ?? null) ?: $label, 'amount_pence' => $pence, 'method' => $d['method'] ?? 'card', 'user_id' => $request->user()->id]);
         $stay->update(['paid_pence' => $stay->fresh()->load('charges')->paid()]);
         return back()->with('ok', 'Payment recorded.');
     }
