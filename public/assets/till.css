@@ -146,3 +146,13 @@ button { cursor: pointer; }
 /* No buttons until something is on the sale */
 .tbill.empty .bacts, .tbill.empty [data-act="details"] { display: none; }
 .tbill.noitems .bacts [data-act]:not([data-act="voidcheck"]) { display: none; }
+/* Square category buttons down the left of the menu */
+.mpane.side { display: grid; grid-template-columns: 148px minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+.mpane.side .mtop { grid-column: 1 / -1; }
+.mpane.side .msecs { grid-column: 1; grid-row: 2; display: flex; flex-direction: column; flex-wrap: nowrap; gap: 8px; padding: 10px 0 10px 10px; overflow-y: auto; border: 0; }
+.mpane.side .mitems { grid-column: 2; grid-row: 2; }
+.msecs .msq { flex: none; width: 128px; height: 128px; border-radius: 16px; border: 0; padding: 10px; background: #5f6d52; color: #fff; font: inherit; font-weight: 800; font-size: 16px; line-height: 1.2; text-align: left; display: flex; align-items: flex-end; cursor: pointer; background-size: cover; background-position: center; position: relative; overflow: hidden; opacity: .78; }
+.msecs .msq:nth-child(5n+2) { background-color: #4f7a5a; } .msecs .msq:nth-child(5n+3) { background-color: #8a5a3c; } .msecs .msq:nth-child(5n+4) { background-color: #5e85a0; } .msecs .msq:nth-child(5n+5) { background-color: #9a4f5c; }
+.msecs .msq.on { opacity: 1; outline: 4px solid #2b2f27; outline-offset: -4px; }
+.msecs .msq.pic span { background: #2b2f27; color: #fff; padding: 4px 7px; border-radius: 8px; position: relative; }
+.msecs .msq:active { transform: scale(.97); }

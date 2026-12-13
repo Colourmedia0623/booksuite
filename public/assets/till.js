@@ -826,6 +826,8 @@
 		var m = menus[S.menu];
 		var secs = $('[data-msecs]'); secs.innerHTML = '';
 		var big = S.state.screen && S.state.screen.layout === 'buttons', q0 = (S.q || '').trim();
+		var side = !S.state.screen || S.state.screen.layout === 'side';
+		$('.mpane').classList.toggle('side', side);
 		secs.hidden = big;
 		if (big && !q0 && (S.section === null || !m.sections.some(function (s) { return s.id === S.section; }))) {
 			// Categories as large buttons; tapping one opens its items.
@@ -843,8 +845,14 @@
 		$('[data-mitems]').classList.remove('cats');
 		if (S.section === null || !m.sections.some(function (s) { return s.id === S.section; })) { S.section = m.sections[0].id; }
 		m.sections.forEach(function (s) {
-			var b = document.createElement('button'); b.type = 'button'; b.textContent = s.name; b.className = s.id === S.section ? 'on' : '';
-			b.addEventListener('click', function () { S.section = s.id; renderMenu(); }); secs.appendChild(b);
+			var b = document.createElement('button'); b.type = 'button'; b.className = (s.id === S.section ? 'on' : '') + (side ? ' msq' : '');
+			if (side) {
+				// Square category buttons down the left, with a dish photo if there is one.
+				var pic = S.state.screen && S.state.screen.images ? (s.items.filter(function (it) { return it.photo; })[0] || {}).photo : null;
+				if (pic) { b.className += ' pic'; b.style.backgroundImage = 'url("' + pic.replace(/"/g, '%22') + '")'; }
+				b.innerHTML = '<span>' + esc(s.name) + '</span>';
+			} else { b.textContent = s.name; }
+			b.addEventListener('click', function () { S.section = s.id; S.q = ''; var sb = $('[data-tsearch]'); if (sb) { sb.value = ''; } renderMenu(); }); secs.appendChild(b);
 		});
 		var sec = m.sections.filter(function (s) { return s.id === S.section; })[0];
 		var box = $('[data-mitems]'); box.innerHTML = '';
