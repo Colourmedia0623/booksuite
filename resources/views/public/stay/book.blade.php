@@ -48,7 +48,14 @@
                   @if ($x->description)<small class="muted">{{ $x->description }}</small>@endif
                   <span class="xprice">{{ $x->price_pence ? $m($x->price_pence) . ' ' . (\App\Models\StayExtra::PER[$x->per] ?? '') : 'Free' }}</span>
                   @if ($x->sold_out)<span class="muted" style="font-size:13px">Sold out for now</span>@else
-                  <select name="extras[{{ $x->id }}]" data-x="{{ $x->priceFor($nights, $guests) }}" aria-label="{{ $x->name }}">@for ($n = 0; $n <= ($multi ? 5 : 1); $n++)<option value="{{ $n }}" @selected((int) old('extras.' . $x->id) === $n)>{{ $n === 0 ? 'No thanks' : ($multi ? ($n === 1 ? 'Add 1' : 'Add ' . $n) : 'Yes please') }}</option>@endfor</select>@endif
+                  @php $perNight = in_array($x->per, ['night', 'guest_night'], true) && $nights > 1; $max = $multi ? 5 : 1; @endphp
+                  <div class="xstep" data-max="{{ $max }}" data-each="{{ $x->priceFor($nights, $guests) }}" data-unit="{{ $perNight ? $x->priceFor(1, $guests) : 0 }}">
+                    <button type="button" class="xbtn" data-dec aria-label="One fewer {{ $x->name }}">−</button>
+                    <input type="number" name="extras[{{ $x->id }}][qty]" value="{{ (int) old('extras.' . $x->id . '.qty', 0) }}" min="0" max="{{ $max }}" readonly aria-label="How many {{ $x->name }}">
+                    <button type="button" class="xbtn add" data-inc aria-label="Add {{ $x->name }}">{{ $max === 1 ? 'Add' : '+' }}</button>
+                  </div>
+                  @if ($perNight)<div class="xdays" hidden>@foreach ($quote['nights'] as $nt)@php $dt = \Carbon\CarbonImmutable::parse($nt['date']); @endphp<label><input type="checkbox" name="extras[{{ $x->id }}][days][]" value="{{ $nt['date'] }}" checked><span title="{{ $dt->format(\App\Support\Region::fmt('D j M')) }}">{{ mb_substr($dt->format('D'), 0, 2) }}<small>{{ $dt->format('j') }}</small></span></label>@endforeach</div>@endif
+                  @endif
                   @if ($x->ask && ! $x->sold_out)<label class="xask" hidden><span>{{ $x->ask }}</span><input name="extra_notes[{{ $x->id }}]" maxlength="300" value="{{ old('extra_notes.' . $x->id) }}"></label>@endif
                 </div>
               </div>
@@ -103,8 +110,21 @@
   function sum() {
     var t = base;
     f.querySelectorAll('[data-x]').forEach(function (x) { var each = +x.getAttribute('data-x'); if (x.type === 'checkbox') { if (x.checked) { t += each; } } else { t += each * (+x.value || 0); } });
+    f.querySelectorAll('.xstep').forEach(function (st) {
+      var q = +st.querySelector('input').value || 0; if (!q) { return; }
+      var tile = st.closest('[data-xtile]'), days = tile.querySelectorAll('.xdays input'), unit = +st.dataset.unit;
+      if (days.length && unit) { var n = 0; days.forEach(function (d) { if (d.checked) { n++; } }); t += unit * n * q; } else { t += +st.dataset.each * q; }
+    });
     out.textContent = window.bsMoney(t, true);
   }
+  f.querySelectorAll('.xstep').forEach(function (st) {
+    var inp = st.querySelector('input'), max = +st.dataset.max, tile = st.closest('[data-xtile]'), days = tile.querySelector('.xdays'), inc = st.querySelector('[data-inc]');
+    function set(v) { v = Math.max(0, Math.min(max, v)); inp.value = v; tile.classList.toggle('on', v > 0); var ask = tile.querySelector('.xask'); if (ask) { ask.hidden = v === 0; } if (days) { days.hidden = v === 0; } if (max === 1) { inc.textContent = v ? 'Added ✓' : 'Add'; } sum(); }
+    st.querySelector('[data-dec]').addEventListener('click', function () { set(+inp.value - 1); });
+    inc.addEventListener('click', function () { set(max === 1 && +inp.value ? 0 : +inp.value + 1); });
+    if (days) { days.addEventListener('change', sum); }
+    set(+inp.value || 0);
+  });
   f.addEventListener('change', sum);
   // Extras that ask something (a message for the card) show the box once chosen.
   f.querySelectorAll('[data-xtile]').forEach(function (t) {

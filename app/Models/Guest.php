@@ -12,11 +12,12 @@ class Guest extends Model
 
     protected function casts(): array
     {
-        return ['tags' => 'array', 'last_visit_at' => 'datetime', 'marketing_opt_in' => 'boolean'];
+        return ['tags' => 'array', 'last_visit_at' => 'datetime', 'marketing_opt_in' => 'boolean', 'birthday' => 'date', 'anniversary' => 'date'];
     }
 
     public function restaurant() { return $this->belongsTo(Restaurant::class); }
     public function bookings() { return $this->hasMany(Booking::class)->orderByDesc('starts_at'); }
+    public function stays() { return $this->hasMany(Stay::class)->orderByDesc('arrival'); }
 
     /** Finds the guest by email or phone at this restaurant, or creates one. */
     public static function match(Restaurant $r, string $name, ?string $email, ?string $phone): self

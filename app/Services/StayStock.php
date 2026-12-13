@@ -80,7 +80,7 @@ class StayStock
         foreach ((array) $s->extras as $l) {
             $id = is_int($l['id'] ?? null) ? $l['id'] : (preg_match('/^pkg_(\d+)$/', (string) ($l['id'] ?? ''), $m) ? (int) $m[1] : null);
             if ($id && ($x = $extras->get($id))) {
-                $units = $x->units($n, $s->adults + $s->children, (int) ($l['qty'] ?? 1));
+                $units = $x->units(isset($l['days']) ? count($l['days']) : $n, $s->adults + $s->children, (int) ($l['qty'] ?? 1));
                 $out[$id] = [$x, ($out[$id][1] ?? 0) + $units];
             }
         }

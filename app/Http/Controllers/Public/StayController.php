@@ -59,7 +59,8 @@ class StayController extends Controller
             'adults' => 'required|integer|min:1|max:30', 'children' => 'nullable|integer|min:0|max:30',
             'name' => 'required|string|max:120', 'email' => 'required|email|max:190', 'phone' => 'required|string|max:40',
             'eta' => 'nullable|string|max:20', 'requests' => 'nullable|string|max:1000',
-            'extras' => 'nullable|array', 'extras.*' => 'integer|min:0|max:20', 'breakfast' => 'nullable|boolean', 'terms' => 'accepted',
+            'extras' => 'nullable|array', 'extras.*' => 'nullable', 'extras.*.qty' => 'nullable|integer|min:0|max:20', 'extras.*.days' => 'nullable|array|max:60', 'extras.*.days.*' => 'date_format:Y-m-d',
+            'breakfast' => 'nullable|boolean', 'terms' => 'accepted',
             'extra_notes' => 'nullable|array', 'extra_notes.*' => 'nullable|string|max:300',
             'pets' => 'nullable|integer|min:0|max:3', 'pet_names' => 'nullable|string|max:120', 'dietary' => 'nullable|string|max:300',
             'special' => 'nullable|array|max:20', 'special.*' => ['string', \Illuminate\Validation\Rule::in($restaurant->stayRequestOptions())],
@@ -71,8 +72,9 @@ class StayController extends Controller
         $this->bookable($restaurant, $arrival);
         $package = ! empty($d['package']) ? $restaurant->stayPackages()->where('active', true)->find((int) $d['package']) : null;
         $okExtras = $this->bookableExtras($restaurant)->where('sold_out', false)->pluck('id')->all();
-        foreach ((array) ($d['extras'] ?? []) as $xid => $qty) {
-            if ((int) $qty > 0 && ! in_array((int) $xid, $okExtras, true)) {
+        foreach ((array) ($d['extras'] ?? []) as $xid => $want) {
+            $qty = is_array($want) ? (int) ($want['qty'] ?? 0) : (int) $want;
+            if ($qty > 0 && ! in_array((int) $xid, $okExtras, true)) {
                 throw ValidationException::withMessages(['extras' => 'Sorry, one of the extras you chose has just sold out.']);
             }
         }

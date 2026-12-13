@@ -110,10 +110,19 @@ class StayEngine
         }
         if ($extras) {
             $available = StayExtra::where('restaurant_id', $r->id)->where('active', true)->whereIn('id', array_keys($extras))->get();
+            $stayDays = array_column($nights, 'date');
             foreach ($available as $x) {
-                $qty = max(0, min(20, (int) ($extras[$x->id] ?? 0)));
-                if ($qty) {
-                    $lines[] = ['id' => $x->id, 'name' => $x->name, 'qty' => $qty, 'pence' => $x->priceFor($n, $guests, $qty)];
+                $want = $extras[$x->id] ?? 0;
+                $qty = max(0, min(20, (int) (is_array($want) ? ($want['qty'] ?? 0) : $want)));
+                // A per-night extra (yoga, a picnic) can be for chosen nights only.
+                $days = is_array($want) && in_array($x->per, ['night', 'guest_night'], true) ? array_values(array_intersect($stayDays, (array) ($want['days'] ?? []))) : [];
+                if ($qty && (! is_array($want) || ! in_array($x->per, ['night', 'guest_night'], true) || $days)) {
+                    $line = ['id' => $x->id, 'name' => $x->name, 'qty' => $qty, 'pence' => $x->priceFor($days ? count($days) : $n, $guests, $qty)];
+                    if ($days && count($days) < $n) {
+                        $line['days'] = $days;
+                        $line['name'] .= ' (' . implode(', ', array_map(fn ($d) => \Carbon\CarbonImmutable::parse($d)->format('D j'), $days)) . ')';
+                    }
+                    $lines[] = $line;
                 }
             }
         }

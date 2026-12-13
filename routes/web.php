@@ -354,6 +354,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/guests/export', [GuestController::class, 'export'])->middleware(['role:manager', 'feature:export'])->name('guests.export');
         Route::get('/guests/{guest}', [GuestController::class, 'show'])->middleware('feature:guests')->name('guests.show');
         Route::post('/guests/{guest}', [GuestController::class, 'update'])->name('guests.update');
+        Route::post('/guests/{guest}/merge/{other}', [GuestController::class, 'merge'])->middleware('role:manager')->name('guests.merge');
         Route::get('/guests/{guest}/data', [GuestController::class, 'data'])->middleware('role:manager')->name('guests.data');
         Route::post('/guests/{guest}/forget', [GuestController::class, 'forget'])->middleware('role:manager')->name('guests.forget');
 
