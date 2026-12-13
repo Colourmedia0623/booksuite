@@ -2173,3 +2173,13 @@ span.legend.st-checked_in { background: #3c6146; } span.legend.st-checked_out { 
 .bm-bar .rp-reserve { width: auto; border-radius: 999px; padding: 14px 30px; }
 .bm-full .bm-side { padding-bottom: 120px; }
 @media (max-width: 900px) { .bm-bar { width: 100%; padding: 12px 16px; } }
+.lz-areas { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: -22px 0 26px; }
+.lz-areas a { padding: 9px 16px; border-radius: 999px; background: #f1f0ed; color: inherit; text-decoration: none; font-size: 15px; }
+.lz-areas a.on { background: var(--brand); color: var(--brand-ink, #fff); }
+.lz-cat { font-size: 12.5px; letter-spacing: .06em; text-transform: uppercase; color: #8a8780; margin: 16px 0 8px; }
+.lz-svc { width: 100%; background: #fff; font: inherit; text-align: left; cursor: pointer; min-height: 70px; }
+.lz-svc.on { border: 2px solid var(--ink, #2b2f27); padding: 15px 19px; }
+.lz-svc small { display: block; margin-top: 3px; }
+.lz-price { flex-shrink: 0; font-weight: 500; display: flex; gap: 8px; align-items: center; }
+.lz-price em { font-style: normal; font-size: 11.5px; font-weight: 700; background: #fff1d6; color: #7a5310; border-radius: 999px; padding: 2px 8px; }
+.lz-with { display: flex; gap: 10px; align-items: center; margin-top: 16px; font-size: 15px; } .lz-with select { font: inherit; padding: 8px 10px; border-radius: 8px; border: 1px solid #dedad2; }

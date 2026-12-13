@@ -229,9 +229,19 @@ class SpaController extends Controller
 
     public function hours(Request $request, Restaurant $restaurant)
     {
-        $d = $request->validate(['spa_open' => 'required|date_format:H:i', 'spa_close' => 'required|date_format:H:i|after:spa_open', 'area' => 'nullable|string']);
+        $d = $request->validate(['spa_open' => 'required|date_format:H:i', 'spa_close' => 'required|date_format:H:i|after:spa_open', 'area' => 'nullable|string',
+            'photo' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:8192']);
         $area = in_array($d['area'] ?? 'spa', Leisure::enabled($restaurant), true) ? ($d['area'] ?? 'spa') : 'spa';
         $set = $restaurant->settings ?? [];
+        // Its photo on the online booking page, and whether guests can book it online.
+        if ($request->hasFile('photo')) {
+            $set['leisure_photos'] = array_merge((array) ($set['leisure_photos'] ?? []), [$area => $request->file('photo')->storeAs('leisure/' . $restaurant->id, Str::random(20) . '.' . $request->file('photo')->extension(), 'public')]);
+        } elseif ($request->boolean('remove_photo')) {
+            $p = (array) ($set['leisure_photos'] ?? []); unset($p[$area]); $set['leisure_photos'] = $p;
+        }
+        $off = array_values(array_diff((array) ($set['leisure_offline'] ?? []), [$area]));
+        if (! $request->boolean('online')) { $off[] = $area; }
+        $set['leisure_offline'] = $off;
         if ($area === 'spa') {
             $set = array_merge($set, ['spa_open' => $d['spa_open'], 'spa_close' => $d['spa_close']]);
         } else {

@@ -17,11 +17,14 @@
     <button class="btn btn-primary btn-sm">Save areas</button>
   </form>
 </details>
-<form method="post" action="{{ route('app.spa.hours', $r) }}" class="card row" style="gap:12px;align-items:flex-end;flex-wrap:wrap">@csrf<input type="hidden" name="area" value="{{ $A['key'] }}">
-  <h2 style="margin:0 12px 8px 0">{{ $A['name'] }} opening hours</h2>
+<form method="post" action="{{ route('app.spa.hours', $r) }}" enctype="multipart/form-data" class="card row" style="gap:12px;align-items:flex-end;flex-wrap:wrap">@csrf<input type="hidden" name="area" value="{{ $A['key'] }}">
+  <h2 style="margin:0 12px 8px 0">{{ $A['name'] }} opening hours <small style="font-weight:400;font-size:13px"><a href="{{ route('public.leisure', [$r, $A['key']]) }}" target="_blank">Online booking page ↗</a></small></h2>
   <label class="field" style="margin:0"><span>Opens</span><input type="time" name="spa_open" value="{{ $hours[0] }}" required></label>
   <label class="field" style="margin:0"><span>Closes</span><input type="time" name="spa_close" value="{{ $hours[1] }}" required></label>
-  <button class="btn btn-primary">Save</button>
+  @php $lzPhoto = ((array) ($r->setting('leisure_photos') ?: []))[$A['key']] ?? null; $lzOn = ! in_array($A['key'], (array) ($r->setting('leisure_offline') ?: []), true); @endphp
+  <label class="switch" style="margin:0 0 10px"><input type="checkbox" name="online" value="1" @checked($lzOn)> Guests can book online</label>
+  <label class="field" style="margin:0"><span>Photo for the booking page @if ($lzPhoto)<small>(<img src="{{ asset('storage/' . $lzPhoto) }}" alt="" style="height:22px;vertical-align:middle;border-radius:3px"> <label style="display:inline"><input type="checkbox" name="remove_photo" value="1"> remove</label>)</small>@endif</span><input type="file" name="photo" accept="image/jpeg,image/png,image/webp"></label>
+    <button class="btn btn-primary">Save</button>
 </form>
 
 <div class="card">
