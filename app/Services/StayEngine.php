@@ -142,9 +142,9 @@ class StayEngine
     }
 
     /** What to take now, by the restaurant's payment setting. */
-    public function deposit(Restaurant $r, array $quote): int
+    public function deposit(Restaurant $r, array $quote, ?string $mode = null): int
     {
-        return match ($r->setting('stays_pay')) {
+        return match ($mode ?? $r->setting('stays_pay')) {
             'full' => $quote['total'],
             'deposit' => $r->setting('stays_deposit') === 'percent'
                 ? (int) round($quote['total'] * max(1, min(100, (int) $r->setting('stays_deposit_percent'))) / 100)
@@ -175,7 +175,7 @@ class StayEngine
                 }
                 $guest = ! empty($d['name']) ? Guest::match($r, $d['name'], $d['email'] ?? null, $d['phone'] ?? null) : null;
                 $mode = $payMode ?? ($source === 'online' ? $r->setting('stays_pay') : 'arrival');
-                $deposit = in_array($mode, ['deposit', 'full'], true) ? $this->deposit($r, $quote) : 0;
+                $deposit = in_array($mode, ['deposit', 'full'], true) ? $this->deposit($r, $quote, $mode) : 0;
                 $s = new Stay([
                     'stay_type_id' => $type->id, 'stay_unit_id' => $unit->id, 'guest_id' => $guest?->id,
                     'status' => ($deposit > 0 || $mode === 'guarantee') && $source === 'online' ? 'awaiting_payment' : 'confirmed',
