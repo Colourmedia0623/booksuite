@@ -17,6 +17,9 @@
         <div class="yourroom">@include('public.stay.room-card', ['u' => $s->unit])</div>
       @endif
       <p>{{ $s->dates() }}<br>{{ $s->adults }} adult{{ $s->adults === 1 ? '' : 's' }}{{ $s->children ? ', ' . $s->children . ' child' . ($s->children === 1 ? '' : 'ren') : '' }} · {{ $s->name }}</p>
+      @if ($s->siblings->count())
+        <p class="notice notice-info" style="font-size:14px">Booked together with: @foreach ($s->siblings as $o)<a href="{{ $o->manageUrl() }}">{{ $o->type->name }}{{ $o->unit ? ' (' . $o->unit->name . ')' : '' }}, ref {{ $o->ref }}</a>{{ $loop->last ? '' : ' · ' }}@endforeach. Each room has its own page to change or cancel it.</p>
+      @endif
       <p class="muted">Check-in from {{ $r->setting('stays_checkin') }} · check-out by {{ $r->setting('stays_checkout') }}</p>
       <table class="staysum">
         <tr><td>{{ $s->nightCount() }} night{{ $s->nightCount() === 1 ? '' : 's' }}</td><td>{{ $m($s->room_pence) }}</td></tr>

@@ -314,11 +314,183 @@ class Payments
         return $session->url;
     }
 
+    /**
+     * One card payment for several rooms booked together (or one). $due: [stay id => pence due now].
+     * With $saveCard the card is also kept, to guarantee rooms that take nothing now.
+     */
+    public function basketCheckout(array $stays, array $due, bool $saveCard = false): string
+    {
+        $first = $stays[0];
+        $r = $first->restaurant;
+        $total = array_sum($due);
+        $customer = $saveCard ? $this->stayCustomer($stays) : null;
+        $session = $this->stripe()->checkout->sessions->create(array_filter([
+            'mode' => 'payment',
+            'customer' => $customer, 'customer_email' => $customer ? null : ($first->email ?: null),
+            'line_items' => collect($stays)->filter(fn ($s) => ($due[$s->id] ?? 0) > 0)->map(fn ($s) => ['quantity' => 1, 'price_data' => ['currency' => \App\Support\Region::stripeCurrency($r), 'unit_amount' => $due[$s->id],
+                'product_data' => ['name' => ($s->pay_mode === 'full' ? 'Paid in full' : 'Deposit') . ': ' . $s->type->name . ', ' . $s->dates()]]])->values()->all(),
+            'payment_intent_data' => array_filter([
+                'transfer_data' => ['destination' => $r->connect_id], 'on_behalf_of' => $r->connect_id,
+                'description' => 'Stay at ' . $r->name . ' (' . collect($stays)->pluck('ref')->implode(', ') . ')',
+                'metadata' => $this->basketMeta($stays, $due),
+                'setup_future_usage' => $saveCard ? 'off_session' : null,
+            ]),
+            'metadata' => ['kind' => 'stay', 'what' => 'Deposit'] + $this->basketMeta($stays, $due),
+            'expires_at' => time() + 31 * 60,
+            'success_url' => $first->manageUrl() . '?paid=1',
+            'cancel_url' => $first->manageUrl() . '?unpaid=1',
+        ]));
+        foreach ($stays as $s) {
+            $s->update(['stripe_session' => $session->id] + ($customer ? ['stripe_customer' => $customer] : []));
+        }
+        return $session->url;
+    }
+
+    /** Saves a card to guarantee several rooms at once (nothing charged now). */
+    public function basketGuarantee(array $stays): string
+    {
+        $first = $stays[0];
+        $customer = $this->stayCustomer($stays);
+        $session = $this->stripe()->checkout->sessions->create([
+            'mode' => 'setup', 'customer' => $customer, 'currency' => \App\Support\Region::stripeCurrency($first->restaurant),
+            'setup_intent_data' => ['metadata' => $this->basketMeta($stays, [])],
+            'metadata' => ['kind' => 'stay_setup'] + $this->basketMeta($stays, []),
+            'expires_at' => time() + 31 * 60,
+            'success_url' => $first->manageUrl() . '?saved=1',
+            'cancel_url' => $first->manageUrl() . '?unpaid=1',
+        ]);
+        foreach ($stays as $s) {
+            $s->update(['stripe_session' => $session->id, 'stripe_customer' => $customer]);
+        }
+        return $session->url;
+    }
+
+    /**
+     * Apple Pay and Google Pay only show on web addresses registered with Stripe: BookSuite's own, for the platform
+     * and for the restaurant's account (payments are made on its behalf). Done once per restaurant; true when it's done.
+     */
+    public function walletDomain(\App\Models\Restaurant $r): bool
+    {
+        $host = parse_url((string) config('app.url'), PHP_URL_HOST);
+        if (! $host || ! $r->connect_id) {
+            return false;
+        }
+        if ($r->setting('wallet_domain') === $host) {
+            return true;
+        }
+        $ok = true;
+        foreach ([[], ['stripe_account' => $r->connect_id]] as $opts) {
+            try {
+                $this->stripe()->paymentMethodDomains->create(['domain_name' => $host], $opts ?: null);
+            } catch (\Stripe\Exception\InvalidRequestException $e) {
+                // Already registered is fine.
+                if (! str_contains(strtolower($e->getMessage()), 'already')) {
+                    $ok = false;
+                    report($e);
+                }
+            } catch (\Throwable $e) {
+                $ok = false;
+                report($e);
+            }
+        }
+        if ($ok) {
+            $r->settings = array_merge($r->settings ?? [], ['wallet_domain' => $host]);
+            $r->saveQuietly();
+        }
+        return $ok;
+    }
+
+    /** Apple Pay or Google Pay on the checkout page: a payment for the browser to confirm. */
+    public function basketIntent(array $stays, array $due, bool $saveCard = false): array
+    {
+        $first = $stays[0];
+        $r = $first->restaurant;
+        $customer = $saveCard ? $this->stayCustomer($stays) : null;
+        $pi = $this->stripe()->paymentIntents->create(array_filter([
+            'amount' => array_sum($due), 'currency' => \App\Support\Region::stripeCurrency($r),
+            'automatic_payment_methods' => ['enabled' => true],
+            'transfer_data' => ['destination' => $r->connect_id], 'on_behalf_of' => $r->connect_id,
+            'customer' => $customer, 'setup_future_usage' => $saveCard ? 'off_session' : null,
+            'receipt_email' => $first->email ?: null,
+            'description' => 'Stay at ' . $r->name . ' (' . collect($stays)->pluck('ref')->implode(', ') . ')',
+            'metadata' => ['kind' => 'stay_intent'] + $this->basketMeta($stays, $due),
+        ]));
+        foreach ($stays as $s) {
+            $s->update(['stripe_session' => $pi->id] + ($customer ? ['stripe_customer' => $customer] : []));
+        }
+        return ['secret' => $pi->client_secret, 'id' => $pi->id];
+    }
+
+    /** Records an Apple Pay / Google Pay payment once Stripe says it went through (from the webhook, the return page, or the clock). */
+    public function markIntentPaid(string|array|object $pi): array
+    {
+        if (is_string($pi)) {
+            $pi = $this->stripe()->paymentIntents->retrieve($pi);
+        }
+        $pi = (array) (is_object($pi) && method_exists($pi, 'toArray') ? $pi->toArray() : $pi);
+        if (($pi['status'] ?? '') !== 'succeeded' || ($pi['metadata']['kind'] ?? '') !== 'stay_intent') {
+            return [];
+        }
+        return $this->payStays($pi['metadata'], $pi['id'], (int) $pi['amount_received'], $pi['payment_method'] ?? null, 'Apple Pay / Google Pay');
+    }
+
+    /** stay_ids "1,2", amounts "5000,3000" (pence due now for each). */
+    private function basketMeta(array $stays, array $due): array
+    {
+        return ['stay_id' => (string) $stays[0]->id, 'stay_ids' => collect($stays)->pluck('id')->implode(','),
+            'amounts' => collect($stays)->map(fn ($s) => (int) ($due[$s->id] ?? 0))->implode(',')];
+    }
+
+    private function stayCustomer(array $stays): string
+    {
+        $first = $stays[0];
+        $id = $first->stripe_customer ?: $this->stripe()->customers->create(['email' => $first->email ?: null, 'name' => $first->name, 'metadata' => ['stay_id' => $first->id]])->id;
+        return $id;
+    }
+
+    /** Shares one payment out to the stays it was for, confirms them and keeps the card where it was saved. */
+    private function payStays(array $meta, string $pi, int $received, ?string $pm, string $how): array
+    {
+        $ids = array_values(array_filter(array_map('intval', explode(',', (string) ($meta['stay_ids'] ?? $meta['stay_id'] ?? '')))));
+        $amounts = array_map('intval', explode(',', (string) ($meta['amounts'] ?? '')));
+        $out = [];
+        foreach ($ids as $i => $id) {
+            $s = \App\Models\Stay::find($id);
+            if (! $s) {
+                continue;
+            }
+            $amt = count($ids) === 1 ? $received : ($amounts[$i] ?? 0);
+            if ($amt > 0 && ! $s->charges()->where('stripe_pi', $pi)->exists()) {
+                $s->charges()->create(['kind' => 'payment', 'description' => ($meta['what'] ?? 'Deposit') . ' by ' . $how, 'amount_pence' => $amt, 'method' => 'stripe', 'stripe_pi' => $pi]);
+            }
+            $was = $s->status;
+            if (in_array($s->status, ['awaiting_payment', 'expired'], true)) {
+                $s->update(['status' => 'confirmed', 'hold_until' => null]);
+            }
+            $s->update(array_filter(['paid_pence' => $s->fresh()->load('charges')->paid(), 'stripe_pm' => $pm ?: null]));
+            if (in_array($was, ['awaiting_payment', 'expired'], true)) {
+                app(StayMail::class)->confirmed($s->fresh());
+            }
+            $out[] = $s;
+        }
+        return $out;
+    }
+
     public function markStayPaid(array|object $session): ?\App\Models\Stay
     {
         $session = (array) (is_object($session) && method_exists($session, 'toArray') ? $session->toArray() : $session);
-        $s = \App\Models\Stay::find($session['metadata']['stay_id'] ?? 0);
         $pi = $session['payment_intent'] ?? null;
+        // Several rooms paid together.
+        if (! empty($session['metadata']['stay_ids']) && ($session['payment_status'] ?? '') === 'paid') {
+            $pid = is_string($pi) ? $pi : ($pi['id'] ?? '');
+            $pm = null;
+            try {
+                $pm = $this->stripe()->paymentIntents->retrieve($pid)->payment_method;
+            } catch (\Throwable) {
+            }
+            return $this->payStays($session['metadata'], $pid, (int) ($session['amount_total'] ?? 0), is_string($pm) ? $pm : null, 'card online')[0] ?? null;
+        }
+        $s = \App\Models\Stay::find($session['metadata']['stay_id'] ?? 0);
         if (! $s || ($session['payment_status'] ?? '') !== 'paid' || ($pi && $s->charges()->where('stripe_pi', $pi)->exists())) {
             return $s;
         }
@@ -342,6 +514,17 @@ class Payments
             return $s;
         }
         $si = $this->stripe()->setupIntents->retrieve(is_string($session['setup_intent']) ? $session['setup_intent'] : $session['setup_intent']['id']);
+        // Several rooms guaranteed with one card.
+        foreach (array_filter(array_map('intval', explode(',', (string) ($session['metadata']['stay_ids'] ?? '')))) as $id) {
+            $o = \App\Models\Stay::find($id);
+            if ($o && $o->id !== $s->id) {
+                $wasO = $o->status;
+                $o->update(['stripe_pm' => $si->payment_method, 'stripe_customer' => $session['customer'] ?? $o->stripe_customer, 'status' => in_array($o->status, ['awaiting_payment', 'expired'], true) ? 'confirmed' : $o->status, 'hold_until' => null]);
+                if (in_array($wasO, ['awaiting_payment', 'expired'], true)) {
+                    app(StayMail::class)->confirmed($o->fresh());
+                }
+            }
+        }
         $was = $s->status;
         $s->update(['stripe_pm' => $si->payment_method, 'status' => $s->status === 'awaiting_payment' || $s->status === 'expired' ? 'confirmed' : $s->status, 'hold_until' => null]);
         if (in_array($was, ['awaiting_payment', 'expired'], true)) {

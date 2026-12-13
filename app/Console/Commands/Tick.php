@@ -89,9 +89,33 @@ class Tick extends Command
     /** Rooms & stays: let go of unpaid holds, send reminders, and sync calendars every half hour or so. */
     private function stays(): void
     {
+        // Apple Pay / Google Pay that went through after the guest left the page: confirm, don't let go.
+        \App\Models\Stay::where('status', 'awaiting_payment')->where('hold_until', '<', now()->subMinutes(10))->where('stripe_session', 'like', 'pi\_%')
+            ->pluck('stripe_session')->unique()->each(function ($pi) {
+                try {
+                    app(\App\Services\Payments::class)->markIntentPaid($pi);
+                } catch (\Throwable $e) {
+                    report($e);
+                }
+            });
         $gone = \App\Models\Stay::where('status', 'awaiting_payment')->where('hold_until', '<', now()->subMinutes(10))->pluck('id');
         if ($gone->count()) {
             \App\Models\Stay::whereIn('id', $gone)->update(['status' => 'expired']);
+            // Gift voucher money put towards a stay that was never paid for goes back on the voucher.
+            foreach (\App\Models\VoucherRedemption::whereIn('stay_id', $gone)->get() as $red) {
+                \Illuminate\Support\Facades\DB::transaction(function () use ($red) {
+                    $v = \App\Models\Voucher::whereKey($red->voucher_id)->lockForUpdate()->first();
+                    if ($v) {
+                        $v->balance_pence += $red->amount_pence;
+                        if ($v->status === 'used') {
+                            $v->status = 'active';
+                        }
+                        $v->save();
+                    }
+                    \App\Models\StayCharge::where('stay_id', $red->stay_id)->where('method', 'voucher')->where('amount_pence', $red->amount_pence)->limit(1)->delete();
+                    $red->delete();
+                });
+            }
             // A table booked with a stay that was never paid for goes too.
             Booking::whereIn('stay_id', $gone)->whereIn('status', ['confirmed', 'pending'])->update(['status' => 'cancelled']);
         }

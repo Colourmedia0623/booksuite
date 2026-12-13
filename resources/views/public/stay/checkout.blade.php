@@ -1,0 +1,62 @@
+@extends('layouts.bare')
+@section('title', 'Your basket · ' . $r->name)
+@push('head')<style>:root { {!! $r->widgetVars() !!} }</style><meta name="robots" content="noindex">@endpush
+@section('content')
+@php
+  $m = fn ($p) => \App\Models\Booking::money((int) $p);
+  $url = fn ($p) => \Illuminate\Support\Facades\Storage::disk('public')->url($p);
+  $grand = collect($items)->sum(fn ($i) => $i['quote']['total']);
+  $last = end($items);
+  $more = route('public.stay.search', [$r, 'arrival' => $last['arrival']->format('Y-m-d'), 'nights' => $last['d']['nights'], 'adults' => $last['d']['adults'], 'children' => $last['d']['children'] ?? 0] + ($embed ? ['embed' => 1] : []));
+  $nonref = collect($items)->contains(fn ($i) => $i['package']?->nonrefundable);
+  $kind = $nonref && $payMode !== 'arrival' ? 'mixed' : ($payMode === 'deposit' ? 'deposit' : ($payMode === 'full' ? 'full' : 'none'));
+  $cancelDays = (int) $r->setting('stays_cancel_days');
+  $freeUntil = $cancelDays >= 0 ? collect($items)->min(fn ($i) => $i['arrival'])->subDays($cancelDays)->format(\App\Support\Region::fmt('D j M Y')) : null;
+@endphp
+<div class="rp{{ $embed ? ' embed' : '' }}">
+  @if ($r->setting('stays_notice'))<div class="rp-notice">{{ $r->setting('stays_notice') }}</div>@endif
+  <header class="sh-top" style="margin-top:22px"><span class="sh-name">{{ $r->name }}</span></header>
+  <div class="rp-wide">
+    <h1 class="rp-big" style="margin-bottom:18px">Your basket total is <span data-grand style="color:inherit">{{ $m($grand) }}</span></h1>
+    <div class="rp-basketbtns"><a class="rp-ghostbtn" href="{{ $more }}">Continue shopping</a><a class="rp-reserve" href="#checkout">Checkout</a></div>
+    @if (session('basket_gone'))<p class="notice notice-warn">{{ session('basket_gone') }}</p>@endif
+    @if ($errors->any())<p class="err">{{ $errors->first() }}</p>@endif
+    <form method="post" action="{{ route('public.stay.checkout.post', $r) }}" @if ($embed) target="_top" @endif id="checkout" data-pay data-paykind="none"
+      data-items="{{ json_encode(collect($items)->map(fn ($i) => ['total' => $i['quote']['total'], 'due' => $i['due']])->values()) }}"
+      @if ($express) data-pk="{{ config('cashier.key') }}" data-acct="{{ $r->connect_id }}" data-currency="{{ strtolower(\App\Support\Region::stripeCurrency($r)) }}" @endif>@csrf
+      <div class="rp-check">
+        <div class="rp-checkform">
+          <h2 class="rp-num" style="margin-top:0">Your basket</h2>
+          @foreach ($items as $bi => $it)
+            <div class="rp-bitem">
+              @if ($it['type']->photos)<img src="{{ $url($it['type']->photos[0]) }}" alt="">@else<span class="rp-xnoimg"></span>@endif
+              <div><b>{{ $it['type']->name }}{{ $it['unit'] ? ' · ' . $it['unit']->name : '' }}</b>
+                <small>{{ $it['package']?->name ?? 'Room only' }}{{ $it['package']?->nonrefundable ? ' (non-refundable)' : '' }}</small>
+                <small>{{ $it['arrival']->format(\App\Support\Region::fmt('D j M')) }} – {{ $it['departure']->format(\App\Support\Region::fmt('D j M')) }}</small>
+                <small>{{ $it['d']['adults'] }} adult{{ (int) $it['d']['adults'] === 1 ? '' : 's' }}{{ ! empty($it['d']['children']) ? ', ' . $it['d']['children'] . ' children' : '' }}</small>
+                @foreach ($it['quote']['extras'] as $x)<small>{{ $x['name'] }}</small>@endforeach
+              </div>
+              <span class="rp-bprice">{{ $m($it['quote']['total']) }}<button type="submit" class="rp-ghostlink" formaction="{{ route('public.stay.basket.remove', [$r, $bi]) }}" formnovalidate>Remove</button></span>
+            </div>
+          @endforeach
+          <h2 class="rp-big" style="text-align:left;font-size:32px;margin:34px 0 0">Checkout. <span>Confirm &amp; pay</span></h2>
+          @include('public.stay.pay-fields')
+          <h2 class="rp-num"><i>2.</i> Payment</h2>
+          @include('public.stay.pay-after', ['terms' => null])
+        </div>
+        <aside class="rp-sum">
+          @foreach ($items as $it)<p class="rp-sumline"><span>{{ $it['type']->name }} · {{ $it['arrival']->format(\App\Support\Region::fmt('j M')) }}</span><span>{{ $m($it['quote']['total']) }}</span></p>@endforeach
+          @include('public.stay.voucher-box')
+          <p class="rp-vline" data-vline hidden>Gift voucher <span data-vamount></span></p>
+          <p class="rp-total">Total <b data-grand>{{ $m($grand) }}</b></p>
+          <p class="rp-due" data-dueline @if (! collect($items)->sum('due')) hidden @endif>Due now <b data-due>{{ $m(collect($items)->sum('due')) }}</b></p>
+        </aside>
+      </div>
+    </form>
+  </div>
+  @include('public.partials.legal-links')
+  <p class="powered">Bookings by <a href="{{ config('booksuite.site_url') }}">BookSuite</a></p>
+</div>
+@if ($express)<script src="https://js.stripe.com/v3/"></script>@endif
+<script src="{{ asset('assets/staypay.js') }}?v={{ @filemtime(public_path('assets/staypay.js')) }}"></script>
+@endsection

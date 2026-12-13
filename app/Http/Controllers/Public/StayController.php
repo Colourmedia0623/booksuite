@@ -37,6 +37,7 @@ class StayController extends Controller
         ])->sortBy(fn ($c) => $searched && ! $c['hit'] ? 1 : 0)->values();
         $embed = $this->embed($request);
         return $this->framed(response()->view('public.stay.search', ['r' => $restaurant, 'open' => $open, 'arrival' => $arrival, 'departure' => $departure, 'adults' => $adults, 'children' => $children,
+            'basketCount' => count((array) session($this->basketKey($restaurant), [])),
             'searched' => $searched, 'cards' => $cards, 'only' => $only, 'types' => $types, 'ahead' => (int) $restaurant->setting('stays_ahead_days'),
             // The start page ("What are you looking for?") when nothing's been chosen yet.
             'landing' => $open && ! $searched && ! $request->hasAny(['browse', 'type', 'arrival']),
@@ -83,7 +84,7 @@ class StayController extends Controller
         $fitting = $this->engine->freeUnits($type, $arrival, $departure)->each(fn ($u) => $u->setRelation('type', $type))->filter(fn ($u) => $u->fits($adults + $children))->values();
         $free = $fitting->count();
         $plain = $package ? $this->engine->quote($type, $arrival, $departure, $adults, $children, [], false, 0, ['code' => $code]) : $quote;
-        return $this->framed(response()->view('public.stay.book', ['rooms' => $type->choose_room ? $fitting : collect(), 'cotOk' => $fitting->contains('cot', true), 'plain' => $plain,
+        return $this->framed(response()->view('public.stay.book', ['basketItems' => $this->basket($restaurant), 'express' => $this->expressReady($restaurant) && ! $this->embed($request), 'rooms' => $type->choose_room ? $fitting : collect(), 'cotOk' => $fitting->contains('cot', true), 'plain' => $plain,
             'gallery' => array_merge((array) $type->photos, $type->units()->where('active', true)->get()->flatMap(fn ($u) => (array) $u->photos)->all()),'r' => $restaurant, 't' => $type, 'arrival' => $arrival, 'departure' => $departure, 'adults' => $adults, 'children' => $children,
             'quote' => $quote, 'free' => $free, 'extras' => $this->bookableExtras($restaurant), 'deposit' => $this->engine->deposit($restaurant, $quote),
             'payMode' => $this->payMode($restaurant), 'dining' => $this->dining->offersTables($restaurant), 'days' => $this->dayList($arrival, $departure),
@@ -91,24 +92,42 @@ class StayController extends Controller
             'code' => $code, 'package' => $package, 'packages' => $this->engine->packagesFor($type, $arrival, $departure, $adults, $children, $code)]), $this->embed($request));
     }
 
-    public function book(Request $request, Restaurant $restaurant, StayType $type, Payments $payments, StayMail $mail)
+    /** What a guest chooses for one room: dates, guests, rate, extras, and that room's own details. */
+    private function roomRules(Restaurant $restaurant): array
     {
-        abort_unless($type->restaurant_id === $restaurant->id && $type->active && $this->open($restaurant), 404);
-        $d = $request->validate([
+        return [
             'arrival' => 'required|date_format:Y-m-d', 'nights' => 'required|integer|min:1|max:60',
             'adults' => 'required|integer|min:1|max:30', 'children' => 'nullable|integer|min:0|max:30',
-            'name' => 'nullable|required_without:first_name|string|max:120', 'first_name' => 'nullable|required_without:name|string|max:60', 'last_name' => 'nullable|string|max:60',
-            'email' => 'required|email|max:190', 'phone' => 'required|string|max:40', 'address' => 'nullable|string|max:300', 'country' => 'nullable|string|size:2',
-            'someone_else' => 'nullable|boolean', 'staying_name' => 'nullable|required_if:someone_else,1|string|max:120', 'news' => 'nullable|boolean',
             'eta' => 'nullable|string|max:20', 'requests' => 'nullable|string|max:1000',
             'extras' => 'nullable|array', 'extras.*' => 'nullable', 'extras.*.qty' => 'nullable|integer|min:0|max:20', 'extras.*.days' => 'nullable|array|max:60', 'extras.*.days.*' => 'date_format:Y-m-d',
-            'breakfast' => 'nullable|boolean', 'terms' => 'accepted',
-            'extra_notes' => 'nullable|array', 'extra_notes.*' => 'nullable|string|max:300',
+            'breakfast' => 'nullable|boolean', 'extra_notes' => 'nullable|array', 'extra_notes.*' => 'nullable|string|max:300',
             'pets' => 'nullable|integer|min:0|max:3', 'pet_names' => 'nullable|string|max:120', 'dietary' => 'nullable|string|max:300',
             'special' => 'nullable|array|max:20', 'special.*' => ['string', \Illuminate\Validation\Rule::in($restaurant->stayRequestOptions())],
             'code' => 'nullable|string|max:30', 'package' => 'nullable|integer', 'unit' => 'nullable|integer', 'cot' => 'nullable|boolean',
+            'someone_else' => 'nullable|boolean', 'staying_name' => 'nullable|required_if:someone_else,1|string|max:120',
             'dine' => 'nullable|boolean', 'dine_date' => 'nullable|required_if:dine,1|date_format:Y-m-d', 'dine_time' => 'nullable|required_if:dine,1|date_format:H:i', 'dine_party' => 'nullable|integer|min:1|max:30',
-        ], ['terms.accepted' => 'Please agree to the booking terms.', 'dine_time.required_if' => 'Choose a time for your table, or untick “Book a table”.']);
+        ];
+    }
+
+    /** Who's booking: shared by every room in the basket. */
+    private function guestRules(): array
+    {
+        return [
+            'name' => 'nullable|required_without:first_name|string|max:120', 'first_name' => 'nullable|required_without:name|string|max:60', 'last_name' => 'nullable|string|max:60',
+            'email' => 'required|email|max:190', 'phone' => 'required|string|max:40', 'address' => 'nullable|string|max:300', 'country' => 'nullable|string|size:2',
+            'news' => 'nullable|boolean', 'terms' => 'accepted', 'voucher' => 'nullable|string|max:40',
+        ];
+    }
+
+    private const MESSAGES = ['terms.accepted' => 'Please agree to the booking terms.', 'dine_time.required_if' => 'Choose a time for your table, or untick “Book a table”.'];
+
+    /**
+     * Checks one room choice and prices it. Throws a ValidationException if it can't be booked.
+     * Returns the item: type, dates, quote, rate, chosen room, pay mode and the choices themselves.
+     */
+    private function prepare(Restaurant $restaurant, StayType $type, array $d): array
+    {
+        abort_unless($type->restaurant_id === $restaurant->id && $type->active, 404);
         $arrival = CarbonImmutable::createFromFormat('!Y-m-d', $d['arrival'], 'UTC');
         $departure = $arrival->addDays((int) $d['nights']);
         $this->bookable($restaurant, $arrival);
@@ -120,7 +139,7 @@ class StayController extends Controller
                 throw ValidationException::withMessages(['extras' => 'Sorry, one of the extras you chose has just sold out.']);
             }
         }
-        $quote = $this->engine->quote($type, $arrival, $departure, (int) $d['adults'], (int) ($d['children'] ?? 0), (array) ($d['extras'] ?? []), $request->boolean('breakfast'), (int) ($d['pets'] ?? 0),
+        $quote = $this->engine->quote($type, $arrival, $departure, (int) $d['adults'], (int) ($d['children'] ?? 0), (array) ($d['extras'] ?? []), ! empty($d['breakfast']), (int) ($d['pets'] ?? 0),
             ['code' => $d['code'] ?? null, 'package' => $package]);
         if ($quote['problem']) {
             throw ValidationException::withMessages(['arrival' => $quote['problem']]);
@@ -129,13 +148,12 @@ class StayController extends Controller
             throw ValidationException::withMessages(['code' => $quote['offer']['error']]);
         }
         $quote['extras'] = $this->withNotes($quote['extras'], (array) ($d['extra_notes'] ?? []));
-        $d['name'] = trim((string) ($d['name'] ?? '')) ?: trim(($d['first_name'] ?? '') . ' ' . ($d['last_name'] ?? ''));
         $mode = $this->payMode($restaurant);
         // A non-refundable rate is paid in full when booking (when online payment is set up).
         if ($package && $package->nonrefundable && $restaurant->connect_ready && app(Payments::class)->enabled()) {
             $mode = 'full';
         }
-        $d['cot'] = $request->boolean('cot');
+        $d['cot'] = ! empty($d['cot']);
         if ($d['cot']) {
             $d['special'] = array_values(array_unique(array_merge((array) ($d['special'] ?? []), ['Cot needed'])));
         }
@@ -148,35 +166,246 @@ class StayController extends Controller
                 throw ValidationException::withMessages(['unit' => ($unit ? $unit->name : 'That room') . ' can’t take ' . (! $unit ? 'this booking' : ($d['cot'] && ! $unit->cot ? 'a cot' : ((int) ($d['pets'] ?? 0) && ! $unit->dogsWelcome() ? 'dogs' : $guests . ' guests'))) . '. Please choose another room.']);
             }
         }
-        $stay = $this->engine->book($type, $arrival, $departure, $d + ['children' => (int) ($d['children'] ?? 0)], $quote, 'online', $unit, $mode);
-        $stay->forceFill(['address' => $d['address'] ?? null, 'country' => isset($d['country']) && strtoupper($d['country']) !== 'ZZ' ? strtoupper($d['country']) : null,
-            'staying_name' => $request->boolean('someone_else') ? ($d['staying_name'] ?? null) : null])->save();
-        if ($request->boolean('news') && $stay->guest) {
-            $stay->guest->forceFill(['marketing_opt_in' => true])->save();
-        }
-        // A table in the restaurant, booked along with the room. If the time has gone, the room is still booked and we say so.
-        if ($request->boolean('dine') && $this->dining->offersTables($restaurant)) {
+        return ['type' => $type, 'arrival' => $arrival, 'departure' => $departure, 'quote' => $quote, 'package' => $package, 'unit' => $unit, 'mode' => $mode, 'd' => $d,
+            'due' => $this->engine->deposit($restaurant, $quote, $mode)];
+    }
+
+    private function basketKey(Restaurant $r): string
+    {
+        return 'stay_basket.' . $r->id;
+    }
+
+    /** The rooms waiting in the guest's basket, checked and priced again. Ones that can't be booked any more are dropped, with a note. */
+    private function basket(Restaurant $r): array
+    {
+        $items = [];
+        $gone = [];
+        $keep = [];
+        foreach ((array) session($this->basketKey($r), []) as $raw) {
+            $type = $r->stayTypes()->where('active', true)->find((int) ($raw['type_id'] ?? 0));
             try {
-                $this->dining->bookTable($stay->load('restaurant', 'unit', 'type'), $d['dine_date'], $d['dine_time'], (int) ($d['dine_party'] ?? ($d['adults'] + ($d['children'] ?? 0))));
-            } catch (\App\Services\BookingException $e) {
-                $stay->update(['notes' => trim(($stay->notes ? $stay->notes . "\n" : '') . 'Asked for a table on ' . $d['dine_date'] . ' at ' . $d['dine_time'] . ', but it wasn’t free online.')]);
-                session()->flash('table_problem', 'We couldn’t book your table for ' . CarbonImmutable::parse($d['dine_date'])->format(\App\Support\Region::fmt('D j M')) . ' at ' . $d['dine_time'] . ': ' . $e->getMessage() . ' You can choose another time below.');
+                if (! $type) {
+                    throw ValidationException::withMessages(['type' => 'gone']);
+                }
+                $items[] = $this->prepare($r, $type, $raw);
+                $keep[] = $raw;
+            } catch (ValidationException) {
+                $gone[] = $type?->name ?? 'A room';
             }
         }
-        if ($mode === 'guarantee') {
-            return redirect()->away($payments->stayGuarantee($stay));
+        if ($gone) {
+            session([$this->basketKey($r) => $keep]);
+            session()->flash('basket_gone', implode(', ', $gone) . ' can’t be booked for those dates any more, so it’s been taken out of your basket.');
         }
-        if ($stay->deposit_pence > 0) {
-            return redirect()->away($payments->stayCheckout($stay, $stay->deposit_pence, $mode === 'full' ? 'Stay paid in full' : 'Deposit'));
+        return $items;
+    }
+
+    /** "Add another room": keeps this room in the basket and goes back to choose another. */
+    public function addToBasket(Request $request, Restaurant $restaurant, StayType $type)
+    {
+        abort_unless($this->open($restaurant), 404);
+        $d = $request->validate($this->roomRules($restaurant), self::MESSAGES);
+        $this->prepare($restaurant, $type, $d);
+        $list = (array) session($this->basketKey($restaurant), []);
+        if (count($list) >= 6) {
+            throw ValidationException::withMessages(['basket' => 'You can book up to 6 rooms at once online. For more, please get in touch.']);
         }
-        $mail->confirmed($stay);
-        return redirect()->to($stay->manageUrl() . '?booked=1');
+        $list[] = $d + ['type_id' => $type->id];
+        session([$this->basketKey($restaurant) => $list]);
+        return redirect()->route('public.stay.search', [$restaurant, 'arrival' => $d['arrival'], 'nights' => $d['nights'], 'adults' => $d['adults'], 'children' => $d['children'] ?? 0] + ($request->boolean('embed') ? ['embed' => 1] : []))
+            ->with('basket_added', $type->name . ' is in your basket. Choose another room, or check out.');
+    }
+
+    public function removeFromBasket(Request $request, Restaurant $restaurant, int $i)
+    {
+        $list = (array) session($this->basketKey($restaurant), []);
+        unset($list[$i]);
+        session([$this->basketKey($restaurant) => array_values($list)]);
+        return back();
+    }
+
+    /** The basket: every room chosen so far, then checkout. */
+    public function checkoutPage(Request $request, Restaurant $restaurant)
+    {
+        abort_unless($this->open($restaurant), 404);
+        $items = $this->basket($restaurant);
+        if (! $items) {
+            return redirect()->route('public.stay.search', $restaurant);
+        }
+        return $this->framed(response()->view('public.stay.checkout', ['r' => $restaurant, 'items' => $items, 'embed' => $this->embed($request),
+            'payMode' => $this->payMode($restaurant), 'express' => $this->expressReady($restaurant) && ! $this->embed($request)]), $this->embed($request));
+    }
+
+    public function checkout(Request $request, Restaurant $restaurant, Payments $payments, StayMail $mail)
+    {
+        abort_unless($this->open($restaurant), 404);
+        $g = $request->validate($this->guestRules(), self::MESSAGES);
+        $items = $this->basket($restaurant);
+        if (! $items) {
+            throw ValidationException::withMessages(['basket' => session('basket_gone') ?: 'Your basket is empty.']);
+        }
+        return $this->complete($request, $restaurant, $items, $g, $payments, $mail);
+    }
+
+    /** Booking straight from a room's page (with anything already in the basket). */
+    public function book(Request $request, Restaurant $restaurant, StayType $type, Payments $payments, StayMail $mail)
+    {
+        abort_unless($type->restaurant_id === $restaurant->id && $type->active && $this->open($restaurant), 404);
+        $all = $request->validate($this->roomRules($restaurant) + $this->guestRules(), self::MESSAGES);
+        $items = array_merge($this->basket($restaurant), [$this->prepare($restaurant, $type, $all)]);
+        return $this->complete($request, $restaurant, $items, array_intersect_key($all, $this->guestRules()), $payments, $mail);
+    }
+
+    /**
+     * Books every room in one go (all or none), takes a gift voucher if given, then sends the guest to pay what's due now:
+     * one payment for all the rooms. Answers JSON with a payment to confirm when the guest paid with Apple Pay or Google Pay.
+     */
+    private function complete(Request $request, Restaurant $restaurant, array $items, array $g, Payments $payments, StayMail $mail)
+    {
+        $g['name'] = trim((string) ($g['name'] ?? '')) ?: trim(($g['first_name'] ?? '') . ' ' . ($g['last_name'] ?? ''));
+        // A gift voucher code is checked before anything is booked.
+        if (! empty($g['voucher'])) {
+            $v = \App\Models\Voucher::findCode($restaurant, $g['voucher']);
+            if (! $v || ! $v->usable()) {
+                throw ValidationException::withMessages(['voucher' => $v ? 'That gift voucher can’t be used: ' . strtolower($v->statusLabel()) . '.' : 'We couldn’t find that gift voucher code. Please check it.']);
+            }
+        }
+        $country = isset($g['country']) && strtoupper($g['country']) !== 'ZZ' ? strtoupper($g['country']) : null;
+        $basket = count($items) > 1 ? strtoupper(\Illuminate\Support\Str::random(8)) : null;
+        $stays = \Illuminate\Support\Facades\DB::transaction(function () use ($items, $g, $country, $basket) {
+            $out = [];
+            foreach ($items as $it) {
+                $d = $it['d'] + ['name' => $g['name'], 'email' => $g['email'], 'phone' => $g['phone'], 'children' => (int) ($it['d']['children'] ?? 0)];
+                $stay = $this->engine->book($it['type'], $it['arrival'], $it['departure'], $d, $it['quote'], 'online', $it['unit'], $it['mode']);
+                $stay->forceFill(['address' => $g['address'] ?? null, 'country' => $country, 'basket' => $basket,
+                    'staying_name' => ! empty($it['d']['someone_else']) ? ($it['d']['staying_name'] ?? null) : null])->save();
+                $out[] = [$stay, $it];
+            }
+            return $out;
+        });
+        $first = $stays[0][0];
+        if (! empty($g['news']) && $first->guest) {
+            $first->guest->forceFill(['marketing_opt_in' => true])->save();
+        }
+        session()->forget($this->basketKey($restaurant));
+        // Tables in the restaurant, booked along with each room. If a time has gone, the room is still booked and we say so.
+        foreach ($stays as [$stay, $it]) {
+            $d = $it['d'];
+            if (! empty($d['dine']) && $this->dining->offersTables($restaurant)) {
+                try {
+                    $this->dining->bookTable($stay->load('restaurant', 'unit', 'type'), $d['dine_date'], $d['dine_time'], (int) ($d['dine_party'] ?? ($d['adults'] + ($d['children'] ?? 0))));
+                } catch (\App\Services\BookingException $e) {
+                    $stay->update(['notes' => trim(($stay->notes ? $stay->notes . "\n" : '') . 'Asked for a table on ' . $d['dine_date'] . ' at ' . $d['dine_time'] . ', but it wasn’t free online.')]);
+                    session()->flash('table_problem', 'We couldn’t book your table for ' . CarbonImmutable::parse($d['dine_date'])->format(\App\Support\Region::fmt('D j M')) . ' at ' . $d['dine_time'] . ': ' . $e->getMessage() . ' You can choose another time below.');
+                }
+            }
+        }
+        $list = array_map(fn ($x) => $x[0], $stays);
+        if (! empty($g['voucher'])) {
+            $this->useVoucher($restaurant, $g['voucher'], $list);
+        }
+        $list = array_map(fn ($s) => $s->fresh(['charges', 'type', 'restaurant']), $list);
+        // What's due now, room by room, after any voucher.
+        $due = [];
+        foreach ($list as $s) {
+            $left = max(0, $s->deposit_pence - $s->charges->where('kind', 'payment')->sum('amount_pence'));
+            if ($s->status === 'awaiting_payment' && $s->deposit_pence > 0 && $left === 0) {
+                $s->update(['status' => 'confirmed', 'hold_until' => null]);
+            }
+            $due[$s->id] = $s->status === 'awaiting_payment' ? $left : 0;
+        }
+        $card = collect($list)->contains(fn ($s) => $s->status === 'awaiting_payment' && $s->pay_mode === 'guarantee');
+        $owed = array_sum($due);
+        if ($request->boolean('express')) {
+            if ($owed <= 0) {
+                return response()->json(['done' => $first->manageUrl() . '?booked=1'] + $this->mailAll($list, $mail));
+            }
+            $pi = $payments->basketIntent($list, $due, $card);
+            return response()->json(['client_secret' => $pi['secret'], 'return_url' => $first->manageUrl() . '?booked=1', 'amount' => $owed]);
+        }
+        if ($owed > 0) {
+            return redirect()->away($payments->basketCheckout($list, $due, $card));
+        }
+        if ($card) {
+            return redirect()->away($payments->basketGuarantee($list));
+        }
+        $this->mailAll($list, $mail);
+        return redirect()->to($first->manageUrl() . '?booked=1');
+    }
+
+    private function mailAll(array $stays, StayMail $mail): array
+    {
+        foreach ($stays as $s) {
+            if ($s->status === 'confirmed') {
+                $mail->confirmed($s);
+            }
+        }
+        return [];
+    }
+
+    /** Pays towards the stays from a gift voucher: as much as it holds, up to the full cost, room by room. */
+    private function useVoucher(Restaurant $r, string $code, array $stays): void
+    {
+        $found = \App\Models\Voucher::findCode($r, $code);
+        if (! $found) {
+            return;
+        }
+        \Illuminate\Support\Facades\DB::transaction(function () use ($found, $stays) {
+            $v = \App\Models\Voucher::whereKey($found->id)->lockForUpdate()->first();
+            if (! $v->usable()) {
+                return;
+            }
+            foreach ($stays as $s) {
+                $use = min($v->balance_pence, $s->total_pence);
+                if ($use <= 0) {
+                    break;
+                }
+                $s->charges()->create(['kind' => 'payment', 'description' => 'Gift voucher ' . $v->code, 'amount_pence' => $use, 'method' => 'voucher']);
+                $s->update(['paid_pence' => $s->fresh()->load('charges')->paid()]);
+                $v->redemptions()->create(['amount_pence' => $use, 'stay_id' => $s->id, 'note' => 'Stay ' . $s->ref . ' booked online']);
+                $v->balance_pence -= $use;
+            }
+            if ($v->balance_pence <= 0) {
+                $v->status = 'used';
+            }
+            $v->save();
+        });
+    }
+
+    /** Checks a gift voucher code for the checkout, without using it. */
+    public function voucherCheck(Request $request, Restaurant $restaurant)
+    {
+        $v = \App\Models\Voucher::findCode($restaurant, (string) $request->query('code'));
+        if (! $v || ! $v->usable()) {
+            return response()->json(['ok' => false, 'message' => $v ? 'That gift voucher can’t be used: ' . strtolower($v->statusLabel()) . '.' : 'We couldn’t find that code.']);
+        }
+        return response()->json(['ok' => true, 'balance' => $v->balance_pence, 'label' => $v->balance() . ' left on this voucher']);
+    }
+
+    /** Apple Pay and Google Pay on the checkout: needs online payments and the platform's publishable key. */
+    private function expressReady(Restaurant $r): bool
+    {
+        if (! ($r->connect_ready && app(Payments::class)->enabled() && config('cashier.key') && in_array($this->payMode($r), ['deposit', 'full'], true))) {
+            return false;
+        }
+        return app()->runningUnitTests() || app(Payments::class)->walletDomain($r);
     }
 
     public function manage(Request $request, string $token)
     {
         $s = Stay::where('token', $token)->with('restaurant', 'type', 'unit', 'charges')->firstOrFail();
+        // Back from Apple Pay / Google Pay: record it now rather than wait for Stripe's message.
+        $pi = (string) $request->query('payment_intent');
+        if (str_starts_with($pi, 'pi_') && $s->stripe_session === $pi && $s->status === 'awaiting_payment') {
+            try {
+                app(Payments::class)->markIntentPaid($pi);
+                $s->refresh();
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        }
         $s->load('tableBookings', 'orders');
+        $s->setRelation('siblings', $s->basket ? Stay::where('basket', $s->basket)->where('restaurant_id', $s->restaurant_id)->whereKeyNot($s->id)->with('type', 'unit')->get() : collect());
         return view('public.stay.manage', ['s' => $s, 'r' => $s->restaurant, 'canPay' => $this->canPay($s),
             'dining' => $this->dining->offersTables($s->restaurant) && $s->holds() && $s->departure->gte($s->restaurant->wallNow()->startOfDay()),
             'days' => collect($this->dining->days($s))->filter(fn ($l, $d) => $d >= $s->restaurant->wallNow()->format('Y-m-d'))->all(),

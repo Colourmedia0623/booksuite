@@ -28,4 +28,14 @@ class StripeWebhookController extends WebhookController
         }
         return $this->successMethod();
     }
+
+    /** Apple Pay / Google Pay payments made on BookSuite's own checkout page. */
+    protected function handlePaymentIntentSucceeded(array $payload)
+    {
+        $pi = $payload['data']['object'] ?? [];
+        if (($pi['metadata']['kind'] ?? '') === 'stay_intent') {
+            app(Payments::class)->markIntentPaid($pi);
+        }
+        return $this->successMethod();
+    }
 }

@@ -21,7 +21,10 @@
 @endphp
 <div class="rp{{ $embed ? ' embed' : '' }}">
   @if ($r->setting('stays_notice'))<div class="rp-notice">{{ $r->setting('stays_notice') }}</div>@endif
-  <form method="post" action="{{ route('public.stay.book', [$r, $t]) }}" @if ($embed) target="_top" @endif id="rpform" data-stayform data-room="{{ $quote['total'] }}" data-nights="{{ $nights }}" data-guests="{{ $guests }}" data-extraguests="0" data-start="{{ $errors->any() ? 3 : 1 }}" data-step2="{{ $hasStep2 ? 1 : 0 }}">@csrf
+  <form method="post" action="{{ route('public.stay.book', [$r, $t]) }}" @if ($embed) target="_top" @endif id="rpform" data-stayform data-room="{{ $quote['total'] }}" data-nights="{{ $nights }}" data-guests="{{ $guests }}" data-extraguests="0" data-start="{{ $errors->any() ? 3 : 1 }}" data-step2="{{ $hasStep2 ? 1 : 0 }}"
+    data-pay data-paykind="{{ ($package?->nonrefundable && $payMode !== 'arrival') ? 'full' : ($payMode === 'deposit' ? ($r->setting('stays_deposit') === 'percent' ? 'percent' : 'night') : ($payMode === 'full' ? 'full' : 'none')) }}" data-pct="{{ (int) $r->setting('stays_deposit_percent') }}" data-firstnight="{{ (int) ($quote['nights'][0]['pence'] ?? 0) }}"
+    data-items="{{ json_encode(collect($basketItems)->map(fn ($i) => ['total' => $i['quote']['total'], 'due' => $i['due']])->values()) }}"
+    @if ($express) data-pk="{{ config('cashier.key') }}" data-acct="{{ $r->connect_id }}" data-currency="{{ strtolower(\App\Support\Region::stripeCurrency($r)) }}" @endif>@csrf
     <input type="hidden" name="arrival" value="{{ $arrival->format('Y-m-d') }}"><input type="hidden" name="code" value="{{ $code }}"><input type="hidden" name="package" value="{{ $package?->id }}"><input type="hidden" name="nights" value="{{ $nights }}"><input type="hidden" name="adults" value="{{ $adults }}"><input type="hidden" name="children" value="{{ $children }}">
 
     {{-- Step 1: the room and its rates --}}
@@ -116,16 +119,7 @@
       @if ($errors->any())<p class="err">{{ $errors->first() }}</p>@endif
       <div class="rp-check">
         <div class="rp-checkform">
-          <h2 class="rp-num"><i>1.</i> Personal details</h2>
-          <label class="field"><span>Email</span><input name="email" type="email" required maxlength="190" autocomplete="email" value="{{ old('email') }}"></label>
-          <label class="switch rp-news"><input type="checkbox" name="news" value="1" @checked(old('news'))> Send me offers and news from {{ $r->name }} by email</label>
-          <div class="grid-2">
-            <label class="field"><span>First name</span><input name="first_name" required maxlength="60" autocomplete="given-name" value="{{ old('first_name') }}"></label>
-            <label class="field"><span>Last name</span><input name="last_name" maxlength="60" autocomplete="family-name" value="{{ old('last_name') }}"></label>
-          </div>
-          <label class="field"><span>Phone</span><input name="phone" type="tel" required maxlength="40" autocomplete="tel" value="{{ old('phone') }}"></label>
-          <label class="field"><span>Country or region</span><select name="country" autocomplete="country">@foreach (\App\Support\Region::COUNTRIES as $cc => $cd)<option value="{{ $cc }}" @selected(old('country', $r->setting('country') ?: 'GB') === $cc)>{{ $cd['name'] }}</option>@endforeach<option value="ZZ" @selected(old('country') === 'ZZ')>Another country</option></select></label>
-          <label class="field"><span>Address <small>(optional)</small></span><input name="address" maxlength="300" autocomplete="street-address" value="{{ old('address') }}"></label>
+          @include('public.stay.pay-fields', ['nonref' => (bool) $package?->nonrefundable])
 
           <h2 class="rp-num"><i>2.</i> Room details</h2>
           <label class="switch"><input type="checkbox" name="someone_else" value="1" data-someone @checked(old('someone_else'))> I’m booking {{ $t->name }} for someone else</label>
@@ -135,22 +129,19 @@
           @if ($cotOk)<label class="switch" style="margin:4px 0 12px"><input type="checkbox" name="cot" value="1" @checked(old('cot'))> We need a cot</label>@endif
           <details class="rp-notes" @if (old('requests')) open @endif><summary>Add notes for {{ $t->name }}</summary><textarea name="requests" rows="3" maxlength="1000" aria-label="Notes">{{ old('requests') }}</textarea></details>
 
+          <button type="button" class="rp-addroom" formnovalidate data-addroom data-url="{{ route('public.stay.basket.add', [$r, $t]) }}">+ Add another room to this booking</button>
           <h2 class="rp-num"><i>3.</i> Payment</h2>
-          <div class="rp-pay">
-            @if ($package?->nonrefundable && $payMode !== 'arrival')<p><b>Pay {{ $m($quote['total']) }} now.</b> This rate is non-refundable.</p>
-            @elseif ($payMode === 'deposit')<p><b>Pay a deposit of {{ $m($deposit) }} now</b>{{ $r->setting('stays_deposit') === 'percent' ? '' : ' (the first night)' }}, the rest before you arrive or on arrival.</p>
-            @elseif ($payMode === 'full')<p><b>Pay {{ $m($quote['total']) }} now</b> to confirm.</p>
-            @elseif ($payMode === 'guarantee')<p><b>Nothing to pay now.</b> We’ll ask for a card to guarantee your stay; it’s only charged if you don’t arrive or cancel late.</p>
-            @else<p><b>Nothing to pay now.</b> You pay when you stay.</p>@endif
-            @if ($payMode !== 'arrival')<p class="muted" style="font-size:13.5px">After you press the button, you’ll enter your card on Stripe’s secure page. We never see your card number.</p>@endif
-            @if ($package?->terms)<p class="muted" style="font-size:13.5px">{{ $package->terms }}</p>@elseif ($freeUntil && ! $package?->nonrefundable)<p class="muted" style="font-size:13.5px">Free cancellation until {{ $freeUntil }}.</p>@endif
-            @if ($r->setting('stays_policy'))<p class="muted" style="font-size:13.5px">{{ $r->setting('stays_policy') }}</p>@endif
-          </div>
-          <input type="hidden" name="terms" value="1">
-          <button class="rp-reserve rp-paynow">{{ $payMode === 'arrival' || $payMode === 'guarantee' ? ($payMode === 'guarantee' ? 'Book and add card' : 'Confirm booking') : 'Pay now' }}</button>
-          <p class="rp-agree">By completing your booking, you agree to the booking terms above and the <a href="{{ route('public.legal', [$r, 'privacy']) }}" target="_blank" rel="noopener">privacy notice</a>.</p>
+          @include('public.stay.pay-after', ['nonref' => (bool) $package?->nonrefundable || collect($basketItems)->contains(fn ($i) => $i['package']?->nonrefundable), 'terms' => $package?->terms])
         </div>
         <aside class="rp-sum">
+          @foreach ($basketItems as $bi => $it)
+            <div class="rp-sumitem rp-basketitem">
+              @if ($it['type']->photos)<img src="{{ $url($it['type']->photos[0]) }}" alt="">@endif
+              <div><b>{{ $it['type']->name }}</b><small>{{ $it['package']?->name ?? 'Room only' }}</small><small>{{ $it['arrival']->format(\App\Support\Region::fmt('D j M')) }} – {{ $it['departure']->format(\App\Support\Region::fmt('D j M')) }}</small><small>{{ $it['d']['adults'] }} adult{{ (int) $it['d']['adults'] === 1 ? '' : 's' }}</small>
+                @foreach ($it['quote']['extras'] as $x)<small>{{ $x['name'] }}</small>@endforeach</div>
+              <span>{{ $m($it['quote']['total']) }}<button type="submit" class="rp-x" formaction="{{ route('public.stay.basket.remove', [$r, $bi]) }}" formnovalidate aria-label="Remove {{ $it['type']->name }}">×</button></span>
+            </div>
+          @endforeach
           <div class="rp-sumitem">
             @if ($gallery)<img src="{{ $url($gallery[0]) }}" alt="">@endif
             <div><b>{{ $t->name }}</b><small>{{ $rateName }}</small><small>{{ $arrival->format(\App\Support\Region::fmt('D j M')) }} – {{ $departure->format(\App\Support\Region::fmt('D j M')) }}</small><small>{{ $guestText }}</small></div>
@@ -161,7 +152,10 @@
           </table>
           <ul class="rp-chosen" data-chosen></ul>
           <button type="button" class="rp-codebtn" data-quick="rp-code">{{ $code ? 'Code ' . $code . ' applied · change' : 'Add a promotional code' }}</button>
-          <p class="rp-total">Total <b data-total>{{ $m($quote['total']) }}</b></p>
+          @include('public.stay.voucher-box')
+          <p class="rp-vline" data-vline hidden>Gift voucher <span data-vamount></span></p>
+          <p class="rp-total">Total <b data-grand>{{ $m($quote['total'] + collect($basketItems)->sum(fn ($i) => $i['quote']['total'])) }}</b></p>
+          <p class="rp-due" data-dueline hidden>Due now <b data-due></b></p>
         </aside>
       </div>
     </section>
@@ -170,7 +164,7 @@
 
   @if ($ok)
   <div class="rp-bar" data-bar>
-    <div><span>{{ $t->name }} · {{ $rateName }}</span><b>Total <span data-total>{{ $m($quote['total']) }}</span></b></div>
+    <div><span>{{ $t->name }} · {{ $rateName }}</span><b>Total <span data-grand>{{ $m($quote['total'] + collect($basketItems)->sum(fn ($i) => $i['quote']['total'])) }}</span></b></div>
     <button type="button" class="rp-reserve" data-go="next">Continue booking</button>
   </div>
   @endif
@@ -210,6 +204,8 @@
   <p class="powered">Bookings by <a href="{{ config('booksuite.site_url') }}">BookSuite</a></p>
 </div>
 <script src="{{ asset('assets/staycal.js') }}?v={{ @filemtime(public_path('assets/staycal.js')) }}"></script>
+@if ($express)<script src="https://js.stripe.com/v3/"></script>@endif
+<script src="{{ asset('assets/staypay.js') }}?v={{ @filemtime(public_path('assets/staypay.js')) }}"></script>
 <script>
 (function () {
   var f = document.querySelector('[data-stayform]'); if (!f) { return; }
@@ -223,7 +219,7 @@
       if (days.length && unit) { var n = 0; days.forEach(function (d) { if (d.checked) { n++; } }); add = unit * n * q; } else { add = +st.dataset.each * q; }
       t += add; list.push([(q > 1 ? q + ' × ' : '') + tile.dataset.name, add, function () { setters[st.querySelector('input').name](0); }]);
     });
-    outs.forEach(function (o) { o.textContent = window.bsMoney(t, true); });
+    outs.forEach(function (o) { o.textContent = window.bsMoney(t, true); }); if (window.bsPay) { window.bsPay.current(t); }
     if (chosen) {
       chosen.innerHTML = '';
       list.forEach(function (it) { var li = document.createElement('li'); li.innerHTML = '<span></span><span></span><button type="button" aria-label="Remove">×</button>'; li.children[0].textContent = it[0]; li.children[1].textContent = window.bsMoney(it[1], true); li.children[2].addEventListener('click', it[2]); chosen.appendChild(li); });

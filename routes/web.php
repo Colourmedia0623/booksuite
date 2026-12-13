@@ -76,6 +76,11 @@ Route::get('/r/{restaurant}/stay', [\App\Http\Controllers\Public\StayController:
 Route::get('/r/{restaurant}/stay/calendar', [\App\Http\Controllers\Public\StayController::class, 'calendar'])->middleware('throttle:120,1')->name('public.stay.calendar');
 Route::get('/r/{restaurant}/stay/{type}', [\App\Http\Controllers\Public\StayController::class, 'show'])->whereNumber('type')->name('public.stay.show');
 Route::post('/r/{restaurant}/stay/{type}', [\App\Http\Controllers\Public\StayController::class, 'book'])->whereNumber('type')->middleware('throttle:10,10')->name('public.stay.book');
+Route::post('/r/{restaurant}/stay/{type}/basket', [\App\Http\Controllers\Public\StayController::class, 'addToBasket'])->whereNumber('type')->middleware('throttle:30,10')->name('public.stay.basket.add');
+Route::post('/r/{restaurant}/stay/basket/{i}/remove', [\App\Http\Controllers\Public\StayController::class, 'removeFromBasket'])->whereNumber('i')->name('public.stay.basket.remove');
+Route::get('/r/{restaurant}/stay/checkout', [\App\Http\Controllers\Public\StayController::class, 'checkoutPage'])->name('public.stay.checkout');
+Route::post('/r/{restaurant}/stay/checkout', [\App\Http\Controllers\Public\StayController::class, 'checkout'])->middleware('throttle:10,10')->name('public.stay.checkout.post');
+Route::get('/r/{restaurant}/stay/voucher', [\App\Http\Controllers\Public\StayController::class, 'voucherCheck'])->middleware('throttle:20,10')->name('public.stay.voucher');
 Route::post('/chat/{restaurant}', [\App\Http\Controllers\Public\ChatController::class, 'send'])->middleware('throttle:20,1')->name('public.chat.send');
 Route::options('/chat/{restaurant}', [\App\Http\Controllers\Public\ChatController::class, 'preflight']);
 Route::get('/chat/{restaurant}/{token}', [\App\Http\Controllers\Public\ChatController::class, 'poll'])->middleware('throttle:60,1')->name('public.chat.poll');

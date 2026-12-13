@@ -48,6 +48,10 @@
   </form>
 
   @if ($errors->any())<p class="err sh-msg">{{ $errors->first() }}</p>@endif
+  @if (session('basket_added'))<p class="notice notice-info sh-msg">{{ session('basket_added') }}</p>@endif
+  @if ($basketCount)
+    <div class="sh-basket"><span>Your basket: <b>{{ $basketCount }} room{{ $basketCount === 1 ? '' : 's' }}</b></span><a class="rp-reserve" href="{{ route('public.stay.checkout', [$r] + (($embed ?? false) ? ['embed' => 1] : [])) }}">Checkout</a></div>
+  @endif
   @foreach ($offers as $o)
     @php $when = $o->stay_from && $o->stay_to ? ' (' . $o->stay_from->format(\App\Support\Region::fmt('j M')) . ' to ' . $o->stay_to->format(\App\Support\Region::fmt('j M')) . ')' : ''; @endphp
     <p class="offerbar sh-msg"><b>{{ $o->name }}</b> · {{ $o->summary() }}{{ $o->min_nights > 1 ? ' when you stay ' . $o->min_nights . ' nights or more' : '' }}{{ $when }}. Taken off automatically.</p>
