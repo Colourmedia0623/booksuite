@@ -366,7 +366,7 @@ class TillController extends Controller
 
     /**
      * Managers set up the till's tiles: a colour for a menu, category, dish or product, and the
-     * favourites shown first on this till ("i12" a dish, "p7" a product).
+     * favourites shown first on this till ("i12" a dish, "p7" a product, "s3" a category, "m2" a menu).
      */
     public function tiles(Request $request, Restaurant $restaurant)
     {
@@ -383,8 +383,8 @@ class TillController extends Controller
         if ($request->has('colour')) {
             $model->forceFill(['tile_colour' => $d['colour'] ? strtolower($d['colour']) : null])->save();
         }
-        if ($request->has('favourite') && in_array($d['kind'], ['item', 'product'], true) && ($t = $this->till->onTill)) {
-            $key = ($d['kind'] === 'item' ? 'i' : 'p') . $d['id'];
+        if ($request->has('favourite') && ($t = $this->till->onTill)) {
+            $key = ['item' => 'i', 'product' => 'p', 'section' => 's', 'menu' => 'm'][$d['kind']] . $d['id'];
             $set = (array) $t->settings;
             $fav = array_values(array_diff((array) ($set['favourites'] ?? []), [$key]));
             if ($request->boolean('favourite')) {

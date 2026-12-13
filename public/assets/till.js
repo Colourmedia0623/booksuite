@@ -841,7 +841,7 @@
 			if (S.state.staff && S.state.staff.manager) {
 				var ed = document.createElement('button'); ed.type = 'button'; ed.className = 'crumb edit' + (S.editTiles ? ' on' : '');
 				ed.textContent = S.editTiles ? 'Done' : 'Edit tiles';
-				ed.addEventListener('click', function () { S.editTiles = !S.editTiles; if (S.editTiles) { toast('Tap a tile to change its colour, or to make a dish a favourite.'); } renderMenu(); });
+				ed.addEventListener('click', function () { S.editTiles = !S.editTiles; if (S.editTiles) { toast('Tap any tile (a dish, a category or a menu) to change its colour or add it to the favourites.'); } renderMenu(); });
 				tabs.appendChild(ed);
 			}
 			if (atTop) { S.section = null; }
@@ -862,7 +862,7 @@
 					menus.forEach(function (mm, idx) {
 						var all = []; mm.sections.forEach(function (sx) { all = all.concat(sx.items); });
 						tile(mm.name, mm.sections.length + ' categor' + (mm.sections.length === 1 ? 'y' : 'ies'), photoOf(all), function () { S.menu = idx; S.menuPicked = true; S.section = mm.sections.length === 1 ? mm.sections[0].id : null; renderMenu(); },
-							mm.colour, mm.id === 'products' ? null : function () { editTile('menu', mm.id, mm.name, mm.colour, null); });
+							mm.colour, mm.id === 'products' ? null : function () { editTile('menu', mm.id, mm.name, mm.colour, 'm' + mm.id); });
 					});
 					return;
 				}
@@ -871,7 +871,7 @@
 					grid.innerHTML = ''; grid.classList.add('cats');
 					if (menus.length === 1) { favourites(menus, grid); }
 					m.sections.forEach(function (sx) { tile(sx.name, sx.items.length + ' item' + (sx.items.length === 1 ? '' : 's'), photoOf(sx.items), function () { S.section = sx.id; renderMenu(); },
-						sx.colour, typeof sx.id === 'number' ? function () { editTile('section', sx.id, sx.name, sx.colour, null); } : null); });
+						sx.colour, typeof sx.id === 'number' ? function () { editTile('section', sx.id, sx.name, sx.colour, 's' + sx.id); } : null); });
 					return;
 				}
 			}
@@ -926,14 +926,35 @@
 			return b;
 	}
 	function favKeys() { return (S.state && S.state.screen && S.state.screen.favourites) || []; }
-	/** Favourite items for this till, shown first for quick entry. */
+	/** Favourites for this till, shown first on the home screen: dishes and drinks, and shortcuts to categories or menus. */
 	function favourites(menus, grid) {
 		var keys = favKeys(); if (!keys.length) { return; }
 		var all = {};
-		menus.forEach(function (mm) { mm.sections.forEach(function (sx) { sx.items.forEach(function (it) { all[it.pid ? 'p' + it.pid : 'i' + it.id] = it; }); }); });
-		var items = keys.map(function (k) { return all[k]; }).filter(Boolean); if (!items.length) { return; }
+		menus.forEach(function (mm, mi) {
+			if (typeof mm.id === 'number') { all['m' + mm.id] = { kind: 'menu', obj: mm, mi: mi }; }
+			mm.sections.forEach(function (sx) {
+				if (typeof sx.id === 'number') { all['s' + sx.id] = { kind: 'section', obj: sx, mi: mi }; }
+				sx.items.forEach(function (it) { all[it.pid ? 'p' + it.pid : 'i' + it.id] = { kind: 'item', obj: it }; });
+			});
+		});
+		var found = keys.map(function (k) { return all[k] ? Object.assign({ key: k }, all[k]) : null; }).filter(Boolean); if (!found.length) { return; }
 		var h = document.createElement('div'); h.className = 'favh'; h.textContent = '★ Favourites'; grid.appendChild(h);
-		items.forEach(function (it) { grid.appendChild(itemTile(it)); });
+		found.forEach(function (f) {
+			if (f.kind === 'item') { grid.appendChild(itemTile(f.obj)); return; }
+			// A shortcut tile straight to a category or a menu.
+			var o = f.obj, b = document.createElement('button'); b.type = 'button';
+			b.className = 'mcat favcat' + (S.editTiles ? ' editing' : '');
+			if (o.colour) { paint(b, o.colour); }
+			var n = f.kind === 'section' ? o.items.length + ' item' + (o.items.length === 1 ? '' : 's') : o.sections.length + ' categor' + (o.sections.length === 1 ? 'y' : 'ies');
+			b.innerHTML = '<span><b>' + esc(o.name) + '</b><small>★ ' + n + '</small></span>';
+			b.addEventListener('click', function () {
+				if (S.editTiles) { editTile(f.kind, o.id, o.name, o.colour, f.key); return; }
+				S.menu = f.mi; S.menuPicked = true;
+				S.section = f.kind === 'section' ? o.id : (o.sections.length === 1 ? o.sections[0].id : null);
+				renderMenu();
+			});
+			grid.appendChild(b);
+		});
 		var h2 = document.createElement('div'); h2.className = 'favh'; h2.textContent = 'Menus'; grid.appendChild(h2);
 	}
 	var SWATCHES = ['#5f6d52', '#4f7a5a', '#2f6f6a', '#5e85a0', '#3d5a80', '#6b5b95', '#9a4f5c', '#b5523b', '#c0822f', '#8a5a3c', '#d9c4a1', '#e1ede3', '#f6d6d0', '#2b2f27'];
@@ -948,7 +969,7 @@
 		var fav = key ? favKeys().indexOf(key) > -1 : false;
 		var html = '<div class="swatches">' + SWATCHES.map(function (c) { return '<button type="button" class="sw' + (c === colour ? ' on' : '') + '" data-sw="' + c + '" style="background:' + c + '" aria-label="' + c + '"></button>'; }).join('') +
 			'<button type="button" class="sw none' + (!colour ? ' on' : '') + '" data-sw="">Default</button></div>';
-		return ask({ title: name, text: 'Choose a colour for this tile' + (key ? ', or make it a favourite on this till.' : '.'), html: html,
+		return ask({ title: name, text: 'Choose a colour for this tile' + (key ? ', or add it to the favourites on this till’s home screen.' : '.'), html: html,
 			choices: key ? [{ label: fav ? '★ Remove from favourites' : '★ Add to favourites', cls: fav ? '' : 'primary' }] : [],
 			onOpen: function (form, finish) { $$('[data-sw]', form).forEach(function (x) { x.addEventListener('click', function () { finish({ colour: x.getAttribute('data-sw') }); }); }); } })
 			.then(function (v) {
