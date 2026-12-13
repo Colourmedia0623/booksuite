@@ -657,6 +657,7 @@
 	function renderBill() {
 		var c = S.check;
 		$('.tbill').classList.toggle('empty', !c);
+		$('.tbill').classList.toggle('noitems', !!c && !c.items.length);
 		if (!c) {
 			$('[data-blabel]').textContent = 'New sale'; $('[data-bmeta]').textContent = '';
 			$('[data-ballergy]').hidden = true;

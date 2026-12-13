@@ -35,7 +35,10 @@ button { cursor: pointer; }
 .ttabs { display: flex; flex-wrap: wrap; gap: 8px; }
 .ttabs button { background: #fff; border: 2px solid #c9cfbe; border-radius: 12px; padding: 10px 14px; font-weight: 700; }
 /* Bill */
-.tbill { display: grid; grid-template-columns: minmax(320px, 40%) 1fr; gap: 14px; padding: 10px; overflow: hidden; }
+.tbill { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 38%); gap: 14px; padding: 10px; overflow: hidden; }
+/* Menu on the left, the bill on the right */
+.tbill .mpane { order: 1; min-width: 0; }
+.tbill .bpane { order: 2; min-width: 0; }
 @media (max-width: 820px) { .tbill { grid-template-columns: 1fr; overflow: auto; } }
 .bpane, .mpane { background: #fff; border-radius: 18px; display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
 .bhead { display: flex; gap: 10px; align-items: center; padding: 10px 12px; border-bottom: 1px solid #ece4de; }
@@ -140,4 +143,6 @@ button { cursor: pointer; }
 .mi.mback span { color: rgba(255,255,255,.8); }
 .bempty { color: #6f7468; font-size: 15px; padding: 18px 4px; line-height: 1.5; }
 .tbtn.alloc { background: #e9efe4; border-color: #c9d6bf; font-weight: 700; }
-.tbill.empty [data-act="send"], .tbill.empty [data-act="sendcourse"], .tbill.empty [data-act="discount"], .tbill.empty [data-act="service"], .tbill.empty [data-act="move"], .tbill.empty [data-act="custom"], .tbill.empty [data-act="printbill"], .tbill.empty [data-act="voidcheck"], .tbill.empty [data-act="details"] { opacity: .45; }
+/* No buttons until something is on the sale */
+.tbill.empty .bacts, .tbill.empty [data-act="details"] { display: none; }
+.tbill.noitems .bacts [data-act]:not([data-act="voidcheck"]) { display: none; }
