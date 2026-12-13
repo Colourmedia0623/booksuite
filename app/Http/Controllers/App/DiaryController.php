@@ -129,6 +129,15 @@ class DiaryController extends Controller
         ];
     }
 
+    /** What the guest's email about this booking looks like (nothing is sent). */
+    public function emailPreview(\Illuminate\Http\Request $request, Restaurant $restaurant, Booking $booking)
+    {
+        abort_unless($booking->restaurant_id === $restaurant->id, 404);
+        $kinds = ['confirmed', 'requested', 'reminder', 'cancelled_by_you', 'cancelled_by_venue', 'thanks'];
+        $kind = in_array($request->query('kind'), $kinds, true) ? $request->query('kind') : 'confirmed';
+        return response()->view('mail.diner', ['b' => $booking, 'r' => $restaurant, 'kind' => $kind]);
+    }
+
     public function show(Restaurant $restaurant, Booking $booking)
     {
         abort_unless($booking->restaurant_id === $restaurant->id, 404);

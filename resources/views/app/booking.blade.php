@@ -98,4 +98,4 @@
     @endforeach
   </table>
 @endif
-<p class="muted" style="margin-top:16px;font-size:12px">Booked {{ $b->created_at->format(\App\Support\Region::fmt('j M Y, H:i')) }}. Guest link: <a href="{{ $b->manageUrl() }}" target="_blank" rel="noopener">view as guest</a></p>
+<p class="muted" style="margin-top:16px;font-size:12px"><a href="{{ route('app.bookings.email', [$restaurant, $b]) }}" target="_blank">See the guest’s email</a> · Booked {{ $b->created_at->format(\App\Support\Region::fmt('j M Y, H:i')) }}. Guest link: <a href="{{ $b->manageUrl() }}" target="_blank" rel="noopener">view as guest</a></p>

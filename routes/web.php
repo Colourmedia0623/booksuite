@@ -369,6 +369,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/diary/feed', [DiaryController::class, 'feed'])->name('diary.feed');
         Route::post('/bookings', [DiaryController::class, 'store'])->name('bookings.store');
         Route::get('/bookings/{booking}', [DiaryController::class, 'show'])->name('bookings.show');
+        Route::get('/bookings/{booking}/email-preview', [DiaryController::class, 'emailPreview'])->name('bookings.email');
         Route::post('/bookings/{booking}', [DiaryController::class, 'update'])->name('bookings.update');
         Route::post('/bookings/{booking}/status', [DiaryController::class, 'status'])->name('bookings.status');
         Route::post('/bookings/{booking}/move', [DiaryController::class, 'move'])->name('bookings.move');
