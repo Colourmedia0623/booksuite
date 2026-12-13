@@ -399,7 +399,10 @@
 	}
 	/** After putting a sale on a table or tab: say where it went, then back to the main screen for the next sale. */
 	function allocated(j, where) {
-		toast('Added to ' + where + '.');
+		var c = j.check, lines = c ? heldLines(c, null) : [];
+		if (lines.length) {
+			api('POST', '/checks/' + c.id + '/send', {}).then(function (k) { printKitchen(c, lines); toast('Added to ' + where + '. ' + (k.sent || 0) + ' sent to the kitchen.'); }).catch(fail);
+		} else { toast('Added to ' + where + '.'); }
 		S.check = null; S.section = null; S.menuPicked = false;
 		$('[data-mitems]').innerHTML = '';
 		showSale(); refresh();
@@ -780,8 +783,12 @@
 			},
 			printbill: function () { printReceipt(c, 'bill'); return Promise.resolve(); },
 			park: function () {
-				// Leave this bill open (on its table or tab) and go back to the main screen.
-				toast(c.table_id ? c.label + ' kept open.' : 'Added to ' + (c.name ? c.name + '’s tab' : c.label) + '.');
+				// Leave this bill open (on its table or tab), send any food waiting to the kitchen, and go back to the main screen.
+				var msg = c.table_id ? c.label + ' kept open' : 'Added to ' + (c.name ? c.name + '’s tab' : c.label);
+				var lines = heldLines(c, null);
+				if (lines.length) {
+					api('POST', p + '/send', {}).then(function (k) { printKitchen(c, lines); toast(msg + '. ' + (k.sent || 0) + ' sent to the kitchen.'); }).catch(fail);
+				} else { toast(msg + '.'); }
 				S.check = null; S.section = null; S.menuPicked = false; $('[data-mitems]').innerHTML = '';
 				var st = S.state && S.state.screen;
 				if (!st || st.start !== 'tables') { showSale(); } else { show(S.view === 'tabs' ? 'tabs' : 'tables'); }
