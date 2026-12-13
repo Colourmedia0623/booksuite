@@ -23,7 +23,7 @@ class StayDining
     {
         $out = [];
         for ($d = $s->arrival; $d->lte($s->departure); $d = $d->addDay()) {
-            $out[$d->format('Y-m-d')] = $d->format('D j M');
+            $out[$d->format('Y-m-d')] = $d->format(\App\Support\Region::fmt('D j M'));
         }
         return $out;
     }

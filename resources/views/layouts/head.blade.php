@@ -1,6 +1,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="csrf-token" content="{{ csrf_token() }}">
+<meta name="bs-money" content="{{ json_encode(\App\Support\Region::js()) }}">
+<script>window.bsMoney = (function (C) { return function (p, keep2) { var neg = p < 0; p = Math.round(Math.abs(p || 0)); var w = Math.floor(p / 100), c = p % 100; var n = String(w).replace(/\B(?=(\d{3})+(?!\d))/g, C.t) + (keep2 || c ? C.d + (c < 10 ? '0' : '') + c : ''); return (neg ? '−' : '') + (C.b ? C.s + (C.sp || C.s.length > 2 ? ' ' : '') + n : n + ' ' + C.s); }; })({!! json_encode(\App\Support\Region::js()) !!});</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{{ asset('assets/booksuite.css') }}?v={{ @filemtime(public_path('assets/booksuite.css')) }}">

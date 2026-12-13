@@ -3,7 +3,9 @@
 	var root = document.querySelector('[data-kiosk]');
 	if (!root) { return; }
 	var $ = function (s, el) { return (el || root).querySelector(s); }, $$ = function (s, el) { return Array.prototype.slice.call((el || root).querySelectorAll(s)); };
-	function money(p) { return '£' + (p / 100).toFixed(2); }
+	var CUR = (function () { try { return JSON.parse(document.querySelector('meta[name="bs-money"]').content); } catch (e) { return { s: '£', b: true, d: '.', t: ',', sp: false }; } })();
+	function fmtMoney(p, keep2) { var neg = p < 0; p = Math.abs(p || 0); var whole = Math.floor(p / 100), cents = p % 100; var n = String(whole).replace(/\B(?=(\d{3})+(?!\d))/g, CUR.t) + (keep2 || cents ? CUR.d + (cents < 10 ? '0' : '') + cents : ''); return (neg ? '−' : '') + (CUR.b ? CUR.s + (CUR.sp || CUR.s.length > 2 ? ' ' : '') + n : n + ' ' + CUR.s); }
+	function money(p) { return fmtMoney(p, true); }
 	function esc(s) { var d = document.createElement('div'); d.textContent = s == null ? '' : String(s); return d.innerHTML; }
 	var menus = []; try { menus = JSON.parse(document.getElementById('k-menus').textContent || '[]'); } catch (e) {}
 	var payMode = root.getAttribute('data-pay'), dineMode = root.getAttribute('data-dine'), idleSecs = +root.getAttribute('data-idle') || 90;

@@ -14,7 +14,7 @@
     <thead><tr><th>When</th><th>Who</th><th>What</th><th>Details</th></tr></thead>
     @foreach ($list as $a)
       <tr>
-        <td>{{ $a->created_at->format('D j M, H:i') }}</td>
+        <td>{{ $a->created_at->format(\App\Support\Region::fmt('D j M, H:i')) }}</td>
         <td>{{ $a->staff?->name ?? '—' }}@if ($a->approver && $a->approver->id !== $a->staff_id)<br><small class="muted">approved by {{ $a->approver->name }}</small>@endif</td>
         <td>{{ $labels[$a->action] ?? $a->action }}</td>
         <td><small>@foreach ($a->details ?? [] as $k => $v)@continue($v === null || $v === ''){{ $k === 'pence' ? \App\Models\Booking::money((int) $v) : ($k . ': ' . (is_array($v) ? json_encode($v) : $v)) }}@if (! $loop->last) · @endif @endforeach</small></td>

@@ -8,11 +8,11 @@
   @if ($r->comped)
     <h2>Free access</h2><p>{{ $r->source === 'gdg' ? 'BookSuite is included with your Green Dining Guide Premium plan.' : 'Your account has free access.' }}</p>
   @elseif ($sub && $sub->valid())
-    <div class="card-head"><h2>Your plan</h2><span class="badge badge-confirmed">{{ $sub->onTrial() ? 'Trial' : ($sub->onGracePeriod() ? 'Cancelled, ends ' . $sub->ends_at->format('j M') : 'Active') }}</span></div>
+    <div class="card-head"><h2>Your plan</h2><span class="badge badge-confirmed">{{ $sub->onTrial() ? 'Trial' : ($sub->onGracePeriod() ? 'Cancelled, ends ' . $sub->ends_at->format(\App\Support\Region::fmt('j M')) : 'Active') }}</span></div>
     <p>Change plan, update your card or download invoices in the billing portal.</p>
     <form method="post" action="{{ route('app.billing.portal', $r) }}">@csrf<button class="btn btn-primary">Manage billing</button></form>
   @else
-    <h2>{{ $r->trial_ends_at?->isFuture() ? 'You’re on a free trial until ' . $r->trial_ends_at->format('j F') : 'Your free trial has ended' }}</h2>
+    <h2>{{ $r->trial_ends_at?->isFuture() ? 'You’re on a free trial until ' . $r->trial_ends_at->format(\App\Support\Region::fmt('j F')) : 'Your free trial has ended' }}</h2>
     <p class="muted">Choose a plan to keep taking bookings. No commission per booking, ever. Cancel any time.</p>
   @endif
 </div>

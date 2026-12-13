@@ -7,13 +7,13 @@
 <div class="card zreport">
   <div class="zhead">
     <div><b>{{ $r->name }}</b><br>{{ $z->till?->name ?? $f['till'] }} · Z{{ $z->number }}</div>
-    <div class="muted">{{ $z->from_at?->timezone($tz)->format('D j M Y, H:i') }} to {{ $z->to_at->timezone($tz)->format('D j M Y, H:i') }}<br>Cashed up by {{ $f['by'] ?? '—' }}</div>
+    <div class="muted">{{ $z->from_at?->timezone($tz)->format(\App\Support\Region::fmt('D j M Y, H:i')) }} to {{ $z->to_at->timezone($tz)->format(\App\Support\Region::fmt('D j M Y, H:i')) }}<br>Cashed up by {{ $f['by'] ?? '—' }}</div>
   </div>
   <div class="zcash">
     <div><span>Float</span><b>{{ $m($f['float']) }}</b></div>
     <div><span>Should be in drawer</span><b>{{ $m($f['expected_cash']) }}</b></div>
     <div><span>Counted</span><b>{{ $m($f['counted'] ?? 0) }}</b></div>
-    <div class="exp {{ $os < 0 ? 'neg' : ($os > 0 ? 'pos' : 'ok') }}"><span>{{ $os === 0 ? 'Spot on' : ($os < 0 ? 'Short' : 'Over') }}</span><b>{{ $os === 0 ? '£0.00' : $m(abs($os)) }}</b></div>
+    <div class="exp {{ $os < 0 ? 'neg' : ($os > 0 ? 'pos' : 'ok') }}"><span>{{ $os === 0 ? 'Spot on' : ($os < 0 ? 'Short' : 'Over') }}</span><b>{{ $m(abs($os)) }}</b></div>
   </div>
   @if ($z->note)<p><b>Note:</b> {{ $z->note }}</p>@endif
   @include('app.partials.cashup-figures')

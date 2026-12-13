@@ -36,7 +36,7 @@
             <label class="switch" style="margin-bottom:12px"><input type="checkbox" name="visible" value="1" @checked($menu->visible)> Show on the public menu</label>
             <div class="grid-2" style="align-items:end">
               <label class="switch" style="margin-bottom:12px"><input type="checkbox" name="is_set" value="1" @checked($menu->is_set)> Set menu: guests choose one dish from each section (for groups, events and pre-orders)</label>
-              <label class="field"><span>Price per person (£)</span><input type="number" name="set_price" min="0" max="1000" step="0.5" value="{{ $menu->set_price_pence ? number_format($menu->set_price_pence / 100, 2, '.', '') : '' }}" placeholder="e.g. 35"></label>
+              <label class="field"><span>Price per person (@cur)</span><input type="number" name="set_price" min="0" max="1000" step="0.5" value="{{ $menu->set_price_pence ? number_format($menu->set_price_pence / 100, 2, '.', '') : '' }}" placeholder="e.g. 35"></label>
             </div>
             <div class="row" style="justify-content:space-between">
               <span class="row"><button class="btn btn-primary btn-sm">Save</button>

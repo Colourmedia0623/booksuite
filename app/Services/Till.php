@@ -90,7 +90,7 @@ class Till
         [$lines] = app(Orders::class)->price($c->restaurant, [['id' => $item->id, 'qty' => $qty, 'opts' => $opts, 'notes' => $notes]], true, $offline);
         $l = $lines[0];
         $new = $c->items()->create([
-            'menu_item_id' => $item->id, 'name' => $item->name, 'qty' => $l['qty'], 'unit_pence' => $l['unit_pence'], 'vat_rate' => (int) $item->vat_rate,
+            'menu_item_id' => $item->id, 'name' => $item->name, 'qty' => $l['qty'], 'unit_pence' => $l['unit_pence'], 'vat_rate' => (float) $item->vat_rate,
             'course' => $crs = (in_array($course, [1, 2, 3, 9], true) ? $course : CheckItem::courseFor($item)), 'options' => $l['options'], 'notes' => $l['notes'],
             // Drinks are poured at the bar, so they never wait to be sent to the kitchen.
             'seat' => $seat ?: null, 'status' => $crs === 9 ? 'sent' : 'held', 'sent_at' => $crs === 9 ? now() : null, 'added_by' => $by->id,
@@ -107,7 +107,7 @@ class Till
         $this->mustBeOpen($c);
         abort_unless($p->restaurant_id === $c->restaurant_id && $p->sell_on_till && $p->sell_price_pence !== null, 422, 'That product isn’t for sale on the till.');
         $i = $c->items()->create([
-            'stock_item_id' => $p->id, 'name' => $p->name, 'qty' => max(1, min(99, $qty)), 'unit_pence' => (int) $p->sell_price_pence, 'vat_rate' => (int) $p->sell_vat,
+            'stock_item_id' => $p->id, 'name' => $p->name, 'qty' => max(1, min(99, $qty)), 'unit_pence' => (int) $p->sell_price_pence, 'vat_rate' => (float) $p->sell_vat,
             'course' => in_array($p->category, ['beer', 'wine', 'spirits', 'soft', 'hot'], true) ? 9 : 2, 'status' => 'sent', 'sent_at' => now(), 'added_by' => $by->id,
         ]);
         app(Inventory::class)->checkItemsSold($c, [$i], $by->name);
@@ -115,11 +115,11 @@ class Till
     }
 
     /** A one-off item not on the menu, e.g. "Corkage". Managers only, or with a manager's PIN. */
-    public function addCustom(Check $c, PosStaff $by, string $name, int $pence, int $vat, ?string $pin): CheckItem
+    public function addCustom(Check $c, PosStaff $by, string $name, int $pence, float $vat, ?string $pin): CheckItem
     {
         $this->mustBeOpen($c);
         $ok = $this->approver($c->restaurant, $by, $pin);
-        $i = $c->items()->create(['name' => mb_substr($name, 0, 120), 'qty' => 1, 'unit_pence' => max(0, min(1000000, $pence)), 'vat_rate' => in_array($vat, [0, 5, 20], true) ? $vat : 20, 'course' => 2, 'status' => 'sent', 'sent_at' => now(), 'added_by' => $by->id]);
+        $i = $c->items()->create(['name' => mb_substr($name, 0, 120), 'qty' => 1, 'unit_pence' => max(0, min(1000000, $pence)), 'vat_rate' => array_key_exists(\App\Support\Region::rateKey($vat), \App\Support\Region::of($c->restaurant)['rates']) ? $vat : (float) \App\Support\Region::of($c->restaurant)['rate'], 'course' => 2, 'status' => 'sent', 'sent_at' => now(), 'added_by' => $by->id]);
         $this->audit($c->restaurant, $by, 'custom_item', $c, ['name' => $i->name, 'pence' => $i->unit_pence], $ok);
         return $i;
     }

@@ -14,10 +14,10 @@
           <input type="hidden" name="src" value="{{ $src }}"><input type="hidden" name="b" value="{{ $b }}"><input type="hidden" name="o" value="{{ $o }}">
           <p class="lbl">How much?</p>
           <div class="tipgrid">
-            @foreach ($amounts as $a)<label class="tipopt"><input type="radio" name="pick" value="{{ $a }}" @checked($loop->index === 1)><span>£{{ rtrim(rtrim(number_format($a, 2), '0'), '.') }}</span></label>@endforeach
+            @foreach ($amounts as $a)<label class="tipopt"><input type="radio" name="pick" value="{{ $a }}" @checked($loop->index === 1)><span>{{ \App\Support\Region::money((int) round($a * 100)) }}</span></label>@endforeach
             <label class="tipopt"><input type="radio" name="pick" value="other"><span>Other</span></label>
           </div>
-          <label class="field" data-other hidden><span>Amount (£)</span><input type="number" step="0.50" min="1" max="500" inputmode="decimal" data-other-in></label>
+          <label class="field" data-other hidden><span>Amount (@cur)</span><input type="number" step="0.50" min="1" max="500" inputmode="decimal" data-other-in></label>
           <input type="hidden" name="amount" value="{{ $amounts[1] ?? $amounts[0] }}" data-amount>
           @if ($people->isNotEmpty())
             <label class="field"><span>Who for?</span><select name="staff_id"><option value="">The whole team</option>@foreach ($people as $p)<option value="{{ $p->id }}">{{ $p->name }}{{ $p->job ? ' (' . $p->job . ')' : '' }}</option>@endforeach</select></label>
@@ -26,7 +26,7 @@
             <label class="field"><span>Your name <small>(optional)</small></span><input name="name" maxlength="120" autocomplete="given-name"></label>
             <label class="field"><span>A message <small>(optional)</small></span><input name="message" maxlength="300" placeholder="e.g. Lovely evening, thank you!"></label>
           </div>
-          <button class="btn btn-primary btn-lg btn-block" data-tipbtn>Tip £{{ rtrim(rtrim(number_format($amounts[1] ?? $amounts[0], 2), '0'), '.') }} by card</button>
+          <button class="btn btn-primary btn-lg btn-block" data-tipbtn>Tip {{ \App\Support\Region::money((int) round(($amounts[1] ?? $amounts[0]) * 100)) }} by card</button>
           <p class="muted" style="font-size:13px;margin-top:10px">Every penny goes to the team, shared as set out in {{ $r->name }}’s tipping policy.</p>
         </form>
       @endif
@@ -39,7 +39,7 @@
 (function () {
   var f = document.querySelector('[data-tipform]'); if (!f) { return; }
   var amt = f.querySelector('[data-amount]'), other = f.querySelector('[data-other]'), oin = f.querySelector('[data-other-in]'), btn = f.querySelector('[data-tipbtn]');
-  function money(v) { v = +v || 0; return '£' + (v % 1 ? v.toFixed(2) : v); }
+  function money(v) { return window.bsMoney(Math.round((+v || 0) * 100)); }
   function sync() {
     var p = f.querySelector('input[name=pick]:checked'), isOther = p && p.value === 'other';
     other.hidden = !isOther; oin.required = isOther;

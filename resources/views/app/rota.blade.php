@@ -6,7 +6,7 @@
 @section('content')
 @if ($errors->any())<div class="notice notice-warn">{{ $errors->first() }}</div>@endif
 <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:12px">
-  <div class="row" style="gap:6px"><a class="btn btn-ghost btn-sm" href="{{ route('app.rota', [$r, 'week' => $mon->subWeek()->format('Y-m-d')]) }}" aria-label="Previous week">←</a><b style="font-size:18px;padding:0 6px">Week of {{ $mon->format('j F Y') }}</b><a class="btn btn-ghost btn-sm" href="{{ route('app.rota', [$r, 'week' => $mon->addWeek()->format('Y-m-d')]) }}" aria-label="Next week">→</a> <a class="btn btn-ghost btn-sm" href="{{ route('app.rota', $r) }}">This week</a></div>
+  <div class="row" style="gap:6px"><a class="btn btn-ghost btn-sm" href="{{ route('app.rota', [$r, 'week' => $mon->subWeek()->format('Y-m-d')]) }}" aria-label="Previous week">←</a><b style="font-size:18px;padding:0 6px">Week of {{ $mon->format(\App\Support\Region::fmt('j F Y')) }}</b><a class="btn btn-ghost btn-sm" href="{{ route('app.rota', [$r, 'week' => $mon->addWeek()->format('Y-m-d')]) }}" aria-label="Next week">→</a> <a class="btn btn-ghost btn-sm" href="{{ route('app.rota', $r) }}">This week</a></div>
   <form method="post" action="{{ route('app.rota.copy', $r) }}">@csrf<input type="hidden" name="week" value="{{ $wk }}"><button class="btn btn-ghost btn-sm">Copy last week’s shifts</button></form>
 </div>
 @if ($staff->isEmpty())
@@ -14,7 +14,7 @@
 @else
 <div class="card rota-wrap" style="padding:0">
   <table class="rota" data-rota data-save="{{ route('app.rota.save', $r) }}" data-del="{{ route('app.rota.delete', $r) }}">
-    <thead><tr><th>Team</th>@foreach ($days as $day)<th class="{{ $day->format('Y-m-d') === $today ? 'today' : '' }}">{{ $day->format('D') }}<small>{{ $day->format('j M') }}</small></th>@endforeach<th>Hours</th></tr></thead>
+    <thead><tr><th>Team</th>@foreach ($days as $day)<th class="{{ $day->format('Y-m-d') === $today ? 'today' : '' }}">{{ $day->format('D') }}<small>{{ $day->format(\App\Support\Region::fmt('j M')) }}</small></th>@endforeach<th>Hours</th></tr></thead>
     <tbody>
       @foreach ($staff as $p)
         @php $hrs = 0; @endphp
@@ -22,7 +22,7 @@
           <th><a href="{{ route('app.staff.show', [$r, $p]) }}">{{ $p->name }}</a><small>{{ $p->job ?: ($p->role === 'manager' ? 'Manager' : '') }}{{ $p->in_tips ? '' : ' · not in tips' }}</small></th>
           @foreach ($days as $day)
             @php $key = $p->id . '|' . $day->format('Y-m-d'); $off = $off[$key] ?? null; $av = $p->availableOn($day->dayOfWeekIso); $list = $shifts[$key] ?? collect(); @endphp
-            <td class="{{ $off ? 'is-off' : ($av === 'off' ? 'is-unav' : '') }}" data-cell data-staff="{{ $p->id }}" data-name="{{ $p->name }}" data-date="{{ $day->format('Y-m-d') }}" data-day="{{ $day->format('D j M') }}"
+            <td class="{{ $off ? 'is-off' : ($av === 'off' ? 'is-unav' : '') }}" data-cell data-staff="{{ $p->id }}" data-name="{{ $p->name }}" data-date="{{ $day->format('Y-m-d') }}" data-day="{{ $day->format(\App\Support\Region::fmt('D j M')) }}"
               data-warn="{{ $off ? $p->name . ' is off: ' . $off->label() . ($off->note ? ' (' . $off->note . ')' : '') : ($av === 'off' ? $p->name . ' isn’t usually available on ' . $day->format('l') . 's.' : ($av ? $p->name . ' is usually available ' . $av . ' on ' . $day->format('l') . 's.' : '')) }}">
               @if ($off)<span class="rota-off">{{ $off->label() }}</span>@elseif ($av && $av !== 'off' && $list->isEmpty())<span class="rota-av">{{ $av }}</span>@endif
               @foreach ($list as $sh)

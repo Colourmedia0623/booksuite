@@ -46,7 +46,7 @@ class StripeTerminal implements Driver
         $s = $this->payments->stripe();
         try {
             $pi = $s->paymentIntents->create([
-                'amount' => $a->total(), 'currency' => 'gbp',
+                'amount' => $a->total(), 'currency' => \App\Support\Region::stripeCurrency($a->restaurant),
                 'payment_method_types' => ['card_present'], 'capture_method' => 'automatic',
                 'on_behalf_of' => $r->connect_id, 'transfer_data' => ['destination' => $r->connect_id],
                 'description' => 'Bill #' . $a->check->number . ', ' . $r->name,

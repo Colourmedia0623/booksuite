@@ -14,7 +14,7 @@
       <label class="field"><span>Ends</span><input type="time" name="end" value="{{ old('end', $e->ends_at?->format('H:i') ?? '22:30') }}" required></label>
       <label class="field"><span>Places</span><input type="number" name="capacity" min="1" max="2000" value="{{ old('capacity', $e->capacity) }}" required></label>
       <label class="field"><span>Most per booking</span><input type="number" name="max_per_booking" min="1" max="50" value="{{ old('max_per_booking', $e->max_per_booking) }}" required></label>
-      <label class="field"><span>Price per person (£)</span><input type="number" name="price" min="0" max="1000" step="0.01" value="{{ old('price', $e->price_pence / 100) }}"><small class="hint">0 = free; paid tickets need Stripe connected</small></label>
+      <label class="field"><span>Price per person (@cur)</span><input type="number" name="price" min="0" max="1000" step="0.01" value="{{ old('price', $e->price_pence / 100) }}"><small class="hint">0 = free; paid tickets need Stripe connected</small></label>
     </div>
     @php $setMenus = $restaurant->setMenus()->get(); @endphp
     <label class="field"><span>Set menu for pre-orders <small>(optional)</small></span><select name="menu_id"><option value="">None</option>@foreach ($setMenus as $m)<option value="{{ $m->id }}" @selected(old('menu_id', $e->menu_id) == $m->id)>{{ $m->label() }}</option>@endforeach</select>

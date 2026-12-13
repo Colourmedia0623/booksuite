@@ -13,7 +13,7 @@
   <table class="dtable">
     <thead><tr><th>When</th><th>Item</th><th>What</th><th>Change</th><th>Value</th><th>By</th></tr></thead>
     @foreach ($list as $m)
-      <tr><td>{{ $m->created_at->format('D j M, H:i') }}</td><td>{{ $m->item?->name }}</td><td>{{ StockMove::REASONS[$m->reason] ?? $m->reason }}@if ($m->ref) · {{ $m->ref }}@endif @if ($m->note)<br><small class="muted">{{ $m->note }}</small>@endif</td>
+      <tr><td>{{ $m->created_at->format(\App\Support\Region::fmt('D j M, H:i')) }}</td><td>{{ $m->item?->name }}</td><td>{{ StockMove::REASONS[$m->reason] ?? $m->reason }}@if ($m->ref) · {{ $m->ref }}@endif @if ($m->note)<br><small class="muted">{{ $m->note }}</small>@endif</td>
         <td class="{{ $m->change < 0 ? 'neg' : 'pos' }}">{{ $m->change > 0 ? '+' : '' }}{{ $m->item ? $m->item->show($m->change) : $m->change }}</td><td>{{ \App\Models\Booking::money((int) $m->cost_pence) }}</td><td>{{ $m->by }}</td></tr>
     @endforeach
   </table>

@@ -1,5 +1,5 @@
 @extends('layouts.bare')
-@section('title', 'Day sheet ' . $day->format('j M'))
+@section('title', 'Day sheet ' . $day->format(\App\Support\Region::fmt('j M')))
 @push('head')
 <style>
   body { background: #fff; }
@@ -22,8 +22,8 @@
     <button class="btn btn-primary" onclick="window.print()">Print</button>
     <a class="btn btn-ghost" href="{{ route('app.diary', [$r, 'day' => $day->format('Y-m-d')]) }}">Back to diary</a>
   </div>
-  <h1>{{ $r->name }}: {{ $day->format('l j F Y') }}</h1>
-  <p class="meta">{{ $bookings->count() }} bookings · {{ $bookings->sum('party') }} covers · printed {{ $r->wallNow()->format('j M, H:i') }}</p>
+  <h1>{{ $r->name }}: {{ $day->format(\App\Support\Region::fmt('l j F Y')) }}</h1>
+  <p class="meta">{{ $bookings->count() }} bookings · {{ $bookings->sum('party') }} covers · printed {{ $r->wallNow()->format(\App\Support\Region::fmt('j M, H:i')) }}</p>
   @if ($bookings->isEmpty())
     <p>No bookings.</p>
   @else

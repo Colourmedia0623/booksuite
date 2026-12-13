@@ -20,7 +20,7 @@
         </form>
 
         @if ($results !== null)
-          <h2 class="stays-h">{{ $arrival->format('D j M') }} to {{ $departure->format('D j M Y') }}</h2>
+          <h2 class="stays-h">{{ $arrival->format(\App\Support\Region::fmt('D j M')) }} to {{ $departure->format(\App\Support\Region::fmt('D j M Y')) }}</h2>
           @forelse ($results as $x)
             @php $t = $x['type']; $q = $x['quote']; $photo = ($t->photos ?? [])[0] ?? null; @endphp
             <div class="staytype">

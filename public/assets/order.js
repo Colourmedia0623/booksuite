@@ -5,7 +5,9 @@
 	var key = root.getAttribute('data-key'), cart = [];
 	try { cart = JSON.parse(sessionStorage.getItem(key) || '[]') || []; } catch (e) { cart = []; }
 	function save() { try { sessionStorage.setItem(key, JSON.stringify(cart)); } catch (e) {} }
-	function money(p) { return '£' + (p / 100).toFixed(2).replace(/\.00$/, ''); }
+	var CUR = (function () { try { return JSON.parse(document.querySelector('meta[name="bs-money"]').content); } catch (e) { return { s: '£', b: true, d: '.', t: ',', sp: false }; } })();
+	function fmtMoney(p, keep2) { var neg = p < 0; p = Math.abs(p || 0); var whole = Math.floor(p / 100), cents = p % 100; var n = String(whole).replace(/\B(?=(\d{3})+(?!\d))/g, CUR.t) + (keep2 || cents ? CUR.d + (cents < 10 ? '0' : '') + cents : ''); return (neg ? '−' : '') + (CUR.b ? CUR.s + (CUR.sp || CUR.s.length > 2 ? ' ' : '') + n : n + ' ' + CUR.s); }
+	function money(p) { return fmtMoney(p, false); }
 	function esc(s) { var d = document.createElement('div'); d.textContent = s == null ? '' : String(s); return d.innerHTML; }
 	var $ = function (s, el) { return (el || root).querySelector(s); }, $$ = function (s, el) { return Array.prototype.slice.call((el || root).querySelectorAll(s)); };
 

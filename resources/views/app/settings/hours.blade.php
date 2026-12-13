@@ -34,7 +34,7 @@
       @if ($closures->isNotEmpty())
         <table class="dtable" style="margin-bottom:16px">
           @foreach ($closures as $c)
-            <tr><td><b>{{ $c->date->format('D j M Y') }}</b></td><td>{{ $c->from_time || $c->until_time ? substr($c->from_time ?? '00:00', 0, 5) . '–' . substr($c->until_time ?? '24:00', 0, 5) : 'All day' }}</td><td>{{ $c->note }}</td>
+            <tr><td><b>{{ $c->date->format(\App\Support\Region::fmt('D j M Y')) }}</b></td><td>{{ $c->from_time || $c->until_time ? substr($c->from_time ?? '00:00', 0, 5) . '–' . substr($c->until_time ?? '24:00', 0, 5) : 'All day' }}</td><td>{{ $c->note }}</td>
               <td style="text-align:right"><form method="post" action="{{ route('app.settings.closures.delete', [$r, $c]) }}">@csrf<button class="btn btn-ghost btn-sm">Remove</button></form></td></tr>
           @endforeach
         </table>

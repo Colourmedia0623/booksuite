@@ -4,7 +4,7 @@
 @php $r = $restaurant; $in = $day['inhouse']->keyBy('stay_unit_id'); $arr = $day['arrivals']->keyBy('stay_unit_id'); $dep = $day['departures']->keyBy('stay_unit_id'); @endphp
 @section('content')
 @include('app.stays.nav')
-<p class="muted" style="margin-top:-6px">{{ $today->format('l j F') }}. Rooms are marked “To clean” when the guest checks out. Tap a button to change one.</p>
+<p class="muted" style="margin-top:-6px">{{ $today->format(\App\Support\Region::fmt('l j F')) }}. Rooms are marked “To clean” when the guest checks out. Tap a button to change one.</p>
 <div class="hkgrid">
 @foreach ($units as $u)
   @php $a = $arr->get($u->id); $d = $dep->get($u->id); $i = $in->get($u->id); @endphp

@@ -30,7 +30,7 @@ class Payments
         if (! $r->connect_id) {
             $acct = $s->accounts->create([
                 'type' => 'express',
-                'country' => 'GB',
+                'country' => \App\Support\Region::of($r)['code'],
                 'email' => $r->stripeEmail(),
                 'capabilities' => ['card_payments' => ['requested' => true], 'transfers' => ['requested' => true]],
                 'business_profile' => ['name' => $r->name, 'mcc' => '5812', 'url' => $r->website ?: $r->publicUrl()],
@@ -76,7 +76,7 @@ class Payments
             'line_items' => [[
                 'quantity' => $b->party,
                 'price_data' => [
-                    'currency' => 'gbp',
+                    'currency' => \App\Support\Region::stripeCurrency($r),
                     'unit_amount' => (int) round($b->deposit_pence / max(1, $b->party)),
                     'product_data' => ['name' => $b->event_id ? 'Ticket: ' . $b->event->title . ', ' . $r->name . ', ' . $b->when() : 'Table deposit: ' . $r->name . ', ' . $b->when()],
                 ],
@@ -129,7 +129,7 @@ class Payments
             'customer_email' => $v->buyer_email,
             'line_items' => [[
                 'quantity' => 1,
-                'price_data' => ['currency' => 'gbp', 'unit_amount' => $v->value_pence, 'product_data' => ['name' => 'Gift voucher: ' . $v->label() . ', ' . $r->name]],
+                'price_data' => ['currency' => \App\Support\Region::stripeCurrency($r), 'unit_amount' => $v->value_pence, 'product_data' => ['name' => 'Gift voucher: ' . $v->label() . ', ' . $r->name]],
             ]],
             'payment_intent_data' => [
                 'transfer_data' => ['destination' => $r->connect_id],
@@ -170,9 +170,9 @@ class Payments
             'customer_email' => $o->email ?: null,
             'line_items' => $o->items->map(fn ($i) => [
                 'quantity' => $i->qty,
-                'price_data' => ['currency' => 'gbp', 'unit_amount' => $i->unit_pence, 'product_data' => ['name' => $i->name . ($i->options ? ' (' . implode(', ', $i->options) . ')' : '')]],
-            ])->values()->when($o->delivery_fee_pence > 0, fn ($c) => $c->push(['quantity' => 1, 'price_data' => ['currency' => 'gbp', 'unit_amount' => (int) $o->delivery_fee_pence, 'product_data' => ['name' => 'Delivery']]]))
-                ->when($o->tip_pence > 0, fn ($c) => $c->push(['quantity' => 1, 'price_data' => ['currency' => 'gbp', 'unit_amount' => (int) $o->tip_pence, 'product_data' => ['name' => 'Tip for the team']]]))->all(),
+                'price_data' => ['currency' => \App\Support\Region::stripeCurrency($r), 'unit_amount' => $i->unit_pence, 'product_data' => ['name' => $i->name . ($i->options ? ' (' . implode(', ', $i->options) . ')' : '')]],
+            ])->values()->when($o->delivery_fee_pence > 0, fn ($c) => $c->push(['quantity' => 1, 'price_data' => ['currency' => \App\Support\Region::stripeCurrency($r), 'unit_amount' => (int) $o->delivery_fee_pence, 'product_data' => ['name' => 'Delivery']]]))
+                ->when($o->tip_pence > 0, fn ($c) => $c->push(['quantity' => 1, 'price_data' => ['currency' => \App\Support\Region::stripeCurrency($r), 'unit_amount' => (int) $o->tip_pence, 'product_data' => ['name' => 'Tip for the team']]]))->all(),
             'payment_intent_data' => [
                 'transfer_data' => ['destination' => $r->connect_id],
                 'on_behalf_of' => $r->connect_id,
@@ -194,7 +194,7 @@ class Payments
         $r = $t->restaurant;
         $session = $this->stripe()->checkout->sessions->create([
             'mode' => 'payment',
-            'line_items' => [['quantity' => 1, 'price_data' => ['currency' => 'gbp', 'unit_amount' => $t->amount_pence, 'product_data' => ['name' => 'Tip for ' . ($t->staff_name ?: 'the team') . ' at ' . $r->name]]]],
+            'line_items' => [['quantity' => 1, 'price_data' => ['currency' => \App\Support\Region::stripeCurrency($r), 'unit_amount' => $t->amount_pence, 'product_data' => ['name' => 'Tip for ' . ($t->staff_name ?: 'the team') . ' at ' . $r->name]]]],
             'payment_intent_data' => ['transfer_data' => ['destination' => $r->connect_id], 'on_behalf_of' => $r->connect_id, 'description' => 'Tip, ' . $r->name, 'metadata' => ['tip_id' => $t->id]],
             'metadata' => ['tip_id' => $t->id, 'kind' => 'tip'],
             'expires_at' => time() + 31 * 60,
@@ -222,9 +222,9 @@ class Payments
     {
         $r = $c->restaurant;
         $due = $c->due();
-        $lines = [['quantity' => 1, 'price_data' => ['currency' => 'gbp', 'unit_amount' => $due, 'product_data' => ['name' => 'Your bill at ' . $r->name . ' (' . $c->label() . ')']]]];
+        $lines = [['quantity' => 1, 'price_data' => ['currency' => \App\Support\Region::stripeCurrency($r), 'unit_amount' => $due, 'product_data' => ['name' => 'Your bill at ' . $r->name . ' (' . $c->label() . ')']]]];
         if ($tip > 0) {
-            $lines[] = ['quantity' => 1, 'price_data' => ['currency' => 'gbp', 'unit_amount' => $tip, 'product_data' => ['name' => 'Tip for the team']]];
+            $lines[] = ['quantity' => 1, 'price_data' => ['currency' => \App\Support\Region::stripeCurrency($r), 'unit_amount' => $tip, 'product_data' => ['name' => 'Tip for the team']]];
         }
         $session = $this->stripe()->checkout->sessions->create([
             'mode' => 'payment',
@@ -279,7 +279,7 @@ class Payments
         $session = $this->stripe()->checkout->sessions->create([
             'mode' => 'payment',
             'customer_email' => $s->email ?: null,
-            'line_items' => [['quantity' => 1, 'price_data' => ['currency' => 'gbp', 'unit_amount' => $amount,
+            'line_items' => [['quantity' => 1, 'price_data' => ['currency' => \App\Support\Region::stripeCurrency($r), 'unit_amount' => $amount,
                 'product_data' => ['name' => $what . ': ' . $s->type->name . ', ' . $r->name . ', ' . $s->dates()]]]],
             'payment_intent_data' => [
                 'transfer_data' => ['destination' => $r->connect_id], 'on_behalf_of' => $r->connect_id,
@@ -303,7 +303,7 @@ class Payments
         $s->stripe_customer ??= $this->stripe()->customers->create(['email' => $s->email ?: null, 'name' => $s->name, 'metadata' => ['stay_id' => $s->id]])->id;
         $s->save();
         $session = $this->stripe()->checkout->sessions->create([
-            'mode' => 'setup', 'customer' => $s->stripe_customer, 'currency' => 'gbp',
+            'mode' => 'setup', 'customer' => $s->stripe_customer, 'currency' => \App\Support\Region::stripeCurrency($s->restaurant),
             'setup_intent_data' => ['metadata' => ['stay_id' => $s->id]],
             'metadata' => ['stay_id' => $s->id, 'kind' => 'stay_setup'],
             'expires_at' => time() + 31 * 60,
@@ -359,7 +359,7 @@ class Payments
         $r = $s->restaurant;
         try {
             $pi = $this->stripe()->paymentIntents->create([
-                'amount' => $amount, 'currency' => 'gbp', 'customer' => $s->stripe_customer, 'payment_method' => $s->stripe_pm,
+                'amount' => $amount, 'currency' => \App\Support\Region::stripeCurrency($r), 'customer' => $s->stripe_customer, 'payment_method' => $s->stripe_pm,
                 'off_session' => true, 'confirm' => true,
                 'transfer_data' => ['destination' => $r->connect_id], 'on_behalf_of' => $r->connect_id,
                 'description' => $what . ', ' . $r->name . ' (' . $s->ref . ')', 'metadata' => ['stay_id' => $s->id],

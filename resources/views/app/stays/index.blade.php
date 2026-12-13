@@ -45,7 +45,7 @@
       @foreach ($t->units as $u)
         <div class="trow">
           <div class="tunit"><b>{{ $u->name }}</b>@if ($u->housekeeping !== 'clean')<small class="hk hk-{{ $u->housekeeping }}">{{ \App\Models\StayUnit::HOUSEKEEPING[$u->housekeeping] }}</small>@endif</div>
-          @for ($i = 0; $i < $days; $i++)@php $d = $from->addDays($i); @endphp<a class="tcell{{ $d->equalTo($today) ? ' today' : '' }}{{ in_array($d->dayOfWeekIso, [6, 7]) ? ' wkend' : '' }}" style="grid-column: {{ $i + 2 }}" href="{{ route('app.stays.new', [$r, 'unit' => $u->id, 'date' => $d->format('Y-m-d')]) }}" aria-label="Book {{ $u->name }} on {{ $d->format('j M') }}"></a>@endfor
+          @for ($i = 0; $i < $days; $i++)@php $d = $from->addDays($i); @endphp<a class="tcell{{ $d->equalTo($today) ? ' today' : '' }}{{ in_array($d->dayOfWeekIso, [6, 7]) ? ' wkend' : '' }}" style="grid-column: {{ $i + 2 }}" href="{{ route('app.stays.new', [$r, 'unit' => $u->id, 'date' => $d->format('Y-m-d')]) }}" aria-label="Book {{ $u->name }} on {{ $d->format(\App\Support\Region::fmt('j M')) }}"></a>@endfor
           @foreach ($stays->get($u->id, collect()) as $s)
             @php $a = max(0, (int) $from->diffInDays($s->arrival, false)); $b = min($days, (int) $from->diffInDays($s->departure, false)); @endphp
             @if ($b > $a)<a class="tbar st-{{ $s->status }}" style="grid-column: {{ $a + 2 }} / {{ $b + 2 }}" href="{{ route('app.stays.show', [$r, $s]) }}" title="{{ $s->name }} · {{ $s->dates() }}"><b>{{ $s->name }}</b><small>{{ $s->guests() }}p{{ $s->balance() > 0 && $s->status !== 'checked_out' ? ' · ' . $m($s->balance()) : '' }}</small></a>@endif

@@ -90,7 +90,7 @@ class MenuItem extends Model
                 $c = trim($c);
                 if ($c === '') { continue; }
                 $price = 0;
-                if (preg_match('/^(.*?)\s*\+\s*£?\s*(\d+(?:\.\d{1,2})?)$/u', $c, $p)) { $c = trim($p[1]); $price = (int) round((float) $p[2] * 100); }
+                if (preg_match('/^(.*?)\s*\+\s*[£€$]?\s*(\d+(?:[.,]\d{1,2})?)\s*€?$/u', $c, $p)) { $c = trim($p[1]); $price = (int) round((float) str_replace(',', '.', $p[2]) * 100); }
                 $choices[] = ['name' => mb_substr($c, 0, 60), 'price_pence' => $price];
             }
             if ($choices) {

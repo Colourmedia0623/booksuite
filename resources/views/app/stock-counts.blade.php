@@ -15,7 +15,7 @@
     <thead><tr><th>Started</th><th>What</th><th>By</th><th>Status</th><th>Difference</th></tr></thead>
     @foreach ($counts as $c)
       @php $diff = collect($c->result ?? [])->sum('value'); @endphp
-      <tr><td><a href="{{ route('app.stock.count', [$r, $c]) }}">{{ $c->created_at->format('D j M, H:i') }}</a></td><td>{{ $c->area ? StockItem::CATEGORIES[$c->area] : 'Everything' }}</td><td>{{ $c->by }}</td><td>{{ $c->status === 'done' ? 'Finished' : 'In progress' }}</td>
+      <tr><td><a href="{{ route('app.stock.count', [$r, $c]) }}">{{ $c->created_at->format(\App\Support\Region::fmt('D j M, H:i')) }}</a></td><td>{{ $c->area ? StockItem::CATEGORIES[$c->area] : 'Everything' }}</td><td>{{ $c->by }}</td><td>{{ $c->status === 'done' ? 'Finished' : 'In progress' }}</td>
         <td class="{{ $diff < 0 ? 'neg' : 'pos' }}">{{ $c->status === 'done' ? ($diff < 0 ? '−' : '+') . \App\Models\Booking::money(abs($diff)) : '' }}</td></tr>
     @endforeach
   </table>@endif

@@ -72,7 +72,7 @@ class StayController extends Controller
                 $this->dining->bookTable($stay->load('restaurant', 'unit', 'type'), $d['dine_date'], $d['dine_time'], (int) ($d['dine_party'] ?? ($d['adults'] + ($d['children'] ?? 0))));
             } catch (\App\Services\BookingException $e) {
                 $stay->update(['notes' => trim(($stay->notes ? $stay->notes . "\n" : '') . 'Asked for a table on ' . $d['dine_date'] . ' at ' . $d['dine_time'] . ', but it wasn’t free online.')]);
-                session()->flash('table_problem', 'We couldn’t book your table for ' . CarbonImmutable::parse($d['dine_date'])->format('D j M') . ' at ' . $d['dine_time'] . ': ' . $e->getMessage() . ' You can choose another time below.');
+                session()->flash('table_problem', 'We couldn’t book your table for ' . CarbonImmutable::parse($d['dine_date'])->format(\App\Support\Region::fmt('D j M')) . ' at ' . $d['dine_time'] . ': ' . $e->getMessage() . ' You can choose another time below.');
             }
         }
         if ($mode === 'guarantee') {
@@ -112,9 +112,9 @@ class StayController extends Controller
                 return back()->withErrors(['dine_time' => $e->getMessage()])->withInput();
             }
             if ($r->email) {
-                app(\App\Services\Notifier::class)->mail($r->email, 'Table booked by a room guest: ' . $s->name . ', ' . $b->starts_at->format('D j M H:i'), 'mail.stay', ['s' => $s->fresh(), 'r' => $r, 'kind' => 'venue_table'], $s->email);
+                app(\App\Services\Notifier::class)->mail($r->email, 'Table booked by a room guest: ' . $s->name . ', ' . $b->starts_at->format(\App\Support\Region::fmt('D j M H:i')), 'mail.stay', ['s' => $s->fresh(), 'r' => $r, 'kind' => 'venue_table'], $s->email);
             }
-            return redirect()->to($s->manageUrl())->with('ok', 'Your table is booked for ' . $b->party . ' on ' . $b->starts_at->format('l j F') . ' at ' . $b->starts_at->format('H:i') . '.');
+            return redirect()->to($s->manageUrl())->with('ok', 'Your table is booked for ' . $b->party . ' on ' . $b->starts_at->format(\App\Support\Region::fmt('l j F')) . ' at ' . $b->starts_at->format('H:i') . '.');
         }
         if ($do === 'complete' && in_array($s->status, ['awaiting_payment', 'expired'], true)) {
             // Finishing a payment that was left: only if the room is still free.
@@ -162,7 +162,7 @@ class StayController extends Controller
     {
         $out = [];
         for ($x = $a; $x->lte($d); $x = $x->addDay()) {
-            $out[$x->format('Y-m-d')] = $x->format('D j M');
+            $out[$x->format('Y-m-d')] = $x->format(\App\Support\Region::fmt('D j M'));
         }
         return $out;
     }
@@ -201,7 +201,7 @@ class StayController extends Controller
     {
         $today = $r->wallNow()->startOfDay();
         if ($arrival->lt($today) || $arrival->gt($today->addDays((int) $r->setting('stays_ahead_days')))) {
-            throw ValidationException::withMessages(['arrival' => 'Choose an arrival date between today and ' . $today->addDays((int) $r->setting('stays_ahead_days'))->format('j M Y') . '.']);
+            throw ValidationException::withMessages(['arrival' => 'Choose an arrival date between today and ' . $today->addDays((int) $r->setting('stays_ahead_days'))->format(\App\Support\Region::fmt('j M Y')) . '.']);
         }
     }
 

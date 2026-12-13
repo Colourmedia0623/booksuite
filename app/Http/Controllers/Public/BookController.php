@@ -86,7 +86,7 @@ class BookController extends Controller
             $restaurant->recordConsent($b->guest, $b->email, true, 'booking', $request->ip());
         }
         if ($restaurant->needsPolicyAgreement($deposit)) {
-            $b->forceFill(['staff_notes' => trim(($b->staff_notes ? $b->staff_notes . "\n" : '') . 'Agreed to booking policy online ' . now()->format('j M Y H:i'))])->save();
+            $b->forceFill(['staff_notes' => trim(($b->staff_notes ? $b->staff_notes . "\n" : '') . 'Agreed to booking policy online ' . now()->format(\App\Support\Region::fmt('j M Y H:i')))])->save();
         }
         if ($b->status === 'awaiting_payment') {
             try {

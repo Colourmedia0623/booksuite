@@ -34,7 +34,7 @@
       @if (in_array($st, ['confirmed', 'awaiting_payment']) && $s->arrival->gte($r->wallNow()->startOfDay()))
         <form method="post" onsubmit="return confirm('{{ $s->canCancelFree() ? 'Cancel this stay? Anything you’ve paid online will be refunded.' : 'Cancel this stay? It’s after the free cancellation date, so payments already made aren’t refunded.' }}')" style="margin-top:16px">@csrf<input type="hidden" name="do" value="cancel">
           <button class="btn btn-ghost">Cancel stay</button>
-          <small class="muted">{{ $s->canCancelFree() ? 'Free cancellation until ' . $s->freeCancelUntil()->format('D j M Y') . '.' : 'The free cancellation date has passed.' }}</small>
+          <small class="muted">{{ $s->canCancelFree() ? 'Free cancellation until ' . $s->freeCancelUntil()->format(\App\Support\Region::fmt('D j M Y')) . '.' : 'The free cancellation date has passed.' }}</small>
         </form>
       @endif
       <p class="muted" style="margin-top:16px">{{ collect([$r->address, $r->town, $r->postcode])->filter()->implode(', ') }}@if ($r->phone)<br>{{ $r->phone }}@endif</p>
@@ -44,7 +44,7 @@
       @endif
       @if ($s->tableBookings->whereNotIn('status', ['cancelled', 'no_show'])->count())
         <h3 style="margin-top:18px">Your table{{ $s->tableBookings->whereNotIn('status', ['cancelled', 'no_show'])->count() > 1 ? 's' : '' }} in the restaurant</h3>
-        @foreach ($s->tableBookings->whereNotIn('status', ['cancelled', 'no_show']) as $b)<p style="margin:4px 0">{{ $b->starts_at->format('l j F') }} at <b>{{ $b->starts_at->format('H:i') }}</b> for {{ $b->party }} · <a href="{{ route('public.manage', $b->token) }}">Change</a></p>@endforeach
+        @foreach ($s->tableBookings->whereNotIn('status', ['cancelled', 'no_show']) as $b)<p style="margin:4px 0">{{ $b->starts_at->format(\App\Support\Region::fmt('l j F')) }} at <b>{{ $b->starts_at->format('H:i') }}</b> for {{ $b->party }} · <a href="{{ route('public.manage', $b->token) }}">Change</a></p>@endforeach
       @endif
       @if ($dining && $days)
         <details class="staydine" @if ($errors->has('dine_time')) open @endif><summary style="cursor:pointer"><b>Book a table in our restaurant</b></summary>

@@ -59,7 +59,7 @@ class Notifier
         $r = $o->restaurant;
         $key = $o->type === 'delivery' ? 'order_out' : 'order_ready';
         $text = \App\Support\Wording::sms($r, $key, ['restaurant' => $r->name, 'number' => $o->number]);
-        if ($o->phone && $r->allows('sms') && self::e164($o->phone)) {
+        if ($o->phone && $r->allows('sms') && self::e164($o->phone, \App\Support\Region::dial($r))) {
             $this->smsTo($r, $o->phone, $key, $text);
             return;
         }
@@ -75,9 +75,9 @@ class Notifier
         $r = $e->restaurant;
         $to = $r->setting('notify_email') ?: $r->email;
         if ($to) {
-            $this->mail($to, "Group enquiry: {$e->party} people, " . $e->date->format('D j M') . " ({$e->name})", 'mail.enquiry', ['e' => $e, 'r' => $r, 'kind' => 'venue'], $e->email);
+            $this->mail($to, "Group enquiry: {$e->party} people, " . $e->date->format(\App\Support\Region::fmt('D j M')) . " ({$e->name})", 'mail.enquiry', ['e' => $e, 'r' => $r, 'kind' => 'venue'], $e->email);
         }
-        $w = \App\Support\Wording::email($r, 'enquiry_ack', ['name' => $e->name, 'party' => $e->party, 'date' => $e->date->format('l j F'), 'restaurant' => $r->name]);
+        $w = \App\Support\Wording::email($r, 'enquiry_ack', ['name' => $e->name, 'party' => $e->party, 'date' => $e->date->format(\App\Support\Region::fmt('l j F')), 'restaurant' => $r->name]);
         $this->mail($e->email, $w['subject'], 'mail.enquiry', ['e' => $e, 'r' => $r, 'kind' => 'ack', 'w' => $w], $to);
     }
 
@@ -139,7 +139,7 @@ class Notifier
             return;
         }
         $prefix = $kind === 'cancelled' ? 'Cancelled' : ($b->status === 'pending' ? 'To confirm' : 'New booking');
-        $this->mail($to, "{$prefix}: {$b->name}, {$b->party}, " . $b->starts_at->format('D j M g:ia'), 'mail.venue', ['b' => $b, 'r' => $r, 'kind' => $kind]);
+        $this->mail($to, "{$prefix}: {$b->name}, {$b->party}, " . $b->starts_at->format(\App\Support\Region::fmt('D j M g:ia')), 'mail.venue', ['b' => $b, 'r' => $r, 'kind' => $kind]);
     }
 
     public function mail(string $to, string $subject, string $view, array $data, ?string $replyTo = null): void
@@ -159,7 +159,7 @@ class Notifier
     /** A text to any number on a restaurant's behalf (e.g. a waitlist offer). */
     public function smsTo(Restaurant $r, ?string $phone, string $kind, string $text): void
     {
-        $to = self::e164($phone);
+        $to = self::e164($phone, \App\Support\Region::dial($r));
         if (! $to || ! $r->allows('sms')) {
             return;
         }
@@ -180,7 +180,7 @@ class Notifier
     /** Sends a text through AWS SNS and logs it. */
     public function sms(Booking $b, string $kind, string $text): void
     {
-        $to = self::e164($b->phone);
+        $to = self::e164($b->phone, \App\Support\Region::dial($b->restaurant));
         if (! $to || ! $b->restaurant->allows('sms')) {
             return;
         }
@@ -202,7 +202,8 @@ class Notifier
     }
 
     /** UK-first phone number to +44… form. */
-    public static function e164(?string $phone): ?string
+    /** A phone number in international form. Numbers starting 0 get the restaurant's country code (+44, +353…). */
+    public static function e164(?string $phone, ?string $dial = null): ?string
     {
         $p = preg_replace('/[^\d+]/', '', (string) $phone);
         if ($p === '') {
@@ -215,7 +216,7 @@ class Notifier
             return '+' . substr($p, 2);
         }
         if (str_starts_with($p, '0')) {
-            return '+44' . substr($p, 1);
+            return '+' . ($dial ?? \App\Support\Region::dial()) . substr($p, 1);
         }
         return strlen($p) >= 10 ? '+' . $p : null;
     }

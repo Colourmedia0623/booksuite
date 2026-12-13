@@ -22,7 +22,7 @@
     </div>
     <div class="grid-2">
       <label class="field"><span>Start date</span><input type="date" name="start_date" value="{{ $p->start_date?->format('Y-m-d') }}"></label>
-      <label class="field"><span>Hourly rate (£) <small>for labour cost on the rota</small></span><input type="number" step="0.01" min="0" name="hourly" value="{{ $p->hourly_pence !== null ? number_format($p->hourly_pence / 100, 2, '.', '') : '' }}"></label>
+      <label class="field"><span>Hourly rate (@cur) <small>for labour cost on the rota</small></span><input type="number" step="0.01" min="0" name="hourly" value="{{ $p->hourly_pence !== null ? number_format($p->hourly_pence / 100, 2, '.', '') : '' }}"></label>
     </div>
     <label class="field"><span>Notes <small>(managers only)</small></span><textarea name="notes" rows="3" maxlength="2000">{{ $p->notes }}</textarea></label>
     <label class="switch" style="margin-bottom:8px"><input type="checkbox" name="in_tips" value="1" @checked($p->in_tips)> Shares in tips and service charge</label>
@@ -58,7 +58,7 @@
       <button class="btn btn-primary">Add time off</button>
       <div style="margin-top:14px">
         @forelse ($off as $a)
-          <div class="row" style="justify-content:space-between;padding:7px 0;border-top:1px solid var(--line)"><span><b>{{ $a->label() }}</b> · {{ $a->date_from->format('D j M Y') }}{{ $a->date_to->ne($a->date_from) ? ' – ' . $a->date_to->format('D j M Y') : '' }}{{ $a->note ? ' · ' . $a->note : '' }}</span>
+          <div class="row" style="justify-content:space-between;padding:7px 0;border-top:1px solid var(--line)"><span><b>{{ $a->label() }}</b> · {{ $a->date_from->format(\App\Support\Region::fmt('D j M Y')) }}{{ $a->date_to->ne($a->date_from) ? ' – ' . $a->date_to->format(\App\Support\Region::fmt('D j M Y')) : '' }}{{ $a->note ? ' · ' . $a->note : '' }}</span>
             <button class="linkish" form="del-{{ $a->id }}">Remove</button></div>
         @empty
           <p class="muted">No time off recorded.</p>

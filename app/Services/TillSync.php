@@ -75,7 +75,7 @@ class TillSync
         foreach (array_unique($this->paidOn) as $id) {
             $c = Check::with('items', 'payments', 'table')->find($id);
             if ($c && $c->status === 'open' && $c->due() > 0) {
-                $problems[] = $c->label() . ' (bill #' . $c->number . ') still has £' . number_format($c->due() / 100, 2) . ' to pay after syncing. A price may have changed while you were offline.';
+                $problems[] = $c->label() . ' (bill #' . $c->number . ') still has ' . \App\Support\Region::money($c->due(), $c->restaurant, true) . ' to pay after syncing. A price may have changed while you were offline.';
             }
         }
         if ($done) {
@@ -144,7 +144,7 @@ class TillSync
                     $this->remember((string) $op['ref'], $i->id);
                     return $i->id;
                 case 'custom':
-                    $i = $this->till->addCustom($c, $staff, (string) ($d['name'] ?? 'Item'), (int) ($d['pence'] ?? 0), (int) ($d['vat'] ?? 20), null);
+                    $i = $this->till->addCustom($c, $staff, (string) ($d['name'] ?? 'Item'), (int) ($d['pence'] ?? 0), (float) ($d['vat'] ?? \App\Support\Region::of($c->restaurant)['rate']), null);
                     $this->stamp($i, $at);
                     $this->remember((string) $op['ref'], $i->id);
                     return $i->id;

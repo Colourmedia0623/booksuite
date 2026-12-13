@@ -20,7 +20,7 @@ class RotaController extends Controller
         } catch (\Throwable) {
             $d = $r->wallNow();
         }
-        return $d->startOfWeek()->startOfDay();
+        return $d->startOfWeek(\App\Support\Region::weekStart($r))->startOfDay();
     }
 
     public function index(Request $request, Restaurant $restaurant)

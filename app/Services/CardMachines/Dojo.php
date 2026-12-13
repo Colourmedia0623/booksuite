@@ -51,7 +51,7 @@ class Dojo implements Driver
     {
         $r = $a->restaurant;
         $pi = $this->http($r)->post('/payment-intents', [
-            'amount' => ['value' => $a->total(), 'currencyCode' => 'GBP'],
+            'amount' => ['value' => $a->total(), 'currencyCode' => \App\Support\Region::currency($a->restaurant)],
             'reference' => 'Bill ' . $a->check->number, 'description' => $r->name . ', bill #' . $a->check->number,
             'captureMode' => 'Auto',
         ]);

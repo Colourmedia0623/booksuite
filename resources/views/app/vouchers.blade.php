@@ -26,7 +26,7 @@
         <thead><tr><th>Code</th><th>For</th><th>Left</th><th>Status</th></tr></thead>
         @foreach ($list as $v)
           <tr>
-            <td><a href="{{ route('app.vouchers.show', [$r, $v]) }}"><b style="letter-spacing:.05em">{{ $v->code }}</b></a><div class="muted" style="font-size:12.5px">{{ $v->label() }} · {{ $v->created_at->format('j M Y') }}</div></td>
+            <td><a href="{{ route('app.vouchers.show', [$r, $v]) }}"><b style="letter-spacing:.05em">{{ $v->code }}</b></a><div class="muted" style="font-size:12.5px">{{ $v->label() }} · {{ $v->created_at->format(\App\Support\Region::fmt('j M Y')) }}</div></td>
             <td>{{ $v->recipient_name ?: $v->buyer_name }}</td>
             <td>{{ $v->balance() }}</td>
             <td><span class="badge badge-{{ ['active' => 'confirmed', 'used' => 'completed', 'expired' => 'expired', 'cancelled' => 'cancelled'][$v->status] ?? 'pending' }}">{{ $v->statusLabel() }}</span></td>
@@ -41,7 +41,7 @@
       <h2>Sell a voucher in person</h2>
       @if ($errors->any() && ! $errors->has('voucher_amounts'))<div class="notice notice-warn">{{ $errors->first() }}</div>@endif
       <div class="grid-2">
-        <label class="field"><span>Value (£)</span><input type="number" name="amount" min="1" max="2000" step="0.01" value="{{ old('amount', 50) }}" required></label>
+        <label class="field"><span>Value (@cur)</span><input type="number" name="amount" min="1" max="2000" step="0.01" value="{{ old('amount', 50) }}" required></label>
         <label class="field"><span>Paid by</span><select name="paid_by"><option value="card">Card at the till</option><option value="cash">Cash</option><option value="free">Free (gift from us)</option></select></label>
       </div>
       <label class="field"><span>Experience <small>(optional, e.g. Afternoon tea for two)</small></span><input name="title" value="{{ old('title') }}" maxlength="120"></label>
@@ -61,10 +61,10 @@
         @if ($errors->has('voucher_amounts'))<div class="notice notice-warn">{{ $errors->first('voucher_amounts') }}</div>@endif
         <label class="switch" style="margin-bottom:12px"><input type="checkbox" name="vouchers_on" value="1" @checked($s['vouchers_on'])> Sell gift vouchers on my booking page</label>
         <div class="grid-2">
-          <label class="field"><span>Amounts (£)</span><input name="voucher_amounts" value="{{ $s['voucher_amounts'] }}" placeholder="25, 50, 75, 100"></label>
+          <label class="field"><span>Amounts (@cur)</span><input name="voucher_amounts" value="{{ $s['voucher_amounts'] }}" placeholder="25, 50, 75, 100"></label>
           <label class="field"><span>Valid for</span><select name="voucher_months">@foreach ([6, 12, 18, 24, 36] as $m)<option value="{{ $m }}" @selected((int) $s['voucher_months'] === $m)>{{ $m }} months</option>@endforeach</select></label>
         </div>
-        <label class="switch" style="margin-bottom:12px"><input type="checkbox" name="voucher_custom" value="1" @checked($s['voucher_custom'])> Let buyers choose their own amount (£10 to £500)</label>
+        <label class="switch" style="margin-bottom:12px"><input type="checkbox" name="voucher_custom" value="1" @checked($s['voucher_custom'])> Let buyers choose their own amount ({{ \App\Support\Region::money(1000) }} to {{ \App\Support\Region::money(50000) }})</label>
         <label class="field"><span>Experiences <small>(one per line: name | price)</small></span><textarea name="voucher_experiences" rows="3" maxlength="2000" placeholder="Afternoon tea for two | 45&#10;Tasting menu for two | 120">{{ $s['voucher_experiences'] }}</textarea></label>
         <button class="btn btn-primary">Save</button>
         @if ($r->sellsVouchers())<p class="muted" style="font-size:13px;margin:12px 0 0">Your shop: <a href="{{ route('public.vouchers', $r) }}" target="_blank" rel="noopener">{{ route('public.vouchers', $r) }}</a></p>@endif

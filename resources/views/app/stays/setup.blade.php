@@ -38,18 +38,18 @@
 
     <h3 style="font-size:14px;margin:16px 0 6px">Seasons and special prices</h3>
     @foreach ($t->rates as $rate)
-      <div class="row" style="justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--line);font-size:13.5px"><span><b>{{ $rate->name }}</b> · {{ $rate->date_from->format('j M') }} to {{ $rate->date_to->format('j M Y') }} · {{ $m($rate->price_pence) }}{{ $rate->weekend_pence ? ' / ' . $m($rate->weekend_pence) . ' Fri & Sat' : '' }}{{ $rate->week_pence ? ' · ' . $m($rate->week_pence) . ' a week' : '' }}{{ $rate->min_nights ? ' · ' . $rate->min_nights . '+ nights' : '' }}</span>
+      <div class="row" style="justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--line);font-size:13.5px"><span><b>{{ $rate->name }}</b> · {{ $rate->date_from->format(\App\Support\Region::fmt('j M')) }} to {{ $rate->date_to->format(\App\Support\Region::fmt('j M Y')) }} · {{ $m($rate->price_pence) }}{{ $rate->weekend_pence ? ' / ' . $m($rate->weekend_pence) . ' Fri & Sat' : '' }}{{ $rate->week_pence ? ' · ' . $m($rate->week_pence) . ' a week' : '' }}{{ $rate->min_nights ? ' · ' . $rate->min_nights . '+ nights' : '' }}</span>
         <form method="post" action="{{ route('app.stays.rate.delete', [$r, $rate]) }}">@csrf<button class="linkish">Remove</button></form></div>
     @endforeach
     <details style="margin-top:8px"><summary class="muted" style="cursor:pointer">Add a season</summary>
       <form method="post" action="{{ route('app.stays.rate.add', [$r, $t]) }}" style="margin-top:8px">@csrf
         <div class="grid-2">
           <label class="field"><span>Name</span><input name="name" required maxlength="60" placeholder="e.g. Summer"></label>
-          <label class="field"><span>Price a night (£)</span><input type="number" step="0.01" min="0" name="price" required></label>
+          <label class="field"><span>Price a night (@cur)</span><input type="number" step="0.01" min="0" name="price" required></label>
           <label class="field"><span>From</span><input type="date" name="date_from" required></label>
           <label class="field"><span>To</span><input type="date" name="date_to" required></label>
-          <label class="field"><span>Fri & Sat price (£, optional)</span><input type="number" step="0.01" min="0" name="weekend"></label>
-          <label class="field"><span>Price for 7 nights (£, optional)</span><input type="number" step="0.01" min="0" name="week"></label>
+          <label class="field"><span>Fri & Sat price (@cur, optional)</span><input type="number" step="0.01" min="0" name="weekend"></label>
+          <label class="field"><span>Price for 7 nights (@cur, optional)</span><input type="number" step="0.01" min="0" name="week"></label>
           <label class="field"><span>Shortest stay in this season (optional)</span><input type="number" min="1" max="60" name="min_nights"></label>
         </div>
         <button class="btn btn-ghost btn-sm">Add season</button>

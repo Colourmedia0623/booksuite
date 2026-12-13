@@ -10,7 +10,7 @@
   $change = $stats['prevCovers'] ? round(($stats['covers'] - $stats['prevCovers']) / $stats['prevCovers'] * 100) : null;
 @endphp
 <div class="daybar">
-  <span class="title">{{ $from->format('j M') }} – {{ $to->format('j M Y') }}</span>
+  <span class="title">{{ $from->format(\App\Support\Region::fmt('j M')) }} – {{ $to->format(\App\Support\Region::fmt('j M Y')) }}</span>
   <span style="flex:1"></span>
   <nav class="tabs" aria-label="Period">
     @foreach ($ranges as $d => $label)<a class="{{ $days === $d ? 'on' : '' }}" href="{{ route('app.reports', [$restaurant, 'days' => $d]) }}">{{ $label }}</a>@endforeach

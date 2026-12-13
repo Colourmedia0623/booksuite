@@ -7,7 +7,7 @@
 <div class="blist">
   @forelse ($upcoming as $e)
     <a class="brow" style="grid-template-columns: 110px 1fr auto; text-decoration:none; color:inherit" href="{{ route('app.events.edit', [$restaurant, $e]) }}">
-      <div><b>{{ $e->starts_at->format('D j M') }}</b><br><small class="muted">{{ $e->starts_at->format('g:ia') }}</small></div>
+      <div><b>{{ $e->starts_at->format(\App\Support\Region::fmt('D j M')) }}</b><br><small class="muted">{{ $e->starts_at->format('g:ia') }}</small></div>
       <div><b>{{ $e->title }}</b>@unless ($e->published) <span class="badge badge-cancelled">Hidden</span>@endunless<br><small class="muted">{{ $e->price() }}</small></div>
       <div style="text-align:right"><b>{{ (int) $e->booked }} / {{ $e->capacity }}</b><br><small class="muted">booked</small></div>
     </a>
@@ -20,7 +20,7 @@
   <div class="blist">
     @foreach ($past as $e)
       <a class="brow" style="grid-template-columns: 110px 1fr auto; text-decoration:none; color:inherit; opacity:.8" href="{{ route('app.events.edit', [$restaurant, $e]) }}">
-        <div>{{ $e->starts_at->format('j M Y') }}</div><div>{{ $e->title }}</div><div>{{ (int) $e->booked }} came</div>
+        <div>{{ $e->starts_at->format(\App\Support\Region::fmt('j M Y')) }}</div><div>{{ $e->title }}</div><div>{{ (int) $e->booked }} came</div>
       </a>
     @endforeach
   </div>

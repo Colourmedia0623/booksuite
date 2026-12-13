@@ -7,7 +7,7 @@
   <div>
     @forelse ($entries as $date => $list)
       <div class="card">
-        <h2>{{ \Carbon\Carbon::parse($date)->format('l j F') }} <small class="muted">· {{ $list->sum('party') }} people waiting</small></h2>
+        <h2>{{ \Carbon\Carbon::parse($date)->format(\App\Support\Region::fmt('l j F')) }} <small class="muted">· {{ $list->sum('party') }} people waiting</small></h2>
         <div class="blist">
           @foreach ($list as $w)
             <div class="brow" style="grid-template-columns: 1fr auto; cursor:default">

@@ -62,12 +62,12 @@
     <h2>Eating with us</h2>
     @php $tbs = $s->tableBookings->whereNotIn('status', ['cancelled']); @endphp
     @forelse ($tbs as $b)
-      <a class="row stayrow" href="{{ route('app.bookings.show', [$r, $b]) }}"><span><b>{{ $b->starts_at->format('D j M') }} at {{ $b->starts_at->format('H:i') }}</b> · table for {{ $b->party }}{{ $b->table ? ' · ' . $b->table->name : '' }}</span><span class="badge">{{ \App\Models\Booking::STATUSES[$b->status] ?? $b->status }}</span></a>
+      <a class="row stayrow" href="{{ route('app.bookings.show', [$r, $b]) }}"><span><b>{{ $b->starts_at->format(\App\Support\Region::fmt('D j M')) }} at {{ $b->starts_at->format('H:i') }}</b> · table for {{ $b->party }}{{ $b->table ? ' · ' . $b->table->name : '' }}</span><span class="badge">{{ \App\Models\Booking::STATUSES[$b->status] ?? $b->status }}</span></a>
     @empty
       <p class="muted" style="margin:0 0 8px">No table booked in the restaurant.</p>
     @endforelse
     @foreach ($s->orders->whereNotIn('status', ['pending_payment']) as $o)
-      <div class="row stayrow"><span>Room service #{{ $o->number }} · {{ $o->placed_at?->timezone($r->timezone)->format('D j M H:i') }}</span><span>{{ $o->total() }} · {{ $o->statusLabel() }}</span></div>
+      <div class="row stayrow"><span>Room service #{{ $o->number }} · {{ $o->placed_at?->timezone($r->timezone)->format(\App\Support\Region::fmt('D j M H:i')) }}</span><span>{{ $o->total() }} · {{ $o->statusLabel() }}</span></div>
     @endforeach
     @if ($live)
       <form method="post" action="{{ route('app.stays.table', [$r, $s]) }}" class="row" style="gap:8px;flex-wrap:wrap;align-items:flex-end;margin-top:10px">@csrf
@@ -99,10 +99,10 @@
     <table class="dtable" style="width:100%">
       <tr><td>{{ $s->type->name }} · {{ $s->nightCount() }} night{{ $s->nightCount() === 1 ? '' : 's' }}</td><td style="text-align:right">{{ $m($s->room_pence) }}</td><td></td></tr>
       @foreach ((array) $s->extras as $x)<tr><td>{{ $x['name'] }}{{ ($x['qty'] ?? 1) > 1 ? ' × ' . $x['qty'] : '' }}@if (! empty($x['note']))<br><small class="muted">“{{ $x['note'] }}”</small>@endif</td><td style="text-align:right">{{ $m($x['pence']) }}</td><td></td></tr>@endforeach
-      @foreach ($s->charges->where('kind', 'charge') as $c)<tr><td>{{ $c->description }} <small class="muted">{{ $c->created_at->timezone($r->timezone)->format('j M H:i') }}</small></td><td style="text-align:right">{{ $m($c->amount_pence) }}</td>
+      @foreach ($s->charges->where('kind', 'charge') as $c)<tr><td>{{ $c->description }} <small class="muted">{{ $c->created_at->timezone($r->timezone)->format(\App\Support\Region::fmt('j M H:i')) }}</small></td><td style="text-align:right">{{ $m($c->amount_pence) }}</td>
         <td>@if (! $c->check_id && ! $c->order_id)<form method="post" action="{{ route('app.stays.charge.remove', [$r, $s, $c]) }}" onsubmit="return confirm('Remove this?')">@csrf<button class="linkish" aria-label="Remove">✕</button></form>@endif</td></tr>@endforeach
       <tr><td><b>Total</b></td><td style="text-align:right"><b>{{ $m($s->totalDue()) }}</b></td><td></td></tr>
-      @foreach ($s->charges->whereIn('kind', ['payment', 'refund']) as $c)<tr class="muted"><td>{{ $c->kind === 'refund' ? 'Refund' : 'Paid' }} · {{ $c->description }} <small>{{ $c->created_at->timezone($r->timezone)->format('j M') }}</small></td><td style="text-align:right">{{ $c->kind === 'refund' ? '+' : '−' }}{{ $m($c->amount_pence) }}</td>
+      @foreach ($s->charges->whereIn('kind', ['payment', 'refund']) as $c)<tr class="muted"><td>{{ $c->kind === 'refund' ? 'Refund' : 'Paid' }} · {{ $c->description }} <small>{{ $c->created_at->timezone($r->timezone)->format(\App\Support\Region::fmt('j M')) }}</small></td><td style="text-align:right">{{ $c->kind === 'refund' ? '+' : '−' }}{{ $m($c->amount_pence) }}</td>
         <td>@if (! $c->stripe_pi)<form method="post" action="{{ route('app.stays.charge.remove', [$r, $s, $c]) }}" onsubmit="return confirm('Remove this?')">@csrf<button class="linkish" aria-label="Remove">✕</button></form>@endif</td></tr>@endforeach
       <tr><td><b>{{ $s->balance() >= 0 ? 'Left to pay' : 'In credit' }}</b></td><td style="text-align:right"><b>{{ $m(abs($s->balance())) }}</b></td><td></td></tr>
     </table>
@@ -117,7 +117,7 @@
           @if ($s->stripe_pm && $stripeReady)<option value="card_on_file">Charge the saved card</option>@endif
           <option value="refund_line">Refund given here</option>
         </select></label>
-        <label class="field"><span>Amount (£)</span><input type="number" step="0.01" min="0.01" name="amount" required value="{{ $s->balance() > 0 ? number_format($s->balance() / 100, 2, '.', '') : '' }}"></label>
+        <label class="field"><span>Amount (@cur)</span><input type="number" step="0.01" min="0.01" name="amount" required value="{{ $s->balance() > 0 ? number_format($s->balance() / 100, 2, '.', '') : '' }}"></label>
         <label class="field"><span>Description</span><input name="description" maxlength="160"></label>
         <label class="field" id="chMethod"><span>How</span><select name="method"><option value="card">Card</option><option value="cash">Cash</option><option value="bank">Bank transfer</option></select></label>
       </div>

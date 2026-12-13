@@ -25,7 +25,7 @@ class WaitlistController extends Controller
         $w = new WaitlistEntry($d);
         $w->restaurant_id = $restaurant->id;
         $w->save();
-        return back()->with('ok', $w->name . ' added to the waitlist for ' . $w->date->format('D j M') . '.');
+        return back()->with('ok', $w->name . ' added to the waitlist for ' . $w->date->format(\App\Support\Region::fmt('D j M')) . '.');
     }
 
     public function update(Request $request, Restaurant $restaurant, WaitlistEntry $entry, Waitlist $waitlist)

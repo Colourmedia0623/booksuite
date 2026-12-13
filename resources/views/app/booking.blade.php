@@ -4,7 +4,7 @@
   <span class="avatar">{{ strtoupper(mb_substr($b->name, 0, 1)) }}</span>
   <div>
     <h2 style="margin:0">{{ $b->name }}</h2>
-    <div class="muted">{{ $b->who() }} · {{ $b->starts_at->format('D j M, H:i') }}–{{ $b->ends_at->format('H:i') }} · {{ $b->table?->name ?? 'No table' }}</div>
+    <div class="muted">{{ $b->who() }} · {{ $b->starts_at->format(\App\Support\Region::fmt('D j M, H:i')) }}–{{ $b->ends_at->format('H:i') }} · {{ $b->table?->name ?? 'No table' }}</div>
   </div>
 </div>
 <p style="display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 16px">
@@ -94,8 +94,8 @@
   <h3 style="margin-top:22px">Previous bookings</h3>
   <table class="dtable">
     @foreach ($history as $h)
-      <tr><td>{{ $h->starts_at->format('j M Y') }}</td><td>{{ $h->who() }}</td><td><span class="badge badge-{{ $h->status }}">{{ $h->statusLabel() }}</span></td></tr>
+      <tr><td>{{ $h->starts_at->format(\App\Support\Region::fmt('j M Y')) }}</td><td>{{ $h->who() }}</td><td><span class="badge badge-{{ $h->status }}">{{ $h->statusLabel() }}</span></td></tr>
     @endforeach
   </table>
 @endif
-<p class="muted" style="margin-top:16px;font-size:12px">Booked {{ $b->created_at->format('j M Y, H:i') }}. Guest link: <a href="{{ $b->manageUrl() }}" target="_blank" rel="noopener">view as guest</a></p>
+<p class="muted" style="margin-top:16px;font-size:12px">Booked {{ $b->created_at->format(\App\Support\Region::fmt('j M Y, H:i')) }}. Guest link: <a href="{{ $b->manageUrl() }}" target="_blank" rel="noopener">view as guest</a></p>

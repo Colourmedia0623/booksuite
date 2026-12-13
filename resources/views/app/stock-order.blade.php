@@ -8,10 +8,10 @@
   <div class="grid-3">
     <label class="field"><span>Supplier</span><select name="supplier_id" @disabled(! $draft)><option value="">—</option>@foreach ($suppliers as $sp)<option value="{{ $sp->id }}" @selected($po->supplier_id === $sp->id)>{{ $sp->name }}</option>@endforeach</select></label>
     <label class="field"><span>Deliver on</span><input type="date" name="deliver_on" value="{{ $po->deliver_on?->format('Y-m-d') }}" @disabled(! $draft)></label>
-    <label class="field"><span>Status</span><input value="{{ ucfirst($po->status) }}{{ $po->sent_at ? ', sent ' . $po->sent_at->format('j M H:i') : '' }}" disabled></label>
+    <label class="field"><span>Status</span><input value="{{ ucfirst($po->status) }}{{ $po->sent_at ? ', sent ' . $po->sent_at->format(\App\Support\Region::fmt('j M H:i')) : '' }}" disabled></label>
   </div>
   <table class="dtable">
-    <thead><tr><th>Item</th><th>How many</th><th>Price each (£)</th>@if ($po->status === 'sent')<th>Received</th>@endif<th>Line</th></tr></thead>
+    <thead><tr><th>Item</th><th>How many</th><th>Price each (@cur)</th>@if ($po->status === 'sent')<th>Received</th>@endif<th>Line</th></tr></thead>
     @php $rows = $po->lines->values(); $n = $draft ? max(8, $rows->count() + 4) : $rows->count(); @endphp
     @for ($i = 0; $i < $n; $i++)
       @php $l = $rows[$i] ?? null; @endphp

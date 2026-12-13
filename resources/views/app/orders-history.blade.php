@@ -9,7 +9,7 @@
   <table class="dtable">
     <thead><tr><th>When</th><th>Order</th><th>Name</th><th>Total</th><th>Status</th></tr></thead>
     @foreach ($list as $o)
-      <tr><td>{{ $o->placed_at?->format('D j M, H:i') }}</td><td>{{ $o->label() }}</td><td>{{ $o->name }}</td><td>{{ $o->total() }}{{ $o->paid === 'paid' ? '' : ' (unpaid)' }}</td><td>{{ $o->statusLabel() }}</td></tr>
+      <tr><td>{{ $o->placed_at?->format(\App\Support\Region::fmt('D j M, H:i')) }}</td><td>{{ $o->label() }}</td><td>{{ $o->name }}</td><td>{{ $o->total() }}{{ $o->paid === 'paid' ? '' : ' (unpaid)' }}</td><td>{{ $o->statusLabel() }}</td></tr>
     @endforeach
   </table>
   <div class="pager">{{ $list->links('partials.pager') }}</div>@endif

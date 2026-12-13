@@ -6,10 +6,10 @@
 @section('actions')<a class="btn btn-ghost" href="{{ route('app.tips', $r) }}">← Tips &amp; service</a>@if ($share) <button class="btn btn-ghost" type="button" onclick="window.print()">Print</button> <a class="btn btn-primary" href="{{ route('app.tips.csv', [$r, $share]) }}">Download CSV for payroll</a>@endif @endsection
 @section('content')
 @if ($errors->any())<div class="notice notice-warn">{{ $errors->first() }}</div>@endif
-<p style="font-size:17px;margin-top:-6px"><b>{{ \Carbon\Carbon::parse($d['from'])->format('D j M') }} – {{ \Carbon\Carbon::parse($d['to'])->format('D j M Y') }}</b> · shared {{ $d['method'] === 'hours' ? 'by hours worked' : 'equally between everyone working each day' }}
-  @if ($share)<br><small class="muted">Saved {{ $share->created_at->timezone($r->timezone)->format('j M Y, H:i') }}{{ $share->note ? ' · ' . $share->note : '' }}. Figures below are recalculated from today’s records; the saved amounts are in the table.</small>@endif</p>
-@if ($overlap)<div class="notice notice-warn">These dates overlap a share-out you’ve already saved ({{ $overlap->date_from->format('j M') }}–{{ $overlap->date_to->format('j M') }}). Each day can only be shared out once.</div>@endif
-@if ($calc['missing'])<div class="notice notice-warn">Tips came in on {{ collect($calc['missing'])->map(fn ($x) => \Carbon\Carbon::parse($x)->format('D j M'))->implode(', ') }} but nobody who shares in tips was on the rota. Add those shifts on the <a href="{{ route('app.rota', [$r, 'week' => $calc['missing'][0]]) }}">rota</a> first.</div>@endif
+<p style="font-size:17px;margin-top:-6px"><b>{{ \Carbon\Carbon::parse($d['from'])->format(\App\Support\Region::fmt('D j M')) }} – {{ \Carbon\Carbon::parse($d['to'])->format(\App\Support\Region::fmt('D j M Y')) }}</b> · shared {{ $d['method'] === 'hours' ? 'by hours worked' : 'equally between everyone working each day' }}
+  @if ($share)<br><small class="muted">Saved {{ $share->created_at->timezone($r->timezone)->format(\App\Support\Region::fmt('j M Y, H:i')) }}{{ $share->note ? ' · ' . $share->note : '' }}. Figures below are recalculated from today’s records; the saved amounts are in the table.</small>@endif</p>
+@if ($overlap)<div class="notice notice-warn">These dates overlap a share-out you’ve already saved ({{ $overlap->date_from->format(\App\Support\Region::fmt('j M')) }}–{{ $overlap->date_to->format(\App\Support\Region::fmt('j M')) }}). Each day can only be shared out once.</div>@endif
+@if ($calc['missing'])<div class="notice notice-warn">Tips came in on {{ collect($calc['missing'])->map(fn ($x) => \Carbon\Carbon::parse($x)->format(\App\Support\Region::fmt('D j M')))->implode(', ') }} but nobody who shares in tips was on the rota. Add those shifts on the <a href="{{ route('app.rota', [$r, 'week' => $calc['missing'][0]]) }}">rota</a> first.</div>@endif
 <div class="stats">
   <div class="stat stat-1"><b>{{ $m($t['tips']) }}</b><span>Team tips</span></div>
   <div class="stat stat-2"><b>{{ $m($t['service']) }}</b><span>Service charge</span></div>
@@ -32,7 +32,7 @@
     <thead><tr><th>Day</th><th>Tips by card</th><th>Till tips</th><th>Order tips</th><th>Service charge</th><th>Pot</th><th>Who worked (hours)</th></tr></thead>
     @foreach ($calc['days'] as $day => $x)
       @continue(! $x['pot'] && ! $x['staff'] && ! $x['named'])
-      <tr><td>{{ \Carbon\Carbon::parse($day)->format('D j M') }}</td><td>{{ $m($x['tips']) }}</td><td>{{ $m($x['till']) }}</td><td>{{ $m($x['orders']) }}</td><td>{{ $m($x['service']) }}</td><td><b>{{ $m($x['pot']) }}</b></td>
+      <tr><td>{{ \Carbon\Carbon::parse($day)->format(\App\Support\Region::fmt('D j M')) }}</td><td>{{ $m($x['tips']) }}</td><td>{{ $m($x['till']) }}</td><td>{{ $m($x['orders']) }}</td><td>{{ $m($x['service']) }}</td><td><b>{{ $m($x['pot']) }}</b></td>
         <td style="font-size:13px">@foreach ($x['staff'] as $id => $h){{ $names[$id] ?? '?' }} ({{ rtrim(rtrim(number_format($h, 2), '0'), '.') }}){{ isset($x['shares'][$id]) ? ': ' . $m($x['shares'][$id]) : '' }}@if (! $loop->last), @endif @endforeach</td></tr>
     @endforeach
   </table>

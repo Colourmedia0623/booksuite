@@ -24,7 +24,7 @@
           </div>
           <div class="grid-2">
             <label class="field"><span>Occasion</span><input name="occasion" value="{{ old('occasion') }}" maxlength="80" placeholder="Birthday, work party, wake…"></label>
-            <label class="field"><span>Budget per person <small>(optional)</small></span><input name="budget" value="{{ old('budget') }}" maxlength="80" placeholder="e.g. around £35"></label>
+            <label class="field"><span>Budget per person <small>(optional)</small></span><input name="budget" value="{{ old('budget') }}" maxlength="80" placeholder="e.g. around {{ \App\Support\Region::money(3500) }}"></label>
           </div>
           <label class="field"><span>Anything else?</span><textarea name="message" rows="3" maxlength="3000" placeholder="Dietary needs, private room, drinks, cake, accessibility…">{{ old('message') }}</textarea></label>
           <div class="grid-2">

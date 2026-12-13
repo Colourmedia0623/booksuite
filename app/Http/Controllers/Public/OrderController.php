@@ -88,9 +88,9 @@ class OrderController extends Controller
             if (empty($d['name']) || empty($d['phone'])) {
                 throw ValidationException::withMessages(['name' => 'Add your name and mobile number, so the driver can reach you.']);
             }
-            $pc = Restaurant::cleanPostcode((string) ($d['postcode'] ?? ''));
+            $pc = \App\Support\Region::postcode((string) ($d['postcode'] ?? ''), $restaurant);
             if (! $pc) {
-                throw ValidationException::withMessages(['postcode' => 'Please enter your full postcode, e.g. CA1 2AB.']);
+                throw ValidationException::withMessages(['postcode' => 'Please enter your full ' . strtolower(\App\Support\Region::of($restaurant)['postcode']) . '.']);
             }
             $zone = $restaurant->deliveryZoneFor($pc);
             if (! $zone) {

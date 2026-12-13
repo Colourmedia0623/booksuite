@@ -1,13 +1,13 @@
 @extends('layouts.app')
 @section('title', 'Stock count')
-@section('heading', 'Stock count · ' . $c->created_at->format('D j M'))
+@section('heading', 'Stock count · ' . $c->created_at->format(\App\Support\Region::fmt('D j M')))
 @php use App\Models\StockItem; $r = $restaurant; @endphp
 @section('content')
 @include('app.stock.tabs')
 @if ($c->status === 'done')
   @php $rows = collect($c->result ?? []); @endphp
   <div class="card">
-    <h2>Finished {{ $c->finished_at?->format('D j M, H:i') }}</h2>
+    <h2>Finished {{ $c->finished_at?->format(\App\Support\Region::fmt('D j M, H:i')) }}</h2>
     <p>Overall difference: <b class="{{ $rows->sum('value') < 0 ? 'neg' : 'pos' }}">{{ $rows->sum('value') < 0 ? '−' : '+' }}{{ \App\Models\Booking::money(abs($rows->sum('value'))) }}</b> at cost. Minus means less on the shelf than BookSuite expected (waste not recorded, free pours, mistakes or theft).</p>
     <table class="dtable"><thead><tr><th>Item</th><th>Expected</th><th>Counted</th><th>Difference</th><th>Value</th></tr></thead>
       @foreach ($rows->sortBy('value') as $row)

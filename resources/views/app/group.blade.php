@@ -1,6 +1,6 @@
 @extends('layouts.app')
 @section('title', 'Group enquiry: ' . $e->name)
-@section('heading', $e->party . ' people, ' . $e->date->format('D j M Y'))
+@section('heading', $e->party . ' people, ' . $e->date->format(\App\Support\Region::fmt('D j M Y')))
 @php $r = $restaurant; @endphp
 @section('actions')<a class="btn btn-ghost" href="{{ route('app.groups', $r) }}">← All enquiries</a>@endsection
 @section('content')
@@ -8,14 +8,14 @@
   <div>
     <div class="card">
       <div class="row" style="justify-content:space-between"><h2 style="margin:0">{{ $e->name }}</h2><span class="badge badge-{{ ['new' => 'pending', 'replied' => 'arrived', 'booked' => 'confirmed', 'lost' => 'cancelled'][$e->status] }}">{{ $e->statusLabel() }}</span></div>
-      <div class="kv"><span>When</span><b>{{ $e->date->format('l j F Y') }}{{ $e->time ? ', around ' . $e->time : '' }}</b></div>
+      <div class="kv"><span>When</span><b>{{ $e->date->format(\App\Support\Region::fmt('l j F Y')) }}{{ $e->time ? ', around ' . $e->time : '' }}</b></div>
       <div class="kv"><span>People</span><b>{{ $e->party }}</b></div>
       @if ($e->occasion)<div class="kv"><span>Occasion</span><span>{{ $e->occasion }}</span></div>@endif
       @if ($e->budget)<div class="kv"><span>Budget</span><span>{{ $e->budget }}</span></div>@endif
       <div class="kv"><span>Email</span><a href="mailto:{{ $e->email }}">{{ $e->email }}</a></div>
       @if ($e->phone)<div class="kv"><span>Phone</span><a href="tel:{{ preg_replace('/[^\d+]/', '', $e->phone) }}">{{ $e->phone }}</a></div>@endif
       @if ($e->message)<p style="white-space:pre-line;background:var(--bg);border-radius:12px;padding:12px 14px;margin-top:12px">{{ $e->message }}</p>@endif
-      <p class="muted" style="font-size:13px;margin:8px 0 0">Received {{ $e->created_at->format('j M Y, H:i') }}</p>
+      <p class="muted" style="font-size:13px;margin:8px 0 0">Received {{ $e->created_at->format(\App\Support\Region::fmt('j M Y, H:i')) }}</p>
     </div>
     <div class="card">
       <h2>Next step</h2>
@@ -37,7 +37,7 @@
     <form class="card" method="post" action="{{ route('app.groups.reply', [$r, $e]) }}">@csrf
       <h2>Reply by email</h2>
       @if ($errors->any())<div class="notice notice-warn">{{ $errors->first() }}</div>@endif
-      <label class="field"><span>Your message</span><textarea name="text" rows="7" maxlength="5000" required>{{ old('text', "Thanks for getting in touch. We'd love to have you on " . $e->date->format('l j F') . ".\n\n") }}</textarea></label>
+      <label class="field"><span>Your message</span><textarea name="text" rows="7" maxlength="5000" required>{{ old('text', "Thanks for getting in touch. We'd love to have you on " . $e->date->format(\App\Support\Region::fmt('l j F')) . ".\n\n") }}</textarea></label>
       @if ($setMenus->isNotEmpty())
         <label class="field"><span>Include a set menu <small>(optional)</small></span><select name="menu_id"><option value="">No menu</option>@foreach ($setMenus as $m)<option value="{{ $m->id }}">{{ $m->label() }}</option>@endforeach</select></label>
       @else
@@ -47,7 +47,7 @@
       <p class="muted" style="font-size:13px;margin:10px 0 0">Sent from BookSuite with your email as the reply address, so their answer comes to you.</p>
     </form>
     @foreach (array_reverse($e->replies ?? []) as $rep)
-      <div class="card"><small class="muted">{{ \Carbon\Carbon::parse($rep['at'])->format('j M, H:i') }} · {{ $rep['by'] }}@if (! empty($rep['menu'])) · with {{ $rep['menu'] }}@endif</small><p style="white-space:pre-line;margin:6px 0 0">{{ $rep['text'] }}</p></div>
+      <div class="card"><small class="muted">{{ \Carbon\Carbon::parse($rep['at'])->format(\App\Support\Region::fmt('j M, H:i')) }} · {{ $rep['by'] }}@if (! empty($rep['menu'])) · with {{ $rep['menu'] }}@endif</small><p style="white-space:pre-line;margin:6px 0 0">{{ $rep['text'] }}</p></div>
     @endforeach
   </div>
 </div>

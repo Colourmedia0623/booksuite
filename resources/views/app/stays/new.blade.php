@@ -27,7 +27,7 @@
     <label class="field"><span>Email</span><input type="email" name="email" maxlength="190" value="{{ old('email') }}"></label>
     <label class="field"><span>Phone</span><input name="phone" maxlength="40" value="{{ old('phone') }}"></label>
     <label class="field"><span>Arriving at (roughly)</span><input name="eta" maxlength="20" placeholder="e.g. 4pm" value="{{ old('eta') }}"></label>
-    <label class="field"><span>Price for the room (£, leave blank to use your prices)</span><input type="number" step="0.01" min="0" name="price" value="{{ old('price') }}"></label>
+    <label class="field"><span>Price for the room (@cur, leave blank to use your prices)</span><input type="number" step="0.01" min="0" name="price" value="{{ old('price') }}"></label>
   </div>
   @if ($extras->count())
     <h2 style="margin-top:10px">Extras</h2>

@@ -15,7 +15,7 @@
           <td><a href="{{ route('app.staff.show', [$r, $p]) }}"><b>{{ $p->name }}</b></a>@unless ($p->active)<small class="muted"> · left</small>@endunless<div class="muted" style="font-size:12.5px">{{ $p->till ? 'Uses the till' . ($p->role === 'manager' ? ' (manager)' : '') : 'Rota only' }}{{ $p->in_tips ? ' · shares tips' : '' }}</div></td>
           <td>{{ $p->job ?: '–' }}</td>
           <td>{{ $p->phone ?: '–' }}</td>
-          <td style="font-size:13px">@foreach ($off[$p->id] ?? [] as $a){{ $a->label() }} {{ $a->date_from->format('j M') }}{{ $a->date_to->ne($a->date_from) ? '–' . $a->date_to->format('j M') : '' }}@if (! $loop->last)<br>@endif @endforeach</td>
+          <td style="font-size:13px">@foreach ($off[$p->id] ?? [] as $a){{ $a->label() }} {{ $a->date_from->format(\App\Support\Region::fmt('j M')) }}{{ $a->date_to->ne($a->date_from) ? '–' . $a->date_to->format(\App\Support\Region::fmt('j M')) : '' }}@if (! $loop->last)<br>@endif @endforeach</td>
         </tr>
       @empty
         <tr><td colspan="4" class="muted">Nobody yet. Add your team on the right.</td></tr>

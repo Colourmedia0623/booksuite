@@ -45,7 +45,7 @@ class StockController extends Controller
 
     public function create(Restaurant $restaurant)
     {
-        return view('app.stock-item', ['s' => new StockItem(['category' => 'food', 'unit' => 'each', 'pack_name' => 'each', 'pack_size' => 1, 'sell_vat' => 20, 'active' => true]), 'suppliers' => $restaurant->suppliers()->orderBy('name')->get(), 'moves' => collect(), 'usedIn' => collect()]);
+        return view('app.stock-item', ['s' => new StockItem(['category' => 'food', 'unit' => 'each', 'pack_name' => 'each', 'pack_size' => 1, 'sell_vat' => \App\Support\Region::of($restaurant)['rate'], 'active' => true]), 'suppliers' => $restaurant->suppliers()->orderBy('name')->get(), 'moves' => collect(), 'usedIn' => collect()]);
     }
 
     public function show(Restaurant $restaurant, StockItem $item)
@@ -63,7 +63,7 @@ class StockController extends Controller
             'pack_cost' => 'nullable|numeric|min:0|max:100000', 'supplier_id' => 'nullable|integer', 'code' => 'nullable|string|max:60',
             'par_packs' => 'nullable|numeric|min:0|max:100000', 'reorder_packs' => 'nullable|numeric|min:0|max:100000',
             'opening_packs' => 'nullable|numeric|min:0|max:1000000',
-            'sell_on_till' => 'nullable|boolean', 'track' => 'nullable|boolean', 'sell_price' => 'nullable|numeric|min:0|max:100000', 'sell_vat' => 'nullable|in:0,5,20', 'sell_qty' => 'nullable|numeric|min:0|max:1000000',
+            'sell_on_till' => 'nullable|boolean', 'track' => 'nullable|boolean', 'sell_price' => 'nullable|numeric|min:0|max:100000', 'sell_vat' => 'nullable|in:' . implode(',', array_keys(\App\Support\Region::of($restaurant)['rates'])), 'sell_qty' => 'nullable|numeric|min:0|max:1000000',
             'active' => 'nullable|boolean',
         ]);
         $item ??= new StockItem();
@@ -80,7 +80,7 @@ class StockController extends Controller
             'par' => isset($d['par_packs']) && $d['par_packs'] !== null ? (float) $d['par_packs'] * (float) $d['pack_size'] : null,
             'reorder_packs' => $d['reorder_packs'] ?? null,
             'track' => $request->boolean('track'), 'sell_on_till' => (bool) ($d['sell_on_till'] ?? false), 'sell_price_pence' => isset($d['sell_price']) && $d['sell_price'] !== null ? (int) round($d['sell_price'] * 100) : null,
-            'sell_vat' => (int) ($d['sell_vat'] ?? 20), 'sell_qty' => ! empty($d['sell_qty']) ? (float) $d['sell_qty'] : null,
+            'sell_vat' => (float) ($d['sell_vat'] ?? \App\Support\Region::of($restaurant)['rate']), 'sell_qty' => ! empty($d['sell_qty']) ? (float) $d['sell_qty'] : null,
             'active' => $new ? true : (bool) ($d['active'] ?? false),
         ])->save();
         if ($new && ! empty($d['opening_packs'])) {

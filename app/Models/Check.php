@@ -70,18 +70,20 @@ class Check extends Model
         $sub = $this->subtotal();
         $factor = $sub > 0 ? ($sub - $this->discount()) / $sub : 1;
         $out = [];
+        $key = fn ($x) => \App\Support\Region::rateKey((float) $x);
         foreach ($this->items->where('status', '!=', 'void') as $i) {
             $gross = $i->qty * $i->unit_pence * $factor;
-            $out[$i->vat_rate][0] = ($out[$i->vat_rate][0] ?? 0) + $gross;
+            $out[$key($i->vat_rate)][0] = ($out[$key($i->vat_rate)][0] ?? 0) + $gross;
         }
         // A compulsory service charge is standard-rated; a discretionary one is outside the scope of VAT.
         if ($this->service() && ! $this->restaurant?->setting('service_optional')) {
-            $out[20][0] = ($out[20][0] ?? 0) + $this->service();
+            $std = $key(max(array_map('floatval', array_keys(\App\Support\Region::of($this->restaurant)['rates']))));
+            $out[$std][0] = ($out[$std][0] ?? 0) + $this->service();
         }
         foreach ($out as $rate => [$gross]) {
-            $out[$rate] = [(int) round($gross), (int) round($gross * $rate / (100 + $rate))];
+            $out[$rate] = [(int) round($gross), (int) round($gross * (float) $rate / (100 + (float) $rate))];
         }
-        ksort($out);
+        ksort($out, SORT_NUMERIC);
         return $out;
     }
 }

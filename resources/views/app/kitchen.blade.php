@@ -4,7 +4,7 @@
 <body>
 <p class="no-print"><a href="{{ route('app.diary', [$restaurant, 'day' => $day]) }}">← Diary</a> · <button onclick="window.print()">Print</button> · <form method="get" style="display:inline"><input type="date" name="day" value="{{ $day }}" onchange="this.form.submit()"></form></p>
 <h1>Kitchen sheet</h1>
-<p class="muted">{{ $restaurant->name }} · {{ \Carbon\Carbon::parse($day)->format('l j F Y') }} · {{ $bookings->count() }} {{ $bookings->count() === 1 ? 'booking' : 'bookings' }} with a pre-order</p>
+<p class="muted">{{ $restaurant->name }} · {{ \Carbon\Carbon::parse($day)->format(\App\Support\Region::fmt('l j F Y')) }} · {{ $bookings->count() }} {{ $bookings->count() === 1 ? 'booking' : 'bookings' }} with a pre-order</p>
 @if (! $total)
   <p>No pre-orders for this day.</p>
 @else

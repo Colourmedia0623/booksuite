@@ -8,7 +8,9 @@
 	var $ = function (s, el) { return (el || root).querySelector(s); };
 	var $$ = function (s, el) { return Array.prototype.slice.call((el || root).querySelectorAll(s)); };
 	var dlg = $('[data-dlg]'), dlgForm = $('[data-dlgform]');
-	function money(p) { return '£' + ((p || 0) / 100).toFixed(2); }
+	var CUR = (function () { try { return JSON.parse(document.querySelector('meta[name="bs-money"]').content); } catch (e) { return { s: '£', b: true, d: '.', t: ',', sp: false }; } })();
+	function fmtMoney(p, keep2) { var neg = p < 0; p = Math.abs(p || 0); var whole = Math.floor(p / 100), cents = p % 100; var n = String(whole).replace(/\B(?=(\d{3})+(?!\d))/g, CUR.t) + (keep2 || cents ? CUR.d + (cents < 10 ? '0' : '') + cents : ''); return (neg ? '−' : '') + (CUR.b ? CUR.s + (CUR.sp || CUR.s.length > 2 ? ' ' : '') + n : n + ' ' + CUR.s); }
+	function money(p) { return fmtMoney(p, true); }
 	function esc(s) { var d = document.createElement('div'); d.textContent = s == null ? '' : String(s); return d.innerHTML; }
 	function toast(msg, bad) {
 		var t = $('[data-toast]'); t.textContent = msg; t.className = 'ttoast' + (bad ? ' bad' : ''); t.hidden = false;
@@ -268,7 +270,7 @@
 				mid = manager();
 				line = { id: nid('i'), name: String(b.name || 'Item').slice(0, 120), qty: 1, unit: Math.round((+b.price || 0) * 100), course: 2, options: null, notes: null, seat: null, status: 'sent' };
 				ck.items.push(line);
-				queue('custom', ck, { name: line.name, pence: line.unit, vat: +b.vat || 20 }, { ref: line.id, approver: mid });
+				queue('custom', ck, { name: line.name, pence: line.unit, vat: b.vat != null && b.vat !== '' ? +b.vat : (S.state.tax ? +S.state.tax.default : 20) }, { ref: line.id, approver: mid });
 				return reply(ck);
 			}
 			if (what === 'send') {
@@ -346,12 +348,12 @@
 	function cardMachine(c, due, pence) {
 		var cm = S.state.card;
 		return ask({ title: 'Card machine · ' + money(due), text: 'Sends the amount to ' + cm.reader + '. Add a tip here if the guest asks.',
-			fields: [{ name: 'amount', label: 'Towards the bill (£)', type: 'number', step: '0.01', inputmode: 'decimal', value: (due / 100).toFixed(2) }, { name: 'tip', label: 'Tip (£)', type: 'number', step: '0.01', inputmode: 'decimal', value: '0' }],
+			fields: [{ name: 'amount', label: 'Towards the bill (' + CUR.s + ')', type: 'number', step: '0.01', inputmode: 'decimal', value: (due / 100).toFixed(2) }, { name: 'tip', label: 'Tip (' + CUR.s + ')', type: 'number', step: '0.01', inputmode: 'decimal', value: '0' }],
 			ok: 'Send to card machine', choices: [{ label: 'Typed it on the machine instead', cls: 'ghost' }] })
 			.then(function (x) {
 				if (!x) { return; }
 				if (x.choice === 0) {
-					return ask({ title: 'Card machine · ' + money(due), text: 'Enter what went through on the card machine.', fields: [{ name: 'amount', label: 'Towards the bill (£)', type: 'number', step: '0.01', inputmode: 'decimal', value: (due / 100).toFixed(2) }, { name: 'tip', label: 'Tip (£)', type: 'number', step: '0.01', inputmode: 'decimal', value: '0' }], ok: 'Paid' })
+					return ask({ title: 'Card machine · ' + money(due), text: 'Enter what went through on the card machine.', fields: [{ name: 'amount', label: 'Towards the bill (' + CUR.s + ')', type: 'number', step: '0.01', inputmode: 'decimal', value: (due / 100).toFixed(2) }, { name: 'tip', label: 'Tip (' + CUR.s + ')', type: 'number', step: '0.01', inputmode: 'decimal', value: '0' }], ok: 'Paid' })
 						.then(function (y) { if (!y) { return; } return api('POST', '/checks/' + c.id + '/pay', { method: 'card', amount: pence(y.amount), tip: pence(y.tip) }).then(gotCheck); });
 				}
 				var amount = Math.min(due, pence(x.amount)), tip = pence(x.tip);
@@ -452,10 +454,10 @@
 		if (kind === 'bill' && c.due > 0) { html += '<div class="r b"><span>To pay</span><span>' + money(c.due) + '</span></div>'; }
 		// VAT included, by rate (discount spread across lines; a compulsory service charge is standard rated).
 		var factor = c.subtotal > 0 ? (c.subtotal - c.discount) / c.subtotal : 1, rates = {};
-		live.forEach(function (i) { var g = i.qty * i.unit * factor, rt = i.vat == null ? 20 : i.vat; rates[rt] = (rates[rt] || 0) + g; });
-		if (c.service && !P.serviceOptional) { rates[20] = (rates[20] || 0) + c.service; }
+		live.forEach(function (i) { var g = i.qty * i.unit * factor, rt = String(i.vat == null ? (S.state.tax ? S.state.tax.default : 20) : +i.vat); rates[rt] = (rates[rt] || 0) + g; });
+		if (c.service && !P.serviceOptional) { var std = S.state.tax ? S.state.tax.standard : '20'; rates[std] = (rates[std] || 0) + c.service; }
 		html += '<hr>';
-		Object.keys(rates).sort().forEach(function (rt) { var g = Math.round(rates[rt]), v = Math.round(g * rt / (100 + +rt)); html += '<div class="r s"><span>VAT ' + rt + '% on ' + money(g) + '</span><span>' + money(v) + '</span></div>'; });
+		Object.keys(rates).sort(function (a, b) { return a - b; }).forEach(function (rt) { var g = Math.round(rates[rt]), v = Math.round(g * rt / (100 + +rt)); html += '<div class="r s"><span>' + (S.state.tax ? S.state.tax.name : 'VAT') + ' ' + rt + '% on ' + money(g) + '</span><span>' + money(v) + '</span></div>'; });
 		html += '<hr><div class="c">' + esc(P.footer || 'Thank you!') + '</div>';
 		if (kind === 'bill') { html = '<div class="c b">BILL</div>' + html; }
 		printHtml(html);
@@ -807,7 +809,7 @@
 					.then(function (v) { if (!v) { return; } var n = [1, 2, 3, 9][v.choice], lines = heldLines(c, n); return api('POST', p + '/send', { course: n }).then(function (j) { gotCheck(j); toast(j.sent ? COURSES[n] + ' sent' : 'No ' + COURSES[n].toLowerCase() + ' waiting'); if (j.sent) { printKitchen(c, lines); } }); });
 			},
 			discount: function () {
-				return ask({ title: 'Discount', fields: [{ name: 'kind', label: 'Type', type: 'select', options: [['percent', 'Percentage'], ['amount', 'Amount (£)']] }, { name: 'value', label: 'How much', type: 'number', step: '0.01', inputmode: 'decimal', placeholder: 'e.g. 10' }, { name: 'note', label: 'Reason', placeholder: 'e.g. Staff, birthday, complaint' }], ok: 'Apply' })
+				return ask({ title: 'Discount', fields: [{ name: 'kind', label: 'Type', type: 'select', options: [['percent', 'Percentage'], ['amount', 'Amount (' + CUR.s + ')']] }, { name: 'value', label: 'How much', type: 'number', step: '0.01', inputmode: 'decimal', placeholder: 'e.g. 10' }, { name: 'note', label: 'Reason', placeholder: 'e.g. Staff, birthday, complaint' }], ok: 'Apply' })
 					.then(function (v) { if (!v) { return; } var b = { note: v.note || null }; if (v.kind === 'percent') { b.percent = Math.round(+v.value || 0); } else { b.amount = +v.value || 0; } return guarded('POST', p + '/discount', b).then(gotCheck); });
 			},
 			service: function () {
@@ -824,7 +826,7 @@
 					.then(function (v) { if (!v) { return; } return api('POST', p + '/details', { covers: +v.covers || 0, name: v.name || null }).then(gotCheck); });
 			},
 			custom: function () {
-				return ask({ title: 'Other item', text: 'For things not on the menu, e.g. corkage. Needs a manager.', fields: [{ name: 'name', label: 'What' }, { name: 'price', label: 'Price (£)', type: 'number', step: '0.01', inputmode: 'decimal' }, { name: 'vat', label: 'VAT', type: 'select', options: [['20', '20% (standard)'], ['5', '5%'], ['0', '0% (zero rated)']] }], ok: 'Add' })
+				return ask({ title: 'Other item', text: 'For things not on the menu, e.g. corkage. Needs a manager.', fields: [{ name: 'name', label: 'What' }, { name: 'price', label: 'Price (' + CUR.s + ')', type: 'number', step: '0.01', inputmode: 'decimal' }, { name: 'vat', label: (S.state.tax ? S.state.tax.name : 'VAT'), type: 'select', options: (S.state.tax ? S.state.tax.rates : [['20', '20%'], ['5', '5%'], ['0', '0%']]), value: (S.state.tax ? S.state.tax.default : '20') }], ok: 'Add' })
 					.then(function (v) { if (!v || !v.name) { return; } return guarded('POST', p + '/custom', { name: v.name, price: +v.price || 0, vat: +v.vat }).then(gotCheck); });
 			},
 			voidcheck: function () {
@@ -881,11 +883,11 @@
 						if (!v) { return; }
 						if (v.choice === 0 && S.state.card && !Off.on) { return cardMachine(c, due, pence); }
 						if (v.choice === 0) {
-							return ask({ title: 'Card machine · ' + money(due), text: 'Enter what went through on the card machine. Any tip the guest added there goes in Tip.', fields: [{ name: 'amount', label: 'Towards the bill (£)', type: 'number', step: '0.01', inputmode: 'decimal', value: (due / 100).toFixed(2) }, { name: 'tip', label: 'Tip (£)', type: 'number', step: '0.01', inputmode: 'decimal', value: '0' }], ok: 'Paid' })
+							return ask({ title: 'Card machine · ' + money(due), text: 'Enter what went through on the card machine. Any tip the guest added there goes in Tip.', fields: [{ name: 'amount', label: 'Towards the bill (' + CUR.s + ')', type: 'number', step: '0.01', inputmode: 'decimal', value: (due / 100).toFixed(2) }, { name: 'tip', label: 'Tip (' + CUR.s + ')', type: 'number', step: '0.01', inputmode: 'decimal', value: '0' }], ok: 'Paid' })
 								.then(function (x) { if (!x) { return; } return api('POST', p + '/pay', { method: 'card', amount: pence(x.amount), tip: pence(x.tip) }).then(gotCheck); });
 						}
 						if (v.choice === 1) {
-							return ask({ title: 'Cash · ' + money(due), fields: [{ name: 'tendered', label: 'Cash handed over (£)', type: 'number', step: '0.01', inputmode: 'decimal', value: (due / 100).toFixed(2) }, { name: 'tip', label: 'Of which a tip (£), if the guest says to keep it', type: 'number', step: '0.01', inputmode: 'decimal', value: '0' }], ok: 'Paid' })
+							return ask({ title: 'Cash · ' + money(due), fields: [{ name: 'tendered', label: 'Cash handed over (' + CUR.s + ')', type: 'number', step: '0.01', inputmode: 'decimal', value: (due / 100).toFixed(2) }, { name: 'tip', label: 'Of which a tip (' + CUR.s + '), if the guest says to keep it', type: 'number', step: '0.01', inputmode: 'decimal', value: '0' }], ok: 'Paid' })
 								.then(function (x) {
 									if (!x) { return; }
 									var given = pence(x.tendered), tip = pence(x.tip), amount = Math.min(due, Math.max(0, given - tip));

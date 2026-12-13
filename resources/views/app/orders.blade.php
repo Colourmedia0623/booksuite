@@ -57,9 +57,9 @@
             <div class="zone-row" data-zone>
               <input name="zones[{{ $i }}][name]" value="{{ $z['name'] }}" maxlength="60" placeholder="Zone name" aria-label="Zone name">
               <input name="zones[{{ $i }}][areas]" value="{{ $z['areas'] }}" maxlength="600" placeholder="e.g. CA1, CA2, CA3 9" aria-label="Postcodes">
-              <label>£<input type="number" step="0.10" min="0" name="zones[{{ $i }}][fee]" value="{{ number_format($z['fee'] / 100, 2, '.', '') }}" aria-label="Delivery fee"><small>fee</small></label>
-              <label>£<input type="number" step="1" min="0" name="zones[{{ $i }}][min]" value="{{ $z['min'] ? number_format($z['min'] / 100, 2, '.', '') : '' }}" aria-label="Minimum order"><small>minimum</small></label>
-              <label>£<input type="number" step="1" min="0" name="zones[{{ $i }}][free]" value="{{ $z['free'] ? number_format($z['free'] / 100, 2, '.', '') : '' }}" aria-label="Free delivery over"><small>free over</small></label>
+              <label>@cur<input type="number" step="0.10" min="0" name="zones[{{ $i }}][fee]" value="{{ number_format($z['fee'] / 100, 2, '.', '') }}" aria-label="Delivery fee"><small>fee</small></label>
+              <label>@cur<input type="number" step="1" min="0" name="zones[{{ $i }}][min]" value="{{ $z['min'] ? number_format($z['min'] / 100, 2, '.', '') : '' }}" aria-label="Minimum order"><small>minimum</small></label>
+              <label>@cur<input type="number" step="1" min="0" name="zones[{{ $i }}][free]" value="{{ $z['free'] ? number_format($z['free'] / 100, 2, '.', '') : '' }}" aria-label="Free delivery over"><small>free over</small></label>
               <button type="button" class="btn btn-ghost btn-sm" data-zone-rm aria-label="Remove zone">✕</button>
             </div>
           @endforeach

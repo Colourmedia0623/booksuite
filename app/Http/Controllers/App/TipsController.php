@@ -19,9 +19,9 @@ class TipsController extends Controller
     public function index(Request $request, Restaurant $restaurant, TipShares $calc)
     {
         $wall = $restaurant->wallNow();
-        $weekFrom = $wall->startOfWeek()->format('Y-m-d');
+        $weekFrom = $wall->startOfWeek(\App\Support\Region::weekStart($restaurant))->format('Y-m-d');
         $week = $calc->calculate($restaurant, $weekFrom, $wall->format('Y-m-d'), 'hours');
-        $lastFrom = $wall->startOfWeek()->subWeek();
+        $lastFrom = $wall->startOfWeek(\App\Support\Region::weekStart($restaurant))->subWeek();
         return view('app.tips', [
             's' => $restaurant->allSettings(), 'stripeReady' => $restaurant->takesOrderPayments(), 'week' => $week,
             'tips' => Tip::where('restaurant_id', $restaurant->id)->where('status', 'paid')->latest('paid_at')->limit(30)->get(),
@@ -75,7 +75,7 @@ class TipsController extends Controller
     {
         $d = $this->range($request);
         if ($o = $this->overlap($restaurant, $d['from'], $d['to'])) {
-            throw ValidationException::withMessages(['from' => 'These dates overlap a share-out you’ve already saved (' . $o->date_from->format('j M') . '–' . $o->date_to->format('j M') . '). Each day can only be shared out once.']);
+            throw ValidationException::withMessages(['from' => 'These dates overlap a share-out you’ve already saved (' . $o->date_from->format(\App\Support\Region::fmt('j M')) . '–' . $o->date_to->format(\App\Support\Region::fmt('j M')) . '). Each day can only be shared out once.']);
         }
         $c = $calc->calculate($restaurant, $d['from'], $d['to'], $d['method']);
         $share = new TipShare(['date_from' => $d['from'], 'date_to' => $d['to'], 'method' => $d['method'], 'tips_pence' => $c['totals']['tips'],
@@ -96,7 +96,7 @@ class TipsController extends Controller
     public function csv(Restaurant $restaurant, TipShare $share)
     {
         abort_unless($share->restaurant_id === $restaurant->id, 404);
-        $rows = [['Name', 'Days worked', 'Hours', 'Share of pot (£)', 'Tips to them by name (£)', 'Total (£)']];
+        $rows = [['Name', 'Days worked', 'Hours', 'Share of pot (' . \App\Support\Region::currency($restaurant) . ')', 'Tips to them by name (' . \App\Support\Region::currency($restaurant) . ')', 'Total (' . \App\Support\Region::currency($restaurant) . ')']];
         foreach ($share->lines as $l) {
             $rows[] = [$l['name'], $l['days'], $l['hours'], number_format($l['share'] / 100, 2, '.', ''), number_format($l['named'] / 100, 2, '.', ''), number_format($l['total'] / 100, 2, '.', '')];
         }

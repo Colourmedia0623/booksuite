@@ -32,7 +32,7 @@
               @foreach ($presets as $pc)<label class="tipopt"><input type="radio" name="pick" value="{{ $pc }}%" @checked(! $c->service() && $loop->index === 1)><span>{{ rtrim(rtrim(number_format($pc, 2), '0'), '.') }}%<small>{{ $m((int) round($due * $pc / 100)) }}</small></span></label>@endforeach
               <label class="tipopt"><input type="radio" name="pick" value="other"><span>Other</span></label>
             </div>
-            <label class="field" data-other hidden><span>Tip (£)</span><input type="number" step="0.50" min="0" max="1000" inputmode="decimal" data-other-in></label>
+            <label class="field" data-other hidden><span>Tip (@cur)</span><input type="number" step="0.50" min="0" max="1000" inputmode="decimal" data-other-in></label>
             <input type="hidden" name="tip" value="0" data-tip>
             <button class="btn btn-primary btn-lg btn-block" data-paybtn>Pay {{ $m($due) }}</button>
             <p class="muted" style="font-size:13px;margin-top:10px">Pay securely by card, Apple Pay or Google Pay. Tips go to the team, every penny.</p>
@@ -48,7 +48,7 @@
 (function () {
   var f = document.querySelector('[data-billform]'); if (!f) { return; }
   var due = +f.dataset.due, tip = f.querySelector('[data-tip]'), other = f.querySelector('[data-other]'), oin = f.querySelector('[data-other-in]'), btn = f.querySelector('[data-paybtn]');
-  function money(p) { return '£' + (p / 100).toFixed(2); }
+  function money(p) { return window.bsMoney(p, true); }
   function sync() {
     var p = f.querySelector('input[name=pick]:checked'), v = p ? p.value : '0', pence = 0;
     other.hidden = v !== 'other';

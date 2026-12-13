@@ -45,8 +45,15 @@ class SettingsController extends Controller
             'brand_colour' => ['required', 'regex:/^#[0-9a-fA-F]{6}$/'],
             'timezone' => 'required|timezone',
             'online_enabled' => 'boolean',
+            'country' => 'nullable|in:' . implode(',', array_keys(\App\Support\Region::COUNTRIES)),
+            'currency' => 'nullable|in:' . implode(',', array_keys(\App\Support\Region::CURRENCIES)),
+            'date_order' => 'nullable|in:dmy,mdy', 'clock' => 'nullable|in:12,24', 'week_start' => 'nullable|in:1,6,7',
+            'tax_rates' => ['nullable', 'string', 'max:60', 'regex:/^[\d\s,.;]*$/'],
         ]);
-        $restaurant->fill($d + ['online_enabled' => false])->save();
+        $region = array_filter(collect($d)->only(['country', 'currency', 'date_order', 'clock', 'week_start'])->all(), fn ($v) => $v !== null);
+        $region['tax_rates'] = trim((string) ($d['tax_rates'] ?? ''));
+        $restaurant->settings = array_merge($restaurant->settings ?? [], $region);
+        $restaurant->fill(collect($d)->except(['country', 'currency', 'date_order', 'clock', 'week_start', 'tax_rates'])->all() + ['online_enabled' => false])->save();
         if ($restaurant->online_enabled && ! $restaurant->isLive()) {
             return back()->with('warn', 'Saved. Online booking needs at least one table marked “bookable online” before diners can book.');
         }

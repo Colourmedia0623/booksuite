@@ -44,7 +44,7 @@
           @case('message')@if ($v->message)<div class="vd-msg">“{{ $v->message }}”</div>@endif @break
           @case('code')<div class="vd-code">{{ $v->code }}</div>@if ($v->status !== 'active' || $v->balance_pence !== $v->value_pence)<div class="vd-small">{{ $v->statusLabel() }}@if ($v->status === 'active') · {{ $v->balance() }} left @endif</div>@endif @break
           @case('qr')<div class="vd-qr" data-qr="{{ $v->code }}" title="Staff can scan this to find the voucher"></div>@break
-          @case('expiry')<div class="vd-small">Valid until {{ $v->expires_on->format('j F Y') }}</div>@break
+          @case('expiry')<div class="vd-small">Valid until {{ $v->expires_on->format(\App\Support\Region::fmt('j F Y')) }}</div>@break
           @case('terms')@if (trim((string) $b['text']) !== '')<div class="vd-small">{{ $b['text'] }}</div>@endif @break
           @case('contact')<div class="vd-small">{{ $r->name }} · {{ collect([$r->address, $r->town, $r->postcode])->filter()->implode(', ') }}@if ($r->phone) · {{ $r->phone }}@endif</div>@break
           @case('note')@if (trim((string) $b['text']) !== '')<div class="vd-small">{{ $b['text'] }}</div>@endif @break

@@ -11,7 +11,7 @@
       @if ($errors->any())<p class="err">{{ $errors->first() }}</p>@endif
       @if ($t->photos)<div class="stayphotos">@foreach ($t->photos as $ph)<img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($ph) }}" alt="{{ $t->name }}" loading="lazy">@endforeach</div>@endif
       @if ($t->description)<p>{!! nl2br(e($t->description)) !!}</p>@endif
-      <p class="muted">{{ $arrival->format('D j M') }} to {{ $departure->format('D j M Y') }} · {{ $nights }} night{{ $nights === 1 ? '' : 's' }} · {{ $adults }} adult{{ $adults === 1 ? '' : 's' }}{{ $children ? ', ' . $children . ' child' . ($children === 1 ? '' : 'ren') : '' }}</p>
+      <p class="muted">{{ $arrival->format(\App\Support\Region::fmt('D j M')) }} to {{ $departure->format(\App\Support\Region::fmt('D j M Y')) }} · {{ $nights }} night{{ $nights === 1 ? '' : 's' }} · {{ $adults }} adult{{ $adults === 1 ? '' : 's' }}{{ $children ? ', ' . $children . ' child' . ($children === 1 ? '' : 'ren') : '' }}</p>
 
       @if ($quote['problem'] || ! $free)
         <p style="font-size:16px">{{ $quote['problem'] ?: 'Sorry, this has just been booked for those dates.' }}</p>
@@ -71,7 +71,7 @@
             @elseif ($payMode === 'full')<p><b>Pay {{ $m($quote['total']) }} now</b> to confirm.</p>
             @elseif ($payMode === 'guarantee')<p><b>Nothing to pay now.</b> We’ll ask for a card to guarantee your stay; it’s only charged if you don’t arrive or cancel late. You pay when you stay.</p>
             @else<p><b>Nothing to pay now.</b> You pay when you stay.</p>@endif
-            @if ((int) $r->setting('stays_cancel_days') >= 0)<p>Free cancellation until {{ $arrival->subDays((int) $r->setting('stays_cancel_days'))->format('D j M Y') }}.</p>@endif
+            @if ((int) $r->setting('stays_cancel_days') >= 0)<p>Free cancellation until {{ $arrival->subDays((int) $r->setting('stays_cancel_days'))->format(\App\Support\Region::fmt('D j M Y')) }}.</p>@endif
             @if ($r->setting('stays_policy'))<p class="muted">{{ $r->setting('stays_policy') }}</p>@endif
             <label class="switch"><input type="checkbox" name="terms" value="1" required> I agree to the booking terms above and the <a href="{{ route('public.legal', [$r, 'privacy']) }}" target="_blank" rel="noopener">privacy notice</a>.</label>
           </div>
@@ -90,7 +90,7 @@
   function sum() {
     var t = base;
     f.querySelectorAll('[data-x]').forEach(function (x) { var each = +x.getAttribute('data-x'); if (x.type === 'checkbox') { if (x.checked) { t += each; } } else { t += each * (+x.value || 0); } });
-    out.textContent = '£' + (t / 100).toFixed(2);
+    out.textContent = window.bsMoney(t, true);
   }
   f.addEventListener('change', sum);
   // Extras that ask something (a message for the card) show the box once chosen.

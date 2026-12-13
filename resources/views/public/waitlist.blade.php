@@ -9,7 +9,7 @@
       @if (! empty($done))
         <div class="done-big"><div class="tick">✓</div>
           <h2>You’re on the list</h2>
-          <p>We’ll {{ $done->phone ? 'text' : 'email' }} you if a table for {{ $done->party }} comes up on {{ $done->date->format('l j F') }}. Tables go to whoever books first.</p>
+          <p>We’ll {{ $done->phone ? 'text' : 'email' }} you if a table for {{ $done->party }} comes up on {{ $done->date->format(\App\Support\Region::fmt('l j F')) }}. Tables go to whoever books first.</p>
         </div>
       @else
         @if ($errors->any())<div class="notice notice-warn">{{ $errors->first() }}</div>@endif

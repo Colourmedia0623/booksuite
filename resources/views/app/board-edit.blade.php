@@ -43,7 +43,7 @@
               <option value="promo" @selected(($s['mode'] ?? '') === 'promo')>Featured dishes and offers only</option></select></label>
             <label class="field"><span>Heading <small>e.g. “Brewed Coffee”</small></span><input name="screen[{{ $i }}][title]" maxlength="60" value="{{ $s['title'] ?? '' }}"></label>
             <label class="field"><span>Columns</span><select name="screen[{{ $i }}][columns]">@foreach (['auto' => 'Fit automatically', '1' => '1', '2' => '2', '3' => '3', '4' => '4'] as $v => $t)<option value="{{ $v }}" @selected((string) ($s['columns'] ?? 'auto') === (string) $v)>{{ $t }}</option>@endforeach</select></label>
-            <label class="field"><span>Offer headline <small>optional, e.g. “Hot meals for £4.99”</small></span><input name="screen[{{ $i }}][headline]" maxlength="60" value="{{ $s['headline'] ?? '' }}"></label>
+            <label class="field"><span>Offer headline <small>optional, e.g. “Hot meals for {{ \App\Support\Region::money(499) }}”</small></span><input name="screen[{{ $i }}][headline]" maxlength="60" value="{{ $s['headline'] ?? '' }}"></label>
             <label class="field" style="margin-bottom:0"><span>Offer small print</span><input name="screen[{{ $i }}][subline]" maxlength="120" value="{{ $s['subline'] ?? '' }}"></label>
           </div>
         @endforeach
@@ -95,7 +95,7 @@
       </div>
       <div class="card" style="margin-top:18px">
         <h2>What to show</h2>
-        @foreach (['photos' => 'Dish photos', 'descriptions' => 'Descriptions', 'dietary' => 'Vegan, vegetarian and gluten-free labels', 'currency' => 'Show £ before prices', 'logo' => 'Your logo in the heading', 'clock' => 'A clock'] as $k => $t)
+        @foreach (['photos' => 'Dish photos', 'descriptions' => 'Descriptions', 'dietary' => 'Vegan, vegetarian and gluten-free labels', 'currency' => 'Show the currency sign on prices', 'logo' => 'Your logo in the heading', 'clock' => 'A clock'] as $k => $t)
           <label class="check" style="margin-bottom:6px"><input type="checkbox" name="{{ $k }}" value="1" @checked($look[$k])> {{ $t }}</label>
         @endforeach
         <div class="grid-2" style="margin-top:8px">

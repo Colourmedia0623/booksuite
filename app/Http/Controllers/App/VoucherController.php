@@ -113,14 +113,14 @@ class VoucherController extends Controller
     {
         $d = $request->validate([
             'vouchers_on' => 'nullable|boolean',
-            'voucher_amounts' => ['nullable', 'string', 'max:100', 'regex:/^[\d\s,.£]*$/'],
+            'voucher_amounts' => ['nullable', 'string', 'max:100', 'regex:/^[\d\s,.£€$]*$/u'],
             'voucher_custom' => 'nullable|boolean',
             'voucher_months' => 'required|integer|min:6|max:60',
             'voucher_experiences' => 'nullable|string|max:2000',
         ], ['voucher_amounts.regex' => 'List amounts as numbers separated by commas, e.g. 25, 50, 100.']);
         $restaurant->settings = array_merge($restaurant->settings ?? [], [
             'vouchers_on' => (bool) ($d['vouchers_on'] ?? false),
-            'voucher_amounts' => str_replace('£', '', (string) ($d['voucher_amounts'] ?? '')),
+            'voucher_amounts' => str_replace(['£', '€', '$'], '', (string) ($d['voucher_amounts'] ?? '')),
             'voucher_custom' => (bool) ($d['voucher_custom'] ?? false),
             'voucher_months' => (int) $d['voucher_months'],
             'voucher_experiences' => (string) ($d['voucher_experiences'] ?? ''),

@@ -34,7 +34,7 @@ class SumUp implements Driver
     {
         $r = $a->restaurant;
         $body = [
-            'total_amount' => ['currency' => 'GBP', 'minor_unit' => 2, 'value' => $a->total()],
+            'total_amount' => ['currency' => \App\Support\Region::currency($a->restaurant), 'minor_unit' => 2, 'value' => $a->total()],
             'description' => 'Bill #' . $a->check->number . ', ' . $r->name,
             'return_url' => route('hooks.sumup', $a->token),
         ];

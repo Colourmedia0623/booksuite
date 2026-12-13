@@ -116,6 +116,10 @@ class TillController extends Controller
                     'simulate' => $reader->provider === 'stripe' && app(\App\Services\CardMachines\StripeTerminal::class)->testMode()] : null;
             })(),
             'printing' => $this->printing($restaurant),
+            'tax' => (function () use ($restaurant) {
+                $g = \App\Support\Region::of($restaurant);
+                return ['name' => $g['tax'], 'rates' => collect($g['rates'])->map(fn ($l, $k) => [(string) $k, $l])->values(), 'default' => (string) $g['rate'], 'standard' => (string) max(array_map('floatval', array_keys($g['rates'])))];
+            })(),
             'rooms' => $restaurant->allows('stays') && $restaurant->stayUnits()->exists(),
             'screen' => (function () {
                 $set = (array) ($this->till->onTill?->settings ?? []);
@@ -135,10 +139,10 @@ class TillController extends Controller
             'tabs' => $open->whereNull('table_id')->map(fn ($c) => ['id' => $c->id, 'label' => $c->label(), 'total' => $c->total()])->values(),
             'menus' => $menus->map(fn ($m) => ['id' => $m->id, 'name' => $m->name, 'colour' => $m->tile_colour, 'sections' => $m->sections->map(fn ($s) => [
                 'id' => $s->id, 'name' => $s->name, 'colour' => $s->tile_colour,
-                'items' => $s->items->whereNotNull('price_pence')->map(fn ($i) => ['id' => $i->id, 'name' => $i->name, 'colour' => $i->tile_colour, 'price' => (int) $i->price_pence, 'available' => (bool) $i->available, 'options' => $i->options ?? [], 'allergens' => $i->allergens ?? [], 'course' => CheckItem::courseFor($i->setRelation('section', $s)), 'vat' => (int) $i->vat_rate, 'photo' => $i->photo ? \Illuminate\Support\Facades\Storage::disk('public')->url($i->photo) : null])->values(),
+                'items' => $s->items->whereNotNull('price_pence')->map(fn ($i) => ['id' => $i->id, 'name' => $i->name, 'colour' => $i->tile_colour, 'price' => (int) $i->price_pence, 'available' => (bool) $i->available, 'options' => $i->options ?? [], 'allergens' => $i->allergens ?? [], 'course' => CheckItem::courseFor($i->setRelation('section', $s)), 'vat' => (float) $i->vat_rate, 'photo' => $i->photo ? \Illuminate\Support\Facades\Storage::disk('public')->url($i->photo) : null])->values(),
             ])->filter(fn ($s) => $s['items']->isNotEmpty())->values()])->filter(fn ($m) => $m['sections']->isNotEmpty())->values(),
             'products' => $restaurant->stockItems()->where('active', true)->where('sell_on_till', true)->whereNotNull('sell_price_pence')->orderBy('category')->orderBy('name')->get()
-                ->map(fn ($p) => ['id' => $p->id, 'name' => $p->name, 'colour' => $p->tile_colour, 'code' => $p->code, 'kind' => $p->category, 'vat' => (int) $p->sell_vat, 'price' => (int) $p->sell_price_pence, 'category' => \App\Models\StockItem::CATEGORIES[$p->category] ?? 'Other', 'left' => $p->track ? $p->show($p->on_hand) : null, 'out' => $p->track && $p->on_hand < ($p->sell_qty ?: $p->pack_size)])->values(),
+                ->map(fn ($p) => ['id' => $p->id, 'name' => $p->name, 'colour' => $p->tile_colour, 'code' => $p->code, 'kind' => $p->category, 'vat' => (float) $p->sell_vat, 'price' => (int) $p->sell_price_pence, 'category' => \App\Models\StockItem::CATEGORIES[$p->category] ?? 'Other', 'left' => $p->track ? $p->show($p->on_hand) : null, 'out' => $p->track && $p->on_hand < ($p->sell_qty ?: $p->pack_size)])->values(),
         ]);
     }
 
@@ -180,7 +184,7 @@ class TillController extends Controller
         return [
             'id' => $c->id, 'number' => $c->number, 'label' => $c->label(), 'table_id' => $c->table_id, 'name' => $c->name, 'covers' => $c->covers, 'status' => $c->status, 'opened' => $c->created_at?->toIso8601String(),
             'guest' => $g ? ['allergies' => $g->allergies, 'notes' => $g->notes, 'visits' => $g->visits, 'tags' => $g->tags] : null,
-            'items' => $c->items->map(fn ($i) => ['id' => $i->id, 'name' => $i->name, 'qty' => $i->qty, 'unit' => $i->unit_pence, 'course' => $i->course, 'options' => $i->options, 'notes' => $i->notes, 'seat' => $i->seat, 'status' => $i->status, 'void_reason' => $i->void_reason, 'vat' => (int) $i->vat_rate])->values(),
+            'items' => $c->items->map(fn ($i) => ['id' => $i->id, 'name' => $i->name, 'qty' => $i->qty, 'unit' => $i->unit_pence, 'course' => $i->course, 'options' => $i->options, 'notes' => $i->notes, 'seat' => $i->seat, 'status' => $i->status, 'void_reason' => $i->void_reason, 'vat' => (float) $i->vat_rate])->values(),
             'subtotal' => $c->subtotal(), 'discount' => $c->discount(), 'discount_note' => $c->discount_note, 'service_percent' => $c->service_percent, 'service' => $c->service(),
             'total' => $c->total(), 'paid' => $c->paid(), 'due' => $c->due(), 'vat' => $c->vat(),
             'payments' => $c->payments->map(fn ($p) => ['id' => $p->id, 'method' => $p->method, 'amount' => $p->amount_pence, 'tip' => $p->tip_pence, 'status' => $p->status])->values(),
@@ -338,8 +342,8 @@ class TillController extends Controller
     {
         $staff = $this->staff($request, $restaurant);
         $this->mine($restaurant, $check);
-        $d = $request->validate(['name' => 'required|string|max:120', 'price' => 'required|numeric|min:0|max:10000', 'vat' => 'nullable|integer', 'pin' => 'nullable|string|max:6']);
-        $this->till->addCustom($check, $staff, $d['name'], (int) round($d['price'] * 100), (int) ($d['vat'] ?? 20), $d['pin'] ?? null);
+        $d = $request->validate(['name' => 'required|string|max:120', 'price' => 'required|numeric|min:0|max:10000', 'vat' => 'nullable|numeric|min:0|max:99', 'pin' => 'nullable|string|max:6']);
+        $this->till->addCustom($check, $staff, $d['name'], (int) round($d['price'] * 100), (float) ($d['vat'] ?? \App\Support\Region::of($restaurant)['rate']), $d['pin'] ?? null);
         return $this->fresh($request, $restaurant, $check);
     }
 

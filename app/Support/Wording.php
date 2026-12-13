@@ -109,7 +109,7 @@ class Wording
     /** Variables for an email or text about a booking. */
     public static function bookingVars(\App\Models\Booking $b): array
     {
-        return ['name' => $b->name, 'restaurant' => $b->restaurant->name, 'date' => $b->starts_at->format('D j M'), 'time' => $b->starts_at->format('g:ia'), 'party' => $b->party, 'who' => $b->who(), 'when' => $b->when()];
+        return ['name' => $b->name, 'restaurant' => $b->restaurant->name, 'date' => $b->starts_at->format(\App\Support\Region::fmt('D j M', $b->restaurant)), 'time' => $b->starts_at->format('g:ia'), 'party' => $b->party, 'who' => $b->who(), 'when' => $b->when()];
     }
 
     /** GSM-7 characters (the cheap kind). */

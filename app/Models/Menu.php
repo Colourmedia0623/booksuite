@@ -21,7 +21,7 @@ class Menu extends Model
         return $this->set_price_pence ? Booking::money((int) $this->set_price_pence) . ' per person' : null;
     }
 
-    /** "Christmas set menu (£35 per person)" */
+    /** "Christmas set menu (£35 per person)", in the restaurant's currency */
     public function label(): string
     {
         return $this->name . ($this->setPrice() ? ' (' . $this->setPrice() . ')' : '');

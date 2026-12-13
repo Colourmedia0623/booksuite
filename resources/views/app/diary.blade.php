@@ -41,7 +41,7 @@
   <a class="btn btn-ghost btn-sm" href="{{ route('app.diary', [$r, 'day' => $day->subDay()->format('Y-m-d'), 'view' => $view]) }}" aria-label="Previous day">@include('partials.icon', ['name' => 'left'])</a>
   <a class="btn btn-ghost btn-sm" href="{{ route('app.diary', [$r, 'day' => $day->addDay()->format('Y-m-d'), 'view' => $view]) }}" aria-label="Next day">@include('partials.icon', ['name' => 'right'])</a>
   @unless ($isToday)<a class="btn btn-soft btn-sm" href="{{ route('app.diary', [$r, 'view' => $view]) }}">Today</a>@endunless
-  <span class="title">{{ $isToday ? 'Today, ' : '' }}{{ $day->format('l j F') }}</span>
+  <span class="title">{{ $isToday ? 'Today, ' : '' }}{{ $day->format(\App\Support\Region::fmt('l j F')) }}</span>
   <input type="date" class="input" style="width:auto;height:36px" value="{{ $day->format('Y-m-d') }}" data-jump aria-label="Go to a date">
   <span style="flex:1"></span>
   @if ($view === 'timeline')<button type="button" class="btn btn-ghost btn-sm" data-fs title="Fill the screen with the timeline (press Esc to leave)">@include('partials.icon', ['name' => 'grid']) <span data-fs-label>Full screen</span></button>@endif

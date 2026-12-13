@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta name="robots" content="noindex">
+<meta name="bs-money" content="{{ json_encode(\App\Support\Region::js()) }}">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -53,7 +54,7 @@
     <aside class="k-basket">
       <h2>Your order</h2>
       <div class="k-lines" data-lines></div>
-      <div class="k-total"><span>Total</span><b data-total>£0</b></div>
+      <div class="k-total"><span>Total</span><b data-total>{{ \App\Support\Region::money(0) }}</b></div>
       <button type="button" class="k-btn k-btn-lg k-block" data-checkout disabled>Checkout</button>
     </aside>
     <button type="button" class="k-mbar" data-mbar hidden><span data-mcount></span><b>View order · <span data-mtotal></span></b></button>

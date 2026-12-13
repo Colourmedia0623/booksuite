@@ -77,7 +77,7 @@ class Booking extends Model
 
     public function when(): string
     {
-        return $this->starts_at->format('l j F Y') . ' at ' . $this->starts_at->format('g:ia');
+        return $this->starts_at->format(\App\Support\Region::fmt('l j F Y', $this->restaurant)) . ' at ' . $this->starts_at->format('g:ia');
     }
 
     public function who(): string
@@ -98,9 +98,10 @@ class Booking extends Model
         return in_array($this->status, self::HOLDING, true);
     }
 
-    public static function money(int $pence): string
+    /** In the restaurant's own currency: the one being shown, or $r. */
+    public static function money(int $pence, ?Restaurant $r = null): string
     {
-        return '£' . number_format($pence / 100, $pence % 100 ? 2 : 0);
+        return \App\Support\Region::money($pence, $r);
     }
 
     /** "First visit", "2nd visit", "12th visit": counts this visit too. */

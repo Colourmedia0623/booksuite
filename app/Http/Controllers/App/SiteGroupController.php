@@ -53,9 +53,9 @@ class SiteGroupController extends Controller
         $rows = $group->restaurants->map(fn ($r) => ['r' => $r] + $this->figures($r, $from, $to));
         if ($request->query('csv')) {
             $out = fopen('php://temp', 'w+');
-            fputcsv($out, ['Restaurant', 'Town', 'Bookings', 'Covers booked', 'No-shows', 'Till takings', 'Bills', 'Online and kiosk orders', 'Order takings', 'Total takings', 'Per cover']);
+            fputcsv($out, ['Restaurant', 'Town', 'Currency', 'Bookings', 'Covers booked', 'No-shows', 'Till takings', 'Bills', 'Online and kiosk orders', 'Order takings', 'Total takings', 'Per cover']);
             foreach ($rows as $x) {
-                fputcsv($out, [$x['r']->name, $x['r']->town, $x['bookings'], $x['covers'], $x['noshows'], $x['till'] / 100, $x['bills'], $x['orders'], $x['ordersPence'] / 100, $x['total'] / 100, $x['perCover'] !== null ? $x['perCover'] / 100 : '']);
+                fputcsv($out, [$x['r']->name, $x['r']->town, \App\Support\Region::currency($x['r']), $x['bookings'], $x['covers'], $x['noshows'], $x['till'] / 100, $x['bills'], $x['orders'], $x['ordersPence'] / 100, $x['total'] / 100, $x['perCover'] !== null ? $x['perCover'] / 100 : '']);
             }
             rewind($out);
             $name = Str::slug($group->name) . '-' . $from->format('Y-m-d') . '-to-' . $to->format('Y-m-d') . '.csv';
@@ -237,6 +237,10 @@ class SiteGroupController extends Controller
         foreach (['bookings', 'covers', 'noshows', 'till', 'bills', 'orders', 'ordersPence', 'total', 'seated', 'openBills'] as $k) {
             $t[$k] = (int) $rows->sum($k);
         }
+        // Money can't be added across currencies: a group with sites in pounds and euros gets a total for each.
+        $t['byCurrency'] = $rows->groupBy(fn ($x) => \App\Support\Region::currency($x['r']))->map(fn ($g) => [
+            'r' => $g->first()['r'], 'till' => (int) $g->sum('till'), 'ordersPence' => (int) $g->sum('ordersPence'), 'total' => (int) $g->sum('total'),
+        ])->all();
         return $t;
     }
 }

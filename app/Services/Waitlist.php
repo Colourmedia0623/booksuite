@@ -35,7 +35,7 @@ class Waitlist
     {
         $r = $w->restaurant;
         $url = $r->publicUrl() . '?' . http_build_query(['date' => $w->date->format('Y-m-d'), 'party' => $w->party]);
-        $when = $w->date->format('l j F') . ($time ? ' around ' . date('g:ia', strtotime($time)) : '');
+        $when = $w->date->format(\App\Support\Region::fmt('l j F')) . ($time ? ' around ' . date('g:ia', strtotime($time)) : '');
         if ($w->email) {
             $words = \App\Support\Wording::email($r, 'waitlist', ['name' => $w->name, 'restaurant' => $r->name, 'party' => $w->party, 'when' => $when]);
             $this->notify->mail($w->email, $words['subject'], 'mail.waitlist', ['w' => $w, 'r' => $r, 'url' => $url, 'when' => $when, 'words' => $words], $r->setting('notify_email') ?: $r->email);

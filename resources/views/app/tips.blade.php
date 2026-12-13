@@ -11,7 +11,7 @@
   <div class="stat stat-3"><b>{{ $m($t['named']) }}</b><span>Tips to named staff this week</span></div>
   <div class="stat stat-4"><b>{{ $m($t['all']) }}</b><span>All for the team</span></div>
 </div>
-@if ($week['missing'])<div class="notice notice-warn">Nobody is on the rota for {{ collect($week['missing'])->map(fn ($d) => \Carbon\Carbon::parse($d)->format('D j M'))->implode(', ') }}, but tips came in. Add the shifts on the <a href="{{ route('app.rota', $r) }}">rota</a> so they can be shared out.</div>@endif
+@if ($week['missing'])<div class="notice notice-warn">Nobody is on the rota for {{ collect($week['missing'])->map(fn ($d) => \Carbon\Carbon::parse($d)->format(\App\Support\Region::fmt('D j M')))->implode(', ') }}, but tips came in. Add the shifts on the <a href="{{ route('app.rota', $r) }}">rota</a> so they can be shared out.</div>@endif
 
 <div class="grid-2" style="gap:18px;align-items:start">
   <div>
@@ -28,7 +28,7 @@
     <div class="card" style="margin-top:18px">
       <h2>Share-outs</h2>
       @forelse ($shares as $sh)
-        <div class="row" style="justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)"><a href="{{ route('app.tips.share', [$r, $sh]) }}"><b>{{ $sh->date_from->format('j M') }} – {{ $sh->date_to->format('j M Y') }}</b></a><span>{{ $m($sh->total()) }} · {{ count($sh->lines) }} people</span></div>
+        <div class="row" style="justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)"><a href="{{ route('app.tips.share', [$r, $sh]) }}"><b>{{ $sh->date_from->format(\App\Support\Region::fmt('j M')) }} – {{ $sh->date_to->format(\App\Support\Region::fmt('j M Y')) }}</b></a><span>{{ $m($sh->total()) }} · {{ count($sh->lines) }} people</span></div>
       @empty
         <p class="muted">None yet. Saved share-outs are kept here as your record.</p>
       @endforelse
@@ -36,7 +36,7 @@
     <div class="card" style="margin-top:18px">
       <h2>Recent tips by card</h2>
       @forelse ($tips as $tp)
-        <div class="row" style="justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--line);gap:10px"><span>{{ $tp->paid_at->timezone($r->timezone)->format('D j M, H:i') }} · {{ $tp->forWho() }}@if ($tp->message)<br><small class="muted">“{{ $tp->message }}”{{ $tp->name ? ' – ' . $tp->name : '' }}</small>@endif</span><b>{{ $tp->amount() }}</b></div>
+        <div class="row" style="justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--line);gap:10px"><span>{{ $tp->paid_at->timezone($r->timezone)->format(\App\Support\Region::fmt('D j M, H:i')) }} · {{ $tp->forWho() }}@if ($tp->message)<br><small class="muted">“{{ $tp->message }}”{{ $tp->name ? ' – ' . $tp->name : '' }}</small>@endif</span><b>{{ $tp->amount() }}</b></div>
       @empty
         <p class="muted">No tips by card yet. Tips taken on the till and with online orders count too, in the totals above.</p>
       @endforelse
@@ -58,7 +58,7 @@
     @unless ($stripeReady)<div class="notice notice-info" style="font-size:13.5px">Card tips need Stripe connected, in Settings → Deposits. Tips taken on your card machine can be recorded on the till today.</div>@endunless
     <div class="grid-2">
       <label class="field"><span>Tip choices on a bill (%)</span><input name="tips_presets" maxlength="40" value="{{ $s['tips_presets'] }}" placeholder="10, 12.5, 15"></label>
-      <label class="field"><span>Tip choices on the tip page (£)</span><input name="tips_amounts" maxlength="40" value="{{ $s['tips_amounts'] }}" placeholder="2, 5, 10"></label>
+      <label class="field"><span>Tip choices on the tip page (@cur)</span><input name="tips_amounts" maxlength="40" value="{{ $s['tips_amounts'] }}" placeholder="2, 5, 10"></label>
     </div>
     <label class="switch" style="margin-bottom:10px"><input type="checkbox" name="tips_staff" value="1" @checked($s['tips_staff'])> Guests can choose who to tip (first names of staff who share in tips)</label>
     <label class="field"><span>Thank-you message after a tip <small>(optional)</small></span><input name="tips_thanks" maxlength="200" value="{{ $s['tips_thanks'] }}" placeholder="Thank you! Every penny goes to the team."></label>

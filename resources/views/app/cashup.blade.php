@@ -5,7 +5,7 @@
 @section('actions')<a class="btn btn-ghost" href="{{ route('app.tills', $r) }}">All tills</a> <button type="button" class="btn btn-ghost" onclick="window.print()">Print X report</button>@endsection
 @section('content')
 @if ($errors->any())<div class="notice notice-warn">{{ $errors->first() }}</div>@endif
-<p class="muted" style="margin-top:-6px">X report: the figures since {{ \Carbon\Carbon::parse($f['from'])->timezone($r->timezone)->format('D j M, H:i') }}, so far. Cashing up saves them as a Z report and starts the next one from now.</p>
+<p class="muted" style="margin-top:-6px">X report: the figures since {{ \Carbon\Carbon::parse($f['from'])->timezone($r->timezone)->format(\App\Support\Region::fmt('D j M, H:i')) }}, so far. Cashing up saves them as a Z report and starts the next one from now.</p>
 @if ($f['open'])<div class="notice notice-warn">{{ $f['open'] }} bill{{ $f['open'] === 1 ? ' is' : 's are' }} still open on this till. You can cash up anyway; {{ $f['open'] === 1 ? 'it' : 'they' }}’ll count in the next report when paid.</div>@endif
 
 <form class="card zcount" method="post" action="{{ route('app.tills.close', [$r, $till]) }}" data-cashform data-expected="{{ $f['expected_cash'] }}">@csrf
@@ -18,14 +18,14 @@
   </div>
   <details class="coins"><summary>Count by notes and coins</summary>
     <div class="coingrid">
-      @foreach ([5000 => '£50', 2000 => '£20', 1000 => '£10', 500 => '£5', 200 => '£2', 100 => '£1', 50 => '50p', 20 => '20p', 10 => '10p', 5 => '5p', 2 => '2p', 1 => '1p'] as $v => $l)
+      @foreach (\App\Support\Region::cash($restaurant ?? null) as $v => $l)
         <label><span>{{ $l }} ×</span><input type="number" min="0" max="9999" inputmode="numeric" data-coin="{{ $v }}"></label>
       @endforeach
     </div>
   </details>
   <div class="grid-2">
-    <label class="field"><span>Cash counted (£)</span><input name="counted" type="number" step="0.01" min="0" max="100000" required data-counted></label>
-    <label class="field"><span>Note <small>(optional)</small></span><input name="note" maxlength="255" placeholder="e.g. £20 paid out for milk"></label>
+    <label class="field"><span>Cash counted (@cur)</span><input name="counted" type="number" step="0.01" min="0" max="100000" required data-counted></label>
+    <label class="field"><span>Note <small>(optional)</small></span><input name="note" maxlength="255" placeholder="e.g. {{ \App\Support\Region::money(2000) }} paid out for milk"></label>
   </div>
   <p class="zdiff" data-diff hidden></p>
   <p class="muted" style="font-size:13px">Card machine: check its end-of-day total matches {{ $m($f['methods']['card']['amount'] + $f['methods']['card']['tips']) }} (payments plus tips).</p>
@@ -42,7 +42,7 @@
 (function () {
   var f = document.querySelector('[data-cashform]'); if (!f) { return; }
   var exp = +f.getAttribute('data-expected'), c = f.querySelector('[data-counted]'), out = f.querySelector('[data-diff]');
-  function money(p) { return '£' + (Math.abs(p) / 100).toFixed(2); }
+  function money(p) { return window.bsMoney(Math.abs(p), true); }
   function diff() {
     if (c.value === '') { out.hidden = true; return; }
     var d = Math.round(+c.value * 100) - exp;

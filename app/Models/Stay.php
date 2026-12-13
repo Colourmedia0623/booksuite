@@ -60,7 +60,7 @@ class Stay extends Model
     public function dates(): string
     {
         $a = $this->arrival; $d = $this->departure;
-        return $a->format('D j M') . ' to ' . $d->format('D j M Y') . ' · ' . $this->nightCount() . ' night' . ($this->nightCount() === 1 ? '' : 's');
+        return $a->format(\App\Support\Region::fmt('D j M', $this->restaurant)) . ' to ' . $d->format(\App\Support\Region::fmt('D j M Y', $this->restaurant)) . ' · ' . $this->nightCount() . ' night' . ($this->nightCount() === 1 ? '' : 's');
     }
 
     /** Free cancellation until this many days before arrival (from the restaurant's settings). */

@@ -8,7 +8,7 @@
     <div class="bookcard-body">
       @forelse ($events as $e)
         <a class="brow" style="grid-template-columns: 90px 1fr auto; text-decoration:none; color:inherit; margin-bottom:10px; border-left-color: var(--brand)" href="{{ route('public.event', [$r, $e]) }}">
-          <div><b>{{ $e->starts_at->format('D j M') }}</b><br><small class="muted">{{ $e->starts_at->format('g:ia') }}</small></div>
+          <div><b>{{ $e->starts_at->format(\App\Support\Region::fmt('D j M')) }}</b><br><small class="muted">{{ $e->starts_at->format('g:ia') }}</small></div>
           <div><b>{{ $e->title }}</b><br><small class="muted">{{ $e->price() }}</small></div>
           <div>{{ $e->left() ? 'Book' : 'Full' }}</div>
         </a>

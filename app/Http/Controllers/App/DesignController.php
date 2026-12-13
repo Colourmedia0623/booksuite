@@ -296,7 +296,7 @@ class DesignController extends Controller
     {
         $b = $this->sampleBooking($restaurant);
         $sample = Wording::bookingVars($b) + ['link' => $b->manageUrl(), 'reply' => config('booksuite.sms_two_way') ? 'Reply Y to confirm or C to cancel.' : 'Confirm or cancel: ' . $b->manageUrl() . '?confirm=1',
-            'number' => 42, 'from' => 'Sam', 'value' => '£50'];
+            'number' => 42, 'from' => 'Sam', 'value' => \App\Support\Region::money(5000, $restaurant)];
         return view('app.design.messages', ['wording' => (array) ($restaurant->setting('wording') ?? []), 'smsWording' => (array) ($restaurant->setting('sms_wording') ?? []), 'sample' => $sample]);
     }
 
@@ -337,7 +337,7 @@ class DesignController extends Controller
         $key = (string) $request->input('key');
         abort_unless(isset(Wording::EMAILS[$key]), 404);
         $html = $this->emailSample($restaurant, $key);
-        $subject = '[Test] ' . Wording::email($restaurant, $key, Wording::bookingVars($this->sampleBooking($restaurant)) + ['number' => 42, 'from' => 'Sam', 'value' => '£50'])['subject'];
+        $subject = '[Test] ' . Wording::email($restaurant, $key, Wording::bookingVars($this->sampleBooking($restaurant)) + ['number' => 42, 'from' => 'Sam', 'value' => \App\Support\Region::money(5000, $restaurant)])['subject'];
         try {
             \Illuminate\Support\Facades\Mail::html($html, fn ($m) => $m->to($request->user()->email)->subject($subject));
         } catch (\Throwable $e) {

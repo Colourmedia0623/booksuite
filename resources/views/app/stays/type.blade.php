@@ -13,13 +13,13 @@
     <label class="field"><span>Beds</span><input name="beds" maxlength="120" value="{{ old('beds', $t->beds) }}" placeholder="e.g. 1 king, or 2 singles"></label>
     <label class="field"><span>Sleeps up to</span><input type="number" name="sleeps" min="1" max="40" required value="{{ old('sleeps', $t->sleeps) }}"></label>
     <label class="field"><span>Price includes this many guests</span><input type="number" name="included" min="1" max="40" required value="{{ old('included', $t->included) }}"></label>
-    <label class="field"><span>Price a night (£)</span><input type="number" step="0.01" min="0" name="price" required value="{{ old('price', $p($t->price_pence)) }}"></label>
-    <label class="field"><span>Fri & Sat price (£, optional)</span><input type="number" step="0.01" min="0" name="weekend" value="{{ old('weekend', $p($t->weekend_pence)) }}"></label>
-    <label class="field"><span>Each extra guest a night (£)</span><input type="number" step="0.01" min="0" name="extra_guest" value="{{ old('extra_guest', $p($t->extra_guest_pence)) }}"></label>
+    <label class="field"><span>Price a night (@cur)</span><input type="number" step="0.01" min="0" name="price" required value="{{ old('price', $p($t->price_pence)) }}"></label>
+    <label class="field"><span>Fri & Sat price (@cur, optional)</span><input type="number" step="0.01" min="0" name="weekend" value="{{ old('weekend', $p($t->weekend_pence)) }}"></label>
+    <label class="field"><span>Each extra guest a night (@cur)</span><input type="number" step="0.01" min="0" name="extra_guest" value="{{ old('extra_guest', $p($t->extra_guest_pence)) }}"></label>
     <label class="field"><span>Shortest stay (nights)</span><input type="number" name="min_nights" min="1" max="60" required value="{{ old('min_nights', $t->min_nights) }}"></label>
     <label class="field"><span>Longest stay (nights)</span><input type="number" name="max_nights" min="1" max="365" required value="{{ old('max_nights', $t->max_nights) }}"></label>
     <label class="field"><span>Breakfast</span><select name="breakfast"><option value="none" @selected($t->breakfast === 'none')>Not offered</option><option value="included" @selected($t->breakfast === 'included')>Included in the price</option><option value="extra" @selected($t->breakfast === 'extra')>Guests can add it</option></select></label>
-    <label class="field"><span>Breakfast price per guest per night (£)</span><input type="number" step="0.01" min="0" name="breakfast_price" value="{{ old('breakfast_price', $p($t->breakfast_pence)) }}"></label>
+    <label class="field"><span>Breakfast price per guest per night (@cur)</span><input type="number" step="0.01" min="0" name="breakfast_price" value="{{ old('breakfast_price', $p($t->breakfast_pence)) }}"></label>
   </div>
   <p style="margin:6px 0;font-weight:700;font-size:13.5px">Guests can arrive on</p>
   <div class="row" style="gap:12px;flex-wrap:wrap;margin-bottom:6px">@foreach ([1 => 'Mon', 2 => 'Tue', 3 => 'Wed', 4 => 'Thu', 5 => 'Fri', 6 => 'Sat', 7 => 'Sun'] as $n => $d)<label><input type="checkbox" name="arrival_days[]" value="{{ $n }}" @checked(! $t->arrival_days || in_array($n, (array) $t->arrival_days))> {{ $d }}</label>@endforeach</div>

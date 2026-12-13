@@ -331,7 +331,8 @@ class Restaurant extends Model
     public static function cleanArea(string $a): string
     {
         $a = strtoupper(trim(preg_replace('/\s+/', ' ', $a)));
-        return preg_match('/^[A-Z]{1,2}(\d[A-Z\d]?( \d)?)?$/', $a) ? $a : '';
+        // UK areas (CA, CA1, CA1 2), Irish routing keys (A65, D6W), or the start of any other postcode.
+        return preg_match('/^[A-Z]{1,2}(\d[A-Z\d]?( \d)?)?$/', $a) || preg_match('/^[A-Z0-9]{1,6}( [A-Z0-9]{1,2})?$/', $a) ? $a : '';
     }
 
     /** "ca12ab" → "CA1 2AB", or null if it isn't a UK postcode. */
@@ -344,17 +345,17 @@ class Restaurant extends Model
     /** The first zone that covers a postcode: whole area (CA), district (CA1) or sector (CA1 2). */
     public function deliveryZoneFor(string $postcode): ?array
     {
-        $pc = self::cleanPostcode($postcode);
+        $pc = \App\Support\Region::postcode($postcode, $this);
         if (! $pc) {
             return null;
         }
-        [$out, $in] = explode(' ', $pc);
+        [$out, $in] = array_pad(explode(' ', $pc, 2), 2, '');
         $letters = preg_replace('/\d.*/', '', $out);
         foreach ($this->deliveryZones() as $z) {
             foreach ($z['areas'] as $a) {
                 if (str_contains($a, ' ')) {
                     [$ao, $as] = explode(' ', $a);
-                    if ($ao === $out && $as === $in[0]) { return $z; }
+                    if ($ao === $out && $in !== '' && $as === $in[0]) { return $z; }
                 } elseif (preg_match('/\d/', $a)) {
                     if ($a === $out) { return $z; }
                 } elseif ($a === $letters) {

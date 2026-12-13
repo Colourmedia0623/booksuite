@@ -4,7 +4,7 @@
 @section('content')
 <div class="bookpage">
   <div class="bookcard">
-    <div class="bookcard-head"><h1>{{ $e->title }}</h1><p>{{ $r->name }} · {{ $e->starts_at->format('l j F, g:ia') }}–{{ $e->ends_at->format('g:ia') }}</p></div>
+    <div class="bookcard-head"><h1>{{ $e->title }}</h1><p>{{ $r->name }} · {{ $e->starts_at->format(\App\Support\Region::fmt('l j F, g:ia')) }}–{{ $e->ends_at->format('g:ia') }}</p></div>
     <div class="bookcard-body">
       @if ($e->description)<div style="white-space:pre-line;margin-bottom:16px">{{ $e->description }}</div>@endif
       <p><b>{{ $e->price() }}</b> · {{ $left ? $left . ' ' . ($left === 1 ? 'place' : 'places') . ' left' : 'Fully booked' }}</p>

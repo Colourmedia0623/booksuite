@@ -19,7 +19,7 @@
       <label class="field"><span>Amount in one</span><input type="number" step="0.001" min="0.001" name="pack_size" value="{{ old('pack_size', $s->pack_size + 0) }}" required></label>
     </div>
     <div class="grid-3">
-      <label class="field"><span>Cost of one (£, ex VAT)</span><input type="number" step="0.01" min="0" name="pack_cost" value="{{ old('pack_cost', $s->pack_cost_pence ? number_format($s->pack_cost_pence / 100, 2, '.', '') : '') }}"></label>
+      <label class="field"><span>Cost of one (@cur, ex VAT)</span><input type="number" step="0.01" min="0" name="pack_cost" value="{{ old('pack_cost', $s->pack_cost_pence ? number_format($s->pack_cost_pence / 100, 2, '.', '') : '') }}"></label>
       <label class="field"><span>Supplier</span><select name="supplier_id"><option value="">—</option>@foreach ($suppliers as $sp)<option value="{{ $sp->id }}" @selected(old('supplier_id', $s->supplier_id) == $sp->id)>{{ $sp->name }}</option>@endforeach</select></label>
       <label class="field"><span>Barcode or code <small>(scan it here; the till’s search box finds it by scan too)</small></span><span class="row" style="gap:6px"><input name="code" id="stock-code" value="{{ old('code', $s->code) }}" maxlength="60" style="flex:1"><button type="button" class="btn btn-ghost btn-sm" data-scan-for="#stock-code" title="Scan with the camera">Scan</button></span></label>
     </div>
@@ -31,8 +31,8 @@
     <h3>Sell it on the till as it is</h3>
     <label class="check"><input type="checkbox" name="sell_on_till" value="1" data-sell @checked(old('sell_on_till', $s->sell_on_till))> Sell it on the till as it is (e.g. a bottle of wine to take home, a jar of chutney, a branded mug or tote bag)</label>
     <div class="grid-3">
-      <label class="field"><span>Price (£, inc VAT)</span><input type="number" step="0.01" min="0" name="sell_price" value="{{ old('sell_price', $s->sell_price_pence !== null ? number_format($s->sell_price_pence / 100, 2, '.', '') : '') }}"></label>
-      <label class="field"><span>VAT</span><select name="sell_vat">@foreach ([20 => '20%', 5 => '5%', 0 => '0%'] as $v => $l)<option value="{{ $v }}" @selected((int) old('sell_vat', $s->sell_vat) === $v)>{{ $l }}</option>@endforeach</select></label>
+      <label class="field"><span>Price (@cur, inc VAT)</span><input type="number" step="0.01" min="0" name="sell_price" value="{{ old('sell_price', $s->sell_price_pence !== null ? number_format($s->sell_price_pence / 100, 2, '.', '') : '') }}"></label>
+      @php $tx = \App\Support\Region::of($restaurant); @endphp<label class="field"><span>{{ $tx['tax'] }}</span><select name="sell_vat">@foreach ($tx['rates'] as $v => $l)<option value="{{ $v }}" @selected(\App\Support\Region::rateKey((float) old('sell_vat', $s->sell_vat ?? $tx['rate'])) === (string) $v)>{{ $l }}</option>@endforeach</select></label>
       <label class="field"><span>Each sale uses <small>(blank = one whole)</small></span><input type="number" step="0.001" min="0" name="sell_qty" value="{{ old('sell_qty', $s->sell_qty) }}"></label>
     </div>
     <label class="check"><input type="checkbox" name="track" value="1" @checked(old('track', $s->exists ? $s->track : true))> Track how many we have <small class="muted">(untick for unlimited: always available on the till, never counted, warned about or reordered)</small></label>
@@ -62,7 +62,7 @@
       </div>
       <div class="card">
         <h2>Recent changes</h2>
-        @forelse ($moves as $m)<div class="kv"><span>{{ $m->created_at->format('D j M, H:i') }} · {{ StockMove::REASONS[$m->reason] ?? $m->reason }}@if ($m->ref) · {{ $m->ref }}@endif @if ($m->note)<br><small class="muted">{{ $m->note }}</small>@endif</span><b class="{{ $m->change < 0 ? 'neg' : 'pos' }}">{{ $m->change > 0 ? '+' : '' }}{{ $s->show($m->change) }}</b></div>@empty<p class="muted" style="margin:0">No changes yet.</p>@endforelse
+        @forelse ($moves as $m)<div class="kv"><span>{{ $m->created_at->format(\App\Support\Region::fmt('D j M, H:i')) }} · {{ StockMove::REASONS[$m->reason] ?? $m->reason }}@if ($m->ref) · {{ $m->ref }}@endif @if ($m->note)<br><small class="muted">{{ $m->note }}</small>@endif</span><b class="{{ $m->change < 0 ? 'neg' : 'pos' }}">{{ $m->change > 0 ? '+' : '' }}{{ $s->show($m->change) }}</b></div>@empty<p class="muted" style="margin:0">No changes yet.</p>@endforelse
       </div>
     @else
       <div class="card"><h2>Tips</h2><p class="muted">Drinks: a 70cl bottle is “bottle”, measured in ml, amount 700. A 50 litre keg is “keg”, ml, 50000. Then in Menu, a pint of that beer uses 568 ml.</p><p class="muted">Food: buy rice as a “bag”, measured in grams, amount 5000, and a portion uses 90 g.</p></div>

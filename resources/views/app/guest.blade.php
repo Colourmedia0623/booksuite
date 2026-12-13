@@ -6,9 +6,9 @@
 @if ($blocked ?? null)
   <div class="notice notice-warn">
     @if ($blocked->reason === 'complaint')
-      {{ $g->email }} marked one of our emails as spam on {{ $blocked->created_at->format('j M Y') }}, so BookSuite no longer emails this address.
+      {{ $g->email }} marked one of our emails as spam on {{ $blocked->created_at->format(\App\Support\Region::fmt('j M Y')) }}, so BookSuite no longer emails this address.
     @else
-      Emails to {{ $g->email }} bounced on {{ $blocked->created_at->format('j M Y') }} (the address doesn’t exist or won’t accept mail), so BookSuite no longer emails it. If the guest gives you a new address, update it below.
+      Emails to {{ $g->email }} bounced on {{ $blocked->created_at->format(\App\Support\Region::fmt('j M Y')) }} (the address doesn’t exist or won’t accept mail), so BookSuite no longer emails it. If the guest gives you a new address, update it below.
     @endif
   </div>
 @endif
@@ -16,7 +16,7 @@
   <div class="stat stat-1"><b>{{ $g->visits }}</b><span>Visits</span></div>
   <div class="stat stat-3"><b>{{ $bookings->whereNotIn('status', ['cancelled', 'no_show', 'expired'])->sum('party') }}</b><span>Covers booked</span></div>
   <div class="stat stat-2"><b>{{ $g->no_shows }}</b><span>No-shows</span></div>
-  <div class="stat stat-4"><b>{{ $g->last_visit_at?->format('j M') ?? '—' }}</b><span>Last visit</span></div>
+  <div class="stat stat-4"><b>{{ $g->last_visit_at?->format(\App\Support\Region::fmt('j M')) ?? '—' }}</b><span>Last visit</span></div>
 </div>
 <div class="grid-2" style="gap:18px;align-items:start">
   <form class="card" method="post" action="{{ route('app.guests.update', [$restaurant, $g]) }}">@csrf
@@ -43,7 +43,7 @@
     <h2>Booking history</h2>
     <table class="dtable">
       @forelse ($bookings as $b)
-        <tr><td>{{ $b->starts_at->format('D j M Y, H:i') }}</td><td>{{ $b->who() }}</td><td><span class="badge badge-{{ $b->status }}">{{ $b->statusLabel() }}</span></td></tr>
+        <tr><td>{{ $b->starts_at->format(\App\Support\Region::fmt('D j M Y, H:i')) }}</td><td>{{ $b->who() }}</td><td><span class="badge badge-{{ $b->status }}">{{ $b->statusLabel() }}</span></td></tr>
       @empty
         <tr><td class="muted">No bookings yet.</td></tr>
       @endforelse

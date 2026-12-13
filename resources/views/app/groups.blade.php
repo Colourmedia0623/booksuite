@@ -18,7 +18,7 @@
       <thead><tr><th>When</th><th>Group</th><th>From</th><th>Status</th></tr></thead>
       @foreach ($list as $e)
         <tr>
-          <td><a href="{{ route('app.groups.show', [$r, $e]) }}"><b>{{ $e->date->format('D j M') }}</b></a>@if ($e->time)<br><small class="muted">{{ $e->time }}</small>@endif</td>
+          <td><a href="{{ route('app.groups.show', [$r, $e]) }}"><b>{{ $e->date->format(\App\Support\Region::fmt('D j M')) }}</b></a>@if ($e->time)<br><small class="muted">{{ $e->time }}</small>@endif</td>
           <td><b>{{ $e->party }} people</b>@if ($e->occasion)<br><small class="muted">{{ $e->occasion }}</small>@endif</td>
           <td>{{ $e->name }}<br><small class="muted">received {{ $e->created_at->diffForHumans() }}</small></td>
           <td><span class="badge badge-{{ ['new' => 'pending', 'replied' => 'arrived', 'booked' => 'confirmed', 'lost' => 'cancelled'][$e->status] }}">{{ $e->statusLabel() }}</span></td>

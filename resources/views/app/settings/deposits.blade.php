@@ -26,7 +26,7 @@
         <h2>Deposit rules</h2>
         <label class="switch" style="margin-bottom:14px"><input type="checkbox" name="deposit_on" value="1" @checked($s['deposit_on'])> Ask for a deposit</label>
         <div class="grid-3">
-          <label class="field"><span>Per person (£)</span><input type="number" name="deposit_pp" min="1" max="200" step="0.5" value="{{ $s['deposit_pp'] / 100 }}"></label>
+          <label class="field"><span>Per person (@cur)</span><input type="number" name="deposit_pp" min="1" max="200" step="0.5" value="{{ $s['deposit_pp'] / 100 }}"></label>
           <label class="field"><span>For groups of at least</span><input type="number" name="deposit_from" min="1" max="50" value="{{ $s['deposit_from'] }}"></label>
           <label class="field"><span>Refund if cancelled</span><input type="number" name="refund_hours" min="0" max="336" value="{{ $s['refund_hours'] }}"><small class="hint">hours or more before</small></label>
         </div>

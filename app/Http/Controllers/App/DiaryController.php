@@ -69,7 +69,7 @@ class DiaryController extends Controller
         $periods = $restaurant->periods()->where('weekday', $day->isoWeekday())->get();
         $pending = Booking::where('restaurant_id', $restaurant->id)->where('status', 'pending')->where('starts_at', '>=', $restaurant->wallNow())->count();
         $week = collect(range(0, 6))->map(function ($i) use ($restaurant, $day) {
-            $d = $day->startOfWeek()->addDays($i);
+            $d = $day->startOfWeek(\App\Support\Region::weekStart($restaurant))->addDays($i);
             $q = Booking::where('restaurant_id', $restaurant->id)->whereIn('status', ['pending', 'confirmed', 'arrived', 'seated', 'completed'])
                 ->where('starts_at', '>=', $d)->where('starts_at', '<', $d->addDay());
             return ['day' => $d, 'covers' => (int) $q->sum('party'), 'count' => $q->count()];

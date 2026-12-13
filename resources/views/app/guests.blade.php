@@ -21,7 +21,7 @@
           <td>@foreach ($g->tags ?? [] as $t)<span class="tag tag-{{ $t }}">{{ $t }}</span> @endforeach</td>
           <td><b>{{ $g->visits }}</b></td>
           <td>{!! $g->no_shows ? '<span class="badge badge-no_show">' . $g->no_shows . '</span>' : '0' !!}</td>
-          <td>{{ $g->last_visit_at?->format('j M Y') ?? '—' }}</td>
+          <td>{{ $g->last_visit_at?->format(\App\Support\Region::fmt('j M Y')) ?? '—' }}</td>
         </tr>
       @empty
         <tr><td colspan="5" class="muted" style="padding:30px;text-align:center">No guests yet. Everyone who books is added here automatically.</td></tr>

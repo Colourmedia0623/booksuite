@@ -26,7 +26,7 @@
   <table class="dtable">
     <thead><tr><th>Order</th><th>Supplier</th><th>Items</th><th>Total</th><th>Status</th></tr></thead>
     @foreach ($orders as $po)
-      <tr><td><a href="{{ route('app.stock.order', [$r, $po]) }}"><b>#{{ $po->number }}</b></a><br><small class="muted">{{ $po->created_at->format('j M') }}</small></td><td>{{ $po->supplier?->name ?? '—' }}</td><td>{{ $po->lines->count() }}</td><td>{{ \App\Models\Booking::money($po->total()) }}</td>
+      <tr><td><a href="{{ route('app.stock.order', [$r, $po]) }}"><b>#{{ $po->number }}</b></a><br><small class="muted">{{ $po->created_at->format(\App\Support\Region::fmt('j M')) }}</small></td><td>{{ $po->supplier?->name ?? '—' }}</td><td>{{ $po->lines->count() }}</td><td>{{ \App\Models\Booking::money($po->total()) }}</td>
         <td><span class="badge badge-{{ ['draft' => 'pending', 'sent' => 'arrived', 'received' => 'confirmed', 'cancelled' => 'cancelled'][$po->status] }}">{{ ['draft' => 'Draft', 'sent' => 'Sent', 'received' => 'Received', 'cancelled' => 'Cancelled'][$po->status] }}</span></td></tr>
     @endforeach
   </table>@endif

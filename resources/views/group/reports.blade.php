@@ -11,7 +11,7 @@
     <a href="{{ route('group.reports', [$group, 'from' => now('Europe/London')->subMonthNoOverflow()->startOfMonth()->format('Y-m-d'), 'to' => now('Europe/London')->subMonthNoOverflow()->endOfMonth()->format('Y-m-d')]) }}">last month</a>
   </span>
 </form>
-<h2 style="margin:18px 0 10px">{{ $from->format('j M Y') }} to {{ $to->format('j M Y') }}</h2>
+<h2 style="margin:18px 0 10px">{{ $from->format(\App\Support\Region::fmt('j M Y')) }} to {{ $to->format(\App\Support\Region::fmt('j M Y')) }}</h2>
 @include('group.table', ['today' => false])
 @php $best = $rows->sortByDesc('total')->first(); @endphp
 @if ($best && $best['total'] > 0)<p class="muted" style="font-size:13.5px">Highest takings: <b>{{ $best['r']->name }}</b>. For a site’s full detail (VAT, best sellers, cash-ups), open its Reports and Tills pages.</p>@endif
