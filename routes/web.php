@@ -93,6 +93,27 @@ Route::get('/stay/{token}/room-service', [\App\Http\Controllers\Public\OrderCont
 Route::post('/stay/{token}', [\App\Http\Controllers\Public\StayController::class, 'action'])->middleware('throttle:20,10')->name('public.stay.action');
 Route::get('/ical/{token}.ics', [\App\Http\Controllers\Public\StayController::class, 'ical'])->middleware('throttle:60,1')->name('public.ical');
 Route::post('/r/{restaurant}/groups', [\App\Http\Controllers\Public\EnquiryController::class, 'send'])->middleware('throttle:5,10')->name('public.groups.send');
+// A guest's own account: bookings, membership and details, behind their password.
+Route::prefix('/r/{restaurant}/account')->name('public.account')->group(function () {
+    $A = \App\Http\Controllers\Public\AccountController::class;
+    Route::get('/', [$A, 'home']);
+    Route::get('/sign-in', [$A, 'login'])->name('.login');
+    Route::post('/sign-in', [$A, 'doLogin'])->middleware('throttle:8,5')->name('.login.post');
+    Route::post('/join', [$A, 'register'])->middleware('throttle:5,10')->name('.register');
+    Route::get('/confirm/{guest}', [$A, 'verify'])->whereNumber('guest')->name('.verify');
+    Route::match(['get', 'post'], '/forgot', [$A, 'forgot'])->middleware('throttle:6,10')->name('.forgot');
+    Route::match(['get', 'post'], '/reset/{guest}', [$A, 'reset'])->whereNumber('guest')->middleware('throttle:10,10')->name('.reset');
+    Route::post('/sign-out', [$A, 'logout'])->name('.logout');
+    Route::match(['get', 'post'], '/details', [$A, 'details'])->name('.details');
+    Route::get('/membership', [$A, 'membership'])->name('.membership');
+    Route::post('/membership/join/{plan}', [$A, 'join'])->middleware('throttle:10,10')->name('.join');
+    Route::post('/membership/pay', [$A, 'pay'])->middleware('throttle:10,10')->name('.pay');
+    Route::post('/membership/card', [$A, 'card'])->middleware('throttle:10,10')->name('.card');
+    Route::post('/membership/cancel', [$A, 'cancel'])->name('.cancel');
+    Route::get('/book', [$A, 'book'])->name('.book');
+    Route::post('/book', [$A, 'doBook'])->middleware('throttle:20,10')->name('.book.post');
+    Route::post('/bookings/{appointment}/cancel', [$A, 'cancelBooking'])->whereNumber('appointment')->name('.booking.cancel');
+});
 Route::get('/r/{restaurant}/vouchers', [\App\Http\Controllers\Public\VoucherController::class, 'form'])->name('public.vouchers');
 Route::post('/r/{restaurant}/vouchers', [\App\Http\Controllers\Public\VoucherController::class, 'buy'])->middleware('throttle:10,10')->name('public.vouchers.buy');
 Route::get('/v/{token}', [\App\Http\Controllers\Public\VoucherController::class, 'show'])->name('public.voucher');
@@ -144,6 +165,14 @@ Route::middleware('auth')->group(function () {
         Route::post('/events/{event}', [\App\Http\Controllers\App\EventController::class, 'update'])->middleware(['feature:events', 'role:manager'])->name('events.update');
         Route::post('/events/{event}/delete', [\App\Http\Controllers\App\EventController::class, 'destroy'])->middleware(['feature:events', 'role:manager'])->name('events.destroy');
         Route::get('/reports', [\App\Http\Controllers\App\ReportsController::class, 'index'])->middleware('feature:reports')->name('reports');
+        Route::middleware('feature:members')->group(function () {
+            Route::get('/members', [\App\Http\Controllers\App\MembersController::class, 'index'])->name('members');
+            Route::post('/members', [\App\Http\Controllers\App\MembersController::class, 'store'])->name('members.store');
+            Route::get('/members/plans', [\App\Http\Controllers\App\MembersController::class, 'plans'])->middleware('role:manager')->name('members.plans');
+            Route::post('/members/plans/{plan?}', [\App\Http\Controllers\App\MembersController::class, 'savePlan'])->middleware('role:manager')->name('members.plans.save');
+            Route::get('/members/{membership}', [\App\Http\Controllers\App\MembersController::class, 'show'])->whereNumber('membership')->name('members.show');
+            Route::post('/members/{membership}', [\App\Http\Controllers\App\MembersController::class, 'update'])->whereNumber('membership')->name('members.update');
+        });
         Route::get('/reports/money', [\App\Http\Controllers\App\ReportsController::class, 'money'])->middleware('role:manager')->name('reports.money');
         Route::get('/reports/lists', [\App\Http\Controllers\App\ReportsController::class, 'lists'])->name('reports.lists');
         Route::middleware(['feature:stock', 'role:manager'])->group(function () {

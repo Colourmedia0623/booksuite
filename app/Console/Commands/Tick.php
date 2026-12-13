@@ -70,6 +70,11 @@ class Tick extends Command
             ->with('restaurant')->limit(200)->get()->each(fn ($v) => $notify->voucherSend($v));
         \App\Models\Voucher::where('status', 'active')->whereDate('expires_on', '<', now()->toDateString())->update(['status' => 'expired']);
         \App\Models\Voucher::where('status', 'pending_payment')->where('created_at', '<', now()->subDays(2))->delete();
+        try {
+            app(\App\Services\Memberships::class)->tick();
+        } catch (\Throwable $e) {
+            report($e);
+        }
         return self::SUCCESS;
     }
 

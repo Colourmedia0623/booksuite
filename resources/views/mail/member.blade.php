@@ -1,0 +1,28 @@
+@php
+  // Membership emails: welcome, renewal coming up, payment failed.
+  $S = \App\Support\MailStyle::for($r);
+  $f = fn ($d, $x) => $d->format(\App\Support\Region::fmt($x));
+  $money = fn ($p) => \App\Models\Booking::money((int) $p, $r);
+  $acct = route('public.account.membership', $r);
+  if ($kind === 'welcome') {
+      [$kicker, $heading, $text] = ['Welcome', 'Welcome to ' . $m->plan->name, 'Thank you for joining. Your membership number is ' . $m->number . ' and it runs until ' . $f($m->renews_on, 'j F Y') . ($m->pay_method === 'card' ? ', then renews automatically.' : '.')];
+  } elseif ($kind === 'renew') {
+      [$kicker, $heading, $text] = ['Membership', 'Your membership renews soon', 'Your ' . $m->plan->name . ' membership renews on ' . $f($m->renews_on, 'l j F') . ' (' . $money($m->price_pence) . ' for the next ' . ($m->plan->period === 'year' ? 'year' : 'month') . '). ' . ($m->pay_method === 'link' ? 'You can pay in your account now.' : 'Please pay at reception on your next visit.')];
+  } else {
+      [$kicker, $heading, $text] = ['Membership', 'Your payment didn’t go through', 'We couldn’t take the payment for your ' . $m->plan->name . ' membership. We’ll try again over the next few days. To avoid losing your membership, please check or change your card in your account.'];
+  }
+@endphp
+@extends('mail.pro', ['r' => $r, 'kicker' => $kicker, 'title' => $heading, 'preheader' => $heading])
+@section('body')
+  <tr><td style="padding:34px 40px 30px">
+    <h1 style="{{ $S['h1'] }}">{{ $heading }}</h1>
+    <p style="{{ $S['p'] }}">Dear {{ \App\Support\Wording::greetName((string) $m->guest->name) }},</p>
+    <p style="{{ $S['p'] }}">{{ $text }}</p>
+    @if ($kind === 'welcome' && $m->plan->benefits())
+      <p style="{{ $S['p'] }};font-weight:700;margin-bottom:4px">What you get</p>
+      <ul style="{{ $S['p'] }};margin-top:0">@foreach ($m->plan->benefits() as $b)<li>{{ $b }}</li>@endforeach</ul>
+    @endif
+    <p style="margin:24px 0 8px"><a href="{{ $acct }}" style="{{ $S['btn'] }}">{{ $kind === 'renew' && $m->pay_method === 'link' ? 'Pay in my account' : 'Open my account' }}</a></p>
+    @if ($kind === 'welcome' && ! $m->guest->hasAccount())<p style="{{ $S['p'] }};font-size:13px;color:{{ $S['muted'] }}">New to your account? Use “New here?” with this email address to set your password.</p>@endif
+  </td></tr>
+@endsection

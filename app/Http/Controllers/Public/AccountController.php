@@ -1,0 +1,336 @@
+<?php
+
+namespace App\Http\Controllers\Public;
+
+use App\Http\Controllers\Controller;
+use App\Models\Guest;
+use App\Models\Membership;
+use App\Models\MembershipPlan;
+use App\Models\Restaurant;
+use App\Services\Memberships;
+use App\Services\Notifier;
+use App\Services\SpaDiary;
+use App\Support\Leisure;
+use Carbon\CarbonImmutable;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\URL;
+use Illuminate\Validation\Rules\Password;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * A guest's own account at one venue: everything they've booked (tables, rooms, spa and leisure, vouchers), their
+ * membership, and their details. Protected by a password they set after confirming their email address, so
+ * nobody can see someone else's bookings by typing their email.
+ */
+class AccountController extends Controller
+{
+    private function key(Restaurant $r): string
+    {
+        return 'guest_account.' . $r->id;
+    }
+
+    private function me(Request $request, Restaurant $r): ?Guest
+    {
+        $id = $request->session()->get($this->key($r));
+        $g = $id ? Guest::where('restaurant_id', $r->id)->find($id) : null;
+        // Signed out everywhere when the password changes.
+        if ($g && $request->session()->get($this->key($r) . '.pw') !== substr((string) $g->password, -12)) {
+            $request->session()->forget($this->key($r));
+            return null;
+        }
+        return $g && $g->hasAccount() ? $g : null;
+    }
+
+    private function signIn(Request $request, Restaurant $r, Guest $g): void
+    {
+        $request->session()->regenerate();
+        $request->session()->put($this->key($r), $g->id);
+        $request->session()->put($this->key($r) . '.pw', substr((string) $g->password, -12));
+        $g->forceFill(['last_login_at' => now()])->save();
+    }
+
+    private function on(Restaurant $r): void
+    {
+        abort_unless($r->allows('members'), 404);
+    }
+
+    // ---- Signing in ----------------------------------------------------
+
+    public function login(Request $request, Restaurant $restaurant)
+    {
+        $this->on($restaurant);
+        if ($this->me($request, $restaurant)) {
+            return redirect()->route('public.account', $restaurant);
+        }
+        return view('public.account.login', ['r' => $restaurant, 'mode' => $request->query('mode') === 'join' ? 'join' : 'in']);
+    }
+
+    public function doLogin(Request $request, Restaurant $restaurant)
+    {
+        $this->on($restaurant);
+        $d = $request->validate(['email' => 'required|email|max:190', 'password' => 'required|string|max:200']);
+        $g = Guest::where('restaurant_id', $restaurant->id)->whereRaw('LOWER(email) = ?', [strtolower($d['email'])])->whereNotNull('password')->first();
+        if (! $g || ! Hash::check($d['password'], $g->password)) {
+            throw ValidationException::withMessages(['email' => 'That email and password don’t match. Try again, or reset your password.']);
+        }
+        if (! $g->email_verified_at) {
+            $this->sendVerify($restaurant, $g);
+            throw ValidationException::withMessages(['email' => 'Please confirm your email first: we’ve sent the link again.']);
+        }
+        $this->signIn($request, $restaurant, $g);
+        return redirect()->intended(route('public.account', $restaurant));
+    }
+
+    /**
+     * New account. If the email is already known (they've booked before), the password only takes effect once they
+     * click the link we email, so no one else can claim their bookings.
+     */
+    public function register(Request $request, Restaurant $restaurant)
+    {
+        $this->on($restaurant);
+        $d = $request->validate(['name' => 'required|string|max:120', 'email' => 'required|email|max:190', 'phone' => 'nullable|string|max:40',
+            'password' => ['required', 'confirmed', Password::min(8)->letters()->numbers()], 'marketing' => 'nullable|boolean']);
+        $g = Guest::where('restaurant_id', $restaurant->id)->whereRaw('LOWER(email) = ?', [strtolower($d['email'])])->first();
+        if ($g && $g->hasAccount()) {
+            throw ValidationException::withMessages(['email' => 'There’s already an account with this email. Sign in, or reset your password.']);
+        }
+        $g ??= Guest::match($restaurant, $d['name'], $d['email'], $d['phone'] ?? null);
+        // Held until the email is confirmed: stored only as a hash, and the link carries a check of it.
+        $g->forceFill(['password' => Hash::make($d['password']), 'email_verified_at' => null, 'marketing_opt_in' => $request->boolean('marketing') || $g->marketing_opt_in])->save();
+        if (! $g->name || $g->name === 'Guest') {
+            $g->update(['name' => $d['name']]);
+        }
+        $this->sendVerify($restaurant, $g);
+        return redirect()->route('public.account.login', $restaurant)->with('ok', 'Nearly done: we’ve emailed a link to ' . $g->email . '. Click it to confirm your email and open your account.');
+    }
+
+    private function sendVerify(Restaurant $r, Guest $g): void
+    {
+        $url = URL::temporarySignedRoute('public.account.verify', now()->addDay(), ['restaurant' => $r, 'guest' => $g->id, 'h' => substr(sha1((string) $g->password), 0, 16)]);
+        app(Notifier::class)->mail($g->email, 'Confirm your email for your ' . $r->name . ' account', 'mail.account', ['r' => $r, 'g' => $g, 'kind' => 'verify', 'url' => $url]);
+    }
+
+    public function verify(Request $request, Restaurant $restaurant, int $guest)
+    {
+        $this->on($restaurant);
+        abort_unless($request->hasValidSignature(), 403, 'This link has expired. Sign in to get a new one.');
+        $g = Guest::where('restaurant_id', $restaurant->id)->findOrFail($guest);
+        abort_unless(hash_equals(substr(sha1((string) $g->password), 0, 16), (string) $request->query('h')), 403, 'This link has already been used or replaced.');
+        $g->forceFill(['email_verified_at' => now()])->save();
+        $this->signIn($request, $restaurant, $g);
+        return redirect()->route('public.account', $restaurant)->with('ok', 'Email confirmed. Welcome to your account.');
+    }
+
+    public function forgot(Request $request, Restaurant $restaurant)
+    {
+        $this->on($restaurant);
+        if ($request->isMethod('get')) {
+            return view('public.account.forgot', ['r' => $restaurant]);
+        }
+        $d = $request->validate(['email' => 'required|email|max:190']);
+        $g = Guest::where('restaurant_id', $restaurant->id)->whereRaw('LOWER(email) = ?', [strtolower($d['email'])])->first();
+        if ($g) {
+            $url = URL::temporarySignedRoute('public.account.reset', now()->addHour(), ['restaurant' => $restaurant, 'guest' => $g->id, 'h' => substr(sha1((string) $g->password . $g->id), 0, 16)]);
+            app(Notifier::class)->mail($g->email, 'Reset your password for ' . $restaurant->name, 'mail.account', ['r' => $restaurant, 'g' => $g, 'kind' => 'reset', 'url' => $url]);
+        }
+        // The same answer either way, so this can't be used to find out who has booked here.
+        return back()->with('ok', 'If there’s an account for ' . $d['email'] . ', we’ve emailed a link to set a new password. It works for an hour.');
+    }
+
+    public function reset(Request $request, Restaurant $restaurant, int $guest)
+    {
+        $this->on($restaurant);
+        abort_unless($request->hasValidSignature(), 403, 'This link has expired. Ask for a new one.');
+        $g = Guest::where('restaurant_id', $restaurant->id)->findOrFail($guest);
+        abort_unless(hash_equals(substr(sha1((string) $g->password . $g->id), 0, 16), (string) $request->query('h')), 403, 'This link has already been used.');
+        if ($request->isMethod('get')) {
+            return view('public.account.reset', ['r' => $restaurant, 'g' => $g]);
+        }
+        $request->validate(['password' => ['required', 'confirmed', Password::min(8)->letters()->numbers()]]);
+        // Clicking an emailed link also proves the email is theirs.
+        $g->forceFill(['password' => Hash::make($request->input('password')), 'email_verified_at' => $g->email_verified_at ?? now()])->save();
+        $this->signIn($request, $restaurant, $g);
+        return redirect()->route('public.account', $restaurant)->with('ok', 'Password changed. You’re signed in.');
+    }
+
+    public function logout(Request $request, Restaurant $restaurant)
+    {
+        $request->session()->forget([$this->key($restaurant), $this->key($restaurant) . '.pw']);
+        return redirect()->route('public.account.login', $restaurant)->with('ok', 'You’ve signed out.');
+    }
+
+    // ---- The account ---------------------------------------------------
+
+    private function guard(Request $request, Restaurant $r): Guest
+    {
+        $this->on($r);
+        $g = $this->me($request, $r);
+        if (! $g) {
+            throw new \Illuminate\Http\Exceptions\HttpResponseException(redirect()->guest(route('public.account.login', $r)));
+        }
+        return $g;
+    }
+
+    /** Everything this guest has booked: by their guest record, or by their (confirmed) email. */
+    private function everything(Restaurant $r, Guest $g): array
+    {
+        $email = strtolower((string) $g->email);
+        $mine = fn ($q) => $q->where(fn ($w) => $w->where('guest_id', $g->id)->orWhereRaw('LOWER(email) = ?', [$email]));
+        $now = $r->wallNow();
+        $tables = $mine(\App\Models\Booking::where('restaurant_id', $r->id))->orderByDesc('starts_at')->limit(100)->get();
+        $stays = $r->allows('stays') ? $mine(\App\Models\Stay::where('restaurant_id', $r->id))->whereNotIn('status', ['expired'])->with('unit', 'type')->orderByDesc('arrival')->limit(100)->get() : collect();
+        $leisure = $r->allows('spa') ? $mine(\App\Models\SpaAppointment::where('restaurant_id', $r->id))->with('service', 'staff')->orderByDesc('starts_at')->limit(100)->get() : collect();
+        $vouchers = \App\Models\Voucher::where('restaurant_id', $r->id)->whereRaw('(LOWER(buyer_email) = ? OR LOWER(recipient_email) = ?)', [$email, $email])->whereNotIn('status', ['pending_payment'])->orderByDesc('id')->limit(50)->get();
+        $up = collect();
+        $past = collect();
+        foreach ($tables as $b) {
+            $row = ['kind' => 'Table', 'when' => $b->starts_at, 'title' => 'Table for ' . $b->party, 'sub' => $b->starts_at->format('H:i'), 'status' => $b->status, 'url' => $b->manageUrl()];
+            ($b->starts_at->gte($now->startOfDay()) && in_array($b->status, ['confirmed', 'pending', 'awaiting_payment'], true) ? $up : $past)->push($row);
+        }
+        foreach ($stays as $s) {
+            $row = ['kind' => 'Stay', 'when' => $s->arrival, 'title' => ($s->type?->name ?? 'Room') . ', ' . $s->nightCount() . ' night' . ($s->nightCount() === 1 ? '' : 's'), 'sub' => $s->dates(), 'status' => $s->status, 'url' => $s->manageUrl()];
+            ($s->departure->gte($now->startOfDay()) && in_array($s->status, ['confirmed', 'checked_in', 'awaiting_payment'], true) ? $up : $past)->push($row);
+        }
+        foreach ($leisure as $a) {
+            $row = ['kind' => Leisure::AREAS[$a->area][0] ?? 'Spa', 'when' => $a->starts_at, 'title' => $a->service?->name . ($a->people > 1 ? ' · ' . $a->people . ' people' : ''), 'sub' => $a->starts_at->format('H:i') . ($a->staff ? ' with ' . $a->staff->name : ''), 'status' => $a->status, 'url' => null, 'id' => $a->id, 'free' => $a->price_pence === 0];
+            ($a->starts_at->gte($now) && in_array($a->status, ['booked', 'arrived'], true) ? $up : $past)->push($row);
+        }
+        return ['up' => $up->sortBy('when')->values(), 'past' => $past->sortByDesc('when')->values(), 'vouchers' => $vouchers];
+    }
+
+    public function home(Request $request, Restaurant $restaurant)
+    {
+        $g = $this->guard($request, $restaurant);
+        return view('public.account.home', ['r' => $restaurant, 'g' => $g, 'tab' => 'home', 'm' => $g->membership(), 'pending' => $g->memberships()->where('status', 'pending')->with('plan')->first()] + $this->everything($restaurant, $g));
+    }
+
+    public function details(Request $request, Restaurant $restaurant)
+    {
+        $g = $this->guard($request, $restaurant);
+        if ($request->isMethod('get')) {
+            return view('public.account.details', ['r' => $restaurant, 'g' => $g, 'tab' => 'details']);
+        }
+        if ($request->input('form') === 'password') {
+            $request->validate(['current' => 'required|string', 'password' => ['required', 'confirmed', Password::min(8)->letters()->numbers()]]);
+            if (! Hash::check($request->input('current'), $g->password)) {
+                throw ValidationException::withMessages(['current' => 'Your current password isn’t right.']);
+            }
+            $g->forceFill(['password' => Hash::make($request->input('password'))])->save();
+            $this->signIn($request, $restaurant, $g);
+            return back()->with('ok', 'Password changed.');
+        }
+        $d = $request->validate(['name' => 'required|string|max:120', 'phone' => 'nullable|string|max:40', 'address' => 'nullable|string|max:300', 'postcode' => 'nullable|string|max:20',
+            'town' => 'nullable|string|max:80', 'birthday' => 'nullable|date', 'allergies' => 'nullable|string|max:500', 'marketing' => 'nullable|boolean']);
+        $g->update(['name' => $d['name'], 'phone' => $d['phone'] ?? null, 'address' => $d['address'] ?? null, 'postcode' => $d['postcode'] ?? null, 'town' => $d['town'] ?? null,
+            'birthday' => $d['birthday'] ?? null, 'allergies' => $d['allergies'] ?? null, 'marketing_opt_in' => $request->boolean('marketing')]);
+        return back()->with('ok', 'Your details are saved.');
+    }
+
+    public function membership(Request $request, Restaurant $restaurant, Memberships $members)
+    {
+        $g = $this->guard($request, $restaurant);
+        $m = $g->memberships()->whereIn('status', ['active', 'past_due', 'pending'])->with('plan', 'payments')->first();
+        if ($request->query('paid') && $m && $m->stripe_session && $request->query('session_id') === $m->stripe_session && app(\App\Services\Payments::class)->enabled()) {
+            // Back from paying: check with Stripe straight away rather than waiting for the webhook.
+            try {
+                $members->markPaid(app(\App\Services\Payments::class)->stripe()->checkout->sessions->retrieve($m->stripe_session));
+                $m->refresh();
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        }
+        return view('public.account.membership', ['r' => $restaurant, 'g' => $g, 'tab' => 'membership', 'm' => $m,
+            'history' => $g->memberships()->whereIn('status', ['lapsed', 'cancelled'])->with('plan')->get(),
+            'plans' => $restaurant->membershipPlans()->where('active', true)->where('public', true)->get(),
+            'online' => $restaurant->connect_ready && app(\App\Services\Payments::class)->enabled()]);
+    }
+
+    public function join(Request $request, Restaurant $restaurant, MembershipPlan $plan, Memberships $members)
+    {
+        $g = $this->guard($request, $restaurant);
+        abort_unless($plan->restaurant_id === $restaurant->id && $plan->active && $plan->public, 404);
+        $pay = $request->input('pay') === 'link' ? 'link' : 'card';
+        $m = $members->join($restaurant, $g, $plan, $pay);
+        return redirect()->away($members->checkout($m, route('public.account.membership', $restaurant)));
+    }
+
+    /** Pay now: a pending membership's first payment, or renewing one that's paid by link. */
+    public function pay(Request $request, Restaurant $restaurant, Memberships $members)
+    {
+        $g = $this->guard($request, $restaurant);
+        $m = $g->memberships()->whereIn('status', ['pending', 'active', 'past_due'])->firstOrFail();
+        return redirect()->away($members->checkout($m, route('public.account.membership', $restaurant)));
+    }
+
+    public function card(Request $request, Restaurant $restaurant, Memberships $members)
+    {
+        $g = $this->guard($request, $restaurant);
+        $m = $g->membership() ?? abort(404);
+        return redirect()->away($members->cardPortal($m, route('public.account.membership', $restaurant)));
+    }
+
+    public function cancel(Request $request, Restaurant $restaurant, Memberships $members)
+    {
+        $g = $this->guard($request, $restaurant);
+        $m = $g->memberships()->whereIn('status', ['pending', 'active', 'past_due'])->firstOrFail();
+        $members->cancel($m);
+        return back()->with('ok', $m->fresh()->status === 'cancelled' ? 'Your membership is cancelled.' : 'Your membership won’t renew. You keep your benefits until ' . $m->renews_on->format(\App\Support\Region::fmt('j F Y')) . '.');
+    }
+
+    // ---- Members booking the spa, golf, courts… ------------------------
+
+    public function book(Request $request, Restaurant $restaurant, SpaDiary $diary, Memberships $members)
+    {
+        $g = $this->guard($request, $restaurant);
+        abort_unless($restaurant->allows('spa'), 404);
+        $m = $g->membership();
+        $areas = Leisure::enabled($restaurant);
+        $services = $restaurant->spaServices()->where('active', true)->whereIn('area', $areas)
+            ->orderByRaw('FIELD(area, ' . implode(',', array_map(fn ($k) => "'" . $k . "'", $areas)) . ')')->orderBy('category')->orderBy('sort')->get()->filter(fn ($s) => ! $s->members_only || ($m && $m->plan->covers($s->area)))->values();
+        $svc = $services->firstWhere('id', (int) $request->query('service')) ?? $services->first();
+        $today = $restaurant->wallNow()->startOfDay();
+        $ahead = $svc ? $members->bookAhead($restaurant, $m, $svc->area) : 14;
+        $day = $today;
+        try { $day = $request->query('day') ? CarbonImmutable::createFromFormat('!Y-m-d', $request->query('day'), 'UTC') : $today; } catch (\Throwable) {}
+        $day = $day->lt($today) ? $today : ($day->gt($today->addDays($ahead)) ? $today->addDays($ahead) : $day);
+        $people = $svc ? max(1, min((int) $svc->max_people, (int) $request->query('people', 1))) : 1;
+        $slots = $svc ? $diary->slots($restaurant, $svc, $day->format('Y-m-d'), $people) : [];
+        [$price, $why] = $svc ? $members->price($m, $svc, (int) $svc->price_pence) : [0, null];
+        return view('public.account.book', ['r' => $restaurant, 'g' => $g, 'tab' => 'book', 'm' => $m, 'services' => $services, 'svc' => $svc, 'day' => $day, 'today' => $today,
+            'ahead' => $ahead, 'people' => $people, 'slots' => $slots, 'price' => $price, 'why' => $why]);
+    }
+
+    public function doBook(Request $request, Restaurant $restaurant, SpaDiary $diary)
+    {
+        $g = $this->guard($request, $restaurant);
+        $d = $request->validate(['service_id' => 'required|integer', 'start' => 'required|date_format:Y-m-d H:i', 'people' => 'nullable|integer|min:1|max:50', 'staff_id' => 'nullable|integer', 'notes' => 'nullable|string|max:500', 'medical' => 'nullable|string|max:500']);
+        $s = $restaurant->spaServices()->where('active', true)->findOrFail((int) $d['service_id']);
+        $m = $g->membership();
+        $ahead = app(Memberships::class)->bookAhead($restaurant, $m, $s->area);
+        $at = CarbonImmutable::createFromFormat('!Y-m-d H:i', $d['start'], 'UTC');
+        if ($at->gt($restaurant->wallNow()->startOfDay()->addDays($ahead + 1))) {
+            throw ValidationException::withMessages(['start' => 'You can book up to ' . $ahead . ' days ahead.']);
+        }
+        $ok = collect($diary->slots($restaurant, $s, $at->format('Y-m-d'), (int) ($d['people'] ?? 1)))->firstWhere('time', $at->format('H:i'));
+        if (! $ok) {
+            throw ValidationException::withMessages(['start' => 'Sorry, that time has just gone. Please pick another.']);
+        }
+        $staff = $s->needs === 'facility' ? null : (collect($ok['staff'])->firstWhere('id', (int) ($d['staff_id'] ?? 0)) ?? $ok['staff'][0] ?? null);
+        $a = $diary->book($restaurant, $s, ['start' => $d['start'], 'staff_id' => $staff['id'] ?? null, 'people' => $d['people'] ?? 1, 'name' => $g->name, 'email' => $g->email, 'phone' => $g->phone,
+            'guest_id' => $g->id, 'notes' => $d['notes'] ?? null, 'medical' => $d['medical'] ?? null], null, 'online');
+        return redirect()->route('public.account', $restaurant)->with('ok', $s->name . ' booked for ' . $a->starts_at->format(\App\Support\Region::fmt('l j F')) . ' at ' . $a->starts_at->format('H:i') . '.' . ($a->price_pence ? ' Pay when you arrive.' : ''));
+    }
+
+    public function cancelBooking(Request $request, Restaurant $restaurant, int $appointment, SpaDiary $diary)
+    {
+        $g = $this->guard($request, $restaurant);
+        $a = \App\Models\SpaAppointment::where('restaurant_id', $restaurant->id)->where(fn ($q) => $q->where('guest_id', $g->id)->orWhereRaw('LOWER(email) = ?', [strtolower((string) $g->email)]))->findOrFail($appointment);
+        $hours = (int) ($restaurant->setting('leisure_cancel_hours') ?? 24);
+        if ($a->status !== 'booked' || $a->starts_at->lt($restaurant->wallNow()->addHours($hours))) {
+            throw ValidationException::withMessages(['cancel' => 'This can’t be cancelled online now. Please call us.']);
+        }
+        $diary->status($a, 'cancelled');
+        return back()->with('ok', 'Cancelled.');
+    }
+}

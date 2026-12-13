@@ -6,18 +6,28 @@ use Illuminate\Database\Eloquent\Model;
 
 class Guest extends Model
 {
-    protected $guarded = ['id', 'restaurant_id'];
+    protected $guarded = ['id', 'restaurant_id', 'password', 'email_verified_at'];
+    protected $hidden = ['password'];
 
     public const TAGS = ['VIP', 'Regular', 'Vegan', 'Vegetarian', 'Allergy', 'Wheelchair', 'High chair', 'Birthday', 'Anniversary', 'Press', 'Staff'];
 
     protected function casts(): array
     {
-        return ['tags' => 'array', 'last_visit_at' => 'datetime', 'marketing_opt_in' => 'boolean', 'birthday' => 'date', 'anniversary' => 'date'];
+        return ['tags' => 'array', 'last_visit_at' => 'datetime', 'marketing_opt_in' => 'boolean', 'birthday' => 'date', 'anniversary' => 'date', 'email_verified_at' => 'datetime', 'last_login_at' => 'datetime'];
     }
 
     public function restaurant() { return $this->belongsTo(Restaurant::class); }
     public function bookings() { return $this->hasMany(Booking::class)->orderByDesc('starts_at'); }
     public function stays() { return $this->hasMany(Stay::class)->orderByDesc('arrival'); }
+    public function memberships() { return $this->hasMany(Membership::class)->orderByDesc('id'); }
+
+    /** Their current membership, if any (active, or in the grace week after a missed payment). */
+    public function membership(): ?Membership
+    {
+        return $this->memberships()->whereIn('status', ['active', 'past_due'])->with('plan')->first();
+    }
+
+    public function hasAccount(): bool { return (bool) $this->password && (bool) $this->email_verified_at; }
 
     /** Finds the guest by email or phone at this restaurant, or creates one. */
     public static function match(Restaurant $r, string $name, ?string $email, ?string $phone): self

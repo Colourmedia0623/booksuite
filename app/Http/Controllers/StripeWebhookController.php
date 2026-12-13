@@ -25,8 +25,29 @@ class StripeWebhookController extends WebhookController
             app(Payments::class)->markStayPaid($session);
         } elseif (($session['metadata']['kind'] ?? '') === 'stay_setup') {
             app(Payments::class)->markStaySaved($session);
+        } elseif (($session['metadata']['kind'] ?? '') === 'member') {
+            app(\App\Services\Memberships::class)->markPaid($session);
         }
         return $this->successMethod();
+    }
+
+    /** Membership renewals taken from a saved card, and ones that failed. BookSuite's own billing is Cashier's. */
+    protected function handleInvoicePaid(array $payload)
+    {
+        app(\App\Services\Memberships::class)->invoicePaid($payload['data']['object'] ?? []);
+        return $this->successMethod();
+    }
+
+    protected function handleInvoicePaymentFailed(array $payload)
+    {
+        app(\App\Services\Memberships::class)->invoiceFailed($payload['data']['object'] ?? []);
+        return $this->successMethod();
+    }
+
+    protected function handleCustomerSubscriptionDeleted(array $payload)
+    {
+        app(\App\Services\Memberships::class)->subscriptionEnded($payload['data']['object'] ?? []);
+        return parent::handleCustomerSubscriptionDeleted($payload);
     }
 
     /** Apple Pay / Google Pay payments made on BookSuite's own checkout page. */

@@ -91,6 +91,7 @@
           <label class="field" style="margin:0"><span>Colour in the diary</span><select name="colour"><option value="">Automatic</option>@foreach (\App\Models\SpaService::COLOURS as $col)<option value="{{ $col }}" @selected($s->colour === $col) style="background: {{ $col }}">{{ $col }}</option>@endforeach</select></label>
           <label class="switch"><input type="checkbox" name="active" value="1" @checked($s->active ?? true)> In use</label>
           <label class="switch"><input type="checkbox" name="on_till" value="1" @checked($s->on_till ?? true)> Sell on the till</label>
+          @if ($r->allows('members'))<label class="switch"><input type="checkbox" name="members_only" value="1" @checked($s->members_only)> Members only</label>@endif
           <button class="btn btn-primary">{{ $s->exists ? 'Save' : 'Add' }}</button>
         </div>
       </form>

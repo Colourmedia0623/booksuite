@@ -14,7 +14,7 @@ class SpaService extends Model
 
     protected function casts(): array
     {
-        return ['active' => 'boolean', 'on_till' => 'boolean'];
+        return ['active' => 'boolean', 'on_till' => 'boolean', 'members_only' => 'boolean', 'per_person' => 'boolean'];
     }
 
     public function restaurant() { return $this->belongsTo(Restaurant::class); }

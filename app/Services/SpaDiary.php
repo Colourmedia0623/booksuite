@@ -84,12 +84,21 @@ class SpaDiary
                 return $a;
             }
             $stay = ! empty($d['stay_id']) ? $r->stays()->find((int) $d['stay_id']) : null;
+            // Members: their plan's price (free or discounted for the member's own place), and members-only sessions.
+            $member = app(Memberships::class)->memberFor($r, (int) ($d['guest_id'] ?? 0) ?: $stay?->guest_id, $d['email'] ?? $stay?->email);
+            if ($s->members_only && ! $member && $source !== 'staff') {
+                throw ValidationException::withMessages(['spa_service_id' => $s->name . ' is for members only.']);
+            }
+            $each = (int) $s->price_pence;
+            [$mine, $why] = app(Memberships::class)->price($member, $s, $each);
+            $usual = $s->per_person ? $mine + $each * ($people - 1) : ($why ? $mine : $each);
             return $r->spaAppointments()->create($fields + [
+                'membership_id' => $why ? $member->id : null, 'guest_id' => $member?->guest_id ?? $stay?->guest_id,
                 'ref' => strtoupper(Str::random(6)), 'token' => Str::random(40), 'order_ref' => $d['order_ref'] ?? null,
                 'name' => $d['name'] ?? ($stay?->name ?? 'Guest'), 'email' => $d['email'] ?? $stay?->email, 'phone' => $d['phone'] ?? $stay?->phone,
-                'guest_id' => $stay?->guest_id, 'stay_id' => $stay?->id, 'to_room' => (bool) ($d['to_room'] ?? false) && $stay,
-                'price_pence' => isset($d['price']) && $d['price'] !== '' ? (int) round($d['price'] * 100) : $s->price_pence * ($s->per_person ? $people : 1),
-                'paid' => (bool) ($d['paid'] ?? false), 'notes' => $d['notes'] ?? null, 'medical' => $d['medical'] ?? null, 'source' => $source,
+                'stay_id' => $stay?->id, 'to_room' => (bool) ($d['to_room'] ?? false) && $stay,
+                'price_pence' => isset($d['price']) && $d['price'] !== '' ? (int) round($d['price'] * 100) : $usual,
+                'paid' => (bool) ($d['paid'] ?? false) || ($why && $usual === 0), 'notes' => trim(($d['notes'] ?? '') . ($why ? "\n" . $why : '')) ?: null, 'medical' => $d['medical'] ?? null, 'source' => $source,
             ]);
         });
     }
