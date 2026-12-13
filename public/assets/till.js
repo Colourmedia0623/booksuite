@@ -829,20 +829,20 @@
 		if (big) {
 			// A grid of tiles: menus (Food, Drinks…), then their categories, then the items.
 			tabs.innerHTML = '';
-			var crumb = function (label, fn) { var c = document.createElement('button'); c.type = 'button'; c.className = 'crumb'; c.textContent = label; if (fn) { c.addEventListener('click', fn); } else { c.disabled = true; c.classList.add('on'); } tabs.appendChild(c); };
+			// Menus stay along the top (All, Food, Drinks…) so you can switch at any time.
 			var atTop = S.menuPicked !== true && menus.length > 1;
-			crumb('All', atTop ? null : function () { S.menuPicked = false; S.section = null; renderMenu(); });
+			var top = function (label, on, fn) { var c = document.createElement('button'); c.type = 'button'; c.className = on ? 'on' : ''; c.textContent = label; c.addEventListener('click', fn); tabs.appendChild(c); };
+			if (menus.length > 1) { top(favKeys().length ? '★ All' : 'All', atTop, function () { S.menuPicked = false; S.section = null; renderMenu(); }); }
+			menus.forEach(function (mm, idx) {
+				top(mm.name, !atTop && idx === S.menu, function () { S.menu = idx; S.menuPicked = true; S.section = mm.sections.length === 1 ? mm.sections[0].id : null; renderMenu(); });
+			});
 			if (S.state.staff && S.state.staff.manager) {
 				var ed = document.createElement('button'); ed.type = 'button'; ed.className = 'crumb edit' + (S.editTiles ? ' on' : '');
 				ed.textContent = S.editTiles ? 'Done' : 'Edit tiles';
 				ed.addEventListener('click', function () { S.editTiles = !S.editTiles; if (S.editTiles) { toast('Tap a tile to change its colour, or to make a dish a favourite.'); } renderMenu(); });
 				tabs.appendChild(ed);
 			}
-			if (!atTop) {
-				var inSec = S.section !== null && m.sections.some(function (s) { return s.id === S.section; });
-				crumb(m.name, inSec && m.sections.length > 1 ? function () { S.section = null; renderMenu(); } : null);
-				if (inSec) { crumb(m.sections.filter(function (s) { return s.id === S.section; })[0].name, null); }
-			}
+			if (atTop) { S.section = null; }
 			if (!q0) {
 				var grid = $('[data-mitems]');
 				var tile = function (name, sub, pic, fn, colour, edit) {
@@ -876,6 +876,13 @@
 		}
 		$('[data-mitems]').classList.remove('cats');
 		if (S.section === null || !m.sections.some(function (s) { return s.id === S.section; })) { S.section = m.sections[0].id; }
+		if (big) {
+			secs.hidden = m.sections.length < 2;
+			if (!secs.hidden) {
+				var bk = document.createElement('button'); bk.type = 'button'; bk.className = 'secback'; bk.textContent = '‹ Categories';
+				bk.addEventListener('click', function () { S.section = null; renderMenu(); }); secs.appendChild(bk);
+			}
+		}
 		m.sections.forEach(function (s) {
 			var b = document.createElement('button'); b.type = 'button'; b.className = (s.id === S.section ? 'on' : '') + (side ? ' msq' : '');
 			if (side) {
