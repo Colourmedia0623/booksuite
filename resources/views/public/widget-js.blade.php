@@ -42,5 +42,15 @@
     var fs = document.querySelectorAll('iframe[src^="' + base + '"]');
     for (var i = 0; i < fs.length; i++) { if (fs[i].contentWindow === e.source) { fs[i].style.height = (e.data.h + 8) + 'px'; fs[i].style.minHeight = '0'; } }
   });
-  if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', inline); } else { inline(); }
+  // The chat bubble: <div data-booksuite-chat="slug"></div> anywhere on the page.
+  function chat() {
+    var c = document.querySelector('[data-booksuite-chat]:not([data-bs-done])'); if (!c) { return; }
+    c.setAttribute('data-bs-done', '1');
+    var s = document.createElement('script'); s.src = base + '/assets/chat.js'; s.async = true;
+    s.setAttribute('data-chat', c.getAttribute('data-booksuite-chat')); s.setAttribute('data-base', base);
+    if (c.getAttribute('data-name')) { s.setAttribute('data-name', c.getAttribute('data-name')); }
+    if (c.getAttribute('data-colour')) { s.setAttribute('data-colour', c.getAttribute('data-colour')); }
+    document.body.appendChild(s);
+  }
+  if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', function () { inline(); chat(); }); } else { inline(); chat(); }
 })();

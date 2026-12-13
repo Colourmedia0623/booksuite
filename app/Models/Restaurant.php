@@ -33,6 +33,7 @@ class Restaurant extends Model
         'pos' => ['Till (POS)', 'Bills, staff PINs and the audit log'],
         'stock' => ['Stock', 'Stock items, recipes and stock orders'],
         'stays' => ['Rooms & stays (bolt-on)', 'Rooms, cottages, glamping and pitches: booking, calendar, housekeeping and calendar sync'],
+        'assistant' => ['AI assistant (bolt-on)', 'Answers guests in the website chat and by text, checks tables and rooms, and hands over to staff'],
     ];
 
     public const DEFAULTS = [
@@ -105,6 +106,10 @@ class Restaurant extends Model
         'stays_reminder_days' => 2,
         'stays_policy' => null,
         'stays_rules' => null,
+        'assistant_name' => null,         // e.g. "Lantern"; blank uses the restaurant's name
+        'assistant_sms' => false,         // also answer incoming texts
+        'assistant_notes' => null,        // what the owner wants it to know: parking, dogs, dress code…
+        'chat_on' => true,                // the chat bubble on the booking pages
         'stays_dining' => true,          // offer a table in the restaurant when booking a room
         'stays_pet_fee' => 0,            // charged per dog per stay (pence)
         'stays_requests' => "Ground floor if possible\nQuiet room\nTwin beds\nEarly check-in\nArriving late\nCelebrating a birthday\nCelebrating an anniversary\nStep-free access",

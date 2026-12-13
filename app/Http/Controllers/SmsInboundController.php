@@ -77,6 +77,12 @@ class SmsInboundController extends Controller
         ]);
         if (! $booking || $action === 'none') {
             Log::info('SMS reply not acted on', ['action' => $action, 'matched' => (bool) $booking]);
+            if ($booking && $from !== '') {
+                // Anything else a guest texts back goes to the restaurant's inbox (and the assistant, if it answers texts).
+                $inbox = app(\App\Services\Inbox::class);
+                $inbox->fromGuest($inbox->forPhone($booking->restaurant, $from, $booking->guest), $body);
+                return 'inbox';
+            }
             return $booking ? 'none' : 'unmatched';
         }
         $r = $booking->restaurant;

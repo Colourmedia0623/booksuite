@@ -75,6 +75,10 @@ Route::get('/r/{restaurant}/groups', [\App\Http\Controllers\Public\EnquiryContro
 Route::get('/r/{restaurant}/stay', [\App\Http\Controllers\Public\StayController::class, 'search'])->name('public.stay.search');
 Route::get('/r/{restaurant}/stay/{type}', [\App\Http\Controllers\Public\StayController::class, 'show'])->whereNumber('type')->name('public.stay.show');
 Route::post('/r/{restaurant}/stay/{type}', [\App\Http\Controllers\Public\StayController::class, 'book'])->whereNumber('type')->middleware('throttle:10,10')->name('public.stay.book');
+Route::post('/chat/{restaurant}', [\App\Http\Controllers\Public\ChatController::class, 'send'])->middleware('throttle:20,1')->name('public.chat.send');
+Route::options('/chat/{restaurant}', [\App\Http\Controllers\Public\ChatController::class, 'preflight']);
+Route::get('/chat/{restaurant}/{token}', [\App\Http\Controllers\Public\ChatController::class, 'poll'])->middleware('throttle:60,1')->name('public.chat.poll');
+Route::options('/chat/{restaurant}/{token}', [\App\Http\Controllers\Public\ChatController::class, 'preflight']);
 Route::get('/c/o/{token}.gif', [\App\Http\Controllers\Public\CampaignTrackController::class, 'open'])->name('public.campaign.open');
 Route::get('/c/c/{token}', [\App\Http\Controllers\Public\CampaignTrackController::class, 'click'])->name('public.campaign.click');
 Route::get('/g/{slug}/stay', [\App\Http\Controllers\Public\GroupStayController::class, 'search'])->name('public.group.stay');
@@ -357,6 +361,10 @@ Route::middleware('auth')->group(function () {
         Route::get('/guests/{guest}', [GuestController::class, 'show'])->middleware('feature:guests')->name('guests.show');
         Route::post('/guests/{guest}', [GuestController::class, 'update'])->name('guests.update');
         Route::post('/guests/{guest}/merge/{other}', [GuestController::class, 'merge'])->middleware('role:manager')->name('guests.merge');
+        Route::get('/inbox', [\App\Http\Controllers\App\InboxController::class, 'index'])->name('inbox');
+        Route::post('/inbox/settings', [\App\Http\Controllers\App\InboxController::class, 'settings'])->middleware(['role:manager', 'feature:assistant'])->name('inbox.settings');
+        Route::post('/inbox/{conversation}', [\App\Http\Controllers\App\InboxController::class, 'reply'])->name('inbox.reply');
+        Route::post('/inbox/{conversation}/update', [\App\Http\Controllers\App\InboxController::class, 'update'])->name('inbox.update');
         Route::middleware('role:manager')->group(function () {
             Route::get('/emails', [\App\Http\Controllers\App\CampaignController::class, 'index'])->name('campaigns');
             Route::get('/emails/new', [\App\Http\Controllers\App\CampaignController::class, 'edit'])->name('campaigns.new');

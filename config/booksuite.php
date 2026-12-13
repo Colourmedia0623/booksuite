@@ -5,6 +5,12 @@ return [
     'ses_events_topic' => env('SES_EVENTS_TOPIC', ''),
     // Who to email when something breaks (errors, missed backups).
     'alert_email' => env('ALERT_EMAIL', 'info@booksuite.net'),
+
+    // The AI assistant (guest chat). Needs an Anthropic API key in the server's .env file.
+    'ai' => [
+        'key' => env('ANTHROPIC_API_KEY'),
+        'model' => env('AI_MODEL', 'claude-haiku-5-5'),
+    ],
     // Free access given alongside a Green Dining Guide Premium listing uses this plan.
     'comped_plan' => env('BOOKSUITE_COMPED_PLAN', 'growth'),
     // The business behind BookSuite, shown on the website and in the legal pages.
