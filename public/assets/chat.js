@@ -1,6 +1,6 @@
 /* BookSuite chat bubble: <script src="…/assets/chat.js" data-chat="{slug}" data-base="{app url}" data-name="{assistant name}" async></script> */
 /* Sits higher on pages with a bar along the bottom (the booking steps' Skip / Next). */
-function lift(n) { return document.querySelector('.sdates-foot') ? n + 84 : n; }
+function lift(n) { return document.querySelector('.sdates-foot, .bm-full') ? n + 84 : n; }
 (function () {
 	var me = document.currentScript || document.querySelector('script[data-chat]'); if (!me) { return; }
 	var slug = me.getAttribute('data-chat'), base = me.getAttribute('data-base') || '', who = me.getAttribute('data-name') || 'Ask us', colour = me.getAttribute('data-colour') || '#2f5d50';
