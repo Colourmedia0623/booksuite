@@ -93,7 +93,7 @@ class SpaDiary
             [$mine, $why] = app(Memberships::class)->price($member, $s, $each);
             $usual = $s->per_person ? $mine + $each * ($people - 1) : ($why ? $mine : $each);
             return $r->spaAppointments()->create($fields + [
-                'membership_id' => $why ? $member->id : null, 'guest_id' => $member?->guest_id ?? $stay?->guest_id,
+                'membership_id' => $why ? $member->id : null, 'guest_id' => $member?->guest_id ?? ((int) ($d['guest_id'] ?? 0) ?: $stay?->guest_id),
                 'ref' => strtoupper(Str::random(6)), 'token' => Str::random(40), 'order_ref' => $d['order_ref'] ?? null,
                 'name' => $d['name'] ?? ($stay?->name ?? 'Guest'), 'email' => $d['email'] ?? $stay?->email, 'phone' => $d['phone'] ?? $stay?->phone,
                 'stay_id' => $stay?->id, 'to_room' => (bool) ($d['to_room'] ?? false) && $stay,
