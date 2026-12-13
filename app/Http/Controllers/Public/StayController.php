@@ -47,7 +47,20 @@ class StayController extends Controller
             'datesStep' => $open && ! $searched && ($kind || $request->query('browse') === 'rooms') && ! $request->hasAny(['skip', 'type', 'arrival']),
             'browse' => (string) $request->query('browse'),
             'packages' => $open ? $restaurant->stayPackages()->where('active', true)->get()->filter(fn ($p) => ! $p->stay_to || $p->stay_to->gte($restaurant->wallNow()->startOfDay()))->values() : collect(), 'today' => $restaurant->wallNow()->startOfDay(), 'embed' => $embed, 'code' => $code,
+            'outlets' => $open ? $restaurant->diningOutlets() : collect(),
             'offers' => $open ? $restaurant->stayPromos()->where('active', true)->whereNull('code')->get()->filter(fn ($p) => ! $p->book_until || $p->book_until->gte($restaurant->wallNow()->startOfDay())) : collect()]), $embed);
+    }
+
+    /** "Reserve a table. Where would you like to eat?": the hotel's restaurants, each opening its own booking page. */
+    public function dine(Request $request, Restaurant $restaurant)
+    {
+        $outlets = $restaurant->diningOutlets();
+        abort_if($outlets->isEmpty(), 404);
+        $embed = $this->embed($request);
+        if ($outlets->count() === 1) {
+            return redirect()->route('public.book', [$outlets->first()] + ($embed ? ['embed' => 1] : []));
+        }
+        return $this->framed(response()->view('public.stay.dine', ['r' => $restaurant, 'outlets' => $outlets, 'embed' => $embed]), $embed);
     }
 
     /** Nightly prices and sold-out nights for the date picker: a month (or two) at a time. */
@@ -66,7 +79,7 @@ class StayController extends Controller
         $start = max($from, CarbonImmutable::createFromFormat('!Y-m-d', $today->format('Y-m-d'), 'UTC'));
         $end = min($to, $last);
         $type = $request->query('type') ? $restaurant->stayTypes()->where('active', true)->find((int) $request->query('type')) : null;
-        $days = $start->lt($end) ? $this->engine->calendar($restaurant, $start, $end, max(1, min(30, (int) $request->query('adults', 2))), max(0, min(30, (int) $request->query('children', 0))), $type) : [];
+        $days = $start->lt($end) ? $this->engine->calendar($restaurant, $start, $end, max(1, min(30, (int) $request->query('adults', 2))), max(0, min(30, (int) $request->query('children', 0))), $type, array_key_exists((string) $request->query('kind'), \App\Models\StayType::GROUPS) ? $request->query('kind') : null) : [];
         $out = [];
         foreach ($days as $d => $p) {
             $out[$d] = $p === null ? null : preg_replace('/\.00$/', '', \App\Support\Region::money($p, $restaurant));

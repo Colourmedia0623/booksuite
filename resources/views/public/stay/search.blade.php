@@ -17,7 +17,7 @@
   @else
   @if ($datesStep ?? false)
     @php
-      $stepPic = $r->setting('stays_hero') ?: (($kind ?? null) ? $types->where('kind', $kind)->map(fn ($t) => $t->photos[0] ?? null)->filter()->first() : null) ?: ($types->first()?->photos[0] ?? null);
+      $stepPic = (($kind ?? null) ? $types->where('kind', $kind)->map(fn ($t) => $t->photos[0] ?? null)->filter()->first() : null) ?: $r->setting('stays_hero') ?: ($types->first()?->photos[0] ?? null);
       $skipUrl = route('public.stay.search', [$r, 'skip' => 1] + (($kind ?? null) ? ['kind' => $kind] : ['browse' => 'rooms']) + (($embed ?? false) ? ['embed' => 1] : []));
     @endphp
     <div class="sdates">
@@ -96,10 +96,20 @@
           <a class="sh-tile" href="{{ $browseUrl('rooms') }}">@if ($roomPic)<img src="{{ $url($roomPic) }}" alt="">@else<span class="shc-noimg"></span>@endif<span>{{ $heading }}</span></a>
           @endif
           @if ($packages->count())<a class="sh-tile" href="{{ $browseUrl('packages') }}">@if ($pkPic)<img src="{{ $url($pkPic) }}" alt="">@else<span class="shc-noimg"></span>@endif<span>Rates &amp; packages</span></a>@endif
-          @if ($r->setting('stays_dining') || $dinePic)<a class="sh-tile" href="{{ route('public.book', $r) }}" @if ($embed ?? false) target="_top" @endif>@if ($dinePic)<img src="{{ $url($dinePic) }}" alt="">@else<span class="shc-noimg"></span>@endif<span>Dining</span></a>@endif
+          @if ($outlets->count() && ($r->setting('stays_dining') || $dinePic))<a class="sh-tile" href="{{ route('public.dine', [$r] + (($embed ?? false) ? ['embed' => 1] : [])) }}">@if ($dinePic)<img src="{{ $url($dinePic) }}" alt="">@else<span class="shc-noimg"></span>@endif<span>Dining</span></a>@endif
         </div>
       </div>
     </div>
+    @if ($outlets->count() > 1)
+      <section class="eat">
+        <h2>Eat &amp; drink at {{ $r->name }}</h2>
+        <div class="eat-grid">
+          @foreach ($outlets as $o)
+            <a class="eat-card" href="{{ route('public.book', [$o] + (($embed ?? false) ? ['embed' => 1] : [])) }}"><div class="shc-img">@if ($o->diningPhotoUrl())<img src="{{ $o->diningPhotoUrl() }}" alt="{{ $o->name }}" loading="lazy">@else<span class="shc-noimg"></span>@endif<span class="shc-quick">Book a table</span></div><p>{{ $o->name }}</p></a>
+          @endforeach
+        </div>
+      </section>
+    @endif
   @elseif ($browse === 'packages' && ! $searched)
     <h1 class="sh-h">Rates &amp; packages</h1>
     <p class="sh-sub">Choose your dates to see the price for your stay.</p>

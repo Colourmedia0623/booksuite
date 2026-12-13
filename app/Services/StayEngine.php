@@ -264,10 +264,10 @@ class StayEngine
      * that take this party and still have a room free that night. Null when nothing is free.
      * Returns ['Y-m-d' => pence|null].
      */
-    public function calendar(Restaurant $r, CarbonImmutable $from, CarbonImmutable $to, int $adults, int $children = 0, ?StayType $only = null): array
+    public function calendar(Restaurant $r, CarbonImmutable $from, CarbonImmutable $to, int $adults, int $children = 0, ?StayType $only = null, ?string $kind = null): array
     {
         $guests = $adults + $children;
-        $types = $r->stayTypes()->where('active', true)->when($only, fn ($q) => $q->whereKey($only->id))
+        $types = $r->stayTypes()->where('active', true)->when($only, fn ($q) => $q->whereKey($only->id))->when($kind && ! $only, fn ($q) => $q->where('kind', $kind))
             ->with(['units' => fn ($q) => $q->where('active', true)->where('housekeeping', '!=', 'out')])->get();
         $unitIds = $types->flatMap->units->pluck('id');
         $f = $from->format('Y-m-d');

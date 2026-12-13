@@ -72,6 +72,7 @@ Route::get('/r/{restaurant}/info/{page}', [\App\Http\Controllers\Public\LegalCon
 Route::get('/u/{guest}', [\App\Http\Controllers\Public\LegalController::class, 'unsubscribe'])->middleware('signed')->name('public.unsubscribe');
 Route::post('/u/{guest}', [\App\Http\Controllers\Public\LegalController::class, 'unsubscribe'])->middleware('signed');
 Route::get('/r/{restaurant}/groups', [\App\Http\Controllers\Public\EnquiryController::class, 'form'])->name('public.groups');
+Route::get('/r/{restaurant}/dine', [\App\Http\Controllers\Public\StayController::class, 'dine'])->name('public.dine');
 Route::get('/r/{restaurant}/stay', [\App\Http\Controllers\Public\StayController::class, 'search'])->name('public.stay.search');
 Route::get('/r/{restaurant}/stay/calendar', [\App\Http\Controllers\Public\StayController::class, 'calendar'])->middleware('throttle:120,1')->name('public.stay.calendar');
 Route::get('/r/{restaurant}/stay/{type}', [\App\Http\Controllers\Public\StayController::class, 'show'])->whereNumber('type')->name('public.stay.show');

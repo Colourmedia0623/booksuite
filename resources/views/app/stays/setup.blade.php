@@ -99,6 +99,13 @@
   <h3 style="font-size:15px;margin:14px 0 8px">Eating with us</h3>
   <label class="switch" style="margin-bottom:8px"><input type="checkbox" name="stays_dining" value="1" @checked($set('stays_dining'))> Offer a table in the restaurant when guests book a room</label>
   @if (! $r->isLive())<p class="muted" style="font-size:13px;margin:-2px 0 8px">This needs online table booking switched on, with at least one table bookable online.</p>@endif
+  @php $sisters = collect([$r])->merge($r->group_id ? \App\Models\Restaurant::where('group_id', $r->group_id)->where('id', '!=', $r->id)->orderBy('name')->get() : collect()); $picked = $set('stays_outlets'); @endphp
+  @if ($sisters->count() > 1)
+    <p style="margin:8px 0 4px;font-weight:700;font-size:13.5px">Restaurants guests can book from here</p>
+    <p class="muted" style="font-size:12.5px;margin:0 0 6px">Your group’s restaurants each have their own tables and diary. Ticked ones show under “Eat &amp; drink” on your room booking page.</p>
+    <input type="hidden" name="stays_outlets_set" value="1">
+    <div class="spa-picks" style="margin-bottom:10px">@foreach ($sisters as $x)<label class="switch"><input type="checkbox" name="stays_outlets[]" value="{{ $x->id }}" @checked(! is_array($picked) || in_array($x->id, array_map('intval', $picked), true))> {{ $x->name }}@unless ($x->isLive())<small class="muted"> (not taking bookings online)</small>@endunless</label>@endforeach</div>
+  @endif
   <label class="switch" style="margin-bottom:8px"><input type="checkbox" name="stays_room_service" value="1" @checked($set('stays_room_service')) @disabled(! $r->allows('ordering'))> Room service: guests order food to their room from their booking page, and it goes on the room bill</label>
   @if (! $r->allows('ordering'))<p class="muted" style="font-size:13px;margin:-2px 0 8px">Room service uses online ordering, which isn’t on your plan.</p>@else<p class="muted" style="font-size:13px;margin:-2px 0 8px">Orders appear on your Orders screen like table orders, marked Room service.</p>@endif
   <label class="field"><span>Room service note for guests (optional)</span><input name="stays_room_service_note" maxlength="200" value="{{ $set('stays_room_service_note') }}" placeholder="e.g. Served 7am to 10pm. Breakfast trays from 7:30."></label>

@@ -224,6 +224,10 @@ class StaySetupController extends Controller
         $d['stays_pet_fee'] = (int) round(((float) ($d['stays_pet_fee'] ?? 0)) * 100);
         $d['stays_on'] = $request->boolean('stays_on');
         $d['stays_dining'] = $request->boolean('stays_dining');
+        if ($request->has('stays_outlets_set')) {
+            $ok = collect([$restaurant->id])->merge($restaurant->group_id ? \App\Models\Restaurant::where('group_id', $restaurant->group_id)->pluck('id') : [])->all();
+            $d['stays_outlets'] = array_values(array_intersect(array_map('intval', (array) $request->input('stays_outlets', [])), $ok));
+        }
         $d['stays_room_service'] = $request->boolean('stays_room_service');
         $restaurant->settings = array_merge($restaurant->settings ?? [], $d);
         $restaurant->save();

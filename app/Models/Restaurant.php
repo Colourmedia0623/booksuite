@@ -513,6 +513,24 @@ class Restaurant extends Model
     }
 
     /** Diners can book online. */
+    /** A photo for this restaurant on a hotel's "Eat & drink" list: its booking page photo, or its dining photo. */
+    public function diningPhotoUrl(): ?string
+    {
+        $p = \App\Support\DesignKit::resolve($this, 'booking')['photo'] ?? null;
+        return $p ?: ($this->setting('stays_dining_photo') ? \Illuminate\Support\Facades\Storage::disk('public')->url($this->setting('stays_dining_photo')) : null);
+    }
+
+    /**
+     * Where guests of this place can book a table: this venue and the other restaurants in its group, as chosen in
+     * the room set-up (all of them that take bookings online, until chosen).
+     */
+    public function diningOutlets(): \Illuminate\Support\Collection
+    {
+        $all = collect([$this])->merge($this->group_id ? Restaurant::where('group_id', $this->group_id)->where('id', '!=', $this->id)->orderBy('name')->get() : collect());
+        $pick = $this->setting('stays_outlets');
+        return $all->filter(fn ($x) => (is_array($pick) ? in_array($x->id, array_map('intval', $pick), true) : true) && $x->isLive())->values();
+    }
+
     public function isLive(): bool
     {
         return $this->online_enabled && $this->hasAccess() && $this->tables()->where('online', true)->exists();

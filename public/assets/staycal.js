@@ -40,6 +40,7 @@
     u.searchParams.set('month', key); u.searchParams.set('months', 1);
     u.searchParams.set('adults', $('adults').value); u.searchParams.set('children', $('children').value);
     var t = $('type'); if (t && t.value) { u.searchParams.set('type', t.value); }
+    var k = $('kind'); if (k && k.value) { u.searchParams.set('kind', k.value); }
     loaded[key] = fetch(u, { headers: { Accept: 'application/json' } }).then(function (r) { return r.json(); })
       .then(function (j) { Object.assign(data, j.days || {}); }).catch(function () { delete loaded[key]; });
     return loaded[key];
