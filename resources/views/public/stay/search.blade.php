@@ -103,7 +103,7 @@
         @if ($ok && $hit['free'] <= 2)<span class="shc-left">Only {{ $hit['free'] }} left</span>@endif
         <div class="shc-pill">
           @if ($ok)
-            <span>@if ($hit['before'] > $q['total'])<s>{{ $m($hit['before']) }}</s> @endif<b>{{ $m($q['total']) }}</b> · {{ $nights }} night{{ $nights === 1 ? '' : 's' }}</span><a href="{{ $link() }}">Book</a>
+            <span>@if ($hit['before'] > $q['total'])<s class="muted">{{ $m($hit['before']) }}</s> @endif<b>{{ $m($q['total']) }}</b> · {{ $nights }} night{{ $nights === 1 ? '' : 's' }}</span><a href="{{ $link() }}">Book</a>
           @elseif ($searched)
             <span>{{ $hit && $q['problem'] ? $q['problem'] : 'Unavailable' }}</span><button type="button" data-open="cal">Edit search</button>
           @else

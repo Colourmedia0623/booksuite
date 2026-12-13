@@ -81,7 +81,7 @@
             @if ($x->photo)<img src="{{ $url($x->photo) }}" alt="{{ $x->name }}" loading="lazy">@else<span class="rp-xnoimg"></span>@endif
             <div class="xtile-in">
               <div class="rp-xhead"><span><b>{{ $x->name }}</b><span class="xprice">{{ $x->price_pence ? 'From ' . $m($x->price_pence) . ' ' . (\App\Models\StayExtra::PER[$x->per] ?? '') : 'Free' }}</span></span>
-              @if ($x->sold_out)<span class="muted" style="font-size:13px">Sold out</span>@else
+              @if ($x->sold_out)<span class="muted" style="font-size:13px">Sold out for now</span>@else
               @php $perNight = in_array($x->per, ['night', 'guest_night'], true) && $nights > 1; $max = $multi ? 5 : 1; @endphp
               <div class="xstep" data-max="{{ $max }}" data-each="{{ $x->priceFor($nights, $guests) }}" data-unit="{{ $perNight ? $x->priceFor(1, $guests) : 0 }}">
                 <button type="button" class="xbtn" data-dec aria-label="One fewer {{ $x->name }}">−</button>
