@@ -229,7 +229,7 @@ class TillController extends Controller
         $tip = (int) ($d['tip'] ?? 0);
         \Illuminate\Support\Facades\DB::transaction(function () use ($check, $staff, $amount, $tip, $stay) {
             $this->till->pay($check, $staff, 'room', $amount, $tip);
-            $stay->charges()->create(['kind' => 'charge', 'description' => trim(($check->label() ?: 'Bill') . ' · ' . ($check->items->count() === 1 ? $check->items->first()->name : $check->items->sum('qty') . ' items')) . ($tip ? ' (incl. tip)' : ''),
+            $stay->charges()->create(['kind' => 'charge', 'description' => mb_substr(trim(($check->label() ?: 'Bill') . ' · ' . ($check->items->count() === 1 ? $check->items->first()->name : $check->items->sum('qty') . ' items')) . ($tip ? ' (incl. tip)' : ''), 0, 160),
                 'amount_pence' => $amount + $tip, 'check_id' => $check->id, 'method' => 'room']);
         });
         return $this->fresh($request, $restaurant, $check);
