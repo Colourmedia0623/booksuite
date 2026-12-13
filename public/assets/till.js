@@ -407,6 +407,19 @@
 		$('[data-mitems]').innerHTML = '';
 		showSale(); refresh();
 	}
+	/** Leave a bill open (on its table or tab), send any food waiting to the kitchen, and go back to the main screen. */
+	function parkBill(c, p) {
+		var msg = c.table_id ? c.label + ' kept open' : 'Added to ' + (c.name ? c.name + '’s tab' : c.label);
+		var lines = heldLines(c, null);
+		if (lines.length) {
+			api('POST', p + '/send', {}).then(function (k) { printKitchen(c, lines); toast(msg + '. ' + (k.sent || 0) + ' sent to the kitchen.'); }).catch(fail);
+		} else { toast(msg + '.'); }
+		S.check = null; S.section = null; S.menuPicked = false; $('[data-mitems]').innerHTML = '';
+		var st = S.state && S.state.screen;
+		if (!st || st.start !== 'tables') { showSale(); } else { show(S.view === 'tabs' ? 'tabs' : 'tables'); }
+		refresh();
+		return Promise.resolve();
+	}
 	function heldLines(c, course) { return (c.items || []).filter(function (i) { return i.status === 'held' && (!course || i.course === course); }).map(function (i) { return Object.assign({}, i); }); }
 
 	// ---- Printing (through the device's normal printing: any printer) -----
@@ -683,8 +696,15 @@
 		al.hidden = !(c.guest && c.guest.allergies);
 		if (c.guest && c.guest.allergies) { al.textContent = '⚠ Allergies: ' + c.guest.allergies; }
 		var box = $('[data-bitems]'); box.innerHTML = '';
-		var last = null, held = 0;
+		var last = null, held = 0, shown = [];
+		// Identical lines (same thing, same choices, same state) show once with the total: "4× Poretti".
 		c.items.forEach(function (i) {
+			var k = i.course + '|' + i.name + '|' + (i.options || []).join(',') + '|' + (i.notes || '') + '|' + (i.seat || '') + '|' + i.status + '|' + (i.void_reason || '') + '|' + i.unit;
+			var prev = shown[shown.length - 1];
+			if (prev && prev.k === k) { prev.i = Object.assign({}, prev.i, { qty: prev.i.qty + i.qty }); return; }
+			shown.push({ k: k, i: i });
+		});
+		shown.map(function (x) { return x.i; }).forEach(function (i) {
 			if (i.course !== last) { last = i.course; var h = document.createElement('div'); h.className = 'bcourse'; h.textContent = COURSES[i.course] || 'Other'; box.appendChild(h); }
 			if (i.status === 'held') { held += i.qty; }
 			var row = document.createElement('div'); row.className = 'bline' + (i.status === 'void' ? ' void' : '');
@@ -810,19 +830,7 @@
 					.then(function (v) { if (!v) { return; } return guarded('POST', p + '/void', { reason: v.reason || null }).then(gotCheck); });
 			},
 			printbill: function () { printReceipt(c, 'bill'); return Promise.resolve(); },
-			park: function () {
-				// Leave this bill open (on its table or tab), send any food waiting to the kitchen, and go back to the main screen.
-				var msg = c.table_id ? c.label + ' kept open' : 'Added to ' + (c.name ? c.name + '’s tab' : c.label);
-				var lines = heldLines(c, null);
-				if (lines.length) {
-					api('POST', p + '/send', {}).then(function (k) { printKitchen(c, lines); toast(msg + '. ' + (k.sent || 0) + ' sent to the kitchen.'); }).catch(fail);
-				} else { toast(msg + '.'); }
-				S.check = null; S.section = null; S.menuPicked = false; $('[data-mitems]').innerHTML = '';
-				var st = S.state && S.state.screen;
-				if (!st || st.start !== 'tables') { showSale(); } else { show(S.view === 'tabs' ? 'tabs' : 'tables'); }
-				refresh();
-				return Promise.resolve();
-			},
+			park: function () { return parkBill(c, p); },
 			totable: function () {
 				var tables = S.state.tables.filter(function (t) { return !t.check || t.check.id !== c.id; });
 				if (!tables.length) { toast('No tables set up yet.'); return Promise.resolve(); }
@@ -836,7 +844,7 @@
 			},
 			totab: function () {
 				// Already on a tab: what's been added is saved on it, so just close and go home.
-				if (!c.table_id && c.id !== S.freshId) { return run.park(); }
+				if (!c.table_id && c.id !== S.freshId) { return parkBill(c, p); }
 				var tabs = (S.state.tabs || []).filter(function (x) { return x.id !== c.id; });
 				return ask({ title: 'Add to a tab', text: tabs.length ? 'Add it to a tab that’s open, or start a new one.' : 'Start a tab with the guest’s name.',
 					fields: [{ name: 'name', label: 'New tab name', placeholder: 'e.g. Sam, or Table by the fire' }],
