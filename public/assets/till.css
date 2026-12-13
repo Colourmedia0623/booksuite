@@ -209,3 +209,6 @@ button { cursor: pointer; }
 .tdlg:has(.otiles) { width: min(640px, 94vw); }
 .msecs .secback { background: #2b2f27; color: #fff; }
 .mcat.favcat { box-shadow: inset 0 0 0 3px #c0822f; }
+.tt.newtab { border: 2px dashed #5f6d52; background: #fff; color: #5f6d52; }
+.tt.newtab small { color: #6f7468; }
+.tbar nav button span:empty { display: none; }

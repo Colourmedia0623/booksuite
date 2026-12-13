@@ -17,7 +17,7 @@
 <div id="till" data-base="{{ url('/app/' . $restaurant->slug . '/till') }}" data-app="{{ route('app.diary', $restaurant) }}" data-staff-url="{{ route('app.till.staff', $restaurant) }}" data-name="{{ $restaurant->name }}">
   <header class="tbar">
     <b class="tname">{{ $restaurant->name }}</b>
-    <nav><button type="button" data-go="tables" class="on">Tables</button><button type="button" data-go="quick">New sale</button></nav>
+    <nav><button type="button" data-go="quick">New sale</button><button type="button" data-go="tables" class="on">Tables</button><button type="button" data-go="tabs">Tabs <span data-tabn></span></button></nav>
     <button type="button" class="ttill" data-tillname hidden title="Change which till this is"></button>
     <span class="tstaff" data-staffname></span>
     <button type="button" class="tlock" data-lock>Lock</button>
@@ -37,8 +37,10 @@
 
   <section class="tview" data-view="tables" hidden>
     <div class="tgrid" data-tables></div>
-    <h2 class="tsub">Bills without a table</h2>
-    <div class="ttabs" data-tabs></div>
+  </section>
+
+  <section class="tview" data-view="tabs" hidden>
+    <div class="tgrid" data-tabs></div>
   </section>
 
   <section class="tview tbill" data-view="bill" hidden>

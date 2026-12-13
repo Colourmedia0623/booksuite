@@ -585,7 +585,7 @@
 		renderTables();
 		// A counter till starts on a new sale; a table-service till starts on the tables.
 		if (S.sale === null) { S.sale = !st.screen || st.screen.start !== 'tables'; }
-		if (S.check) { show('bill'); } else if (S.sale) { showSale(); } else { show('tables'); }
+		if (S.check) { show('bill'); } else if (S.sale) { showSale(); } else { show(S.view === 'tabs' ? 'tabs' : 'tables'); }
 		poke();
 	}
 	/** The sale screen with nothing rung up yet. The bill is only opened when the first item goes on. */
@@ -619,12 +619,23 @@
 			box.appendChild(b);
 		});
 		if (!S.state.tables.length) { box.innerHTML = '<p>No tables yet. Add them in BookSuite under Tables &amp; rooms, or use Quick sale.</p>'; }
+		// Tabs: open bills without a table (bar tabs and individual tabs), with a tile to start a new one.
 		var tabs = $('[data-tabs]'); tabs.innerHTML = '';
-		S.state.tabs.forEach(function (c) {
-			var b = document.createElement('button'); b.type = 'button'; b.textContent = c.label + ' · ' + money(c.total);
-			b.addEventListener('click', function () { openCheck(c.id); }); tabs.appendChild(b);
+		var nt = document.createElement('button'); nt.type = 'button'; nt.className = 'tt newtab';
+		nt.innerHTML = '<b>+ New tab</b><small>Start a tab for a guest</small>';
+		nt.addEventListener('click', function () {
+			ask({ title: 'New tab', fields: [{ name: 'name', label: 'Name', placeholder: 'e.g. James' }], ok: 'Open tab' }).then(function (v) {
+				if (!v || !v.name) { return; }
+				return api('POST', '/checks', { table_id: null, covers: 0, name: v.name }).then(function (j) { S.sale = false; gotCheck(j); });
+			}).catch(fail);
 		});
-		if (!S.state.tabs.length) { tabs.innerHTML = '<small>None open.</small>'; }
+		tabs.appendChild(nt);
+		S.state.tabs.forEach(function (c) {
+			var b = document.createElement('button'); b.type = 'button'; b.className = 'tt open';
+			b.innerHTML = '<b>' + esc(c.label) + '</b><small>' + money(c.total) + '</small>';
+			b.addEventListener('click', function () { S.sale = false; openCheck(c.id); }); tabs.appendChild(b);
+		});
+		var tn = $('[data-tabn]'); if (tn) { tn.textContent = S.state.tabs.length ? '(' + S.state.tabs.length + ')' : ''; }
 	}
 	function newCheck(t) {
 		ask({ title: t ? 'Open ' + t.name : 'Quick sale', fields: [{ name: 'covers', label: 'Covers', type: 'number', inputmode: 'numeric', value: t ? '' : '' }].concat(t ? [] : [{ name: 'name', label: 'Name (optional)', placeholder: 'e.g. Bar tab: Sam' }]), ok: 'Open bill' })
@@ -634,24 +645,26 @@
 	function openCheck(id) { api('GET', '/checks/' + id).then(gotCheck).catch(fail); }
 	$$('[data-go]').forEach(function (b) {
 		b.addEventListener('click', function () {
-			if (b.getAttribute('data-go') === 'quick') { newSale(); return; }
-			leaveEmpty().then(function () { S.check = null; S.sale = false; refresh(); show('tables'); });
+			var go = b.getAttribute('data-go');
+			if (go === 'quick') { newSale(); return; }
+			leaveEmpty().then(function () { S.check = null; S.sale = false; S.view = go; refresh(); show(go); });
 		});
 	});
-	$('[data-back]').addEventListener('click', function () { leaveEmpty().then(function () { S.check = null; S.sale = false; refresh(); show('tables'); }); });
+	$('[data-back]').addEventListener('click', function () { leaveEmpty().then(function () { S.check = null; S.sale = false; refresh(); show(S.view === 'tabs' ? 'tabs' : 'tables'); }); });
 
 	// ---- Bill --------------------------------------------------------------
 	var COURSES = { 1: 'Starters', 2: 'Mains', 3: 'Desserts', 9: 'Drinks' };
 	function gotCheck(j) {
-		if (j.closed) { S.check = null; refresh(); if (S.sale) { showSale(); } else { show('tables'); } return; }
+		if (j.closed) { S.check = null; refresh(); if (S.sale) { showSale(); } else { show(S.view === 'tabs' ? 'tabs' : 'tables'); } return; }
 		S.check = j.check;
-		if (S.check.status === 'paid') { var done = S.check; toast('Paid in full. Bill closed.'); S.check = null; refresh(); if (S.sale) { showSale(); } else { show('tables'); } afterPaid(done); return; }
+		if (S.check.status === 'paid') { var done = S.check; toast('Paid in full. Bill closed.'); S.check = null; refresh(); if (S.sale) { showSale(); } else { show(S.view === 'tabs' ? 'tabs' : 'tables'); } afterPaid(done); return; }
 		if (S.check.status !== 'open') { toast('That bill is closed.'); S.check = null; refresh(); return; }
 		show('bill'); renderBill();
 		if (!$('[data-mitems]').children.length) { renderMenu(); }
 	}
 	function renderBill() {
 		var c = S.check;
+		$('[data-back]').textContent = S.view === 'tabs' ? '← Tabs' : '← Tables';
 		$('.tbill').classList.toggle('empty', !c);
 		$('.tbill').classList.toggle('noitems', !!c && !c.items.length);
 		if (!c) {
@@ -1068,7 +1081,7 @@
 
 	// Start
 	refresh();
-	setInterval(function () { if (S.state && !S.check && !$('[data-view=tables]').hidden && !dlg.open) { refresh(); } }, 15000);
+	setInterval(function () { if (S.state && !S.check && (!$('[data-view=tables]').hidden || !$('[data-view=tabs]').hidden) && !dlg.open) { refresh(); } }, 15000);
 	// While offline (or with changes still to send), keep checking for the internet.
 	setInterval(function () { if ((Off.on || Off.q.length) && !dlg.open) { goOnline(); } }, 10000);
 	window.addEventListener('online', function () { Off.lastTry = 0; goOnline(); });
