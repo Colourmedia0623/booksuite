@@ -3,9 +3,9 @@
 @section('heading', $s->exists ? $s->name : 'New stock item')
 @php use App\Models\StockItem; use App\Models\StockMove; $r = $restaurant; @endphp
 @section('content')
-@unless (request('panel'))@include('app.stock.tabs')@endunless
+@unless (request('panel')) @include('app.stock.tabs') @endunless
 <div class="grid-2" style="gap:18px;align-items:start">
-  <form class="card" method="post" action="{{ $s->exists ? route('app.stock.update', [$r, $s]) : route('app.stock.store', $r) }}" data-stockform>@csrf@if (request('panel'))<input type="hidden" name="panel" value="1">@endif
+  <form class="card" method="post" action="{{ $s->exists ? route('app.stock.update', [$r, $s]) : route('app.stock.store', $r) }}" data-stockform>@csrf @if (request('panel')) <input type="hidden" name="panel" value="1"> @endif
     @if ($errors->any())<div class="notice notice-warn">{{ $errors->first() }}</div>@endif
     <div class="grid-2">
       <label class="field"><span>Name</span><input name="name" value="{{ old('name', $s->name) }}" required maxlength="120" placeholder="e.g. Gordon’s gin 70cl"></label>
@@ -47,7 +47,7 @@
       <div class="card">
         <h2 style="margin-bottom:4px">{{ $s->show($s->on_hand) }} in stock</h2>
         <p class="muted" style="margin:0 0 12px">Worth {{ \App\Models\Booking::money($s->value()) }} at cost{{ $s->low() ? '. Below your alert level.' : '.' }}</p>
-        <form method="post" action="{{ route('app.stock.adjust', [$r, $s]) }}" class="grid-2" style="align-items:end">@csrf@if (request('panel'))<input type="hidden" name="panel" value="1">@endif
+        <form method="post" action="{{ route('app.stock.adjust', [$r, $s]) }}" class="grid-2" style="align-items:end">@csrf @if (request('panel')) <input type="hidden" name="panel" value="1"> @endif
           <label class="field"><span>Record</span><select name="kind"><option value="waste">Waste, spillage or breakage</option><option value="adjust_out">Take off (staff drink, transfer out)</option><option value="adjust_in">Add (found, transfer in)</option></select></label>
           <div class="row" style="gap:6px"><input class="input" type="number" step="0.001" min="0.001" name="qty" placeholder="How much" required style="max-width:110px"><select class="input" name="in" style="max-width:130px"><option value="units">{{ StockItem::UNITS[$s->unit] }}</option><option value="packs">{{ $s->pack_name }}s</option></select></div>
           <label class="field" style="grid-column:1/-1"><span>Note</span><input name="note" maxlength="200" placeholder="e.g. Line cleaning, dropped bottle"></label>
