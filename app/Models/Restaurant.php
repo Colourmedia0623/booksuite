@@ -516,8 +516,11 @@ class Restaurant extends Model
     /** A photo for this restaurant on a hotel's "Eat & drink" list: its booking page photo, or its dining photo. */
     public function diningPhotoUrl(): ?string
     {
-        $p = \App\Support\DesignKit::resolve($this, 'booking')['photo'] ?? null;
-        return $p ?: ($this->setting('stays_dining_photo') ? \Illuminate\Support\Facades\Storage::disk('public')->url($this->setting('stays_dining_photo')) : null);
+        // The dining photo is landscape (cards and tiles); the booking page photo is often tall.
+        if ($this->setting('stays_dining_photo')) {
+            return \Illuminate\Support\Facades\Storage::disk('public')->url($this->setting('stays_dining_photo'));
+        }
+        return \App\Support\DesignKit::resolve($this, 'booking')['photo'] ?? null;
     }
 
     /**

@@ -2,7 +2,7 @@
 @section('title', 'Reserve a table · ' . $r->name)
 @push('head')<style>:root { {!! $r->widgetVars() !!} }</style><meta name="robots" content="noindex">@endpush
 @section('content')
-@php $pic = $outlets->map(fn ($o) => $o->diningPhotoUrl())->filter()->first(); @endphp
+@php $pic = \App\Support\DesignKit::photoUrl($r) ?: $outlets->map(fn ($o) => $o->diningPhotoUrl())->filter()->first(); @endphp
 <div class="sh sh-full{{ $embed ? ' embed' : '' }}">
   @if ($r->setting('stays_notice'))<div class="rp-notice">{{ $r->setting('stays_notice') }}</div>@endif
   <div class="sdates">
