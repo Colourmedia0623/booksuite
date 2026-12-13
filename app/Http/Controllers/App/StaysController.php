@@ -242,7 +242,7 @@ class StaysController extends Controller
     {
         $today = $restaurant->wallNow()->startOfDay();
         $day = $this->engine->day($restaurant, $today);
-        $units = $restaurant->stayUnits()->where('active', true)->with('type')->get();
+        $units = $restaurant->stayUnits()->where('active', true)->with('type')->get()->sortBy(fn ($u) => [$u->type?->sort, $u->sort, $u->name])->values();
         return view('app.stays.housekeeping', ['units' => $units, 'day' => $day, 'today' => $today]);
     }
 

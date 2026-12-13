@@ -1291,11 +1291,11 @@ body.inpanel { background: #f6f4ef; }
 .thead .tunit { background: #faf8f4; }
 .tday { text-align: center; padding: 6px 0; font-size: 12px; display: flex; flex-direction: column; line-height: 1.2; border-left: 1px solid var(--line); }
 .tday b { font-size: 15px; }
-.tday.today { background: #5f6d52; color: #fff; }
+.thead .tday.today { background: #5f6d52; color: #fff; }
 .tday.wkend, .tcell.wkend { background-color: #faf8f4; }
 .tcell { border-left: 1px solid var(--line); display: block; }
 .tcell:hover { background: #e9efe4; }
-.tcell.today { background: #f1f5ee; }
+.trow .tcell.today { background-color: #eaf0e5; }
 .tgroup { padding: 8px 10px 4px; font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; color: var(--ink-3); background: #faf8f4; border-bottom: 1px solid var(--line); position: sticky; left: 0; }
 .tbar { margin: 6px 3px; border-radius: 10px; padding: 3px 8px; font-size: 12.5px; color: #fff; text-decoration: none; display: flex; flex-direction: column; justify-content: center; overflow: hidden; white-space: nowrap; z-index: 1; background: #5e85a0; line-height: 1.2; }
 .tbar b { overflow: hidden; text-overflow: ellipsis; }
