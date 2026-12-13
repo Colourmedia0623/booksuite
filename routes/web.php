@@ -277,6 +277,7 @@ Route::middleware('auth')->group(function () {
             Route::middleware('role:manager')->group(function () {
                 Route::get('/spa/setup', [\App\Http\Controllers\App\SpaController::class, 'setup'])->name('spa.setup');
                 Route::post('/spa/setup/hours', [\App\Http\Controllers\App\SpaController::class, 'hours'])->name('spa.hours');
+                Route::post('/spa/setup/areas', [\App\Http\Controllers\App\SpaController::class, 'areas'])->name('spa.areas');
                 Route::post('/spa/setup/service/{service?}', [\App\Http\Controllers\App\SpaController::class, 'saveService'])->name('spa.service.save');
                 Route::post('/spa/setup/service/{service}/products', [\App\Http\Controllers\App\SpaController::class, 'saveProducts'])->name('spa.service.products');
                 Route::post('/spa/setup/resource/{resource?}', [\App\Http\Controllers\App\SpaController::class, 'saveResource'])->name('spa.resource.save');

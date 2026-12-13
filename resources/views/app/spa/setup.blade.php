@@ -1,22 +1,35 @@
 @extends('layouts.app')
-@section('title', 'Treatments & set-up')
-@section('heading', 'Treatments & set-up')
+@section('title', $A['name'] . ' set-up')
+@section('heading', $A['name'] . ' set-up')
 @php $r = $restaurant; $m = fn ($p) => \App\Models\Booking::money((int) $p); @endphp
 @section('content')
 @if ($errors->any())<p class="notice notice-err">{{ $errors->first() }}</p>@endif
-<form method="post" action="{{ route('app.spa.hours', $r) }}" class="card row" style="gap:12px;align-items:flex-end;flex-wrap:wrap">@csrf
-  <h2 style="margin:0 12px 8px 0">Spa hours</h2>
+@include('partials.leisure-tabs', ['route' => 'app.spa.setup'])
+<details class="card" @if (count($areas) === 1 && $A['key'] === 'spa') @endif>
+  <summary><b>Your areas</b> <span class="muted">{{ collect($areas)->map(fn ($k) => \App\Support\Leisure::AREAS[$k][0])->implode(', ') }}. Add golf, tennis, archery and more, each with its own diary.</span></summary>
+  <form method="post" action="{{ route('app.spa.areas', $r) }}" style="margin-top:10px">@csrf
+    <div class="list-cards" style="margin-top:0">
+      @foreach (\App\Support\Leisure::AREAS as $k => $def)
+        <label class="card switch" style="flex-direction:row;align-items:flex-start;gap:10px"><input type="checkbox" name="areas[]" value="{{ $k }}" @checked(in_array($k, $areas, true))><span><b>{{ $def[0] }}</b><br><small class="muted">{{ $def[8] }}</small></span></label>
+      @endforeach
+    </div>
+    <p class="muted" style="font-size:12.5px">A new area starts with an example set-up (tees, courts, ranges and prices) for you to change. Its staff come from your staff list.</p>
+    <button class="btn btn-primary btn-sm">Save areas</button>
+  </form>
+</details>
+<form method="post" action="{{ route('app.spa.hours', $r) }}" class="card row" style="gap:12px;align-items:flex-end;flex-wrap:wrap">@csrf<input type="hidden" name="area" value="{{ $A['key'] }}">
+  <h2 style="margin:0 12px 8px 0">{{ $A['name'] }} opening hours</h2>
   <label class="field" style="margin:0"><span>Opens</span><input type="time" name="spa_open" value="{{ $hours[0] }}" required></label>
   <label class="field" style="margin:0"><span>Closes</span><input type="time" name="spa_close" value="{{ $hours[1] }}" required></label>
   <button class="btn btn-primary">Save</button>
 </form>
 
 <div class="card">
-  <h2>Therapists, treatment rooms and facilities</h2>
-  @foreach (\App\Models\SpaResource::KINDS as $kind => $label)
+  <h2>{{ $A['staff'] }}, {{ strtolower($A['rooms']) }} and {{ strtolower($A['facilities']) }}</h2>
+  @foreach ($A['kinds'] as $kind => $label)
     <h3 style="margin:14px 0 6px">{{ $label }}</h3>
     @if ($kind === 'staff')
-      <p class="muted" style="font-size:13px;margin:0 0 8px">Therapists are part of your staff list. To add one, or change their name, role or contact details, go to <a href="{{ route('app.staff', [$r, 'area' => 'spa']) }}">Staff</a> and tick “Does spa treatments”. Here you only set the order of their columns in the diary.</p>
+      <p class="muted" style="font-size:13px;margin:0 0 8px">{{ $A['staff'] }} are part of your staff list. To add one, or change their name, role or contact details, go to <a href="{{ route('app.staff', [$r, 'area' => $A['key']]) }}">Staff</a>, put them in {{ $A['name'] }} and tick “Takes bookings in the diary”. Here you only set the order of their columns in the diary.</p>
       @foreach ($resources->where('kind', 'staff')->where('active', true) as $x)
         <form method="post" action="{{ route('app.spa.resource.save', [$r, $x]) }}" class="spa-resrow">@csrf<input type="hidden" name="kind" value="staff"><input type="hidden" name="name" value="{{ $x->name }}">
           <span style="flex:1;min-width:180px"><b>{{ $x->name }}</b> <small class="muted">{{ $x->subtitle }}</small></span>
@@ -25,7 +38,7 @@
           @if ($x->pos_staff_id)<a class="btn btn-ghost btn-sm" href="{{ route('app.staff.show', [$r, $x->pos_staff_id]) }}">Staff details</a>@endif
         </form>
       @endforeach
-      <a class="btn btn-primary btn-sm" href="{{ route('app.staff', [$r, 'area' => 'spa']) }}">Add a therapist in Staff</a>
+      <a class="btn btn-primary btn-sm" href="{{ route('app.staff', [$r, 'area' => $A['key']]) }}">Add {{ in_array($A['staff1'][0], ['a','e','i','o','u'], true) ? 'an' : 'a' }} {{ $A['staff1'] }} in Staff</a>
       @continue
     @endif
     @foreach ($resources->where('kind', $kind) as $x)
@@ -39,7 +52,7 @@
       </form>
     @endforeach
     <form method="post" action="{{ route('app.spa.resource.save', $r) }}" class="spa-resrow add">@csrf<input type="hidden" name="kind" value="{{ $kind }}">
-      <input name="name" maxlength="80" required placeholder="Add {{ $kind === 'staff' ? 'a therapist' : ($kind === 'room' ? 'a treatment room' : 'a facility, e.g. Thermal suite') }}" aria-label="New {{ $kind }}">
+      <input name="name" maxlength="80" required placeholder="Add to {{ strtolower($label) }}{{ $kind === 'facility' ? ' (people at once →)' : '' }}" aria-label="New {{ $kind }}">
       <input name="subtitle" maxlength="80" placeholder="{{ $kind === 'staff' ? 'Role' : 'Note' }}" aria-label="Note">
       @if ($kind === 'facility')<input name="capacity" type="number" min="1" max="50" value="6" title="People at once" aria-label="People at once">@endif
       <button class="btn btn-primary btn-sm">Add</button>
@@ -48,11 +61,11 @@
 </div>
 
 <div class="card">
-  <h2>Treatments</h2>
-  <p class="muted">Tick who can do each treatment and where. Clean-down is the time after a treatment before the room and therapist are free again.</p>
+  <h2>{{ $A['Many'] }}</h2>
+  <p class="muted">Tick who and where for each. Clean-down is the time after before the place and staff are free again. A facility that takes more than one person (a tee, a pool, a range) is shared up to its capacity; one that takes one (a court, a simulator) is one group at a time.</p>
   @foreach ($services->concat([new \App\Models\SpaService(['duration_min' => 60, 'needs' => 'staff_room', 'active' => true])]) as $s)
     <details class="spa-svc" @if (! $s->exists && $services->isEmpty()) open @endif>
-      <summary>@if ($s->exists)<span class="spa-dot" style="background: {{ $s->colourOrDefault() }}"></span><b>{{ $s->name }}</b> <span class="muted">{{ $s->category }} · {{ $s->length() }} · {{ $m($s->price_pence) }}{{ $s->active ? '' : ' · not in use' }}</span>@else<b>+ Add a treatment</b>@endif</summary>
+      <summary>@if ($s->exists)<span class="spa-dot" style="background: {{ $s->colourOrDefault() }}"></span><b>{{ $s->name }}</b> <span class="muted">{{ $s->category }} · {{ $s->length() }} · {{ $m($s->price_pence) }}{{ $s->active ? '' : ' · not in use' }}</span>@else<b>+ Add {{ in_array($A['one'][0], ['a','e','i','o','u'], true) ? 'an' : 'a' }} {{ $A['one'] }}</b>@endif</summary>
       <form method="post" action="{{ $s->exists ? route('app.spa.service.save', [$r, $s]) : route('app.spa.service.save', $r) }}">@csrf
         <div class="grid-2">
           <label class="field"><span>Name</span><input name="name" required maxlength="100" value="{{ $s->name }}" placeholder="e.g. Express massage"></label>
@@ -63,24 +76,29 @@
           <label class="field"><span>Clean-down after (minutes)</span><input type="number" name="buffer_min" min="0" max="120" step="5" value="{{ $s->buffer_min ?? 0 }}"></label>
         </div>
         <div class="grid-2">
+          <label class="field"><span>Start times every (minutes) <small>e.g. 10 for tee times</small></span><input type="number" name="interval_min" min="5" max="240" step="5" value="{{ $s->interval_min ?? 15 }}"></label>
+          <label class="field"><span>Up to how many people a booking</span><input type="number" name="max_people" min="1" max="50" value="{{ $s->max_people ?? 1 }}"></label>
+        </div>
+        <label class="switch" style="margin-bottom:8px"><input type="checkbox" name="per_person" value="1" @checked($s->per_person)> Price is per person</label>
+        <div class="grid-2">
           <label class="field"><span>Price</span><input name="price" inputmode="decimal" required value="{{ $s->exists ? number_format($s->price_pence / 100, 2, '.', '') : '' }}"></label>
           <label class="field"><span>Needs</span><select name="needs">@foreach (\App\Models\SpaService::NEEDS as $k => $l)<option value="{{ $k }}" @selected($s->needs === $k)>{{ $l }}</option>@endforeach</select></label>
         </div>
         <label class="field"><span>Description <small>(optional)</small></span><textarea name="description" rows="2" maxlength="2000">{{ $s->description }}</textarea></label>
         <p style="margin:6px 0;font-weight:700;font-size:13.5px">Who and where</p>
-        <div class="spa-picks">@foreach ($resources->where('active', true) as $x)<label class="switch"><input type="checkbox" name="resources[]" value="{{ $x->id }}" @checked($s->exists ? $s->resources->contains('id', $x->id) : $x->kind !== 'facility')> {{ $x->name }} <small class="muted">{{ $x->kind === 'staff' ? 'therapist' : $x->kind }}</small></label>@endforeach</div>
+        <div class="spa-picks">@foreach ($resources->where('active', true) as $x)<label class="switch"><input type="checkbox" name="resources[]" value="{{ $x->id }}" @checked($s->exists ? $s->resources->contains('id', $x->id) : $x->kind !== 'facility')> {{ $x->name }} <small class="muted">{{ $x->kind === 'staff' ? $A['staff1'] : ($x->kind === 'facility' ? 'facility' : 'room') }}</small></label>@endforeach</div>
         <div class="row" style="gap:12px;align-items:center;margin-top:10px;flex-wrap:wrap">
           <label class="field" style="margin:0"><span>Colour in the diary</span><select name="colour"><option value="">Automatic</option>@foreach (\App\Models\SpaService::COLOURS as $col)<option value="{{ $col }}" @selected($s->colour === $col) style="background: {{ $col }}">{{ $col }}</option>@endforeach</select></label>
           <label class="switch"><input type="checkbox" name="active" value="1" @checked($s->active ?? true)> In use</label>
           <label class="switch"><input type="checkbox" name="on_till" value="1" @checked($s->on_till ?? true)> Sell on the till</label>
-          <button class="btn btn-primary">{{ $s->exists ? 'Save' : 'Add treatment' }}</button>
+          <button class="btn btn-primary">{{ $s->exists ? 'Save' : 'Add' }}</button>
         </div>
       </form>
       @if ($s->exists && $r->allows('stock'))
         @php $cost = $s->productCost(); $chg = $s->chargedPence(); @endphp
         <form method="post" action="{{ route('app.spa.service.products', [$r, $s]) }}" class="spa-prod">@csrf
           <p style="margin:12px 0 4px;font-weight:700;font-size:13.5px">Products used</p>
-          <p class="muted" style="font-size:12.5px;margin:0 0 8px">Taken out of stock when the treatment is marked done. Ticked “Charge” ones are added to the guest’s bill (or room bill) at the price you set; the rest are part of the treatment’s cost.</p>
+          <p class="muted" style="font-size:12.5px;margin:0 0 8px">Taken out of stock when it’s marked done. Ticked “Charge” ones are added to the guest’s bill (or room bill) at the price you set; the rest are part of its cost.</p>
           @if ($stock->isEmpty())<p class="muted" style="font-size:13px">No stock items yet. <a href="{{ route('app.stock.new', $r) }}">Add one in Stock</a>, e.g. massage oil under “Spa supplies”.</p>@else
           <div data-prodrows>
           @foreach ($s->products->concat([null, null]) as $i => $p)

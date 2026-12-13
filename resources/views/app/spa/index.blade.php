@@ -1,30 +1,31 @@
 @extends('layouts.app')
-@section('title', 'Spa diary')
-@section('heading', 'Spa diary')
+@section('title', $A['name'] . ' diary')
+@section('heading', $A['name'] . ' diary')
 @php
   $r = $restaurant; $m = fn ($p) => \App\Models\Booking::money((int) $p);
   $D = \Carbon\CarbonImmutable::createFromFormat('!Y-m-d', $day, 'UTC');
   $toMin = fn ($hm) => (int) substr($hm, 0, 2) * 60 + (int) substr($hm, 3, 2);
   $o = $toMin($open); $c = $toMin($close); $ppm = 1.2; $H = ($c - $o) * $ppm;
-  $q = fn ($x = []) => route('app.spa', array_merge([$r, 'day' => $day, 'view' => $view, 'cat' => $cat ?: null], $x));
+  $q = fn ($x = []) => route('app.spa', array_merge([$r, 'day' => $day, 'view' => $view, 'cat' => $cat ?: null, 'area' => $A['key']], $x));
   $colKey = $view === 'staff' ? 'staff_id' : 'room_id';
 @endphp
 @section('actions')
-  <a class="btn btn-ghost" href="{{ route('app.spa.print', [$restaurant, 'day' => $day]) }}" target="_blank">Print the day</a>
+  <a class="btn btn-ghost"  href="{{ route('app.spa.print', [$restaurant, 'day' => $day, 'area' => $A['key']]) }}" target="_blank">Print the day</a>
   <button type="button" class="btn btn-primary" data-newbooking>@include('partials.icon', ['name' => 'plus']) New booking</button>
 @endsection
 @section('content')
+@include('partials.leisure-tabs', ['route' => 'app.spa'])
 <h2 class="spa-day">{{ $D->format('l jS M y') }} <small class="muted">{{ $counts['booked'] }} booked · {{ $m($counts['revenue']) }}</small></h2>
 <div class="spa-bar">
   <div class="spa-nav">
     <a class="spa-navbtn" href="{{ $q(['day' => $D->subDay()->format('Y-m-d')]) }}" aria-label="Day before">‹</a>
-    <form method="get" class="spa-date"><input type="hidden" name="view" value="{{ $view }}"><input type="hidden" name="cat" value="{{ $cat }}"><input type="date" name="day" value="{{ $day }}" aria-label="Day" onchange="this.form.submit()"></form>
+    <form method="get" class="spa-date"><input type="hidden" name="view" value="{{ $view }}"><input type="hidden" name="cat" value="{{ $cat }}"><input type="hidden" name="area" value="{{ $A['key'] }}"><input type="date" name="day" value="{{ $day }}" aria-label="Day" onchange="this.form.submit()"></form>
     @if ($day !== $today)<a class="spa-navbtn" href="{{ $q(['day' => $today]) }}">Today</a>@endif
     <a class="spa-navbtn" href="{{ $q(['day' => $D->addDay()->format('Y-m-d')]) }}" aria-label="Day after">›</a>
   </div>
-  <div class="spa-seg">@foreach (['staff' => 'Staff', 'room' => 'Rooms', 'facility' => 'Facilities'] as $k => $l)<a class="{{ $view === $k ? 'on' : '' }}" href="{{ $q(['view' => $k]) }}">{{ $l }}</a>@endforeach</div>
-  <form method="get" class="spa-filter"><input type="hidden" name="day" value="{{ $day }}"><input type="hidden" name="view" value="{{ $view }}">
-    <select name="cat" onchange="this.form.submit()" aria-label="Filter by treatment type"><option value="">Filter: all treatments</option>@foreach ($categories as $k)<option @selected($cat === $k)>{{ $k }}</option>@endforeach</select>
+  <div class="spa-seg">@foreach (['staff' => 'Staff', 'room' => $A['rooms'], 'facility' => $A['facilities']] as $k => $l)<a class="{{ $view === $k ? 'on' : '' }}" href="{{ $q(['view' => $k]) }}">{{ $l }}</a>@endforeach</div>
+  <form method="get" class="spa-filter"><input type="hidden" name="day" value="{{ $day }}"><input type="hidden" name="view" value="{{ $view }}"><input type="hidden" name="area" value="{{ $A['key'] }}">
+    <select name="cat" onchange="this.form.submit()" aria-label="Filter by type"><option value="">Filter: all {{ $A['many'] }}</option>@foreach ($categories as $k)<option @selected($cat === $k)>{{ $k }}</option>@endforeach</select>
     @if ($cat)<a href="{{ $q(['cat' => null]) }}">Reset</a>@endif
   </form>
 </div>
@@ -54,7 +55,7 @@
               <span class="spa-tags">@if ($a->medical)<em class="med">! Health</em>@endif @if ($a->paid)<em>Paid</em>@endif @if ($a->stay)<em>{{ $a->stay->unit?->name ?? 'Staying' }}</em>@endif @if ($a->status !== 'booked')<em>{{ \App\Models\SpaAppointment::STATUSES[$a->status] }}</em>@endif</span>
               <button type="button" class="spa-more" data-menu="{{ $a->id }}" aria-label="Options for {{ $a->name }}">⋯</button>
             </div>
-            <b>{{ $a->name }}</b>
+            <b>{{ $a->name }}{{ $a->people > 1 ? ' · ' . $a->people . ' people' : '' }}</b>
             <small>{{ $a->service->name }}</small>
             @if ($other)<small>{{ $other }}</small>@endif
             <small>{{ $a->starts_at->format('H:i') }}–{{ $a->ends_at->format('H:i') }}</small>
@@ -91,7 +92,7 @@
       </div>
       <label class="field"><span>Email</span><input type="email" name="email" maxlength="190" value="{{ $a->email }}"></label>
       @if ($a->medical)<div class="spa-med-box"><b>! Health alert</b> {{ $a->medical }}</div>@endif
-      <label class="field med-field"><span>Health notes <small>(allergies, pregnancy, injuries: shown to the therapist)</small></span><input name="medical" maxlength="500" value="{{ $a->medical }}"></label>
+      <label class="field med-field"><span>Health notes <small>(allergies, pregnancy, injuries: shown to the {{ $A['staff1'] }})</small></span><input name="medical" maxlength="500" value="{{ $a->medical }}"></label>
       <label class="field"><span>Notes</span><textarea name="notes" rows="2" maxlength="1000">{{ $a->notes }}</textarea></label>
       <div class="row" style="gap:6px;flex-wrap:wrap">
         <button class="btn btn-primary" name="do" value="save">Save</button>
@@ -108,18 +109,19 @@
   <form method="post" action="{{ route('app.spa.store', $r) }}">@csrf
     <input type="hidden" name="view" value="{{ $view }}">
     <div class="row" style="justify-content:space-between"><h2 style="margin:0">New booking</h2><button type="button" class="btn btn-ghost btn-sm" onclick="this.closest('dialog').close()" aria-label="Close">×</button></div>
-    @if ($services->isEmpty())<p>Add your treatments first, in <a href="{{ route('app.spa.setup', $r) }}">Treatments &amp; set-up</a>.</p>@else
-    <label class="field"><span>Treatment</span><select name="spa_service_id" required data-svc>
-      @foreach ($services->groupBy(fn ($s) => $s->category ?: 'Treatments') as $g => $list)<optgroup label="{{ $g }}">@foreach ($list as $s)<option value="{{ $s->id }}" data-needs="{{ $s->needs }}" data-res="{{ $s->resources->pluck('id')->implode(',') }}">{{ $s->name }} · {{ $s->length() }} · {{ $m($s->price_pence) }}</option>@endforeach</optgroup>@endforeach
+    @if ($services->isEmpty())<p>Set up your {{ $A['many'] }} first, in <a href="{{ route('app.spa.setup', [$r, 'area' => $A['key']]) }}">{{ $A['name'] }} set-up</a>.</p>@else
+    <label class="field"><span>{{ $A['One'] }}</span><select name="spa_service_id" required data-svc>
+      @foreach ($services->groupBy(fn ($s) => $s->category ?: $A['Many']) as $g => $list)<optgroup label="{{ $g }}">@foreach ($list as $s)<option value="{{ $s->id }}" data-needs="{{ $s->needs }}" data-res="{{ $s->resources->pluck('id')->implode(',') }}" data-max="{{ max(1, $s->max_people) }}">{{ $s->name }} · {{ $s->length() }} · {{ $m($s->price_pence) }}{{ $s->per_person ? ' each' : '' }}</option>@endforeach</optgroup>@endforeach
     </select></label>
+    <label class="field" data-peoplebox><span>People</span><input type="number" name="people" min="1" max="50" value="1" data-npeople></label>
     <div class="grid-2">
       <label class="field"><span>Day</span><input type="date" name="day" value="{{ $day }}" data-nday></label>
-      <label class="field"><span>Time</span><select data-ntime>@for ($t = $o; $t < $c; $t += 15)<option>{{ sprintf('%02d:%02d', intdiv($t, 60), $t % 60) }}</option>@endfor</select></label>
+      <label class="field"><span>Time</span><select data-ntime>@for ($t = $o; $t < $c; $t += max(5, min($services->min('interval_min') ?: 15, 15)))<option>{{ sprintf('%02d:%02d', intdiv($t, 60), $t % 60) }}</option>@endfor</select></label>
     </div>
     <input type="hidden" name="start" data-nstart>
     <div class="grid-2">
-      <label class="field" data-staffbox><span>Therapist</span><select name="staff_id" data-nstaff>@foreach ($r->spaResources()->where('kind', 'staff')->where('active', true)->orderBy('sort')->get() as $x)<option value="{{ $x->id }}">{{ $x->name }}</option>@endforeach</select></label>
-      <label class="field"><span>Room or facility</span><select name="room_id" data-nroom><option value="">First free</option>@foreach ($r->spaResources()->whereIn('kind', ['room', 'facility'])->where('active', true)->orderBy('sort')->get() as $x)<option value="{{ $x->id }}">{{ $x->name }}</option>@endforeach</select></label>
+      <label class="field" data-staffbox><span>{{ ucfirst($A['staff1']) }}</span><select name="staff_id" data-nstaff>@foreach ($r->spaResources()->where('area', $A['key'])->where('kind', 'staff')->where('active', true)->orderBy('sort')->get() as $x)<option value="{{ $x->id }}">{{ $x->name }}</option>@endforeach</select></label>
+      <label class="field"><span>Room or facility</span><select name="room_id" data-nroom><option value="">First free</option>@foreach ($r->spaResources()->where('area', $A['key'])->whereIn('kind', ['room', 'facility'])->where('active', true)->orderBy('sort')->get() as $x)<option value="{{ $x->id }}">{{ $x->name }}</option>@endforeach</select></label>
     </div>
     @if ($inHouse->count())
       <label class="field"><span>Staying with us? <small>(links the booking to their room)</small></span><select name="stay_id" data-nstay><option value="">Not staying / walk-in</option>@foreach ($inHouse as $st)<option value="{{ $st->id }}">{{ $st->name }} · {{ $st->unit?->name ?? $st->type?->name }}</option>@endforeach</select></label>
@@ -137,6 +139,14 @@
   </form>
 </dialog>
 
+<script>
+(function () {
+  // How many people: only for things more than one can do at once (a four-ball, a court, a class).
+  var sv = document.querySelector('[data-svc]'), pb = document.querySelector('[data-peoplebox]'), pn = document.querySelector('[data-npeople]');
+  function fit() { if (!sv || !pb) { return; } var o = sv.options[sv.selectedIndex], mx = o ? +(o.getAttribute('data-max') || 1) : 1; pb.hidden = mx < 2; pn.max = mx; if (+pn.value > mx) { pn.value = mx; } }
+  if (sv) { sv.addEventListener('change', fit); fit(); }
+})();
+</script>
 <script>
 (function () {
   var cal = document.querySelector('[data-spacal]');

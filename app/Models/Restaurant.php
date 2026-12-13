@@ -33,7 +33,7 @@ class Restaurant extends Model
         'pos' => ['Till (POS)', 'Bills, staff PINs and the audit log'],
         'stock' => ['Stock', 'Stock items, recipes and stock orders'],
         'stays' => ['Rooms & stays (bolt-on)', 'Rooms, cottages, glamping and pitches: booking, calendar, housekeeping and calendar sync'],
-        'spa' => ['Spa & treatments (bolt-on)', 'Treatments, therapists, treatment rooms and facilities, with the spa calendar'],
+        'spa' => ['Spa, golf & leisure (bolt-on)', 'Spa treatments, golf tee times, tennis courts, archery, classes and other activities, each with its own diary'],
         'assistant' => ['AI assistant (bolt-on)', 'Answers guests in the website chat and by text, checks tables and rooms, and hands over to staff'],
     ];
 

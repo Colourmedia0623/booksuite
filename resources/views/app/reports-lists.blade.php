@@ -18,8 +18,10 @@
     <a class="card" href="{{ route('app.stays.print', [$r, 'day' => $d, 'list' => 'housekeeping']) }}" target="_blank"><b>Housekeeping</b><span class="muted">Every room: departure clean, stayover or ready for arrival</span></a>
   @endif
   @if ($r->allows('spa'))
-    <a class="card" href="{{ route('app.spa.print', [$r, 'day' => $d]) }}" target="_blank"><b>Spa day</b><span class="muted">Who’s coming, treatments, therapists, rooms and health notes</span></a>
-    <a class="card" href="{{ route('app.spa.print', [$r, 'day' => $d, 'by' => 'staff']) }}" target="_blank"><b>Therapist sheets</b><span class="muted">One page per therapist with their day</span></a>
+    @foreach (\App\Support\Leisure::enabled($r) as $k)@php $AA = \App\Support\Leisure::area($r, $k); @endphp
+    <a class="card" href="{{ route('app.spa.print', [$r, 'day' => $d, 'area' => $k]) }}" target="_blank"><b>{{ $AA['name'] }} day</b><span class="muted">Who’s coming, {{ $AA['many'] }}, {{ strtolower($AA['staff']) }}, where and health notes</span></a>
+    <a class="card" href="{{ route('app.spa.print', [$r, 'day' => $d, 'by' => 'staff', 'area' => $k]) }}" target="_blank"><b>{{ $AA['name'] }}: {{ strtolower($AA['staff']) }}’ sheets</b><span class="muted">A page each with their day</span></a>
+    @endforeach
   @endif
 </div>
 @endsection

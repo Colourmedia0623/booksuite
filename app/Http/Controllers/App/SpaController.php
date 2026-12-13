@@ -8,6 +8,7 @@ use App\Models\SpaAppointment;
 use App\Models\SpaResource;
 use App\Models\SpaService;
 use App\Services\SpaDiary;
+use App\Support\Leisure;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -23,15 +24,16 @@ class SpaController extends Controller
         $day = preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $request->query('day')) ? $request->query('day') : $today;
         $view = array_key_exists($request->query('view'), SpaResource::KINDS) ? $request->query('view') : 'staff';
         $cat = (string) $request->query('cat');
-        $cols = $restaurant->spaResources()->where('kind', $view)->where('active', true)->orderBy('sort')->orderBy('name')->get();
-        $appts = $restaurant->spaAppointments()->with('service', 'staff', 'room', 'stay.unit')
+        $A = Leisure::current($restaurant);
+        $cols = $restaurant->spaResources()->where('area', $A['key'])->where('kind', $view)->where('active', true)->orderBy('sort')->orderBy('name')->get();
+        $appts = $restaurant->spaAppointments()->where('area', $A['key'])->with('service', 'staff', 'room', 'stay.unit')
             ->whereDate('starts_at', $day)->whereIn('status', ['booked', 'arrived', 'completed', 'no_show'])
             ->when($cat !== '', fn ($q) => $q->whereHas('service', fn ($s) => $s->where('category', $cat)))
             ->orderBy('starts_at')->get();
-        $services = $restaurant->spaServices()->where('active', true)->with('resources')->orderBy('category')->orderBy('sort')->orderBy('name')->get();
-        [$open, $close] = $this->diary->hours($restaurant);
+        $services = $restaurant->spaServices()->where('area', $A['key'])->where('active', true)->with('resources')->orderBy('category')->orderBy('sort')->orderBy('name')->get();
+        [$open, $close] = $A['hours'];
         $inHouse = $restaurant->stays()->whereIn('status', ['checked_in', 'confirmed'])->where('arrival', '<=', $day)->where('departure', '>=', $day)->with('unit')->orderBy('name')->get();
-        return view('app.spa.index', compact('day', 'today', 'view', 'cat', 'cols', 'appts', 'services', 'open', 'close', 'inHouse') + [
+        return view('app.spa.index', compact('day', 'today', 'view', 'cat', 'cols', 'appts', 'services', 'open', 'close', 'inHouse', 'A') + [
             'categories' => $services->pluck('category')->filter()->unique()->values(),
             'counts' => ['booked' => $appts->whereIn('status', ['booked', 'arrived'])->count(), 'revenue' => $appts->whereIn('status', ['booked', 'arrived', 'completed'])->sum('price_pence')],
         ]);
@@ -42,13 +44,14 @@ class SpaController extends Controller
     {
         $now = $restaurant->wallNow();
         $today = $now->format('Y-m-d');
-        [$open, $close] = $this->diary->hours($restaurant);
+        $A = Leisure::current($restaurant);
+        [$open, $close] = $A['hours'];
         $mins = fn ($hm) => (int) substr($hm, 0, 2) * 60 + (int) substr($hm, 3, 2);
         $dayMins = max(1, $mins($close) - $mins($open));
-        $res = $restaurant->spaResources()->where('active', true)->orderBy('sort')->orderBy('name')->get();
+        $res = $restaurant->spaResources()->where('area', $A['key'])->where('active', true)->orderBy('sort')->orderBy('name')->get();
         $staff = $res->where('kind', 'staff');
         $rooms = $res->where('kind', 'room');
-        $all = $restaurant->spaAppointments()->with('service', 'staff', 'room', 'stay.unit')->whereDate('starts_at', $today)->orderBy('starts_at')->get();
+        $all = $restaurant->spaAppointments()->where('area', $A['key'])->with('service', 'staff', 'room', 'stay.unit')->whereDate('starts_at', $today)->orderBy('starts_at')->get();
         $live = $all->whereIn('status', ['booked', 'arrived', 'completed']);
         $busy = fn ($list, $col, $ids) => $list->whereIn($col, $ids)->sum(fn ($a) => $a->starts_at->diffInMinutes($a->ends_at));
         $util = fn ($list, $col, $set) => $set->count() ? (int) round($busy($list, $col, $set->pluck('id')) / ($set->count() * $dayMins) * 100) : 0;
@@ -67,7 +70,7 @@ class SpaController extends Controller
         // The next 14 days.
         $span = in_array((int) $request->query('span'), [7, 14, 30], true) ? (int) $request->query('span') : 14;
         $from = \Carbon\CarbonImmutable::createFromFormat('!Y-m-d', $today, 'UTC');
-        $ahead = $restaurant->spaAppointments()->whereIn('status', ['booked', 'arrived', 'completed'])
+        $ahead = $restaurant->spaAppointments()->where('area', $A['key'])->whereIn('status', ['booked', 'arrived', 'completed'])
             ->where('starts_at', '>=', $from)->where('starts_at', '<', $from->addDays($span))->get(['starts_at', 'ends_at', 'staff_id', 'price_pence']);
         $forecast = [];
         for ($i = 0; $i < $span; $i++) {
@@ -75,15 +78,15 @@ class SpaController extends Controller
             $day = $ahead->filter(fn ($a) => $a->starts_at->format('Y-m-d') === $d->format('Y-m-d'));
             $forecast[] = ['date' => $d, 'count' => $day->count(), 'revenue' => (int) $day->sum('price_pence'), 'util' => $util($day, 'staff_id', $staff)];
         }
-        $top = $restaurant->spaAppointments()->whereIn('status', ['booked', 'arrived', 'completed'])->where('starts_at', '>=', $from->subDays(30))->where('starts_at', '<', $from->addDays(30))
+        $top = $restaurant->spaAppointments()->where('area', $A['key'])->whereIn('status', ['booked', 'arrived', 'completed'])->where('starts_at', '>=', $from->subDays(30))->where('starts_at', '<', $from->addDays(30))
             ->selectRaw('spa_service_id, count(*) as n, sum(price_pence) as revenue')->groupBy('spa_service_id')->orderByDesc('n')->limit(6)->with('service')->get();
         return view('app.spa.dashboard', [
-            'now' => $now, 'open' => $open, 'close' => $close, 'openMin' => $mins($open), 'dayMins' => $dayMins,
+            'A' => $A, 'now' => $now, 'open' => $open, 'close' => $close, 'openMin' => $mins($open), 'dayMins' => $dayMins,
             'staff' => $staff, 'rooms' => $rooms, 'facilities' => $res->where('kind', 'facility'), 'all' => $all, 'live' => $live, 'late' => $late,
             'tabs' => $tabs, 'tab' => $tab, 'span' => $span, 'forecast' => $forecast, 'top' => $top,
             'stats' => [
                 'treatments' => $live->count(), 'revenue' => (int) $live->sum('price_pence'), 'paid' => (int) $live->where('paid', true)->sum('price_pence'),
-                'staffUtil' => $util($live, 'staff_id', $staff), 'roomUtil' => $util($live, 'room_id', $rooms),
+                'staffUtil' => $util($live, 'staff_id', $staff), 'roomUtil' => $util($live, 'room_id', $rooms->count() ? $rooms : $res->where('kind', 'facility')),
                 'guests' => $live->pluck('name')->unique()->count(), 'inHouse' => $live->whereNotNull('stay_id')->count(), 'medical' => $live->whereNotNull('medical')->where('medical', '!=', '')->count(),
             ],
         ]);
@@ -95,11 +98,11 @@ class SpaController extends Controller
             'spa_service_id' => 'required|integer', 'start' => 'required|date_format:Y-m-d H:i', 'staff_id' => 'nullable|integer', 'room_id' => 'nullable|integer',
             'name' => 'nullable|required_without:stay_id|string|max:120', 'email' => 'nullable|email|max:190', 'phone' => 'nullable|string|max:40',
             'stay_id' => 'nullable|integer', 'to_room' => 'nullable|boolean', 'paid' => 'nullable|boolean', 'price' => 'nullable|numeric|min:0|max:10000',
-            'notes' => 'nullable|string|max:1000', 'medical' => 'nullable|string|max:500',
+            'notes' => 'nullable|string|max:1000', 'medical' => 'nullable|string|max:500', 'people' => 'nullable|integer|min:1|max:50',
         ]);
         $s = $restaurant->spaServices()->findOrFail((int) $d['spa_service_id']);
         $a = $this->diary->book($restaurant, $s, $d);
-        return redirect()->route('app.spa', [$restaurant, 'day' => $a->starts_at->format('Y-m-d'), 'view' => $request->input('view', 'staff')])->with('ok', $s->name . ' booked for ' . $a->name . ' at ' . $a->starts_at->format('H:i') . '.');
+        return redirect()->route('app.spa', [$restaurant, 'day' => $a->starts_at->format('Y-m-d'), 'view' => $request->input('view', 'staff'), 'area' => $a->area])->with('ok', $s->name . ' booked for ' . $a->name . ' at ' . $a->starts_at->format('H:i') . '.');
     }
 
     /** Dragged to another time or column, or pasted as a copy. Answers JSON for the calendar. */
@@ -117,7 +120,7 @@ class SpaController extends Controller
                 $order = strtoupper(Str::random(8));
                 foreach ($list as $a) {
                     $this->diary->book($restaurant, $a->service, ['start' => $a->starts_at->addMinutes((int) $shift)->format('Y-m-d H:i'), 'name' => $a->name, 'email' => $a->email, 'phone' => $a->phone,
-                        'stay_id' => $a->stay_id, 'to_room' => $a->to_room, 'notes' => $a->notes, 'medical' => $a->medical, 'order_ref' => $list->count() > 1 ? $order : null, 'price' => $a->price_pence / 100]
+                        'stay_id' => $a->stay_id, 'to_room' => $a->to_room, 'notes' => $a->notes, 'medical' => $a->medical, 'order_ref' => $list->count() > 1 ? $order : null, 'price' => $a->price_pence / 100, 'people' => $a->people]
                         + ($a->id === $appointment->id ? $toCol($a) : ['staff_id' => $a->staff_id, 'room_id' => $a->room_id]));
                 }
                 return response()->json(['ok' => true]);
@@ -146,11 +149,13 @@ class SpaController extends Controller
 
     public function setup(Restaurant $restaurant)
     {
+        $A = Leisure::current($restaurant);
         return view('app.spa.setup', [
+            'A' => $A, 'areas' => Leisure::enabled($restaurant),
             'stock' => $restaurant->allows('stock') ? $restaurant->stockItems()->where('active', true)->orderByRaw("FIELD(category, 'spa', 'beauty') DESC")->orderBy('name')->get() : collect(),
-            'services' => $restaurant->spaServices()->with('resources', 'products.stock')->orderBy('category')->orderBy('sort')->orderBy('name')->get(),
-            'resources' => $restaurant->spaResources()->orderBy('kind')->orderBy('sort')->orderBy('name')->get(),
-            'hours' => $this->diary->hours($restaurant),
+            'services' => $restaurant->spaServices()->where('area', $A['key'])->with('resources', 'products.stock')->orderBy('category')->orderBy('sort')->orderBy('name')->get(),
+            'resources' => $restaurant->spaResources()->where('area', $A['key'])->orderBy('kind')->orderBy('sort')->orderBy('name')->get(),
+            'hours' => $A['hours'],
         ]);
     }
 
@@ -159,11 +164,13 @@ class SpaController extends Controller
         abort_if($service && $service->restaurant_id !== $restaurant->id, 404);
         $d = $request->validate(['name' => 'required|string|max:100', 'category' => 'nullable|string|max:60', 'description' => 'nullable|string|max:2000',
             'duration_min' => 'required|integer|min:5|max:600', 'buffer_min' => 'nullable|integer|min:0|max:120', 'price' => 'required|numeric|min:0|max:10000',
-            'needs' => 'required|in:staff_room,staff,facility', 'colour' => ['nullable', 'regex:/^#[0-9a-fA-F]{6}$/'], 'resources' => 'nullable|array', 'resources.*' => 'integer']);
-        $fields = ['name' => $d['name'], 'category' => $d['category'] ?? null, 'description' => $d['description'] ?? null, 'duration_min' => $d['duration_min'],
+            'needs' => 'required|in:staff_room,staff,facility', 'colour' => ['nullable', 'regex:/^#[0-9a-fA-F]{6}$/'], 'resources' => 'nullable|array', 'resources.*' => 'integer',
+            'interval_min' => 'nullable|integer|min:5|max:240', 'max_people' => 'nullable|integer|min:1|max:50', 'per_person' => 'nullable|boolean']);
+        $area = $service?->area ?? Leisure::current($restaurant)['key'];
+        $fields = ['area' => $area, 'interval_min' => (int) ($d['interval_min'] ?? 15), 'max_people' => (int) ($d['max_people'] ?? 1), 'per_person' => $request->boolean('per_person'), 'name' => $d['name'], 'category' => $d['category'] ?? null, 'description' => $d['description'] ?? null, 'duration_min' => $d['duration_min'],
             'buffer_min' => (int) ($d['buffer_min'] ?? 0), 'price_pence' => (int) round($d['price'] * 100), 'needs' => $d['needs'], 'colour' => $d['colour'] ?? null, 'active' => $request->boolean('active', true), 'on_till' => $request->boolean('on_till')];
         $service = $service ? tap($service)->update($fields) : $restaurant->spaServices()->create($fields);
-        $service->resources()->sync($restaurant->spaResources()->whereIn('id', (array) ($d['resources'] ?? []))->pluck('id'));
+        $service->resources()->sync($restaurant->spaResources()->where('area', $area)->whereIn('id', (array) ($d['resources'] ?? []))->pluck('id'));
         return back()->with('ok', $service->name . ' saved.');
     }
 
@@ -172,12 +179,13 @@ class SpaController extends Controller
     {
         $day = $restaurant->wallNow()->startOfDay();
         try { $day = $request->query('day') ? \Carbon\CarbonImmutable::createFromFormat('!Y-m-d', $request->query('day'), 'UTC') : $day; } catch (\Throwable) {}
-        $all = $restaurant->spaAppointments()->with('service', 'staff', 'room', 'stay.unit')->whereBetween('starts_at', [$day->startOfDay(), $day->endOfDay()])
+        $A = Leisure::current($restaurant);
+        $all = $restaurant->spaAppointments()->where('area', $A['key'])->with('service', 'staff', 'room', 'stay.unit')->whereBetween('starts_at', [$day->startOfDay(), $day->endOfDay()])
             ->whereIn('status', SpaAppointment::LIVE)->orderBy('starts_at')->get();
         $pages = $request->query('by') === 'staff'
             ? $all->groupBy(fn ($a) => $a->staff?->name ?? 'Facilities (no therapist)')->sortKeys()->all()
             : ['' => $all];
-        return view('app.spa.print', ['day' => $day, 'pages' => $pages ?: ['' => collect()]]);
+        return view('app.spa.print', ['A' => $A, 'day' => $day, 'pages' => $pages ?: ['' => collect()]]);
     }
 
     /** The products a treatment uses: how much of each, and which are charged to the guest. */
@@ -212,15 +220,38 @@ class SpaController extends Controller
             return back()->with('ok', 'Order saved.');
         }
         $fields = ['kind' => $d['kind'], 'name' => $d['name'], 'subtitle' => $d['subtitle'] ?? null, 'capacity' => (int) ($d['capacity'] ?? 1), 'sort' => (int) ($d['sort'] ?? 0), 'active' => $request->boolean('active', true)];
-        $resource ? $resource->update($fields) : $restaurant->spaResources()->create($fields);
+        $resource ? $resource->update($fields) : $restaurant->spaResources()->create($fields + ['area' => Leisure::current($restaurant)['key']]);
         return back()->with('ok', $d['name'] . ' saved.');
     }
 
     public function hours(Request $request, Restaurant $restaurant)
     {
-        $d = $request->validate(['spa_open' => 'required|date_format:H:i', 'spa_close' => 'required|date_format:H:i|after:spa_open']);
-        $restaurant->settings = array_merge($restaurant->settings ?? [], $d);
+        $d = $request->validate(['spa_open' => 'required|date_format:H:i', 'spa_close' => 'required|date_format:H:i|after:spa_open', 'area' => 'nullable|string']);
+        $area = in_array($d['area'] ?? 'spa', Leisure::enabled($restaurant), true) ? ($d['area'] ?? 'spa') : 'spa';
+        $set = $restaurant->settings ?? [];
+        if ($area === 'spa') {
+            $set = array_merge($set, ['spa_open' => $d['spa_open'], 'spa_close' => $d['spa_close']]);
+        } else {
+            $set['leisure_hours'] = array_merge((array) ($set['leisure_hours'] ?? []), [$area => [$d['spa_open'], $d['spa_close']]]);
+        }
+        $restaurant->settings = $set;
         $restaurant->save();
-        return back()->with('ok', 'Spa hours saved.');
+        return back()->with('ok', 'Opening hours saved.');
+    }
+
+    /** Which areas run on the diary (spa, golf, tennis…), with a starter set-up for any switched on for the first time. */
+    public function areas(Request $request, Restaurant $restaurant)
+    {
+        $on = array_values(array_intersect(array_keys(Leisure::AREAS), (array) $request->input('areas', [])));
+        if (! $on) {
+            return back()->withErrors(['areas' => 'Keep at least one area switched on.']);
+        }
+        $before = Leisure::enabled($restaurant);
+        $restaurant->settings = array_merge($restaurant->settings ?? [], ['leisure_areas' => $on]);
+        $restaurant->save();
+        foreach (array_diff($on, $before) as $new) {
+            \App\Support\LeisureStarter::make($restaurant, $new);
+        }
+        return redirect()->route('app.spa.setup', [$restaurant, 'area' => array_values(array_diff($on, $before))[0] ?? $on[0]])->with('ok', 'Areas saved.');
     }
 }

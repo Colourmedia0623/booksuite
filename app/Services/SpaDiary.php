@@ -18,19 +18,21 @@ use Illuminate\Validation\ValidationException;
 class SpaDiary
 {
     /** Opening hours of the spa calendar, e.g. ['08:00', '20:00']. */
-    public function hours(Restaurant $r): array
+    public function hours(Restaurant $r, string $area = 'spa'): array
     {
-        return [$r->setting('spa_open') ?: '08:00', $r->setting('spa_close') ?: '20:00'];
+        return \App\Support\Leisure::hours($r, $area);
     }
 
     /** Is this therapist, room or facility free from $from until $until? */
-    public function free(SpaResource $res, CarbonImmutable $from, CarbonImmutable $until, ?int $ignore = null): bool
+    public function free(SpaResource $res, CarbonImmutable $from, CarbonImmutable $until, ?int $ignore = null, int $people = 1): bool
     {
         $col = $res->kind === 'staff' ? 'staff_id' : 'room_id';
-        $busy = SpaAppointment::where($col, $res->id)->whereIn('status', ['booked', 'arrived'])
+        $q = SpaAppointment::where($col, $res->id)->whereIn('status', ['booked', 'arrived'])
             ->when($ignore, fn ($q) => $q->whereKeyNot($ignore))
-            ->where('starts_at', '<', $until)->where('clear_at', '>', $from)->count();
-        return $busy < ($res->kind === 'facility' ? max(1, $res->capacity) : 1);
+            ->where('starts_at', '<', $until)->where('clear_at', '>', $from);
+        // A shared facility (a tee, a pool, a range) takes people up to its capacity. Anything else, or a facility for
+        // one group at a time (a court, a simulator), takes one booking at a time.
+        return $res->kind === 'facility' && $res->capacity > 1 ? (int) $q->sum('people') + max(1, $people) <= $res->capacity : $q->count() === 0;
     }
 
     /**
@@ -43,12 +45,13 @@ class SpaDiary
         $start = CarbonImmutable::createFromFormat('!Y-m-d H:i', $d['start'], 'UTC');
         $end = $start->addMinutes($s->duration_min);
         $clear = $end->addMinutes($s->buffer_min);
-        [$open, $close] = $this->hours($r);
+        [$open, $close] = $this->hours($r, $s->area ?: 'spa');
         if ($start->format('H:i') < $open || $end->format('H:i') > $close || $end->format('Y-m-d') !== $start->format('Y-m-d')) {
-            throw ValidationException::withMessages(['start' => 'That’s outside spa hours (' . $open . ' to ' . $close . ').']);
+            throw ValidationException::withMessages(['start' => 'That’s outside opening hours (' . $open . ' to ' . $close . ').']);
         }
         $allowed = $s->resources()->where('active', true)->get();
-        return DB::transaction(function () use ($r, $s, $d, $a, $source, $start, $end, $clear, $allowed) {
+        $people = max(1, min(max(1, (int) $s->max_people), (int) ($d['people'] ?? ($a?->people ?? 1))));
+        return DB::transaction(function () use ($r, $s, $d, $a, $source, $start, $end, $clear, $allowed, $people) {
             $staff = null;
             $room = null;
             if (in_array($s->needs, ['staff_room', 'staff'], true)) {
@@ -67,14 +70,14 @@ class SpaDiary
                 if (! empty($d['room_id'])) {
                     $rooms = $rooms->where('id', (int) $d['room_id']);
                 }
-                $room = $rooms->first(fn ($x) => $this->free($x, $start, $clear, $a?->id));
+                $room = $rooms->first(fn ($x) => $this->free($x, $start, $clear, $a?->id, $kind === 'facility' ? $people : 1));
                 if (! $room) {
-                    throw ValidationException::withMessages(['room_id' => ($kind === 'facility' ? 'The facility' : 'No treatment room for ' . $s->name) . ' is free then.']);
+                    throw ValidationException::withMessages(['room_id' => ($kind === 'facility' ? 'There isn’t room for ' . $people . ($people === 1 ? ' person' : ' people') : 'Nowhere is free for ' . $s->name) . ' then.']);
                 }
             }
             $fields = [
                 'spa_service_id' => $s->id, 'staff_id' => $staff?->id, 'room_id' => $room?->id,
-                'starts_at' => $start, 'ends_at' => $end, 'clear_at' => $clear,
+                'starts_at' => $start, 'ends_at' => $end, 'clear_at' => $clear, 'area' => $s->area ?: 'spa', 'people' => $people,
             ];
             if ($a) {
                 $a->update($fields + array_filter(array_intersect_key($d, array_flip(['name', 'email', 'phone', 'notes', 'medical'])), fn ($v) => $v !== null));
@@ -85,7 +88,7 @@ class SpaDiary
                 'ref' => strtoupper(Str::random(6)), 'token' => Str::random(40), 'order_ref' => $d['order_ref'] ?? null,
                 'name' => $d['name'] ?? ($stay?->name ?? 'Guest'), 'email' => $d['email'] ?? $stay?->email, 'phone' => $d['phone'] ?? $stay?->phone,
                 'guest_id' => $stay?->guest_id, 'stay_id' => $stay?->id, 'to_room' => (bool) ($d['to_room'] ?? false) && $stay,
-                'price_pence' => isset($d['price']) && $d['price'] !== '' ? (int) round($d['price'] * 100) : $s->price_pence,
+                'price_pence' => isset($d['price']) && $d['price'] !== '' ? (int) round($d['price'] * 100) : $s->price_pence * ($s->per_person ? $people : 1),
                 'paid' => (bool) ($d['paid'] ?? false), 'notes' => $d['notes'] ?? null, 'medical' => $d['medical'] ?? null, 'source' => $source,
             ]);
         });
@@ -116,22 +119,22 @@ class SpaDiary
     }
 
     /** Free start times for a treatment on a day (every 15 minutes), with the therapists free at each. */
-    public function slots(Restaurant $r, SpaService $s, string $date): array
+    public function slots(Restaurant $r, SpaService $s, string $date, int $people = 1): array
     {
-        [$open, $close] = $this->hours($r);
+        [$open, $close] = $this->hours($r, $s->area ?: 'spa');
         $out = [];
         $staff = $s->resources()->where('active', true)->where('kind', 'staff')->get();
         $rooms = $s->resources()->where('active', true)->whereIn('kind', ['room', 'facility'])->get();
         $t = CarbonImmutable::createFromFormat('!Y-m-d H:i', $date . ' ' . $open, 'UTC');
         $last = CarbonImmutable::createFromFormat('!Y-m-d H:i', $date . ' ' . $close, 'UTC')->subMinutes($s->duration_min);
         $now = $r->wallNow();
-        for (; $t->lte($last); $t = $t->addMinutes(15)) {
+        for (; $t->lte($last); $t = $t->addMinutes(max(5, (int) $s->interval_min ?: 15))) {
             if ($t->lt($now)) {
                 continue;
             }
             $clear = $t->addMinutes($s->duration_min + $s->buffer_min);
             $who = $s->needs === 'facility' ? collect([null]) : $staff->filter(fn ($x) => $this->free($x, $t, $clear));
-            $roomOk = $s->needs === 'staff' || $rooms->contains(fn ($x) => $this->free($x, $t, $clear));
+            $roomOk = $s->needs === 'staff' || $rooms->contains(fn ($x) => $this->free($x, $t, $clear, null, $x->kind === 'facility' ? $people : 1));
             if ($who->count() && $roomOk) {
                 $out[] = ['time' => $t->format('H:i'), 'staff' => $who->filter()->map(fn ($x) => ['id' => $x->id, 'name' => $x->name])->values()->all()];
             }

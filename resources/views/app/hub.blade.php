@@ -58,18 +58,19 @@
       @elseif ($tab === 'spa')
         <h2 class="hub-h">Spa &amp; leisure</h2>
         <div class="hub-card">
-          @if ($services->isEmpty())<p>No treatments set up yet.</p>@else
+          @if ($services->isEmpty())<p>Nothing set up yet.</p>@else
           <form method="get" class="hub-search"><input type="hidden" name="tab" value="spa">
             <label class="field"><span>Day</span><input type="date" name="day" value="{{ $day }}" onchange="this.form.submit()"></label>
-            <label class="field" style="flex:2"><span>Treatment</span><select name="service" onchange="this.form.submit()">@foreach ($services as $s)<option value="{{ $s->id }}" @selected($svc?->id === $s->id)>{{ $s->name }} · {{ $s->length() }} · {{ $m($s->price_pence) }}</option>@endforeach</select></label>
+            <label class="field" style="flex:2"><span>What</span><select name="service" onchange="this.form.submit()">@foreach ($services->groupBy('area') as $ak => $list)<optgroup label="{{ \App\Support\Leisure::AREAS[$ak][0] ?? 'Spa' }}">@foreach ($list as $s)<option value="{{ $s->id }}" @selected($svc?->id === $s->id)>{{ $s->name }} · {{ $s->length() }} · {{ $m($s->price_pence) }}{{ $s->per_person ? ' each' : '' }}</option>@endforeach</optgroup>@endforeach</select></label>
+            @if ($svc && $svc->max_people > 1)<label class="field"><span>People</span><input type="number" name="people" min="1" max="{{ $svc->max_people }}" value="{{ $people }}" onchange="this.form.submit()" style="width:80px"></label>@endif
           </form>
           <h3>Free times</h3>
           @forelse ($slots as $sl)
             <form method="post" action="{{ route('app.hub.add', $r) }}" class="hub-rate">@csrf
-              <input type="hidden" name="kind" value="spa"><input type="hidden" name="service_id" value="{{ $svc->id }}"><input type="hidden" name="start" value="{{ $day }} {{ $sl['time'] }}">
+              <input type="hidden" name="kind" value="spa"><input type="hidden" name="service_id" value="{{ $svc->id }}"><input type="hidden" name="start" value="{{ $day }} {{ $sl['time'] }}"><input type="hidden" name="people" value="{{ $people }}">
               <b>{{ $sl['time'] }}</b>
               @if ($sl['staff'])<select name="staff_id" aria-label="Therapist">@foreach ($sl['staff'] as $st)<option value="{{ $st['id'] }}">{{ $st['name'] }}</option>@endforeach</select>@else<span class="muted">{{ $svc->category ?: 'Facility' }}</span>@endif
-              <span class="hub-price"><b>{{ $m($svc->price_pence) }}</b></span>
+              <span class="hub-price"><b>{{ $m($svc->price_pence * ($svc->per_person ? $people : 1)) }}</b></span>
               <button class="btn btn-primary btn-sm">Add</button>
             </form>
           @empty

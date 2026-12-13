@@ -28,7 +28,7 @@
     </div>
     <label class="field"><span>Notes <small>(managers only)</small></span><textarea name="notes" rows="3" maxlength="2000">{{ $p->notes }}</textarea></label>
     <label class="switch" style="margin-bottom:8px"><input type="checkbox" name="in_tips" value="1" @checked($p->in_tips)> Shares in tips and service charge</label>
-    @if ($r->allows('spa'))<input type="hidden" name="therapist_set" value="1"><label class="switch" style="margin-bottom:8px;display:flex"><input type="checkbox" name="therapist" value="1" @checked($p->isTherapist())> Does spa treatments <small class="muted">(gets a column in the spa diary)</small></label>@endif
+    @if ($r->allows('spa'))<input type="hidden" name="therapist_set" value="1"><label class="switch" style="margin-bottom:8px;display:flex"><input type="checkbox" name="therapist" value="1" @checked($p->isTherapist())> Takes bookings in the diary <small class="muted">(spa treatments, golf lessons, coaching…: gets a column in their department’s diary)</small></label>@endif
     <input type="hidden" name="active_set" value="1">
     <label class="switch" style="margin-bottom:14px"><input type="checkbox" name="active" value="1" @checked($p->active)> Still works here <small class="muted">(untick when someone leaves: their records are kept)</small></label>
 

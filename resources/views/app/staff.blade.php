@@ -5,7 +5,7 @@
 @section('actions')<a class="btn btn-ghost" href="{{ route('app.rota', $r) }}">Rota</a> <a class="btn btn-ghost" href="{{ route('app.till.staff', $r) }}">Till PINs</a>@endsection
 @section('content')
 @if ($errors->any())<div class="notice notice-warn">{{ $errors->first() }}</div>@endif
-<p class="muted" style="margin-top:-6px;max-width:780px">Everyone who works here{{ count($areas) > 4 ? ', in the restaurant, hotel and spa,' : '' }} with their contact details, when they can work and their time off. Only managers can see this page. Till PINs are set in Till → Staff.@if ($r->allows('spa')) Anyone marked as doing spa treatments gets a column in the spa diary.@endif</p>
+<p class="muted" style="margin-top:-6px;max-width:780px">Everyone who works here{{ count($areas) > 4 ? ', in the restaurant, hotel and spa,' : '' }} with their contact details, when they can work and their time off. Only managers can see this page. Till PINs are set in Till → Staff.@if ($r->allows('spa')) Anyone who takes bookings (therapists, golf pros, coaches) gets a column in their department’s diary.@endif</p>
 <nav class="tabs desk-tabs" style="margin-bottom:12px"><a href="{{ route('app.staff', $r) }}" class="{{ $area ? '' : 'on' }}">Everyone <span class="tabcount">{{ $all->where('active', true)->count() }}</span></a>@foreach ($areas as $k => $label)@php $n = $all->where('active', true)->where('area', $k)->count(); @endphp<a href="{{ route('app.staff', [$r, 'area' => $k]) }}" class="{{ $area === $k ? 'on' : '' }}">{{ $label }} <span class="tabcount">{{ $n }}</span></a>@endforeach</nav>
 <div class="grid-2" style="gap:18px;align-items:start">
   <div class="card" style="padding:8px">
@@ -15,7 +15,7 @@
       @forelse ($staff->sortBy(fn ($p) => [! $p->active, array_search($p->area, array_keys(\App\Models\PosStaff::AREAS)) === false ? 99 : array_search($p->area, array_keys(\App\Models\PosStaff::AREAS)), strtolower($p->name)])->values() as $p)
         @if (! $area && $p->active && $p->area !== $lastArea)@php $lastArea = $p->area; @endphp<tr class="staff-group"><td colspan="4">{{ \App\Models\PosStaff::AREAS[$p->area] ?? 'No department yet' }}</td></tr>@endif
         <tr style="{{ $p->active ? '' : 'opacity:.55' }}">
-          <td><a href="{{ route('app.staff.show', [$r, $p]) }}"><b>{{ $p->name }}</b></a>@unless ($p->active)<small class="muted"> · left</small>@endunless<div class="muted" style="font-size:12.5px">{{ $p->till ? 'Uses the till' . ($p->role === 'manager' ? ' (manager)' : '') : 'Rota only' }}{{ $p->in_tips ? ' · shares tips' : '' }}@if ($p->isTherapist()) · <span class="staff-spa">Spa diary</span>@endif</div></td>
+          <td><a href="{{ route('app.staff.show', [$r, $p]) }}"><b>{{ $p->name }}</b></a>@unless ($p->active)<small class="muted"> · left</small>@endunless<div class="muted" style="font-size:12.5px">{{ $p->till ? 'Uses the till' . ($p->role === 'manager' ? ' (manager)' : '') : 'Rota only' }}{{ $p->in_tips ? ' · shares tips' : '' }}@if ($p->isTherapist()) · <span class="staff-spa">In the diary</span>@endif</div></td>
           <td>{{ $p->job ?: '–' }}</td>
           <td>{{ $p->phone ?: '–' }}</td>
           <td style="font-size:13px">@foreach ($off[$p->id] ?? [] as $a){{ $a->label() }} {{ $a->date_from->format(\App\Support\Region::fmt('j M')) }}{{ $a->date_to->ne($a->date_from) ? '–' . $a->date_to->format(\App\Support\Region::fmt('j M')) : '' }}@if (! $loop->last)<br>@endif @endforeach</td>
@@ -39,8 +39,8 @@
       <label class="field"><span>Email</span><input name="email" type="email" maxlength="190"></label>
     </div>
     <label class="switch" style="margin-bottom:8px"><input type="checkbox" name="in_tips" value="1" checked> Shares in tips and service charge</label>
-    @if ($r->allows('spa'))<label class="switch" style="margin-bottom:12px;display:flex"><input type="checkbox" name="therapist" value="1" data-ther @checked($area === 'spa')> Does spa treatments <small class="muted">(gets a column in the spa diary)</small></label>@endif
-    <script>(function () { var a = document.querySelector('[data-area]'), t = document.querySelector('[data-ther]'); if (a && t) { a.addEventListener('change', function () { t.checked = a.value === 'spa'; }); } })();</script>
+    @if ($r->allows('spa'))<label class="switch" style="margin-bottom:12px;display:flex"><input type="checkbox" name="therapist" value="1" data-ther @checked(array_key_exists((string) $area, \App\Support\Leisure::AREAS))> Takes bookings in the diary <small class="muted">(spa treatments, golf lessons, coaching…: gets a column in their department’s diary)</small></label>@endif
+    <script>(function () { var a = document.querySelector('[data-area]'), t = document.querySelector('[data-ther]'); if (a && t) { a.addEventListener('change', function () { t.checked = ['spa', 'golf', 'tennis', 'archery', 'club', 'activities'].indexOf(a.value) > -1; }); } })();</script>
     <button class="btn btn-primary">Add</button>
   </form>
 </div>

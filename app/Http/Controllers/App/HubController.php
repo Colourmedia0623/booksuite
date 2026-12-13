@@ -75,9 +75,11 @@ class HubController extends Controller
             $data += compact('arrival', 'departure', 'adults', 'children', 'code', 'rows', 'chosen', 'rates');
         } elseif ($tab === 'spa') {
             $day = $this->date($request->query('day'))?->format('Y-m-d') ?? $today;
-            $services = $restaurant->spaServices()->where('active', true)->orderBy('category')->orderBy('sort')->get();
+            $on = \App\Support\Leisure::enabled($restaurant);
+            $services = $restaurant->spaServices()->where('active', true)->whereIn('area', $on)->orderByRaw('FIELD(area, ' . implode(',', array_map(fn ($k) => "'" . $k . "'", $on)) . ')')->orderBy('category')->orderBy('sort')->get();
             $svc = $services->firstWhere('id', (int) $request->query('service')) ?? $services->first();
-            $data += ['day' => $day, 'services' => $services, 'svc' => $svc, 'slots' => $svc ? $this->spa->slots($restaurant, $svc, $day) : []];
+            $people = max(1, min((int) ($svc?->max_people ?: 1), (int) $request->query('people', 1)));
+            $data += ['day' => $day, 'services' => $services, 'svc' => $svc, 'people' => $people, 'slots' => $svc ? $this->spa->slots($restaurant, $svc, $day, $people) : []];
         } elseif ($tab === 'dining') {
             $day = $this->date($request->query('day'))?->format('Y-m-d') ?? $today;
             $party = max(1, min(30, (int) $request->query('party', 2)));
@@ -170,16 +172,17 @@ class HubController extends Controller
     private function spaItem(Request $request, Restaurant $r): array
     {
         abort_unless($r->allows('spa'), 404);
-        $d = $request->validate(['service_id' => 'required|integer', 'start' => 'required|date_format:Y-m-d H:i', 'staff_id' => 'nullable|integer', 'guests' => 'nullable|integer|min:1|max:6']);
+        $d = $request->validate(['service_id' => 'required|integer', 'start' => 'required|date_format:Y-m-d H:i', 'staff_id' => 'nullable|integer', 'guests' => 'nullable|integer|min:1|max:6', 'people' => 'nullable|integer|min:1|max:50']);
         $s = $r->spaServices()->where('active', true)->findOrFail((int) $d['service_id']);
+        $people = $d['people'] = max(1, min((int) ($s->max_people ?: 1), (int) ($d['people'] ?? 1)));
         $at = CarbonImmutable::createFromFormat('!Y-m-d H:i', $d['start'], 'UTC');
-        $ok = collect($this->spa->slots($r, $s, $at->format('Y-m-d')))->firstWhere('time', $at->format('H:i'));
+        $ok = collect($this->spa->slots($r, $s, $at->format('Y-m-d'), $people))->firstWhere('time', $at->format('H:i'));
         if (! $ok || ($s->needs !== 'facility' && ! collect($ok['staff'])->contains('id', (int) ($d['staff_id'] ?? 0)))) {
             throw ValidationException::withMessages(['start' => 'That time isn’t free any more.']);
         }
         $staff = collect($ok['staff'])->firstWhere('id', (int) ($d['staff_id'] ?? 0));
-        return ['kind' => 'spa', 'data' => $d, 'title' => $s->name, 'total' => $s->price_pence,
-            'lines' => [$at->format('D j M, H:i') . ' (' . $s->length() . ')', $staff ? 'With ' . $staff['name'] : ($s->category ?: 'Spa')]];
+        return ['kind' => 'spa', 'data' => $d, 'title' => $s->name . ($people > 1 ? ' × ' . $people : ''), 'total' => $s->price_pence * ($s->per_person ? $people : 1),
+            'lines' => [$at->format('D j M, H:i') . ' (' . $s->length() . ')', $staff ? 'With ' . $staff['name'] : ($s->category ?: \App\Support\Leisure::AREAS[$s->area][0] ?? 'Spa')]];
     }
 
     private function tableItem(Request $request, Restaurant $r): array
@@ -248,9 +251,9 @@ class HubController extends Controller
                 } elseif ($it['kind'] === 'spa') {
                     $svc = $restaurant->spaServices()->findOrFail((int) $x['service_id']);
                     $ap = $this->spa->book($restaurant, $svc, ['start' => $x['start'], 'staff_id' => $x['staff_id'] ?? null, 'name' => $d['name'], 'email' => $d['email'] ?? null,
-                        'phone' => $d['phone'] ?? null, 'paid' => $paid, 'order_ref' => $order, 'notes' => $d['notes'] ?? null]);
+                        'phone' => $d['phone'] ?? null, 'paid' => $paid, 'order_ref' => $order, 'notes' => $d['notes'] ?? null, 'people' => $x['people'] ?? 1]);
                     $ap->update(['guest_id' => $guest?->id]);
-                    $out[] = ['Spa', $svc->name . ' at ' . $ap->starts_at->format('D j M H:i'), route('app.spa', [$restaurant, 'day' => $ap->starts_at->format('Y-m-d')])];
+                    $out[] = [\App\Support\Leisure::AREAS[$ap->area][0] ?? 'Spa', $svc->name . ' at ' . $ap->starts_at->format('D j M H:i'), route('app.spa', [$restaurant, 'day' => $ap->starts_at->format('Y-m-d'), 'area' => $ap->area])];
                 } elseif ($it['kind'] === 'table') {
                     $bk = $bookings->create($restaurant, ['date' => $x['date'], 'time' => $x['time'], 'party' => (int) $x['party'], 'name' => $d['name'], 'email' => $d['email'] ?? null,
                         'phone' => $d['phone'] ?? null, 'notes' => $d['notes'] ?? null], 'phone', $user);

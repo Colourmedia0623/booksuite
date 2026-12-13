@@ -52,6 +52,8 @@ class MoneyReport
         }
         $checks = Check::where('restaurant_id', $r->id)->where('status', 'paid')->whereBetween('closed_at', [$a, $b])->with('items', 'restaurant')->get();
         $stock = StockItem::where('restaurant_id', $r->id)->pluck('category', 'id');
+        $svcArea = \App\Models\SpaService::where('restaurant_id', $r->id)->pluck('area', 'id');
+        $areaName = fn ($k) => ($k ?: 'spa') === 'spa' ? 'Spa treatments & products' : (\App\Support\Leisure::AREAS[$k][0] ?? 'Leisure');
         $dept = [];
         $vat = [];
         $discounts = 0;
@@ -71,7 +73,7 @@ class MoneyReport
                     continue; // a spa booking paid on the till: counted under Spa below
                 }
                 $key = match (true) {
-                    (bool) $i->spa_service_id => 'Spa treatments & products',
+                    (bool) $i->spa_service_id => $areaName($svcArea[$i->spa_service_id] ?? 'spa'),
                     (bool) $i->stock_item_id => in_array($stock[$i->stock_item_id] ?? '', self::DRINKS, true) ? 'Drinks' : (($stock[$i->stock_item_id] ?? '') === 'beauty' ? 'Spa treatments & products' : 'Shop & retail'),
                     (bool) $i->menu_item_id => (int) $i->course === 9 ? 'Drinks' : 'Food',
                     default => 'Other till sales',
@@ -126,14 +128,16 @@ class MoneyReport
                 ->with('service.products.stock')->get();
             $done = $appts->where('status', 'completed');
             $spaDone = $done->count();
-            $spa = (int) $done->sum('price_pence') + (int) $done->sum(fn ($x) => $x->service?->chargedPence() ?? 0);
-            $spaCost = (int) round($done->sum(fn ($x) => $x->service?->productCost() ?? 0));
-            if ($spa) {
-                $dept['Spa treatments & products'] = ($dept['Spa treatments & products'] ?? 0) + $spa;
+            foreach ($done->groupBy('area') as $ak => $list) {
+                $sum = (int) $list->sum('price_pence') + (int) $list->sum(fn ($x) => $x->service?->chargedPence() ?? 0);
+                if ($sum) {
+                    $dept[$areaName($ak)] = ($dept[$areaName($ak)] ?? 0) + $sum;
+                }
             }
+            $spaCost = (int) round($done->sum(fn ($x) => $x->service?->productCost() ?? 0));
             $onTill = CheckItem::whereNotNull('spa_appointment_id')->pluck('spa_appointment_id')->all();
             $prepaid = $appts->where('paid', true)->where('to_room', false)->reject(fn ($x) => in_array($x->id, $onTill, true))->sum('price_pence');
-            $add('Spa', 'online', (int) $prepaid);
+            $add('Spa & leisure bookings', 'online', (int) $prepaid);
         }
 
         // ---- Online orders, table deposits, gift vouchers

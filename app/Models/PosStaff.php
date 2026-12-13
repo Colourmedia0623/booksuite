@@ -22,7 +22,7 @@ class PosStaff extends Model
     public function absences() { return $this->hasMany(StaffAbsence::class, 'staff_id'); }
 
     /** Where someone works, for grouping the staff list. */
-    public const AREAS = ['restaurant' => 'Restaurant & bar', 'kitchen' => 'Kitchen', 'hotel' => 'Hotel & front desk', 'housekeeping' => 'Housekeeping', 'spa' => 'Spa', 'office' => 'Management & office'];
+    public const AREAS = ['restaurant' => 'Restaurant & bar', 'kitchen' => 'Kitchen', 'hotel' => 'Hotel & front desk', 'housekeeping' => 'Housekeeping', 'spa' => 'Spa', 'golf' => 'Golf', 'tennis' => 'Tennis & racket sports', 'archery' => 'Archery & shooting', 'club' => 'Gym, pool & classes', 'activities' => 'Activities', 'office' => 'Management & office'];
 
     /** Their column in the spa diary, if they do treatments. */
     public function therapist() { return $this->hasOne(SpaResource::class, 'pos_staff_id'); }
@@ -42,10 +42,13 @@ class PosStaff extends Model
             $x->pos_staff_id = $this->id;
         }
         $new = ! $x->exists;
-        $x->fill(['name' => mb_substr($this->name, 0, 80), 'subtitle' => $this->job, 'active' => $on && $this->active])->save();
-        if ($new) {
-            // A new therapist can do every treatment that needs one, until set otherwise in Treatments & set-up.
-            $x->services()->sync(SpaService::where('restaurant_id', $this->restaurant_id)->whereIn('needs', ['staff_room', 'staff'])->pluck('id'));
+        // Their diary is their department's (golf, tennis…), or the spa's.
+        $area = array_key_exists((string) $this->area, \App\Support\Leisure::AREAS) ? $this->area : ($x->area ?: 'spa');
+        $moved = ! $new && $x->area !== $area;
+        $x->fill(['name' => mb_substr($this->name, 0, 80), 'subtitle' => $this->job, 'active' => $on && $this->active, 'area' => $area])->save();
+        if ($new || $moved) {
+            // They can do everything in that area that needs a member of staff, until set otherwise in its set-up.
+            $x->services()->sync(SpaService::where('restaurant_id', $this->restaurant_id)->where('area', $area)->whereIn('needs', ['staff_room', 'staff'])->pluck('id'));
         }
         $this->setRelation('therapist', $x);
     }

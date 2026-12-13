@@ -54,11 +54,15 @@
           @if ($mgr)<a class="{{ $is('app.settings.widget') }}" href="{{ route('app.settings.widget', $r) }}#rooms">@include('partials.icon', ['name' => 'code']) On your website</a>@endif
         @endif
         @if ($r->allows('spa'))
-          <div class="nav-sec">Spa &amp; treatments</div>
-          @php $spaToday = \App\Models\SpaAppointment::where('restaurant_id', $r->id)->whereDate('starts_at', $r->wallNow()->format('Y-m-d'))->whereIn('status', ['booked', 'arrived'])->count(); @endphp
-          <a class="{{ $is('app.spa.dashboard') }}" href="{{ route('app.spa.dashboard', $r) }}">@include('partials.icon', ['name' => 'chart']) Spa dashboard</a>
-          <a class="{{ request()->routeIs('app.spa') ? 'on' : '' }}" href="{{ route('app.spa', $r) }}">@include('partials.icon', ['name' => 'leaf']) Spa diary @if ($spaToday)<span class="navcount" title="Treatments today">{{ $spaToday }}</span>@endif</a>
-          @if ($mgr)<a class="{{ $is('app.spa.setup') }}" href="{{ route('app.spa.setup', $r) }}">@include('partials.icon', ['name' => 'settings']) Treatments &amp; set-up</a>@endif
+          @php $lzOn = \App\Support\Leisure::enabled($r); $lzMany = count($lzOn) > 1;
+            $lzToday = \App\Models\SpaAppointment::where('restaurant_id', $r->id)->whereDate('starts_at', $r->wallNow()->format('Y-m-d'))->whereIn('status', ['booked', 'arrived'])->selectRaw('area, count(*) as n')->groupBy('area')->pluck('n', 'area');
+            $lzHere = request()->routeIs('app.spa*') ? session('leisure_area.' . $r->id, $lzOn[0]) : null; @endphp
+          <div class="nav-sec">{{ $lzMany ? 'Spa & leisure' : \App\Support\Leisure::AREAS[$lzOn[0]][0] . ($lzOn[0] === 'spa' ? ' & treatments' : '') }}</div>
+          <a class="{{ $is('app.spa.dashboard') }}" href="{{ route('app.spa.dashboard', $r) }}">@include('partials.icon', ['name' => 'chart']) {{ $lzMany ? 'Dashboard' : \App\Support\Leisure::AREAS[$lzOn[0]][0] . ' dashboard' }}</a>
+          @foreach ($lzOn as $k)
+            <a class="{{ request()->routeIs('app.spa') && $lzHere === $k ? 'on' : '' }}" href="{{ route('app.spa', [$r, 'area' => $k]) }}">@include('partials.icon', ['name' => $k === 'spa' ? 'leaf' : 'calendar']) {{ \App\Support\Leisure::AREAS[$k][0] }} diary @if ($lzToday[$k] ?? 0)<span class="navcount" title="Booked today">{{ $lzToday[$k] }}</span>@endif</a>
+          @endforeach
+          @if ($mgr)<a class="{{ $is('app.spa.setup') }}" href="{{ route('app.spa.setup', $r) }}">@include('partials.icon', ['name' => 'settings']) {{ $lzMany ? 'Set-up & areas' : 'Treatments & set-up' }}</a>@endif
         @endif
         <div class="nav-sec">Food &amp; sales</div>
         @if ($r->allows('pos'))<a class="{{ request()->routeIs('app.tills*') ? '' : $is('app.till*') }}" href="{{ auth()->user()->can_($r, 'manager') && ! $r->posStaff()->exists() ? route('app.till.staff', $r) : route('app.till', $r) }}">@include('partials.icon', ['name' => 'register']) Till</a>@endif

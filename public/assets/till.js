@@ -1052,7 +1052,7 @@
 		var beauty = (S.state.products || []).filter(function (p) { return p.kind === 'beauty'; }).map(function (p) { return { id: 'p' + p.id, pid: p.id, code: p.code, name: p.name, price: p.price, available: !p.out, options: [], left: p.left, colour: p.colour }; });
 		if (beauty.length) { secs.push({ id: 'spa-beauty', name: 'Beauty products', items: beauty }); }
 		if (!secs.length) { secs.push({ id: 'spa-none', name: 'Spa', items: [] }); }
-		return { id: 'spa', name: 'Spa', sections: secs };
+		return { id: 'spa', name: sp.name || 'Spa', sections: secs };
 	}
 	/** One item tile: tap to add it (or, editing tiles, to change it). */
 	function itemTile(it) {

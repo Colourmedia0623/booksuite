@@ -361,12 +361,14 @@ class TillController extends Controller
         }
         $on = CheckItem::whereNotNull('spa_appointment_id')->where('status', '!=', 'void')->whereHas('check', fn ($q) => $q->where('restaurant_id', $r->id)->where('status', 'open'))->pluck('spa_appointment_id')->all();
         $today = $r->wallNow()->startOfDay();
+        $many = count(\App\Support\Leisure::enabled($r)) > 1;
         return [
+            'name' => $many ? 'Spa & leisure' : \App\Support\Leisure::AREAS[\App\Support\Leisure::enabled($r)[0]][0],
             'services' => $r->spaServices()->where('active', true)->where('on_till', true)->orderBy('sort')->orderBy('name')->get()
-                ->map(fn ($s) => ['id' => $s->id, 'name' => $s->name, 'price' => (int) $s->price_pence, 'category' => $s->category ?: 'Treatments', 'length' => $s->length(), 'colour' => $s->colourOrDefault()])->values(),
+                ->map(fn ($s) => ['id' => $s->id, 'name' => $s->name, 'price' => (int) $s->price_pence, 'category' => ($many ? \App\Support\Leisure::AREAS[$s->area][0] . ' · ' : '') . ($s->category ?: 'Treatments'), 'length' => $s->length(), 'colour' => $s->colourOrDefault()])->values(),
             'today' => $r->spaAppointments()->with('service')->whereBetween('starts_at', [$today, $today->endOfDay()])
                 ->whereIn('status', \App\Models\SpaAppointment::LIVE)->where('paid', false)->where('to_room', false)->orderBy('starts_at')->get()
-                ->map(fn ($a) => ['id' => $a->id, 'name' => $a->name, 'time' => $a->starts_at->format('H:i'), 'service' => $a->service?->name, 'price' => (int) $a->price_pence, 'onBill' => in_array($a->id, $on, true), 'medical' => $a->medical, 'colour' => $a->service?->colourOrDefault()])->values(),
+                ->map(fn ($a) => ['id' => $a->id, 'name' => $a->name, 'time' => $a->starts_at->format('H:i'), 'service' => $a->service?->name . ($a->people > 1 ? ' · ' . $a->people . ' people' : ''), 'price' => (int) $a->price_pence, 'onBill' => in_array($a->id, $on, true), 'medical' => $a->medical, 'colour' => $a->service?->colourOrDefault()])->values(),
         ];
     }
 
