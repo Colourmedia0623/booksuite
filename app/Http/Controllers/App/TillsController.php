@@ -21,6 +21,9 @@ class TillsController extends Controller
             'tills' => $tills, 'now' => $now,
             'reports' => ZReport::where('restaurant_id', $restaurant->id)->with('till')->orderByDesc('id')->limit(30)->get(),
             'max' => $restaurant->limit('tills'),
+            'menus' => $restaurant->menus()->where('is_set', false)->orderBy('name')->get(['id', 'name']),
+            'cats' => $restaurant->stockItems()->where('active', true)->where('sell_on_till', true)->whereNotNull('sell_price_pence')->distinct()->pluck('category')
+                ->mapWithKeys(fn ($k) => [$k => \App\Models\StockItem::CATEGORIES[$k] ?? $k])->all(),
         ]);
     }
 
@@ -54,13 +57,34 @@ class TillsController extends Controller
         return back()->with('ok', 'Saved.');
     }
 
+    /**
+     * What this till sells: which menus, which kinds of product, and the spa. Null means everything,
+     * so a till set up before this, or with everything ticked, picks up new menus by itself.
+     */
+    private function sells(Request $request, Restaurant $r): ?array
+    {
+        if (! $request->has('sells_set')) {
+            return null;
+        }
+        $menus = $r->menus()->where('is_set', false)->pluck('id')->map(fn ($i) => (int) $i)->all();
+        $pickM = array_values(array_intersect($menus, array_map('intval', (array) $request->input('sells_menus', []))));
+        $pickC = array_values(array_intersect(array_keys(\App\Models\StockItem::CATEGORIES), (array) $request->input('sells_cats', [])));
+        $allC = $r->stockItems()->where('sell_on_till', true)->distinct()->pluck('category')->all();
+        $spa = $request->boolean('sells_spa');
+        if (count($pickM) === count($menus) && ! array_diff($allC, $pickC) && ($spa || ! $r->allows('spa'))) {
+            return null;
+        }
+        return ['menus' => $pickM, 'cats' => $pickC, 'spa' => $spa];
+    }
+
     /** Printing on this till: receipts (ask, print automatically, or never), kitchen tickets, paper width. */
     public function printing(Request $request, Restaurant $restaurant, Till $till)
     {
         $this->mine($restaurant, $till);
         $d = $request->validate(['receipt' => 'required|in:ask,auto,off', 'width' => 'required|in:58,80', 'layout' => 'required|in:tabs,buttons,side', 'start' => 'required|in:sale,tables']);
         $till->update(['settings' => array_merge((array) $till->settings, ['receipt' => $d['receipt'], 'width' => (int) $d['width'], 'kitchen' => $request->boolean('kitchen'),
-            'layout' => $d['layout'], 'images' => $request->boolean('images'), 'item_images' => $request->boolean('item_images'), 'start' => $d['start']])]);
+            'layout' => $d['layout'], 'images' => $request->boolean('images'), 'item_images' => $request->boolean('item_images'), 'start' => $d['start'],
+            'sells' => $this->sells($request, $restaurant)])]);
         return back()->with('ok', 'Saved for ' . $till->name . '. Reopen the till on that device to see it.');
     }
 

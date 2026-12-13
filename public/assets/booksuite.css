@@ -1858,6 +1858,10 @@ body.inpanel { background: #f6f4ef; }
 .spa-med-box { background: #fbe5e6; border: 1px solid #e9a3a8; color: #8f101a; border-radius: 10px; padding: 9px 12px; margin: 4px 0 10px; font-size: 14px; }
 .spa-med-box b { color: #c81e2a; margin-right: 4px; }
 .med-field input { border-color: #e9a3a8; color: #8f101a; font-weight: 600; }
+.staff-group td { background: var(--bg); font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: #5d665f; padding-top: 10px !important; }
+.spa-prodrow { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 6px; }
+.spa-prodrow select { flex: 1; min-width: 200px; }
+.staff-spa { color: #4f6f5c; font-weight: 700; }
 .sd-row.has-med { box-shadow: inset 3px 0 0 #c81e2a; }
 .spa-menu { position: absolute; z-index: 100; background: #fff; border-radius: 12px; box-shadow: 0 12px 34px rgba(0,0,0,.16); padding: 6px; display: flex; flex-direction: column; min-width: 240px; }
 .spa-menu button { border: 0; background: transparent; text-align: left; font: inherit; font-size: 14px; padding: 9px 12px; border-radius: 8px; cursor: pointer; }

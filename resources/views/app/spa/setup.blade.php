@@ -15,6 +15,19 @@
   <h2>Therapists, treatment rooms and facilities</h2>
   @foreach (\App\Models\SpaResource::KINDS as $kind => $label)
     <h3 style="margin:14px 0 6px">{{ $label }}</h3>
+    @if ($kind === 'staff')
+      <p class="muted" style="font-size:13px;margin:0 0 8px">Therapists are part of your staff list. To add one, or change their name, role or contact details, go to <a href="{{ route('app.staff', [$r, 'area' => 'spa']) }}">Staff</a> and tick “Does spa treatments”. Here you only set the order of their columns in the diary.</p>
+      @foreach ($resources->where('kind', 'staff')->where('active', true) as $x)
+        <form method="post" action="{{ route('app.spa.resource.save', [$r, $x]) }}" class="spa-resrow">@csrf<input type="hidden" name="kind" value="staff"><input type="hidden" name="name" value="{{ $x->name }}">
+          <span style="flex:1;min-width:180px"><b>{{ $x->name }}</b> <small class="muted">{{ $x->subtitle }}</small></span>
+          <input name="sort" type="number" min="0" max="999" value="{{ $x->sort }}" title="Order in the diary" aria-label="Order" style="width:70px">
+          <button class="btn btn-ghost btn-sm">Save</button>
+          @if ($x->pos_staff_id)<a class="btn btn-ghost btn-sm" href="{{ route('app.staff.show', [$r, $x->pos_staff_id]) }}">Staff details</a>@endif
+        </form>
+      @endforeach
+      <a class="btn btn-primary btn-sm" href="{{ route('app.staff', [$r, 'area' => 'spa']) }}">Add a therapist in Staff</a>
+      @continue
+    @endif
     @foreach ($resources->where('kind', $kind) as $x)
       <form method="post" action="{{ route('app.spa.resource.save', [$r, $x]) }}" class="spa-resrow">@csrf<input type="hidden" name="kind" value="{{ $kind }}">
         <input name="name" value="{{ $x->name }}" maxlength="80" required aria-label="Name">
@@ -63,6 +76,30 @@
           <button class="btn btn-primary">{{ $s->exists ? 'Save' : 'Add treatment' }}</button>
         </div>
       </form>
+      @if ($s->exists && $r->allows('stock'))
+        @php $cost = $s->productCost(); $chg = $s->chargedPence(); @endphp
+        <form method="post" action="{{ route('app.spa.service.products', [$r, $s]) }}" class="spa-prod">@csrf
+          <p style="margin:12px 0 4px;font-weight:700;font-size:13.5px">Products used</p>
+          <p class="muted" style="font-size:12.5px;margin:0 0 8px">Taken out of stock when the treatment is marked done. Ticked “Charge” ones are added to the guest’s bill (or room bill) at the price you set; the rest are part of the treatment’s cost.</p>
+          @if ($stock->isEmpty())<p class="muted" style="font-size:13px">No stock items yet. <a href="{{ route('app.stock.new', $r) }}">Add one in Stock</a>, e.g. massage oil under “Spa supplies”.</p>@else
+          <div data-prodrows>
+          @foreach ($s->products->concat([null, null]) as $i => $p)
+            <div class="spa-prodrow">
+              <select name="lines[{{ $i }}][stock_item_id]" aria-label="Product"><option value="">Choose a product…</option>@foreach ($stock->groupBy('category') as $cat => $items)<optgroup label="{{ \App\Models\StockItem::CATEGORIES[$cat] ?? $cat }}">@foreach ($items as $it)<option value="{{ $it->id }}" @selected($p?->stock_item_id === $it->id)>{{ $it->name }} ({{ \App\Models\StockItem::UNITS[$it->unit] ?? $it->unit }})</option>@endforeach</optgroup>@endforeach</select>
+              <input name="lines[{{ $i }}][qty]" inputmode="decimal" value="{{ $p ? rtrim(rtrim(number_format($p->qty, 3, '.', ''), '0'), '.') : '' }}" placeholder="Amount" aria-label="Amount used" style="width:90px">
+              <label class="switch"><input type="checkbox" name="lines[{{ $i }}][charge]" value="1" @checked($p?->charge)> Charge</label>
+              <input name="lines[{{ $i }}][price]" inputmode="decimal" value="{{ $p && $p->charge ? number_format($p->price_pence / 100, 2, '.', '') : '' }}" placeholder="Price" aria-label="Price to the guest" style="width:80px">
+              @if ($p)<small class="muted">costs {{ $m((int) round($p->cost())) }}</small>@endif
+            </div>
+          @endforeach
+          </div>
+          <div class="row" style="gap:12px;align-items:center;flex-wrap:wrap;margin-top:6px">
+            <button class="btn btn-ghost btn-sm">Save products</button>
+            @if ($s->products->count())<span class="muted" style="font-size:13px">Product cost {{ $m((int) round($cost)) }} · charged to guest {{ $m($chg) }} · <b>margin {{ $m($s->price_pence + $chg - (int) round($cost)) }}</b>{{ $s->price_pence + $chg > 0 ? ' (' . round(100 * ($s->price_pence + $chg - $cost) / ($s->price_pence + $chg)) . '%)' : '' }}</span>@endif
+          </div>
+          @endif
+        </form>
+      @endif
     </details>
   @endforeach
   <datalist id="spa-cats">@foreach ($services->pluck('category')->filter()->unique() as $k)<option>{{ $k }}</option>@endforeach</datalist>

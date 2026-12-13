@@ -18,6 +18,20 @@ class SpaService extends Model
     }
 
     public function restaurant() { return $this->belongsTo(Restaurant::class); }
+    public function products() { return $this->hasMany(SpaServiceProduct::class); }
+
+    /** Cost of the products one treatment uses, in pence. */
+    public function productCost(): float
+    {
+        return $this->products->sum(fn ($p) => $p->cost());
+    }
+
+    /** Products charged to the guest on top of the treatment price, in pence. */
+    public function chargedPence(): int
+    {
+        return (int) $this->products->where('charge', true)->sum('price_pence');
+    }
+
     public function resources() { return $this->belongsToMany(SpaResource::class, 'spa_service_resource'); }
 
     public function colourOrDefault(): string

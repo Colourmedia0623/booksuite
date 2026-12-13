@@ -147,7 +147,8 @@ class SpaController extends Controller
     public function setup(Restaurant $restaurant)
     {
         return view('app.spa.setup', [
-            'services' => $restaurant->spaServices()->with('resources')->orderBy('category')->orderBy('sort')->orderBy('name')->get(),
+            'stock' => $restaurant->allows('stock') ? $restaurant->stockItems()->where('active', true)->orderByRaw("FIELD(category, 'spa', 'beauty') DESC")->orderBy('name')->get() : collect(),
+            'services' => $restaurant->spaServices()->with('resources', 'products.stock')->orderBy('category')->orderBy('sort')->orderBy('name')->get(),
             'resources' => $restaurant->spaResources()->orderBy('kind')->orderBy('sort')->orderBy('name')->get(),
             'hours' => $this->diary->hours($restaurant),
         ]);
@@ -166,10 +167,37 @@ class SpaController extends Controller
         return back()->with('ok', $service->name . ' saved.');
     }
 
+    /** The products a treatment uses: how much of each, and which are charged to the guest. */
+    public function saveProducts(Request $request, Restaurant $restaurant, SpaService $service)
+    {
+        abort_unless($service->restaurant_id === $restaurant->id, 404);
+        $d = $request->validate(['lines' => 'nullable|array|max:30', 'lines.*.stock_item_id' => 'nullable|integer', 'lines.*.qty' => 'nullable|numeric|min:0|max:100000',
+            'lines.*.charge' => 'nullable|boolean', 'lines.*.price' => 'nullable|numeric|min:0|max:10000']);
+        $ids = $restaurant->stockItems()->pluck('id')->all();
+        \Illuminate\Support\Facades\DB::transaction(function () use ($service, $d, $ids) {
+            $service->products()->delete();
+            foreach ($d['lines'] ?? [] as $l) {
+                if (empty($l['stock_item_id']) || ! in_array((int) $l['stock_item_id'], $ids, true) || (float) ($l['qty'] ?? 0) <= 0) {
+                    continue;
+                }
+                $charge = (bool) ($l['charge'] ?? false);
+                $service->products()->create(['stock_item_id' => (int) $l['stock_item_id'], 'qty' => (float) $l['qty'], 'charge' => $charge,
+                    'price_pence' => $charge ? (int) round(((float) ($l['price'] ?? 0)) * 100) : 0]);
+            }
+        });
+        return back()->with('ok', 'Products for ' . $service->name . ' saved.');
+    }
+
     public function saveResource(Request $request, Restaurant $restaurant, ?SpaResource $resource = null)
     {
         abort_if($resource && $resource->restaurant_id !== $restaurant->id, 404);
         $d = $request->validate(['kind' => 'required|in:staff,room,facility', 'name' => 'required|string|max:80', 'subtitle' => 'nullable|string|max:80', 'capacity' => 'nullable|integer|min:1|max:50', 'sort' => 'nullable|integer|min:0|max:999']);
+        if ($d['kind'] === 'staff') {
+            // Therapists live on the staff list: here only their order in the diary changes.
+            abort_unless($resource && $resource->kind === 'staff', 404);
+            $resource->update(['sort' => (int) ($d['sort'] ?? 0)]);
+            return back()->with('ok', 'Order saved.');
+        }
         $fields = ['kind' => $d['kind'], 'name' => $d['name'], 'subtitle' => $d['subtitle'] ?? null, 'capacity' => (int) ($d['capacity'] ?? 1), 'sort' => (int) ($d['sort'] ?? 0), 'active' => $request->boolean('active', true)];
         $resource ? $resource->update($fields) : $restaurant->spaResources()->create($fields);
         return back()->with('ok', $d['name'] . ' saved.');

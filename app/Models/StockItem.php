@@ -10,7 +10,7 @@ class StockItem extends Model
     protected $guarded = ['id', 'restaurant_id', 'on_hand'];
 
     public const CATEGORIES = ['food' => 'Food', 'beer' => 'Beer & cider', 'wine' => 'Wine', 'spirits' => 'Spirits', 'soft' => 'Soft drinks', 'hot' => 'Tea & coffee',
-        'deli' => 'Deli & grocery', 'bakery' => 'Bakery & cakes', 'retail' => 'Retail & merchandise', 'beauty' => 'Beauty & spa products', 'gifts' => 'Gifts & hampers',
+        'deli' => 'Deli & grocery', 'bakery' => 'Bakery & cakes', 'retail' => 'Retail & merchandise', 'beauty' => 'Beauty & spa products', 'spa' => 'Spa supplies (used in treatments)', 'gifts' => 'Gifts & hampers',
         'packaging' => 'Packaging & takeaway', 'supplies' => 'Cleaning & supplies', 'other' => 'Other'];
 
     /** Kinds usually sold as they are, so new items in them start ticked for the till. */

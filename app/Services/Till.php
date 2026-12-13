@@ -134,6 +134,7 @@ class Till
                 throw ValidationException::withMessages(['spa' => 'That treatment is already on ' . ($on->check_id === $c->id ? 'this bill' : 'bill ' . $on->check->label()) . '.']);
             }
             $a->loadMissing('service');
+            $this->spaCharged($c, $by, $a->service, $a->name);
             return $c->items()->create([
                 'spa_service_id' => $a->spa_service_id, 'spa_appointment_id' => $a->id, 'name' => $a->service?->name ?? 'Treatment', 'qty' => 1,
                 'unit_pence' => (int) $a->price_pence, 'vat_rate' => $vat, 'course' => 2, 'notes' => $a->name . ' · ' . $a->starts_at->format('H:i'),
@@ -141,10 +142,30 @@ class Till
             ]);
         }
         abort_unless($s && $s->restaurant_id === $c->restaurant_id && $s->active && $s->on_till, 422, 'That treatment isn’t for sale on the till.');
+        // Sold over the counter: no booking to complete, so its products come out of stock now.
+        if ($c->restaurant->allows('stock')) {
+            app(Inventory::class)->spaUsed($s, $c->restaurant_id, 'Bill #' . $c->number, -1, $by->name);
+        }
+        $this->spaCharged($c, $by, $s, null);
         return $c->items()->create([
             'spa_service_id' => $s->id, 'name' => $s->name, 'qty' => 1, 'unit_pence' => (int) $s->price_pence, 'vat_rate' => $vat,
             'course' => 2, 'status' => 'sent', 'sent_at' => now(), 'added_by' => $by->id,
         ]);
+    }
+
+    /** Products a treatment charges the guest for go on the bill as their own lines (stock is taken with the treatment). */
+    private function spaCharged(Check $c, PosStaff $by, ?\App\Models\SpaService $s, ?string $who): void
+    {
+        if (! $s) {
+            return;
+        }
+        foreach ($s->products()->with('stock')->where('charge', true)->get() as $p) {
+            if ($p->price_pence <= 0 || ! $p->stock) {
+                continue;
+            }
+            $c->items()->create(['spa_service_id' => $s->id, 'name' => $p->stock->name, 'qty' => 1, 'unit_pence' => (int) $p->price_pence, 'vat_rate' => (float) $p->stock->sell_vat,
+                'course' => 2, 'notes' => 'Used in ' . $s->name . ($who ? ' · ' . $who : ''), 'status' => 'sent', 'sent_at' => now(), 'added_by' => $by->id]);
+        }
     }
 
     /** A one-off item not on the menu, e.g. "Corkage". Managers only, or with a manager's PIN. */

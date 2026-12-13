@@ -66,6 +66,16 @@ class Inventory
         $this->apply($c->restaurant_id, $use, -1, 'sale', 'Bill #' . $c->number, $by);
     }
 
+    /** The products a spa treatment used: out of stock when done ($sign -1), back in if undone (+1). */
+    public function spaUsed(\App\Models\SpaService $s, int $restaurantId, string $ref, int $sign = -1, ?string $by = null): void
+    {
+        $use = [];
+        foreach ($s->products()->get() as $p) {
+            $use[$p->stock_item_id] = ($use[$p->stock_item_id] ?? 0) + (float) $p->qty;
+        }
+        $this->apply($restaurantId, $use, $sign, $sign < 0 ? 'sale' : 'return', $ref, $by);
+    }
+
     /** A void of something nobody touched ("not wanted") goes back into stock. */
     public function checkItemReturned(CheckItem $i, ?string $by): void
     {

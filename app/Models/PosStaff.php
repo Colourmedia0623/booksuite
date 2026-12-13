@@ -21,6 +21,35 @@ class PosStaff extends Model
     public function shifts() { return $this->hasMany(Shift::class, 'staff_id'); }
     public function absences() { return $this->hasMany(StaffAbsence::class, 'staff_id'); }
 
+    /** Where someone works, for grouping the staff list. */
+    public const AREAS = ['restaurant' => 'Restaurant & bar', 'kitchen' => 'Kitchen', 'hotel' => 'Hotel & front desk', 'housekeeping' => 'Housekeeping', 'spa' => 'Spa', 'office' => 'Management & office'];
+
+    /** Their column in the spa diary, if they do treatments. */
+    public function therapist() { return $this->hasOne(SpaResource::class, 'pos_staff_id'); }
+
+    public function isTherapist(): bool { return (bool) $this->therapist?->active; }
+
+    /** Puts them in (or takes them out of) the spa diary, keeping their name and role in step. */
+    public function syncTherapist(bool $on): void
+    {
+        $x = $this->therapist;
+        if (! $on && ! $x) {
+            return;
+        }
+        if (! $x) {
+            $x = new SpaResource(['kind' => 'staff', 'sort' => (int) SpaResource::where('restaurant_id', $this->restaurant_id)->where('kind', 'staff')->max('sort') + 1]);
+            $x->restaurant_id = $this->restaurant_id;
+            $x->pos_staff_id = $this->id;
+        }
+        $new = ! $x->exists;
+        $x->fill(['name' => mb_substr($this->name, 0, 80), 'subtitle' => $this->job, 'active' => $on && $this->active])->save();
+        if ($new) {
+            // A new therapist can do every treatment that needs one, until set otherwise in Treatments & set-up.
+            $x->services()->sync(SpaService::where('restaurant_id', $this->restaurant_id)->whereIn('needs', ['staff_room', 'staff'])->pluck('id'));
+        }
+        $this->setRelation('therapist', $x);
+    }
+
     public const DAYS = [1 => 'Monday', 2 => 'Tuesday', 3 => 'Wednesday', 4 => 'Thursday', 5 => 'Friday', 6 => 'Saturday', 7 => 'Sunday'];
 
     /** What this person said about a weekday: null (any time), 'off', or 'HH:MM–HH:MM'. */

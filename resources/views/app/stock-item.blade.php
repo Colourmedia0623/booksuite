@@ -58,7 +58,8 @@
     @if ($s->exists)
       <div class="card">
         <h2>Used in</h2>
-        @forelse ($usedIn as $u)<div class="kv"><a href="{{ route('app.menu.items.edit', [$r, $u->menu_item_id]) }}">{{ $u->menuItem?->name }}{{ $u->option ? ' (' . $u->option . ')' : '' }}</a><span>{{ StockItem::amount($u->qty, $s->unit) }}</span></div>@empty<p class="muted" style="margin:0">Not in any recipe yet. Open a dish or drink in Menu to add it.</p>@endforelse
+        @forelse ($usedIn as $u)<div class="kv"><a href="{{ route('app.menu.items.edit', [$r, $u->menu_item_id]) }}">{{ $u->menuItem?->name }}{{ $u->option ? ' (' . $u->option . ')' : '' }}</a><span>{{ StockItem::amount($u->qty, $s->unit) }}</span></div>@empty@if (($spaUse ?? collect())->isEmpty())<p class="muted" style="margin:0">Not in any recipe yet. Open a dish or drink in Menu to add it.</p>@endif @endforelse
+        @foreach ($spaUse ?? [] as $u)<div class="kv"><a href="{{ route('app.spa.setup', $r) }}">{{ $u->service?->name }} <small class="muted">(spa treatment{{ $u->charge ? ', charged to guest' : '' }})</small></a><span>{{ StockItem::amount($u->qty, $s->unit) }}</span></div>@endforeach
       </div>
       <div class="card">
         <h2>Recent changes</h2>

@@ -17,5 +17,6 @@ class SpaResource extends Model
     }
 
     public function restaurant() { return $this->belongsTo(Restaurant::class); }
+    public function member() { return $this->belongsTo(PosStaff::class, 'pos_staff_id'); }
     public function services() { return $this->belongsToMany(SpaService::class, 'spa_service_resource'); }
 }

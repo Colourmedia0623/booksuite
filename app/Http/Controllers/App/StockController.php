@@ -52,7 +52,8 @@ class StockController extends Controller
     {
         $this->own($restaurant, $item);
         $usedIn = RecipeLine::with('menuItem')->where('stock_item_id', $item->id)->get();
-        return view('app.stock-item', ['s' => $item, 'suppliers' => $restaurant->suppliers()->orderBy('name')->get(), 'moves' => $item->moves()->limit(40)->get(), 'usedIn' => $usedIn]);
+        $spaUse = \App\Models\SpaServiceProduct::with('service')->where('stock_item_id', $item->id)->get();
+        return view('app.stock-item', ['spaUse' => $spaUse, 's' => $item, 'suppliers' => $restaurant->suppliers()->orderBy('name')->get(), 'moves' => $item->moves()->limit(40)->get(), 'usedIn' => $usedIn]);
     }
 
     public function save(Request $request, Restaurant $restaurant, ?StockItem $item = null)

@@ -95,8 +95,22 @@ class SpaDiary
     public function status(SpaAppointment $a, string $status): void
     {
         $a->update(['status' => $status]);
+        // The products the treatment used come out of stock when it's done (and go back if that's undone).
+        if ($a->restaurant->allows('stock')) {
+            if ($status === 'completed' && ! $a->stock_taken) {
+                app(Inventory::class)->spaUsed($a->service, $a->restaurant_id, 'Spa ' . $a->ref);
+                $a->update(['stock_taken' => true]);
+            } elseif ($status !== 'completed' && $a->stock_taken) {
+                app(Inventory::class)->spaUsed($a->service, $a->restaurant_id, 'Spa ' . $a->ref . ' undone', 1);
+                $a->update(['stock_taken' => false]);
+            }
+        }
         if ($status === 'completed' && $a->to_room && $a->stay && ! $a->paid) {
-            $a->stay->charges()->create(['kind' => 'charge', 'description' => $a->service->name . ' (spa, ' . $a->starts_at->format('j M H:i') . ')', 'amount_pence' => $a->price_pence, 'method' => null]);
+            $when = ' (spa, ' . $a->starts_at->format('j M H:i') . ')';
+            $a->stay->charges()->create(['kind' => 'charge', 'description' => $a->service->name . $when, 'amount_pence' => $a->price_pence, 'method' => null]);
+            foreach ($a->service->products()->with('stock')->where('charge', true)->get() as $p) {
+                $a->stay->charges()->create(['kind' => 'charge', 'description' => ($p->stock?->name ?? 'Product') . $when, 'amount_pence' => $p->price_pence, 'method' => null]);
+            }
             $a->update(['paid' => true]);
         }
     }

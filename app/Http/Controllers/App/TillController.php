@@ -102,7 +102,8 @@ class TillController extends Controller
         }
         $open = $restaurant->checks()->where('status', 'open')->with(['items', 'payments'])->get();
         $byTable = $open->whereNotNull('table_id')->keyBy('table_id');
-        $menus = $restaurant->menus()->where('is_set', false)->with('sections.items')->get();
+        $sells = ((array) ($this->till->onTill?->settings ?? []))['sells'] ?? null; // what this till sells (null: everything)
+        $menus = $restaurant->menus()->where('is_set', false)->when($sells, fn ($q) => $q->whereIn('id', $sells['menus'] ?: [0]))->with('sections.items')->get();
         return response()->json([
             'locked' => false,
             'staff' => ['id' => $staff->id, 'name' => $staff->name, 'manager' => $staff->isManager()],
@@ -141,8 +142,8 @@ class TillController extends Controller
                 'id' => $s->id, 'name' => $s->name, 'colour' => $s->tile_colour,
                 'items' => $s->items->whereNotNull('price_pence')->map(fn ($i) => ['id' => $i->id, 'name' => $i->name, 'colour' => $i->tile_colour, 'price' => (int) $i->price_pence, 'available' => (bool) $i->available, 'options' => $i->options ?? [], 'allergens' => $i->allergens ?? [], 'course' => CheckItem::courseFor($i->setRelation('section', $s)), 'vat' => (float) $i->vat_rate, 'photo' => $i->photo ? \Illuminate\Support\Facades\Storage::disk('public')->url($i->photo) : null])->values(),
             ])->filter(fn ($s) => $s['items']->isNotEmpty())->values()])->filter(fn ($m) => $m['sections']->isNotEmpty())->values(),
-            'spa' => $this->spaState($restaurant),
-            'products' => $restaurant->stockItems()->where('active', true)->where('sell_on_till', true)->whereNotNull('sell_price_pence')->orderBy('category')->orderBy('name')->get()
+            'spa' => $sells && empty($sells['spa']) ? null : $this->spaState($restaurant),
+            'products' => $restaurant->stockItems()->where('active', true)->where('sell_on_till', true)->whereNotNull('sell_price_pence')->when($sells, fn ($q) => $q->whereIn('category', $sells['cats'] ?: ['-']))->orderBy('category')->orderBy('name')->get()
                 ->map(fn ($p) => ['id' => $p->id, 'name' => $p->name, 'colour' => $p->tile_colour, 'code' => $p->code, 'kind' => $p->category, 'vat' => (float) $p->sell_vat, 'price' => (int) $p->sell_price_pence, 'category' => \App\Models\StockItem::CATEGORIES[$p->category] ?? 'Other', 'left' => $p->track ? $p->show($p->on_hand) : null, 'out' => $p->track && $p->on_hand < ($p->sell_qty ?: $p->pack_size)])->values(),
         ]);
     }

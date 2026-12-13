@@ -10,8 +10,10 @@
     <h2>Details</h2>
     <div class="grid-2">
       <label class="field"><span>Name</span><input name="name" maxlength="60" value="{{ $p->name }}" required></label>
-      <label class="field"><span>Job</span><input name="job" maxlength="40" value="{{ $p->job }}"></label>
+      <label class="field"><span>Job</span><input name="job" maxlength="40" value="{{ $p->job }}" list="jobs"></label>
     </div>
+    <label class="field"><span>Department</span><select name="area"><option value="">Choose…</option>@foreach ($areas as $k => $label)<option value="{{ $k }}" @selected($p->area === $k)>{{ $label }}</option>@endforeach</select></label>
+    @include('app.staff-jobs')
     <div class="grid-2">
       <label class="field"><span>Mobile</span><input name="phone" type="tel" maxlength="40" value="{{ $p->phone }}"></label>
       <label class="field"><span>Email</span><input name="email" type="email" maxlength="190" value="{{ $p->email }}"></label>
@@ -26,6 +28,7 @@
     </div>
     <label class="field"><span>Notes <small>(managers only)</small></span><textarea name="notes" rows="3" maxlength="2000">{{ $p->notes }}</textarea></label>
     <label class="switch" style="margin-bottom:8px"><input type="checkbox" name="in_tips" value="1" @checked($p->in_tips)> Shares in tips and service charge</label>
+    @if ($r->allows('spa'))<input type="hidden" name="therapist_set" value="1"><label class="switch" style="margin-bottom:8px;display:flex"><input type="checkbox" name="therapist" value="1" @checked($p->isTherapist())> Does spa treatments <small class="muted">(gets a column in the spa diary)</small></label>@endif
     <input type="hidden" name="active_set" value="1">
     <label class="switch" style="margin-bottom:14px"><input type="checkbox" name="active" value="1" @checked($p->active)> Still works here <small class="muted">(untick when someone leaves: their records are kept)</small></label>
 

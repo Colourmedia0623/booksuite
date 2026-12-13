@@ -49,6 +49,15 @@
           </div>
           <label class="switch" style="margin-bottom:6px"><input type="checkbox" name="images" value="1" @checked($ps['images'] ?? true)> Show pictures on the category tiles (from the dishes’ photos)</label>
           <label class="switch" style="margin-bottom:12px"><input type="checkbox" name="item_images" value="1" @checked($ps['item_images'] ?? false)> Show each dish’s photo on its tile</label>
+          @php $sell = $ps['sells'] ?? null; @endphp
+          <p style="margin:0 0 4px;font-weight:700;font-size:13.5px">What this till sells</p>
+          <p class="muted" style="font-size:12.5px;margin:0 0 8px">e.g. a spa till with just treatments and beauty products, and a bar till with just drinks.</p>
+          <input type="hidden" name="sells_set" value="1">
+          <div class="spa-picks" style="margin-bottom:12px">
+            @foreach ($menus as $mn)<label class="switch"><input type="checkbox" name="sells_menus[]" value="{{ $mn->id }}" @checked(! $sell || in_array($mn->id, $sell['menus'] ?? [], true))> {{ $mn->name }} <small class="muted">menu</small></label>@endforeach
+            @foreach ($cats as $k => $label)<label class="switch"><input type="checkbox" name="sells_cats[]" value="{{ $k }}" @checked(! $sell || in_array($k, $sell['cats'] ?? [], true))> {{ $label }} <small class="muted">products</small></label>@endforeach
+            @if ($r->allows('spa'))<label class="switch"><input type="checkbox" name="sells_spa" value="1" @checked(! $sell || ($sell['spa'] ?? false))> Spa treatments and bookings</label>@endif
+          </div>
           <p style="margin:0 0 8px;font-weight:700;font-size:13.5px">Printing on this till</p>
           <div class="grid-2">
             <label class="field"><span>Receipts</span><select name="receipt">
@@ -59,7 +68,7 @@
             <label class="field"><span>Paper</span><select name="width"><option value="80" @selected(($ps['width'] ?? 80) == 80)>80 mm receipt roll</option><option value="58" @selected(($ps['width'] ?? 80) == 58)>58 mm receipt roll</option></select></label>
           </div>
           <label class="switch" style="margin-bottom:10px"><input type="checkbox" name="kitchen" value="1" @checked($ps['kitchen'] ?? false)> Print a kitchen ticket when orders are sent from this till</label>
-          <button class="btn btn-ghost btn-sm">Save screen and printing</button>
+          <button class="btn btn-ghost btn-sm">Save screen, what it sells and printing</button>
         </form>
       </details>
     </div>

@@ -13,15 +13,27 @@ class StaffController extends Controller
 {
     public function index(Restaurant $restaurant)
     {
-        $staff = PosStaff::where('restaurant_id', $restaurant->id)->orderByDesc('active')->orderBy('name')->get();
+        $all = PosStaff::where('restaurant_id', $restaurant->id)->with('therapist')->orderByDesc('active')->orderBy('name')->get();
+        $area = array_key_exists((string) request('area'), PosStaff::AREAS) ? request('area') : null;
+        $staff = $area ? $all->where('area', $area) : $all;
         $off = StaffAbsence::where('restaurant_id', $restaurant->id)->where('date_to', '>=', $restaurant->wallNow()->format('Y-m-d'))->orderBy('date_from')->get()->groupBy('staff_id');
-        return view('app.staff', ['staff' => $staff, 'off' => $off]);
+        return view('app.staff', ['staff' => $staff, 'all' => $all, 'area' => $area, 'off' => $off, 'areas' => $this->areas($restaurant)]);
+    }
+
+    /** The departments this business has: hotel ones with rooms, spa with the spa. */
+    private function areas(Restaurant $r): array
+    {
+        return array_filter(PosStaff::AREAS, fn ($k) => match ($k) {
+            'hotel', 'housekeeping' => $r->allows('stays'),
+            'spa' => $r->allows('spa'),
+            default => true,
+        }, ARRAY_FILTER_USE_KEY);
     }
 
     private function details(Request $request): array
     {
         $d = $request->validate([
-            'name' => 'required|string|max:60', 'job' => 'nullable|string|max:40', 'phone' => 'nullable|string|max:40', 'email' => 'nullable|email|max:190',
+            'name' => 'required|string|max:60', 'job' => 'nullable|string|max:40', 'area' => 'nullable|in:' . implode(',', array_keys(PosStaff::AREAS)), 'phone' => 'nullable|string|max:40', 'email' => 'nullable|email|max:190',
             'emergency_name' => 'nullable|string|max:120', 'emergency_phone' => 'nullable|string|max:40', 'start_date' => 'nullable|date',
             'hourly' => 'nullable|numeric|min:0|max:500', 'notes' => 'nullable|string|max:2000', 'in_tips' => 'nullable|boolean', 'active' => 'nullable|boolean',
             'avail' => 'nullable|array', 'avail.*.mode' => 'nullable|in:any,between,off', 'avail.*.from' => 'nullable|date_format:H:i', 'avail.*.to' => 'nullable|date_format:H:i',
@@ -33,7 +45,7 @@ class StaffController extends Controller
             elseif (($a['mode'] ?? 'any') === 'between' && ! empty($a['from']) && ! empty($a['to'])) { $avail[$n] = ['from' => $a['from'], 'to' => $a['to']]; }
         }
         return [
-            'name' => trim($d['name']), 'job' => ($d['job'] ?? null) ? trim($d['job']) : null, 'phone' => $d['phone'] ?? null, 'email' => $d['email'] ?? null,
+            'name' => trim($d['name']), 'job' => ($d['job'] ?? null) ? trim($d['job']) : null, 'area' => $d['area'] ?? null, 'phone' => $d['phone'] ?? null, 'email' => $d['email'] ?? null,
             'emergency_name' => $d['emergency_name'] ?? null, 'emergency_phone' => $d['emergency_phone'] ?? null, 'start_date' => $d['start_date'] ?? null,
             'hourly_pence' => isset($d['hourly']) && $d['hourly'] !== '' ? (int) round($d['hourly'] * 100) : null, 'notes' => $d['notes'] ?? null,
             'in_tips' => (bool) ($d['in_tips'] ?? false), 'availability' => $avail ?: null,
@@ -47,19 +59,25 @@ class StaffController extends Controller
         $p->restaurant_id = $restaurant->id;
         $p->pin_hash = '';
         $p->save();
+        if ($restaurant->allows('spa') && $request->boolean('therapist')) {
+            $p->syncTherapist(true);
+        }
         return redirect()->route('app.staff.show', [$restaurant, $p])->with('ok', $p->name . ' added. Add their availability, and give them a till PIN in Till → Staff if they’ll use the till.');
     }
 
     public function show(Restaurant $restaurant, PosStaff $staff)
     {
         abort_unless($staff->restaurant_id === $restaurant->id, 404);
-        return view('app.staff-edit', ['p' => $staff, 'off' => $staff->absences()->orderByDesc('date_from')->limit(40)->get()]);
+        return view('app.staff-edit', ['p' => $staff->load('therapist'), 'areas' => $this->areas($restaurant), 'off' => $staff->absences()->orderByDesc('date_from')->limit(40)->get()]);
     }
 
     public function update(Request $request, Restaurant $restaurant, PosStaff $staff)
     {
         abort_unless($staff->restaurant_id === $restaurant->id, 404);
         $staff->forceFill($this->details($request))->save();
+        if ($restaurant->allows('spa') && ($request->has('therapist_set') || $staff->therapist)) {
+            $staff->syncTherapist($request->has('therapist_set') ? $request->boolean('therapist') : $staff->isTherapist());
+        }
         return back()->with('ok', 'Saved.');
     }
 
