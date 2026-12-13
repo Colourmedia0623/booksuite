@@ -2166,3 +2166,4 @@ span.legend.st-checked_in { background: #3c6146; } span.legend.st-checked_out { 
   .bm-full .bm-side { padding: 20px 16px 30px; } .bm-big { margin: 30px auto 26px; } .bm-card { padding: 22px 18px; }
   .bm-day b { width: 42px; height: 42px; }
 }
+.bm-full:not(.embed) .bm-hero { background: none; aspect-ratio: auto; border-radius: 0; overflow: visible; }
