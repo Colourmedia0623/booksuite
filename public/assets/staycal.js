@@ -121,7 +121,9 @@
       if (o.dataset.type && $('type')) { $('type').value = o.dataset.type; data = {}; loaded = {}; }
       open(o.dataset.open); return;
     }
-    if (!e.target.closest('.spop') && !e.target.closest('.sbar-btn')) { close(); }
+    // The click's path, not e.target: redrawing the calendar detaches the day that was clicked.
+    var inside = e.composedPath().some(function (n) { return n.classList && (n.classList.contains('spop') || n.classList.contains('sbar-btn')); });
+    if (!inside) { close(); }
   });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { close(); } });
 
