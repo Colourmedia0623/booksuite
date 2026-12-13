@@ -1,0 +1,142 @@
+{{-- The Modern table booking page: big photo, then who's coming, when, and a checkout. Uses the same booking script (book.js) as the other layouts. --}}
+@php
+  $hero = $D['photo'] ?: ($r->setting('stays_dining_photo') ? \Illuminate\Support\Facades\Storage::disk('public')->url($r->setting('stays_dining_photo')) : null);
+  $ws = \App\Support\Region::weekStart($r);
+@endphp
+<div class="bm {{ $embed ? 'embed' : '' }}" style="{{ $vars }}">
+  @if (trim((string) $r->setting('booking_notice')))<div class="rp-notice">{{ $r->setting('booking_notice') }}</div>@endif
+  <header class="sh-top">@if ($D['logo'])<img src="{{ $D['logo'] }}" alt="{{ $r->name }}" class="bm-logo">@else<span class="sh-name">{{ $r->name }}</span>@endif</header>
+  <div class="bm-wrap" data-party-start="{{ $startParty }}" data-book data-slots="{{ route('public.slots', $r) }}" data-post="{{ route('public.create', $r) }}" data-src="{{ $embed ? ($src ?? 'widget') : (request('src') === 'google' ? 'google' : 'online') }}" data-min="{{ $minDate }}" data-max="{{ $maxDate }}" data-weekstart="{{ $ws }}">
+    @unless ($live)
+      <p class="sh-msg" style="text-align:center;font-size:17px">Online booking isn’t available right now.@if ($r->phone) Please call us on <a href="tel:{{ preg_replace('/[^\d+]/', '', $r->phone) }}">{{ $r->phone }}</a>.@endif</p>
+    @else
+    <div class="bm-split" data-step="pick">
+      <div class="sh-hero bm-hero">@if ($hero)<img src="{{ $hero }}" alt="{{ $r->name }}">@else<span class="shc-noimg"></span>@endif</div>
+      <div class="bm-side">
+        <div class="sbar bm-pill"><button type="button" class="sbar-btn" data-jump="who"><span data-pillparty>{{ $startParty }} {{ $startParty === 1 ? 'guest' : 'guests' }}</span></button><span class="sbar-dot"></span><button type="button" class="sbar-btn" data-jump="when"><span data-pilldate>Add date</span></button><span class="sbar-dot"></span><button type="button" class="sbar-btn" data-jump="time">Time</button></div>
+
+        <section class="bm-sec" id="bm-who">
+          <h1 class="bm-h">Who’s coming?</h1>
+          <div class="bm-row"><span>Guests</span>
+            <span class="bm-step" data-party>
+              <button type="button" data-n="{{ max(1, $startParty - 1) }}" aria-label="One fewer">−</button>
+              <b data-partyshow>{{ $startParty }}</b>
+              <button type="button" data-n="{{ min($maxParty, $startParty + 1) }}" aria-label="One more">+</button>
+            </span>
+          </div>
+          <p class="muted bm-note">More than {{ $maxParty }}, or planning a party? <a href="{{ route('public.groups', $r) }}" @if ($embed) target="_blank" rel="noopener" @endif>Send a group enquiry</a></p>
+        </section>
+
+        <section class="bm-sec" id="bm-when">
+          <h2 class="bm-h2">When?</h2>
+          <input type="hidden" data-date value="{{ $startDate }}">
+          <div class="bm-cal"><div class="scal-head"><button type="button" class="scal-nav" data-cm="-1" aria-label="Earlier month">‹</button><p class="scal-title" data-cmtitle></p><button type="button" class="scal-nav" data-cm="1" aria-label="Later month">›</button></div><div class="scal-grid" data-cmgrid></div></div>
+        </section>
+
+        <section class="bm-sec" id="bm-time">
+          <h2 class="bm-h2">What time?</h2>
+          <p class="muted" data-msg aria-live="polite"></p>
+          <div class="slots bm-slots" data-times></div>
+        </section>
+        @foreach ($bodyBefore as $b)@include('public.partials.book-block', ['b' => $b, 'where' => 'body'])@endforeach
+      </div>
+    </div>
+
+    <form data-step="details" hidden class="rp-wide">
+      <div class="rp-checkhead"><button type="button" class="rp-backbtn" data-back aria-label="Back">‹</button><h1 class="rp-big">Checkout. <span>Confirm your table</span></h1></div>
+      <div class="rp-check">
+        <div class="rp-checkform">
+          <h2 class="rp-num"><i>1.</i> Your details</h2>
+          <label class="field"><span>Email</span><input name="email" type="email" required autocomplete="email" maxlength="190"></label>
+          @if ($r->setting('ask_marketing'))<label class="switch rp-news"><input type="checkbox" name="marketing" value="1"> <span>{{ $r->marketingWording() }}</span></label>@endif
+          <div class="grid-2">
+            <label class="field"><span>Name</span><input name="name" required autocomplete="name" maxlength="120"></label>
+            <label class="field"><span>Mobile</span><input name="phone" type="tel" required autocomplete="tel" maxlength="40"></label>
+          </div>
+          <h2 class="rp-num"><i>2.</i> Your table</h2>
+          <details class="rp-notes"><summary>Add notes <small class="muted">(allergies, dietary needs, occasion, high chair)</small></summary><textarea name="notes" rows="3" maxlength="1000" aria-label="Notes"></textarea></details>
+          <div class="hp"><label>Leave empty <input name="website" tabindex="-1" autocomplete="off"></label></div>
+          <div class="notice notice-warn" data-deposit hidden></div>
+          @if ($r->setting('policy'))<p class="muted" style="font-size:13.5px">{{ $r->setting('policy') }}@if ($r->termsUrl()) <a href="{{ $r->termsUrl() }}" target="_blank" rel="noopener">Full booking terms</a>@endif</p>@endif
+          @if (trim((string) $r->setting('policy')) && $r->setting('policy_agree') !== 'never')
+            <label class="check" data-agree data-agree-mode="{{ $r->setting('policy_agree') }}" @if ($r->setting('policy_agree') === 'deposit') hidden @endif><input type="checkbox" name="agree" value="1"> <span>I agree to the booking policy above</span></label>
+          @endif
+          <p class="notice notice-err" data-err hidden></p>
+          <button class="rp-reserve" data-submit>Confirm booking</button>
+          <p class="rp-agree">Your details go to {{ $r->name }} to manage your booking.@if ($r->privacyUrl()) <a href="{{ $r->privacyUrl() }}" target="_blank" rel="noopener">Privacy notice</a>@endif · <a href="{{ route('privacy') }}" target="_blank" rel="noopener">BookSuite privacy</a></p>
+        </div>
+        <aside class="rp-sum">
+          <div class="rp-sumitem bm-sumitem">@if ($hero)<img src="{{ $hero }}" alt="">@endif<div><b>{{ $r->name }}</b><small data-chosen></small>@if ($r->address)<small>{{ collect([$r->address, $r->town])->filter()->implode(', ') }}</small>@endif</div></div>
+        </aside>
+      </div>
+    </form>
+
+    <div data-step="done" hidden class="done-big bm-done">
+      <div class="tick">@include('partials.icon', ['name' => 'check', 'class' => 'big'])</div>
+      <h2 data-done-title></h2>
+      <p data-done-msg></p>
+      <a class="btn btn-ghost" data-done-link href="#">View or cancel your booking</a>
+    </div>
+    @endunless
+    @if ($after)<div class="bp-after bm-after">@foreach ($after as $b)@include('public.partials.book-block', ['b' => $b, 'where' => 'body'])@endforeach</div>@endif
+  </div>
+  @include('public.partials.legal-links')
+  <p class="powered">Bookings by <a href="{{ config('booksuite.site_url') }}" target="_blank" rel="noopener">BookSuite</a></p>
+</div>
+@push('scripts')
+<script>
+/* Modern layout: the guests stepper, a month calendar for the date, and the pill bar. book.js does the booking itself. */
+(function () {
+  var root = document.querySelector('.bm [data-book]'); if (!root) { return; }
+  var date = root.querySelector('[data-date]'), grid = root.querySelector('[data-cmgrid]'), title = root.querySelector('[data-cmtitle]');
+  var min = root.dataset.min, max = root.dataset.max, ws = +root.dataset.weekstart || 0, maxParty = {{ $maxParty }};
+  var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'], DAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
+  var pad = function (n) { return (n < 10 ? '0' : '') + n; };
+  var shown = date.value.slice(0, 7);
+  function label() {
+    var d = new Date(date.value + 'T12:00:00');
+    root.querySelector('[data-pilldate]').textContent = d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  }
+  function draw() {
+    var y = +shown.slice(0, 4), m = +shown.slice(5, 7) - 1, first = new Date(Date.UTC(y, m, 1)), html = '';
+    title.textContent = MONTHS[m] + ' ' + y;
+    for (var w = 0; w < 7; w++) { html += '<span class="scal-wd">' + DAYS[(ws + w) % 7] + '</span>'; }
+    for (var b = 0; b < (first.getUTCDay() - ws + 7) % 7; b++) { html += '<span></span>'; }
+    var dim = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+    for (var d = 1; d <= dim; d++) {
+      var s = y + '-' + pad(m + 1) + '-' + pad(d), off = s < min || s > max;
+      html += '<button type="button" class="scal-d' + (off ? ' past' : '') + (s === date.value ? ' start' : '') + '" data-d="' + s + '"' + (off ? ' disabled' : '') + '><b>' + d + '</b></button>';
+    }
+    grid.innerHTML = html;
+    root.querySelector('[data-cm="-1"]').disabled = shown <= min.slice(0, 7);
+    root.querySelector('[data-cm="1"]').disabled = shown >= max.slice(0, 7);
+  }
+  grid.addEventListener('click', function (e) {
+    var b = e.target.closest('.scal-d'); if (!b || b.disabled) { return; }
+    date.value = b.dataset.d; draw(); label();
+    date.dispatchEvent(new Event('change'));
+    document.getElementById('bm-time').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+  root.querySelectorAll('[data-cm]').forEach(function (b) {
+    b.addEventListener('click', function () { var y = +shown.slice(0, 4), m = +shown.slice(5, 7) - 1 + +b.dataset.cm; var d = new Date(Date.UTC(y, m, 1)); shown = d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1); draw(); });
+  });
+  // Guests: book.js reads each button's data-n when clicked, so keep them one either side of the count.
+  var step = root.querySelector('[data-party]'), btns = step.querySelectorAll('button'), show = step.querySelector('[data-partyshow]');
+  btns.forEach(function (b) {
+    b.addEventListener('click', function () {
+      var n = +b.getAttribute('data-n');
+      show.textContent = n;
+      // After book.js has read data-n for this click.
+      setTimeout(function () {
+      btns[0].setAttribute('data-n', Math.max(1, n - 1)); btns[1].setAttribute('data-n', Math.min(maxParty, n + 1));
+      btns[0].disabled = n <= 1; btns[1].disabled = n >= maxParty;
+      root.querySelector('[data-pillparty]').textContent = n + (n === 1 ? ' guest' : ' guests');
+      }, 0);
+    });
+  });
+  btns[0].disabled = +show.textContent <= 1; btns[1].disabled = +show.textContent >= maxParty;
+  root.querySelectorAll('[data-jump]').forEach(function (b) { b.addEventListener('click', function () { document.getElementById('bm-' + b.dataset.jump).scrollIntoView({ behavior: 'smooth', block: 'start' }); }); });
+  draw(); label();
+})();
+</script>
+@endpush

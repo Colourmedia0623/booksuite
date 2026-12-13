@@ -80,7 +80,7 @@ class DesignKit
     /** Layout choices per kind. */
     public const LAYOUTS = [
         'email' => ['bar' => 'Coloured header', 'centred' => 'Centred, white header', 'boxed' => 'Framed card'],
-        'booking' => ['band' => 'Coloured header', 'photo' => 'Photo header', 'clean' => 'Clean and white', 'split' => 'Photo beside (wide screens)'],
+        'booking' => ['band' => 'Coloured header', 'photo' => 'Photo header', 'clean' => 'Clean and white', 'split' => 'Photo beside (wide screens)', 'modern' => 'Modern (big photo, step by step)'],
         'voucher' => ['card' => 'Card', 'ticket' => 'Ticket', 'framed' => 'Double frame', 'bold' => 'Full colour', 'split' => 'Photo beside'],
         'qrcard' => ['card' => 'Card', 'tent' => 'Folded table tent', 'round' => 'Round sticker', 'slim' => 'Slim strip'],
         'poster' => ['stack' => 'Stacked', 'band' => 'Colour band', 'framed' => 'Framed', 'split' => 'Photo half'],
@@ -122,6 +122,7 @@ class DesignKit
             'photo' => ['name' => 'Photo header', 'blurb' => 'Your photo behind your name', 'layout' => 'photo', 'bg' => '#f2efe9', 'panel' => '#ffffff', 'ink' => '#2b2f27', 'accent' => 'brand', 'head' => 'avenir', 'body' => 'avenir', 'radius' => 18, 'blocks' => ['photo', 'logo', 'name', 'address', 'links', 'info', 'form']],
             'clean' => ['name' => 'Clean', 'blurb' => 'White, colour only on buttons', 'layout' => 'clean', 'bg' => '#ffffff', 'panel' => '#ffffff', 'ink' => '#222222', 'accent' => 'brand', 'head' => 'avenir', 'body' => 'avenir', 'radius' => 12, 'blocks' => ['logo', 'name', 'address', 'intro', 'links', 'form', 'info']],
             'bistro' => ['name' => 'Bistro', 'blurb' => 'Cream and serif', 'layout' => 'clean', 'bg' => '#f5efe3', 'panel' => '#fffaf1', 'ink' => '#2d2620', 'accent' => '#8c2f2f', 'head' => 'didot', 'body' => 'georgia', 'radius' => 6, 'blocks' => ['logo', 'name', 'address', 'intro', 'links', 'info', 'form']],
+            'modern' => ['name' => 'Modern', 'blurb' => 'Big photo, one step at a time, like a hotel site', 'layout' => 'modern', 'bg' => '#ffffff', 'panel' => '#ffffff', 'ink' => '#1f2420', 'accent' => 'brand', 'head' => 'jakarta', 'body' => 'jakarta', 'radius' => 18, 'blocks' => ['photo', 'logo', 'name', 'address', 'links', 'info', 'form']],
             'split' => ['name' => 'Split', 'blurb' => 'Big photo beside the form', 'layout' => 'split', 'bg' => '#f4f4f1', 'panel' => '#ffffff', 'ink' => '#1f2420', 'accent' => 'brand', 'head' => 'futura', 'body' => 'helvetica', 'radius' => 16, 'blocks' => ['photo', 'logo', 'name', 'address', 'intro', 'links', 'info', 'form']],
             'night' => ['name' => 'Night', 'blurb' => 'Dark background', 'layout' => 'band', 'bg' => '#15181a', 'panel' => '#ffffff', 'ink' => '#1f2420', 'accent' => '#c9a45c', 'head' => 'didot', 'body' => 'avenir', 'radius' => 14, 'blocks' => ['logo', 'name', 'address', 'links', 'info', 'form']],
         ],

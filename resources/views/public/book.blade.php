@@ -39,6 +39,9 @@
   $layout = $ds['layout'];
   $vars = '--bp-bg:' . $ds['bg'] . ';--bp-panel:' . $ds['panel'] . ';--bp-radius:' . $ds['radius'] . 'px;--bp-head:' . $ds['headFont'] . ';--bp-body:' . $ds['bodyFont'] . ';--brand:' . $ds['accent'] . ';--brand-soft:' . $ds['accent'] . '1f;--brand-ink:' . $ds['accentInk'] . ';--w-text:' . $ds['ink'] . ';--bp-bg-ink:' . $ds['bgInk'] . ';';
 @endphp
+@if ($layout === 'modern')
+  @include('public.book-modern')
+@else
 <div class="bookpage bp bp-{{ $layout }} {{ $embed ? 'embed' : '' }} {{ $photoOn && $layout === 'split' && ! $embed ? 'bp-has-side' : '' }}" style="{{ $vars }}">
   @if ($photoOn && $layout === 'split' && ! $embed)<div class="bp-side" style="background-image:url('{{ $D['photo'] }}')"></div>@endif
   <div class="bookcard" data-party-start="{{ $startParty }}" data-book data-slots="{{ route('public.slots', $r) }}" data-post="{{ route('public.create', $r) }}" data-src="{{ $embed ? ($src ?? 'widget') : (request('src') === 'google' ? 'google' : 'online') }}">
@@ -101,6 +104,7 @@
   @include('public.partials.legal-links')
   <p class="powered">Bookings by <a href="{{ config('booksuite.site_url') }}" target="_blank" rel="noopener">BookSuite</a></p>
 </div>
+@endif
 @endsection
 @push('scripts')
 <script src="{{ asset('assets/book.js') }}?v={{ @filemtime(public_path('assets/book.js')) }}"></script>
