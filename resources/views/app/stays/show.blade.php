@@ -4,6 +4,7 @@
 @php $r = $restaurant; $m = fn ($p) => \App\Models\Booking::money((int) $p); $live = $s->holds(); @endphp
 @section('actions')
   <a class="btn btn-ghost" href="{{ route('app.stays.folio', [$r, $s]) }}" target="_blank">Print bill</a>
+  <a class="btn btn-ghost" href="{{ route('app.stays.email', [$r, $s]) }}" target="_blank">See guest email</a>
   <a class="btn btn-ghost" href="{{ route('app.stays', [$r, 'from' => $s->arrival->subDay()->format('Y-m-d')]) }}">Calendar</a>
 @endsection
 @section('content')

@@ -322,6 +322,7 @@ Route::middleware('auth')->group(function () {
             Route::post('/stays/{stay}/link', [\App\Http\Controllers\App\StaysController::class, 'sendLink'])->name('stays.link');
             Route::post('/stays/{stay}/table', [\App\Http\Controllers\App\StaysController::class, 'table'])->name('stays.table');
             Route::get('/stays/{stay}/bill', [\App\Http\Controllers\App\StaysController::class, 'folio'])->name('stays.folio');
+            Route::get('/stays/{stay}/email-preview', [\App\Http\Controllers\App\StaysController::class, 'emailPreview'])->name('stays.email');
         });
         Route::middleware('feature:vouchers')->group(function () {
             Route::get('/vouchers', [\App\Http\Controllers\App\VoucherController::class, 'index'])->name('vouchers');

@@ -292,6 +292,14 @@ class StaysController extends Controller
         return back()->with('ok', 'Booking details and a link to pay sent to ' . $stay->email . '.');
     }
 
+    /** What the guest's email looks like (nothing is sent). */
+    public function emailPreview(Request $request, Restaurant $restaurant, Stay $stay)
+    {
+        abort_unless($stay->restaurant_id === $restaurant->id, 404);
+        $kind = in_array($request->query('kind'), ['confirmed', 'reminder', 'cancelled', 'cancelled_by_you'], true) ? $request->query('kind') : 'confirmed';
+        return response()->view('mail.stay-guest', ['s' => $stay, 'r' => $restaurant, 'kind' => $kind]);
+    }
+
     public function folio(Restaurant $restaurant, Stay $stay)
     {
         $this->mine($restaurant, $stay);

@@ -24,7 +24,7 @@ class StayMail
     private function guest(Stay $s, string $kind, string $subject): void
     {
         if ($s->email) {
-            $this->notify->mail($s->email, $subject, 'mail.stay', ['s' => $s, 'r' => $s->restaurant, 'kind' => $kind], $s->restaurant->email);
+            $this->notify->mail($s->email, $subject, 'mail.stay-guest', ['s' => $s, 'r' => $s->restaurant, 'kind' => $kind], $s->restaurant->email);
         }
     }
 }
