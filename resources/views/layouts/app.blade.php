@@ -27,6 +27,7 @@
         <a class="{{ $is('app.floor') }}" href="{{ route('app.floor', $r) }}">@include('partials.icon', ['name' => 'floor']) Floor plan</a>
         <a class="{{ $is('app.waitlist') }}" href="{{ route('app.waitlist', $r) }}">@include('partials.icon', ['name' => 'hourglass']) Waitlist</a>
         <a class="{{ $is('app.guests*') }}" href="{{ route('app.guests', $r) }}">@include('partials.icon', ['name' => 'users']) Guests</a>
+        @if ($mgr)<a class="{{ $is('app.campaigns*') }}" href="{{ route('app.campaigns', $r) }}">@include('partials.icon', ['name' => 'mail']) Guest emails</a>@endif
         @php $newEnq = $r->enquiries()->where('status', 'new')->count(); @endphp
         <a class="{{ $is('app.groups*') }}" href="{{ route('app.groups', $r) }}">@include('partials.icon', ['name' => 'cake']) Groups @if ($newEnq)<span class="navcount">{{ $newEnq }}</span>@endif</a>
         <a class="{{ $is('app.events*') }}" href="{{ route('app.events', $r) }}">@include('partials.icon', ['name' => 'sparkle']) Events</a>

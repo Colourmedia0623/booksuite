@@ -1439,3 +1439,8 @@ body.inpanel { background: #f6f4ef; }
 .segchips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
 .segchips a { border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; font-size: 13px; font-weight: 700; text-decoration: none; color: var(--ink-2, #444); background: #fff; }
 .segchips a.on { background: var(--violet, #5f6d52); color: #fff; border-color: transparent; }
+.autogrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; align-items: start; }
+.autocard { margin: 0; }
+.autocard summary { display: flex; justify-content: space-between; gap: 10px; cursor: pointer; list-style: none; align-items: flex-start; }
+.autocard summary::-webkit-details-marker { display: none; }
+.autocard summary > span:first-child { display: flex; flex-direction: column; gap: 2px; font-size: 14px; }

@@ -53,6 +53,7 @@ class Tick extends Command
                 }
             });
         $this->stays();
+        $this->emails();
         // Once a day, in the 9 o’clock hour: tell managers what's running low.
         if (now()->hour === 9 && \Illuminate\Support\Facades\Cache::add('lowstock-' . now()->toDateString(), 1, 7200)) {
             foreach (\App\Models\Restaurant::whereHas('stockItems', fn ($q) => $q->where('active', true)->where('track', true)->whereNotNull('par')->whereColumn('on_hand', '<', 'par'))->get() as $r) {
@@ -70,6 +71,19 @@ class Tick extends Command
         \App\Models\Voucher::where('status', 'active')->whereDate('expires_on', '<', now()->toDateString())->update(['status' => 'expired']);
         \App\Models\Voucher::where('status', 'pending_payment')->where('created_at', '<', now()->subDays(2))->delete();
         return self::SUCCESS;
+    }
+
+    /** Guest emails: campaigns going out a batch at a time; automatic ones once a day, from 10am local time. */
+    private function emails(): void
+    {
+        $svc = app(\App\Services\Campaigns::class);
+        \App\Models\Campaign::where('status', 'sending')->with('restaurant')->get()->each(fn ($c) => $svc->runBatch($c, 300));
+        Restaurant::query()->whereIn('id', \App\Models\Campaign::where('status', 'on')->select('restaurant_id'))->get()->each(function ($r) use ($svc) {
+            $now = $r->wallNow();
+            if ($now->hour >= 10 && $now->hour < 20 && \Illuminate\Support\Facades\Cache::add('auto-emails-' . $r->id . '-' . $now->format('Y-m-d'), 1, 86400)) {
+                $svc->automatic($r);
+            }
+        });
     }
 
     /** Rooms & stays: let go of unpaid holds, send reminders, and sync calendars every half hour or so. */

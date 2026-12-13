@@ -75,6 +75,8 @@ Route::get('/r/{restaurant}/groups', [\App\Http\Controllers\Public\EnquiryContro
 Route::get('/r/{restaurant}/stay', [\App\Http\Controllers\Public\StayController::class, 'search'])->name('public.stay.search');
 Route::get('/r/{restaurant}/stay/{type}', [\App\Http\Controllers\Public\StayController::class, 'show'])->whereNumber('type')->name('public.stay.show');
 Route::post('/r/{restaurant}/stay/{type}', [\App\Http\Controllers\Public\StayController::class, 'book'])->whereNumber('type')->middleware('throttle:10,10')->name('public.stay.book');
+Route::get('/c/o/{token}.gif', [\App\Http\Controllers\Public\CampaignTrackController::class, 'open'])->name('public.campaign.open');
+Route::get('/c/c/{token}', [\App\Http\Controllers\Public\CampaignTrackController::class, 'click'])->name('public.campaign.click');
 Route::get('/g/{slug}/stay', [\App\Http\Controllers\Public\GroupStayController::class, 'search'])->name('public.group.stay');
 Route::get('/stay/{token}', [\App\Http\Controllers\Public\StayController::class, 'manage'])->name('public.stay.manage');
 Route::get('/stay/{token}/room-service', [\App\Http\Controllers\Public\OrderController::class, 'room'])->name('public.stay.roomservice');
@@ -355,6 +357,15 @@ Route::middleware('auth')->group(function () {
         Route::get('/guests/{guest}', [GuestController::class, 'show'])->middleware('feature:guests')->name('guests.show');
         Route::post('/guests/{guest}', [GuestController::class, 'update'])->name('guests.update');
         Route::post('/guests/{guest}/merge/{other}', [GuestController::class, 'merge'])->middleware('role:manager')->name('guests.merge');
+        Route::middleware('role:manager')->group(function () {
+            Route::get('/emails', [\App\Http\Controllers\App\CampaignController::class, 'index'])->name('campaigns');
+            Route::get('/emails/new', [\App\Http\Controllers\App\CampaignController::class, 'edit'])->name('campaigns.new');
+            Route::post('/emails', [\App\Http\Controllers\App\CampaignController::class, 'save'])->name('campaigns.store');
+            Route::get('/emails/{campaign}', [\App\Http\Controllers\App\CampaignController::class, 'edit'])->name('campaigns.edit');
+            Route::post('/emails/{campaign}', [\App\Http\Controllers\App\CampaignController::class, 'save'])->name('campaigns.save');
+            Route::post('/emails/{campaign}/send', [\App\Http\Controllers\App\CampaignController::class, 'start'])->name('campaigns.start');
+            Route::post('/emails/{campaign}/delete', [\App\Http\Controllers\App\CampaignController::class, 'delete'])->name('campaigns.delete');
+        });
         Route::get('/guests/{guest}/data', [GuestController::class, 'data'])->middleware('role:manager')->name('guests.data');
         Route::post('/guests/{guest}/forget', [GuestController::class, 'forget'])->middleware('role:manager')->name('guests.forget');
 
