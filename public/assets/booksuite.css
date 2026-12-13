@@ -1694,3 +1694,7 @@ body.inpanel { background: #f6f4ef; }
 .rp-amen { list-style: none; padding: 0; margin: 0; }
 .rp-amen li { padding: 16px 0; border-bottom: 1px solid #ece9e3; }
 .rp-amen li:last-child { border-bottom: 0; }
+/* Extras: just "Add" until chosen; room for the chat button beside the bottom bar */
+.rp-xgrid .xstep:not(.has) [data-dec], .rp-xgrid .xstep:not(.has) input { display: none; }
+.rp-bar { padding-right: 130px; }
+@media (max-width: 520px) { .rp-bar { padding-right: 16px; padding-bottom: 70px; } }

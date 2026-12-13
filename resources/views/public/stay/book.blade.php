@@ -231,7 +231,7 @@
   }
   f.querySelectorAll('.xstep').forEach(function (st) {
     var inp = st.querySelector('input'), max = +st.dataset.max, tile = st.closest('[data-xtile]'), days = tile.querySelector('.xdays'), inc = st.querySelector('[data-inc]');
-    function set(v) { v = Math.max(0, Math.min(max, v)); inp.value = v; tile.classList.toggle('on', v > 0); var ask = tile.querySelector('.xask'); if (ask) { ask.hidden = v === 0; } if (days) { days.hidden = v === 0; } if (max === 1) { inc.textContent = v ? 'Added ✓' : 'Add'; } sum(); }
+    function set(v) { v = Math.max(0, Math.min(max, v)); inp.value = v; tile.classList.toggle('on', v > 0); var ask = tile.querySelector('.xask'); if (ask) { ask.hidden = v === 0; } if (days) { days.hidden = v === 0; } if (max === 1) { inc.textContent = v ? 'Added ✓' : 'Add'; } else { inc.textContent = v ? '+' : 'Add'; } st.classList.toggle('has', v > 0); sum(); }
     setters[inp.name] = set;
     st.querySelector('[data-dec]').addEventListener('click', function () { set(+inp.value - 1); });
     inc.addEventListener('click', function () { set(max === 1 && +inp.value ? 0 : +inp.value + 1); });
