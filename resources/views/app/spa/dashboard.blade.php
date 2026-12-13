@@ -3,7 +3,7 @@
 @section('heading', 'Spa dashboard')
 @php
   $r = $restaurant; $m = fn ($p) => \App\Models\Booking::money((int) $p);
-  $names = ['next' => 'Coming up', 'now' => 'In treatment now', 'arrived' => 'Arrived', 'done' => 'Completed', 'noshow' => 'No-shows', 'cancelled' => 'Cancelled'];
+  $names = ['next' => 'Coming up', 'now' => 'In treatment now', 'arrived' => 'Arrived', 'close' => 'To close off', 'done' => 'Completed', 'noshow' => 'No-shows', 'cancelled' => 'Cancelled'];
   $donut = function ($pct, $col) { $C = 2 * M_PI * 40; $p = max(0, min(100, $pct)); return '<svg viewBox="0 0 100 100" width="104" height="104" aria-hidden="true"><circle cx="50" cy="50" r="40" fill="none" stroke="#e6ece6" stroke-width="12"/>' . ($p ? '<circle cx="50" cy="50" r="40" fill="none" stroke="' . $col . '" stroke-width="12" stroke-dasharray="' . round($p / 100 * $C, 2) . ' ' . round($C, 2) . '" transform="rotate(-90 50 50)" stroke-linecap="round"/>' : '') . '<text x="50" y="56" text-anchor="middle" font-size="20" font-weight="700" fill="#1f2a22">' . $p . '%</text></svg>'; };
 @endphp
 @section('actions')
@@ -25,7 +25,8 @@
     <a class="desk-num" href="{{ route('app.spa', $r) }}"><b>{{ $stats['treatments'] }}</b><span>Treatments today</span></a>
     <div class="desk-num"><b>{{ $m($stats['revenue']) }}</b><span>Booked revenue · {{ $m($stats['paid']) }} paid</span></div>
     <a class="desk-num{{ $tabs['now']->count() ? ' on' : '' }}" href="{{ route('app.spa.dashboard', [$r, 'tab' => 'now']) }}"><b>{{ $tabs['now']->count() }}</b><span>In treatment now</span></a>
-    <a class="desk-num{{ $late->count() ? ' warn' : '' }}" href="{{ route('app.spa.dashboard', [$r, 'tab' => 'next']) }}"><b>{{ $late->count() }}</b><span>Running late (not arrived)</span></a>
+    @if ($tabs['close']->count())<a class="desk-num warn" href="{{ route('app.spa.dashboard', [$r, 'tab' => 'close']) }}"><b>{{ $tabs['close']->count() }}</b><span>To close off</span></a>
+    @else<a class="desk-num{{ $late->count() ? ' warn' : '' }}" href="{{ route('app.spa.dashboard', [$r, 'tab' => 'next']) }}"><b>{{ $late->count() }}</b><span>Running late (not arrived)</span></a>@endif
     <div class="desk-num"><b>{{ $stats['inHouse'] }}</b><span>Hotel guests</span></div>
     <div class="desk-num{{ $stats['medical'] ? ' warn' : '' }}"><b>{{ $stats['medical'] }}</b><span>With health notes</span></div>
   </div>
@@ -34,6 +35,7 @@
 <div class="sd-grid">
   <div class="card" style="margin:0">
     <nav class="tabs desk-tabs">@foreach ($names as $k => $l)<a class="{{ $tab === $k ? 'on' : '' }}" href="{{ route('app.spa.dashboard', [$r, 'tab' => $k]) }}">{{ $l }} <span class="tabcount{{ $k === 'noshow' && $tabs[$k]->count() ? ' warn' : '' }}">{{ $tabs[$k]->count() }}</span></a>@endforeach</nav>
+    @if ($tab === 'close' && $tabs['close']->count())<p class="muted" style="font-size:13px;margin:6px 4px 0">These have finished but are still marked booked: mark each one done or a no-show so the reports and room bills are right.</p>@endif
     @forelse ($tabs[$tab] as $a)
       <div class="sd-row{{ $late->contains('id', $a->id) ? ' late' : '' }}">
         <span class="sd-time"><b>{{ $a->starts_at->format('H:i') }}</b><small>{{ $a->ends_at->format('H:i') }}</small></span>
@@ -42,12 +44,13 @@
           @if ($a->medical)<small class="spa-med">! {{ \Illuminate\Support\Str::limit($a->medical, 70) }}</small>@endif</span>
         <span class="sd-tags">@if ($a->stay)<em>{{ $a->stay->unit?->name ?? 'Staying' }}</em>@endif @if ($a->paid)<em>Paid</em>@endif @if ($late->contains('id', $a->id))<em class="warn">Late</em>@endif</span>
         <span class="sd-act">
-          @if ($a->status === 'booked')<form method="post" action="{{ route('app.spa.update', [$r, $a]) }}">@csrf<input type="hidden" name="do" value="arrived"><button class="btn btn-primary btn-sm">Arrived</button></form>
+          @if ($tab === 'close')<form method="post" action="{{ route('app.spa.update', [$r, $a]) }}" class="row" style="gap:4px">@csrf<button class="btn btn-primary btn-sm" name="do" value="completed">Done</button><button class="btn btn-ghost btn-sm" name="do" value="no_show">No-show</button></form>
+          @elseif ($a->status === 'booked')<form method="post" action="{{ route('app.spa.update', [$r, $a]) }}">@csrf<input type="hidden" name="do" value="arrived"><button class="btn btn-primary btn-sm">Arrived</button></form>
           @elseif ($a->status === 'arrived')<form method="post" action="{{ route('app.spa.update', [$r, $a]) }}">@csrf<input type="hidden" name="do" value="completed"><button class="btn btn-primary btn-sm">Done</button></form>@endif
         </span>
       </div>
     @empty
-      <p class="muted" style="padding:12px 4px">{{ ['next' => 'Nothing else booked today.', 'now' => 'No one in treatment right now.', 'arrived' => 'No one waiting.', 'done' => 'None finished yet.', 'noshow' => 'No no-shows today.', 'cancelled' => 'No cancellations today.'][$tab] }}</p>
+      <p class="muted" style="padding:12px 4px">{{ ['next' => 'Nothing else booked today.', 'now' => 'No one in treatment right now.', 'arrived' => 'No one waiting.', 'done' => 'None finished yet.', 'close' => 'Everything that’s finished is closed off.', 'noshow' => 'No no-shows today.', 'cancelled' => 'No cancellations today.'][$tab] }}</p>
     @endforelse
   </div>
 

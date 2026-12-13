@@ -57,6 +57,7 @@ class SpaController extends Controller
             'now' => $all->whereIn('status', ['booked', 'arrived'])->filter(fn ($a) => $a->starts_at->lte($now) && $a->ends_at->gt($now)),
             'arrived' => $all->where('status', 'arrived'),
             'done' => $all->where('status', 'completed'),
+            'close' => $all->whereIn('status', ['booked', 'arrived'])->filter(fn ($a) => $a->ends_at->lte($now)),
             'noshow' => $all->where('status', 'no_show'),
             'cancelled' => $all->where('status', 'cancelled'),
         ];
