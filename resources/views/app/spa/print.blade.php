@@ -23,7 +23,7 @@
             <td><b>{{ $a->name }}</b>{{ $a->people > 1 ? ' · ' . $a->people . ' people' : '' }}@if ($a->stay)<br><small>Staying · {{ $a->stay->unit?->name ?? 'room to be given' }}</small>@endif @if ($a->phone)<br><small>{{ $a->phone }}</small>@endif</td>
             <td>{{ $a->service->name }}<br><small>{{ $a->service->length() }}</small></td>
             @unless ($title)<td>{{ $a->staff?->name ?? '–' }}</td>@endunless
-            <td>{{ $a->room?->name ?? '–' }}</td>
+            <td>{{ $a->room ? ($a->room->site ? $a->room->site . ': ' : '') . $a->room->name : '–' }}</td>
             <td>@if ($a->medical)<div class="health">! {{ $a->medical }}</div>@endif {{ $a->notes }}</td>
             <td class="num">{{ $mo($a->price_pence) }}<br><small>{{ $a->paid ? 'Paid' : ($a->to_room ? 'To room' : 'To pay') }}</small></td>
             <td><div class="tick"></div></td>

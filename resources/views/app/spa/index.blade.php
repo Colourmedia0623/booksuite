@@ -9,7 +9,7 @@
   // Taller for short bookings (10-minute tee times), so each has room to show.
   $shortest = max(5, (int) ($services->min('duration_min') ?: 30)); $snapMin = max(5, min(15, (int) ($services->min('interval_min') ?: 15)));
   $ppm = $shortest < 30 ? round(30 / $shortest, 2) : 1.2; $H = ($c - $o) * $ppm;
-  $q = fn ($x = []) => route('app.spa', array_merge([$r, 'day' => $day, 'view' => $view, 'cat' => $cat ?: null, 'area' => $A['key']], $x));
+  $q = fn ($x = []) => route('app.spa', array_merge([$r, 'day' => $day, 'view' => $view, 'cat' => $cat ?: null, 'area' => $A['key'], 'site' => $site], $x));
   $colKey = $view === 'staff' ? 'staff_id' : 'room_id';
 @endphp
 @section('actions')
@@ -22,15 +22,16 @@
 <div class="spa-bar">
   <div class="spa-nav">
     <a class="spa-navbtn" href="{{ $q(['day' => $D->subDay()->format('Y-m-d')]) }}" aria-label="Day before">‹</a>
-    <form method="get" class="spa-date"><input type="hidden" name="view" value="{{ $view }}"><input type="hidden" name="cat" value="{{ $cat }}"><input type="hidden" name="area" value="{{ $A['key'] }}"><input type="date" name="day" value="{{ $day }}" aria-label="Day" onchange="this.form.submit()"></form>
+    <form method="get" class="spa-date"><input type="hidden" name="view" value="{{ $view }}"><input type="hidden" name="cat" value="{{ $cat }}"><input type="hidden" name="area" value="{{ $A['key'] }}"><input type="hidden" name="site" value="{{ $site }}"><input type="date" name="day" value="{{ $day }}" aria-label="Day" onchange="this.form.submit()"></form>
     @if ($day !== $today)<a class="spa-navbtn" href="{{ $q(['day' => $today]) }}">Today</a>@endif
     <a class="spa-navbtn" href="{{ $q(['day' => $D->addDay()->format('Y-m-d')]) }}" aria-label="Day after">›</a>
   </div>
   <div class="spa-seg">@foreach (['staff' => 'Staff', 'room' => $A['rooms'], 'facility' => $A['facilities']] as $k => $l)<a class="{{ $view === $k ? 'on' : '' }}" href="{{ $q(['view' => $k]) }}">{{ $l }}</a>@endforeach</div>
-  <form method="get" class="spa-filter"><input type="hidden" name="day" value="{{ $day }}"><input type="hidden" name="view" value="{{ $view }}"><input type="hidden" name="area" value="{{ $A['key'] }}">
+  <form method="get" class="spa-filter"><input type="hidden" name="day" value="{{ $day }}"><input type="hidden" name="view" value="{{ $view }}"><input type="hidden" name="area" value="{{ $A['key'] }}"><input type="hidden" name="site" value="{{ $site }}">
     <select name="cat" onchange="this.form.submit()" aria-label="Filter by type"><option value="">Filter: all {{ $A['many'] }}</option>@foreach ($categories as $k)<option @selected($cat === $k)>{{ $k }}</option>@endforeach</select>
     @if ($cat)<a href="{{ $q(['cat' => null]) }}">Reset</a>@endif
   </form>
+  @if ($sites->count() > 1)<div class="spa-seg">@foreach ($sites->prepend(null) as $sx)<a class="{{ $site === $sx ? 'on' : '' }}" href="{{ $q(['site' => $sx]) }}">{{ $sx ?? 'All ' . strtolower($A['sites']) }}</a>@endforeach</div>@endif
 </div>
 @if ($errors->any())<p class="notice notice-err">{{ $errors->first() }}</p>@endif
 <p class="notice notice-info" data-pastebar hidden>Click a time in the diary to paste the booking. <button type="button" class="btn btn-ghost btn-sm" data-pastecancel>Cancel</button></p>
@@ -41,7 +42,7 @@
 <div class="spa-cal" data-spacal data-day="{{ $day }}" data-open="{{ $o }}" data-ppm="{{ $ppm }}" data-snap="{{ $snapMin }}" data-view="{{ $view }}" data-move="{{ route('app.spa.move', [$r, '__ID__']) }}" data-token="{{ csrf_token() }}">
   <div class="spa-head" style="grid-template-columns: 64px repeat({{ $cols->count() }}, minmax(170px, 1fr))">
     <span></span>
-    @foreach ($cols as $col)<div class="spa-colhead"><b>{{ $col->name }}</b><small>{{ $col->subtitle ?: ($col->kind === 'facility' ? 'Up to ' . $col->capacity . ' at once' : '') }}</small></div>@endforeach
+    @foreach ($cols as $col)<div class="spa-colhead">@if ($col->site && $sites->count() > 1 && ! $site)<em class="spa-site">{{ $col->site }}</em>@endif<b>{{ $col->name }}</b><small>{{ $col->subtitle ?: ($col->kind === 'facility' ? 'Up to ' . $col->capacity . ' at once' : '') }}</small></div>@endforeach
   </div>
   <div class="spa-body" style="grid-template-columns: 64px repeat({{ $cols->count() }}, minmax(170px, 1fr)); height: {{ $H }}px">
     <div class="spa-times">@for ($t = $o; $t < $c; $t += 60)<span style="top: {{ ($t - $o) * $ppm }}px">{{ sprintf('%02d:%02d', intdiv($t, 60), $t % 60) }}</span>@endfor</div>
@@ -124,7 +125,7 @@
     <input type="hidden" name="start" data-nstart>
     <div class="grid-2">
       <label class="field" data-staffbox><span>{{ ucfirst($A['staff1']) }}</span><select name="staff_id" data-nstaff>@foreach ($r->spaResources()->where('area', $A['key'])->where('kind', 'staff')->where('active', true)->orderBy('sort')->get() as $x)<option value="{{ $x->id }}">{{ $x->name }}</option>@endforeach</select></label>
-      <label class="field"><span>Room or facility</span><select name="room_id" data-nroom><option value="">First free</option>@foreach ($r->spaResources()->where('area', $A['key'])->whereIn('kind', ['room', 'facility'])->where('active', true)->orderBy('sort')->get() as $x)<option value="{{ $x->id }}">{{ $x->name }}</option>@endforeach</select></label>
+      <label class="field"><span>Room or facility</span><select name="room_id" data-nroom><option value="">First free</option>@foreach ($r->spaResources()->where('area', $A['key'])->whereIn('kind', ['room', 'facility'])->where('active', true)->orderBy('site')->orderBy('sort')->get() as $x)<option value="{{ $x->id }}">{{ $x->site ? $x->site . ': ' : '' }}{{ $x->name }}</option>@endforeach</select></label>
     </div>
     @if ($inHouse->count())
       <label class="field"><span>Staying with us? <small>(links the booking to their room)</small></span><select name="stay_id" data-nstay><option value="">Not staying / walk-in</option>@foreach ($inHouse as $st)<option value="{{ $st->id }}">{{ $st->name }} · {{ $st->unit?->name ?? $st->type?->name }}</option>@endforeach</select></label>

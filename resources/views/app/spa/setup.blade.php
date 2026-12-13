@@ -26,6 +26,8 @@
 
 <div class="card">
   <h2>{{ $A['staff'] }}, {{ strtolower($A['rooms']) }} and {{ strtolower($A['facilities']) }}</h2>
+  <datalist id="sites-{{ $A['key'] }}">@foreach ($resources->pluck('site')->filter()->unique() as $sx)<option value="{{ $sx }}">@endforeach</datalist>
+  <p class="muted" style="font-size:13px;margin-top:-4px">More than one {{ strtolower($A['site']) }}? Give each {{ strtolower($A['facilities'] === 'Tees & courses' ? 'tee' : 'one') }} its {{ strtolower($A['site']) }} ({{ $A['siteEg'] }}) and the diary groups them, with a filter for each.</p>
   @foreach ($A['kinds'] as $kind => $label)
     <h3 style="margin:14px 0 6px">{{ $label }}</h3>
     @if ($kind === 'staff')
@@ -43,6 +45,7 @@
     @endif
     @foreach ($resources->where('kind', $kind) as $x)
       <form method="post" action="{{ route('app.spa.resource.save', [$r, $x]) }}" class="spa-resrow">@csrf<input type="hidden" name="kind" value="{{ $kind }}">
+        <input name="site" value="{{ $x->site }}" maxlength="60" placeholder="{{ $A['site'] }} ({{ $A['siteEg'] }})" aria-label="{{ $A['site'] }}" list="sites-{{ $A['key'] }}" style="max-width:190px">
         <input name="name" value="{{ $x->name }}" maxlength="80" required aria-label="Name">
         <input name="subtitle" value="{{ $x->subtitle }}" maxlength="80" placeholder="{{ $kind === 'staff' ? 'Role, e.g. Senior therapist' : 'Note' }}" aria-label="Note">
         @if ($kind === 'facility')<input name="capacity" type="number" min="1" max="50" value="{{ $x->capacity }}" title="People at once" aria-label="People at once">@endif
@@ -53,6 +56,7 @@
     @endforeach
     <form method="post" action="{{ route('app.spa.resource.save', $r) }}" class="spa-resrow add">@csrf<input type="hidden" name="kind" value="{{ $kind }}">
       <input name="name" maxlength="80" required placeholder="Add to {{ strtolower($label) }}{{ $kind === 'facility' ? ' (people at once →)' : '' }}" aria-label="New {{ $kind }}">
+      <input name="site" maxlength="60" placeholder="{{ $A['site'] }} ({{ $A['siteEg'] }})" aria-label="{{ $A['site'] }}" list="sites-{{ $A['key'] }}" style="max-width:190px">
       <input name="subtitle" maxlength="80" placeholder="{{ $kind === 'staff' ? 'Role' : 'Note' }}" aria-label="Note">
       @if ($kind === 'facility')<input name="capacity" type="number" min="1" max="50" value="6" title="People at once" aria-label="People at once">@endif
       <button class="btn btn-primary btn-sm">Add</button>

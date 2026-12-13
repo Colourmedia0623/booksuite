@@ -2054,3 +2054,4 @@ body.inpanel { background: #f6f4ef; }
 .mem-st.st-active { background: #e1efe4; color: #23472f; } .mem-st.st-past_due { background: #c81e2a; color: #fff; } .mem-st.st-pending { background: #fff1d6; color: #7a5310; } .mem-st.st-lapsed, .mem-st.st-cancelled { background: #eee; color: #666; }
 .mem-card { background: var(--green, #3f6b52); color: #fff; border-radius: 18px; padding: 22px 26px; display: flex; justify-content: space-between; gap: 14px; margin-bottom: 16px; flex-wrap: wrap; }
 .mem-card div { display: flex; flex-direction: column; gap: 3px; } .mem-card small { opacity: .85; } .mem-card b { font-size: 24px; } .mem-card .mem-st { align-self: flex-end; }
+.spa-site { display: block; font-style: normal; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: #4f6f5c; margin-bottom: 2px; }

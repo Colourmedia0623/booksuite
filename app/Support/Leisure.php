@@ -20,6 +20,10 @@ class Leisure
         'activities' => ['Activities', 'booking', 'bookings', 'guide', 'Guides & instructors', 'Rooms', 'Facilities', ['09:00', '18:00'], 'Fishing, bikes, guided walks, paddleboards', 'compass'],
     ];
 
+    /** What a place within an area is called: a golf club has courses. */
+    public const SITE = ['spa' => ['Building', 'e.g. Main spa'], 'golf' => ['Course', 'e.g. Championship course'], 'tennis' => ['Centre', 'e.g. Indoor centre'],
+        'archery' => ['Ground', 'e.g. North field'], 'club' => ['Building', 'e.g. Leisure club'], 'activities' => ['Place', 'e.g. The lake']];
+
     /** Areas switched on for this venue (the spa unless set otherwise). */
     public static function enabled(Restaurant $r): array
     {
@@ -34,7 +38,8 @@ class Leisure
         [$name, $one, $many, $staff1, $staff, $rooms, $fac, $hours, $eg, $icon] = self::AREAS[$key];
         return ['key' => $key, 'name' => $name, 'one' => $one, 'many' => $many, 'One' => ucfirst($one), 'Many' => ucfirst($many),
             'staff1' => $staff1, 'staff' => $staff, 'rooms' => $rooms, 'facilities' => $fac, 'eg' => $eg, 'icon' => $icon,
-            'kinds' => ['staff' => $staff, 'room' => $rooms, 'facility' => $fac], 'hours' => self::hours($r, $key)];
+            'kinds' => ['staff' => $staff, 'room' => $rooms, 'facility' => $fac], 'hours' => self::hours($r, $key),
+            'site' => self::SITE[$key][0], 'sites' => self::SITE[$key][0] . 's', 'siteEg' => self::SITE[$key][1]];
     }
 
     /** The area picked from the link, or the last one used, or the first. */

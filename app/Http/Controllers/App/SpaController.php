@@ -25,7 +25,10 @@ class SpaController extends Controller
         $view = array_key_exists($request->query('view'), SpaResource::KINDS) ? $request->query('view') : 'staff';
         $cat = (string) $request->query('cat');
         $A = Leisure::current($restaurant);
-        $cols = $restaurant->spaResources()->where('area', $A['key'])->where('kind', $view)->where('active', true)->orderBy('sort')->orderBy('name')->get();
+        $all = $restaurant->spaResources()->where('area', $A['key'])->where('kind', $view)->where('active', true)->orderBy('site')->orderBy('sort')->orderBy('name')->get();
+        $sites = $all->pluck('site')->filter()->unique()->values();
+        $site = $sites->contains($request->query('site')) ? $request->query('site') : null;
+        $cols = $site ? $all->where('site', $site)->values() : $all;
         $appts = $restaurant->spaAppointments()->where('area', $A['key'])->with('service', 'staff', 'room', 'stay.unit')
             ->whereDate('starts_at', $day)->whereIn('status', ['booked', 'arrived', 'completed', 'no_show'])
             ->when($cat !== '', fn ($q) => $q->whereHas('service', fn ($s) => $s->where('category', $cat)))
@@ -33,7 +36,7 @@ class SpaController extends Controller
         $services = $restaurant->spaServices()->where('area', $A['key'])->where('active', true)->with('resources')->orderBy('category')->orderBy('sort')->orderBy('name')->get();
         [$open, $close] = $A['hours'];
         $inHouse = $restaurant->stays()->whereIn('status', ['checked_in', 'confirmed'])->where('arrival', '<=', $day)->where('departure', '>=', $day)->with('unit')->orderBy('name')->get();
-        return view('app.spa.index', compact('day', 'today', 'view', 'cat', 'cols', 'appts', 'services', 'open', 'close', 'inHouse', 'A') + [
+        return view('app.spa.index', compact('day', 'today', 'view', 'cat', 'cols', 'appts', 'services', 'open', 'close', 'inHouse', 'A', 'sites', 'site') + [
             'categories' => $services->pluck('category')->filter()->unique()->values(),
             'counts' => ['booked' => $appts->whereIn('status', ['booked', 'arrived'])->count(), 'revenue' => $appts->whereIn('status', ['booked', 'arrived', 'completed'])->sum('price_pence')],
         ]);
@@ -212,14 +215,14 @@ class SpaController extends Controller
     public function saveResource(Request $request, Restaurant $restaurant, ?SpaResource $resource = null)
     {
         abort_if($resource && $resource->restaurant_id !== $restaurant->id, 404);
-        $d = $request->validate(['kind' => 'required|in:staff,room,facility', 'name' => 'required|string|max:80', 'subtitle' => 'nullable|string|max:80', 'capacity' => 'nullable|integer|min:1|max:50', 'sort' => 'nullable|integer|min:0|max:999']);
+        $d = $request->validate(['kind' => 'required|in:staff,room,facility', 'name' => 'required|string|max:80', 'subtitle' => 'nullable|string|max:80', 'capacity' => 'nullable|integer|min:1|max:50', 'sort' => 'nullable|integer|min:0|max:999', 'site' => 'nullable|string|max:60']);
         if ($d['kind'] === 'staff') {
             // Therapists live on the staff list: here only their order in the diary changes.
             abort_unless($resource && $resource->kind === 'staff', 404);
             $resource->update(['sort' => (int) ($d['sort'] ?? 0)]);
             return back()->with('ok', 'Order saved.');
         }
-        $fields = ['kind' => $d['kind'], 'name' => $d['name'], 'subtitle' => $d['subtitle'] ?? null, 'capacity' => (int) ($d['capacity'] ?? 1), 'sort' => (int) ($d['sort'] ?? 0), 'active' => $request->boolean('active', true)];
+        $fields = ['site' => trim((string) ($d['site'] ?? '')) ?: null, 'kind' => $d['kind'], 'name' => $d['name'], 'subtitle' => $d['subtitle'] ?? null, 'capacity' => (int) ($d['capacity'] ?? 1), 'sort' => (int) ($d['sort'] ?? 0), 'active' => $request->boolean('active', true)];
         $resource ? $resource->update($fields) : $restaurant->spaResources()->create($fields + ['area' => Leisure::current($restaurant)['key']]);
         return back()->with('ok', $d['name'] . ' saved.');
     }

@@ -10,7 +10,7 @@ class LeisureStarter
     /** area => [facilities [name, capacity, note], services [name, category, minutes, every, max people, per person, price, needs]] */
     private const SETS = [
         'golf' => [
-            [['1st tee', 4, 'Up to 4 players a tee time'], ['10th tee', 4, 'Up to 4 players a tee time'], ['Simulator bay', 1, 'One group at a time']],
+            [['1st tee', 4, 'Up to 4 players a tee time', 'Main course'], ['10th tee', 4, 'Up to 4 players a tee time', 'Main course'], ['Simulator bay', 1, 'One group at a time', null]],
             [['18 holes', 'Green fees', 10, 10, 4, true, 4500, 'facility', '1st tee'], ['9 holes', 'Green fees', 10, 10, 4, true, 2500, 'facility', '10th tee'],
              ['Simulator (1 hour)', 'Simulator', 60, 30, 4, false, 4000, 'facility', 'Simulator bay'], ['Lesson with a pro (30 min)', 'Lessons', 30, 30, 1, false, 3500, 'staff', null]],
         ],
@@ -43,8 +43,9 @@ class LeisureStarter
         }
         [$facilities, $services] = self::SETS[$area];
         $made = [];
-        foreach ($facilities as $i => [$name, $cap, $note]) {
-            $made[$name] = $r->spaResources()->create(['area' => $area, 'kind' => 'facility', 'name' => $name, 'capacity' => $cap, 'subtitle' => $note, 'sort' => $i, 'active' => true]);
+        foreach ($facilities as $i => $f) {
+            [$name, $cap, $note] = $f;
+            $made[$name] = $r->spaResources()->create(['site' => $f[3] ?? null, 'area' => $area, 'kind' => 'facility', 'name' => $name, 'capacity' => $cap, 'subtitle' => $note, 'sort' => $i, 'active' => true]);
         }
         foreach ($services as $i => [$name, $cat, $mins, $every, $max, $pp, $price, $needs, $where]) {
             $s = $r->spaServices()->create(['area' => $area, 'name' => $name, 'category' => $cat, 'duration_min' => $mins, 'interval_min' => $every, 'max_people' => $max,
