@@ -17,7 +17,7 @@
 <div id="till" data-base="{{ url('/app/' . $restaurant->slug . '/till') }}" data-app="{{ route('app.diary', $restaurant) }}" data-staff-url="{{ route('app.till.staff', $restaurant) }}" data-name="{{ $restaurant->name }}">
   <header class="tbar">
     <b class="tname">{{ $restaurant->name }}</b>
-    <nav><button type="button" data-go="tables" class="on">Tables</button><button type="button" data-go="quick">Quick sale</button></nav>
+    <nav><button type="button" data-go="tables" class="on">Tables</button><button type="button" data-go="quick">New sale</button></nav>
     <button type="button" class="ttill" data-tillname hidden title="Change which till this is"></button>
     <span class="tstaff" data-staffname></span>
     <button type="button" class="tlock" data-lock>Lock</button>
@@ -56,6 +56,8 @@
         <button type="button" class="tbtn" data-act="sendcourse">Send a course</button>
         <button type="button" class="tbtn" data-act="discount">Discount</button>
         <button type="button" class="tbtn" data-act="service">Service</button>
+        <button type="button" class="tbtn alloc" data-act="totable">To a table</button>
+        <button type="button" class="tbtn alloc" data-act="totab">To a bar tab</button>
         <button type="button" class="tbtn" data-act="move">Move</button>
         <button type="button" class="tbtn" data-act="custom">Other item</button>
         <button type="button" class="tbtn" data-act="printbill">Print bill</button>

@@ -35,6 +35,18 @@
         </form>
         @php $ps = (array) ($t->settings ?? []); @endphp
         <form method="post" action="{{ route('app.tills.printing', [$r, $t]) }}" style="margin-top:14px;border-top:1px solid var(--line);padding-top:12px">@csrf
+          <p style="margin:0 0 8px;font-weight:700;font-size:13.5px">This till’s screen</p>
+          <div class="grid-2">
+            <label class="field"><span>When the till opens</span><select name="start">
+              <option value="sale" @selected(($ps['start'] ?? 'sale') === 'sale')>Start a new sale straight away</option>
+              <option value="tables" @selected(($ps['start'] ?? '') === 'tables')>Show the tables</option>
+            </select></label>
+            <label class="field"><span>Menu</span><select name="layout">
+              <option value="tabs" @selected(($ps['layout'] ?? 'tabs') === 'tabs')>Categories as tabs along the top</option>
+              <option value="buttons" @selected(($ps['layout'] ?? '') === 'buttons')>Categories as large buttons</option>
+            </select></label>
+          </div>
+          <label class="switch" style="margin-bottom:12px"><input type="checkbox" name="images" value="1" @checked($ps['images'] ?? true)> Show pictures on the category buttons (from the dishes’ photos)</label>
           <p style="margin:0 0 8px;font-weight:700;font-size:13.5px">Printing on this till</p>
           <div class="grid-2">
             <label class="field"><span>Receipts</span><select name="receipt">
@@ -45,7 +57,7 @@
             <label class="field"><span>Paper</span><select name="width"><option value="80" @selected(($ps['width'] ?? 80) == 80)>80 mm receipt roll</option><option value="58" @selected(($ps['width'] ?? 80) == 58)>58 mm receipt roll</option></select></label>
           </div>
           <label class="switch" style="margin-bottom:10px"><input type="checkbox" name="kitchen" value="1" @checked($ps['kitchen'] ?? false)> Print a kitchen ticket when orders are sent from this till</label>
-          <button class="btn btn-ghost btn-sm">Save printing</button>
+          <button class="btn btn-ghost btn-sm">Save screen and printing</button>
         </form>
       </details>
     </div>

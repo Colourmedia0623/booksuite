@@ -58,9 +58,10 @@ class TillsController extends Controller
     public function printing(Request $request, Restaurant $restaurant, Till $till)
     {
         $this->mine($restaurant, $till);
-        $d = $request->validate(['receipt' => 'required|in:ask,auto,off', 'width' => 'required|in:58,80']);
-        $till->update(['settings' => array_merge((array) $till->settings, ['receipt' => $d['receipt'], 'width' => (int) $d['width'], 'kitchen' => $request->boolean('kitchen')])]);
-        return back()->with('ok', 'Printing saved for ' . $till->name . '.');
+        $d = $request->validate(['receipt' => 'required|in:ask,auto,off', 'width' => 'required|in:58,80', 'layout' => 'required|in:tabs,buttons', 'start' => 'required|in:sale,tables']);
+        $till->update(['settings' => array_merge((array) $till->settings, ['receipt' => $d['receipt'], 'width' => (int) $d['width'], 'kitchen' => $request->boolean('kitchen'),
+            'layout' => $d['layout'], 'images' => $request->boolean('images'), 'start' => $d['start']])]);
+        return back()->with('ok', 'Saved for ' . $till->name . '. Reopen the till on that device to see it.');
     }
 
     /** What every receipt shows: VAT number and a line at the bottom. */

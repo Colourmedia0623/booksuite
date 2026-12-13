@@ -116,6 +116,10 @@ class TillController extends Controller
                     'simulate' => $reader->provider === 'stripe' && app(\App\Services\CardMachines\StripeTerminal::class)->testMode()] : null;
             })(),
             'printing' => $this->printing($restaurant),
+            'screen' => (function () {
+                $set = (array) ($this->till->onTill?->settings ?? []);
+                return ['layout' => ($set['layout'] ?? 'tabs') === 'buttons' ? 'buttons' : 'tabs', 'images' => (bool) ($set['images'] ?? true), 'start' => ($set['start'] ?? 'sale') === 'tables' ? 'tables' : 'sale'];
+            })(),
             // What the till needs to keep working if the internet drops.
             'offline' => [
                 'serviceOn' => (bool) $restaurant->setting('service_on'), 'servicePercent' => (float) $restaurant->setting('service_percent'),
@@ -130,7 +134,7 @@ class TillController extends Controller
             'tabs' => $open->whereNull('table_id')->map(fn ($c) => ['id' => $c->id, 'label' => $c->label(), 'total' => $c->total()])->values(),
             'menus' => $menus->map(fn ($m) => ['id' => $m->id, 'name' => $m->name, 'sections' => $m->sections->map(fn ($s) => [
                 'id' => $s->id, 'name' => $s->name,
-                'items' => $s->items->whereNotNull('price_pence')->map(fn ($i) => ['id' => $i->id, 'name' => $i->name, 'price' => (int) $i->price_pence, 'available' => (bool) $i->available, 'options' => $i->options ?? [], 'allergens' => $i->allergens ?? [], 'course' => CheckItem::courseFor($i->setRelation('section', $s)), 'vat' => (int) $i->vat_rate])->values(),
+                'items' => $s->items->whereNotNull('price_pence')->map(fn ($i) => ['id' => $i->id, 'name' => $i->name, 'price' => (int) $i->price_pence, 'available' => (bool) $i->available, 'options' => $i->options ?? [], 'allergens' => $i->allergens ?? [], 'course' => CheckItem::courseFor($i->setRelation('section', $s)), 'vat' => (int) $i->vat_rate, 'photo' => $i->photo ? \Illuminate\Support\Facades\Storage::disk('public')->url($i->photo) : null])->values(),
             ])->filter(fn ($s) => $s['items']->isNotEmpty())->values()])->filter(fn ($m) => $m['sections']->isNotEmpty())->values(),
             'products' => $restaurant->stockItems()->where('active', true)->where('sell_on_till', true)->whereNotNull('sell_price_pence')->orderBy('category')->orderBy('name')->get()
                 ->map(fn ($p) => ['id' => $p->id, 'name' => $p->name, 'code' => $p->code, 'kind' => $p->category, 'vat' => (int) $p->sell_vat, 'price' => (int) $p->sell_price_pence, 'category' => \App\Models\StockItem::CATEGORIES[$p->category] ?? 'Other', 'left' => $p->show($p->on_hand), 'out' => $p->on_hand < ($p->sell_qty ?: $p->pack_size)])->values(),
@@ -358,6 +362,16 @@ class TillController extends Controller
         $d = $request->validate(['covers' => 'nullable|integer|min:0|max:200', 'name' => 'nullable|string|max:80']);
         $check->update(array_filter(['covers' => $d['covers'] ?? null, 'name' => $d['name'] ?? null], fn ($v) => $v !== null));
         return $this->fresh($request, $restaurant, $check);
+    }
+
+    /** Puts this bill onto another open bill: a table's or a bar tab. */
+    public function merge(Request $request, Restaurant $restaurant, Check $check)
+    {
+        $staff = $this->staff($request, $restaurant);
+        $this->mine($restaurant, $check);
+        $into = $restaurant->checks()->where('status', 'open')->findOrFail($request->integer('into'));
+        $into = $this->till->merge($check, $into, $staff);
+        return $this->fresh($request, $restaurant, $into);
     }
 
     public function move(Request $request, Restaurant $restaurant, Check $check)

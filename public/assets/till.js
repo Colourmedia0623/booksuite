@@ -4,7 +4,7 @@
 	if (!root) { return; }
 	var base = root.getAttribute('data-base');
 	var csrf = document.querySelector('meta[name=csrf-token]').content;
-	var S = { state: null, check: null, menu: 0, section: null, pin: '', idleTimer: null };
+	var S = { state: null, check: null, menu: 0, section: null, pin: '', idleTimer: null, sale: null };
 	var $ = function (s, el) { return (el || root).querySelector(s); };
 	var $$ = function (s, el) { return Array.prototype.slice.call((el || root).querySelectorAll(s)); };
 	var dlg = $('[data-dlg]'), dlgForm = $('[data-dlgform]');
@@ -397,6 +397,17 @@
 				});
 			});
 	}
+	/** After putting a sale on a table or tab: offer to send anything not yet sent, then back to a new sale. */
+	function allocated(j, where) {
+		var c = j.check, held = c ? heldLines(c, null) : [];
+		var next = function () { toast('On ' + where + '.'); if (S.sale) { S.check = null; showSale(); refresh(); } else { gotCheck(j); } };
+		if (!held.length) { next(); return; }
+		return ask({ title: 'Send to the kitchen?', text: held.length + ' item' + (held.length === 1 ? '' : 's') + ' on ' + where + ' haven’t been sent yet.', choices: [{ label: 'Send now', cls: 'primary' }, { label: 'Not yet' }] })
+			.then(function (v) {
+				if (v && v.choice === 0) { return api('POST', '/checks/' + c.id + '/send', {}).then(function (k) { printKitchen(c, held); toast((k.sent || 0) + ' sent to the kitchen'); next(); }); }
+				next();
+			});
+	}
 	function heldLines(c, course) { return (c.items || []).filter(function (i) { return i.status === 'held' && (!course || i.course === course); }).map(function (i) { return Object.assign({}, i); }); }
 
 	// ---- Printing (through the device's normal printing: any printer) -----
@@ -516,7 +527,7 @@
 		$('.tbar nav').style.visibility = view === 'lock' ? 'hidden' : '';
 		$('[data-lock]').style.visibility = view === 'lock' ? 'hidden' : '';
 	}
-	function showLock() { S.pin = ''; dots(); S.state = null; S.check = null; $('[data-staffname]').textContent = ''; show('lock'); }
+	function showLock() { S.pin = ''; dots(); S.state = null; S.check = null; S.sale = null; $('[data-staffname]').textContent = ''; show('lock'); }
 	function dots() {
 		var box = $('[data-dots]'), n = Math.max(4, S.pin.length), html = '';
 		for (var i = 0; i < n; i++) { html += '<i' + (i < S.pin.length ? ' class="on"' : '') + '></i>'; }
@@ -576,8 +587,30 @@
 		$('[data-staffname]').textContent = st.staff.name + (st.staff.manager ? ' (manager)' : '');
 		$('[data-pinmsg]').textContent = 'Enter your PIN';
 		renderTables();
-		if (S.check) { show('bill'); } else { show('tables'); }
+		// A counter till starts on a new sale; a table-service till starts on the tables.
+		if (S.sale === null) { S.sale = !st.screen || st.screen.start !== 'tables'; }
+		if (S.check) { show('bill'); } else if (S.sale) { showSale(); } else { show('tables'); }
 		poke();
+	}
+	/** The sale screen with nothing rung up yet. The bill is only opened when the first item goes on. */
+	function showSale() {
+		S.sale = true; S.check = null;
+		show('bill'); renderBill();
+		if (!$('[data-mitems]').children.length) { renderMenu(); }
+	}
+	function newSale() { leaveEmpty().then(function () { S.section = null; showSale(); refresh(); }); }
+	/** Leaving a bill with nothing on it: close it so it doesn't hang about as an empty tab. */
+	function leaveEmpty() {
+		var c = S.check;
+		if (c && !c.items.length && !(c.payments || []).length && !c.table_id && !c.name) {
+			S.check = null;
+			return api('POST', '/checks/' + c.id + '/void', {}).catch(function () {});
+		}
+		return Promise.resolve();
+	}
+	function ensureCheck() {
+		if (S.check) { return Promise.resolve(S.check); }
+		return api('POST', '/checks', { table_id: null, covers: 0, name: null }).then(function (j) { S.check = j.check; return j.check; });
 	}
 	function refresh() { return api('GET', '/state').then(loaded).catch(fail); }
 	function renderTables() {
@@ -605,24 +638,32 @@
 	function openCheck(id) { api('GET', '/checks/' + id).then(gotCheck).catch(fail); }
 	$$('[data-go]').forEach(function (b) {
 		b.addEventListener('click', function () {
-			if (b.getAttribute('data-go') === 'quick') { newCheck(null); return; }
-			S.check = null; refresh(); show('tables');
+			if (b.getAttribute('data-go') === 'quick') { newSale(); return; }
+			leaveEmpty().then(function () { S.check = null; S.sale = false; refresh(); show('tables'); });
 		});
 	});
-	$('[data-back]').addEventListener('click', function () { S.check = null; refresh(); show('tables'); });
+	$('[data-back]').addEventListener('click', function () { leaveEmpty().then(function () { S.check = null; S.sale = false; refresh(); show('tables'); }); });
 
 	// ---- Bill --------------------------------------------------------------
 	var COURSES = { 1: 'Starters', 2: 'Mains', 3: 'Desserts', 9: 'Drinks' };
 	function gotCheck(j) {
-		if (j.closed) { S.check = null; refresh(); show('tables'); return; }
+		if (j.closed) { S.check = null; refresh(); if (S.sale) { showSale(); } else { show('tables'); } return; }
 		S.check = j.check;
-		if (S.check.status === 'paid') { var done = S.check; toast('Paid in full. Bill closed.'); S.check = null; refresh(); show('tables'); afterPaid(done); return; }
+		if (S.check.status === 'paid') { var done = S.check; toast('Paid in full. Bill closed.'); S.check = null; refresh(); if (S.sale) { showSale(); } else { show('tables'); } afterPaid(done); return; }
 		if (S.check.status !== 'open') { toast('That bill is closed.'); S.check = null; refresh(); return; }
 		show('bill'); renderBill();
 		if (!$('[data-mitems]').children.length) { renderMenu(); }
 	}
 	function renderBill() {
 		var c = S.check;
+		$('.tbill').classList.toggle('empty', !c);
+		if (!c) {
+			$('[data-blabel]').textContent = 'New sale'; $('[data-bmeta]').textContent = '';
+			$('[data-ballergy]').hidden = true;
+			$('[data-bitems]').innerHTML = '<p class="bempty">Tap items to start a sale. Then take payment, or put it on a table or a bar tab.</p>';
+			$('[data-btotals]').innerHTML = ''; $('[data-heldn]').textContent = '';
+			return;
+		}
 		$('[data-blabel]').textContent = c.label + (c.number === 'new' ? ' · saved offline' : ' · #' + c.number);
 		$('[data-bmeta]').textContent = (c.covers ? c.covers + ' covers' : '') + (c.name && c.name !== c.label ? ' · ' + c.name : '') + (c.guest && c.guest.visits ? ' · visit ' + (c.guest.visits + 1) : '');
 		var al = $('[data-ballergy]');
@@ -666,7 +707,8 @@
 			.then(function (v) { if (!v) { return; } return choices[v.choice].run().then(gotCheck); }).catch(fail);
 	}
 	function act(name) {
-		var c = S.check; if (!c) { return; }
+		var c = S.check;
+		if (!c) { if (name !== 'details') { toast('Add something to the sale first.'); } return; }
 		var p = '/checks/' + c.id;
 		var run = {
 			send: function () { var lines = heldLines(c, null); return api('POST', p + '/send', {}).then(function (j) { gotCheck(j); toast((j.sent || 0) + ' sent to the kitchen'); if (j.sent) { printKitchen(c, lines); } }); },
@@ -700,6 +742,29 @@
 					.then(function (v) { if (!v) { return; } return guarded('POST', p + '/void', { reason: v.reason || null }).then(gotCheck); });
 			},
 			printbill: function () { printReceipt(c, 'bill'); return Promise.resolve(); },
+			totable: function () {
+				var tables = S.state.tables.filter(function (t) { return !t.check || t.check.id !== c.id; });
+				if (!tables.length) { toast('No tables set up yet.'); return Promise.resolve(); }
+				return ask({ title: 'Put this on a table', text: 'Tables with a bill open already get these added to it.', choices: tables.map(function (t) { return { label: t.name + (t.check ? ' · ' + money(t.check.total) : ''), cls: t.check ? 'open' : '' }; }) })
+					.then(function (v) {
+						if (!v || v.choice == null) { return; }
+						var t = tables[v.choice];
+						var go = t.check ? api('POST', p + '/merge', { into: t.check.id }) : api('POST', p + '/move', { table_id: t.id });
+						return go.then(function (j) { return allocated(j, t.name); });
+					});
+			},
+			totab: function () {
+				var tabs = (S.state.tabs || []).filter(function (x) { return x.id !== c.id; });
+				return ask({ title: 'Put this on a bar tab', text: tabs.length ? 'Add it to a tab that’s open, or start a new one.' : 'Start a tab with the guest’s name.',
+					fields: [{ name: 'name', label: 'New tab name', placeholder: 'e.g. Sam, or Table by the fire' }],
+					choices: tabs.map(function (x) { return { label: x.label + ' · ' + money(x.total) }; }), ok: 'Start new tab' })
+					.then(function (v) {
+						if (!v) { return; }
+						if (v.choice != null) { var t = tabs[v.choice]; return api('POST', p + '/merge', { into: t.id }).then(function (j) { return allocated(j, t.label); }); }
+						if (!v.name) { toast('Give the tab a name.', true); return; }
+						return api('POST', p + '/details', { covers: c.covers || 0, name: v.name }).then(function (j) { return allocated(j, v.name + '’s tab'); });
+					});
+			},
 			pay: function () {
 				var due = c.due;
 				if (due <= 0) { toast('Nothing left to pay on this bill.'); return Promise.resolve(); }
@@ -759,6 +824,22 @@
 		});
 		var m = menus[S.menu];
 		var secs = $('[data-msecs]'); secs.innerHTML = '';
+		var big = S.state.screen && S.state.screen.layout === 'buttons', q0 = (S.q || '').trim();
+		secs.hidden = big;
+		if (big && !q0 && (S.section === null || !m.sections.some(function (s) { return s.id === S.section; }))) {
+			// Categories as large buttons; tapping one opens its items.
+			S.section = null;
+			var grid = $('[data-mitems]'); grid.innerHTML = ''; grid.classList.add('cats');
+			m.sections.forEach(function (sx) {
+				var pic = S.state.screen.images ? (sx.items.filter(function (it) { return it.photo; })[0] || {}).photo : null;
+				var b = document.createElement('button'); b.type = 'button'; b.className = 'mcat' + (pic ? ' pic' : '');
+				b.innerHTML = (pic ? '<img src="' + esc(pic) + '" alt="" loading="lazy">' : '') + '<span><b>' + esc(sx.name) + '</b><small>' + sx.items.length + ' item' + (sx.items.length === 1 ? '' : 's') + '</small></span>';
+				b.addEventListener('click', function () { S.section = sx.id; renderMenu(); });
+				grid.appendChild(b);
+			});
+			return;
+		}
+		$('[data-mitems]').classList.remove('cats');
 		if (S.section === null || !m.sections.some(function (s) { return s.id === S.section; })) { S.section = m.sections[0].id; }
 		m.sections.forEach(function (s) {
 			var b = document.createElement('button'); b.type = 'button'; b.textContent = s.name; b.className = s.id === S.section ? 'on' : '';
@@ -772,6 +853,12 @@
 			list = [];
 			menus.forEach(function (mm) { mm.sections.forEach(function (ss) { ss.items.forEach(function (it) { if (it.name.toLowerCase().indexOf(q) > -1 || (it.code && String(it.code).toLowerCase() === q)) { list.push(it); } }); }); });
 			if (!list.length) { box.innerHTML = '<p>Nothing matches “' + esc(S.q) + '”.</p>'; return; }
+		}
+		if (big && !q) {
+			var back = document.createElement('button'); back.type = 'button'; back.className = 'mi mback';
+			back.innerHTML = '<b>← ' + esc(sec.name) + '</b><span>All categories</span>';
+			back.addEventListener('click', function () { S.section = null; renderMenu(); });
+			box.appendChild(back);
 		}
 		list.forEach(function (it) {
 			var b = document.createElement('button'); b.type = 'button';
@@ -804,7 +891,7 @@
 			var code = s.value.trim(); if (!code || !S.state) { return; }
 			var hit = (S.state.products || []).filter(function (p) { return p.code && String(p.code).toLowerCase() === code.toLowerCase(); })[0];
 			if (hit) {
-				if (!S.check) { toast('Open a bill first.'); return; }
+				if (!S.check && !S.sale) { toast('Open a bill first.'); return; }
 				if (hit.out) { toast(hit.name + ' is out of stock.', true); }
 				else { addItem({ pid: hit.id, name: hit.name }); }
 				s.value = ''; S.q = ''; renderMenu();
@@ -812,7 +899,11 @@
 		});
 	})();
 	function addItem(it) {
-		if (!S.check) { return; }
+		if (!S.check) {
+			if (!S.sale) { return; }
+			ensureCheck().then(function () { addItem(it); }).catch(fail);
+			return;
+		}
 		if (it.pid) {
 			api('POST', '/checks/' + S.check.id + '/products', { product_id: it.pid, qty: 1 }).then(function (j) { gotCheck(j); toast(it.name + ' added'); refresh(); }).catch(fail);
 			return;

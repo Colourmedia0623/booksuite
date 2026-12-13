@@ -206,6 +206,31 @@ class Till
         $this->audit($c->restaurant, $by, 'move', $c, ['from' => $from, 'to' => $to?->name]);
     }
 
+    /**
+     * Adds everything on one bill to another (e.g. a sale rung up at the counter going onto a table's
+     * bill, or onto a bar tab). The first bill is then closed. Not for bills with payments on them.
+     */
+    public function merge(Check $from, Check $into, PosStaff $by): Check
+    {
+        $this->mustBeOpen($from);
+        $this->mustBeOpen($into);
+        abort_unless($from->restaurant_id === $into->restaurant_id && $from->id !== $into->id, 422);
+        $from->load('items', 'payments');
+        if ($from->paid() > 0) {
+            throw ValidationException::withMessages(['check' => 'This bill has a payment on it, so it can’t be added to another.']);
+        }
+        DB::transaction(function () use ($from, $into, $by) {
+            CheckItem::where('check_id', $from->id)->update(['check_id' => $into->id]);
+            \App\Models\Ticket::where('check_id', $from->id)->update(['check_id' => $into->id]);
+            if ($from->covers > $into->covers) {
+                $into->update(['covers' => $from->covers]);
+            }
+            $from->update(['status' => 'void', 'closed_at' => now(), 'closed_by' => $by->id]);
+            $this->audit($from->restaurant, $by, 'merge', $into, ['from' => $from->number, 'items' => $from->items->count()]);
+        });
+        return $into->fresh();
+    }
+
     /** Close a bill with nothing on it, or void a whole bill (manager). */
     public function voidCheck(Check $c, PosStaff $by, ?string $reason, ?string $pin): void
     {
