@@ -184,6 +184,8 @@ Route::middleware('auth')->group(function () {
             Route::post('/till/checks/{check}/products', [\App\Http\Controllers\App\TillController::class, 'addProduct']);
             Route::post('/till/checks/{check}/send', [\App\Http\Controllers\App\TillController::class, 'send']);
             Route::post('/till/checks/{check}/merge', [\App\Http\Controllers\App\TillController::class, 'merge']);
+            Route::post('/till/items/{item}/more', [\App\Http\Controllers\App\TillController::class, 'more']);
+            Route::post('/till/items/{item}/less', [\App\Http\Controllers\App\TillController::class, 'less']);
             Route::post('/till/tiles', [\App\Http\Controllers\App\TillController::class, 'tiles']);
             Route::post('/till/checks/{check}/discount', [\App\Http\Controllers\App\TillController::class, 'discount']);
             Route::post('/till/checks/{check}/service', [\App\Http\Controllers\App\TillController::class, 'service']);

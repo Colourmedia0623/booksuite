@@ -318,6 +318,22 @@ class TillController extends Controller
         return $res->setData(array_merge($res->getData(true), ['sent' => $n]));
     }
 
+    public function more(Request $request, Restaurant $restaurant, CheckItem $item)
+    {
+        $staff = $this->staff($request, $restaurant);
+        $this->mine($restaurant, $item->check);
+        $new = $this->till->more($item, $staff, 1);
+        return response()->json($this->fresh($request, $restaurant, $item->check->fresh())->getData(true) + ['line' => $new->id]);
+    }
+
+    public function less(Request $request, Restaurant $restaurant, CheckItem $item)
+    {
+        $staff = $this->staff($request, $restaurant);
+        $this->mine($restaurant, $item->check);
+        $this->till->less($item, $staff, $request->input('reason'), $request->input('pin'));
+        return $this->fresh($request, $restaurant, $item->check->fresh());
+    }
+
     public function qty(Request $request, Restaurant $restaurant, CheckItem $item)
     {
         $this->staff($request, $restaurant);

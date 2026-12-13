@@ -212,3 +212,10 @@ button { cursor: pointer; }
 .tt.newtab { border: 2px dashed #5f6d52; background: #fff; color: #5f6d52; }
 .tt.newtab small { color: #6f7468; }
 .tbar nav button span:empty { display: none; }
+/* Quantity tiles on a bill line */
+.qtyrow { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; align-items: center; margin: 6px 0 10px; }
+.qbtn { height: 96px; border: 0; border-radius: 18px; background: #5f6d52; color: #fff; font: inherit; font-size: 44px; font-weight: 800; cursor: pointer; }
+.qbtn[data-q="-"] { background: #ece4de; color: #2b2f27; }
+.qbtn:active { transform: scale(.96); }
+.qnum { text-align: center; font-size: 44px; }
+.qopts { margin: 0 0 10px; color: #6f7468; }

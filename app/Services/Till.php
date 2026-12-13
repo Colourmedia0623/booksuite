@@ -89,12 +89,16 @@ class Till
         // Sold offline: it was sold, so record it even if it's been marked sold out since.
         [$lines] = app(Orders::class)->price($c->restaurant, [['id' => $item->id, 'qty' => $qty, 'opts' => $opts, 'notes' => $notes]], true, $offline);
         $l = $lines[0];
-        return $c->items()->create([
+        $new = $c->items()->create([
             'menu_item_id' => $item->id, 'name' => $item->name, 'qty' => $l['qty'], 'unit_pence' => $l['unit_pence'], 'vat_rate' => (int) $item->vat_rate,
             'course' => $crs = (in_array($course, [1, 2, 3, 9], true) ? $course : CheckItem::courseFor($item)), 'options' => $l['options'], 'notes' => $l['notes'],
             // Drinks are poured at the bar, so they never wait to be sent to the kitchen.
             'seat' => $seat ?: null, 'status' => $crs === 9 ? 'sent' : 'held', 'sent_at' => $crs === 9 ? now() : null, 'added_by' => $by->id,
         ]);
+        if ($new->status === 'sent') {
+            app(Inventory::class)->checkItemsSold($c, [$new], $by->name); // a drink, poured now
+        }
+        return $new;
     }
 
     /** A stock product sold as it is (a bottle to take home, a bag of coffee). Goes straight on the bill. */
@@ -146,6 +150,75 @@ class Till
         app(Inventory::class)->checkItemsSold($c, $held, $by->name);
         $this->audit($c->restaurant, $by, 'send', $c, ['items' => $held->count(), 'course' => $course]);
         return $held->count();
+    }
+
+    /** One more of a line: held lines just count up; for lines already sent or poured, a new line goes on. */
+    public function more(CheckItem $i, PosStaff $by, int $n = 1): CheckItem
+    {
+        $c = $i->check;
+        $this->mustBeOpen($c);
+        if ($i->status === 'void') {
+            throw ValidationException::withMessages(['qty' => 'That line was taken off the bill.']);
+        }
+        if ($i->status === 'held') {
+            $i->update(['qty' => min(99, $i->qty + $n)]);
+            return $i;
+        }
+        $bar = $i->course === 9 || ! $i->menu_item_id; // drinks, products and other items go straight on
+        $new = $i->replicate(['ticket_id']);
+        $new->fill(['qty' => $n, 'status' => $bar ? 'sent' : 'held', 'sent_at' => $bar ? now() : null, 'void_reason' => null, 'added_by' => $by->id]);
+        $new->save();
+        if ($bar) {
+            app(Inventory::class)->checkItemsSold($c, [$new], $by->name);
+        }
+        $this->audit($c->restaurant, $by, 'more', $c, ['item' => $i->name, 'qty' => $n]);
+        return $new;
+    }
+
+    /**
+     * One fewer of a line. Not yet sent: just counts down. Sent: needs a reason and a manager, except a drink
+     * the same person rang up in the last five minutes, which is put right as a mistake (stock goes back).
+     */
+    public function less(CheckItem $i, PosStaff $by, ?string $reason, ?string $pin): void
+    {
+        $c = $i->check;
+        $this->mustBeOpen($c);
+        if ($i->status === 'void') {
+            return;
+        }
+        if ($i->status === 'held') {
+            $i->qty > 1 ? $i->update(['qty' => $i->qty - 1]) : $i->delete();
+            return;
+        }
+        $mistake = $i->course === 9 && $i->added_by === $by->id && $i->created_at && $i->created_at->gt(now()->subMinutes(5));
+        $ok = null;
+        if (! $mistake) {
+            if (! $reason) {
+                throw ValidationException::withMessages(['reason' => 'Say why it’s being taken off (e.g. sent back, wrong order).']);
+            }
+            $ok = $this->approver($c->restaurant, $by, $pin);
+        }
+        $why = $mistake ? 'Rung up by mistake' : mb_substr($reason, 0, 120);
+        DB::transaction(function () use ($i, $why, &$gone) {
+            if ($i->qty > 1) {
+                $gone = $i->replicate();
+                $gone->fill(['qty' => 1, 'status' => 'void', 'void_reason' => $why]);
+                $gone->save();
+                $i->update(['qty' => $i->qty - 1]);
+            } else {
+                $i->update(['status' => 'void', 'void_reason' => $why]);
+                $gone = $i;
+            }
+        });
+        if ($mistake || $why === 'Not wanted') {
+            app(Inventory::class)->checkItemReturned($gone, $by->name); // nothing was poured or made
+        }
+        if ($i->ticket_id) {
+            $t = new Ticket(['check_id' => $c->id, 'label' => 'VOID · ' . $c->label(), 'course' => $i->course, 'station' => $i->course === 9 ? 'bar' : 'kitchen', 'lines' => [['qty' => 1, 'name' => 'NO ' . $i->name, 'options' => $i->options, 'notes' => $why, 'seat' => $i->seat]]]);
+            $t->restaurant_id = $c->restaurant_id;
+            $t->save();
+        }
+        $this->audit($c->restaurant, $by, 'void', $c, ['item' => $i->name, 'qty' => 1, 'pence' => $i->unit_pence, 'reason' => $why], $ok);
     }
 
     /** Remove an item. Held items go freely; sent items need a reason, and a manager if a staff member does it. */

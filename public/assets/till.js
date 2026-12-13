@@ -703,20 +703,41 @@
 		$$('[data-act="send"], [data-act="sendcourse"]').forEach(function (x) { x.hidden = !held; });
 		$('[data-act=send]').disabled = !held;
 	}
+	/** Lines for the same thing (same name and choices) count together: "3× Rum" even if added at different times. */
+	function sameLines(i) {
+		var key = i.name + '|' + (i.options || []).join(',');
+		return (S.check ? S.check.items : []).filter(function (x) { return x.status !== 'void' && x.name + '|' + (x.options || []).join(',') === key; });
+	}
+	/** Tap a line on the bill: big tiles to add one more, take one off, or remove them all. */
 	function itemActions(i) {
-		var choices = [];
-		if (i.status === 'held') {
-			choices.push({ label: 'One more', run: function () { return api('POST', '/items/' + i.id + '/qty', { qty: i.qty + 1 }); } });
-			choices.push({ label: 'One fewer', run: function () { return api('POST', '/items/' + i.id + '/qty', { qty: i.qty - 1 }); } });
-			choices.push({ label: 'Remove', cls: 'danger', run: function () { return api('POST', '/items/' + i.id + '/void', {}); } });
-		} else {
-			choices.push({ label: 'Void (take off the bill)', cls: 'danger', run: function () {
-				return ask({ title: 'Void ' + i.name, fields: [{ name: 'reason', label: 'Why?', type: 'select', options: [['Sent back', 'Sent back'], ['Wrong order', 'Wrong order'], ['Not wanted', 'Not wanted'], ['Spilled or dropped', 'Spilled or dropped'], ['Waste', 'Waste'], ['Other', 'Other']] }], ok: 'Void it' })
-					.then(function (v) { if (!v) { throw new Error('cancelled'); } return guarded('POST', '/items/' + i.id + '/void', { reason: v.reason }); });
-			} });
-		}
-		ask({ title: i.qty + '× ' + i.name, choices: choices.map(function (c) { return { label: c.label, cls: c.cls }; }) })
-			.then(function (v) { if (!v) { return; } return choices[v.choice].run().then(gotCheck); }).catch(fail);
+		var lines = sameLines(i); if (!lines.length) { return; }
+		var total = lines.reduce(function (a, x) { return a + x.qty; }, 0), last = lines[lines.length - 1];
+		var held = lines.filter(function (x) { return x.status === 'held'; }).length === lines.length;
+		var html = '<div class="qtyrow"><button type="button" class="qbtn" data-q="-" aria-label="One fewer">−</button><b class="qnum">' + total + '</b><button type="button" class="qbtn" data-q="+" aria-label="One more">+</button></div>' +
+			((i.options && i.options.length) ? '<p class="qopts">' + esc(i.options.join(', ')) + '</p>' : '');
+		ask({ title: i.name, html: html, choices: [{ label: held ? 'Remove from the bill' : 'Void all ' + total + ' (take off the bill)', cls: 'danger' }],
+			onOpen: function (form, finish) { $$('[data-q]', form).forEach(function (b) { b.addEventListener('click', function () { finish({ q: b.getAttribute('data-q') }); }); }); } })
+			.then(function (v) {
+				if (!v) { return; }
+				var again = function (j) { gotCheck(j); var nx = sameLines(i); if (nx.length) { itemActions(nx[nx.length - 1]); } };
+				if (v.q === '+') { return api('POST', '/items/' + last.id + '/more', {}).then(again); }
+				if (v.q === '-') {
+					return api('POST', '/items/' + last.id + '/less', {}).then(again).catch(function (e) {
+						if (!(e.data && e.data.errors && e.data.errors.reason)) { throw e; }
+						return whyVoid(i.name).then(function (reason) { if (!reason) { return; } return guarded('POST', '/items/' + last.id + '/less', { reason: reason }).then(again); });
+					});
+				}
+				// Remove or void every line of it.
+				if (held) { return lines.reduce(function (p, x) { return p.then(function () { return api('POST', '/items/' + x.id + '/void', {}); }); }, Promise.resolve()).then(gotCheck); }
+				return whyVoid(i.name).then(function (reason) {
+					if (!reason) { return; }
+					return lines.reduce(function (p, x) { return p.then(function () { return guarded('POST', '/items/' + x.id + '/void', { reason: reason }); }); }, Promise.resolve()).then(gotCheck);
+				});
+			}).catch(fail);
+	}
+	function whyVoid(name) {
+		var why = ['Sent back', 'Wrong order', 'Not wanted', 'Spilled or dropped', 'Waste', 'Other'];
+		return ask({ title: 'Why is ' + name + ' coming off?', choices: why.map(function (w) { return { label: w }; }) }).then(function (v) { return v && v.choice != null ? why[v.choice] : null; });
 	}
 	function act(name) {
 		var c = S.check;
