@@ -4,6 +4,8 @@
   <label class="field"><span>Saving on the whole package (%)</span><input type="number" step="0.5" min="0" max="90" name="discount" value="{{ old('discount', $p->discount) }}"></label>
 </div>
 <label class="field"><span>Description</span><textarea name="description" rows="2" maxlength="500">{{ old('description', $p->description) }}</textarea></label>
+<label class="field"><span>Terms for this rate <small>(optional; shown in “More details”. Leave empty to use your usual cancellation policy.)</small></span><textarea name="terms" rows="2" maxlength="2000">{{ old('terms', $p->terms) }}</textarea></label>
+<label class="switch" style="margin-bottom:10px"><input type="checkbox" name="nonrefundable" value="1" @checked(old('nonrefundable', $p->nonrefundable))> <span>Non-refundable, paid in full when booking <small class="muted">(needs online payments set up; guests can’t cancel for a refund)</small></span></label>
 <p style="margin:4px 0 6px;font-weight:700;font-size:13.5px">Included</p>
 <div class="xstaff">
   <label class="switch" style="align-self:center"><input type="checkbox" name="breakfast" value="1" @checked($p->breakfast)> Breakfast <small class="muted">(for rooms where it’s extra)</small></label>

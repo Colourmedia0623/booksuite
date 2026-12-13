@@ -259,6 +259,47 @@ class StayEngine
         })->filter(fn ($x) => $x['free'] > 0 && ($x['type']->sleeps >= $adults + $children))->values();
     }
 
+    /**
+     * The guest calendar: for each night from $from to $to (exclusive), the lowest nightly price among room types
+     * that take this party and still have a room free that night. Null when nothing is free.
+     * Returns ['Y-m-d' => pence|null].
+     */
+    public function calendar(Restaurant $r, CarbonImmutable $from, CarbonImmutable $to, int $adults, int $children = 0, ?StayType $only = null): array
+    {
+        $guests = $adults + $children;
+        $types = $r->stayTypes()->where('active', true)->when($only, fn ($q) => $q->whereKey($only->id))
+            ->with(['units' => fn ($q) => $q->where('active', true)->where('housekeeping', '!=', 'out')])->get();
+        $unitIds = $types->flatMap->units->pluck('id');
+        $f = $from->format('Y-m-d');
+        $t = $to->format('Y-m-d');
+        $stays = Stay::whereIn('stay_unit_id', $unitIds)->whereIn('status', Stay::HOLDING)->where('arrival', '<', $t)->where('departure', '>', $f)
+            ->where(fn ($q) => $q->where('status', '!=', 'awaiting_payment')->orWhere('hold_until', '>', now()))
+            ->get(['stay_unit_id', 'arrival', 'departure'])->groupBy('stay_unit_id');
+        $blocks = StayBlock::whereIn('stay_unit_id', $unitIds)->where('date_from', '<', $t)->where('date_to', '>', $f)->get()->groupBy('stay_unit_id');
+        $out = [];
+        for ($d = $from; $d->lt($to); $d = $d->addDay()) {
+            $out[$d->format('Y-m-d')] = null;
+        }
+        foreach ($types as $type) {
+            $units = $type->units->each(fn ($u) => $u->setRelation('type', $type))->filter(fn ($u) => $u->fits($guests));
+            if ($units->isEmpty()) {
+                continue;
+            }
+            $extra = max(0, $guests - $type->included) * $type->extra_guest_pence;
+            $nights = $this->quote($type, $from, $to, $adults, $children, [], false, 0, ['auto' => false])['nights'];
+            foreach ($nights as $n) {
+                $ds = $n['date'];
+                $free = $units->contains(fn ($u) => ! $stays->get($u->id, collect())->contains(fn ($s) => $s->arrival->format('Y-m-d') <= $ds && $s->departure->format('Y-m-d') > $ds)
+                    && ! $blocks->get($u->id, collect())->contains(fn ($b) => $b->date_from->format('Y-m-d') <= $ds && $b->date_to->format('Y-m-d') > $ds));
+                if ($free) {
+                    $price = (int) $n['pence'] + $extra;
+                    $out[$ds] = $out[$ds] === null ? $price : min($out[$ds], $price);
+                }
+            }
+        }
+        return $out;
+    }
+
     /** What to take now, by the restaurant's payment setting. */
     public function deposit(Restaurant $r, array $quote, ?string $mode = null): int
     {

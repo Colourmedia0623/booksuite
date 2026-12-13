@@ -206,9 +206,21 @@ class StaySetupController extends Controller
             'stays_cancel_days' => 'required|integer|min:-1|max:90', 'stays_noshow' => 'required|in:night,full,none',
             'stays_checkin' => 'required|date_format:H:i', 'stays_checkout' => 'required|date_format:H:i', 'stays_ahead_days' => 'required|integer|min:7|max:730',
             'stays_reminder_days' => 'required|integer|min:0|max:14', 'stays_policy' => 'nullable|string|max:2000', 'stays_rules' => 'nullable|string|max:2000',
-            'stays_room_service_note' => 'nullable|string|max:200',
+            'stays_room_service_note' => 'nullable|string|max:200', 'stays_notice' => 'nullable|string|max:400',
             'stays_pet_fee' => 'nullable|numeric|min:0|max:500', 'stays_requests' => 'nullable|string|max:1500',
+            'stays_hero' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:8192', 'stays_dining_photo' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:8192',
         ]);
+        // The booking page's main photo of the place, and a photo for the Dining tile.
+        foreach (['stays_hero', 'stays_dining_photo'] as $k) {
+            unset($d[$k]);
+            $old = $restaurant->setting($k);
+            if ($request->hasFile($k) || $request->boolean('remove_' . $k)) {
+                if ($old) {
+                    Storage::disk('public')->delete($old);
+                }
+                $d[$k] = $request->hasFile($k) ? $request->file($k)->storeAs('stays/' . $restaurant->id, Str::random(20) . '.' . $request->file($k)->extension(), 'public') : null;
+            }
+        }
         $d['stays_pet_fee'] = (int) round(((float) ($d['stays_pet_fee'] ?? 0)) * 100);
         $d['stays_on'] = $request->boolean('stays_on');
         $d['stays_dining'] = $request->boolean('stays_dining');

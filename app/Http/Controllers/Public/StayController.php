@@ -26,11 +26,47 @@ class StayController extends Controller
         $open = $this->open($restaurant);
         [$arrival, $departure, $adults, $children] = $this->criteria($request, $restaurant);
         $code = $this->code($request);
-        $results = $open && $request->has('arrival') && $arrival && $departure ? $this->engine->search($restaurant, $arrival, $departure, $adults, $children, $code) : null;
+        $searched = $open && $request->has('arrival') && $arrival && $departure;
+        $found = $searched ? $this->engine->search($restaurant, $arrival, $departure, $adults, $children, $code)->keyBy(fn ($x) => $x['type']->id) : collect();
+        $types = $open ? $restaurant->stayTypes()->where('active', true)->with(['units' => fn ($q) => $q->where('active', true)])->get() : collect();
+        $only = $types->firstWhere('id', (int) $request->query('type'));
+        // Every room type as a card: bookable ones with their price, the rest marked unavailable for these dates.
+        $cards = $types->filter(fn ($t) => ! $only || $t->id === $only->id)->map(fn ($t) => [
+            'type' => $t, 'hit' => $found->get($t->id), 'units' => $t->units->each(fn ($u) => $u->setRelation('type', $t)),
+            'from' => min($t->price_pence, $t->weekend_pence ?: $t->price_pence),
+        ])->sortBy(fn ($c) => $searched && ! $c['hit'] ? 1 : 0)->values();
         $embed = $this->embed($request);
         return $this->framed(response()->view('public.stay.search', ['r' => $restaurant, 'open' => $open, 'arrival' => $arrival, 'departure' => $departure, 'adults' => $adults, 'children' => $children,
-            'results' => $results, 'types' => $open ? $restaurant->stayTypes()->where('active', true)->get() : collect(), 'today' => $restaurant->wallNow()->startOfDay(), 'embed' => $embed, 'code' => $code,
+            'searched' => $searched, 'cards' => $cards, 'only' => $only, 'types' => $types, 'ahead' => (int) $restaurant->setting('stays_ahead_days'),
+            // The start page ("What are you looking for?") when nothing's been chosen yet.
+            'landing' => $open && ! $searched && ! $request->hasAny(['browse', 'type', 'arrival']),
+            'browse' => (string) $request->query('browse'),
+            'packages' => $open ? $restaurant->stayPackages()->where('active', true)->get()->filter(fn ($p) => ! $p->stay_to || $p->stay_to->gte($restaurant->wallNow()->startOfDay()))->values() : collect(), 'today' => $restaurant->wallNow()->startOfDay(), 'embed' => $embed, 'code' => $code,
             'offers' => $open ? $restaurant->stayPromos()->where('active', true)->whereNull('code')->get()->filter(fn ($p) => ! $p->book_until || $p->book_until->gte($restaurant->wallNow()->startOfDay())) : collect()]), $embed);
+    }
+
+    /** Nightly prices and sold-out nights for the date picker: a month (or two) at a time. */
+    public function calendar(Request $request, Restaurant $restaurant)
+    {
+        abort_unless($this->open($restaurant), 404);
+        $today = $restaurant->wallNow()->startOfDay();
+        try {
+            $from = CarbonImmutable::createFromFormat('!Y-m-d', (string) $request->query('month', $today->format('Y-m')) . '-01', 'UTC');
+        } catch (\Throwable) {
+            $from = CarbonImmutable::createFromFormat('!Y-m-d', $today->format('Y-m') . '-01', 'UTC');
+        }
+        $months = max(1, min(2, (int) $request->query('months', 2)));
+        $to = $from->addMonths($months);
+        $last = CarbonImmutable::createFromFormat('!Y-m-d', $today->addDays((int) $restaurant->setting('stays_ahead_days') + 1)->format('Y-m-d'), 'UTC');
+        $start = max($from, CarbonImmutable::createFromFormat('!Y-m-d', $today->format('Y-m-d'), 'UTC'));
+        $end = min($to, $last);
+        $type = $request->query('type') ? $restaurant->stayTypes()->where('active', true)->find((int) $request->query('type')) : null;
+        $days = $start->lt($end) ? $this->engine->calendar($restaurant, $start, $end, max(1, min(30, (int) $request->query('adults', 2))), max(0, min(30, (int) $request->query('children', 0))), $type) : [];
+        $out = [];
+        foreach ($days as $d => $p) {
+            $out[$d] = $p === null ? null : preg_replace('/\.00$/', '', \App\Support\Region::money($p, $restaurant));
+        }
+        return response()->json(['days' => $out])->header('Cache-Control', 'no-store');
     }
 
     public function show(Request $request, Restaurant $restaurant, StayType $type)
@@ -46,7 +82,9 @@ class StayController extends Controller
         // The free rooms that take this many guests: to choose from (if allowed) and to know whether a cot can be offered.
         $fitting = $this->engine->freeUnits($type, $arrival, $departure)->each(fn ($u) => $u->setRelation('type', $type))->filter(fn ($u) => $u->fits($adults + $children))->values();
         $free = $fitting->count();
-        return $this->framed(response()->view('public.stay.book', ['rooms' => $type->choose_room ? $fitting : collect(), 'cotOk' => $fitting->contains('cot', true),'r' => $restaurant, 't' => $type, 'arrival' => $arrival, 'departure' => $departure, 'adults' => $adults, 'children' => $children,
+        $plain = $package ? $this->engine->quote($type, $arrival, $departure, $adults, $children, [], false, 0, ['code' => $code]) : $quote;
+        return $this->framed(response()->view('public.stay.book', ['rooms' => $type->choose_room ? $fitting : collect(), 'cotOk' => $fitting->contains('cot', true), 'plain' => $plain,
+            'gallery' => array_merge((array) $type->photos, $type->units()->where('active', true)->get()->flatMap(fn ($u) => (array) $u->photos)->all()),'r' => $restaurant, 't' => $type, 'arrival' => $arrival, 'departure' => $departure, 'adults' => $adults, 'children' => $children,
             'quote' => $quote, 'free' => $free, 'extras' => $this->bookableExtras($restaurant), 'deposit' => $this->engine->deposit($restaurant, $quote),
             'payMode' => $this->payMode($restaurant), 'dining' => $this->dining->offersTables($restaurant), 'days' => $this->dayList($arrival, $departure),
             'petFee' => (int) $restaurant->setting('stays_pet_fee'), 'opts' => $restaurant->stayRequestOptions(), 'embed' => $this->embed($request),
@@ -59,7 +97,9 @@ class StayController extends Controller
         $d = $request->validate([
             'arrival' => 'required|date_format:Y-m-d', 'nights' => 'required|integer|min:1|max:60',
             'adults' => 'required|integer|min:1|max:30', 'children' => 'nullable|integer|min:0|max:30',
-            'name' => 'required|string|max:120', 'email' => 'required|email|max:190', 'phone' => 'required|string|max:40',
+            'name' => 'nullable|required_without:first_name|string|max:120', 'first_name' => 'nullable|required_without:name|string|max:60', 'last_name' => 'nullable|string|max:60',
+            'email' => 'required|email|max:190', 'phone' => 'required|string|max:40', 'address' => 'nullable|string|max:300', 'country' => 'nullable|string|size:2',
+            'someone_else' => 'nullable|boolean', 'staying_name' => 'nullable|required_if:someone_else,1|string|max:120', 'news' => 'nullable|boolean',
             'eta' => 'nullable|string|max:20', 'requests' => 'nullable|string|max:1000',
             'extras' => 'nullable|array', 'extras.*' => 'nullable', 'extras.*.qty' => 'nullable|integer|min:0|max:20', 'extras.*.days' => 'nullable|array|max:60', 'extras.*.days.*' => 'date_format:Y-m-d',
             'breakfast' => 'nullable|boolean', 'terms' => 'accepted',
@@ -89,7 +129,12 @@ class StayController extends Controller
             throw ValidationException::withMessages(['code' => $quote['offer']['error']]);
         }
         $quote['extras'] = $this->withNotes($quote['extras'], (array) ($d['extra_notes'] ?? []));
+        $d['name'] = trim((string) ($d['name'] ?? '')) ?: trim(($d['first_name'] ?? '') . ' ' . ($d['last_name'] ?? ''));
         $mode = $this->payMode($restaurant);
+        // A non-refundable rate is paid in full when booking (when online payment is set up).
+        if ($package && $package->nonrefundable && $restaurant->connect_ready && app(Payments::class)->enabled()) {
+            $mode = 'full';
+        }
         $d['cot'] = $request->boolean('cot');
         if ($d['cot']) {
             $d['special'] = array_values(array_unique(array_merge((array) ($d['special'] ?? []), ['Cot needed'])));
@@ -104,6 +149,11 @@ class StayController extends Controller
             }
         }
         $stay = $this->engine->book($type, $arrival, $departure, $d + ['children' => (int) ($d['children'] ?? 0)], $quote, 'online', $unit, $mode);
+        $stay->forceFill(['address' => $d['address'] ?? null, 'country' => isset($d['country']) && strtoupper($d['country']) !== 'ZZ' ? strtoupper($d['country']) : null,
+            'staying_name' => $request->boolean('someone_else') ? ($d['staying_name'] ?? null) : null])->save();
+        if ($request->boolean('news') && $stay->guest) {
+            $stay->guest->forceFill(['marketing_opt_in' => true])->save();
+        }
         // A table in the restaurant, booked along with the room. If the time has gone, the room is still booked and we say so.
         if ($request->boolean('dine') && $this->dining->offersTables($restaurant)) {
             try {

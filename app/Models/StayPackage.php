@@ -11,7 +11,7 @@ class StayPackage extends Model
 
     protected function casts(): array
     {
-        return ['type_ids' => 'array', 'includes' => 'array', 'stay_from' => 'immutable_date', 'stay_to' => 'immutable_date', 'active' => 'boolean', 'breakfast' => 'boolean', 'discount' => 'float'];
+        return ['type_ids' => 'array', 'includes' => 'array', 'stay_from' => 'immutable_date', 'stay_to' => 'immutable_date', 'active' => 'boolean', 'nonrefundable' => 'boolean', 'breakfast' => 'boolean', 'discount' => 'float'];
     }
 
     public function restaurant() { return $this->belongsTo(Restaurant::class); }

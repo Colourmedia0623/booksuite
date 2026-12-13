@@ -2,79 +2,152 @@
 @section('title', 'Stay with us · ' . $r->name)
 @push('head')<style>:root { {!! $r->widgetVars() !!} }</style><meta name="robots" content="noindex">@endpush
 @section('content')
-@php $m = fn ($p) => \App\Models\Booking::money((int) $p); @endphp
-<div class="bookpage">
-  <div class="bookcard stays-card">
-    <div class="bookcard-head"><h1>{{ $r->name }}</h1><p>Stay with us</p></div>
-    <div class="bookcard-body">
-      @if (! $open)
-        <p style="font-size:16px">Rooms can’t be booked online just now. Please get in touch{{ $r->phone ? ' on ' . $r->phone : '' }}.</p>
-      @else
-        @if ($errors->any())<p class="err">{{ $errors->first() }}</p>@endif
-        <form method="get" action="{{ route('public.stay.search', $r) }}" class="staysearch">@if ($embed ?? false)<input type="hidden" name="embed" value="1">@endif
-          <label class="field"><span>Arriving</span><input type="date" name="arrival" required min="{{ $today->format('Y-m-d') }}" max="{{ $today->addDays((int) $r->setting('stays_ahead_days'))->format('Y-m-d') }}" value="{{ $arrival?->format('Y-m-d') }}"></label>
-          <label class="field"><span>Nights</span><select name="nights">@for ($n = 1; $n <= 28; $n++)<option value="{{ $n }}" @selected($arrival && $departure && $arrival->diffInDays($departure) == $n || (! $arrival && $n === 2))>{{ $n }}</option>@endfor</select></label>
-          <label class="field"><span>Adults</span><select name="adults">@for ($n = 1; $n <= 12; $n++)<option @selected($adults === $n)>{{ $n }}</option>@endfor</select></label>
-          <label class="field"><span>Children</span><select name="children">@for ($n = 0; $n <= 8; $n++)<option @selected($children === $n)>{{ $n }}</option>@endfor</select></label>
-          <button class="btn btn-primary">Check availability</button>
-          <details class="promobox" @if ($code) open @endif><summary>Have a promo code?</summary><input name="code" maxlength="30" value="{{ $code }}" placeholder="Code" style="text-transform:uppercase"></details>
-        </form>
-        @foreach ($offers as $o)
-          @php $when = $o->stay_from && $o->stay_to ? ' (' . $o->stay_from->format(\App\Support\Region::fmt('j M')) . ' to ' . $o->stay_to->format(\App\Support\Region::fmt('j M')) . ')' : ''; @endphp
-          <p class="offerbar"><b>{{ $o->name }}</b> · {{ $o->summary() }}{{ $o->min_nights > 1 ? ' when you stay ' . $o->min_nights . ' nights or more' : '' }}{{ $when }}. Taken off automatically.</p>
-        @endforeach
+@php
+  $m = fn ($p) => \App\Models\Booking::money((int) $p);
+  $url = fn ($p) => \Illuminate\Support\Facades\Storage::disk('public')->url($p);
+  $nights = $arrival && $departure ? (int) $arrival->diffInDays($departure) : 0;
+  $allRooms = $types->every(fn ($t) => $t->kind === 'room');
+  $heading = $allRooms ? 'Rooms & suites' : 'Places to stay';
+  $guestsLabel = ($adults + $children) . ' guest' . ($adults + $children === 1 ? '' : 's');
+@endphp
+<div class="sh{{ ($embed ?? false) ? ' embed' : '' }}">
+  <header class="sh-top"><span class="sh-name">{{ $r->name }}</span></header>
+  @if (! $open)
+    <p class="sh-closed">Rooms can’t be booked online just now. Please get in touch{{ $r->phone ? ' on ' . $r->phone : '' }}.</p>
+  @else
+  <form method="get" action="{{ route('public.stay.search', $r) }}" class="sbar" id="sbar" data-cal="{{ route('public.stay.calendar', $r) }}" data-weekstart="{{ \App\Support\Region::weekStart($r) }}" data-today="{{ $r->wallNow()->format('Y-m-d') }}" data-last="{{ $r->wallNow()->addDays($ahead)->format('Y-m-d') }}">
+    @if ($embed ?? false)<input type="hidden" name="embed" value="1">@endif
+    <input type="hidden" name="arrival" value="{{ $arrival?->format('Y-m-d') }}"><input type="hidden" name="nights" value="{{ $nights ?: 2 }}">
+    <input type="hidden" name="adults" value="{{ $adults }}"><input type="hidden" name="children" value="{{ $children }}"><input type="hidden" name="code" value="{{ $code }}">
+    @if ($types->count() > 1)
+      <label class="sbar-type"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M3 20v-8l9-6 9 6v8M9 20v-5h6v5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+        <select name="type" aria-label="Room type" onchange="if (this.form.arrival.value) { this.form.submit(); } else if (window.bsCal) { bsCal.reload(); }"><option value="">{{ $heading }}</option>@foreach ($types as $t)<option value="{{ $t->id }}" @selected($only?->id === $t->id)>{{ $t->name }}</option>@endforeach</select></label>
+      <span class="sbar-dot" aria-hidden="true"></span>
+    @endif
+    <button type="button" class="sbar-btn" data-open="cal" aria-haspopup="dialog">{{ $arrival ? $arrival->format('j M') . ' – ' . $departure->format('j M') : 'Choose dates' }}</button>
+    <span class="sbar-dot" aria-hidden="true"></span>
+    <button type="button" class="sbar-btn" data-open="guests" aria-haspopup="dialog">{{ $guestsLabel }}</button>
+    <span class="sbar-dot" aria-hidden="true"></span>
+    <button type="button" class="sbar-btn" data-open="code">{{ $code ? 'Code: ' . $code : 'Rate code' }}</button>
 
-        @if ($results !== null)
-          <h2 class="stays-h">{{ $arrival->format(\App\Support\Region::fmt('D j M')) }} to {{ $departure->format(\App\Support\Region::fmt('D j M Y')) }}</h2>
-          @forelse ($results as $x)
-            @php $t = $x['type']; $q = $x['quote']; $photo = ($t->photos ?? [])[0] ?? null; $link = fn ($extra = []) => route('public.stay.show', [$r, $t, 'arrival' => $arrival->format('Y-m-d'), 'nights' => $q['count'], 'adults' => $adults, 'children' => $children] + ($code ? ['code' => $code] : []) + (($embed ?? false) ? ['embed' => 1] : []) + $extra); @endphp
-            @if ($loop->first && $q['offer']['error'])<p class="err">{{ $q['offer']['error'] }}</p>@endif
-            <div class="staytype">
-              @if ($photo)<img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($photo) }}" alt="{{ $t->name }}" loading="lazy">@endif
-              <div class="staytype-in">
-                <h3>{{ $t->name }}</h3>
-                <p class="muted">Sleeps {{ $t->sleeps }}{{ $t->beds ? ' · ' . $t->beds : '' }}{{ $t->breakfast === 'included' ? ' · Breakfast included' : '' }}{{ $t->pets ? ' · Dogs welcome' : '' }}</p>
-                @if ($t->description)<p>{{ \Illuminate\Support\Str::limit($t->description, 220) }}</p>@endif
-                @if ($t->amenities)<p class="amen">@foreach ($t->amenities as $a)<span>{{ \App\Models\StayType::AMENITIES[$a] ?? $a }}</span>@endforeach</p>@endif
-                <div class="staytype-foot">
-                  @if ($q['problem'])
-                    <p class="muted">{{ $q['problem'] }}</p>
-                  @else
-                    <div>@if ($x['before'] > $q['total'])<s class="muted">{{ $m($x['before']) }}</s> @endif<b>{{ $m($q['total']) }}</b> <span class="muted">for {{ $q['count'] }} night{{ $q['count'] === 1 ? '' : 's' }}</span>@if ($x['free'] <= 2)<br><small class="left">Only {{ $x['free'] }} left</small>@endif</div>
-                    <a class="btn btn-primary" href="{{ $link() }}">Choose</a>
-                  @endif
-                </div>
-                @if (! $q['problem'] && $x['packages']->count())
-                  <div class="pkglist">@foreach ($x['packages'] as $pk)<a class="pkg" href="{{ $link(['package' => $pk['package']->id]) }}">@if ($pk['package']->photo)<img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($pk['package']->photo) }}" alt="">@endif<span><b>{{ $pk['package']->name }}</b><small>{{ \Illuminate\Support\Str::limit((string) $pk['package']->description, 90) }}</small></span><span class="pkgprice">{{ $m($pk['quote']['total']) }}@if ($pk['quote']['offer']['saving'])<small>save {{ $m($pk['quote']['offer']['saving']) }}</small>@endif</span></a>@endforeach</div>
-                @endif
-              </div>
-            </div>
-          @empty
-            <p style="font-size:16px">Sorry, nothing’s free for those dates and guests. Try other dates{{ $r->phone ? ', or call us on ' . $r->phone : '' }}.</p>
-          @endforelse
-        @else
-          @foreach ($types as $t)
-            @php $photo = ($t->photos ?? [])[0] ?? null; @endphp
-            <div class="staytype">
-              @if ($photo)<img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($photo) }}" alt="{{ $t->name }}" loading="lazy">@endif
-              <div class="staytype-in">
-                <h3>{{ $t->name }}</h3>
-                <p class="muted">Sleeps {{ $t->sleeps }}{{ $t->beds ? ' · ' . $t->beds : '' }}{{ $t->breakfast === 'included' ? ' · Breakfast included' : '' }}{{ $t->pets ? ' · Dogs welcome' : '' }}</p>
-                @if ($t->description)<p>{{ \Illuminate\Support\Str::limit($t->description, 220) }}</p>@endif
-                @if ($t->amenities)<p class="amen">@foreach ($t->amenities as $a)<span>{{ \App\Models\StayType::AMENITIES[$a] ?? $a }}</span>@endforeach</p>@endif
-                <div class="staytype-foot"><div><span class="muted">From</span> <b>{{ $m($t->price_pence) }}</b> <span class="muted">a night</span></div><small class="muted">Choose your dates above</small></div>
-              </div>
-            </div>
-          @endforeach
-        @endif
-      @endif
+    <div class="spop scal" id="pop-cal" hidden role="dialog" aria-label="Choose your dates">
+      <div class="scal-head"><button type="button" class="scal-nav" data-step="-1" aria-label="Earlier months">‹</button><p class="scal-hint">Choose your arrival date</p><button type="button" class="scal-nav" data-step="1" aria-label="Later months">›</button></div>
+      <div class="scal-months"></div>
+      <p class="scal-foot"><span><i class="k-na"></i> Not available</span><span>Prices are the lowest a night for {{ $guestsLabel }}</span></p>
     </div>
+    <div class="spop sguests" id="pop-guests" hidden role="dialog" aria-label="Guests">
+      @foreach (['adults' => ['Adults', 1], 'children' => ['Children', 0]] as $k => [$label, $min])
+        <div class="sg-row"><span>{{ $label }}</span><span class="sg-step"><button type="button" data-g="{{ $k }}" data-d="-1" data-min="{{ $min }}" aria-label="Fewer {{ strtolower($label) }}">−</button><b data-gv="{{ $k }}">{{ $k === 'adults' ? $adults : $children }}</b><button type="button" data-g="{{ $k }}" data-d="1" aria-label="More {{ strtolower($label) }}">+</button></span></div>
+      @endforeach
+      <button type="button" class="btn btn-primary btn-block" data-apply>Done</button>
+    </div>
+    <div class="spop scode" id="pop-code" hidden role="dialog" aria-label="Rate code">
+      <label class="field"><span>Rate or promo code</span><input data-code maxlength="30" value="{{ $code }}" style="text-transform:uppercase"></label>
+      <button type="button" class="btn btn-primary btn-block" data-apply>Apply</button>
+    </div>
+  </form>
+
+  @if ($errors->any())<p class="err sh-msg">{{ $errors->first() }}</p>@endif
+  @foreach ($offers as $o)
+    @php $when = $o->stay_from && $o->stay_to ? ' (' . $o->stay_from->format(\App\Support\Region::fmt('j M')) . ' to ' . $o->stay_to->format(\App\Support\Region::fmt('j M')) . ')' : ''; @endphp
+    <p class="offerbar sh-msg"><b>{{ $o->name }}</b> · {{ $o->summary() }}{{ $o->min_nights > 1 ? ' when you stay ' . $o->min_nights . ' nights or more' : '' }}{{ $when }}. Taken off automatically.</p>
+  @endforeach
+
+  @php
+    $hero = $r->setting('stays_hero') ? $url($r->setting('stays_hero')) : (($types->first()?->photos[0] ?? null) ? $url($types->first()->photos[0]) : null);
+    $roomPic = collect($types)->map(fn ($t) => $t->photos[0] ?? null)->filter()->first();
+    $pkPic = $packages->pluck('photo')->filter()->first() ?? collect($types)->map(fn ($t) => $t->photos[1] ?? null)->filter()->first() ?? $roomPic;
+    $dinePic = $r->setting('stays_dining_photo');
+    $browseUrl = fn ($b) => route('public.stay.search', [$r, 'browse' => $b] + (($embed ?? false) ? ['embed' => 1] : []));
+  @endphp
+  @if ($landing)
+    <div class="sh-land">
+      <div class="sh-hero">@if ($hero)<img src="{{ $hero }}" alt="{{ $r->name }}">@else<span class="shc-noimg"></span>@endif</div>
+      <div class="sh-ask">
+        <h1>What are you looking for?</h1>
+        <div class="sh-tiles">
+          <a class="sh-tile" href="{{ $browseUrl('rooms') }}">@if ($roomPic)<img src="{{ $url($roomPic) }}" alt="">@else<span class="shc-noimg"></span>@endif<span>{{ $heading }}</span></a>
+          @if ($packages->count())<a class="sh-tile" href="{{ $browseUrl('packages') }}">@if ($pkPic)<img src="{{ $url($pkPic) }}" alt="">@else<span class="shc-noimg"></span>@endif<span>Rates &amp; packages</span></a>@endif
+          @if ($r->setting('stays_dining') || $dinePic)<a class="sh-tile" href="{{ route('public.book', $r) }}" @if ($embed ?? false) target="_top" @endif>@if ($dinePic)<img src="{{ $url($dinePic) }}" alt="">@else<span class="shc-noimg"></span>@endif<span>Dining</span></a>@endif
+        </div>
+      </div>
+    </div>
+  @elseif ($browse === 'packages' && ! $searched)
+    <h1 class="sh-h">Rates &amp; packages</h1>
+    <p class="sh-sub">Choose your dates to see the price for your stay.</p>
+    <div class="sh-grid">
+      @foreach ($packages as $pk)
+        <article class="shc">
+          <div class="shc-img">@if ($pk->photo)<img src="{{ $url($pk->photo) }}" alt="{{ $pk->name }}" loading="lazy">@else<span class="shc-noimg"></span>@endif
+            <div class="shc-pill"><span>{{ $pk->min_nights > 1 ? $pk->min_nights . '+ nights' : 'Any night' }}{{ $pk->nonrefundable ? ' · Non-refundable' : '' }}</span><button type="button" data-open="cal">Check dates</button></div></div>
+          <div class="shc-body"><h2>{{ $pk->name }}</h2>@if ($pk->description)<p class="muted">{{ $pk->description }}</p>@endif</div>
+        </article>
+      @endforeach
+    </div>
+  @else
+  <h1 class="sh-h">{{ $only ? $only->name : $heading }}</h1>
+  @if ($searched)<p class="sh-sub">{{ $arrival->format(\App\Support\Region::fmt('D j M')) }} to {{ $departure->format(\App\Support\Region::fmt('D j M Y')) }} · {{ $nights }} night{{ $nights === 1 ? '' : 's' }} · {{ $guestsLabel }}@if ($only) · <a href="{{ route('public.stay.search', [$r, 'arrival' => $arrival->format('Y-m-d'), 'nights' => $nights, 'adults' => $adults, 'children' => $children] + (($embed ?? false) ? ['embed' => 1] : [])) }}">See all</a>@endif</p>@endif
+
+  <div class="sh-grid">
+  @foreach ($cards as $i => $c)
+    @php
+      $t = $c['type']; $hit = $c['hit']; $q = $hit['quote'] ?? null;
+      $pics = array_merge((array) $t->photos, $c['units']->flatMap(fn ($u) => (array) $u->photos)->all());
+      $link = fn ($extra = []) => route('public.stay.show', [$r, $t, 'arrival' => $arrival?->format('Y-m-d'), 'nights' => $nights, 'adults' => $adults, 'children' => $children] + ($code ? ['code' => $code] : []) + (($embed ?? false) ? ['embed' => 1] : []) + $extra);
+      $ok = $searched && $hit && ! $q['problem'];
+    @endphp
+    <article class="shc{{ $searched && ! $ok ? ' off' : '' }}">
+      <div class="shc-img">
+        @if ($pics)<img src="{{ $url($pics[0]) }}" alt="{{ $t->name }}" loading="{{ $i < 2 ? 'eager' : 'lazy' }}">@else<span class="shc-noimg"></span>@endif
+        <button type="button" class="shc-quick" data-quick="q{{ $t->id }}">Quick view</button>
+        @if ($ok && $hit['free'] <= 2)<span class="shc-left">Only {{ $hit['free'] }} left</span>@endif
+        <div class="shc-pill">
+          @if ($ok)
+            <span>@if ($hit['before'] > $q['total'])<s>{{ $m($hit['before']) }}</s> @endif<b>{{ $m($q['total']) }}</b> · {{ $nights }} night{{ $nights === 1 ? '' : 's' }}</span><a href="{{ $link() }}">Book</a>
+          @elseif ($searched)
+            <span>{{ $hit && $q['problem'] ? $q['problem'] : 'Unavailable' }}</span><button type="button" data-open="cal">Edit search</button>
+          @else
+            <span>From <b>{{ $m($c['from']) }}</b> a night</span><button type="button" data-open="cal" data-type="{{ $t->id }}">Check dates</button>
+          @endif
+        </div>
+      </div>
+      <div class="shc-body">
+        <h2><a href="{{ $ok ? $link() : '#' }}" @unless ($ok) data-quick="q{{ $t->id }}" @endunless>{{ $t->name }}</a></h2>
+        <p class="muted">Sleeps {{ $t->sleeps }}{{ $t->beds ? ' · ' . $t->beds : '' }}{{ $t->breakfast === 'included' ? ' · Breakfast included' : '' }}{{ $t->dogsSomewhere() ? ' · Dogs welcome' : '' }}</p>
+        @if ($ok && $hit['packages']->count())
+          <div class="shc-pk">@foreach ($hit['packages'] as $pk)<a href="{{ $link(['package' => $pk['package']->id]) }}"><span>{{ $pk['package']->name }}</span><b>{{ $m($pk['quote']['total']) }}</b></a>@endforeach</div>
+        @endif
+      </div>
+      <dialog class="shq" id="q{{ $t->id }}">
+        <button type="button" class="shq-x" aria-label="Close" onclick="this.closest('dialog').close()">×</button>
+        @if ($pics)<div class="shq-pics">@foreach ($pics as $p)<img src="{{ $url($p) }}" alt="{{ $t->name }}" loading="lazy">@endforeach</div>@endif
+        <div class="shq-in">
+          <h2>{{ $t->name }}</h2>
+          <p class="muted">Sleeps {{ $t->sleeps }}{{ $t->beds ? ' · ' . $t->beds : '' }}{{ $t->breakfast === 'included' ? ' · Breakfast included' : ($t->breakfast === 'extra' ? ' · Breakfast available' : '') }}{{ $t->dogsSomewhere() ? ' · Dogs welcome' : '' }}</p>
+          @if ($t->description)<p>{!! nl2br(e($t->description)) !!}</p>@endif
+          @if ($t->amenities)<p class="amen">@foreach ($t->amenities as $a)<span>{{ \App\Models\StayType::AMENITIES[$a] ?? $a }}</span>@endforeach</p>@endif
+          @php $detailed = $c['units']->filter(fn ($u) => $u->description || $u->features); @endphp
+          @if ($detailed->count())
+            <h3>The {{ mb_strtolower($t->noun()) }}s</h3>
+            @foreach ($detailed as $u)<div class="shq-unit"><b>{{ $u->name }}</b> <small class="muted">Sleeps {{ $u->sleepsUpTo() }}{{ $u->bedsText() ? ' · ' . $u->bedsText() : '' }}</small>@if ($u->description)<p>{{ $u->description }}</p>@endif @if ($u->features)<ul class="roomfeat">@foreach ($u->features as $f)<li>{{ $f }}</li>@endforeach</ul>@endif<span class="roombadges">@foreach ($u->badges() as $bd)<span class="{{ $bd === 'No dogs' ? 'no' : '' }}">{{ $bd }}</span>@endforeach</span></div>@endforeach
+          @endif
+          <div class="shq-foot">@if ($ok)<b>{{ $m($q['total']) }}</b> for {{ $nights }} night{{ $nights === 1 ? '' : 's' }} <a class="btn btn-primary" href="{{ $link() }}">Book</a>@else<span class="muted">From {{ $m($c['from']) }} a night</span> <button type="button" class="btn btn-primary" data-open="cal" data-type="{{ $t->id }}" onclick="this.closest('dialog').close()">Check dates</button>@endif</div>
+        </div>
+      </dialog>
+    </article>
+  @endforeach
   </div>
+  @if ($searched && ! $cards->contains(fn ($c) => $c['hit'] && ! $c['hit']['quote']['problem']))
+    <p class="sh-msg" style="text-align:center">Nothing’s free for those dates and guests. Try other dates{{ $r->phone ? ', or call us on ' . $r->phone : '' }}.</p>
+  @endif
+  @endif
+  @endif
   @include('public.partials.legal-links')
   <p class="powered">Bookings by <a href="{{ config('booksuite.site_url') }}">BookSuite</a></p>
 </div>
+<script src="{{ asset('assets/staycal.js') }}?v={{ @filemtime(public_path('assets/staycal.js')) }}"></script>
 @if ($embed ?? false)
-<style>body { background: transparent !important; } .bookpage { padding-top: 0; }</style>
+<style>body { background: transparent !important; }</style>
 <script>(function () { function h() { if (window.parent !== window) { window.parent.postMessage({ booksuite: 'height', h: document.documentElement.scrollHeight }, '*'); } } window.addEventListener('load', h); new ResizeObserver(h).observe(document.body); })();</script>
 @endif
 @endsection

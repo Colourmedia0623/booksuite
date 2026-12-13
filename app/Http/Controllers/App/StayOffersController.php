@@ -72,7 +72,7 @@ class StayOffersController extends Controller
     {
         abort_unless(! $package || $package->restaurant_id === $restaurant->id, 404);
         $d = $request->validate([
-            'name' => 'required|string|max:80', 'description' => 'nullable|string|max:500',
+            'name' => 'required|string|max:80', 'description' => 'nullable|string|max:500', 'terms' => 'nullable|string|max:2000',
             'type_ids' => 'nullable|array', 'type_ids.*' => 'integer',
             'includes' => 'nullable|array', 'includes.*' => 'integer|min:0|max:10',
             'discount' => 'nullable|numeric|min:0|max:90', 'min_nights' => 'nullable|integer|min:1|max:60',
@@ -86,7 +86,7 @@ class StayOffersController extends Controller
         }
         $package ??= new StayPackage();
         $package->fill([
-            'name' => $d['name'], 'description' => $d['description'] ?? null, 'type_ids' => array_values(array_map('intval', $d['type_ids'] ?? [])) ?: null,
+            'name' => $d['name'], 'description' => $d['description'] ?? null, 'terms' => $d['terms'] ?? null, 'nonrefundable' => $request->boolean('nonrefundable'), 'type_ids' => array_values(array_map('intval', $d['type_ids'] ?? [])) ?: null,
             'includes' => $includes, 'breakfast' => $request->boolean('breakfast'), 'discount' => (float) ($d['discount'] ?? 0),
             'min_nights' => max(1, (int) ($d['min_nights'] ?? 1)), 'stay_from' => $d['stay_from'] ?? null, 'stay_to' => $d['stay_to'] ?? null,
             'active' => $request->boolean('active', true),

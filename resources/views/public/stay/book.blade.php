@@ -2,141 +2,246 @@
 @section('title', $t->name . ' · ' . $r->name)
 @push('head')<style>:root { {!! $r->widgetVars() !!} }</style><meta name="robots" content="noindex">@endpush
 @section('content')
-@php $m = fn ($p) => \App\Models\Booking::money((int) $p); $nights = $quote['count']; $guests = $adults + $children; @endphp
-<div class="bookpage">
-  <div class="bookcard stays-card">
-    <div class="bookcard-head"><h1>{{ $r->name }}</h1><p>{{ $t->name }}</p></div>
-    <div class="bookcard-body">
-      <p><a href="{{ route('public.stay.search', [$r, 'arrival' => $arrival->format('Y-m-d'), 'nights' => $nights, 'adults' => $adults, 'children' => $children] + ($embed ? ['embed' => 1] : [])) }}">← Other options</a></p>
-      @if ($errors->any())<p class="err">{{ $errors->first() }}</p>@endif
-      @if ($t->photos)<div class="stayphotos">@foreach ($t->photos as $ph)<img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($ph) }}" alt="{{ $t->name }}" loading="lazy">@endforeach</div>@endif
-      @if ($t->description)<p>{!! nl2br(e($t->description)) !!}</p>@endif
-      <p class="muted">{{ $arrival->format(\App\Support\Region::fmt('D j M')) }} to {{ $departure->format(\App\Support\Region::fmt('D j M Y')) }} · {{ $nights }} night{{ $nights === 1 ? '' : 's' }} · {{ $adults }} adult{{ $adults === 1 ? '' : 's' }}{{ $children ? ', ' . $children . ' child' . ($children === 1 ? '' : 'ren') : '' }}</p>
+@php
+  $m = fn ($p) => \App\Models\Booking::money((int) $p);
+  $url = fn ($p) => \Illuminate\Support\Facades\Storage::disk('public')->url($p);
+  $nights = $quote['count']; $guests = $adults + $children;
+  $params = array_filter(['arrival' => $arrival->format('Y-m-d'), 'nights' => $nights, 'adults' => $adults, 'children' => $children, 'code' => $code, 'embed' => $embed ? 1 : null]);
+  $searchUrl = route('public.stay.search', [$r] + $params);
+  $rateUrl = fn ($pk = null) => route('public.stay.show', [$r, $t] + $params + ($pk ? ['package' => $pk] : []));
+  $rateName = $package ? $package->name : 'Room only';
+  $guestText = $adults . ' adult' . ($adults === 1 ? '' : 's') . ($children ? ', ' . $children . ' child' . ($children === 1 ? '' : 'ren') : '');
+  $cancelDays = (int) $r->setting('stays_cancel_days');
+  $freeUntil = $cancelDays >= 0 ? $arrival->subDays($cancelDays)->format(\App\Support\Region::fmt('D j M Y')) : null;
+  $rates = collect([['id' => 0, 'pk' => null, 'name' => 'Room only', 'total' => $plain['total'], 'desc' => $t->breakfast === 'included' ? 'Breakfast included.' : null]])
+    ->concat($packages->map(fn ($x) => ['id' => $x['package']->id, 'pk' => $x['package'], 'name' => $x['package']->name, 'total' => $x['quote']['total'], 'desc' => $x['package']->description]));
+  $amen = collect((array) $t->amenities)->map(fn ($a) => \App\Models\StayType::AMENITIES[$a] ?? $a);
+  $hasStep2 = $extras->count() || ($t->breakfast === 'extra' && $t->breakfast_pence) || $dining;
+  $ok = ! $quote['problem'] && $free;
+@endphp
+<div class="rp{{ $embed ? ' embed' : '' }}">
+  @if ($r->setting('stays_notice'))<div class="rp-notice">{{ $r->setting('stays_notice') }}</div>@endif
+  <form method="post" action="{{ route('public.stay.book', [$r, $t]) }}" @if ($embed) target="_top" @endif id="rpform" data-stayform data-room="{{ $quote['total'] }}" data-nights="{{ $nights }}" data-guests="{{ $guests }}" data-extraguests="0" data-start="{{ $errors->any() ? 3 : 1 }}" data-step2="{{ $hasStep2 ? 1 : 0 }}">@csrf
+    <input type="hidden" name="arrival" value="{{ $arrival->format('Y-m-d') }}"><input type="hidden" name="code" value="{{ $code }}"><input type="hidden" name="package" value="{{ $package?->id }}"><input type="hidden" name="nights" value="{{ $nights }}"><input type="hidden" name="adults" value="{{ $adults }}"><input type="hidden" name="children" value="{{ $children }}">
 
-      @if ($packages->count())
-        <div class="pkgpick">
-          <a class="pkgopt {{ ! $package ? 'on' : '' }}" href="{{ route('public.stay.show', [$r, $t] + array_filter(['arrival' => $arrival->format('Y-m-d'), 'nights' => $nights, 'adults' => $adults, 'children' => $children, 'code' => $code, 'embed' => $embed ? 1 : null])) }}"><b>Room only</b><span>{{ $m($quote['room']) }}+</span></a>
-          @foreach ($packages as $pk)<a class="pkgopt {{ $package?->id === $pk['package']->id ? 'on' : '' }}" href="{{ route('public.stay.show', [$r, $t] + array_filter(['arrival' => $arrival->format('Y-m-d'), 'nights' => $nights, 'adults' => $adults, 'children' => $children, 'code' => $code, 'embed' => $embed ? 1 : null]) + ['package' => $pk['package']->id]) }}"><b>{{ $pk['package']->name }}</b><span>{{ $m($pk['quote']['total']) }}</span></a>@endforeach
-        </div>
-        @if ($package && $package->description)<p class="muted">{{ $package->description }}</p>@endif
-      @endif
-      @if ($quote['offer']['error'])<p class="err">{{ $quote['offer']['error'] }}</p>@endif
-      @if ($quote['offer']['label'])<p class="offerbar">{{ $quote['offer']['label'] }}, taken off below.</p>@endif
-      <form method="get" class="row promoform" style="gap:6px;margin:0 0 10px">@foreach (array_filter(['arrival' => $arrival->format('Y-m-d'), 'nights' => $nights, 'adults' => $adults, 'children' => $children, 'package' => $package?->id, 'embed' => $embed ? 1 : null]) as $k => $v)<input type="hidden" name="{{ $k }}" value="{{ $v }}">@endforeach
-        <input name="code" maxlength="30" value="{{ $code }}" placeholder="Promo code" style="text-transform:uppercase;max-width:180px" aria-label="Promo code"><button class="btn btn-ghost btn-sm">Apply</button></form>
-      @if ($quote['problem'] || ! $free)
-        <p style="font-size:16px">{{ $quote['problem'] ?: 'Sorry, this has just been booked for those dates.' }}</p>
-      @else
-        <form method="post" action="{{ route('public.stay.book', [$r, $t]) }}" @if ($embed) target="_top" @endif data-stayform data-room="{{ $quote['total'] }}" data-nights="{{ $nights }}" data-guests="{{ $guests }}" data-extraguests="0">@csrf
-          <input type="hidden" name="arrival" value="{{ $arrival->format('Y-m-d') }}"><input type="hidden" name="code" value="{{ $code }}"><input type="hidden" name="package" value="{{ $package?->id }}"><input type="hidden" name="nights" value="{{ $nights }}"><input type="hidden" name="adults" value="{{ $adults }}"><input type="hidden" name="children" value="{{ $children }}">
-          <table class="staysum">
-            <tr><td>{{ $nights }} night{{ $nights === 1 ? '' : 's' }}</td><td>{{ $m($quote['room']) }}</td></tr>
-            @foreach ($quote['extras'] as $x)<tr class="{{ $x['pence'] < 0 ? 'saving' : '' }}"><td>{{ $x['name'] }}</td><td>{{ $m($x['pence']) }}</td></tr>@endforeach
-          </table>
-          @if ($t->breakfast === 'extra' && $t->breakfast_pence)
-            <label class="switch stayx"><input type="checkbox" name="breakfast" value="1" data-x="{{ $t->breakfast_pence * $guests * $nights }}"> Breakfast: {{ $m($t->breakfast_pence) }} a person a morning <b>{{ $m($t->breakfast_pence * $guests * $nights) }}</b></label>
-          @endif
-          @if ($extras->count())
-            <h3 style="margin-top:18px">Make it special</h3>
-            <div class="xgrid">
-            @foreach ($extras as $x)
-              @php $multi = in_array($x->per, ['stay', 'night'], true); @endphp
-              <div class="xtile{{ $x->sold_out ? ' soldout' : '' }}" data-xtile>
-                @if ($x->photo)<img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($x->photo) }}" alt="{{ $x->name }}" loading="lazy">@endif
-                <div class="xtile-in">
-                  <b>{{ $x->name }}</b>
-                  @if ($x->description)<small class="muted">{{ $x->description }}</small>@endif
-                  <span class="xprice">{{ $x->price_pence ? $m($x->price_pence) . ' ' . (\App\Models\StayExtra::PER[$x->per] ?? '') : 'Free' }}</span>
-                  @if ($x->sold_out)<span class="muted" style="font-size:13px">Sold out for now</span>@else
-                  @php $perNight = in_array($x->per, ['night', 'guest_night'], true) && $nights > 1; $max = $multi ? 5 : 1; @endphp
-                  <div class="xstep" data-max="{{ $max }}" data-each="{{ $x->priceFor($nights, $guests) }}" data-unit="{{ $perNight ? $x->priceFor(1, $guests) : 0 }}">
-                    <button type="button" class="xbtn" data-dec aria-label="One fewer {{ $x->name }}">−</button>
-                    <input type="number" name="extras[{{ $x->id }}][qty]" value="{{ (int) old('extras.' . $x->id . '.qty', 0) }}" min="0" max="{{ $max }}" readonly aria-label="How many {{ $x->name }}">
-                    <button type="button" class="xbtn add" data-inc aria-label="Add {{ $x->name }}">{{ $max === 1 ? 'Add' : '+' }}</button>
-                  </div>
-                  @if ($perNight)<div class="xdays" hidden>@foreach ($quote['nights'] as $nt)@php $dt = \Carbon\CarbonImmutable::parse($nt['date']); @endphp<label><input type="checkbox" name="extras[{{ $x->id }}][days][]" value="{{ $nt['date'] }}" checked><span title="{{ $dt->format(\App\Support\Region::fmt('D j M')) }}">{{ mb_substr($dt->format('D'), 0, 2) }}<small>{{ $dt->format('j') }}</small></span></label>@endforeach</div>@endif
-                  @endif
-                  @if ($x->ask && ! $x->sold_out)<label class="xask" hidden><span>{{ $x->ask }}</span><input name="extra_notes[{{ $x->id }}]" maxlength="300" value="{{ old('extra_notes.' . $x->id) }}"></label>@endif
-                </div>
+    {{-- Step 1: the room and its rates --}}
+    <section class="rp-step rp-split" data-step="1">
+      <div class="rp-gal" data-gal>
+        @forelse ($gallery as $i => $ph)<img src="{{ $url($ph) }}" alt="{{ $t->name }}" @if ($i) loading="lazy" hidden @endif>@empty<span class="shc-noimg"></span>@endforelse
+        <a class="rp-back" href="{{ $searchUrl }}">‹ View all</a>
+        @if (count($gallery) > 1)
+          <span class="rp-arrows"><button type="button" data-g="-1" aria-label="Previous photo">‹</button><button type="button" data-g="1" aria-label="Next photo">›</button></span>
+          <span class="rp-dots">@foreach ($gallery as $i => $ph)<i class="{{ $i ? '' : 'on' }}"></i>@endforeach</span>
+        @endif
+      </div>
+      <div class="rp-side">
+        <div class="sbar rp-pill"><a class="sbar-btn" href="{{ $searchUrl }}">{{ $arrival->format('j M') }} – {{ $departure->format('j M') }}</a><span class="sbar-dot"></span><a class="sbar-btn" href="{{ $searchUrl }}">{{ $guests }} guest{{ $guests === 1 ? '' : 's' }}</a><span class="sbar-dot"></span><button type="button" class="sbar-btn" data-quick="rp-code">{{ $code ? 'Code: ' . $code : 'Rate code' }}</button></div>
+        @if ($errors->any())<p class="err">{{ $errors->first() }}</p>@endif
+        @if ($ok && $free <= 2)<p style="text-align:right;margin:0"><span class="rp-left">Only {{ $free }} left</span></p>@endif
+        <h1 class="rp-h">{{ $t->name }}</h1>
+        <p class="muted rp-facts">Sleeps {{ $t->sleeps }}{{ $t->beds ? ' · ' . $t->beds : '' }}{{ $t->dogsSomewhere() ? ' · Dogs welcome' : '' }} · {{ $arrival->format(\App\Support\Region::fmt('D j M')) }} to {{ $departure->format(\App\Support\Region::fmt('D j M')) }}, {{ $nights }} night{{ $nights === 1 ? '' : 's' }}
+          @if ($amen->count() || $t->description) · <button type="button" class="linkbtn" data-quick="rp-amen">About this room</button>@endif</p>
+        @if ($quote['offer']['error'])<p class="err">{{ $quote['offer']['error'] }}</p>@endif
+        @if ($quote['offer']['label'])<p class="offerbar">{{ $quote['offer']['label'] }}, taken off the price.</p>@endif
+        @if (! $ok)
+          <p style="font-size:16px">{{ $quote['problem'] ?: 'Sorry, this has just been booked for those dates.' }} <a href="{{ $searchUrl }}">Choose other dates</a></p>
+        @else
+          <div class="rp-rates">
+            @foreach ($rates as $rt)
+              @php $on = (int) ($package?->id ?? 0) === $rt['id']; @endphp
+              <div class="rp-rate{{ $on ? ' on' : '' }}">
+                <a class="rp-rate-main" href="{{ $rateUrl($rt['id'] ?: null) }}" @if ($on) aria-current="true" @endif><span>{{ $rt['name'] }}@if ($rt['pk']?->nonrefundable)<small class="rp-tag">Non-refundable</small>@endif</span>
+                  <span class="rp-rate-price"><b>{{ $m($rt['total']) }}</b><small>{{ $m(intdiv($rt['total'], max(1, $nights))) }} / night</small></span></a>
+                <button type="button" class="linkbtn" data-quick="rate-{{ $rt['id'] }}">More details</button>
               </div>
             @endforeach
-            </div>
-          @endif
+          </div>
           @if ($rooms->count())
-            <h3 style="margin-top:18px">Choose your {{ mb_strtolower($t->noun()) }}</h3>
+            <h3 style="margin:20px 0 8px">Choose your {{ mb_strtolower($t->noun()) }}</h3>
             <div class="roompick">@foreach ($rooms as $i => $u)<label class="roomopt"><input type="radio" name="unit" value="{{ $u->id }}" @checked((int) old('unit', $rooms->first()->id) === $u->id) style="position:absolute;opacity:0;pointer-events:none">@include('public.stay.room-card', ['u' => $u])</label>@endforeach</div>
           @endif
+          <button type="button" class="rp-reserve" data-go="next">Reserve</button>
+        @endif
+      </div>
+    </section>
+
+    @if ($ok)
+    {{-- Step 2: extras --}}
+    <section class="rp-step rp-wide" data-step="2">
+      <button type="button" class="rp-backbtn" data-go="1" aria-label="Back">‹</button>
+      <h1 class="rp-big">Enhance your stay <span>Little add-ons make a big difference.</span></h1>
+      @if ($t->breakfast === 'extra' && $t->breakfast_pence)
+        <label class="switch stayx rp-bfast"><input type="checkbox" name="breakfast" value="1" data-x="{{ $t->breakfast_pence * $guests * $nights }}" data-label="Breakfast" @checked(old('breakfast'))> Breakfast: {{ $m($t->breakfast_pence) }} a person a morning <b>{{ $m($t->breakfast_pence * $guests * $nights) }}</b></label>
+      @endif
+      @if ($extras->count())
+        <div class="xgrid rp-xgrid">
+        @foreach ($extras as $x)
+          @php $multi = in_array($x->per, ['stay', 'night'], true); @endphp
+          <div class="xtile{{ $x->sold_out ? ' soldout' : '' }}" data-xtile data-name="{{ $x->name }}">
+            @if ($x->photo)<img src="{{ $url($x->photo) }}" alt="{{ $x->name }}" loading="lazy">@else<span class="rp-xnoimg"></span>@endif
+            <div class="xtile-in">
+              <div class="rp-xhead"><span><b>{{ $x->name }}</b><span class="xprice">{{ $x->price_pence ? 'From ' . $m($x->price_pence) . ' ' . (\App\Models\StayExtra::PER[$x->per] ?? '') : 'Free' }}</span></span>
+              @if ($x->sold_out)<span class="muted" style="font-size:13px">Sold out</span>@else
+              @php $perNight = in_array($x->per, ['night', 'guest_night'], true) && $nights > 1; $max = $multi ? 5 : 1; @endphp
+              <div class="xstep" data-max="{{ $max }}" data-each="{{ $x->priceFor($nights, $guests) }}" data-unit="{{ $perNight ? $x->priceFor(1, $guests) : 0 }}">
+                <button type="button" class="xbtn" data-dec aria-label="One fewer {{ $x->name }}">−</button>
+                <input type="number" name="extras[{{ $x->id }}][qty]" value="{{ (int) old('extras.' . $x->id . '.qty', 0) }}" min="0" max="{{ $max }}" readonly aria-label="How many {{ $x->name }}">
+                <button type="button" class="xbtn add" data-inc aria-label="Add {{ $x->name }}">{{ $max === 1 ? 'Add' : '+' }}</button>
+              </div>
+              @endif</div>
+              @if ($x->description)<small class="muted">{{ $x->description }}</small>@endif
+              @if (! $x->sold_out && $perNight)<div class="xdays" hidden>@foreach ($quote['nights'] as $nt)@php $dt = \Carbon\CarbonImmutable::parse($nt['date']); @endphp<label><input type="checkbox" name="extras[{{ $x->id }}][days][]" value="{{ $nt['date'] }}" checked><span title="{{ $dt->format(\App\Support\Region::fmt('D j M')) }}">{{ mb_substr($dt->format('D'), 0, 2) }}<small>{{ $dt->format('j') }}</small></span></label>@endforeach</div>@endif
+              @if ($x->ask && ! $x->sold_out)<label class="xask" hidden><span>{{ $x->ask }}</span><input name="extra_notes[{{ $x->id }}]" maxlength="300" value="{{ old('extra_notes.' . $x->id) }}"></label>@endif
+            </div>
+          </div>
+        @endforeach
+        </div>
+      @endif
+      @if ($dining)
+        <div class="staydine rp-dine">
+          <label class="switch"><input type="checkbox" name="dine" value="1" data-dine @checked(old('dine'))> <span><b>Book a table in our restaurant too</b><br><small class="muted">Dinner on your first night, or any day of your stay.</small></span></label>
+          <div class="dinegrid" data-dinebox @if (! old('dine')) hidden @endif data-slots="{{ route('public.slots', $r) }}">
+            <label class="field"><span>Day</span><select name="dine_date" data-dinedate>@foreach ($days as $dv => $dl)<option value="{{ $dv }}" @selected(old('dine_date') === $dv)>{{ $dl }}</option>@endforeach</select></label>
+            <label class="field"><span>People</span><select name="dine_party" data-dineparty>@for ($n = 1; $n <= max(2, min(12, $guests + 4)); $n++)<option value="{{ $n }}" @selected((int) old('dine_party', $guests) === $n)>{{ $n }}</option>@endfor</select></label>
+            <label class="field"><span>Time</span><select name="dine_time" data-dinetime><option value="">Choose…</option></select></label>
+          </div>
+          <p class="muted" data-dinemsg style="font-size:13px;margin:4px 0 0"></p>
+        </div>
+      @endif
+    </section>
+
+    {{-- Step 3: checkout --}}
+    <section class="rp-step rp-wide" data-step="3">
+      <div class="rp-checkhead"><button type="button" class="rp-backbtn" data-go="back" aria-label="Back">‹</button><h1 class="rp-big">Checkout. <span>Confirm &amp; pay</span></h1></div>
+      @if ($errors->any())<p class="err">{{ $errors->first() }}</p>@endif
+      <div class="rp-check">
+        <div class="rp-checkform">
+          <h2 class="rp-num"><i>1.</i> Personal details</h2>
+          <label class="field"><span>Email</span><input name="email" type="email" required maxlength="190" autocomplete="email" value="{{ old('email') }}"></label>
+          <label class="switch rp-news"><input type="checkbox" name="news" value="1" @checked(old('news'))> Send me offers and news from {{ $r->name }} by email</label>
+          <div class="grid-2">
+            <label class="field"><span>First name</span><input name="first_name" required maxlength="60" autocomplete="given-name" value="{{ old('first_name') }}"></label>
+            <label class="field"><span>Last name</span><input name="last_name" maxlength="60" autocomplete="family-name" value="{{ old('last_name') }}"></label>
+          </div>
+          <label class="field"><span>Phone</span><input name="phone" type="tel" required maxlength="40" autocomplete="tel" value="{{ old('phone') }}"></label>
+          <label class="field"><span>Country or region</span><select name="country" autocomplete="country">@foreach (\App\Support\Region::COUNTRIES as $cc => $cd)<option value="{{ $cc }}" @selected(old('country', $r->setting('country') ?: 'GB') === $cc)>{{ $cd['name'] }}</option>@endforeach<option value="ZZ" @selected(old('country') === 'ZZ')>Another country</option></select></label>
+          <label class="field"><span>Address <small>(optional)</small></span><input name="address" maxlength="300" autocomplete="street-address" value="{{ old('address') }}"></label>
+
+          <h2 class="rp-num"><i>2.</i> Room details</h2>
+          <label class="switch"><input type="checkbox" name="someone_else" value="1" data-someone @checked(old('someone_else'))> I’m booking {{ $t->name }} for someone else</label>
+          <label class="field" data-someonebox @if (! old('someone_else')) hidden @endif style="margin-top:8px"><span>Name of the guest staying</span><input name="staying_name" maxlength="120" value="{{ old('staying_name') }}"></label>
+          <label class="field" style="margin-top:10px"><span>Arriving around <small>(check-in from {{ $r->setting('stays_checkin') }})</small></span><input name="eta" maxlength="20" placeholder="e.g. 4pm" value="{{ old('eta') }}"></label>
           @include('app.stays.more-fields', ['t' => $t, 'petFee' => $petFee, 'opts' => $opts, 'old' => null])
           @if ($cotOk)<label class="switch" style="margin:4px 0 12px"><input type="checkbox" name="cot" value="1" @checked(old('cot'))> We need a cot</label>@endif
-          <p class="staytotal">Total <b data-total>{{ $m($quote['total']) }}</b></p>
+          <details class="rp-notes" @if (old('requests')) open @endif><summary>Add notes for {{ $t->name }}</summary><textarea name="requests" rows="3" maxlength="1000" aria-label="Notes">{{ old('requests') }}</textarea></details>
 
-          @if ($dining)
-            <div class="staydine">
-              <label class="switch"><input type="checkbox" name="dine" value="1" data-dine @checked(old('dine'))> <span><b>Book a table in our restaurant too</b><br><small class="muted">Dinner on your first night, or any day of your stay.</small></span></label>
-              <div class="dinegrid" data-dinebox @if (! old('dine')) hidden @endif data-slots="{{ route('public.slots', $r) }}">
-                <label class="field"><span>Day</span><select name="dine_date" data-dinedate>@foreach ($days as $dv => $dl)<option value="{{ $dv }}" @selected(old('dine_date') === $dv)>{{ $dl }}</option>@endforeach</select></label>
-                <label class="field"><span>People</span><select name="dine_party" data-dineparty>@for ($n = 1; $n <= max(2, min(12, $guests + 4)); $n++)<option value="{{ $n }}" @selected((int) old('dine_party', $guests) === $n)>{{ $n }}</option>@endfor</select></label>
-                <label class="field"><span>Time</span><select name="dine_time" data-dinetime><option value="">Choose…</option></select></label>
-              </div>
-              <p class="muted" data-dinemsg style="font-size:13px;margin:4px 0 0"></p>
-            </div>
-          @endif
-
-          <h3>Your details</h3>
-          <label class="field"><span>Name</span><input name="name" required maxlength="120" autocomplete="name" value="{{ old('name') }}"></label>
-          <div class="grid-2">
-            <label class="field"><span>Email</span><input name="email" type="email" required maxlength="190" autocomplete="email" value="{{ old('email') }}"></label>
-            <label class="field"><span>Phone</span><input name="phone" type="tel" required maxlength="40" autocomplete="tel" value="{{ old('phone') }}"></label>
-          </div>
-          <label class="field"><span>Arriving around <small>(check-in from {{ $r->setting('stays_checkin') }})</small></span><input name="eta" maxlength="20" placeholder="e.g. 4pm" value="{{ old('eta') }}"></label>
-          <label class="field"><span>Anything else we should know? <small>(optional)</small></span><textarea name="requests" rows="3" maxlength="1000">{{ old('requests') }}</textarea></label>
-
-          <div class="staypolicy">
-            @if ($payMode === 'deposit')<p><b>Pay a deposit of {{ $m($deposit) }} now</b>{{ $r->setting('stays_deposit') === 'percent' ? '' : ' (the first night)' }}, the rest before you arrive or on arrival.</p>
+          <h2 class="rp-num"><i>3.</i> Payment</h2>
+          <div class="rp-pay">
+            @if ($package?->nonrefundable && $payMode !== 'arrival')<p><b>Pay {{ $m($quote['total']) }} now.</b> This rate is non-refundable.</p>
+            @elseif ($payMode === 'deposit')<p><b>Pay a deposit of {{ $m($deposit) }} now</b>{{ $r->setting('stays_deposit') === 'percent' ? '' : ' (the first night)' }}, the rest before you arrive or on arrival.</p>
             @elseif ($payMode === 'full')<p><b>Pay {{ $m($quote['total']) }} now</b> to confirm.</p>
-            @elseif ($payMode === 'guarantee')<p><b>Nothing to pay now.</b> We’ll ask for a card to guarantee your stay; it’s only charged if you don’t arrive or cancel late. You pay when you stay.</p>
+            @elseif ($payMode === 'guarantee')<p><b>Nothing to pay now.</b> We’ll ask for a card to guarantee your stay; it’s only charged if you don’t arrive or cancel late.</p>
             @else<p><b>Nothing to pay now.</b> You pay when you stay.</p>@endif
-            @if ((int) $r->setting('stays_cancel_days') >= 0)<p>Free cancellation until {{ $arrival->subDays((int) $r->setting('stays_cancel_days'))->format(\App\Support\Region::fmt('D j M Y')) }}.</p>@endif
-            @if ($r->setting('stays_policy'))<p class="muted">{{ $r->setting('stays_policy') }}</p>@endif
-            <label class="switch"><input type="checkbox" name="terms" value="1" required> I agree to the booking terms above and the <a href="{{ route('public.legal', [$r, 'privacy']) }}" target="_blank" rel="noopener">privacy notice</a>.</label>
+            @if ($payMode !== 'arrival')<p class="muted" style="font-size:13.5px">After you press the button, you’ll enter your card on Stripe’s secure page. We never see your card number.</p>@endif
+            @if ($package?->terms)<p class="muted" style="font-size:13.5px">{{ $package->terms }}</p>@elseif ($freeUntil && ! $package?->nonrefundable)<p class="muted" style="font-size:13.5px">Free cancellation until {{ $freeUntil }}.</p>@endif
+            @if ($r->setting('stays_policy'))<p class="muted" style="font-size:13.5px">{{ $r->setting('stays_policy') }}</p>@endif
           </div>
-          <button class="btn btn-primary btn-lg btn-block">{{ $payMode === 'deposit' ? 'Book and pay deposit' : ($payMode === 'full' ? 'Book and pay' : ($payMode === 'guarantee' ? 'Book and add card' : 'Book')) }}</button>
-        </form>
-      @endif
-    </div>
+          <input type="hidden" name="terms" value="1">
+          <button class="rp-reserve rp-paynow">{{ $payMode === 'arrival' || $payMode === 'guarantee' ? ($payMode === 'guarantee' ? 'Book and add card' : 'Confirm booking') : 'Pay now' }}</button>
+          <p class="rp-agree">By completing your booking, you agree to the booking terms above and the <a href="{{ route('public.legal', [$r, 'privacy']) }}" target="_blank" rel="noopener">privacy notice</a>.</p>
+        </div>
+        <aside class="rp-sum">
+          <div class="rp-sumitem">
+            @if ($gallery)<img src="{{ $url($gallery[0]) }}" alt="">@endif
+            <div><b>{{ $t->name }}</b><small>{{ $rateName }}</small><small>{{ $arrival->format(\App\Support\Region::fmt('D j M')) }} – {{ $departure->format(\App\Support\Region::fmt('D j M')) }}</small><small>{{ $guestText }}</small></div>
+            <span>{{ $m($quote['room']) }}</span>
+          </div>
+          <table class="rp-lines">
+            @foreach ($quote['extras'] as $x)<tr class="{{ $x['pence'] < 0 ? 'saving' : '' }}"><td>{{ $x['name'] }}</td><td>{{ $m($x['pence']) }}</td></tr>@endforeach
+          </table>
+          <ul class="rp-chosen" data-chosen></ul>
+          <button type="button" class="rp-codebtn" data-quick="rp-code">{{ $code ? 'Code ' . $code . ' applied · change' : 'Add a promotional code' }}</button>
+          <p class="rp-total">Total <b data-total>{{ $m($quote['total']) }}</b></p>
+        </aside>
+      </div>
+    </section>
+    @endif
+  </form>
+
+  @if ($ok)
+  <div class="rp-bar" data-bar>
+    <div><span>{{ $t->name }} · {{ $rateName }}</span><b>Total <span data-total>{{ $m($quote['total']) }}</span></b></div>
+    <button type="button" class="rp-reserve" data-go="next">Continue booking</button>
   </div>
+  @endif
+
+  {{-- Pop-ups: rate details, the room, a promo code --}}
+  @foreach ($rates as $rt)
+    @php $on = (int) ($package?->id ?? 0) === $rt['id']; $pk = $rt['pk']; @endphp
+    <dialog class="rp-modal" id="rate-{{ $rt['id'] }}">
+      <button type="button" class="shq-x" aria-label="Close" onclick="this.closest('dialog').close()">×</button>
+      <div class="rp-modal-in">
+        <div class="rp-mrow"><span>{{ $rt['name'] }}</span><span class="rp-rate-price"><b>{{ $m($rt['total']) }}</b><small>{{ $m(intdiv($rt['total'], max(1, $nights))) }} / night</small></span></div>
+        @if ($pk?->nonrefundable)<p><b>Non-refundable.</b> Paid in full when you book.</p>@elseif ($freeUntil)<p>Free cancellation until {{ $freeUntil }}.</p>@endif
+        @if ($rt['desc'])<p>{{ $rt['desc'] }}</p>@endif
+        @if ($pk && $pk->breakfast)<p>Breakfast included.</p>@endif
+        <div class="rp-mrow rp-mtotal"><span>Total due</span><b>{{ $m($rt['total']) }}</b></div>
+        <p class="rp-mterms"><b>Terms &amp; conditions</b><br>{{ $pk?->terms ?: ($r->setting('stays_policy') ?: ($freeUntil ? 'Free cancellation until ' . $freeUntil . '.' : 'Please ask us about cancellation.')) }}</p>
+      </div>
+      <div class="rp-modal-foot">@if ($on)<button type="button" class="rp-reserve" data-go="next" onclick="this.closest('dialog').close()">Reserve</button>@else<a class="rp-reserve" href="{{ $rateUrl($rt['id'] ?: null) }}#step2">Reserve</a>@endif</div>
+    </dialog>
+  @endforeach
+  <dialog class="rp-modal" id="rp-amen">
+    <button type="button" class="shq-x" aria-label="Close" onclick="this.closest('dialog').close()">×</button>
+    <div class="rp-modal-in">
+      <h2 style="font-weight:500;margin-top:0">{{ $t->name }}</h2>
+      @if ($t->description)<p>{!! nl2br(e($t->description)) !!}</p>@endif
+      @if ($amen->count())<h3 style="font-weight:500">Amenities</h3><ul class="rp-amen">@foreach ($amen as $a)<li>{{ $a }}</li>@endforeach</ul>@endif
+    </div>
+  </dialog>
+  <dialog class="rp-modal" id="rp-code">
+    <button type="button" class="shq-x" aria-label="Close" onclick="this.closest('dialog').close()">×</button>
+    <form method="get" class="rp-modal-in">@foreach (array_filter(['arrival' => $arrival->format('Y-m-d'), 'nights' => $nights, 'adults' => $adults, 'children' => $children, 'package' => $package?->id, 'embed' => $embed ? 1 : null]) as $k => $v)<input type="hidden" name="{{ $k }}" value="{{ $v }}">@endforeach
+      <h2 style="font-weight:500;margin-top:0">Rate or promo code</h2>
+      <div class="row" style="gap:8px"><input name="code" maxlength="30" value="{{ $code }}" placeholder="Promotional code" style="text-transform:uppercase;flex:1" aria-label="Promo code"><button class="btn btn-ghost">Apply</button></div>
+    </form>
+  </dialog>
   @include('public.partials.legal-links')
   <p class="powered">Bookings by <a href="{{ config('booksuite.site_url') }}">BookSuite</a></p>
 </div>
+<script src="{{ asset('assets/staycal.js') }}?v={{ @filemtime(public_path('assets/staycal.js')) }}"></script>
 <script>
 (function () {
   var f = document.querySelector('[data-stayform]'); if (!f) { return; }
-  var base = +f.getAttribute('data-room') + +f.getAttribute('data-extraguests'), out = f.querySelector('[data-total]');
+  var base = +f.getAttribute('data-room') + +f.getAttribute('data-extraguests'), outs = document.querySelectorAll('[data-total]'), chosen = document.querySelector('[data-chosen]'), setters = {};
   function sum() {
-    var t = base;
-    f.querySelectorAll('[data-x]').forEach(function (x) { var each = +x.getAttribute('data-x'); if (x.type === 'checkbox') { if (x.checked) { t += each; } } else { t += each * (+x.value || 0); } });
+    var t = base, list = [];
+    f.querySelectorAll('[data-x]').forEach(function (x) { var each = +x.getAttribute('data-x'); if (x.type === 'checkbox') { if (x.checked) { t += each; if (x.dataset.label) { list.push([x.dataset.label, each, function () { x.checked = false; sum(); }]); } } } else { t += each * (+x.value || 0); } });
     f.querySelectorAll('.xstep').forEach(function (st) {
       var q = +st.querySelector('input').value || 0; if (!q) { return; }
-      var tile = st.closest('[data-xtile]'), days = tile.querySelectorAll('.xdays input'), unit = +st.dataset.unit;
-      if (days.length && unit) { var n = 0; days.forEach(function (d) { if (d.checked) { n++; } }); t += unit * n * q; } else { t += +st.dataset.each * q; }
+      var tile = st.closest('[data-xtile]'), days = tile.querySelectorAll('.xdays input'), unit = +st.dataset.unit, add;
+      if (days.length && unit) { var n = 0; days.forEach(function (d) { if (d.checked) { n++; } }); add = unit * n * q; } else { add = +st.dataset.each * q; }
+      t += add; list.push([(q > 1 ? q + ' × ' : '') + tile.dataset.name, add, function () { setters[st.querySelector('input').name](0); }]);
     });
-    out.textContent = window.bsMoney(t, true);
+    outs.forEach(function (o) { o.textContent = window.bsMoney(t, true); });
+    if (chosen) {
+      chosen.innerHTML = '';
+      list.forEach(function (it) { var li = document.createElement('li'); li.innerHTML = '<span></span><span></span><button type="button" aria-label="Remove">×</button>'; li.children[0].textContent = it[0]; li.children[1].textContent = window.bsMoney(it[1], true); li.children[2].addEventListener('click', it[2]); chosen.appendChild(li); });
+    }
   }
   f.querySelectorAll('.xstep').forEach(function (st) {
     var inp = st.querySelector('input'), max = +st.dataset.max, tile = st.closest('[data-xtile]'), days = tile.querySelector('.xdays'), inc = st.querySelector('[data-inc]');
     function set(v) { v = Math.max(0, Math.min(max, v)); inp.value = v; tile.classList.toggle('on', v > 0); var ask = tile.querySelector('.xask'); if (ask) { ask.hidden = v === 0; } if (days) { days.hidden = v === 0; } if (max === 1) { inc.textContent = v ? 'Added ✓' : 'Add'; } sum(); }
+    setters[inp.name] = set;
     st.querySelector('[data-dec]').addEventListener('click', function () { set(+inp.value - 1); });
     inc.addEventListener('click', function () { set(max === 1 && +inp.value ? 0 : +inp.value + 1); });
     if (days) { days.addEventListener('change', sum); }
     set(+inp.value || 0);
   });
-  f.addEventListener('change', sum);
-  // Extras that ask something (a message for the card) show the box once chosen.
-  f.querySelectorAll('[data-xtile]').forEach(function (t) {
-    var sel = t.querySelector('select'), ask = t.querySelector('.xask'); if (!sel) { return; }
-    var upd = function () { var on = +sel.value > 0; t.classList.toggle('on', on); if (ask) { ask.hidden = !on; } };
-    sel.addEventListener('change', upd); upd();
-  });
+  f.addEventListener('change', sum); sum();
+  // Someone else staying.
+  var se = f.querySelector('[data-someone]'), sb = f.querySelector('[data-someonebox]');
+  if (se) { se.addEventListener('change', function () { sb.hidden = !se.checked; sb.querySelector('input').required = se.checked; }); }
   // A table in the restaurant: times come from the restaurant's own availability.
   var dine = f.querySelector('[data-dine]');
   if (dine) {
@@ -154,10 +259,30 @@
     dine.addEventListener('change', toggle); dd.addEventListener('change', load); dp.addEventListener('change', load);
     if (dine.checked) { toggle(); }
   }
+  // Steps: room and rate → extras → checkout. Without JavaScript all three show at once.
+  var steps = [].slice.call(f.querySelectorAll('[data-step]')), bar = document.querySelector('[data-bar]'), cur = 1, has2 = f.dataset.step2 === '1';
+  document.documentElement.classList.add('rp-js');
+  function show(n) {
+    if (n === 2 && !has2) { n = cur < 2 ? 3 : 1; }
+    cur = n; steps.forEach(function (s) { s.hidden = +s.dataset.step !== n; });
+    if (bar) { bar.hidden = n === 3; }
+    if (n > 1) { window.scrollTo({ top: 0, behavior: 'smooth' }); }
+  }
+  document.addEventListener('click', function (e) {
+    var g = e.target.closest('[data-go]'); if (!g) { return; }
+    var v = g.dataset.go; show(v === 'next' ? cur + 1 : (v === 'back' ? (has2 ? 2 : 1) : +v));
+  });
+  show(+f.dataset.start > 1 ? 3 : (location.hash === '#step2' ? 2 : 1));
+  // Photos.
+  var gal = document.querySelector('[data-gal]');
+  if (gal) {
+    var imgs = gal.querySelectorAll('img'), dots = gal.querySelectorAll('.rp-dots i'), at = 0;
+    gal.querySelectorAll('[data-g]').forEach(function (b) { b.addEventListener('click', function () { imgs[at].hidden = true; dots[at] && dots[at].classList.remove('on'); at = (at + +b.dataset.g + imgs.length) % imgs.length; imgs[at].hidden = false; dots[at] && dots[at].classList.add('on'); }); });
+  }
 })();
 </script>
 @if ($embed ?? false)
-<style>body { background: transparent !important; } .bookpage { padding-top: 0; }</style>
+<style>body { background: transparent !important; }</style>
 <script>(function () { function h() { if (window.parent !== window) { window.parent.postMessage({ booksuite: 'height', h: document.documentElement.scrollHeight }, '*'); } } window.addEventListener('load', h); new ResizeObserver(h).observe(document.body); })();</script>
 @endif
 @endsection

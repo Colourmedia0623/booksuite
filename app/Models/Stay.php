@@ -74,6 +74,9 @@ class Stay extends Model
 
     public function canCancelFree(): bool
     {
+        if ($this->package?->nonrefundable) {
+            return false;
+        }
         $until = $this->freeCancelUntil();
         return $until && $this->restaurant->wallNow()->startOfDay()->lte($until);
     }

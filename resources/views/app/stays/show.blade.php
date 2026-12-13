@@ -20,6 +20,9 @@
       <div>
         <p style="margin:0;font-size:18px;font-weight:800">{{ $s->unit?->name ?? $s->type->name }}</p>
         <p class="muted" style="margin:2px 0 0">{{ $s->dates() }} · {{ $s->adults }} adult{{ $s->adults === 1 ? '' : 's' }}{{ $s->children ? ', ' . $s->children . ' child' . ($s->children === 1 ? '' : 'ren') : '' }}</p>
+        @if ($s->staying_name)<p style="margin:4px 0 0;font-size:14px"><b>Staying:</b> {{ $s->staying_name }} <span class="muted">(booked by {{ $s->name }})</span></p>@endif
+        @if ($s->address || $s->country)<p class="muted" style="margin:2px 0 0;font-size:13px">{{ collect([$s->address, $s->country ? (\App\Support\Region::COUNTRIES[$s->country]['name'] ?? $s->country) : null])->filter()->implode(', ') }}</p>@endif
+        @if ($s->package)<p class="muted" style="margin:2px 0 0;font-size:13px">Rate: {{ $s->package->name }}{{ $s->package->nonrefundable ? ' (non-refundable)' : '' }}</p>@endif
         <p class="muted" style="margin:2px 0 0;font-size:13px">Ref {{ $s->ref }} · {{ ucfirst($s->source) }} · {{ \App\Models\Stay::PAY[$s->pay_mode] ?? '' }}{{ $s->stripe_pm ? ' · card saved' : '' }}</p>
       </div>
       <span class="badge">{{ \App\Models\Stay::STATUSES[$s->status] ?? $s->status }}</span>

@@ -76,7 +76,7 @@
 
 <div class="card"><h2>Extras</h2><p class="muted" style="margin:0 0 8px">Flowers, champagne, cots, late check-out: guests add them when they book.</p><a class="btn btn-ghost btn-sm" href="{{ route('app.stays.extras', $r) }}">Manage extras ({{ $extras->count() }})</a></div>
 
-<form method="post" action="{{ route('app.stays.settings', $r) }}" class="card">@csrf
+<form method="post" enctype="multipart/form-data" action="{{ route('app.stays.settings', $r) }}" class="card">@csrf
   <h2>Booking and payment</h2>
   <label class="switch" style="margin-bottom:12px"><input type="checkbox" name="stays_on" value="1" @checked($set('stays_on'))> Let guests book rooms online</label>
   <div class="grid-2">
@@ -102,6 +102,16 @@
   <label class="switch" style="margin-bottom:8px"><input type="checkbox" name="stays_room_service" value="1" @checked($set('stays_room_service')) @disabled(! $r->allows('ordering'))> Room service: guests order food to their room from their booking page, and it goes on the room bill</label>
   @if (! $r->allows('ordering'))<p class="muted" style="font-size:13px;margin:-2px 0 8px">Room service uses online ordering, which isn’t on your plan.</p>@else<p class="muted" style="font-size:13px;margin:-2px 0 8px">Orders appear on your Orders screen like table orders, marked Room service.</p>@endif
   <label class="field"><span>Room service note for guests (optional)</span><input name="stays_room_service_note" maxlength="200" value="{{ $set('stays_room_service_note') }}" placeholder="e.g. Served 7am to 10pm. Breakfast trays from 7:30."></label>
+  <label class="field"><span>Announcement <small>(optional; a line across the top of your room booking pages, e.g. news about the spa)</small></span><input name="stays_notice" maxlength="400" value="{{ $set('stays_notice') }}"></label>
+  <p style="margin:6px 0;font-weight:700">Booking page photos</p>
+  <p class="muted" style="font-size:13px;margin:0 0 8px">The main photo shows beside “What are you looking for?” on your room booking page. The dining photo goes on the Dining tile. Use photos you own or have permission to use.</p>
+  <div class="grid-2">
+    @foreach (['stays_hero' => 'Main photo of your place', 'stays_dining_photo' => 'Dining photo'] as $pk => $pl)
+      <div class="field"><span>{{ $pl }}</span>
+        @if ($set($pk))<label style="display:flex;gap:10px;align-items:center;font-size:13px;margin-bottom:6px"><img src="{{ asset('storage/' . $set($pk)) }}" alt="" style="width:120px;height:80px;object-fit:cover;border-radius:8px"><input type="checkbox" name="remove_{{ $pk }}" value="1"> Remove</label>@endif
+        <input type="file" name="{{ $pk }}" accept="image/jpeg,image/png,image/webp"></div>
+    @endforeach
+  </div>
   <label class="field"><span>Cancellation policy (shown when booking)</span><textarea name="stays_policy" rows="3" maxlength="2000">{{ $set('stays_policy') }}</textarea></label>
   <label class="field"><span>House rules and arrival information</span><textarea name="stays_rules" rows="3" maxlength="2000">{{ $set('stays_rules') }}</textarea></label>
   <p class="muted" style="font-size:13px">Taking payment online needs Stripe set up in Settings → Payments. Without it, every stay is pay on arrival.</p>
