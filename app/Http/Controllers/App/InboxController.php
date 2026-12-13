@@ -17,7 +17,7 @@ class InboxController extends Controller
         $show = in_array($request->query('show'), ['all', 'closed'], true) ? $request->query('show') : 'open';
         $list = Conversation::where('restaurant_id', $restaurant->id)
             ->when($show === 'open', fn ($q) => $q->where('status', 'open'))->when($show === 'closed', fn ($q) => $q->where('status', 'closed'))
-            ->orderByDesc('needs_staff')->orderByDesc('last_at')->limit(100)->with(['messages' => fn ($q) => $q->latest('id')->limit(1)])->get();
+            ->orderByDesc('needs_staff')->orderByDesc('last_at')->limit(100)->with(['messages' => fn ($q) => $q->reorder('id', 'desc')->limit(1)])->get();
         $c = $request->query('c') ? Conversation::where('restaurant_id', $restaurant->id)->with('messages.user', 'guest')->find((int) $request->query('c')) : null;
         if ($c && $c->unread) {
             $c->forceFill(['unread' => 0])->save();

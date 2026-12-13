@@ -69,7 +69,7 @@ class Inbox
         $r = $c->restaurant;
         $to = $r->setting('notify_email') ?: $r->email;
         if (! $was && $to) {
-            $last = $c->messages()->where('from', 'guest')->latest('id')->value('body');
+            $last = $c->messages()->where('from', 'guest')->reorder('id', 'desc')->value('body');
             $this->notify->mail($to, 'A guest needs a reply: ' . $c->label(), 'mail.inbox-alert', ['r' => $r, 'c' => $c, 'last' => $last]);
         }
     }

@@ -33,7 +33,7 @@ class Assistant
             return null;
         }
         $messages = [];
-        foreach ($c->messages()->latest('id')->limit(20)->get()->reverse() as $m) {
+        foreach ($c->messages()->reorder('id', 'desc')->limit(20)->get()->reverse() as $m) {
             $role = $m->from === 'guest' ? 'user' : 'assistant';
             $text = $m->from === 'staff' ? '[A member of the team replied:] ' . $m->body : $m->body;
             if ($messages && end($messages)['role'] === $role) {

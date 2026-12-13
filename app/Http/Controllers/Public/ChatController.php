@@ -45,7 +45,7 @@ class ChatController extends Controller
     {
         return [
             'waiting' => $c->needs_staff,
-            'messages' => $c->messages()->latest('id')->limit(50)->get()->reverse()->values()->map(fn ($m) => ['id' => $m->id, 'from' => $m->from, 'body' => $m->body, 'links' => $m->meta['links'] ?? []]),
+            'messages' => $c->messages()->reorder('id', 'desc')->limit(50)->get()->reverse()->values()->map(fn ($m) => ['id' => $m->id, 'from' => $m->from, 'body' => $m->body, 'links' => $m->meta['links'] ?? []]),
         ];
     }
 }
