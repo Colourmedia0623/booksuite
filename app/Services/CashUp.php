@@ -43,7 +43,7 @@ class CashUp
         };
 
         // Money taken on this till.
-        $pays = CheckPayment::query()->where('status', 'done')->whereBetween('created_at', [$from, $to])
+        $pays = CheckPayment::query()->where('status', 'done')->where('created_at', '>', $from)->where('created_at', '<=', $to)
             ->whereHas('check', fn ($q) => $q->where('restaurant_id', $r->id))
             ->tap(fn ($q) => $onTill($q))->get();
         $methods = [];
@@ -54,7 +54,7 @@ class CashUp
 
         // Bills closed on this till.
         $checks = Check::with('items', 'payments', 'restaurant')->where('restaurant_id', $r->id)->where('status', 'paid')
-            ->whereBetween('closed_at', [$from, $to])->tap(fn ($q) => $onTill($q))->get();
+            ->where('closed_at', '>', $from)->where('closed_at', '<=', $to)->tap(fn ($q) => $onTill($q))->get();
         $vat = [];
         foreach ($checks as $c) {
             foreach ($c->vat() as $rate => [$gross, $v]) {
@@ -72,9 +72,9 @@ class CashUp
         $sales['per_cover'] = $covers ? (int) round($sales['net'] / $covers) : null;
 
         // Voids and cancelled bills.
-        $voided = CheckItem::where('status', 'void')->whereBetween('updated_at', [$from, $to])
+        $voided = CheckItem::where('status', 'void')->where('updated_at', '>', $from)->where('updated_at', '<=', $to)
             ->whereHas('check', fn ($q) => $q->where('restaurant_id', $r->id)->tap(fn ($q2) => $onTill($q2)))->get();
-        $cancelled = Check::where('restaurant_id', $r->id)->where('status', 'void')->whereBetween('closed_at', [$from, $to])->tap(fn ($q) => $onTill($q))->count();
+        $cancelled = Check::where('restaurant_id', $r->id)->where('status', 'void')->where('closed_at', '>', $from)->where('closed_at', '<=', $to)->tap(fn ($q) => $onTill($q))->count();
 
         // Best sellers.
         $top = $checks->flatMap(fn ($c) => $c->items->where('status', '!=', 'void'))->groupBy('name')
@@ -98,7 +98,7 @@ class CashUp
 
         // Online and kiosk orders are paid through BookSuite, not the till: shown on the first till for the full picture.
         if ($main) {
-            $orders = $r->orders()->whereBetween('created_at', [$from, $to])->whereNotIn('status', ['pending_payment', 'cancelled'])->get();
+            $orders = $r->orders()->where('created_at', '>', $from)->where('created_at', '<=', $to)->whereNotIn('status', ['pending_payment', 'cancelled'])->get();
             $data['orders'] = [
                 'online' => ['count' => $orders->where('type', '!=', 'kiosk')->count(), 'amount' => (int) $orders->where('type', '!=', 'kiosk')->sum('total_pence')],
                 'kiosk' => ['count' => $orders->where('type', 'kiosk')->count(), 'amount' => (int) $orders->where('type', 'kiosk')->sum('total_pence')],
