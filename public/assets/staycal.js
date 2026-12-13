@@ -9,6 +9,8 @@
     d.addEventListener('click', function (e) { if (e.target === d) { d.close(); } });
   });
   if (!form) { return; }
+  // The full-page "When are you visiting?" step: the calendar sits on the page, not in a pop-up.
+  var page = form.dataset.page === '1';
 
   var $ = function (n) { return form.querySelector('[name="' + n + '"]'); };
   var today = form.dataset.today, last = form.dataset.last, weekStart = +form.dataset.weekstart || 0;
@@ -27,7 +29,7 @@
   var pops = { cal: document.getElementById('pop-cal'), guests: document.getElementById('pop-guests'), code: document.getElementById('pop-code') };
   var months = pops.cal.querySelector('.scal-months'), hint = pops.cal.querySelector('.scal-hint');
 
-  function shown() { return window.matchMedia('(max-width: 760px)').matches ? 1 : 2; }
+  function shown() { return page ? 3 : (window.matchMedia('(max-width: 760px)').matches ? 1 : 2); }
   function monthKey(d) { return d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1); }
   function addMonths(d, n) { return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + n, 1)); }
 
@@ -96,7 +98,9 @@
     if (picking && arr && reachable(d)) {
       dep = d; picking = false;
       $('arrival').value = arr; $('nights').value = Math.round((parse(dep) - parse(arr)) / 864e5);
-      render(); form.submit(); return;
+      render();
+      if (page) { var nx = document.querySelector('[data-next]'); if (nx) { nx.disabled = false; } var cb = form.querySelector('[data-open="cal"]'); if (cb) { cb.textContent = fmt(arr) + ' – ' + fmt(dep); } return; }
+      form.submit(); return;
     }
     arr = d; dep = null; picking = true; hover = null; render();
   });
@@ -108,10 +112,12 @@
     b.addEventListener('click', function () { first = addMonths(first, +b.dataset.step); refresh(); });
   });
 
-  function close() { Object.keys(pops).forEach(function (k) { pops[k].hidden = true; }); }
+  function fmt(s) { var d = parse(s); return d.getUTCDate() + ' ' + MONTHS[d.getUTCMonth()].slice(0, 3); }
+  function close() { Object.keys(pops).forEach(function (k) { if (!(page && k === 'cal')) { pops[k].hidden = true; } }); }
   function open(which) {
     close(); pops[which].hidden = false;
     if (which === 'cal') { picking = false; refresh(); }
+    if (page) { return; }
     var r = form.getBoundingClientRect(); if (r.top < 0 || r.top > innerHeight * 0.4) { form.scrollIntoView({ block: 'start', behavior: 'smooth' }); }
   }
   document.addEventListener('click', function (e) {
@@ -139,6 +145,15 @@
     if (e.target.closest('[data-apply]')) { $('code').value = pops.code.querySelector('[data-code]').value.trim().toUpperCase(); if ($('arrival').value) { form.submit(); } else { open('cal'); } }
   });
 
+  if (page) {
+    // Move the calendar onto the page, open, and send the search with Next.
+    var spot = document.querySelector('[data-pagecal]');
+    if (spot) { spot.appendChild(pops.cal); }
+    pops.cal.classList.add('scal-page');
+    var nx = document.querySelector('[data-next]');
+    if (nx) { nx.addEventListener('click', function () { if ($('arrival').value) { form.submit(); } }); }
+    open('cal');
+  }
   window.bsCal = { reload: function () { data = {}; loaded = {}; if (!pops.cal.hidden) { refresh(); } } };
   window.addEventListener('resize', function () { if (!pops.cal.hidden) { render(); } });
 })();

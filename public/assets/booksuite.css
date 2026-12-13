@@ -2055,3 +2055,32 @@ body.inpanel { background: #f6f4ef; }
 .mem-card { background: var(--green, #3f6b52); color: #fff; border-radius: 18px; padding: 22px 26px; display: flex; justify-content: space-between; gap: 14px; margin-bottom: 16px; flex-wrap: wrap; }
 .mem-card div { display: flex; flex-direction: column; gap: 3px; } .mem-card small { opacity: .85; } .mem-card b { font-size: 24px; } .mem-card .mem-st { align-self: flex-end; }
 .spa-site { display: block; font-style: normal; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: #4f6f5c; margin-bottom: 2px; }
+
+/* "When are you visiting?": a full page of dates, each with its lowest price */
+.sdates { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-height: 100vh; gap: 0; margin: 0 -24px; }
+.sdates-pic { position: sticky; top: 0; height: 100vh; padding: 18px 0 18px 18px; }
+.sdates-pic img, .sdates-pic .shc-noimg { width: 100%; height: 100%; object-fit: cover; border-radius: 18px; display: block; }
+.sdates-r { position: relative; padding: 36px 6% 110px; display: flex; flex-direction: column; align-items: center; }
+.sdates-back { position: absolute; left: 6%; top: 36px; width: 60px; height: 44px; border-radius: 999px; background: #f1f0ed; display: flex; align-items: center; justify-content: center; font-size: 26px; color: inherit; text-decoration: none; }
+.sbar.sbar-page { position: static; box-shadow: none; background: #f1f0ed; margin: 0 auto; width: auto; }
+.sbar.sbar-page .sbar-type { display: none; }
+.sbar.sbar-page .sbar-type + .sbar-dot { display: none; }
+.sdates-h { font-size: clamp(28px, 3.2vw, 40px); font-weight: 500; margin: 60px 0 26px; text-align: center; }
+.sdates-cal { width: 100%; max-width: 460px; }
+.spop.scal.scal-page { position: static; transform: none; box-shadow: none; padding: 0; width: 100%; background: transparent; max-height: none; border-radius: 0; }
+.scal-page .scal-head { justify-content: center; } .scal-page .scal-nav { display: none; }
+.scal-page .scal-hint { font-size: 15px; margin-bottom: 10px; }
+.scal-page .scal-months { grid-template-columns: 1fr; gap: 26px; }
+.scal-page .scal-title { text-align: left; font-size: 16px; padding-top: 14px; border-top: 1px solid #ebe8e1; }
+.scal-page .scal-d b { font-size: 17px; }
+.scal-page .scal-d small { font-size: 12px; min-height: 14px; }
+.scal-page .scal-d.na { background: #f0eeea; color: #c3bfb6; }
+.sdates-foot { position: fixed; bottom: 0; right: 0; width: 50%; display: flex; justify-content: space-between; align-items: center; padding: 16px 6%; background: #fff; border-top: 1px solid #ebe8e1; box-sizing: border-box; }
+.sdates-foot a { color: inherit; font-weight: 600; }
+.sdates-foot .rp-reserve:disabled { opacity: .35; cursor: default; }
+@media (max-width: 860px) {
+  .sdates { grid-template-columns: 1fr; margin: 0; }
+  .sdates-pic { position: static; height: 200px; padding: 0; } .sdates-pic img { border-radius: 0; }
+  .sdates-r { padding: 20px 16px 110px; } .sdates-back { left: 16px; top: 220px; position: absolute; } .sdates-h { margin-top: 30px; }
+  .sdates-foot { width: 100%; }
+}

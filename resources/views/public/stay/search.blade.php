@@ -15,7 +15,17 @@
   @if (! $open)
     <p class="sh-closed">Rooms can’t be booked online just now. Please get in touch{{ $r->phone ? ' on ' . $r->phone : '' }}.</p>
   @else
-  <form method="get" action="{{ route('public.stay.search', $r) }}" class="sbar" id="sbar" data-cal="{{ route('public.stay.calendar', $r) }}" data-weekstart="{{ \App\Support\Region::weekStart($r) }}" data-today="{{ $r->wallNow()->format('Y-m-d') }}" data-last="{{ $r->wallNow()->addDays($ahead)->format('Y-m-d') }}">
+  @if ($datesStep ?? false)
+    @php
+      $stepPic = $r->setting('stays_hero') ?: (($kind ?? null) ? $types->where('kind', $kind)->map(fn ($t) => $t->photos[0] ?? null)->filter()->first() : null) ?: ($types->first()?->photos[0] ?? null);
+      $skipUrl = route('public.stay.search', [$r, 'skip' => 1] + (($kind ?? null) ? ['kind' => $kind] : ['browse' => 'rooms']) + (($embed ?? false) ? ['embed' => 1] : []));
+    @endphp
+    <div class="sdates">
+      <div class="sdates-pic">@if ($stepPic)<img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($stepPic) }}" alt="{{ $r->name }}">@else<span class="shc-noimg"></span>@endif</div>
+      <div class="sdates-r">
+        <a class="sdates-back" href="{{ route('public.stay.search', [$r] + (($embed ?? false) ? ['embed' => 1] : [])) }}" aria-label="Back">‹</a>
+  @endif
+  <form method="get" action="{{ route('public.stay.search', $r) }}" @if ($datesStep ?? false) data-page="1" @endif class="sbar{{ ($datesStep ?? false) ? ' sbar-page' : '' }}" id="sbar" data-cal="{{ route('public.stay.calendar', $r) }}" data-weekstart="{{ \App\Support\Region::weekStart($r) }}" data-today="{{ $r->wallNow()->format('Y-m-d') }}" data-last="{{ $r->wallNow()->addDays($ahead)->format('Y-m-d') }}">
     @if ($embed ?? false)<input type="hidden" name="embed" value="1">@endif
     <input type="hidden" name="arrival" value="{{ $arrival?->format('Y-m-d') }}"><input type="hidden" name="nights" value="{{ $nights ?: 2 }}">
     <input type="hidden" name="adults" value="{{ $adults }}"><input type="hidden" name="children" value="{{ $children }}"><input type="hidden" name="code" value="{{ $code }}">@if ($kind ?? null)<input type="hidden" name="kind" value="{{ $kind }}">@endif
@@ -46,6 +56,13 @@
       <button type="button" class="btn btn-primary btn-block" data-apply>Apply</button>
     </div>
   </form>
+  @if ($datesStep ?? false)
+        <h1 class="sdates-h">When are you {{ ($kind ?? 'room') === 'pitch' ? 'coming' : 'visiting' }}?</h1>
+        <div class="sdates-cal" data-pagecal></div>
+        <div class="sdates-foot"><a href="{{ $skipUrl }}">Skip</a><button type="button" class="rp-reserve" data-next disabled>Next</button></div>
+      </div>
+    </div>
+  @else
 
   @if ($errors->any())<p class="err sh-msg">{{ $errors->first() }}</p>@endif
   @if (session('basket_added'))<p class="notice notice-info sh-msg">{{ session('basket_added') }}</p>@endif
@@ -152,6 +169,7 @@
     <p class="sh-msg" style="text-align:center">Nothing’s free for those dates and guests. Try other dates{{ $r->phone ? ', or call us on ' . $r->phone : '' }}.</p>
   @endif
   @endif
+  @endif{{-- the dates step --}}
   @endif
   @include('public.partials.legal-links')
   <p class="powered">Bookings by <a href="{{ config('booksuite.site_url') }}">BookSuite</a></p>
