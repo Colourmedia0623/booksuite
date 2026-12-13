@@ -30,8 +30,19 @@
         @php $newEnq = $r->enquiries()->where('status', 'new')->count(); @endphp
         <a class="{{ $is('app.groups*') }}" href="{{ route('app.groups', $r) }}">@include('partials.icon', ['name' => 'cake']) Groups @if ($newEnq)<span class="navcount">{{ $newEnq }}</span>@endif</a>
         <a class="{{ $is('app.events*') }}" href="{{ route('app.events', $r) }}">@include('partials.icon', ['name' => 'sparkle']) Events</a>
+        @if ($r->allows('stays'))
+          @php $arrivingToday = \App\Models\Stay::where('restaurant_id', $r->id)->where('arrival', $r->wallNow()->format('Y-m-d'))->whereIn('status', ['confirmed', 'awaiting_payment'])->count(); @endphp
+          <div class="nav-sec">Rooms &amp; stays</div>
+          <a class="{{ request()->routeIs('app.stays', 'app.stays.show', 'app.stays.folio') ? 'on' : '' }}" href="{{ route('app.stays', $r) }}">@include('partials.icon', ['name' => 'bed']) Room calendar @if ($arrivingToday)<span class="navcount" title="Arriving today">{{ $arrivingToday }}</span>@endif</a>
+          <a class="{{ $is('app.stays.new') }}" href="{{ route('app.stays.new', $r) }}">@include('partials.icon', ['name' => 'plus']) New stay</a>
+          <a class="{{ $is('app.stays.housekeeping') }}" href="{{ route('app.stays.housekeeping', $r) }}">@include('partials.icon', ['name' => 'check']) Housekeeping</a>
+          @if ($mgr)
+            <a class="{{ $is('app.stays.reports') }}" href="{{ route('app.stays.reports', $r) }}">@include('partials.icon', ['name' => 'chart']) Room reports</a>
+            <a class="{{ request()->routeIs('app.stays.setup', 'app.stays.type.*') ? 'on' : '' }}" href="{{ route('app.stays.setup', $r) }}">@include('partials.icon', ['name' => 'settings']) Rooms &amp; prices</a>
+          @endif
+          <a href="{{ route('public.stay.search', $r) }}" target="_blank" rel="noopener">@include('partials.icon', ['name' => 'globe']) Room booking page</a>
+        @endif
         <div class="nav-sec">Food &amp; sales</div>
-        @if ($r->allows('stays'))<a class="{{ $is('app.stays*') }}" href="{{ route('app.stays', $r) }}">@include('partials.icon', ['name' => 'bed']) Rooms &amp; stays</a>@endif
         @if ($r->allows('pos'))<a class="{{ request()->routeIs('app.tills*') ? '' : $is('app.till*') }}" href="{{ auth()->user()->can_($r, 'manager') && ! $r->posStaff()->exists() ? route('app.till.staff', $r) : route('app.till', $r) }}">@include('partials.icon', ['name' => 'register']) Till</a>@endif
         @if ($r->allows('pos') && auth()->user()->can_($r, 'manager'))<a class="{{ $is('app.tills*') }}{{ $is('app.zreport') }}" href="{{ route('app.tills', $r) }}">@include('partials.icon', ['name' => 'pound']) Tills &amp; cash-up</a>@endif
         @if ($r->allows('ordering'))@php $liveOrders = $r->orders()->where('status', 'new')->count(); @endphp

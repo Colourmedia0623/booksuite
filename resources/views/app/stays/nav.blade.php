@@ -1,5 +1,9 @@
+@php $stayMgr = auth()->user()->can_($restaurant, 'manager'); @endphp
 <nav class="tabs" style="margin-bottom:16px">
-  @foreach (['app.stays' => 'Calendar', 'app.stays.housekeeping' => 'Housekeeping', 'app.stays.reports' => 'Reports', 'app.stays.setup' => 'Rooms & prices'] as $route => $label)
-    <a class="{{ request()->routeIs($route) ? 'on' : '' }}" href="{{ route($route, $restaurant) }}">{{ $label }}</a>
-  @endforeach
+  <a class="{{ request()->routeIs('app.stays', 'app.stays.show', 'app.stays.folio', 'app.stays.new') ? 'on' : '' }}" href="{{ route('app.stays', $restaurant) }}">Calendar</a>
+  <a class="{{ request()->routeIs('app.stays.housekeeping') ? 'on' : '' }}" href="{{ route('app.stays.housekeeping', $restaurant) }}">Housekeeping</a>
+  @if ($stayMgr)
+    <a class="{{ request()->routeIs('app.stays.reports') ? 'on' : '' }}" href="{{ route('app.stays.reports', $restaurant) }}">Reports</a>
+    <a class="{{ request()->routeIs('app.stays.setup', 'app.stays.type.*') ? 'on' : '' }}" href="{{ route('app.stays.setup', $restaurant) }}">Rooms &amp; prices</a>
+  @endif
 </nav>
