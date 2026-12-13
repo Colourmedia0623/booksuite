@@ -76,6 +76,7 @@ Route::get('/r/{restaurant}/stay', [\App\Http\Controllers\Public\StayController:
 Route::get('/r/{restaurant}/stay/{type}', [\App\Http\Controllers\Public\StayController::class, 'show'])->whereNumber('type')->name('public.stay.show');
 Route::post('/r/{restaurant}/stay/{type}', [\App\Http\Controllers\Public\StayController::class, 'book'])->whereNumber('type')->middleware('throttle:10,10')->name('public.stay.book');
 Route::get('/stay/{token}', [\App\Http\Controllers\Public\StayController::class, 'manage'])->name('public.stay.manage');
+Route::get('/stay/{token}/room-service', [\App\Http\Controllers\Public\OrderController::class, 'room'])->name('public.stay.roomservice');
 Route::post('/stay/{token}', [\App\Http\Controllers\Public\StayController::class, 'action'])->middleware('throttle:20,10')->name('public.stay.action');
 Route::get('/ical/{token}.ics', [\App\Http\Controllers\Public\StayController::class, 'ical'])->middleware('throttle:60,1')->name('public.ical');
 Route::post('/r/{restaurant}/groups', [\App\Http\Controllers\Public\EnquiryController::class, 'send'])->middleware('throttle:5,10')->name('public.groups.send');
@@ -276,6 +277,7 @@ Route::middleware('auth')->group(function () {
             Route::post('/stays/{stay}/charge', [\App\Http\Controllers\App\StaysController::class, 'charge'])->name('stays.charge');
             Route::post('/stays/{stay}/charge/{charge}/delete', [\App\Http\Controllers\App\StaysController::class, 'removeCharge'])->name('stays.charge.remove');
             Route::post('/stays/{stay}/link', [\App\Http\Controllers\App\StaysController::class, 'sendLink'])->name('stays.link');
+            Route::post('/stays/{stay}/table', [\App\Http\Controllers\App\StaysController::class, 'table'])->name('stays.table');
             Route::get('/stays/{stay}/bill', [\App\Http\Controllers\App\StaysController::class, 'folio'])->name('stays.folio');
         });
         Route::middleware('feature:vouchers')->group(function () {

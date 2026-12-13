@@ -80,9 +80,9 @@ class StaysController extends Controller
     public function show(Restaurant $restaurant, Stay $stay)
     {
         $this->mine($restaurant, $stay);
-        $stay->load('type', 'unit', 'charges', 'guest');
+        $stay->load('type', 'unit', 'charges', 'guest', 'tableBookings', 'orders');
         $free = $restaurant->stayUnits()->where('active', true)->get()->filter(fn ($u) => $u->id === $stay->stay_unit_id || $this->engine->unitFree($u, $stay->arrival, $stay->departure, $stay->id));
-        return view('app.stays.show', ['s' => $stay, 'free' => $free, 'stripeReady' => $restaurant->connect_ready && app(Payments::class)->enabled(),
+        return view('app.stays.show', ['s' => $stay, 'free' => $free, 'days' => app(\App\Services\StayDining::class)->days($stay), 'stripeReady' => $restaurant->connect_ready && app(Payments::class)->enabled(),
             'clash' => $stay->unit ? StayBlock::where('stay_unit_id', $stay->unit->id)->where('source', 'like', 'ical:%')->where('date_from', '<', $stay->departure->format('Y-m-d'))->where('date_to', '>', $stay->arrival->format('Y-m-d'))->first() : null]);
     }
 
@@ -194,6 +194,19 @@ class StaysController extends Controller
         $stay->charges()->create(['kind' => 'payment', 'description' => ($d['description'] ?? null) ?: $label, 'amount_pence' => $pence, 'method' => $d['method'] ?? 'card', 'user_id' => $request->user()->id]);
         $stay->update(['paid_pence' => $stay->fresh()->load('charges')->paid()]);
         return back()->with('ok', 'Payment recorded.');
+    }
+
+    /** Books a table in the restaurant for someone staying (staff can choose any time). */
+    public function table(Request $request, Restaurant $restaurant, Stay $stay, \App\Services\StayDining $dining)
+    {
+        $this->mine($restaurant, $stay);
+        $d = $request->validate(['date' => 'required|date_format:Y-m-d', 'time' => 'required|date_format:H:i', 'party' => 'required|integer|min:1|max:40']);
+        try {
+            $b = $dining->bookTable($stay->load('restaurant', 'unit', 'type'), $d['date'], $d['time'], (int) $d['party'], true, $request->user()->id);
+        } catch (\App\Services\BookingException $e) {
+            return back()->withErrors(['time' => $e->getMessage()]);
+        }
+        return back()->with('ok', 'Table booked for ' . $b->party . ' on ' . $b->starts_at->format('D j M') . ' at ' . $b->starts_at->format('H:i') . ($b->table_id ? ' (' . $b->table?->name . ')' : ', no table chosen yet: set one in the diary') . '.');
     }
 
     public function removeCharge(Restaurant $restaurant, Stay $stay, \App\Models\StayCharge $charge)

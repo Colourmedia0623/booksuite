@@ -18,12 +18,13 @@ class Order extends Model
 
     public function restaurant() { return $this->belongsTo(Restaurant::class); }
     public function table() { return $this->belongsTo(Table::class); }
+    public function stay() { return $this->belongsTo(Stay::class); }
     public function items() { return $this->hasMany(OrderItem::class); }
 
     public function url(): string { return route('public.order.status', $this->token); }
     public function total(): string { return Booking::money($this->total_pence); }
     public function statusLabel(): string { return self::STATUSES[$this->status] ?? $this->status; }
-    public function label(): string { return '#' . $this->number . ($this->type === 'table' ? ' · ' . ($this->getRelationValue('table')?->name ?? 'Table') : (['delivery' => ' · Delivery', 'kiosk' => ' · Kiosk'][$this->type] ?? ' · Collection')); }
+    public function label(): string { return '#' . $this->number . ($this->type === 'table' ? ' · ' . ($this->getRelationValue('table')?->name ?? 'Table') : (['delivery' => ' · Delivery', 'kiosk' => ' · Kiosk', 'room' => ' · Room service'][$this->type] ?? ' · Collection')); }
     public function dineLabel(): ?string { return ['eatin' => 'Eat in', 'takeaway' => 'Take away'][$this->dine] ?? null; }
 
     public function itemsTotal(): int { return (int) $this->total_pence - (int) $this->delivery_fee_pence; }

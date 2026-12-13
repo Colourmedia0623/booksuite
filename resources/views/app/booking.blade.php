@@ -10,6 +10,7 @@
 <p style="display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 16px">
   <span class="badge badge-{{ $b->status }}">{{ $b->statusLabel() }}</span>
   <span class="badge">{{ \App\Models\Booking::SOURCES[$b->source] ?? $b->source }}</span>
+  @if ($b->stay_id && $b->stay && $r->allows('stays'))<a class="badge" href="{{ route('app.stays.show', [$r, $b->stay]) }}">Staying in {{ $b->stay->unit?->name ?? 'a room' }} →</a>@endif
   @foreach ($g?->tags ?? [] as $tg)<span class="tag tag-{{ $tg }}">{{ $tg }}</span>@endforeach
   @if ($b->visitLabel())<span class="badge">{{ $b->visitLabel() }}</span>@endif
   @if ($b->guest_confirmed_at)<span class="badge badge-confirmed">Guest confirmed ✓</span>@endif

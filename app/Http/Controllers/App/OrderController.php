@@ -23,7 +23,7 @@ class OrderController extends Controller
             ->orderBy('placed_at')->limit(200)->get();
         return response()->json([
             'orders' => $orders->map(fn (Order $o) => [
-                'id' => $o->id, 'number' => $o->number, 'type' => $o->type, 'where' => $o->type === 'kiosk' ? 'Kiosk' . ($o->dineLabel() ? ' · ' . $o->dineLabel() : '') : ($o->type === 'table' ? ($o->table?->name ?? 'Table') : ($o->type === 'delivery' ? 'Deliver ' . $o->collect_at?->format('H:i') . ' · ' . $o->address . ', ' . $o->postcode : 'Collect ' . $o->collect_at?->format('H:i'))),
+                'id' => $o->id, 'number' => $o->number, 'type' => $o->type, 'where' => $o->type === 'room' ? 'Room service · ' . (\Illuminate\Support\Str::before((string) $o->name, ' · ') ?: 'Room') : ($o->type === 'kiosk' ? 'Kiosk' . ($o->dineLabel() ? ' · ' . $o->dineLabel() : '') : ($o->type === 'table' ? ($o->table?->name ?? 'Table') : ($o->type === 'delivery' ? 'Deliver ' . $o->collect_at?->format('H:i') . ' · ' . $o->address . ', ' . $o->postcode : 'Collect ' . $o->collect_at?->format('H:i')))),
                 'name' => $o->name, 'phone' => $o->phone, 'status' => $o->status, 'paid' => $o->paid === 'paid', 'total' => $o->total(), 'notes' => $o->notes,
                 'placed' => $o->placed_at?->getTimestamp(), 'items' => $o->items->map(fn ($i) => ['qty' => $i->qty, 'name' => $i->name, 'section' => $i->section, 'options' => $i->options, 'notes' => $i->notes])->values(),
             ])->values(),
@@ -47,6 +47,9 @@ class OrderController extends Controller
             $order->paid = 'paid';
         }
         $order->save();
+        if ($d['status'] === 'cancelled' && $was !== 'cancelled') {
+            app(\App\Services\StayDining::class)->orderCancelled($order);
+        }
         if ($d['status'] === 'ready' && $was !== 'ready') {
             $notify->orderReady($order);
         }

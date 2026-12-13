@@ -25,11 +25,37 @@
           @if ($t->breakfast === 'extra' && $t->breakfast_pence)
             <label class="switch stayx"><input type="checkbox" name="breakfast" value="1" data-x="{{ $t->breakfast_pence * $guests * $nights }}"> Breakfast: {{ $m($t->breakfast_pence) }} a person a morning <b>{{ $m($t->breakfast_pence * $guests * $nights) }}</b></label>
           @endif
-          @foreach ($extras as $x)
-            <label class="stayx"><span>{{ $x->name }} <small class="muted">{{ $m($x->price_pence) }} {{ \App\Models\StayExtra::PER[$x->per] ?? '' }}</small>@if ($x->description)<br><small class="muted">{{ $x->description }}</small>@endif</span>
-              <select name="extras[{{ $x->id }}]" data-x="{{ $x->priceFor($nights, $guests) }}">@for ($n = 0; $n <= ($x->per === 'stay' || $x->per === 'night' ? 5 : 1); $n++)<option value="{{ $n }}">{{ $n === 0 ? 'No' : ($n === 1 && $x->per !== 'stay' && $x->per !== 'night' ? 'Yes' : $n) }}</option>@endfor</select></label>
-          @endforeach
+          @if ($extras->count())
+            <h3 style="margin-top:18px">Make it special</h3>
+            <div class="xgrid">
+            @foreach ($extras as $x)
+              @php $multi = in_array($x->per, ['stay', 'night'], true); @endphp
+              <div class="xtile" data-xtile>
+                @if ($x->photo)<img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($x->photo) }}" alt="{{ $x->name }}" loading="lazy">@endif
+                <div class="xtile-in">
+                  <b>{{ $x->name }}</b>
+                  @if ($x->description)<small class="muted">{{ $x->description }}</small>@endif
+                  <span class="xprice">{{ $x->price_pence ? $m($x->price_pence) . ' ' . (\App\Models\StayExtra::PER[$x->per] ?? '') : 'Free' }}</span>
+                  <select name="extras[{{ $x->id }}]" data-x="{{ $x->priceFor($nights, $guests) }}" aria-label="{{ $x->name }}">@for ($n = 0; $n <= ($multi ? 5 : 1); $n++)<option value="{{ $n }}" @selected((int) old('extras.' . $x->id) === $n)>{{ $n === 0 ? 'No thanks' : ($multi ? ($n === 1 ? 'Add 1' : 'Add ' . $n) : 'Yes please') }}</option>@endfor</select>
+                  @if ($x->ask)<label class="xask" hidden><span>{{ $x->ask }}</span><input name="extra_notes[{{ $x->id }}]" maxlength="300" value="{{ old('extra_notes.' . $x->id) }}"></label>@endif
+                </div>
+              </div>
+            @endforeach
+            </div>
+          @endif
           <p class="staytotal">Total <b data-total>{{ $m($quote['total']) }}</b></p>
+
+          @if ($dining)
+            <div class="staydine">
+              <label class="switch"><input type="checkbox" name="dine" value="1" data-dine @checked(old('dine'))> <span><b>Book a table in our restaurant too</b><br><small class="muted">Dinner on your first night, or any day of your stay.</small></span></label>
+              <div class="dinegrid" data-dinebox @if (! old('dine')) hidden @endif data-slots="{{ route('public.slots', $r) }}">
+                <label class="field"><span>Day</span><select name="dine_date" data-dinedate>@foreach ($days as $dv => $dl)<option value="{{ $dv }}" @selected(old('dine_date') === $dv)>{{ $dl }}</option>@endforeach</select></label>
+                <label class="field"><span>People</span><select name="dine_party" data-dineparty>@for ($n = 1; $n <= max(2, min(12, $guests + 4)); $n++)<option value="{{ $n }}" @selected((int) old('dine_party', $guests) === $n)>{{ $n }}</option>@endfor</select></label>
+                <label class="field"><span>Time</span><select name="dine_time" data-dinetime><option value="">Choose…</option></select></label>
+              </div>
+              <p class="muted" data-dinemsg style="font-size:13px;margin:4px 0 0"></p>
+            </div>
+          @endif
 
           <h3>Your details</h3>
           <label class="field"><span>Name</span><input name="name" required maxlength="120" autocomplete="name" value="{{ old('name') }}"></label>
@@ -67,6 +93,29 @@
     out.textContent = '£' + (t / 100).toFixed(2);
   }
   f.addEventListener('change', sum);
+  // Extras that ask something (a message for the card) show the box once chosen.
+  f.querySelectorAll('[data-xtile]').forEach(function (t) {
+    var sel = t.querySelector('select'), ask = t.querySelector('.xask');
+    var upd = function () { var on = +sel.value > 0; t.classList.toggle('on', on); if (ask) { ask.hidden = !on; } };
+    sel.addEventListener('change', upd); upd();
+  });
+  // A table in the restaurant: times come from the restaurant's own availability.
+  var dine = f.querySelector('[data-dine]');
+  if (dine) {
+    var box = f.querySelector('[data-dinebox]'), dd = f.querySelector('[data-dinedate]'), dp = f.querySelector('[data-dineparty]'), dt = f.querySelector('[data-dinetime]'), msg = f.querySelector('[data-dinemsg]');
+    var want = {{ json_encode(old('dine_time')) }};
+    var load = function () {
+      dt.innerHTML = '<option value="">Loading…</option>'; msg.textContent = '';
+      fetch(box.getAttribute('data-slots') + '?date=' + dd.value + '&party=' + dp.value, { headers: { Accept: 'application/json' } }).then(function (r) { return r.json(); }).then(function (j) {
+        var ok = (j.slots || []).filter(function (x) { return x.ok; });
+        dt.innerHTML = '<option value="">' + (ok.length ? 'Choose…' : 'Nothing free') + '</option>' + ok.map(function (x) { return '<option' + (x.time === want ? ' selected' : '') + '>' + x.time + '</option>'; }).join('');
+        msg.textContent = ok.length ? '' : (j.message || 'No tables free that day. Try another day.');
+      }).catch(function () { dt.innerHTML = '<option value="">Couldn’t load times</option>'; });
+    };
+    var toggle = function () { box.hidden = !dine.checked; dt.required = dine.checked; if (dine.checked) { load(); } };
+    dine.addEventListener('change', toggle); dd.addEventListener('change', load); dp.addEventListener('change', load);
+    if (dine.checked) { toggle(); }
+  }
 })();
 </script>
 @endsection

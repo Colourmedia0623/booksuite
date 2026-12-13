@@ -62,14 +62,14 @@
 
 <div class="card"><h2>Extras guests can add</h2>
   @foreach ($extras as $x)
-    <details class="unitrow"><summary><b>{{ $x->name }}</b> · {{ $m($x->price_pence) }} {{ \App\Models\StayExtra::PER[$x->per] }}@if (! $x->active) <small class="muted">hidden</small>@endif</summary>
-      <form method="post" action="{{ route('app.stays.extra.save', [$r, $x]) }}" style="padding:8px 0">@csrf
+    <details class="unitrow"><summary>@if ($x->photo)<img src="{{ asset('storage/' . $x->photo) }}" alt="" style="width:36px;height:24px;object-fit:cover;border-radius:4px;vertical-align:middle;margin-right:6px">@endif<b>{{ $x->name }}</b> · {{ $m($x->price_pence) }} {{ \App\Models\StayExtra::PER[$x->per] }}@if (! $x->active) <small class="muted">hidden</small>@endif</summary>
+      <form method="post" enctype="multipart/form-data" action="{{ route('app.stays.extra.save', [$r, $x]) }}" style="padding:8px 0">@csrf
         @include('app.stays.extra-fields', ['x' => $x])
         <div class="row" style="gap:8px"><button class="btn btn-primary btn-sm">Save</button><button class="btn btn-ghost btn-sm" formaction="{{ route('app.stays.extra.delete', [$r, $x]) }}">Delete</button></div>
       </form></details>
   @endforeach
-  <details style="margin-top:8px"><summary class="muted" style="cursor:pointer">Add an extra (dog, cot, late checkout, hamper…)</summary>
-    <form method="post" action="{{ route('app.stays.extra.add', $r) }}" style="margin-top:8px">@csrf @include('app.stays.extra-fields', ['x' => new \App\Models\StayExtra(['per' => 'stay', 'active' => true])])<button class="btn btn-ghost btn-sm">Add</button></form>
+  <details style="margin-top:8px"><summary class="muted" style="cursor:pointer">Add an extra (flowers, champagne, dog, cot, late check-out, hamper…)</summary>
+    <form method="post" enctype="multipart/form-data" action="{{ route('app.stays.extra.add', $r) }}" style="margin-top:8px">@csrf @include('app.stays.extra-fields', ['x' => new \App\Models\StayExtra(['per' => 'stay', 'active' => true])])<button class="btn btn-ghost btn-sm">Add</button></form>
   </details>
 </div>
 
@@ -87,6 +87,12 @@
     <label class="field"><span>Check-out by</span><input type="time" name="stays_checkout" value="{{ $set('stays_checkout') }}"></label>
     <label class="field"><span>Reminder email (days before arrival, 0 for none)</span><input type="number" min="0" max="14" name="stays_reminder_days" value="{{ $set('stays_reminder_days') }}"></label>
   </div>
+  <h3 style="font-size:15px;margin:14px 0 8px">Eating with us</h3>
+  <label class="switch" style="margin-bottom:8px"><input type="checkbox" name="stays_dining" value="1" @checked($set('stays_dining'))> Offer a table in the restaurant when guests book a room</label>
+  @if (! $r->isLive())<p class="muted" style="font-size:13px;margin:-2px 0 8px">This needs online table booking switched on, with at least one table bookable online.</p>@endif
+  <label class="switch" style="margin-bottom:8px"><input type="checkbox" name="stays_room_service" value="1" @checked($set('stays_room_service')) @disabled(! $r->allows('ordering'))> Room service: guests order food to their room from their booking page, and it goes on the room bill</label>
+  @if (! $r->allows('ordering'))<p class="muted" style="font-size:13px;margin:-2px 0 8px">Room service uses online ordering, which isn’t on your plan.</p>@else<p class="muted" style="font-size:13px;margin:-2px 0 8px">Orders appear on your Orders screen like table orders, marked Room service.</p>@endif
+  <label class="field"><span>Room service note for guests (optional)</span><input name="stays_room_service_note" maxlength="200" value="{{ $set('stays_room_service_note') }}" placeholder="e.g. Served 7am to 10pm. Breakfast trays from 7:30."></label>
   <label class="field"><span>Cancellation policy (shown when booking)</span><textarea name="stays_policy" rows="3" maxlength="2000">{{ $set('stays_policy') }}</textarea></label>
   <label class="field"><span>House rules and arrival information</span><textarea name="stays_rules" rows="3" maxlength="2000">{{ $set('stays_rules') }}</textarea></label>
   <p class="muted" style="font-size:13px">Taking payment online needs Stripe set up in Settings → Payments. Without it, every stay is pay on arrival.</p>

@@ -145,11 +145,19 @@ class StaySetupController extends Controller
     public function saveExtra(Request $request, Restaurant $restaurant, ?StayExtra $extra = null)
     {
         abort_unless(! $extra || $extra->restaurant_id === $restaurant->id, 404);
-        $d = $request->validate(['name' => 'required|string|max:80', 'description' => 'nullable|string|max:200', 'price' => 'required|numeric|min:0|max:10000', 'per' => 'required|in:' . implode(',', array_keys(StayExtra::PER))]);
+        $d = $request->validate(['name' => 'required|string|max:80', 'description' => 'nullable|string|max:200', 'price' => 'required|numeric|min:0|max:10000', 'per' => 'required|in:' . implode(',', array_keys(StayExtra::PER)),
+            'ask' => 'nullable|string|max:80', 'photo' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:6144']);
         $extra ??= new StayExtra();
-        $extra->fill(['name' => $d['name'], 'description' => $d['description'] ?? null, 'price_pence' => (int) round($d['price'] * 100), 'per' => $d['per'], 'active' => $request->boolean('active', true)]);
+        $extra->fill(['name' => $d['name'], 'description' => $d['description'] ?? null, 'price_pence' => (int) round($d['price'] * 100), 'per' => $d['per'], 'active' => $request->boolean('active', true),
+            'ask' => trim((string) ($d['ask'] ?? '')) ?: null]);
         if (! $extra->exists) {
             $extra->restaurant_id = $restaurant->id;
+        }
+        if ($request->hasFile('photo') || $request->boolean('remove_photo')) {
+            if ($extra->photo) {
+                Storage::disk('public')->delete($extra->photo);
+            }
+            $extra->photo = $request->hasFile('photo') ? $request->file('photo')->storeAs('stays/' . $restaurant->id, Str::random(20) . '.' . $request->file('photo')->extension(), 'public') : null;
         }
         $extra->save();
         return back()->with('ok', $extra->name . ' saved.');
@@ -169,8 +177,11 @@ class StaySetupController extends Controller
             'stays_cancel_days' => 'required|integer|min:-1|max:90', 'stays_noshow' => 'required|in:night,full,none',
             'stays_checkin' => 'required|date_format:H:i', 'stays_checkout' => 'required|date_format:H:i', 'stays_ahead_days' => 'required|integer|min:7|max:730',
             'stays_reminder_days' => 'required|integer|min:0|max:14', 'stays_policy' => 'nullable|string|max:2000', 'stays_rules' => 'nullable|string|max:2000',
+            'stays_room_service_note' => 'nullable|string|max:200',
         ]);
         $d['stays_on'] = $request->boolean('stays_on');
+        $d['stays_dining'] = $request->boolean('stays_dining');
+        $d['stays_room_service'] = $request->boolean('stays_room_service');
         $restaurant->settings = array_merge($restaurant->settings ?? [], $d);
         $restaurant->save();
         return back()->with('ok', 'Saved.');

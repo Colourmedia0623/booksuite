@@ -75,7 +75,12 @@ class Tick extends Command
     /** Rooms & stays: let go of unpaid holds, send reminders, and sync calendars every half hour or so. */
     private function stays(): void
     {
-        \App\Models\Stay::where('status', 'awaiting_payment')->where('hold_until', '<', now()->subMinutes(10))->update(['status' => 'expired']);
+        $gone = \App\Models\Stay::where('status', 'awaiting_payment')->where('hold_until', '<', now()->subMinutes(10))->pluck('id');
+        if ($gone->count()) {
+            \App\Models\Stay::whereIn('id', $gone)->update(['status' => 'expired']);
+            // A table booked with a stay that was never paid for goes too.
+            Booking::whereIn('stay_id', $gone)->whereIn('status', ['confirmed', 'pending'])->update(['status' => 'cancelled']);
+        }
         Restaurant::query()->whereHas('stayUnits')->chunkById(50, function ($restaurants) {
             $mail = app(\App\Services\StayMail::class);
             $cal = app(\App\Services\StayCalendar::class);

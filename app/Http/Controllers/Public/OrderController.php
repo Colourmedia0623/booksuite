@@ -21,27 +21,35 @@ class OrderController extends Controller
         return $this->page($table->restaurant, 'table', $table, $orders);
     }
 
+    /** /stay/{token}/room-service: guests staying order to their room; it goes on the room bill. */
+    public function room(string $token, Orders $orders, \App\Services\StayDining $dining)
+    {
+        $stay = \App\Models\Stay::where('token', $token)->with('restaurant', 'unit', 'type')->firstOrFail();
+        abort_unless($dining->roomServiceOpen($stay), 404);
+        return $this->page($stay->restaurant, 'room', null, $orders, $stay);
+    }
+
     /** /r/{slug}/order: collection. */
     public function collection(Restaurant $restaurant, Orders $orders)
     {
         return $this->page($restaurant, 'collection', null, $orders);
     }
 
-    private function page(Restaurant $r, string $type, ?Table $table, Orders $orders)
+    private function page(Restaurant $r, string $type, ?Table $table, Orders $orders, ?\App\Models\Stay $stay = null)
     {
         $modes = [];
-        if ($type !== 'table') {
+        if (! in_array($type, ['table', 'room'], true)) {
             if ($r->ordersOpen('collection') && $r->collectionSlots()) { $modes[] = 'collection'; }
             if ($r->ordersOpen('delivery') && $r->deliverySlots()) { $modes[] = 'delivery'; }
         }
-        $open = $type === 'table' ? $r->ordersOpen('table') : (bool) $modes;
+        $open = $type === 'table' ? $r->ordersOpen('table') : ($type === 'room' ? true : (bool) $modes);
         $slots = $type === 'collection' ? $r->collectionSlots() : [];
         $pay = $r->setting('order_pay');
-        if (! $r->takesOrderPayments()) {
+        if (! $r->takesOrderPayments() || $type === 'room') {
             $pay = 'later';
         }
         return response()->view('public.order', [
-            'r' => $r, 'type' => $type, 'table' => $table, 'open' => $open,
+            'r' => $r, 'type' => $type, 'table' => $table, 'stay' => $stay, 'open' => $open,
             'menus' => $open ? $orders->menus($r) : collect(), 'slots' => $slots, 'pay' => $pay,
             'modes' => $modes, 'deliverySlots' => in_array('delivery', $modes, true) ? $r->deliverySlots() : [],
             'zones' => in_array('delivery', $modes, true) ? $r->deliveryZones() : [],
@@ -51,7 +59,7 @@ class OrderController extends Controller
     public function place(Request $request, Restaurant $restaurant, Orders $orders, Payments $payments)
     {
         $d = $request->validate([
-            'type' => 'required|in:table,collection,delivery',
+            'type' => 'required|in:table,collection,delivery,room',
             'address' => 'nullable|string|max:200',
             'postcode' => 'nullable|string|max:12',
             'table' => 'nullable|string|max:16',
@@ -65,6 +73,9 @@ class OrderController extends Controller
             'tip_percent' => 'nullable|numeric|min:0|max:30',
         ]);
         $type = $d['type'];
+        if ($type === 'room') {
+            return $this->placeRoom($restaurant, $d, $orders);
+        }
         abort_unless($restaurant->ordersOpen($type), 403, 'Ordering is closed just now.');
         $table = null;
         $guest = ['name' => $d['name'] ?? null, 'phone' => $d['phone'] ?? null, 'email' => $d['email'] ?? null, 'notes' => $d['notes'] ?? null];
@@ -124,6 +135,26 @@ class OrderController extends Controller
                 throw ValidationException::withMessages(['pay' => 'Card payments aren’t working just now. Please try again, or ask a member of staff.']);
             }
         }
+        return response()->json(['redirect' => $o->url()]);
+    }
+
+    /** Room service: no payment now, it goes on the room bill. */
+    private function placeRoom(Restaurant $r, array $d, Orders $orders)
+    {
+        $dining = app(\App\Services\StayDining::class);
+        $stay = \App\Models\Stay::where('token', (string) ($d['table'] ?? ''))->where('restaurant_id', $r->id)->with('restaurant', 'unit')->first();
+        if (! $stay || ! $dining->roomServiceOpen($stay)) {
+            throw ValidationException::withMessages(['table' => 'Room service isn’t available for this booking just now. Please call reception.']);
+        }
+        [$lines, $total] = $orders->price($r, $d['cart']);
+        $room = $stay->unit?->name ?? 'Room';
+        $o = \Illuminate\Support\Facades\DB::transaction(function () use ($r, $stay, $d, $lines, $total, $orders, $dining, $room) {
+            $o = $orders->place($r, 'room', null, ['name' => $room . ' · ' . $stay->name, 'phone' => $stay->phone, 'email' => $stay->email,
+                'notes' => trim('Deliver to ' . $room . '. ' . ($d['notes'] ?? ''))], $lines, $total, false);
+            $o->forceFill(['stay_id' => $stay->id, 'pay' => 'room'])->save();
+            $dining->chargeOrder($stay, $o);
+            return $o;
+        });
         return response()->json(['redirect' => $o->url()]);
     }
 

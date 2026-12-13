@@ -11,4 +11,5 @@ class StayCharge extends Model
 
     public function stay() { return $this->belongsTo(Stay::class); }
     public function check() { return $this->belongsTo(Check::class); }
+    public function order() { return $this->belongsTo(Order::class); }
 }

@@ -8,6 +8,8 @@ class Booking extends Model
 {
     protected $guarded = ['id'];
 
+    public function stay() { return $this->belongsTo(Stay::class); }
+
     public const STATUSES = [
         'awaiting_payment' => 'Awaiting deposit',
         'pending' => 'Needs confirming',
@@ -23,7 +25,7 @@ class Booking extends Model
     /** Statuses that hold a table. */
     public const HOLDING = ['pending', 'confirmed', 'arrived', 'seated', 'awaiting_payment'];
 
-    public const SOURCES = ['online' => 'Online', 'widget' => 'Website', 'gdg' => 'Green Dining Guide', 'google' => 'Google', 'phone' => 'Phone', 'walkin' => 'Walk-in'];
+    public const SOURCES = ['online' => 'Online', 'widget' => 'Website', 'gdg' => 'Green Dining Guide', 'google' => 'Google', 'phone' => 'Phone', 'walkin' => 'Walk-in', 'stay' => 'Room guest'];
 
     /** Sources where the guest booked themselves. */
     public const ONLINE = ['online', 'widget', 'gdg', 'google'];

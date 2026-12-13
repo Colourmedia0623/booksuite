@@ -8,6 +8,7 @@
     <div class="bookcard-head"><h1>{{ $r->name }}</h1><p>Your stay · {{ $s->ref }}</p></div>
     <div class="bookcard-body">
       @include('partials.flash')
+      @if (session('table_problem'))<p class="notice notice-warn">{{ session('table_problem') }}</p>@endif
       @if ($errors->any())<p class="err">{{ $errors->first() }}</p>@endif
       @if (request('paid') && $st === 'awaiting_payment')<p class="notice notice-info">Thank you. We’re just confirming your payment: this page will update in a moment.</p><script>setTimeout(function () { location.replace(location.pathname); }, 4000);</script>@endif
       <p class="staystatus st-{{ $st }}">{{ ['awaiting_payment' => 'Waiting for payment', 'confirmed' => 'Booked', 'checked_in' => 'Checked in', 'checked_out' => 'Thank you for staying', 'cancelled' => 'Cancelled', 'no_show' => 'Cancelled', 'expired' => 'Not completed'][$st] ?? $st }}</p>
@@ -16,7 +17,7 @@
       <p class="muted">Check-in from {{ $r->setting('stays_checkin') }} · check-out by {{ $r->setting('stays_checkout') }}</p>
       <table class="staysum">
         <tr><td>{{ $s->nightCount() }} night{{ $s->nightCount() === 1 ? '' : 's' }}</td><td>{{ $m($s->room_pence) }}</td></tr>
-        @foreach ((array) $s->extras as $x)<tr><td>{{ $x['name'] }}{{ ($x['qty'] ?? 1) > 1 ? ' × ' . $x['qty'] : '' }}</td><td>{{ $m($x['pence']) }}</td></tr>@endforeach
+        @foreach ((array) $s->extras as $x)<tr><td>{{ $x['name'] }}{{ ($x['qty'] ?? 1) > 1 ? ' × ' . $x['qty'] : '' }}@if (! empty($x['note']))<br><small class="muted">“{{ $x['note'] }}”</small>@endif</td><td>{{ $m($x['pence']) }}</td></tr>@endforeach
         @foreach ($s->charges->where('kind', 'charge') as $c)<tr><td>{{ $c->description }}</td><td>{{ $m($c->amount_pence) }}</td></tr>@endforeach
         <tr class="tot"><td>Total</td><td>{{ $m($s->totalDue()) }}</td></tr>
         @foreach ($s->charges->whereIn('kind', ['payment', 'refund']) as $c)<tr><td>{{ $c->description }}</td><td>{{ $c->kind === 'refund' ? '' : '−' }}{{ $m($c->amount_pence) }}</td></tr>@endforeach
@@ -37,7 +38,41 @@
         </form>
       @endif
       <p class="muted" style="margin-top:16px">{{ collect([$r->address, $r->town, $r->postcode])->filter()->implode(', ') }}@if ($r->phone)<br>{{ $r->phone }}@endif</p>
-      @if ($r->online_enabled && in_array($st, ['confirmed', 'checked_in']))<p><a class="btn btn-ghost" href="{{ $r->publicUrl() }}">Book a table for dinner</a></p>@endif
+      @if ($roomService)
+        <div class="staydine"><b>Room service</b><p class="muted" style="margin:4px 0 10px;font-size:14px">Order food and drinks to {{ $s->unit?->name ?? 'your room' }}. It goes on your room bill.{{ $r->setting('stays_room_service_note') ? ' ' . $r->setting('stays_room_service_note') : '' }}</p>
+          <a class="btn btn-primary" href="{{ route('public.stay.roomservice', $s->token) }}">Order to your room</a></div>
+      @endif
+      @if ($s->tableBookings->whereNotIn('status', ['cancelled', 'no_show'])->count())
+        <h3 style="margin-top:18px">Your table{{ $s->tableBookings->whereNotIn('status', ['cancelled', 'no_show'])->count() > 1 ? 's' : '' }} in the restaurant</h3>
+        @foreach ($s->tableBookings->whereNotIn('status', ['cancelled', 'no_show']) as $b)<p style="margin:4px 0">{{ $b->starts_at->format('l j F') }} at <b>{{ $b->starts_at->format('H:i') }}</b> for {{ $b->party }} · <a href="{{ route('public.manage', $b->token) }}">Change</a></p>@endforeach
+      @endif
+      @if ($dining && $days)
+        <details class="staydine" @if ($errors->has('dine_time')) open @endif><summary style="cursor:pointer"><b>Book a table in our restaurant</b></summary>
+          <form method="post" data-dineform data-slots="{{ route('public.slots', $r) }}" style="margin-top:8px">@csrf<input type="hidden" name="do" value="table">
+            <div class="dinegrid">
+              <label class="field"><span>Day</span><select name="dine_date" data-dinedate>@foreach ($days as $dv => $dl)<option value="{{ $dv }}" @selected(old('dine_date') === $dv)>{{ $dl }}</option>@endforeach</select></label>
+              <label class="field"><span>People</span><select name="dine_party" data-dineparty>@for ($n = 1; $n <= 12; $n++)<option value="{{ $n }}" @selected((int) old('dine_party', $s->guests()) === $n)>{{ $n }}</option>@endfor</select></label>
+              <label class="field"><span>Time</span><select name="dine_time" data-dinetime required><option value="">Choose…</option></select></label>
+            </div>
+            <p class="muted" data-dinemsg style="font-size:13px;margin:0 0 8px"></p>
+            <button class="btn btn-primary">Book the table</button>
+          </form>
+        </details>
+        <script>
+        (function () {
+          var f = document.querySelector('[data-dineform]'), dd = f.querySelector('[data-dinedate]'), dp = f.querySelector('[data-dineparty]'), dt = f.querySelector('[data-dinetime]'), msg = f.querySelector('[data-dinemsg]');
+          var load = function () {
+            dt.innerHTML = '<option value="">Loading…</option>'; msg.textContent = '';
+            fetch(f.getAttribute('data-slots') + '?date=' + dd.value + '&party=' + dp.value, { headers: { Accept: 'application/json' } }).then(function (r) { return r.json(); }).then(function (j) {
+              var ok = (j.slots || []).filter(function (x) { return x.ok; });
+              dt.innerHTML = '<option value="">' + (ok.length ? 'Choose…' : 'Nothing free') + '</option>' + ok.map(function (x) { return '<option>' + x.time + '</option>'; }).join('');
+              msg.textContent = ok.length ? '' : (j.message || 'No tables free that day. Try another day.');
+            });
+          };
+          dd.addEventListener('change', load); dp.addEventListener('change', load); load();
+        })();
+        </script>
+      @endif
     </div>
   </div>
   @include('public.partials.legal-links')

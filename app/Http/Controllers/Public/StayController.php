@@ -9,6 +9,7 @@ use App\Models\StayType;
 use App\Models\StayUnit;
 use App\Services\Payments;
 use App\Services\StayCalendar;
+use App\Services\StayDining;
 use App\Services\StayEngine;
 use App\Services\StayMail;
 use Carbon\CarbonImmutable;
@@ -18,7 +19,7 @@ use Illuminate\Validation\ValidationException;
 /** Guests booking rooms, cottages, pods and pitches, and managing their stay. */
 class StayController extends Controller
 {
-    public function __construct(private StayEngine $engine) {}
+    public function __construct(private StayEngine $engine, private StayDining $dining) {}
 
     public function search(Request $request, Restaurant $restaurant)
     {
@@ -40,7 +41,7 @@ class StayController extends Controller
         $free = $this->engine->freeUnits($type, $arrival, $departure)->count();
         return view('public.stay.book', ['r' => $restaurant, 't' => $type, 'arrival' => $arrival, 'departure' => $departure, 'adults' => $adults, 'children' => $children,
             'quote' => $quote, 'free' => $free, 'extras' => $restaurant->stayExtras()->where('active', true)->get(), 'deposit' => $this->engine->deposit($restaurant, $quote),
-            'payMode' => $this->payMode($restaurant)]);
+            'payMode' => $this->payMode($restaurant), 'dining' => $this->dining->offersTables($restaurant), 'days' => $this->dayList($arrival, $departure)]);
     }
 
     public function book(Request $request, Restaurant $restaurant, StayType $type, Payments $payments, StayMail $mail)
@@ -52,7 +53,9 @@ class StayController extends Controller
             'name' => 'required|string|max:120', 'email' => 'required|email|max:190', 'phone' => 'required|string|max:40',
             'eta' => 'nullable|string|max:20', 'requests' => 'nullable|string|max:1000',
             'extras' => 'nullable|array', 'extras.*' => 'integer|min:0|max:20', 'breakfast' => 'nullable|boolean', 'terms' => 'accepted',
-        ], ['terms.accepted' => 'Please agree to the booking terms.']);
+            'extra_notes' => 'nullable|array', 'extra_notes.*' => 'nullable|string|max:300',
+            'dine' => 'nullable|boolean', 'dine_date' => 'nullable|required_if:dine,1|date_format:Y-m-d', 'dine_time' => 'nullable|required_if:dine,1|date_format:H:i', 'dine_party' => 'nullable|integer|min:1|max:30',
+        ], ['terms.accepted' => 'Please agree to the booking terms.', 'dine_time.required_if' => 'Choose a time for your table, or untick “Book a table”.']);
         $arrival = CarbonImmutable::createFromFormat('!Y-m-d', $d['arrival'], 'UTC');
         $departure = $arrival->addDays((int) $d['nights']);
         $this->bookable($restaurant, $arrival);
@@ -60,8 +63,18 @@ class StayController extends Controller
         if ($quote['problem']) {
             throw ValidationException::withMessages(['arrival' => $quote['problem']]);
         }
+        $quote['extras'] = $this->withNotes($quote['extras'], (array) ($d['extra_notes'] ?? []));
         $mode = $this->payMode($restaurant);
         $stay = $this->engine->book($type, $arrival, $departure, $d + ['children' => (int) ($d['children'] ?? 0)], $quote, 'online', null, $mode);
+        // A table in the restaurant, booked along with the room. If the time has gone, the room is still booked and we say so.
+        if ($request->boolean('dine') && $this->dining->offersTables($restaurant)) {
+            try {
+                $this->dining->bookTable($stay->load('restaurant', 'unit', 'type'), $d['dine_date'], $d['dine_time'], (int) ($d['dine_party'] ?? ($d['adults'] + ($d['children'] ?? 0))));
+            } catch (\App\Services\BookingException $e) {
+                $stay->update(['notes' => trim(($stay->notes ? $stay->notes . "\n" : '') . 'Asked for a table on ' . $d['dine_date'] . ' at ' . $d['dine_time'] . ', but it wasn’t free online.')]);
+                session()->flash('table_problem', 'We couldn’t book your table for ' . CarbonImmutable::parse($d['dine_date'])->format('D j M') . ' at ' . $d['dine_time'] . ': ' . $e->getMessage() . ' You can choose another time below.');
+            }
+        }
         if ($mode === 'guarantee') {
             return redirect()->away($payments->stayGuarantee($stay));
         }
@@ -75,7 +88,11 @@ class StayController extends Controller
     public function manage(Request $request, string $token)
     {
         $s = Stay::where('token', $token)->with('restaurant', 'type', 'unit', 'charges')->firstOrFail();
-        return view('public.stay.manage', ['s' => $s, 'r' => $s->restaurant, 'canPay' => $this->canPay($s)]);
+        $s->load('tableBookings', 'orders');
+        return view('public.stay.manage', ['s' => $s, 'r' => $s->restaurant, 'canPay' => $this->canPay($s),
+            'dining' => $this->dining->offersTables($s->restaurant) && $s->holds() && $s->departure->gte($s->restaurant->wallNow()->startOfDay()),
+            'days' => collect($this->dining->days($s))->filter(fn ($l, $d) => $d >= $s->restaurant->wallNow()->format('Y-m-d'))->all(),
+            'roomService' => $this->dining->roomServiceOpen($s)]);
     }
 
     public function action(Request $request, string $token, Payments $payments, StayMail $mail)
@@ -85,6 +102,19 @@ class StayController extends Controller
         $do = (string) $request->input('do');
         if ($do === 'pay' && $this->canPay($s) && $s->balance() > 0) {
             return redirect()->away($payments->stayCheckout($s, $s->balance(), $s->paid() > 0 ? 'Balance' : 'Payment'));
+        }
+        if ($do === 'table' && $s->holds()) {
+            $t = $request->validate(['dine_date' => 'required|date_format:Y-m-d', 'dine_time' => 'required|date_format:H:i', 'dine_party' => 'required|integer|min:1|max:30'],
+                ['dine_time.required' => 'Choose a time.']);
+            try {
+                $b = $this->dining->bookTable($s->load('unit', 'type'), $t['dine_date'], $t['dine_time'], (int) $t['dine_party']);
+            } catch (\App\Services\BookingException $e) {
+                return back()->withErrors(['dine_time' => $e->getMessage()])->withInput();
+            }
+            if ($r->email) {
+                app(\App\Services\Notifier::class)->mail($r->email, 'Table booked by a room guest: ' . $s->name . ', ' . $b->starts_at->format('D j M H:i'), 'mail.stay', ['s' => $s->fresh(), 'r' => $r, 'kind' => 'venue_table'], $s->email);
+            }
+            return redirect()->to($s->manageUrl())->with('ok', 'Your table is booked for ' . $b->party . ' on ' . $b->starts_at->format('l j F') . ' at ' . $b->starts_at->format('H:i') . '.');
         }
         if ($do === 'complete' && in_array($s->status, ['awaiting_payment', 'expired'], true)) {
             // Finishing a payment that was left: only if the room is still free.
@@ -127,6 +157,27 @@ class StayController extends Controller
     }
 
     // ------------------------------------------------------------------
+
+    private function dayList(CarbonImmutable $a, CarbonImmutable $d): array
+    {
+        $out = [];
+        for ($x = $a; $x->lte($d); $x = $x->addDay()) {
+            $out[$x->format('Y-m-d')] = $x->format('D j M');
+        }
+        return $out;
+    }
+
+    /** Adds what the guest wrote for an extra (a message for the flowers' card) to its line. */
+    private function withNotes(array $lines, array $notes): array
+    {
+        foreach ($lines as $k => $l) {
+            $n = trim(strip_tags((string) ($notes[$l['id']] ?? '')));
+            if ($n !== '' && is_int($l['id'])) {
+                $lines[$k]['note'] = mb_substr($n, 0, 300);
+            }
+        }
+        return $lines;
+    }
 
     private function open(Restaurant $r): bool
     {

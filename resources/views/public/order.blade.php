@@ -5,8 +5,8 @@
 @section('content')
 @php use App\Models\MenuItem; @endphp
 <div class="bookpage">
-  <div class="bookcard menucard ordercard" data-order data-type="{{ $type }}" data-table="{{ $table?->order_code }}" data-post="{{ route('public.order.place', $r) }}" data-key="bs-cart-{{ $r->id }}-{{ $type }}" data-zones="{{ json_encode($zones ?? []) }}">
-    <div class="bookcard-head"><h1>{{ $r->name }}</h1><p>{{ $type === 'table' ? 'Order to ' . $table->name : $modesLabel }}</p></div>
+  <div class="bookcard menucard ordercard" data-order data-type="{{ $type }}" data-table="{{ $type === 'room' ? $stay->token : $table?->order_code }}" data-post="{{ route('public.order.place', $r) }}" data-key="bs-cart-{{ $r->id }}-{{ $type }}" data-zones="{{ json_encode($zones ?? []) }}">
+    <div class="bookcard-head"><h1>{{ $r->name }}</h1><p>{{ $type === 'table' ? 'Order to ' . $table->name : ($type === 'room' ? 'Room service · ' . ($stay->unit?->name ?? 'your room') : $modesLabel) }}</p></div>
     <div class="bookcard-body">
       @if (! $open)
         <p style="font-size:16px">{{ $type === 'table' ? 'Ordering from the table isn’t available right now. Please ask a member of staff.' : 'We’re not taking orders for collection or delivery right now.' }}@if ($r->phone) You can call us on <a href="tel:{{ preg_replace('/[^\d+]/', '', $r->phone) }}">{{ $r->phone }}</a>.@endif</p>
@@ -54,9 +54,12 @@
 
         <dialog class="sheet" data-basket>
           <form data-checkout>
-            <h2>Your order{{ $type === 'table' ? ' · ' . $table->name : '' }}</h2>
+            <h2>Your order{{ $type === 'table' ? ' · ' . $table->name : ($type === 'room' ? ' · ' . ($stay->unit?->name ?? 'your room') : '') }}</h2>
             <div data-lines></div>
-            @if ($type !== 'table')
+            @if ($type === 'room')
+              <div class="basket-total"><span>Total</span><b data-sum></b></div>
+              <p class="muted" style="font-size:14px;margin:4px 0 10px">We’ll bring it to {{ $stay->unit?->name ?? 'your room' }}, and it goes on your room bill to pay when you leave.</p>
+            @elseif ($type !== 'table')
               @if (count($modes) > 1)
                 <div class="seg" style="margin:10px 0 12px"><label><input type="radio" name="type" value="collection" data-mode checked> Collection</label><label><input type="radio" name="type" value="delivery" data-mode> Delivery</label></div>
               @else
@@ -97,7 +100,7 @@
               <input type="hidden" name="pay" value="{{ $pay === 'online' ? 'online' : 'later' }}">
             @endif
             <p class="err" data-err hidden></p>
-            <div class="row" style="gap:8px"><button type="button" class="btn btn-ghost" data-close>Keep browsing</button><button class="btn btn-primary btn-lg" style="flex:1" data-submit>{{ $pay === 'later' ? 'Send order' : 'Pay and send order' }}</button></div>
+            <div class="row" style="gap:8px"><button type="button" class="btn btn-ghost" data-close>Keep browsing</button><button class="btn btn-primary btn-lg" style="flex:1" data-submit>{{ $type === 'room' ? 'Order to my room' : ($pay === 'later' ? 'Send order' : 'Pay and send order') }}</button></div>
           </form>
         </dialog>
       @endif

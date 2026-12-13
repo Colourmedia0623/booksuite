@@ -1322,3 +1322,19 @@ body.inpanel { background: #f6f4ef; }
 .unitrow { border-bottom: 1px solid var(--line); padding: 7px 0; }
 .unitrow summary { cursor: pointer; }
 .stayphotos img:only-child { width: 100%; height: auto; max-height: 360px; object-fit: cover; }
+/* Stays: extras as tiles, and a table with the room */
+.xgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; margin: 8px 0 12px; }
+.xtile { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: #fff; display: flex; flex-direction: column; }
+.xtile.on { border-color: var(--brand, #2f5d50); box-shadow: 0 0 0 2px var(--brand, #2f5d50) inset; }
+.xtile img { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; display: block; }
+.xtile-in { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 4px; flex: 1; }
+.xtile-in small { line-height: 1.35; }
+.xtile .xprice { font-weight: 700; font-size: 13.5px; margin-top: auto; padding-top: 4px; }
+.xtile select { width: 100%; }
+.xask { display: flex; flex-direction: column; gap: 3px; font-size: 12.5px; margin-top: 4px; }
+.xask[hidden] { display: none; }
+.staydine { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin: 10px 0 16px; background: #faf8f4; }
+.staydine .switch { align-items: flex-start; }
+.dinegrid { display: grid; grid-template-columns: 1.3fr .8fr 1fr; gap: 0 10px; margin-top: 10px; }
+.dinegrid[hidden] { display: none; }
+@media (max-width: 560px) { .dinegrid { grid-template-columns: 1fr 1fr; } }

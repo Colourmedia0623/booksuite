@@ -105,6 +105,9 @@ class Restaurant extends Model
         'stays_reminder_days' => 2,
         'stays_policy' => null,
         'stays_rules' => null,
+        'stays_dining' => true,          // offer a table in the restaurant when booking a room
+        'stays_room_service' => false,   // guests can order food to their room from their booking page
+        'stays_room_service_note' => null,
     ];
 
     protected function casts(): array
