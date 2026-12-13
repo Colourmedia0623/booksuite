@@ -2,6 +2,7 @@
 @section('title', 'Reports')
 @section('heading', 'Reports')
 @section('content')
+@include('partials.reports-nav')
 @php
   $bar = function ($rows, $key) {
       $max = max(1, collect($rows)->max($key));

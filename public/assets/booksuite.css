@@ -1998,3 +1998,9 @@ body.inpanel { background: #f6f4ef; }
 .sd-topt { position: relative; padding: 8px 0 12px; }
 .sd-topt span { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; }
 .sd-topt i { display: block; height: 6px; border-radius: 3px; margin-top: 5px; }
+.rbar.wide { grid-template-columns: minmax(120px, 210px) 1fr 96px; }
+.rbar.wide b { text-align: right; }
+.list-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; margin-top: 14px; }
+.list-cards .card { display: flex; flex-direction: column; gap: 4px; text-decoration: none; color: inherit; margin: 0; }
+.list-cards .card:hover { outline: 2px solid var(--green, #5c7b6a); }
+@media print { .side, .reports-nav, .money-range, .topbar .actions { display: none !important; } }

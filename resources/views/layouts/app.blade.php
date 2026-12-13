@@ -71,7 +71,7 @@
         @if ($mgr && $r->allows('stock'))@php $lowStock = $r->stockItems()->where('active', true)->where('track', true)->whereNotNull('par')->whereColumn('on_hand', '<', 'par')->count(); @endphp
         <a class="{{ $is('app.stock*') }}" href="{{ route('app.stock', $r) }}">@include('partials.icon', ['name' => 'box']) Stock @if ($lowStock)<span class="navcount" title="Running low">{{ $lowStock }}</span>@endif</a>@endif
         <a class="{{ $is('app.vouchers*') }}" href="{{ route('app.vouchers', $r) }}">@include('partials.icon', ['name' => 'gift']) Gift vouchers</a>
-        <a class="{{ $is('app.reports') }}" href="{{ route('app.reports', $r) }}">@include('partials.icon', ['name' => 'chart']) Reports</a>
+        <a class="{{ $is('app.reports*') }}" href="{{ route($mgr ? 'app.reports.money' : 'app.reports', $r) }}">@include('partials.icon', ['name' => 'chart']) Reports</a>
         @if ($mgr)
           <div class="nav-sec">Set up</div>
           <a class="{{ $is('app.floor.edit') }}" href="{{ route('app.floor.edit', $r) }}">@include('partials.icon', ['name' => 'grid']) Tables &amp; dining areas</a>

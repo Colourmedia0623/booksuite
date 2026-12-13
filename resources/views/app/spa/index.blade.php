@@ -10,6 +10,7 @@
   $colKey = $view === 'staff' ? 'staff_id' : 'room_id';
 @endphp
 @section('actions')
+  <a class="btn btn-ghost" href="{{ route('app.spa.print', [$restaurant, 'day' => $day]) }}" target="_blank">Print the day</a>
   <button type="button" class="btn btn-primary" data-newbooking>@include('partials.icon', ['name' => 'plus']) New booking</button>
 @endsection
 @section('content')

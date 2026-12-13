@@ -144,6 +144,8 @@ Route::middleware('auth')->group(function () {
         Route::post('/events/{event}', [\App\Http\Controllers\App\EventController::class, 'update'])->middleware(['feature:events', 'role:manager'])->name('events.update');
         Route::post('/events/{event}/delete', [\App\Http\Controllers\App\EventController::class, 'destroy'])->middleware(['feature:events', 'role:manager'])->name('events.destroy');
         Route::get('/reports', [\App\Http\Controllers\App\ReportsController::class, 'index'])->middleware('feature:reports')->name('reports');
+        Route::get('/reports/money', [\App\Http\Controllers\App\ReportsController::class, 'money'])->middleware('role:manager')->name('reports.money');
+        Route::get('/reports/lists', [\App\Http\Controllers\App\ReportsController::class, 'lists'])->name('reports.lists');
         Route::middleware(['feature:stock', 'role:manager'])->group(function () {
             Route::get('/stock', [\App\Http\Controllers\App\StockController::class, 'index'])->name('stock');
             Route::get('/stock/new', [\App\Http\Controllers\App\StockController::class, 'create'])->name('stock.new');
@@ -268,6 +270,7 @@ Route::middleware('auth')->group(function () {
         Route::middleware('feature:spa')->group(function () {
             Route::get('/spa', [\App\Http\Controllers\App\SpaController::class, 'index'])->name('spa');
             Route::get('/spa/dashboard', [\App\Http\Controllers\App\SpaController::class, 'dashboard'])->name('spa.dashboard');
+            Route::get('/spa/print', [\App\Http\Controllers\App\SpaController::class, 'print'])->name('spa.print');
             Route::post('/spa', [\App\Http\Controllers\App\SpaController::class, 'store'])->name('spa.store');
             Route::post('/spa/{appointment}/move', [\App\Http\Controllers\App\SpaController::class, 'move'])->whereNumber('appointment')->name('spa.move');
             Route::post('/spa/{appointment}', [\App\Http\Controllers\App\SpaController::class, 'update'])->whereNumber('appointment')->name('spa.update');
@@ -284,6 +287,7 @@ Route::middleware('auth')->group(function () {
             Route::get('/stays/new', [\App\Http\Controllers\App\StaysController::class, 'create'])->name('stays.new');
             Route::post('/stays', [\App\Http\Controllers\App\StaysController::class, 'store'])->name('stays.store');
             Route::get('/stays/desk', [\App\Http\Controllers\App\FrontDeskController::class, 'index'])->name('stays.desk');
+            Route::get('/stays/print', [\App\Http\Controllers\App\FrontDeskController::class, 'print'])->name('stays.print');
             Route::post('/stays/{stay}/assign', [\App\Http\Controllers\App\FrontDeskController::class, 'assign'])->whereNumber('stay')->name('stays.assign');
             Route::get('/stays/housekeeping', [\App\Http\Controllers\App\StaysController::class, 'housekeeping'])->name('stays.housekeeping');
             Route::post('/stays/housekeeping/{unit}', [\App\Http\Controllers\App\StaysController::class, 'setHousekeeping'])->name('stays.hk');

@@ -1,6 +1,7 @@
 @extends('layouts.app')
 @section('title', 'Front desk')
 @section('heading', 'Front desk')
+@section('actions')<a class="btn btn-ghost" href="{{ route('app.stays.print', [$restaurant, 'day' => $day->format('Y-m-d'), 'list' => 'arrivals']) }}" target="_blank">Print lists</a>@endsection
 @php
   $r = $restaurant; $m = fn ($p) => \App\Models\Booking::money((int) $p);
   $isToday = $day->format('Y-m-d') === $today->format('Y-m-d');

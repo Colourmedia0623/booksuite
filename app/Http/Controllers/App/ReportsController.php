@@ -12,6 +12,63 @@ class ReportsController extends Controller
 {
     public const RANGES = [7 => 'Last 7 days', 30 => 'Last 30 days', 90 => 'Last 90 days', 365 => 'Last 12 months'];
 
+    /** Money: takings by how they were paid, sales by department, VAT, and what's still owed. */
+    public function money(Request $request, Restaurant $restaurant, \App\Services\MoneyReport $report)
+    {
+        [$from, $to, $range] = $this->period($request, $restaurant);
+        $data = $report->build($restaurant, $from, $to);
+        if ($request->query('csv')) {
+            $rows = [['Section', 'Line', 'Amount']];
+            foreach ($data['takings'] as $src => $ms) { foreach ($ms as $m => $p) { $rows[] = ['Takings: ' . $src, $m, $p / 100]; } }
+            foreach ($data['dept'] as $d => $p) { $rows[] = ['Sales', $d, $p / 100]; }
+            foreach ($data['vat'] as $rate => $v) { $rows[] = ['VAT ' . $rate . '%', 'Sales incl. VAT', $v['gross'] / 100]; $rows[] = ['VAT ' . $rate . '%', 'VAT', $v['vat'] / 100]; }
+            $rows[] = ['Till', 'Tips', $data['tips'] / 100];
+            $rows[] = ['Till', 'Discounts', $data['discounts'] / 100];
+            foreach ($data['owed'] as $k => $p) { $rows[] = ['Still owed', $k, $p / 100]; }
+            $out = fopen('php://temp', 'r+');
+            foreach ($rows as $row) { fputcsv($out, $row); }
+            rewind($out);
+            return response(stream_get_contents($out), 200, ['Content-Type' => 'text/csv', 'Content-Disposition' => 'attachment; filename="money-' . $from->format('Y-m-d') . '-to-' . $to->format('Y-m-d') . '.csv"']);
+        }
+        return view('app.reports-money', ['from' => $from, 'to' => $to, 'range' => $range, 'm' => $data]);
+    }
+
+    /** Printable lists: the spa day, arrivals, departures, who's in and housekeeping. */
+    public function lists(Request $request, Restaurant $restaurant)
+    {
+        $day = $restaurant->wallNow()->startOfDay();
+        try { $day = $request->query('day') ? \Carbon\CarbonImmutable::createFromFormat('!Y-m-d', $request->query('day'), 'UTC') : $day; } catch (\Throwable) {}
+        return view('app.reports-lists', ['day' => $day]);
+    }
+
+    public const PERIODS = ['today' => 'Today', 'yesterday' => 'Yesterday', 'week' => 'This week', 'lastweek' => 'Last week', 'month' => 'This month', 'lastmonth' => 'Last month', 'year' => 'This year'];
+
+    private function period(Request $request, Restaurant $r): array
+    {
+        $t = $r->wallNow()->startOfDay();
+        $ws = \App\Support\Region::weekStart($r);
+        $weekStart = $t->subDays(($t->dayOfWeekIso - $ws + 7) % 7);
+        $range = array_key_exists((string) $request->query('range'), self::PERIODS) ? $request->query('range') : ($request->query('from') ? null : 'month');
+        [$from, $to] = match ($range) {
+            'today' => [$t, $t], 'yesterday' => [$t->subDay(), $t->subDay()],
+            'week' => [$weekStart, $t], 'lastweek' => [$weekStart->subWeek(), $weekStart->subDay()],
+            'month' => [$t->startOfMonth(), $t], 'lastmonth' => [$t->subMonthNoOverflow()->startOfMonth(), $t->startOfMonth()->subDay()],
+            'year' => [$t->startOfYear(), $t],
+            default => [null, null],
+        };
+        if (! $from) {
+            try {
+                $from = \Carbon\CarbonImmutable::createFromFormat('!Y-m-d', (string) $request->query('from'), 'UTC');
+                $to = \Carbon\CarbonImmutable::createFromFormat('!Y-m-d', (string) ($request->query('to') ?: $request->query('from')), 'UTC');
+            } catch (\Throwable) {
+                [$from, $to, $range] = [$t->startOfMonth(), $t, 'month'];
+            }
+            if ($from->gt($to)) { [$from, $to] = [$to, $from]; }
+            if ($from->diffInDays($to) > 400) { $from = $to->subDays(400); }
+        }
+        return [$from, $to, $range];
+    }
+
     public function index(Request $request, Restaurant $restaurant)
     {
         $days = (int) $request->query('days', 30);

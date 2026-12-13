@@ -7,6 +7,7 @@
   $donut = function ($pct, $col) { $C = 2 * M_PI * 40; $p = max(0, min(100, $pct)); return '<svg viewBox="0 0 100 100" width="104" height="104" aria-hidden="true"><circle cx="50" cy="50" r="40" fill="none" stroke="#e6ece6" stroke-width="12"/>' . ($p ? '<circle cx="50" cy="50" r="40" fill="none" stroke="' . $col . '" stroke-width="12" stroke-dasharray="' . round($p / 100 * $C, 2) . ' ' . round($C, 2) . '" transform="rotate(-90 50 50)" stroke-linecap="round"/>' : '') . '<text x="50" y="56" text-anchor="middle" font-size="20" font-weight="700" fill="#1f2a22">' . $p . '%</text></svg>'; };
 @endphp
 @section('actions')
+  <a class="btn btn-ghost" href="{{ route('app.spa.print', $r) }}" target="_blank">Print today</a>
   <a class="btn btn-ghost" href="{{ route('app.spa', $r) }}">Open the diary</a>
   <a class="btn btn-primary" href="{{ route('app.hub', [$r, 'tab' => 'spa']) }}">@include('partials.icon', ['name' => 'plus']) Book a treatment</a>
 @endsection

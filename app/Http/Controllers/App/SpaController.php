@@ -167,6 +167,19 @@ class SpaController extends Controller
         return back()->with('ok', $service->name . ' saved.');
     }
 
+    /** The day's treatments to print: the whole day, or a page per therapist. */
+    public function print(Request $request, Restaurant $restaurant)
+    {
+        $day = $restaurant->wallNow()->startOfDay();
+        try { $day = $request->query('day') ? \Carbon\CarbonImmutable::createFromFormat('!Y-m-d', $request->query('day'), 'UTC') : $day; } catch (\Throwable) {}
+        $all = $restaurant->spaAppointments()->with('service', 'staff', 'room', 'stay.unit')->whereBetween('starts_at', [$day->startOfDay(), $day->endOfDay()])
+            ->whereIn('status', SpaAppointment::LIVE)->orderBy('starts_at')->get();
+        $pages = $request->query('by') === 'staff'
+            ? $all->groupBy(fn ($a) => $a->staff?->name ?? 'Facilities (no therapist)')->sortKeys()->all()
+            : ['' => $all];
+        return view('app.spa.print', ['day' => $day, 'pages' => $pages ?: ['' => collect()]]);
+    }
+
     /** The products a treatment uses: how much of each, and which are charged to the guest. */
     public function saveProducts(Request $request, Restaurant $restaurant, SpaService $service)
     {

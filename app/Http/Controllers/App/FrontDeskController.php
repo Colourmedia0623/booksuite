@@ -17,6 +17,44 @@ class FrontDeskController extends Controller
 
     public function __construct(private StayEngine $engine) {}
 
+    public const PRINTS = ['arrivals' => 'Arrivals', 'departures' => 'Departures', 'inhouse' => 'Who’s staying', 'housekeeping' => 'Housekeeping'];
+
+    /** Lists to print: arrivals, departures, who's staying tonight, and the housekeeping sheet. */
+    public function print(Request $request, Restaurant $restaurant)
+    {
+        $today = $restaurant->wallNow()->startOfDay();
+        $day = $this->date($request->query('day')) ?? CarbonImmutable::createFromFormat('!Y-m-d', $today->format('Y-m-d'), 'UTC');
+        $d = $day->format('Y-m-d');
+        $list = array_key_exists($request->query('list'), self::PRINTS) ? $request->query('list') : 'arrivals';
+        $base = fn () => Stay::where('restaurant_id', $restaurant->id)->with('unit', 'type', 'charges');
+        $arr = $base()->where('arrival', $d)->whereIn('status', ['confirmed', 'awaiting_payment', 'checked_in'])->get();
+        $dep = $base()->where('departure', $d)->whereIn('status', ['checked_in', 'confirmed', 'checked_out'])->get();
+        $stay = $base()->whereIn('status', ['checked_in', 'confirmed'])->where('arrival', '<=', $d)->where('departure', '>', $d)->get();
+        $rows = match ($list) {
+            'arrivals' => $arr->sortBy(fn ($s) => [$s->eta ?: '99', $s->unit?->name]),
+            'departures' => $dep->sortBy(fn ($s) => $s->unit?->name),
+            default => $stay->sortBy(fn ($s) => $s->unit?->name),
+        };
+        $rooms = collect();
+        if ($list === 'housekeeping') {
+            // Every room, with what it needs today.
+            foreach ($restaurant->stayUnits()->where('active', true)->orderBy('name')->get() as $u) {
+                $out = $dep->firstWhere('stay_unit_id', $u->id);
+                $in = $arr->firstWhere('stay_unit_id', $u->id);
+                $over = $stay->first(fn ($s) => $s->stay_unit_id === $u->id && $s->arrival->format('Y-m-d') < $d);
+                $job = match (true) {
+                    $u->housekeeping === 'out' => 'Out of order',
+                    (bool) $out => 'Departure clean' . ($in ? ', then arrival' : ''),
+                    (bool) $over => 'Stayover service',
+                    (bool) $in => $u->housekeeping === 'clean' ? 'Ready: check for arrival' : 'Clean for arrival',
+                    default => $u->housekeeping === 'clean' ? 'Empty' : 'Clean (empty)',
+                };
+                $rooms->push(['unit' => $u, 'job' => $job, 'out' => $out, 'in' => $in, 'over' => $over]);
+            }
+        }
+        return view('app.stays.print', ['day' => $day, 'list' => $list, 'rows' => $rows->values(), 'rooms' => $rooms]);
+    }
+
     public function index(Request $request, Restaurant $restaurant)
     {
         $today = $restaurant->wallNow()->startOfDay();
