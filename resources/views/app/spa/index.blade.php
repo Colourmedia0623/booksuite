@@ -48,16 +48,16 @@
             $top = ($toMin($a->starts_at->format('H:i')) - $o) * $ppm; $h = max(24, $a->service->duration_min * $ppm);
             $other = $view === 'staff' ? $a->room?->name : $a->staff?->name;
           @endphp
-          <div class="spa-appt st-{{ $a->status }}" style="top: {{ $top }}px; height: {{ $h }}px; --c: {{ $a->service->colourOrDefault() }}" data-appt="{{ $a->id }}" data-start="{{ $a->starts_at->format('H:i') }}" data-order="{{ $a->order_ref }}" title="{{ $a->name }} · {{ $a->service->name }} · {{ $a->starts_at->format('H:i') }}–{{ $a->ends_at->format('H:i') }}">
+          <div class="spa-appt st-{{ $a->status }}{{ $a->medical ? ' has-med' : '' }}" style="top: {{ $top }}px; height: {{ $h }}px; --c: {{ $a->service->colourOrDefault() }}" data-appt="{{ $a->id }}" data-start="{{ $a->starts_at->format('H:i') }}" data-order="{{ $a->order_ref }}" title="{{ $a->name }} · {{ $a->service->name }} · {{ $a->starts_at->format('H:i') }}–{{ $a->ends_at->format('H:i') }}{{ $a->medical ? ' · HEALTH: ' . $a->medical : '' }}">
             <div class="spa-appt-top">
-              <span class="spa-tags">@if ($a->paid)<em>Paid</em>@endif @if ($a->stay)<em>{{ $a->stay->unit?->name ?? 'Staying' }}</em>@endif @if ($a->status !== 'booked')<em>{{ \App\Models\SpaAppointment::STATUSES[$a->status] }}</em>@endif</span>
+              <span class="spa-tags">@if ($a->medical)<em class="med">! Health</em>@endif @if ($a->paid)<em>Paid</em>@endif @if ($a->stay)<em>{{ $a->stay->unit?->name ?? 'Staying' }}</em>@endif @if ($a->status !== 'booked')<em>{{ \App\Models\SpaAppointment::STATUSES[$a->status] }}</em>@endif</span>
               <button type="button" class="spa-more" data-menu="{{ $a->id }}" aria-label="Options for {{ $a->name }}">⋯</button>
             </div>
             <b>{{ $a->name }}</b>
             <small>{{ $a->service->name }}</small>
             @if ($other)<small>{{ $other }}</small>@endif
             <small>{{ $a->starts_at->format('H:i') }}–{{ $a->ends_at->format('H:i') }}</small>
-            @if ($a->medical)<span class="spa-med">! Medical</span>@endif
+            @if ($a->medical)<span class="spa-med">! {{ $a->medical }}</span>@endif
           </div>
         @endforeach
       </div>
@@ -89,7 +89,8 @@
         <label class="field"><span>Phone</span><input name="phone" maxlength="40" value="{{ $a->phone }}"></label>
       </div>
       <label class="field"><span>Email</span><input type="email" name="email" maxlength="190" value="{{ $a->email }}"></label>
-      <label class="field"><span>Health notes <small>(allergies, pregnancy, injuries: shown to the therapist)</small></span><input name="medical" maxlength="500" value="{{ $a->medical }}"></label>
+      @if ($a->medical)<div class="spa-med-box"><b>! Health alert</b> {{ $a->medical }}</div>@endif
+      <label class="field med-field"><span>Health notes <small>(allergies, pregnancy, injuries: shown to the therapist)</small></span><input name="medical" maxlength="500" value="{{ $a->medical }}"></label>
       <label class="field"><span>Notes</span><textarea name="notes" rows="2" maxlength="1000">{{ $a->notes }}</textarea></label>
       <div class="row" style="gap:6px;flex-wrap:wrap">
         <button class="btn btn-primary" name="do" value="save">Save</button>

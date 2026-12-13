@@ -37,11 +37,11 @@
     <nav class="tabs desk-tabs">@foreach ($names as $k => $l)<a class="{{ $tab === $k ? 'on' : '' }}" href="{{ route('app.spa.dashboard', [$r, 'tab' => $k]) }}">{{ $l }} <span class="tabcount{{ $k === 'noshow' && $tabs[$k]->count() ? ' warn' : '' }}">{{ $tabs[$k]->count() }}</span></a>@endforeach</nav>
     @if ($tab === 'close' && $tabs['close']->count())<p class="muted" style="font-size:13px;margin:6px 4px 0">These have finished but are still marked booked: mark each one done or a no-show so the reports and room bills are right.</p>@endif
     @forelse ($tabs[$tab] as $a)
-      <div class="sd-row{{ $late->contains('id', $a->id) ? ' late' : '' }}">
+      <div class="sd-row{{ $late->contains('id', $a->id) ? ' late' : '' }}{{ $a->medical ? ' has-med' : '' }}">
         <span class="sd-time"><b>{{ $a->starts_at->format('H:i') }}</b><small>{{ $a->ends_at->format('H:i') }}</small></span>
         <span class="sd-dot" style="background: {{ $a->service->colourOrDefault() }}"></span>
         <span class="sd-who"><b>{{ $a->name }}</b><small class="muted">{{ $a->service->name }}{{ $a->staff ? ' · ' . $a->staff->name : '' }}{{ $a->room ? ' · ' . $a->room->name : '' }}</small>
-          @if ($a->medical)<small class="spa-med">! {{ \Illuminate\Support\Str::limit($a->medical, 70) }}</small>@endif</span>
+          @if ($a->medical)<small class="spa-med">! Health: {{ \Illuminate\Support\Str::limit($a->medical, 90) }}</small>@endif</span>
         <span class="sd-tags">@if ($a->stay)<em>{{ $a->stay->unit?->name ?? 'Staying' }}</em>@endif @if ($a->paid)<em>Paid</em>@endif @if ($late->contains('id', $a->id))<em class="warn">Late</em>@endif</span>
         <span class="sd-act">
           @if ($tab === 'close')<form method="post" action="{{ route('app.spa.update', [$r, $a]) }}" class="row" style="gap:4px">@csrf<button class="btn btn-primary btn-sm" name="do" value="completed">Done</button><button class="btn btn-ghost btn-sm" name="do" value="no_show">No-show</button></form>

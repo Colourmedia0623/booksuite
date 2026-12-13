@@ -1044,7 +1044,7 @@
 	function spaMenu() {
 		var sp = S.state.spa, secs = [], cats = {};
 		var today = (sp.today || []).map(function (a) {
-			return { id: 'a' + a.id, aid: a.id, spa: true, name: a.time + ' ' + a.name, sub: a.service, price: a.price, available: !a.onBill, onBill: a.onBill, options: [], colour: a.colour };
+			return { id: 'a' + a.id, aid: a.id, spa: true, name: a.time + ' ' + a.name, sub: a.service, price: a.price, available: !a.onBill, onBill: a.onBill, medical: a.medical, options: [], colour: a.colour };
 		});
 		if (today.length) { secs.push({ id: 'spa-today', name: 'Today’s bookings', items: today }); }
 		(sp.services || []).forEach(function (t) { (cats[t.category] = cats[t.category] || []).push({ id: 't' + t.id, sid: t.id, spa: true, name: t.name, sub: t.length, price: t.price, available: true, options: [], colour: t.colour }); });
@@ -1060,7 +1060,8 @@
 			// Spa treatments and bookings: tap to put on the bill. No tile editing.
 			var sb = document.createElement('button'); sb.type = 'button'; sb.className = 'mi' + (it.available ? '' : ' out');
 			if (it.colour && it.available) { paint(sb, it.colour); }
-			sb.innerHTML = '<b>' + esc(it.name) + '</b><span>' + (it.onBill ? 'On a bill' : money(it.price)) + '</span>' + (it.sub ? '<small style="font-size:11px">' + esc(it.sub) + '</small>' : '');
+			sb.innerHTML = '<b>' + esc(it.name) + '</b><span>' + (it.onBill ? 'On a bill' : money(it.price)) + '</span>' + (it.sub ? '<small style="font-size:11px">' + esc(it.sub) + '</small>' : '') + (it.medical ? '<small style="font-size:11px;color:#b3141f;font-weight:700">! Health: ' + esc(it.medical) + '</small>' : '');
+			if (it.medical) { sb.style.boxShadow = 'inset 4px 0 0 #c81e2a'; }
 			sb.disabled = !it.available || S.editTiles;
 			sb.addEventListener('click', function () { addItem(it); });
 			return sb;

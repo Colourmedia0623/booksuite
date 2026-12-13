@@ -365,7 +365,7 @@ class TillController extends Controller
                 ->map(fn ($s) => ['id' => $s->id, 'name' => $s->name, 'price' => (int) $s->price_pence, 'category' => $s->category ?: 'Treatments', 'length' => $s->length(), 'colour' => $s->colourOrDefault()])->values(),
             'today' => $r->spaAppointments()->with('service')->whereBetween('starts_at', [$today, $today->endOfDay()])
                 ->whereIn('status', \App\Models\SpaAppointment::LIVE)->where('paid', false)->where('to_room', false)->orderBy('starts_at')->get()
-                ->map(fn ($a) => ['id' => $a->id, 'name' => $a->name, 'time' => $a->starts_at->format('H:i'), 'service' => $a->service?->name, 'price' => (int) $a->price_pence, 'onBill' => in_array($a->id, $on, true), 'colour' => $a->service?->colourOrDefault()])->values(),
+                ->map(fn ($a) => ['id' => $a->id, 'name' => $a->name, 'time' => $a->starts_at->format('H:i'), 'service' => $a->service?->name, 'price' => (int) $a->price_pence, 'onBill' => in_array($a->id, $on, true), 'medical' => $a->medical, 'colour' => $a->service?->colourOrDefault()])->values(),
         ];
     }
 
