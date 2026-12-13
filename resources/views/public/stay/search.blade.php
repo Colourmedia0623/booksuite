@@ -21,7 +21,7 @@
     <input type="hidden" name="adults" value="{{ $adults }}"><input type="hidden" name="children" value="{{ $children }}"><input type="hidden" name="code" value="{{ $code }}">@if ($kind ?? null)<input type="hidden" name="kind" value="{{ $kind }}">@endif
     @if ($types->count() > 1)
       <label class="sbar-type"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M3 20v-8l9-6 9 6v8M9 20v-5h6v5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
-        <select name="type" aria-label="Room type" onchange="if (this.form.arrival.value) { this.form.submit(); } else if (window.bsCal) { bsCal.reload(); }"><option value="">{{ $heading }}</option>@foreach ($types as $t)<option value="{{ $t->id }}" @selected($only?->id === $t->id)>{{ $t->name }}</option>@endforeach</select></label>
+        <select name="type" aria-label="Room type" onchange="if (this.form.arrival.value) { this.form.submit(); } else if (window.bsCal) { bsCal.reload(); }"><option value="">{{ $heading }}</option>@foreach ($types->filter(fn ($t) => ! ($kind ?? null) || $t->kind === $kind) as $t)<option value="{{ $t->id }}" @selected($only?->id === $t->id)>{{ $t->name }}</option>@endforeach</select></label>
       <span class="sbar-dot" aria-hidden="true"></span>
     @endif
     <button type="button" class="sbar-btn" data-open="cal" aria-haspopup="dialog">{{ $arrival ? $arrival->format('j M') . ' – ' . $departure->format('j M') : 'Choose dates' }}</button>
