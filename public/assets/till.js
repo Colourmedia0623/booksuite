@@ -715,32 +715,60 @@
 		var key = i.name + '|' + (i.options || []).join(',');
 		return (S.check ? S.check.items : []).filter(function (x) { return x.status !== 'void' && x.name + '|' + (x.options || []).join(',') === key; });
 	}
-	/** Tap a line on the bill: big tiles to add one more, take one off, or remove them all. */
+	/** Tap a line on the bill: set how many with big − and + tiles, then Apply. Or remove them all. */
 	function itemActions(i) {
 		var lines = sameLines(i); if (!lines.length) { return; }
-		var total = lines.reduce(function (a, x) { return a + x.qty; }, 0), last = lines[lines.length - 1];
+		var total = lines.reduce(function (a, x) { return a + x.qty; }, 0), want = total;
 		var held = lines.filter(function (x) { return x.status === 'held'; }).length === lines.length;
-		var html = '<div class="qtyrow"><button type="button" class="qbtn" data-q="-" aria-label="One fewer">−</button><b class="qnum">' + total + '</b><button type="button" class="qbtn" data-q="+" aria-label="One more">+</button></div>' +
+		var html = '<div class="qtyrow"><button type="button" class="qbtn" data-q="-" aria-label="One fewer">−</button><b class="qnum" data-qn>' + total + '</b><button type="button" class="qbtn" data-q="+" aria-label="One more">+</button></div>' +
 			((i.options && i.options.length) ? '<p class="qopts">' + esc(i.options.join(', ')) + '</p>' : '');
-		ask({ title: i.name, html: html, choices: [{ label: held ? 'Remove from the bill' : 'Void all ' + total + ' (take off the bill)', cls: 'danger' }],
-			onOpen: function (form, finish) { $$('[data-q]', form).forEach(function (b) { b.addEventListener('click', function () { finish({ q: b.getAttribute('data-q') }); }); }); } })
+		ask({ title: i.name, html: html, ok: 'Apply', choices: [{ label: held ? 'Remove from the bill' : 'Void all ' + total + ' (take off the bill)', cls: 'danger' }],
+			onOpen: function (form) {
+				var n = $('[data-qn]', form), okb = $('[value=ok]', form);
+				var paint = function () { n.textContent = want; okb.textContent = want === total ? 'Apply' : (want > total ? 'Add ' + (want - total) : 'Take off ' + (total - want)); };
+				$$('[data-q]', form).forEach(function (b) { b.addEventListener('click', function () { want = Math.max(0, Math.min(99, want + (b.getAttribute('data-q') === '+' ? 1 : -1))); paint(); }); });
+				paint();
+			} })
 			.then(function (v) {
 				if (!v) { return; }
-				var again = function (j) { gotCheck(j); var nx = sameLines(i); if (nx.length) { itemActions(nx[nx.length - 1]); } };
-				if (v.q === '+') { return api('POST', '/items/' + last.id + '/more', {}).then(again); }
-				if (v.q === '-') {
-					return api('POST', '/items/' + last.id + '/less', {}).then(again).catch(function (e) {
-						if (!(e.data && e.data.errors && e.data.errors.reason)) { throw e; }
-						return whyVoid(i.name).then(function (reason) { if (!reason) { return; } return guarded('POST', '/items/' + last.id + '/less', { reason: reason }).then(again); });
-					});
+				if (v.choice === 0 || want === 0) { return removeAll(i, lines, held); }
+				var diff = want - total; if (!diff) { return; }
+				if (diff > 0) {
+					var last = lines[lines.length - 1];
+					if (last.status === 'held') { return api('POST', '/items/' + last.id + '/qty', { qty: last.qty + diff }).then(gotCheck); }
+					var adds = Promise.resolve(), out = null;
+					for (var k = 0; k < diff; k++) { adds = adds.then(function () { return api('POST', '/items/' + last.id + '/more', {}).then(function (j) { out = j; }); }); }
+					return adds.then(function () { gotCheck(out); toast(diff + ' more ' + i.name + '.'); });
 				}
-				// Remove or void every line of it.
-				if (held) { return lines.reduce(function (p, x) { return p.then(function () { return api('POST', '/items/' + x.id + '/void', {}); }); }, Promise.resolve()).then(gotCheck); }
-				return whyVoid(i.name).then(function (reason) {
-					if (!reason) { return; }
-					return lines.reduce(function (p, x) { return p.then(function () { return guarded('POST', '/items/' + x.id + '/void', { reason: reason }); }); }, Promise.resolve()).then(gotCheck);
-				});
+				return takeOff(i, -diff);
 			}).catch(fail);
+	}
+	/** Takes n of this off the bill, newest first. Asks why (and a manager) once, only if it needs to. */
+	function takeOff(i, n) {
+		var body = {}, out = null;
+		var one = function () {
+			var ls = sameLines(i); if (!ls.length) { return Promise.resolve(); }
+			var last = ls[ls.length - 1];
+			return api('POST', '/items/' + last.id + '/less', body).then(function (j) { out = j; S.check = j.check; }).catch(function (e) {
+				var errs = (e.data && e.data.errors) || {};
+				if (errs.reason && !body.reason) { return whyVoid(i.name).then(function (r) { if (!r) { throw new Error('cancelled'); } body.reason = r; return one(); }); }
+				if (errs.manager && !body.pin) {
+					return ask({ title: 'Manager PIN needed', text: e.message, fields: [{ name: 'pin', label: 'Manager PIN', type: 'password', inputmode: 'numeric' }], ok: 'Approve' })
+						.then(function (v) { if (!v) { throw new Error('cancelled'); } body.pin = v.pin; return one(); });
+				}
+				throw e;
+			});
+		};
+		var chain = Promise.resolve();
+		for (var k = 0; k < n; k++) { chain = chain.then(one); }
+		return chain.then(function () { if (out) { gotCheck(out); toast(n + ' ' + i.name + ' taken off.'); } });
+	}
+	function removeAll(i, lines, held) {
+		if (held) { return lines.reduce(function (p, x) { return p.then(function () { return api('POST', '/items/' + x.id + '/void', {}); }); }, Promise.resolve()).then(gotCheck); }
+		return whyVoid(i.name).then(function (reason) {
+			if (!reason) { return; }
+			return lines.reduce(function (p, x) { return p.then(function () { return guarded('POST', '/items/' + x.id + '/void', { reason: reason }); }); }, Promise.resolve()).then(gotCheck);
+		});
 	}
 	function whyVoid(name) {
 		var why = ['Sent back', 'Wrong order', 'Not wanted', 'Spilled or dropped', 'Waste', 'Other'];
