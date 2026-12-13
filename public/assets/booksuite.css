@@ -1309,7 +1309,7 @@ body.inpanel { background: #f6f4ef; }
 .tbar.block.manual { background: #2b2f27; }
 .tbar.block form { margin: 0; } .tbar.block button { background: none; border: 0; color: #fff; cursor: pointer; font-size: 13px; }
 span.legend:empty { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin: 0 4px 0 10px; vertical-align: -1px; background: #5e85a0; }
-.legend.st-checked_in { background: #3c6146; } .legend.st-checked_out { background: #9a9d94; } .legend.st-awaiting_payment { background: #c0822f; } .legend.ext { background: #6b5b95; } .legend.manual { background: #2b2f27; }
+span.legend.st-checked_in { background: #3c6146; } span.legend.st-checked_out { background: #9a9d94; } span.legend.st-awaiting_payment { background: #c0822f; } span.legend.ext { background: #6b5b95; } span.legend.manual { background: #2b2f27; }
 .hk { font-size: 11px; font-weight: 700; } .hk-dirty { color: #c0822f; } .hk-inspect { color: #5e85a0; } .hk-out { color: #a33b2f; }
 .stayrow { justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--line); color: inherit; text-decoration: none; gap: 10px; }
 .hkgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; }
