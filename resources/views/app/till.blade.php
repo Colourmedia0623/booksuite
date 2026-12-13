@@ -64,6 +64,7 @@
         <button type="button" class="tbtn danger" data-act="voidcheck">Cancel bill</button>
         <button type="button" class="tbtn alloc" data-act="totable">To a table</button>
         <button type="button" class="tbtn alloc tab" data-act="totab">Add to tab</button>
+        <button type="button" class="tbtn alloc room" data-act="toroom" hidden>To a room</button>
         <button type="button" class="tbtn done" data-act="park">Done (keep it open)</button>
         <button type="button" class="tbtn pay" data-act="pay">Pay</button>
       </div>

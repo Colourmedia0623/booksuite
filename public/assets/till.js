@@ -728,6 +728,8 @@
 		var onTab = !c.table_id && c.id !== S.freshId;
 		$$('[data-act="totab"]').forEach(function (x) { x.textContent = onTab ? 'Add to tab' : 'Add to tab'; });
 		$$('[data-act="park"]').forEach(function (x) { x.hidden = !c.table_id; });
+		// Rooms & stays switched on: the bill can go straight onto a guest's room.
+		$$('[data-act="toroom"]').forEach(function (x) { x.hidden = !(S.state && S.state.rooms) || Off.on || !(c.items || []).some(function (i) { return i.status !== 'void'; }); });
 		$('[data-act=send]').disabled = !held;
 	}
 	/** Lines for the same thing (same name and choices) count together: "3× Rum" even if added at different times. */
@@ -842,6 +844,20 @@
 						return go.then(function (j) { return allocated(j, t.name); });
 					});
 			},
+			toroom: function () {
+				if (c.due <= 0) { toast('Nothing left to pay on this bill.'); return Promise.resolve(); }
+				return pickRoom(c.due).then(function (r) {
+					if (!r) { return; }
+					var lines = heldLines(c, null);
+					// Food goes to the kitchen first, then the bill moves onto the room.
+					var first = lines.length ? api('POST', p + '/send', {}).then(function () { printKitchen(c, lines); }) : Promise.resolve();
+					return first.then(function () { return api('POST', p + '/room', { stay: r.id }); }).then(function () {
+						toast('Charged to ' + r.room + ' (' + r.name + ')' + (lines.length ? '. Food sent to the kitchen.' : '.'));
+						S.check = null; S.section = null; S.menuPicked = false; $('[data-mitems]').innerHTML = '';
+						showSale(); refresh();
+					});
+				});
+			},
 			totab: function () {
 				// Already on a tab: what's been added is saved on it, so just close and go home.
 				if (!c.table_id && c.id !== S.freshId) { return parkBill(c, p); }
@@ -899,17 +915,20 @@
 	$$('[data-act]').forEach(function (b) { b.addEventListener('click', function () { act(b.getAttribute('data-act')); }); });
 
 	// ---- Charge to a room (rooms & stays) ----------------------------------
-	function chargeRoom(c, p, due) {
+	/** Asks which room (guests staying now or arriving today) a bill goes on. */
+	function pickRoom(due) {
 		return api('GET', '/rooms').then(function (j) {
 			var rooms = j.rooms || [];
-			if (!rooms.length) { toast('Nobody is staying tonight.', true); return; }
-			return ask({ title: 'Charge ' + money(due) + ' to a room', text: 'It goes on their room bill, to pay when they check out.',
+			if (!rooms.length) { toast('Nobody is staying tonight.', true); return null; }
+			return ask({ title: 'Put ' + money(due) + ' on a room', text: 'It goes on their room bill, to pay when they check out.',
 				choices: rooms.map(function (x) { return { label: x.room + ' · ' + x.name + (x.in ? '' : ' (not checked in)') + (x.leaving ? ' · leaving today' : '') }; }) })
-				.then(function (v) {
-					if (!v || v.choice == null) { return; }
-					var r = rooms[v.choice];
-					return api('POST', p + '/room', { stay: r.id }).then(function (k) { gotCheck(k); toast('Charged to ' + r.room + ' (' + r.name + ').'); });
-				});
+				.then(function (v) { return v && v.choice != null ? rooms[v.choice] : null; });
+		});
+	}
+	function chargeRoom(c, p, due) {
+		return pickRoom(due).then(function (r) {
+			if (!r) { return; }
+			return api('POST', p + '/room', { stay: r.id }).then(function (k) { gotCheck(k); toast('Charged to ' + r.room + ' (' + r.name + ').'); });
 		});
 	}
 

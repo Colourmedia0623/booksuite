@@ -221,3 +221,6 @@ button { cursor: pointer; }
 .qopts { margin: 0 0 10px; color: #6f7468; }
 .tbtn.done { background: #2b2f27; color: #fff; }
 .tbtn.alloc.tab { background: #c0822f; border-color: #c0822f; color: #fff; }
+
+.tbtn.alloc.room { background: #5e85a0; border-color: #5e85a0; color: #fff; }
+.tbtn[hidden] { display: none !important; }
