@@ -48,7 +48,7 @@ class BookController extends Controller
         $a = new Availability($restaurant);
         $party = (int) $request->query('party', 2);
         $date = (string) $request->query('date');
-        $out = $a->slots($date, $party) + ['deposit' => $a->depositFor($party)];
+        $out = $a->slots($date, $party) + ['deposit' => $a->depositFor($party), 'minutes' => $a->duration($party)];
         if ($out['slots'] && collect($out['slots'])->contains('ok', false) && $restaurant->allows('waitlist')) {
             $out['waitlist'] = route('public.waitlist', [$restaurant, 'date' => $date, 'party' => $party]);
         }

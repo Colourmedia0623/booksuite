@@ -38,6 +38,7 @@
             <p class="bm-label">Time</p>
             <p class="muted" data-msg aria-live="polite"></p>
             <div class="slots bm-slots" data-times></div>
+            @if ($r->setting('show_return_time') ?? true)<p class="bm-returnby" data-returnby hidden>@include('partials.icon', ['name' => 'clock']) Your table needs to be returned by <b></b></p>@endif
           </div>
         </section>
 
@@ -45,6 +46,7 @@
           <label class="bm-q" for="bm-notes-early"><b>Add any notes</b> <span>Allergies, dietary needs, an occasion, a high chair…</span></label>
           <textarea id="bm-notes-early" rows="3" maxlength="1000" data-earlynotes></textarea>
         </section>
+        <div class="bm-bar" data-reservebar hidden><span>{{ $r->name }}</span><button type="button" class="rp-reserve" data-reserve>Reserve</button></div>
         @foreach ($bodyBefore as $b)@include('public.partials.book-block', ['b' => $b, 'where' => 'body'])@endforeach
       </div>
     </div>

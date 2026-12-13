@@ -6,6 +6,7 @@
 	var $ = function (s) { return root.querySelector(s); };
 	var $$ = function (s) { return Array.prototype.slice.call(root.querySelectorAll(s)); };
 	var party = parseInt(root.getAttribute('data-party-start'), 10) || 2, time = null, deposit = 0, seq = 0;
+	var minutes = 0;
 	var date = $('[data-date]'), times = $('[data-times]'), msg = $('[data-msg]');
 	var pick = $('[data-step=pick]'), form = $('[data-step=details]'), done = $('[data-step=done]');
 	if (!pick) { return; }
@@ -34,7 +35,9 @@
 			.then(function (r) { return r.json(); })
 			.then(function (d) {
 				if (n !== seq) { return; }
-				deposit = d.deposit || 0;
+				deposit = d.deposit || 0; minutes = d.minutes || 0;
+				var rb = root.querySelector('[data-returnby]'); if (rb) { rb.hidden = true; }
+				var bar = root.querySelector('[data-reservebar]'); if (bar) { bar.hidden = true; }
 				var any = false;
 				(d.slots || []).forEach(function (s) {
 					var b = document.createElement('button');
@@ -72,10 +75,29 @@
 			dep.hidden = true;
 			$('[data-submit]').textContent = 'Confirm booking';
 		}
+		// The Modern layout keeps guests on this step (to add notes) until they press Reserve.
+		var bar = root.querySelector('[data-reservebar]');
+		if (bar) {
+			bar.hidden = false;
+			var back = root.querySelector('[data-returnby]');
+			if (back && minutes) {
+				var p = t.split(':'), m = +p[0] * 60 + +p[1] + minutes;
+				back.hidden = false; back.querySelector('b').textContent = nice(pad2(Math.floor(m / 60) % 24) + ':' + pad2(m % 60));
+			}
+			return;
+		}
+		goDetails();
+	}
+	function pad2(n) { return (n < 10 ? '0' : '') + n; }
+	function goDetails() {
 		pick.hidden = true; form.hidden = false;
+		var bar = root.querySelector('[data-reservebar]'); if (bar) { bar.hidden = true; }
+		window.scrollTo(0, 0);
 		form.querySelector('input[name=name]').focus();
 		fit();
 	}
+	var reserve = root.querySelector('[data-reserve]');
+	if (reserve) { reserve.addEventListener('click', function () { if (time) { goDetails(); } }); }
 
 	$$('[data-party] button').forEach(function (b) {
 		b.addEventListener('click', function () {
@@ -95,7 +117,7 @@
 		});
 	}
 	date.addEventListener('change', load);
-	$('[data-back]').addEventListener('click', function () { form.hidden = true; pick.hidden = false; fit(); });
+	$('[data-back]').addEventListener('click', function () { form.hidden = true; pick.hidden = false; var bar = root.querySelector('[data-reservebar]'); if (bar && time) { bar.hidden = false; } fit(); });
 
 	form.addEventListener('submit', function (e) {
 		var ag = $('[data-agree]');
