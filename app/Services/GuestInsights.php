@@ -43,7 +43,8 @@ class GuestInsights
             'stays' => $kept->count(), 'nights' => (int) $kept->sum(fn ($s) => $s->nightCount()),
             'avg_bill' => $bills->count() ? (int) round($dining / $bills->count()) : 0,
             'sources' => $sources->sortDesc(), 'bookings' => $bookings, 'stayList' => $stays, 'bills' => $bills, 'orderList' => $orders,
-            'last' => collect([$done->max('starts_at'), $kept->max('departure')])->filter()->max(),
+            // Last time here: a finished visit, the end of a past stay, or today if they're staying now.
+            'last' => collect([$done->max('starts_at'), $stays->where('status', 'checked_out')->max('departure'), $stays->where('status', 'checked_in')->isNotEmpty() ? $r->wallNow()->startOfDay() : null])->filter()->max(),
             'upcoming' => $bookings->whereIn('status', ['confirmed', 'pending'])->filter(fn ($b) => $b->starts_at->gte($r->wallNow()))->count() + $stays->whereIn('status', ['confirmed'])->count(),
         ];
     }
