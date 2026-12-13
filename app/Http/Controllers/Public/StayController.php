@@ -30,8 +30,10 @@ class StayController extends Controller
         $found = $searched ? $this->engine->search($restaurant, $arrival, $departure, $adults, $children, $code)->keyBy(fn ($x) => $x['type']->id) : collect();
         $types = $open ? $restaurant->stayTypes()->where('active', true)->with(['units' => fn ($q) => $q->where('active', true)])->get() : collect();
         $only = $types->firstWhere('id', (int) $request->query('type'));
+        // Rooms, cottages, apartments… : guests can look at one kind of place at a time.
+        $kind = array_key_exists((string) $request->query('kind'), \App\Models\StayType::GROUPS) && $types->contains('kind', $request->query('kind')) ? $request->query('kind') : null;
         // Every room type as a card: bookable ones with their price, the rest marked unavailable for these dates.
-        $cards = $types->filter(fn ($t) => ! $only || $t->id === $only->id)->map(fn ($t) => [
+        $cards = $types->filter(fn ($t) => (! $only || $t->id === $only->id) && (! $kind || $t->kind === $kind))->map(fn ($t) => [
             'type' => $t, 'hit' => $found->get($t->id), 'units' => $t->units->each(fn ($u) => $u->setRelation('type', $t)),
             'from' => min($t->price_pence, $t->weekend_pence ?: $t->price_pence),
         ])->sortBy(fn ($c) => $searched && ! $c['hit'] ? 1 : 0)->values();
@@ -40,7 +42,7 @@ class StayController extends Controller
             'basketCount' => count((array) session($this->basketKey($restaurant), [])),
             'searched' => $searched, 'cards' => $cards, 'only' => $only, 'types' => $types, 'ahead' => (int) $restaurant->setting('stays_ahead_days'),
             // The start page ("What are you looking for?") when nothing's been chosen yet.
-            'landing' => $open && ! $searched && ! $request->hasAny(['browse', 'type', 'arrival']),
+            'landing' => $open && ! $searched && ! $request->hasAny(['browse', 'type', 'arrival', 'kind']), 'kind' => $kind,
             'browse' => (string) $request->query('browse'),
             'packages' => $open ? $restaurant->stayPackages()->where('active', true)->get()->filter(fn ($p) => ! $p->stay_to || $p->stay_to->gte($restaurant->wallNow()->startOfDay()))->values() : collect(), 'today' => $restaurant->wallNow()->startOfDay(), 'embed' => $embed, 'code' => $code,
             'offers' => $open ? $restaurant->stayPromos()->where('active', true)->whereNull('code')->get()->filter(fn ($p) => ! $p->book_until || $p->book_until->gte($restaurant->wallNow()->startOfDay())) : collect()]), $embed);

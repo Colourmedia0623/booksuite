@@ -6,8 +6,8 @@
   $m = fn ($p) => \App\Models\Booking::money((int) $p);
   $url = fn ($p) => \Illuminate\Support\Facades\Storage::disk('public')->url($p);
   $nights = $arrival && $departure ? (int) $arrival->diffInDays($departure) : 0;
-  $allRooms = $types->every(fn ($t) => $t->kind === 'room');
-  $heading = $allRooms ? 'Rooms & suites' : 'Places to stay';
+  $kindsHere = $types->pluck('kind')->unique()->values();
+  $heading = ($kind ?? null) ? \App\Models\StayType::GROUPS[$kind] : ($kindsHere->count() === 1 ? (\App\Models\StayType::GROUPS[$kindsHere[0]] ?? 'Places to stay') : 'Places to stay');
   $guestsLabel = ($adults + $children) . ' guest' . ($adults + $children === 1 ? '' : 's');
 @endphp
 <div class="sh{{ ($embed ?? false) ? ' embed' : '' }}">
@@ -18,7 +18,7 @@
   <form method="get" action="{{ route('public.stay.search', $r) }}" class="sbar" id="sbar" data-cal="{{ route('public.stay.calendar', $r) }}" data-weekstart="{{ \App\Support\Region::weekStart($r) }}" data-today="{{ $r->wallNow()->format('Y-m-d') }}" data-last="{{ $r->wallNow()->addDays($ahead)->format('Y-m-d') }}">
     @if ($embed ?? false)<input type="hidden" name="embed" value="1">@endif
     <input type="hidden" name="arrival" value="{{ $arrival?->format('Y-m-d') }}"><input type="hidden" name="nights" value="{{ $nights ?: 2 }}">
-    <input type="hidden" name="adults" value="{{ $adults }}"><input type="hidden" name="children" value="{{ $children }}"><input type="hidden" name="code" value="{{ $code }}">
+    <input type="hidden" name="adults" value="{{ $adults }}"><input type="hidden" name="children" value="{{ $children }}"><input type="hidden" name="code" value="{{ $code }}">@if ($kind ?? null)<input type="hidden" name="kind" value="{{ $kind }}">@endif
     @if ($types->count() > 1)
       <label class="sbar-type"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M3 20v-8l9-6 9 6v8M9 20v-5h6v5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
         <select name="type" aria-label="Room type" onchange="if (this.form.arrival.value) { this.form.submit(); } else if (window.bsCal) { bsCal.reload(); }"><option value="">{{ $heading }}</option>@foreach ($types as $t)<option value="{{ $t->id }}" @selected($only?->id === $t->id)>{{ $t->name }}</option>@endforeach</select></label>
@@ -70,7 +70,14 @@
       <div class="sh-ask">
         <h1>What are you looking for?</h1>
         <div class="sh-tiles">
+          @if ($kindsHere->count() > 1)
+            {{-- A tile for each kind of place: rooms, cottages, apartments, lodges… --}}
+            @foreach ($kindsHere as $k)@php $kPic = $types->where('kind', $k)->map(fn ($t) => $t->photos[0] ?? null)->filter()->first(); @endphp
+              <a class="sh-tile" href="{{ route('public.stay.search', [$r, 'kind' => $k] + (($embed ?? false) ? ['embed' => 1] : [])) }}">@if ($kPic)<img src="{{ $url($kPic) }}" alt="">@else<span class="shc-noimg"></span>@endif<span>{{ \App\Models\StayType::GROUPS[$k] ?? 'Places to stay' }}</span></a>
+            @endforeach
+          @else
           <a class="sh-tile" href="{{ $browseUrl('rooms') }}">@if ($roomPic)<img src="{{ $url($roomPic) }}" alt="">@else<span class="shc-noimg"></span>@endif<span>{{ $heading }}</span></a>
+          @endif
           @if ($packages->count())<a class="sh-tile" href="{{ $browseUrl('packages') }}">@if ($pkPic)<img src="{{ $url($pkPic) }}" alt="">@else<span class="shc-noimg"></span>@endif<span>Rates &amp; packages</span></a>@endif
           @if ($r->setting('stays_dining') || $dinePic)<a class="sh-tile" href="{{ route('public.book', $r) }}" @if ($embed ?? false) target="_top" @endif>@if ($dinePic)<img src="{{ $url($dinePic) }}" alt="">@else<span class="shc-noimg"></span>@endif<span>Dining</span></a>@endif
         </div>
