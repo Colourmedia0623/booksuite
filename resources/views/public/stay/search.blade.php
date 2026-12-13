@@ -56,8 +56,8 @@
   @php
     $hero = $r->setting('stays_hero') ? $url($r->setting('stays_hero')) : (($types->first()?->photos[0] ?? null) ? $url($types->first()->photos[0]) : null);
     $roomPic = collect($types)->map(fn ($t) => $t->photos[0] ?? null)->filter()->first();
-    $pkPic = $packages->pluck('photo')->filter()->first() ?? collect($types)->map(fn ($t) => $t->photos[1] ?? null)->filter()->first() ?? $roomPic;
     $dinePic = $r->setting('stays_dining_photo');
+    $pkPic = $packages->pluck('photo')->filter()->first(fn ($p) => $p !== $dinePic) ?? collect($types)->flatMap(fn ($t) => (array) $t->photos)->filter()->first(fn ($p) => $p !== $roomPic) ?? $roomPic;
     $browseUrl = fn ($b) => route('public.stay.search', [$r, 'browse' => $b] + (($embed ?? false) ? ['embed' => 1] : []));
   @endphp
   @if ($landing)
