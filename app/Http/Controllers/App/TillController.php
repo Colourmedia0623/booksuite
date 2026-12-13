@@ -141,6 +141,7 @@ class TillController extends Controller
                 'id' => $s->id, 'name' => $s->name, 'colour' => $s->tile_colour,
                 'items' => $s->items->whereNotNull('price_pence')->map(fn ($i) => ['id' => $i->id, 'name' => $i->name, 'colour' => $i->tile_colour, 'price' => (int) $i->price_pence, 'available' => (bool) $i->available, 'options' => $i->options ?? [], 'allergens' => $i->allergens ?? [], 'course' => CheckItem::courseFor($i->setRelation('section', $s)), 'vat' => (float) $i->vat_rate, 'photo' => $i->photo ? \Illuminate\Support\Facades\Storage::disk('public')->url($i->photo) : null])->values(),
             ])->filter(fn ($s) => $s['items']->isNotEmpty())->values()])->filter(fn ($m) => $m['sections']->isNotEmpty())->values(),
+            'spa' => $this->spaState($restaurant),
             'products' => $restaurant->stockItems()->where('active', true)->where('sell_on_till', true)->whereNotNull('sell_price_pence')->orderBy('category')->orderBy('name')->get()
                 ->map(fn ($p) => ['id' => $p->id, 'name' => $p->name, 'colour' => $p->tile_colour, 'code' => $p->code, 'kind' => $p->category, 'vat' => (float) $p->sell_vat, 'price' => (int) $p->sell_price_pence, 'category' => \App\Models\StockItem::CATEGORIES[$p->category] ?? 'Other', 'left' => $p->track ? $p->show($p->on_hand) : null, 'out' => $p->track && $p->on_hand < ($p->sell_qty ?: $p->pack_size)])->values(),
         ]);
@@ -336,6 +337,36 @@ class TillController extends Controller
         $p = $restaurant->stockItems()->findOrFail($request->integer('product_id'));
         $this->till->addProduct($check, $staff, $p, max(1, $request->integer('qty') ?: 1));
         return $this->fresh($request, $restaurant, $check);
+    }
+
+    /** A spa treatment: one of today's bookings being paid for, or a treatment sold over the counter. */
+    public function addSpa(Request $request, Restaurant $restaurant, Check $check)
+    {
+        $staff = $this->staff($request, $restaurant);
+        $this->mine($restaurant, $check);
+        abort_unless($restaurant->allows('spa'), 403);
+        $d = $request->validate(['service_id' => 'nullable|integer', 'appointment_id' => 'nullable|integer|required_without:service_id']);
+        $a = ! empty($d['appointment_id']) ? $restaurant->spaAppointments()->findOrFail($d['appointment_id']) : null;
+        $s = $a ? null : $restaurant->spaServices()->findOrFail($d['service_id']);
+        $this->till->addSpa($check, $staff, $s, $a);
+        return $this->fresh($request, $restaurant, $check);
+    }
+
+    /** Treatments to sell, and today's bookings still to pay, when the spa bolt-on is on. */
+    private function spaState(Restaurant $r): ?array
+    {
+        if (! $r->allows('spa') || ! $r->spaServices()->exists()) {
+            return null;
+        }
+        $on = CheckItem::whereNotNull('spa_appointment_id')->where('status', '!=', 'void')->whereHas('check', fn ($q) => $q->where('restaurant_id', $r->id)->where('status', 'open'))->pluck('spa_appointment_id')->all();
+        $today = $r->wallNow()->startOfDay();
+        return [
+            'services' => $r->spaServices()->where('active', true)->where('on_till', true)->orderBy('sort')->orderBy('name')->get()
+                ->map(fn ($s) => ['id' => $s->id, 'name' => $s->name, 'price' => (int) $s->price_pence, 'category' => $s->category ?: 'Treatments', 'length' => $s->length(), 'colour' => $s->colourOrDefault()])->values(),
+            'today' => $r->spaAppointments()->with('service')->whereBetween('starts_at', [$today, $today->endOfDay()])
+                ->whereIn('status', \App\Models\SpaAppointment::LIVE)->where('paid', false)->where('to_room', false)->orderBy('starts_at')->get()
+                ->map(fn ($a) => ['id' => $a->id, 'name' => $a->name, 'time' => $a->starts_at->format('H:i'), 'service' => $a->service?->name, 'price' => (int) $a->price_pence, 'onBill' => in_array($a->id, $on, true), 'colour' => $a->service?->colourOrDefault()])->values(),
+        ];
     }
 
     public function addCustom(Request $request, Restaurant $restaurant, Check $check)

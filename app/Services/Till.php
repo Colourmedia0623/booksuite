@@ -114,6 +114,39 @@ class Till
         return $i;
     }
 
+    /**
+     * A spa treatment on the bill. With an appointment, it's that booking being paid for
+     * (and the booking is marked paid when the bill is). Without, it's a treatment sold
+     * over the counter, e.g. a walk-in or one bought as a present.
+     */
+    public function addSpa(Check $c, PosStaff $by, ?\App\Models\SpaService $s, ?\App\Models\SpaAppointment $a = null): CheckItem
+    {
+        $this->mustBeOpen($c);
+        abort_unless($c->restaurant->allows('spa'), 403);
+        $vat = (float) max(array_map('floatval', array_keys(\App\Support\Region::of($c->restaurant)['rates']))); // treatments are standard rated
+        if ($a) {
+            abort_unless($a->restaurant_id === $c->restaurant_id, 404);
+            if ($a->paid || ! in_array($a->status, \App\Models\SpaAppointment::LIVE, true)) {
+                throw ValidationException::withMessages(['spa' => 'That treatment is already paid for or was cancelled.']);
+            }
+            $on = CheckItem::where('spa_appointment_id', $a->id)->where('status', '!=', 'void')->whereHas('check', fn ($q) => $q->where('status', 'open'))->with('check')->first();
+            if ($on) {
+                throw ValidationException::withMessages(['spa' => 'That treatment is already on ' . ($on->check_id === $c->id ? 'this bill' : 'bill ' . $on->check->label()) . '.']);
+            }
+            $a->loadMissing('service');
+            return $c->items()->create([
+                'spa_service_id' => $a->spa_service_id, 'spa_appointment_id' => $a->id, 'name' => $a->service?->name ?? 'Treatment', 'qty' => 1,
+                'unit_pence' => (int) $a->price_pence, 'vat_rate' => $vat, 'course' => 2, 'notes' => $a->name . ' · ' . $a->starts_at->format('H:i'),
+                'status' => 'sent', 'sent_at' => now(), 'added_by' => $by->id,
+            ]);
+        }
+        abort_unless($s && $s->restaurant_id === $c->restaurant_id && $s->active && $s->on_till, 422, 'That treatment isn’t for sale on the till.');
+        return $c->items()->create([
+            'spa_service_id' => $s->id, 'name' => $s->name, 'qty' => 1, 'unit_pence' => (int) $s->price_pence, 'vat_rate' => $vat,
+            'course' => 2, 'status' => 'sent', 'sent_at' => now(), 'added_by' => $by->id,
+        ]);
+    }
+
     /** A one-off item not on the menu, e.g. "Corkage". Managers only, or with a manager's PIN. */
     public function addCustom(Check $c, PosStaff $by, string $name, int $pence, float $vat, ?string $pin): CheckItem
     {
@@ -340,6 +373,11 @@ class Till
         if ($c->due() <= 0) {
             // A bill belongs to the till that closed it, for cashing up.
             $c->update(['status' => 'paid', 'closed_by' => $by?->id, 'closed_at' => now(), 'till_id' => $this->onTill?->id ?? $c->till_id]);
+            // Spa bookings paid for on this bill now show as paid in the diary.
+            $appts = $c->items->where('status', '!=', 'void')->pluck('spa_appointment_id')->filter();
+            if ($appts->isNotEmpty()) {
+                \App\Models\SpaAppointment::whereIn('id', $appts)->update(['paid' => true]);
+            }
         }
         $this->audit($c->restaurant, $by, 'pay', $c, ['method' => $method, 'amount' => $amount, 'tip' => $tip]);
         return $p;

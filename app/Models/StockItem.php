@@ -10,11 +10,11 @@ class StockItem extends Model
     protected $guarded = ['id', 'restaurant_id', 'on_hand'];
 
     public const CATEGORIES = ['food' => 'Food', 'beer' => 'Beer & cider', 'wine' => 'Wine', 'spirits' => 'Spirits', 'soft' => 'Soft drinks', 'hot' => 'Tea & coffee',
-        'deli' => 'Deli & grocery', 'bakery' => 'Bakery & cakes', 'retail' => 'Retail & merchandise', 'gifts' => 'Gifts & hampers',
+        'deli' => 'Deli & grocery', 'bakery' => 'Bakery & cakes', 'retail' => 'Retail & merchandise', 'beauty' => 'Beauty & spa products', 'gifts' => 'Gifts & hampers',
         'packaging' => 'Packaging & takeaway', 'supplies' => 'Cleaning & supplies', 'other' => 'Other'];
 
     /** Kinds usually sold as they are, so new items in them start ticked for the till. */
-    public const RETAIL = ['deli', 'bakery', 'retail', 'gifts'];
+    public const RETAIL = ['deli', 'bakery', 'retail', 'beauty', 'gifts'];
     public const UNITS = ['each' => 'each', 'g' => 'grams', 'ml' => 'ml'];
 
     /** Handy sizes when setting up drinks. Name => [unit, base units]. */

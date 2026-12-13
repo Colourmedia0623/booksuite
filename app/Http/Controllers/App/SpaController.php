@@ -160,7 +160,7 @@ class SpaController extends Controller
             'duration_min' => 'required|integer|min:5|max:600', 'buffer_min' => 'nullable|integer|min:0|max:120', 'price' => 'required|numeric|min:0|max:10000',
             'needs' => 'required|in:staff_room,staff,facility', 'colour' => ['nullable', 'regex:/^#[0-9a-fA-F]{6}$/'], 'resources' => 'nullable|array', 'resources.*' => 'integer']);
         $fields = ['name' => $d['name'], 'category' => $d['category'] ?? null, 'description' => $d['description'] ?? null, 'duration_min' => $d['duration_min'],
-            'buffer_min' => (int) ($d['buffer_min'] ?? 0), 'price_pence' => (int) round($d['price'] * 100), 'needs' => $d['needs'], 'colour' => $d['colour'] ?? null, 'active' => $request->boolean('active', true)];
+            'buffer_min' => (int) ($d['buffer_min'] ?? 0), 'price_pence' => (int) round($d['price'] * 100), 'needs' => $d['needs'], 'colour' => $d['colour'] ?? null, 'active' => $request->boolean('active', true), 'on_till' => $request->boolean('on_till')];
         $service = $service ? tap($service)->update($fields) : $restaurant->spaServices()->create($fields);
         $service->resources()->sync($restaurant->spaResources()->whereIn('id', (array) ($d['resources'] ?? []))->pluck('id'));
         return back()->with('ok', $service->name . ' saved.');

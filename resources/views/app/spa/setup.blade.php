@@ -59,6 +59,7 @@
         <div class="row" style="gap:12px;align-items:center;margin-top:10px;flex-wrap:wrap">
           <label class="field" style="margin:0"><span>Colour in the diary</span><select name="colour"><option value="">Automatic</option>@foreach (\App\Models\SpaService::COLOURS as $col)<option value="{{ $col }}" @selected($s->colour === $col) style="background: {{ $col }}">{{ $col }}</option>@endforeach</select></label>
           <label class="switch"><input type="checkbox" name="active" value="1" @checked($s->active ?? true)> In use</label>
+          <label class="switch"><input type="checkbox" name="on_till" value="1" @checked($s->on_till ?? true)> Sell on the till</label>
           <button class="btn btn-primary">{{ $s->exists ? 'Save' : 'Add treatment' }}</button>
         </div>
       </form>

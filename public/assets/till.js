@@ -266,6 +266,7 @@
 				queue('product', ck, { product_id: pr.id, qty: line.qty }, { ref: line.id });
 				return reply(ck);
 			}
+			if (what === 'spa') { throw bad('Spa treatments need the internet. Try again when the till is back online.'); }
 			if (what === 'custom') {
 				mid = manager();
 				line = { id: nid('i'), name: String(b.name || 'Item').slice(0, 120), qty: 1, unit: Math.round((+b.price || 0) * 100), course: 2, options: null, notes: null, seat: null, status: 'sent' };
@@ -940,9 +941,13 @@
 		if (S.state.products && S.state.products.length) {
 			// Stock products sold as they are, shown as their own tab grouped by category.
 			var cats = {};
-			S.state.products.forEach(function (p) { (cats[p.category] = cats[p.category] || []).push({ id: 'p' + p.id, pid: p.id, code: p.code, name: p.name, price: p.price, available: !p.out, options: [], left: p.left, colour: p.colour }); });
-			menus.push({ id: 'products', name: 'Products', sections: Object.keys(cats).map(function (c, i) { return { id: 'pc' + i, name: c, items: cats[c] }; }) });
+			S.state.products.forEach(function (p) {
+				if (S.state.spa && p.kind === 'beauty') { return; } // these go on the Spa tab
+				(cats[p.category] = cats[p.category] || []).push({ id: 'p' + p.id, pid: p.id, code: p.code, name: p.name, price: p.price, available: !p.out, options: [], left: p.left, colour: p.colour });
+			});
+			if (Object.keys(cats).length) menus.push({ id: 'products', name: 'Products', sections: Object.keys(cats).map(function (c, i) { return { id: 'pc' + i, name: c, items: cats[c] }; }) });
 		}
+		if (S.state.spa) { menus.push(spaMenu()); }
 		var tabs = $('[data-mtabs]'); tabs.innerHTML = '';
 		if (!menus.length) { $('[data-mitems]').innerHTML = '<p>No dishes with prices yet. Add them in BookSuite under Menu.</p>'; return; }
 		if (S.menu >= menus.length) { S.menu = 0; }
@@ -991,7 +996,7 @@
 					menus.forEach(function (mm, idx) {
 						var all = []; mm.sections.forEach(function (sx) { all = all.concat(sx.items); });
 						tile(mm.name, mm.sections.length + ' categor' + (mm.sections.length === 1 ? 'y' : 'ies'), photoOf(all), function () { S.menu = idx; S.menuPicked = true; S.section = mm.sections.length === 1 ? mm.sections[0].id : null; renderMenu(); },
-							mm.colour, mm.id === 'products' ? null : function () { editTile('menu', mm.id, mm.name, mm.colour, 'm' + mm.id); });
+							mm.colour, typeof mm.id !== 'number' ? null : function () { editTile('menu', mm.id, mm.name, mm.colour, 'm' + mm.id); });
 					});
 					return;
 				}
@@ -1035,8 +1040,31 @@
 		}
 		list.forEach(function (it) { box.appendChild(itemTile(it)); });
 	}
+	/** The Spa tab: today's bookings still to pay, treatments to sell, and beauty products. */
+	function spaMenu() {
+		var sp = S.state.spa, secs = [], cats = {};
+		var today = (sp.today || []).map(function (a) {
+			return { id: 'a' + a.id, aid: a.id, spa: true, name: a.time + ' ' + a.name, sub: a.service, price: a.price, available: !a.onBill, onBill: a.onBill, options: [], colour: a.colour };
+		});
+		if (today.length) { secs.push({ id: 'spa-today', name: 'Today’s bookings', items: today }); }
+		(sp.services || []).forEach(function (t) { (cats[t.category] = cats[t.category] || []).push({ id: 't' + t.id, sid: t.id, spa: true, name: t.name, sub: t.length, price: t.price, available: true, options: [], colour: t.colour }); });
+		Object.keys(cats).forEach(function (c, i) { secs.push({ id: 'spa-c' + i, name: c, items: cats[c] }); });
+		var beauty = (S.state.products || []).filter(function (p) { return p.kind === 'beauty'; }).map(function (p) { return { id: 'p' + p.id, pid: p.id, code: p.code, name: p.name, price: p.price, available: !p.out, options: [], left: p.left, colour: p.colour }; });
+		if (beauty.length) { secs.push({ id: 'spa-beauty', name: 'Beauty products', items: beauty }); }
+		if (!secs.length) { secs.push({ id: 'spa-none', name: 'Spa', items: [] }); }
+		return { id: 'spa', name: 'Spa', sections: secs };
+	}
 	/** One item tile: tap to add it (or, editing tiles, to change it). */
 	function itemTile(it) {
+		if (it.spa) {
+			// Spa treatments and bookings: tap to put on the bill. No tile editing.
+			var sb = document.createElement('button'); sb.type = 'button'; sb.className = 'mi' + (it.available ? '' : ' out');
+			if (it.colour && it.available) { paint(sb, it.colour); }
+			sb.innerHTML = '<b>' + esc(it.name) + '</b><span>' + (it.onBill ? 'On a bill' : money(it.price)) + '</span>' + (it.sub ? '<small style="font-size:11px">' + esc(it.sub) + '</small>' : '');
+			sb.disabled = !it.available || S.editTiles;
+			sb.addEventListener('click', function () { addItem(it); });
+			return sb;
+		}
 			var b = document.createElement('button'); b.type = 'button';
 			var key = it.pid ? 'p' + it.pid : 'i' + it.id, fav = favKeys().indexOf(key) > -1;
 			b.className = 'mi' + (it.available ? '' : ' out') + (it.options.length ? ' opt' : '') + (S.editTiles ? ' editing' : '') + (fav ? ' fav' : '');
@@ -1141,6 +1169,11 @@
 		if (!S.check) {
 			if (!S.sale) { return; }
 			ensureCheck().then(function () { addItem(it); }).catch(fail);
+			return;
+		}
+		if (it.spa) {
+			api('POST', '/checks/' + S.check.id + '/spa', it.aid ? { appointment_id: it.aid } : { service_id: it.sid })
+				.then(function (j) { gotCheck(j); toast((it.sub && it.aid ? it.sub : it.name) + ' added'); refresh(); }).catch(fail);
 			return;
 		}
 		if (it.pid) {
