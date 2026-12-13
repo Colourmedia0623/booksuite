@@ -1868,3 +1868,6 @@ body.inpanel { background: #f6f4ef; }
 .spa-svc form { margin-top: 12px; }
 .spa-dot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
 .spa-picks { display: flex; flex-wrap: wrap; gap: 8px 18px; }
+.spa-appt > * { flex-shrink: 0; }
+.spa-appt-top { margin-bottom: 1px; }
+.spa-appt-top:not(:has(em)) { position: absolute; top: 5px; right: 5px; }
