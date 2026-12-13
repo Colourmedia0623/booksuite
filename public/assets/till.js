@@ -397,16 +397,10 @@
 				});
 			});
 	}
-	/** After putting a sale on a table or tab: offer to send anything not yet sent, then back to a new sale. */
+	/** After putting a sale on a table or tab: show that bill, so it's clear where it went. Send from there when ready. */
 	function allocated(j, where) {
-		var c = j.check, held = c ? heldLines(c, null) : [];
-		var next = function () { toast('On ' + where + '.'); if (S.sale) { S.check = null; showSale(); refresh(); } else { gotCheck(j); } };
-		if (!held.length) { next(); return; }
-		return ask({ title: 'Send to the kitchen?', text: held.length + ' item' + (held.length === 1 ? '' : 's') + ' on ' + where + ' haven’t been sent yet.', choices: [{ label: 'Send now', cls: 'primary' }, { label: 'Not yet' }] })
-			.then(function (v) {
-				if (v && v.choice === 0) { return api('POST', '/checks/' + c.id + '/send', {}).then(function (k) { printKitchen(c, held); toast((k.sent || 0) + ' sent to the kitchen'); next(); }); }
-				next();
-			});
+		toast('Added to ' + where + '.');
+		gotCheck(j);
 	}
 	function heldLines(c, course) { return (c.items || []).filter(function (i) { return i.status === 'held' && (!course || i.course === course); }).map(function (i) { return Object.assign({}, i); }); }
 
