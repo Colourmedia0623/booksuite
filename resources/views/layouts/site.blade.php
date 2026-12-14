@@ -44,19 +44,44 @@
     <span class="sp"></span>
     <a class="s2-login hide-sm" href="{{ $app }}/login">Log in</a>
     <a class="s2-pill s2-pill-light hide-sm" href="{{ $site }}/contact">Book a demo</a>
-    <button type="button" class="s2-burger" aria-label="Menu" aria-expanded="false" data-s2menu><span></span><span></span></button>
-  </div>
-  <div class="s2-panel" data-s2panel hidden>
-    <div class="s2-panel-in">
-      <p class="s2-panel-h">Modules</p>
-      <div class="s2-panel-grid">@foreach ($mods as $k => $m)<a href="{{ $site }}/modules/{{ $k }}">{{ $m['name'] }}</a>@endforeach</div>
-      <p class="s2-panel-h">Who it’s for</p>
-      <div class="s2-panel-grid">@foreach ($secs as $k => $x)<a href="{{ $site }}/for/{{ $k }}">{{ $x['short'] }}</a>@endforeach</div>
-      <div class="s2-panel-grid s2-panel-more"><a href="{{ $site }}/marketing">Guest marketing</a><a href="{{ $site }}/pricing">Pricing</a><a href="{{ $site }}/help">Help</a><a href="{{ $site }}/about">About</a><a href="{{ $app }}/login">Log in</a></div>
-      <a class="s2-pill s2-pill-light" href="{{ $site }}/contact">Book a demo</a>
-    </div>
+    <button type="button" class="s2-menu-btn" aria-expanded="false" data-s2menu>Menu</button>
   </div>
 </header>
+<div class="s2-drawer" data-s2panel hidden>
+  <div class="s2-drawer-shade" data-s2close></div>
+  <nav class="s2-drawer-box" aria-label="Menu">
+    <div class="s2-drawer-top"><button type="button" class="s2-close" data-s2close>Close</button></div>
+    <div class="s2-drawer-track" data-s2track>
+      <div class="s2-drawer-pane">
+        <a href="{{ $site }}/">Home</a>
+        <button type="button" data-s2sub="mods">Modules<i></i></button>
+        <button type="button" data-s2sub="secs">Who it’s for<i></i></button>
+        <a href="{{ $site }}/marketing">Guest marketing</a>
+        <a href="{{ $site }}/pricing">Pricing</a>
+        <button type="button" data-s2sub="co">About us<i></i></button>
+        <a href="{{ $site }}/contact">Contact</a>
+        <a href="{{ $app }}/login">Log in</a>
+        <div class="s2-drawer-cta"><a class="s2-pill s2-pill-light" href="{{ $site }}/contact">Book a demo</a></div>
+      </div>
+      <div class="s2-drawer-pane" data-s2pane="mods" hidden>
+        <button type="button" class="s2-back" data-s2back>Back</button>
+        <p class="s2-drawer-h">Modules</p>
+        @foreach ($mods as $k => $m)<a href="{{ $site }}/modules/{{ $k }}"><span class="s2-dot" style="background:{{ $m['colour'] }}"></span>{{ $m['name'] }}<small>{{ $m['kicker'] }}</small></a>@endforeach
+      </div>
+      <div class="s2-drawer-pane" data-s2pane="secs" hidden>
+        <button type="button" class="s2-back" data-s2back>Back</button>
+        <p class="s2-drawer-h">Who it’s for</p>
+        @foreach ($secs as $k => $x)<a href="{{ $site }}/for/{{ $k }}"><span class="s2-dot" style="background:{{ $x['colour'] }}"></span>{{ $x['name'] }}</a>@endforeach
+      </div>
+      <div class="s2-drawer-pane" data-s2pane="co" hidden>
+        <button type="button" class="s2-back" data-s2back>Back</button>
+        <p class="s2-drawer-h">About us</p>
+        <a href="{{ $site }}/about">Our story</a><a href="{{ $site }}/features">All features</a><a href="{{ $site }}/help">Help and FAQs</a><a href="{{ $site }}/green-dining-guide">Green Dining Guide</a>
+      </div>
+    </div>
+  </nav>
+</div>
+
 <main id="main">
 @yield('content')
 </main>

@@ -11,7 +11,7 @@
   function onScrollHead() {
     if (!head) { return; }
     head.classList.toggle('scrolled', window.scrollY > 10);
-    if (darkTop) { head.classList.toggle('on-dark', darkTop.getBoundingClientRect().bottom > head.offsetHeight && !(panel && !panel.hidden)); }
+    if (darkTop) { head.classList.toggle('on-dark', darkTop.getBoundingClientRect().bottom > head.offsetHeight ); }
   }
   $$('[data-s2drop]').forEach(function (b) {
     var drop = b.parentNode, t;
@@ -23,9 +23,15 @@
   document.addEventListener('click', function (e) { if (!e.target.closest('.s2-drop')) { $$('.s2-drop.open').forEach(function (d) { d.classList.remove('open'); d.querySelector('[data-s2drop]').setAttribute('aria-expanded', 'false'); }); } });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { $$('.s2-drop.open').forEach(function (d) { d.classList.remove('open'); }); } });
   if (burger && panel) {
-    burger.addEventListener('click', function () {
-      var v = panel.hidden; panel.hidden = !v; burger.setAttribute('aria-expanded', v ? 'true' : 'false'); document.body.style.overflow = v ? 'hidden' : ''; onScrollHead();
-    });
+    var track = $('[data-s2track]', panel);
+    function sub(k) { $$('.s2-drawer-pane', panel).forEach(function (p) { p.hidden = k ? p.dataset.s2pane !== k : !!p.dataset.s2pane; }); if (track) { track.scrollTop = 0; } }
+    function openMenu() { sub(null); panel.hidden = false; panel.classList.remove('closing'); burger.setAttribute('aria-expanded', 'true'); document.body.style.overflow = 'hidden'; var c = $('.s2-close', panel); if (c) { c.focus(); } }
+    function closeMenu() { panel.classList.add('closing'); burger.setAttribute('aria-expanded', 'false'); document.body.style.overflow = ''; setTimeout(function () { panel.hidden = true; panel.classList.remove('closing'); burger.focus(); }, reduce ? 0 : 280); }
+    burger.addEventListener('click', openMenu);
+    $$('[data-s2close]', panel).forEach(function (b) { b.addEventListener('click', closeMenu); });
+    $$('[data-s2sub]', panel).forEach(function (b) { b.addEventListener('click', function () { sub(b.dataset.s2sub); }); });
+    $$('[data-s2back]', panel).forEach(function (b) { b.addEventListener('click', function () { sub(null); }); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !panel.hidden) { closeMenu(); } });
   }
 
   // Fade things in as they come into view.

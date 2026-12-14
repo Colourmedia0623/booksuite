@@ -377,3 +377,35 @@ body.s2 { background: #faf6f2; color: #2b2f27; }
 .s2-darkhero .s2-head.on-dark .s2-pill-light { background: #faf6f2; color: #2b2f27; }
 .s2-darkhero .s2-head.on-dark .s2-burger { border-color: #faf6f2; }
 .s2-darkhero .s2-head.on-dark .s2-burger span { background: #faf6f2; }
+
+/* Menu: a drawer from the left, with sub-menus that slide in */
+.s2-menu-btn { font: inherit; font-size: 14px; font-weight: 600; color: var(--ink); background: none; border: 1.5px solid var(--ink); border-radius: 999px; padding: 8px 18px; cursor: pointer; }
+.s2-menu-btn:hover { background: var(--ink); color: #fff; }
+.s2-darkhero .s2-head.on-dark .s2-menu-btn { color: #faf6f2; border-color: #faf6f2; }
+.s2-darkhero .s2-head.on-dark .s2-menu-btn:hover { background: #faf6f2; color: #2b2f27; }
+.s2-drawer { position: fixed; inset: 0; z-index: 100; }
+.s2-drawer-shade { position: absolute; inset: 0; background: rgba(30, 32, 27, .55); animation: s2shade .35s ease; }
+@keyframes s2shade { from { opacity: 0; } }
+.s2-drawer-box { position: absolute; top: 0; bottom: 0; left: 0; width: min(560px, 100vw); background: #fff; display: flex; flex-direction: column; animation: s2slide .4s cubic-bezier(.2, .7, .2, 1); overflow: hidden; }
+@keyframes s2slide { from { transform: translateX(-100%); } }
+.s2-drawer.closing .s2-drawer-box { transform: translateX(-100%); transition: transform .3s ease; }
+.s2-drawer.closing .s2-drawer-shade { opacity: 0; transition: opacity .3s ease; }
+.s2-drawer-top { padding: 28px 64px 10px; }
+.s2-close, .s2-back { font: inherit; font-size: 13.5px; font-weight: 600; background: none; border: 1.5px solid var(--ink); border-radius: 999px; padding: 6px 16px; cursor: pointer; color: var(--ink); }
+.s2-close:hover, .s2-back:hover { background: var(--ink); color: #fff; }
+.s2-back { margin: 0 0 14px; }
+.s2-back::before { content: '‹ '; }
+.s2-drawer-track { position: relative; flex: 1; overflow-y: auto; }
+.s2-drawer-pane { padding: 18px 64px 40px; animation: s2pane .35s cubic-bezier(.2, .7, .2, 1); }
+.s2-drawer-pane[data-s2pane] { animation-name: s2panein; }
+@keyframes s2pane { from { opacity: 0; transform: translateX(-20px); } }
+@keyframes s2panein { from { opacity: 0; transform: translateX(30px); } }
+.s2-drawer-pane > a, .s2-drawer-pane > button[data-s2sub] { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; font: inherit; font-size: 22px; color: var(--ink); background: none; border: 0; border-bottom: 1px solid var(--line); padding: 20px 0; cursor: pointer; text-decoration: none; }
+.s2-drawer-pane > a:hover, .s2-drawer-pane > button[data-s2sub]:hover { color: var(--olive); text-decoration: none; }
+.s2-drawer-pane > button[data-s2sub] i { margin-left: auto; width: 0; height: 0; border-top: 7px solid transparent; border-bottom: 7px solid transparent; border-left: 9px solid currentColor; }
+.s2-drawer-pane > a small { margin-left: auto; font-size: 13px; color: var(--muted); text-align: right; }
+.s2-drawer-h { font-family: var(--serif); font-size: 40px; margin: 0 0 6px; }
+.s2-dot { width: 10px; height: 10px; border-radius: 3px; flex: 0 0 auto; }
+.s2-drawer-cta { margin-top: 30px; }
+@media (max-width: 600px) { .s2-drawer-top { padding: 20px 24px 6px; } .s2-drawer-pane { padding: 14px 24px 30px; } .s2-drawer-pane > a, .s2-drawer-pane > button[data-s2sub] { font-size: 19px; padding: 16px 0; } .s2-drawer-pane > a small { display: none; } }
+@media (max-width: 1080px) { .s2-menu-btn { display: inline-block; } }
