@@ -25,26 +25,11 @@
 @php $mods = \App\Support\SiteModules::MODULES; $secs = \App\Support\SiteModules::SECTORS; @endphp
 <header class="s2-head" data-s2head>
   <div class="s2-nav">
+    <button type="button" class="s2-menu-btn" aria-expanded="false" data-s2menu>Menu</button>
     <a class="s2-brand" href="{{ $site }}/">@include('partials.logo') BookSuite</a>
-    <nav class="s2-links" aria-label="Main">
-      <div class="s2-drop"><button type="button" aria-expanded="false" data-s2drop>Modules</button>
-        <div class="s2-mega s2-mega-mods">
-          @foreach ($mods as $k => $m)<a href="{{ $site }}/modules/{{ $k }}"><i style="background:{{ $m['colour'] }}"></i><span><b>{{ $m['name'] }}</b><small>{{ $m['kicker'] }}</small></span></a>@endforeach
-        </div>
-      </div>
-      <div class="s2-drop"><button type="button" aria-expanded="false" data-s2drop>Who it’s for</button>
-        <div class="s2-mega">
-          @foreach ($secs as $k => $x)<a href="{{ $site }}/for/{{ $k }}"><i style="background:{{ $x['colour'] }}"></i><span><b>{{ $x['name'] }}</b><small>{{ $x['title'] }}</small></span></a>@endforeach
-        </div>
-      </div>
-      <a href="{{ $site }}/marketing" class="{{ $here === 'marketing' ? 'on' : '' }}">Guest marketing</a>
-      <a href="{{ $site }}/pricing" class="{{ $here === 'pricing' ? 'on' : '' }}">Pricing</a>
-      <a href="{{ $site }}/support" class="{{ str_starts_with($here, 'support') ? 'on' : '' }}">Support</a>
-    </nav>
     <span class="sp"></span>
     <a class="s2-login hide-sm" href="{{ $app }}/login">Log in</a>
     <a class="s2-pill s2-pill-light hide-sm" href="{{ $site }}/contact">Book a demo</a>
-    <button type="button" class="s2-menu-btn" aria-expanded="false" data-s2menu>Menu</button>
   </div>
 </header>
 <div class="s2-drawer" data-s2panel hidden>

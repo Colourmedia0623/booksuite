@@ -551,3 +551,6 @@ body.s2 { background: #faf6f2; color: #2b2f27; }
 .s2-drawer-pane > button[data-s2sub] small { margin-right: 14px; }
 .s2-drawer-pane > button[data-s2sub] i { margin-left: 0; }
 @media (max-width: 600px) { .s2-drawer-pane > button[data-s2sub] small { display: none; } .s2-drawer-pane > button[data-s2sub] i { margin-left: auto; } }
+/* Header: Menu on the left, then the name; sign-in and demo on the right */
+.s2-nav { gap: 18px; }
+.s2-menu-btn { order: 0; }
