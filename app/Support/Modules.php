@@ -64,6 +64,10 @@ class Modules
         if ($key === 'catering') {
             return true;
         }
+        // Holiday lets runs on the accommodation engine; the Accommodation module itself is the rooms side.
+        if ($key === 'accommodation') {
+            return $r->hasAccommodation();
+        }
         return collect(self::LIST[$key][3] ?? [])->every(fn ($f) => $r->allows($f));
     }
 

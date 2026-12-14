@@ -2,7 +2,7 @@
 @section('title', 'Modules')
 @section('heading', 'Modules')
 @php $r = $restaurant; $M = \App\Support\Modules::class;
-  $links = ['catering' => route('app.diary', $r), 'fulfilment' => $r->allows('ordering') ? route('app.orders', $r) : null, 'accommodation' => $r->allows('stays') ? route('app.stays.desk', $r) : null,
+  $links = ['catering' => route('app.diary', $r), 'fulfilment' => $r->allows('ordering') ? route('app.orders', $r) : null, 'accommodation' => $r->hasAccommodation() ? route('app.stays.desk', $r) : null, 'lets' => $r->allows('lets') ? route('app.lets.index', $r) : null,
     'conferencing' => $r->allows('functions') ? route('app.functions', $r) : null, 'memberships' => $r->allows('members') ? route('app.members', $r) : null];
   foreach (['spa' => 'spa', 'golf' => 'golf', 'facilities' => 'tennis', 'activities' => 'activities'] as $mk => $area) { $links[$mk] = $r->allows($mk) ? route('app.spa.setup', [$r, 'area' => $area]) : null; }
 @endphp
