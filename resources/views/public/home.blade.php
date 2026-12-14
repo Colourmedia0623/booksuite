@@ -78,7 +78,7 @@
     </div>
     <div class="s2-scale-range">
       <input type="range" min="0" max="{{ count($scale) - 1 }}" value="0" step="1" aria-label="Kind of place" data-scaler>
-      <div class="s2-scale-ticks">@foreach ($scale as $i => [$who])<button type="button" data-tick="{{ $i }}" class="{{ $i ? '' : 'on' }}">{{ preg_replace('/^An? /', '', $who) }}</button>@endforeach</div>
+      <div class="s2-scale-ticks">@foreach ($scale as $i => [$who])<button type="button" data-tick="{{ $i }}" class="{{ $i ? '' : 'on' }}">{{ ucfirst(preg_replace('/^An? /', '', $who)) }}</button>@endforeach</div>
     </div>
     <script type="application/json" data-scaledata>@json(array_map(fn ($x) => $x[2], $scale))</script>
   </div>
