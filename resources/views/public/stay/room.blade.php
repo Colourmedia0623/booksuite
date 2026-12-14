@@ -37,9 +37,11 @@
         <p class="bm-q"><b>The {{ mb_strtolower($t->noun()) }}.</b> <span>{{ $details }}</span></p>
         @if ($t->description)<p class="rm-desc">{!! nl2br(e($t->description)) !!}</p>@endif
         @if ($t->amenities)<p class="amen rm-amen">@foreach ($t->amenities as $a)<span>{{ \App\Models\StayType::AMENITIES[$a] ?? $a }}</span>@endforeach</p>@endif
+        @if ($detailed->count())<details class="rm-units"><summary>See the {{ mb_strtolower($t->noun()) }}s ({{ $detailed->count() }})</summary>@endif
         @foreach ($detailed as $u)
           <div class="shq-unit"><b>{{ $u->name }}</b> <small class="muted">Sleeps {{ $u->sleepsUpTo() }}{{ $u->bedsText() ? ' · ' . $u->bedsText() : '' }}</small>@if ($u->description)<p>{{ $u->description }}</p>@endif @if ($u->features)<ul class="roomfeat">@foreach ($u->features as $f)<li>{{ $f }}</li>@endforeach</ul>@endif</div>
         @endforeach
+        @if ($detailed->count())</details>@endif
         <p class="rm-from">From <b>{{ $m($from) }}</b> a night</p>
       </section>
 
@@ -105,7 +107,7 @@
     var d = new Date(a + 'T00:00:00Z'), e = new Date(d.getTime() + n * 864e5);
     label.textContent = d.getUTCDate() + ' ' + M[d.getUTCMonth()] + ' – ' + e.getUTCDate() + ' ' + M[e.getUTCMonth()] + ' · ' + n + ' night' + (n === 1 ? '' : 's');
   }
-  f.addEventListener('click', function (e) { if (e.target.closest('.scal-months')) { setTimeout(show, 0); } });
+  f.addEventListener('click', function (e) { if (e.composedPath().some(function (n) { return n.classList && n.classList.contains('scal-months'); })) { setTimeout(show, 0); } });
 })();
 </script>
 @endpush

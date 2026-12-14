@@ -2390,3 +2390,6 @@ select.fn-st { padding: 7px 12px; font-size: 13px; cursor: pointer; }
 .rm-cal .scal { position: static; box-shadow: none; padding: 0; border: 0; width: auto; }
 .rm-back { text-align: center; margin: 8px 0 120px; } .rm-back a { color: #9a9a94; text-decoration: none; }
 @media (max-width: 900px) { .rm-prev { left: 12px; } .rm-next { right: 12px; } .rm-count { bottom: 14px; } }
+.rm-units { margin-top: 14px; border-top: 1px solid #ebe8e2; padding-top: 14px; }
+.rm-units summary { cursor: pointer; font-weight: 500; list-style: none; } .rm-units summary::-webkit-details-marker { display: none; }
+.rm-units summary::after { content: ' +'; color: #9a9a94; } .rm-units[open] summary::after { content: ' −'; }
