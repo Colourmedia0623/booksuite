@@ -506,3 +506,26 @@ body.s2 { background: #faf6f2; color: #2b2f27; }
 @media (max-width: 860px) { .sp-two, .sp-cols, .sp-art, .sp-topics, .sp-grid2, .sp-pri { grid-template-columns: 1fr; } .sp-cols, .sp-art { gap: 40px; } .sp-wrap { padding: 50px 20px 80px; } .sp-notice { margin-top: -90px; padding: 22px; } }
 .sp-ic svg { width: 22px; height: 22px; }
 .s2-darkhero .s2-head.on-dark .s2-links > a.on { background: rgba(255, 255, 255, .14); color: #fff; }
+
+/* From a small café to a large resort */
+.s2-scale { padding: 120px 0; background: #fff; }
+.s2-scale h2 { font-size: clamp(46px, 6vw, 92px); }
+.s2-scale-p { font-size: 18px; color: var(--muted); max-width: 640px; margin: 22px 0 46px; line-height: 1.55; }
+.s2-scale-box { display: grid; grid-template-columns: 1fr 1.25fr; gap: 40px; align-items: center; background: var(--cream); border-radius: 26px; padding: 44px; min-height: 300px; }
+.s2-scale-txt > div { animation: s2fade .45s ease; }
+.s2-scale-txt b { display: block; font-size: clamp(36px, 3.6vw, 54px); line-height: 1.05; }
+.s2-scale-txt span { display: block; color: var(--muted); font-size: 17px; margin: 12px 0 10px; }
+.s2-scale-txt small { font-weight: 700; font-size: 13px; letter-spacing: .05em; text-transform: uppercase; color: var(--pink); }
+.s2-scale-mods { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.s2-scale-mods a { display: flex; align-items: center; gap: 10px; padding: 16px 14px; border-radius: 14px; background: #fff; color: #b7b1a8; font-weight: 600; font-size: 15px; text-decoration: none; border: 1.5px solid transparent; transition: background .4s, color .4s, transform .4s; }
+.s2-scale-mods a i { width: 12px; height: 12px; border-radius: 4px; background: #e6ddd4; transition: background .4s; flex: 0 0 auto; }
+.s2-scale-mods a.on { background: var(--c); color: #fff; transform: translateY(-2px); }
+.s2-scale-mods a.on i { background: #fff; }
+.s2-scale-mods a:hover { text-decoration: none; border-color: var(--c); }
+.s2-scale-range { margin-top: 34px; }
+.s2-scale-range input { width: 100%; accent-color: var(--olive); height: 28px; cursor: pointer; }
+.s2-scale-ticks { display: flex; justify-content: space-between; gap: 6px; margin-top: 6px; }
+.s2-scale-ticks button { font: inherit; font-size: 13.5px; font-weight: 600; color: var(--muted); background: none; border: 0; cursor: pointer; padding: 4px 2px; text-align: center; flex: 1; }
+.s2-scale-ticks button:first-child { text-align: left; } .s2-scale-ticks button:last-child { text-align: right; }
+.s2-scale-ticks button.on { color: var(--ink); }
+@media (max-width: 860px) { .s2-scale-box { grid-template-columns: 1fr; padding: 26px; } .s2-scale-mods { grid-template-columns: 1fr 1fr; } .s2-scale-ticks button { font-size: 11px; } .s2-scale { padding: 90px 0; } }

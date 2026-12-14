@@ -180,3 +180,26 @@
     b.addEventListener('click', function () { var w = b.closest('[data-helpful]'); w.querySelectorAll('button, a, span').forEach(function (x) { x.hidden = true; }); w.querySelector('em').hidden = false; });
   });
 })();
+
+/* From a small café to a large resort: the slider lights up the modules each kind of place uses. */
+(function () {
+  'use strict';
+  var box = document.querySelector('[data-scale]'); if (!box) { return; }
+  var data = []; try { data = JSON.parse(box.querySelector('[data-scaledata]').textContent); } catch (e) { return; }
+  var range = box.querySelector('[data-scaler]'), auto = !window.matchMedia('(prefers-reduced-motion: reduce)').matches, timer;
+  function show(i) {
+    i = +i; range.value = i;
+    box.querySelectorAll('[data-stop]').forEach(function (d) { d.hidden = +d.dataset.stop !== i; });
+    box.querySelectorAll('[data-tick]').forEach(function (t) { t.classList.toggle('on', +t.dataset.tick === i); });
+    box.querySelectorAll('[data-mod]').forEach(function (m, n) { var on = data[i].indexOf(m.dataset.mod) >= 0; setTimeout(function () { m.classList.toggle('on', on); }, n * 40); });
+  }
+  function stop() { auto = false; clearInterval(timer); }
+  range.addEventListener('input', function () { stop(); show(range.value); });
+  box.querySelectorAll('[data-tick]').forEach(function (t) { t.addEventListener('click', function () { stop(); show(t.dataset.tick); }); });
+  if (auto && 'IntersectionObserver' in window) {
+    new IntersectionObserver(function (es) {
+      clearInterval(timer);
+      if (es[0].isIntersecting && auto) { timer = setInterval(function () { show((+range.value + 1) % data.length); }, 2600); }
+    }, { threshold: 0.45 }).observe(box);
+  }
+})();

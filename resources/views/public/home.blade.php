@@ -10,9 +10,9 @@
 @section('content')
 <div class="s2-dark" data-darktop>
 <section class="s2-hero">
-  <p class="s2-kicker" data-rv>Software for independent hospitality</p>
+  <p class="s2-kicker" data-rv>For hospitality, leisure and activities</p>
   <h1 class="s2-display s2-hero-h" data-rv>Every booking.<br><em>One suite.</em></h1>
-  <p class="s2-hero-p" data-rv>Tables, rooms, spa, golf, conferences and members, with guest marketing built in. No booking fees.</p>
+  <p class="s2-hero-p" data-rv>From a small café to a large resort. Tables, rooms, spa, golf, activities, conferences and members, with guest marketing built in. No booking fees.</p>
   <div class="s2-hero-btns" data-rv><a class="s2-pill s2-pill-light" href="{{ $site }}/contact">Book a demo</a><a class="s2-pill s2-pill-line" href="#modules">See the modules</a></div>
 </section>
 
@@ -50,6 +50,37 @@
       <p class="s2-words" data-words>{{ $statement }}</p>
       <a class="s2-pill s2-pill-line" href="{{ $site }}/about" data-rv>About us</a>
     </div>
+  </div>
+</section>
+
+@php
+  $scale = [
+    ['A café or deli', 'Quick service, a few tables and click and collect.', ['tables', 'fulfilment']],
+    ['A restaurant or pub', 'Bookings, the floor, the till, private dining and ordering.', ['tables', 'fulfilment', 'conferencing']],
+    ['A B&B or holiday lets', 'Rooms or cottages sold direct, with things to do.', ['accommodation', 'activities', 'tables']],
+    ['A country hotel', 'Rooms, restaurants, weddings and a spa.', ['accommodation', 'tables', 'conferencing', 'spa', 'fulfilment']],
+    ['A spa, golf or leisure club', 'Treatments, tee times, courts and members.', ['spa', 'golf', 'facilities', 'memberships', 'tables']],
+    ['A large resort', 'All of it, on one guest list and one bill.', array_keys($mods)],
+  ];
+@endphp
+<section class="s2-scale" data-scale>
+  <div class="s2-wrap">
+    <span class="s2-label" data-rv>Every size, every kind</span>
+    <h2 class="s2-display" data-rv>From a small café<br><em>to a large resort.</em></h2>
+    <p class="s2-scale-p" data-rv>Whatever you run in hospitality, leisure or activities, BookSuite fits. Start with the modules you need and add the rest as you grow.</p>
+    <div class="s2-scale-box" data-rv>
+      <div class="s2-scale-txt">
+        @foreach ($scale as $i => [$who, $what, $on])<div data-stop="{{ $i }}" @if ($i) hidden @endif><b class="s2-display">{{ $who }}</b><span>{{ $what }}</span><small>{{ count($on) }} {{ count($on) === 1 ? 'module' : 'modules' }}</small></div>@endforeach
+      </div>
+      <div class="s2-scale-mods">
+        @foreach ($mods as $k => $m)<a href="{{ $site }}/modules/{{ $k }}" data-mod="{{ $k }}" style="--c:{{ $m['colour'] }}" class="{{ in_array($k, $scale[0][2], true) ? 'on' : '' }}"><i></i>{{ $m['name'] }}</a>@endforeach
+      </div>
+    </div>
+    <div class="s2-scale-range">
+      <input type="range" min="0" max="{{ count($scale) - 1 }}" value="0" step="1" aria-label="Kind of place" data-scaler>
+      <div class="s2-scale-ticks">@foreach ($scale as $i => [$who])<button type="button" data-tick="{{ $i }}" class="{{ $i ? '' : 'on' }}">{{ preg_replace('/^An? /', '', $who) }}</button>@endforeach</div>
+    </div>
+    <script type="application/json" data-scaledata>@json(array_map(fn ($x) => $x[2], $scale))</script>
   </div>
 </section>
 
