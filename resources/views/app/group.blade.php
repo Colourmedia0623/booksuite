@@ -12,6 +12,7 @@
       <div class="kv"><span>People</span><b>{{ $e->party }}</b></div>
       @if ($e->occasion)<div class="kv"><span>Occasion</span><span>{{ $e->occasion }}</span></div>@endif
       @if ($e->budget)<div class="kv"><span>Budget</span><span>{{ $e->budget }}</span></div>@endif
+      @if ($e->wants)<div class="kv"><span>Asked for</span><span style="text-align:right">{{ implode(', ', (array) $e->wants) }}</span></div>@endif
       <div class="kv"><span>Email</span><a href="mailto:{{ $e->email }}">{{ $e->email }}</a></div>
       @if ($e->phone)<div class="kv"><span>Phone</span><a href="tel:{{ preg_replace('/[^\d+]/', '', $e->phone) }}">{{ $e->phone }}</a></div>@endif
       @if ($e->message)<p style="white-space:pre-line;background:var(--bg);border-radius:12px;padding:12px 14px;margin-top:12px">{{ $e->message }}</p>@endif
@@ -22,8 +23,11 @@
       <div class="row" style="gap:8px;flex-wrap:wrap">
         @if ($e->status === 'booked' && $e->booking)
           <a class="btn btn-primary" href="{{ route('app.diary', [$r, 'day' => $e->booking->starts_at->format('Y-m-d'), 'open' => $e->booking_id]) }}">Open the booking</a>
+        @elseif ($r->allows('functions') && ($fb = $e->functionBooking))
+          <a class="btn btn-primary" href="{{ route('app.functions.show', [$r, $fb]) }}">Open the function</a>
         @else
-          <form method="post" action="{{ route('app.groups.book', [$r, $e]) }}">@csrf<button class="btn btn-primary">Make the booking</button></form>
+          @if ($r->allows('functions'))<a class="btn {{ $e->kind && $e->kind !== 'dining' ? 'btn-primary' : 'btn-ghost' }}" href="{{ route('app.functions', [$r, 'from' => $e->id]) }}">Make a proposal</a>@endif
+          <form method="post" action="{{ route('app.groups.book', [$r, $e]) }}">@csrf<button class="btn {{ $e->kind && $e->kind !== 'dining' && $r->allows('functions') ? 'btn-ghost' : 'btn-primary' }}">Make a table booking</button></form>
         @endif
         @if (in_array($e->status, ['new', 'replied']))
           <form method="post" action="{{ route('app.groups.status', [$r, $e]) }}">@csrf<input type="hidden" name="status" value="lost"><button class="btn btn-ghost">Not going ahead</button></form>

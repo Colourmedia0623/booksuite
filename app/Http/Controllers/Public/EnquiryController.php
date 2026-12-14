@@ -11,9 +11,21 @@ use Illuminate\Http\Request;
 /** Large groups and private hire: the guest sends an enquiry, staff reply from BookSuite. */
 class EnquiryController extends Controller
 {
+    public const KINDS = ['dining' => ['A meal or party', 'Birthdays, get-togethers, private dining'], 'conference' => ['Conference or meeting', 'Meeting rooms, day delegate rates, equipment'],
+        'wedding' => ['Wedding', 'Ceremony, wedding breakfast, evening reception']];
+    /** What a conference or wedding might need, ticked on the form. */
+    public const NEEDS = [
+        'conference' => ['Arrival coffee', 'Mid-morning break', 'Lunch', 'Afternoon tea break', 'Dinner', 'Drinks reception', 'Projector and screen', 'Microphones and PA', 'Flipchart', 'Video calling', 'Breakout rooms', 'Bedrooms for delegates'],
+        'wedding' => ['Ceremony', 'Drinks reception', 'Wedding breakfast', 'Evening food', 'Bar', 'DJ or band space', 'Bedrooms for guests', 'Bridal suite'],
+    ];
+
     public function form(Request $request, Restaurant $restaurant)
     {
-        return view('public.groups', ['r' => $restaurant, 'setMenus' => $restaurant->setMenus()->where('visible', true)->get(), 'party' => (int) $request->query('party')]);
+        $fn = $restaurant->allows('functions');
+        $kind = in_array($request->query('kind'), array_keys(self::KINDS), true) && $fn ? $request->query('kind') : 'dining';
+        return view('public.groups', ['r' => $restaurant, 'setMenus' => $restaurant->setMenus()->where('visible', true)->get(), 'party' => (int) $request->query('party'),
+            'functions' => $fn, 'kind' => $kind, 'needs' => self::NEEDS, 'kinds' => self::KINDS,
+            'spaces' => $fn ? $restaurant->functionSpaces()->where('active', true)->get() : collect()]);
     }
 
     public function send(Request $request, Restaurant $restaurant, Notifier $notify)
@@ -31,7 +43,26 @@ class EnquiryController extends Controller
             'occasion' => 'nullable|string|max:80',
             'budget' => 'nullable|string|max:80',
             'message' => 'nullable|string|max:3000',
+            'kind' => 'nullable|in:' . implode(',', array_keys(self::KINDS)),
+            'wants' => 'nullable|array|max:20', 'wants.*' => 'string|max:60',
+            'length' => 'nullable|in:day,half,evening',
+            'company_name' => 'nullable|string|max:120',
         ]);
+        if (! empty($d['company_name']) && ($d['kind'] ?? '') === 'conference') {
+            $d['message'] = trim('Company: ' . $d['company_name'] . "\n" . ($d['message'] ?? ''));
+        }
+        unset($d['company_name']);
+        $kind = $restaurant->allows('functions') ? ($d['kind'] ?? 'dining') : 'dining';
+        $wants = $kind !== 'dining' ? array_values(array_intersect((array) ($d['wants'] ?? []), self::NEEDS[$kind])) : [];
+        if ($kind === 'conference' && ! empty($d['length'])) {
+            array_unshift($wants, ['day' => 'Full day', 'half' => 'Half day', 'evening' => 'Evening'][$d['length']]);
+        }
+        unset($d['wants'], $d['length']);
+        $d['kind'] = $kind;
+        $d['wants'] = $wants ?: null;
+        if ($kind !== 'dining' && empty($d['occasion'])) {
+            $d['occasion'] = self::KINDS[$kind][0];
+        }
         $e = new Enquiry($d);
         $e->restaurant_id = $restaurant->id;
         $e->save();

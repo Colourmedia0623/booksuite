@@ -27,6 +27,8 @@ class StripeWebhookController extends WebhookController
             app(Payments::class)->markStaySaved($session);
         } elseif (($session['metadata']['kind'] ?? '') === 'member') {
             app(\App\Services\Memberships::class)->markPaid($session);
+        } elseif (($session['metadata']['kind'] ?? '') === 'function_payment') {
+            app(\App\Services\Functions::class)->markPaid($session);
         }
         return $this->successMethod();
     }

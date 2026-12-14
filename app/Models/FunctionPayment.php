@@ -1,0 +1,17 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+
+class FunctionPayment extends Model
+{
+    protected $guarded = ['id'];
+
+    protected function casts(): array
+    {
+        return ['due_on' => 'immutable_date', 'paid_at' => 'datetime'];
+    }
+
+    public function booking() { return $this->belongsTo(FunctionBooking::class, 'function_booking_id'); }
+}

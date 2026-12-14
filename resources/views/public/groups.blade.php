@@ -30,9 +30,15 @@
       <h1 class="bm-big">Plan a get-together. <span>Tell us what you have in mind.</span></h1>
       @if ($errors->any())<p class="notice notice-warn">{{ $errors->first() }}</p>@endif
 
+      @if ($functions)
+      <section class="bm-card">
+        <p class="bm-q"><b>What are you planning?</b></p>
+        <div class="gq-kinds">@foreach ($kinds as $k => [$l, $sub])<label class="gq-kind"><input type="radio" name="kind" value="{{ $k }}" @checked(old('kind', $kind) === $k) data-kind><span><b>{{ $l }}</b><small>{{ $sub }}</small></span></label>@endforeach</div>
+      </section>
+      @endif
       <section class="bm-card">
         <p class="bm-q"><b>Your party.</b> <span>Who, when and roughly what time.</span></p>
-        <div class="bm-row"><span>Guests</span>
+        <div class="bm-row"><span data-guestword>Guests</span>
           <span class="bm-step"><button type="button" data-pp="-1" aria-label="One fewer">−</button><input class="gq-num" type="number" name="party" min="2" max="500" value="{{ $startParty }}" required aria-label="Guests" data-party><button type="button" data-pp="1" aria-label="One more">+</button></span>
         </div>
         <div class="bm-when">
@@ -42,6 +48,7 @@
         </div>
         <div class="bm-timebox">
           <p class="bm-label">Roughly what time?</p>
+          @if ($functions)<div class="gq-chips" data-only="conference" hidden>@foreach (['day' => 'Full day', 'half' => 'Half day', 'evening' => 'Evening'] as $k => $l)<label class="slot gq-tick"><input type="radio" name="length" value="{{ $k }}" @checked(old('length') === $k)>{{ $l }}</label>@endforeach</div>@endif
           <div class="gq-chips" data-chips="time">
             @foreach ($times as $t => $l)<button type="button" class="slot{{ old('time') === $t ? ' on' : '' }}" data-v="{{ $t }}">{{ $l }}</button>@endforeach
           </div>
@@ -49,12 +56,25 @@
         </div>
       </section>
 
-      <section class="bm-card">
+      @if ($functions)
+        @foreach ($needs as $k => $list)
+        <section class="bm-card" data-only="{{ $k }}" hidden>
+          <p class="bm-q"><b>What you’ll need.</b> <span>Tick anything you’d like us to include in your quote.</span></p>
+          <div class="gq-chips">@foreach ($list as $w)<label class="slot gq-tick"><input type="checkbox" name="wants[]" value="{{ $w }}" @checked(in_array($w, (array) old('wants', [])))>{{ $w }}</label>@endforeach</div>
+          @if ($k === 'conference' && $spaces->count())
+            <p class="bm-label" style="margin-top:16px">Our meeting and event rooms</p>
+            @foreach ($spaces as $sp)<div class="dine-pick gq-room"><span><b>{{ $sp->name }}</b><small>{{ $sp->layoutsText() }}</small></span></div>@endforeach
+          @endif
+          <label class="field" style="margin-top:14px"><span>Budget <small>(optional)</small></span><input name="budget" value="{{ old('budget') }}" maxlength="80" placeholder="e.g. around {{ \App\Support\Region::money(5000) }} a head" data-budget disabled></label>
+        </section>
+        @endforeach
+      @endif
+      <section class="bm-card" data-only="dining">
         <p class="bm-q"><b>The occasion.</b> <span>What are you celebrating?</span></p>
         <div class="gq-chips" data-chips="occasion">@foreach ($occasions as $o)<button type="button" class="slot{{ old('occasion') === $o ? ' on' : '' }}" data-v="{{ $o }}">{{ $o }}</button>@endforeach</div>
         <div class="grid-2" style="margin-top:16px">
           <label class="field"><span>Occasion</span><input name="occasion" value="{{ old('occasion') }}" maxlength="80" placeholder="Or tell us here" data-occasion></label>
-          <label class="field"><span>Budget per person <small>(optional)</small></span><input name="budget" value="{{ old('budget') }}" maxlength="80" placeholder="e.g. around {{ \App\Support\Region::money(3500) }}"></label>
+          <label class="field"><span>Budget per person <small>(optional)</small></span><input name="budget" data-budget value="{{ old('budget') }}" maxlength="80" placeholder="e.g. around {{ \App\Support\Region::money(3500) }}"></label>
         </div>
         @if ($setMenus->isNotEmpty())
           <p class="bm-label" style="margin-top:8px">Our group menus</p>
@@ -63,12 +83,13 @@
       </section>
 
       <section class="bm-card bm-notescard">
-        <label class="bm-q" for="gq-msg"><b>Anything else?</b> <span>Dietary needs, a private room, drinks, a cake, access…</span></label>
+        <label class="bm-q" for="gq-msg"><b>Anything else?</b> <span data-notehint>Dietary needs, a private room, drinks, a cake, access…</span></label>
         <textarea id="gq-msg" name="message" rows="4" maxlength="3000">{{ old('message') }}</textarea>
       </section>
 
       <section class="bm-card">
         <p class="bm-q"><b>Your details.</b> <span>So we can come back to you.</span></p>
+        @if ($functions)<label class="field" data-only="conference" hidden><span>Company <small>(optional)</small></span><input name="company_name" value="{{ old('company_name') }}" maxlength="120" data-company></label>@endif
         <div class="grid-2">
           <label class="field"><span>Your name</span><input name="name" value="{{ old('name') }}" required maxlength="120" autocomplete="name"></label>
           <label class="field"><span>Mobile <small>(optional)</small></span><input type="tel" name="phone" value="{{ old('phone') }}" maxlength="40" autocomplete="tel"></label>
@@ -119,6 +140,18 @@
     box.addEventListener('click', function (e) { var b = e.target.closest('.slot'); if (!b) { return; } box.querySelectorAll('.slot').forEach(function (x) { x.classList.toggle('on', x === b); }); field.value = b.dataset.v; sum(); });
     field.addEventListener('input', function () { box.querySelectorAll('.slot').forEach(function (x) { x.classList.toggle('on', x.dataset.v === field.value); }); sum(); });
   });
+  // A conference or wedding asks what they'll need instead of the occasion.
+  var kinds = f.querySelectorAll('[data-kind]');
+  function kind() {
+    var k = (f.querySelector('[data-kind]:checked') || { value: 'dining' }).value;
+    f.querySelectorAll('[data-only]').forEach(function (x) { var on = x.dataset.only === k; x.hidden = !on; x.querySelectorAll('input,select,textarea').forEach(function (i) { if (i.hasAttribute('data-budget') || i.name === 'occasion') { i.disabled = !on; } }); });
+    f.querySelector('[data-guestword]').textContent = k === 'conference' ? 'Delegates' : 'Guests';
+    f.querySelector('[data-notehint]').textContent = k === 'conference' ? 'Dietary needs, room layout, agenda, timings, access…' : (k === 'wedding' ? 'Ceremony time, dietary needs, the look you’re after, access…' : 'Dietary needs, a private room, drinks, a cake, access…');
+    f.querySelector('[data-chips="time"]').hidden = k === 'conference';
+    var b = f.querySelector('.bm-bar .rp-reserve'); if (b) { b.textContent = k === 'dining' ? 'Send enquiry' : 'Ask for a quote'; }
+  }
+  kinds.forEach(function (r) { r.addEventListener('change', kind); });
+  if (kinds.length) { kind(); }
   f.addEventListener('submit', function (e) { if (!date.value) { e.preventDefault(); $('[data-week]').scrollIntoView({ behavior: 'smooth', block: 'center' }); $('[data-weektitle]').textContent = 'Choose a day'; } });
   draw();
 })();

@@ -75,7 +75,7 @@ class Notifier
         $r = $e->restaurant;
         $to = $r->setting('notify_email') ?: $r->email;
         if ($to) {
-            $this->mail($to, "Group enquiry: {$e->party} people, " . $e->date->format(\App\Support\Region::fmt('D j M')) . " ({$e->name})", 'mail.enquiry-venue', ['e' => $e, 'r' => $r, 'kind' => 'venue'], $e->email);
+            $this->mail($to, ($e->kind && $e->kind !== 'dining' ? ucfirst($e->kind) . ' enquiry: ' : 'Group enquiry: ') . "{$e->party} people, " . $e->date->format(\App\Support\Region::fmt('D j M')) . " ({$e->name})", 'mail.enquiry-venue', ['e' => $e, 'r' => $r, 'kind' => 'venue'], $e->email);
         }
         $w = \App\Support\Wording::email($r, 'enquiry_ack', ['name' => $e->name, 'party' => $e->party, 'date' => $e->date->format(\App\Support\Region::fmt('l j F')), 'restaurant' => $r->name]);
         $this->mail($e->email, $w['subject'], 'mail.enquiry', ['e' => $e, 'r' => $r, 'kind' => 'ack', 'w' => $w], $to);

@@ -98,6 +98,11 @@ Route::get('/stay/{token}/room-service', [\App\Http\Controllers\Public\OrderCont
 Route::post('/stay/{token}', [\App\Http\Controllers\Public\StayController::class, 'action'])->middleware('throttle:20,10')->name('public.stay.action');
 Route::get('/ical/{token}.ics', [\App\Http\Controllers\Public\StayController::class, 'ical'])->middleware('throttle:60,1')->name('public.ical');
 Route::post('/r/{restaurant}/groups', [\App\Http\Controllers\Public\EnquiryController::class, 'send'])->middleware('throttle:5,10')->name('public.groups.send');
+// A function's proposal: the client reads it, accepts it and pays instalments.
+Route::get('/r/{restaurant}/proposal/{token}', [\App\Http\Controllers\Public\ProposalController::class, 'show'])->name('public.proposal');
+Route::post('/r/{restaurant}/proposal/{token}/accept', [\App\Http\Controllers\Public\ProposalController::class, 'accept'])->middleware('throttle:10,10')->name('public.proposal.accept');
+Route::post('/r/{restaurant}/proposal/{token}/pay/{payment}', [\App\Http\Controllers\Public\ProposalController::class, 'pay'])->middleware('throttle:10,10')->name('public.proposal.pay');
+
 // A guest's own account: bookings, membership and details, behind their password.
 Route::prefix('/r/{restaurant}/account')->name('public.account')->group(function () {
     $A = \App\Http\Controllers\Public\AccountController::class;
@@ -170,6 +175,21 @@ Route::middleware('auth')->group(function () {
         Route::post('/events/{event}', [\App\Http\Controllers\App\EventController::class, 'update'])->middleware(['feature:events', 'role:manager'])->name('events.update');
         Route::post('/events/{event}/delete', [\App\Http\Controllers\App\EventController::class, 'destroy'])->middleware(['feature:events', 'role:manager'])->name('events.destroy');
         Route::get('/reports', [\App\Http\Controllers\App\ReportsController::class, 'index'])->middleware('feature:reports')->name('reports');
+        Route::middleware('feature:functions')->group(function () {
+            $F = \App\Http\Controllers\App\FunctionsController::class;
+            Route::get('/functions', [$F, 'index'])->name('functions');
+            Route::post('/functions', [$F, 'store'])->name('functions.store');
+            Route::get('/functions/diary', [$F, 'diary'])->name('functions.diary');
+            Route::get('/functions/setup', [$F, 'setup'])->middleware('role:manager')->name('functions.setup');
+            Route::post('/functions/setup/settings', [$F, 'settings'])->middleware('role:manager')->name('functions.settings');
+            Route::post('/functions/setup/space/{space?}', [$F, 'saveSpace'])->middleware('role:manager')->name('functions.space');
+            Route::post('/functions/setup/extra/{extra?}', [$F, 'saveExtra'])->middleware('role:manager')->name('functions.extra');
+            Route::post('/functions/setup/package/{package?}', [$F, 'savePackage'])->middleware('role:manager')->name('functions.package');
+            Route::get('/functions/{function}', [$F, 'show'])->name('functions.show');
+            Route::post('/functions/{function}', [$F, 'update'])->name('functions.update');
+            Route::delete('/functions/{function}', [$F, 'destroy'])->middleware('role:manager')->name('functions.destroy');
+            Route::get('/functions/{function}/sheet', [$F, 'sheet'])->name('functions.sheet');
+        });
         Route::middleware('feature:members')->group(function () {
             Route::get('/members', [\App\Http\Controllers\App\MembersController::class, 'index'])->name('members');
             Route::post('/members', [\App\Http\Controllers\App\MembersController::class, 'store'])->name('members.store');

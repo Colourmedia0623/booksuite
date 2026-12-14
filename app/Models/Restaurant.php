@@ -33,6 +33,7 @@ class Restaurant extends Model
         'pos' => ['Till (POS)', 'Bills, staff PINs and the audit log'],
         'stock' => ['Stock', 'Stock items, recipes and stock orders'],
         'stays' => ['Rooms & stays (bolt-on)', 'Rooms, cottages, glamping and pitches: booking, calendar, housekeeping and calendar sync'],
+        'functions' => ['Weddings, conferences & functions (bolt-on)', 'Function rooms and layouts, meals, refreshments and equipment hire, packages, proposals clients accept and pay online, and function sheets'],
         'members' => ['Memberships & guest accounts (bolt-on)', 'Membership plans, subscriptions and renewals, and a password-protected account for members and anyone who books'],
         'spa' => ['Spa, golf & leisure (bolt-on)', 'Spa treatments, golf tee times, tennis courts, archery, classes and other activities, each with its own diary'],
         'assistant' => ['AI assistant (bolt-on)', 'Answers guests in the website chat and by text, checks tables and rooms, and hands over to staff'],
@@ -202,6 +203,10 @@ class Restaurant extends Model
     public function spaResources() { return $this->hasMany(SpaResource::class); }
     public function spaServices() { return $this->hasMany(SpaService::class); }
     public function spaAppointments() { return $this->hasMany(SpaAppointment::class); }
+    public function functionSpaces() { return $this->hasMany(FunctionSpace::class)->orderBy('sort')->orderBy('name'); }
+    public function functionExtras() { return $this->hasMany(FunctionExtra::class)->orderBy('kind')->orderBy('sort')->orderBy('name'); }
+    public function functionPackages() { return $this->hasMany(FunctionPackage::class)->orderBy('name'); }
+    public function functionBookings() { return $this->hasMany(FunctionBooking::class); }
     public function membershipPlans() { return $this->hasMany(MembershipPlan::class)->orderBy('sort')->orderBy('name'); }
     public function memberships() { return $this->hasMany(Membership::class); }
     public function stayPromos() { return $this->hasMany(StayPromo::class)->orderByDesc('active')->orderBy('name'); }
