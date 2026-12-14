@@ -543,3 +543,11 @@ body.s2 { background: #faf6f2; color: #2b2f27; }
 .s2-phero.has-bg .s2-phero-pic { background: none; padding: 0; }
 .s2-phero.has-bg .s2-phero-pic .ui { box-shadow: 0 30px 80px rgba(0, 0, 0, .45); }
 @media (max-width: 900px) { .s2-phero.has-bg { padding: 60px 0 80px; } }
+/* Menu items: a colour square, the name, a short line of what's inside */
+.s2-drawer-pane > a, .s2-drawer-pane > button[data-s2sub] { flex-wrap: wrap; row-gap: 0; }
+.s2-drawer-pane .s2-dot { width: 14px; height: 14px; border-radius: 4px; transition: transform .25s; }
+.s2-drawer-pane > a:hover .s2-dot, .s2-drawer-pane > button[data-s2sub]:hover .s2-dot { transform: scale(1.25); }
+.s2-drawer-pane > a small, .s2-drawer-pane > button[data-s2sub] small { margin-left: auto; font-size: 13px; color: var(--muted); text-align: right; font-weight: 400; }
+.s2-drawer-pane > button[data-s2sub] small { margin-right: 14px; }
+.s2-drawer-pane > button[data-s2sub] i { margin-left: 0; }
+@media (max-width: 600px) { .s2-drawer-pane > button[data-s2sub] small { display: none; } .s2-drawer-pane > button[data-s2sub] i { margin-left: auto; } }

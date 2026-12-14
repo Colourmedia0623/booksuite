@@ -53,15 +53,15 @@
     <div class="s2-drawer-top"><button type="button" class="s2-close" data-s2close>Close</button></div>
     <div class="s2-drawer-track" data-s2track>
       <div class="s2-drawer-pane">
-        <a href="{{ $site }}/">Home</a>
-        <button type="button" data-s2sub="mods">Modules<i></i></button>
-        <button type="button" data-s2sub="secs">Who it’s for<i></i></button>
-        <a href="{{ $site }}/marketing">Guest marketing</a>
-        <a href="{{ $site }}/pricing">Pricing</a>
-        <button type="button" data-s2sub="co">About us<i></i></button>
-        <a href="{{ $site }}/support">Support</a>
-        <a href="{{ $site }}/contact">Contact</a>
-        <a href="{{ $app }}/login">Log in</a>
+        <a href="{{ $site }}/"><span class="s2-dot" style="background:#5f6d52"></span>Home<small>BookSuite for hospitality</small></a>
+        <button type="button" data-s2sub="mods"><span class="s2-dot" style="background:#c9727a"></span>Modules<small>Nine, from tables to tee times</small><i></i></button>
+        <button type="button" data-s2sub="secs"><span class="s2-dot" style="background:#5e85a0"></span>Who it’s for<small>From cafés to resorts</small><i></i></button>
+        <a href="{{ $site }}/marketing"><span class="s2-dot" style="background:#d4848a"></span>Guest marketing<small>Campaigns and automatic emails</small></a>
+        <a href="{{ $site }}/pricing"><span class="s2-dot" style="background:#c49a55"></span>Pricing<small>Plans and modules</small></a>
+        <a href="{{ $site }}/support"><span class="s2-dot" style="background:#4f7a5a"></span>Support<small>Help articles and requests</small></a>
+        <button type="button" data-s2sub="co"><span class="s2-dot" style="background:#b98580"></span>About us<small>Our story and more</small><i></i></button>
+        <a href="{{ $site }}/contact"><span class="s2-dot" style="background:#6f93ab"></span>Contact<small>Book a demo or say hello</small></a>
+        <a href="{{ $app }}/login"><span class="s2-dot" style="background:#2b2f27"></span>Log in<small>To BookSuite</small></a>
         <div class="s2-drawer-cta"><a class="s2-pill s2-pill-light" href="{{ $site }}/contact">Book a demo</a></div>
       </div>
       <div class="s2-drawer-pane" data-s2pane="mods" hidden>
@@ -72,12 +72,12 @@
       <div class="s2-drawer-pane" data-s2pane="secs" hidden>
         <button type="button" class="s2-back" data-s2back>Back</button>
         <p class="s2-drawer-h">Who it’s for</p>
-        @foreach ($secs as $k => $x)<a href="{{ $site }}/for/{{ $k }}"><span class="s2-dot" style="background:{{ $x['colour'] }}"></span>{{ $x['name'] }}</a>@endforeach
+        @foreach ($secs as $k => $x)<a href="{{ $site }}/for/{{ $k }}"><span class="s2-dot" style="background:{{ $x['colour'] }}"></span>{{ $x['name'] }}<small>{{ $x['title'] }}</small></a>@endforeach
       </div>
       <div class="s2-drawer-pane" data-s2pane="co" hidden>
         <button type="button" class="s2-back" data-s2back>Back</button>
         <p class="s2-drawer-h">About us</p>
-        <a href="{{ $site }}/about">Our story</a><a href="{{ $site }}/features">All features</a><a href="{{ $site }}/help">Help and FAQs</a><a href="{{ $site }}/green-dining-guide">Green Dining Guide</a>
+        <a href="{{ $site }}/about"><span class="s2-dot" style="background:#5f6d52"></span>Our story</a><a href="{{ $site }}/features"><span class="s2-dot" style="background:#c9727a"></span>All features</a><a href="{{ $site }}/help"><span class="s2-dot" style="background:#5e85a0"></span>Help and FAQs</a><a href="{{ $site }}/green-dining-guide"><span class="s2-dot" style="background:#4f7a5a"></span>Green Dining Guide</a>
       </div>
     </div>
   </nav>
