@@ -294,4 +294,24 @@ class FunctionsController extends Controller
         $restaurant->save();
         return back()->with('ok', 'Saved.')->withFragment('terms');
     }
+
+    /** The photos the public enquiry form shows for a conference or a wedding. */
+    public function photos(Request $request, Restaurant $restaurant)
+    {
+        $request->validate(['conference' => 'nullable|file|mimes:jpg,jpeg,png,webp|max:8192', 'wedding' => 'nullable|file|mimes:jpg,jpeg,png,webp|max:8192'],
+            ['*.mimes' => 'Photos must be JPG, PNG or WebP images.']);
+        $p = (array) ($restaurant->setting('groups_photos') ?: []);
+        foreach (['conference', 'wedding'] as $k) {
+            if (($request->boolean('remove_' . $k) || $request->hasFile($k)) && ! empty($p[$k])) {
+                \Illuminate\Support\Facades\Storage::disk('public')->delete($p[$k]);
+                unset($p[$k]);
+            }
+            if ($request->hasFile($k)) {
+                $p[$k] = $request->file($k)->store('functions/' . $restaurant->id, 'public');
+            }
+        }
+        $restaurant->settings = array_merge($restaurant->settings ?? [], ['groups_photos' => $p]);
+        $restaurant->save();
+        return back()->with('ok', 'Photos saved.')->withFragment('photos');
+    }
 }

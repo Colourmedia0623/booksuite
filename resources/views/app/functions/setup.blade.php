@@ -103,4 +103,23 @@
     <button class="btn btn-primary">Save</button>
   </form>
 </section>
+
+<section id="photos">
+  <h2 class="fn-h">Enquiry form photos</h2>
+  <form class="card" method="post" action="{{ route('app.functions.photos', $r) }}" enctype="multipart/form-data">@csrf
+    <p class="muted" style="margin-top:0">On your enquiry page the photo changes with what the guest is planning. A meal or party uses your main photo.</p>
+    @php $gp = (array) ($r->setting('groups_photos') ?: []); @endphp
+    <div class="grid-2">
+      @foreach (['conference' => 'Conference or meeting', 'wedding' => 'Wedding'] as $k => $l)
+        <div class="field">
+          <span>{{ $l }}</span>
+          @if (! empty($gp[$k]))<img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($gp[$k]) }}" alt="" style="width:100%;max-width:280px;aspect-ratio:4/3;object-fit:cover;border-radius:10px;display:block;margin:6px 0">
+            <label class="check"><input type="checkbox" name="remove_{{ $k }}" value="1"> Remove</label>@endif
+          <input type="file" name="{{ $k }}" accept="image/jpeg,image/png,image/webp">
+        </div>
+      @endforeach
+    </div>
+    <button class="btn btn-primary">Save photos</button>
+  </form>
+</section>
 @endsection

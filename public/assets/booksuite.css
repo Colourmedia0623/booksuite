@@ -2374,3 +2374,4 @@ select.fn-st { padding: 7px 12px; font-size: 13px; cursor: pointer; }
   .vhead-nav { order: 3; flex-basis: 100%; justify-content: flex-start; }
   .vhead-tel { margin-left: auto; }
 }
+.bm-hero img[data-kindpic] { transition: opacity .2s; }

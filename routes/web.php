@@ -192,6 +192,7 @@ Route::middleware('auth')->group(function () {
             Route::get('/functions/diary', [$F, 'diary'])->name('functions.diary');
             Route::get('/functions/setup', [$F, 'setup'])->middleware('role:manager')->name('functions.setup');
             Route::post('/functions/setup/settings', [$F, 'settings'])->middleware('role:manager')->name('functions.settings');
+            Route::post('/functions/setup/photos', [$F, 'photos'])->middleware('role:manager')->name('functions.photos');
             Route::post('/functions/setup/space/{space?}', [$F, 'saveSpace'])->middleware('role:manager')->name('functions.space');
             Route::post('/functions/setup/extra/{extra?}', [$F, 'saveExtra'])->middleware('role:manager')->name('functions.extra');
             Route::post('/functions/setup/package/{package?}', [$F, 'savePackage'])->middleware('role:manager')->name('functions.package');
