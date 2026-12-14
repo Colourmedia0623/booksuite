@@ -2313,3 +2313,28 @@ select.fn-st { padding: 7px 12px; font-size: 13px; cursor: pointer; }
 .pp-terms { white-space: pre-line; font-size: 13.5px; color: var(--muted, #555); max-height: 240px; overflow: auto; }
 .pp-accepted { display: flex; gap: 10px; align-items: center; font-weight: 700; color: #2f5a2b; }
 .pp .bm-bar form { margin: 0; }
+
+/* A member's profile: tabs, membership cards */
+.mp-meta { display: flex; gap: 22px; align-items: center; flex-wrap: wrap; margin: -4px 0 16px; font-size: 14px; font-weight: 600; }
+.mp-meta small { font-weight: 700; color: var(--ink, #2b2f27); margin-right: 6px; font-size: 13px; }
+.mp-meta span:not(.mem-st) small { color: var(--ink, #2b2f27); }
+.mp-meta span:not(.mem-st) { color: var(--muted, #6b6f66); }
+.mp-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 20px; overflow-x: auto; }
+.mp-tabs button { border: 0; background: none; padding: 10px 14px 12px; font: inherit; font-size: 14px; color: var(--muted, #6b6f66); cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; white-space: nowrap; }
+.mp-tabs button.on { color: var(--ink, #2b2f27); border-bottom-color: var(--ink, #2b2f27); font-weight: 600; }
+.mp-headrow { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.mp-headrow h2, .mp-h2 { margin: 0; font-size: 18px; }
+.mp-h2 { margin: 26px 0 12px; }
+.mp-card { background: var(--card, #fff); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; margin-bottom: 14px; }
+.mp-card-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 14px; }
+.mp-card-top b { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; }
+.mp-card-top b a { color: inherit; }
+.mp-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px 18px; }
+@media (max-width: 900px) { .mp-grid { grid-template-columns: 1fr 1fr; } }
+.mp-grid small { display: block; font-weight: 600; font-size: 13px; color: var(--ink, #2b2f27); margin-bottom: 2px; }
+.mp-grid span { font-size: 13.5px; color: var(--muted, #6b6f66); }
+.mp-dot::before { content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #aaa; margin-right: 6px; vertical-align: 1px; }
+.mp-dot.on { color: #23733f !important; font-weight: 600; }
+.mp-dot.on::before { background: #23733f; }
+.mp-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+.mp-old { opacity: .92; }

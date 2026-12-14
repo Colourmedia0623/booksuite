@@ -61,7 +61,13 @@ class MembersController extends Controller
         $membership->load('plan', 'guest', 'payments');
         $g = $membership->guest;
         $visits = \App\Models\SpaAppointment::where('restaurant_id', $restaurant->id)->where(fn ($q) => $q->where('guest_id', $g->id)->orWhere('membership_id', $membership->id))->with('service')->orderByDesc('starts_at')->limit(20)->get();
-        return view('app.members.show', ['m' => $membership, 'g' => $g, 'visits' => $visits, 'plans' => $restaurant->membershipPlans()->where('active', true)->get(),
+        $history = $g->memberships()->where('restaurant_id', $restaurant->id)->whereKeyNot($membership->id)->with('plan', 'payments')->get();
+        $tables = $g->bookings()->where('restaurant_id', $restaurant->id)->limit(15)->get();
+        $stays = $restaurant->allows('stays') ? $g->stays()->where('restaurant_id', $restaurant->id)->with('unit')->limit(10)->get() : collect();
+        $since = collect([$g->created_at, $g->memberships()->min('starts_on') ? \Carbon\Carbon::parse($g->memberships()->min('starts_on')) : null, $tables->last()?->starts_at])->filter()->min();
+        return view('app.members.show', ['m' => $membership, 'g' => $g, 'visits' => $visits, 'history' => $history, 'tables' => $tables, 'stays' => $stays, 'since' => $since,
+            'allPayments' => \App\Models\MembershipPayment::whereIn('membership_id', $g->memberships()->where('restaurant_id', $restaurant->id)->pluck('id'))->with('membership.plan')->orderByDesc('id')->get(),
+            'plans' => $restaurant->membershipPlans()->where('active', true)->get(),
             'online' => $restaurant->connect_ready && app(\App\Services\Payments::class)->enabled()]);
     }
 
