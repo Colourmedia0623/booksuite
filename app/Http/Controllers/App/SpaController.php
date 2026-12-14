@@ -25,6 +25,12 @@ class SpaController extends Controller
         $view = array_key_exists($request->query('view'), SpaResource::KINDS) ? $request->query('view') : 'staff';
         $cat = (string) $request->query('cat');
         $A = Leisure::current($restaurant);
+        // Only offer the views this area has columns for (a tennis club may have courts but no indoor courts).
+        $kinds = $restaurant->spaResources()->where('area', $A['key'])->where('active', true)->pluck('kind')->unique()->all();
+        $views = array_values(array_filter(['staff', 'room', 'facility'], fn ($k) => in_array($k, $kinds, true)));
+        if ($views && ! in_array($view, $views, true)) {
+            $view = $views[0];
+        }
         $all = $restaurant->spaResources()->where('area', $A['key'])->where('kind', $view)->where('active', true)->orderBy('site')->orderBy('sort')->orderBy('name')->get();
         $sites = $all->pluck('site')->filter()->unique()->values();
         $site = $sites->contains($request->query('site')) ? $request->query('site') : null;
@@ -36,7 +42,7 @@ class SpaController extends Controller
         $services = $restaurant->spaServices()->where('area', $A['key'])->where('active', true)->with('resources')->orderBy('category')->orderBy('sort')->orderBy('name')->get();
         [$open, $close] = $A['hours'];
         $inHouse = $restaurant->stays()->whereIn('status', ['checked_in', 'confirmed'])->where('arrival', '<=', $day)->where('departure', '>=', $day)->with('unit')->orderBy('name')->get();
-        return view('app.spa.index', compact('day', 'today', 'view', 'cat', 'cols', 'appts', 'services', 'open', 'close', 'inHouse', 'A', 'sites', 'site') + [
+        return view('app.spa.index', compact('day', 'today', 'view', 'views', 'cat', 'cols', 'appts', 'services', 'open', 'close', 'inHouse', 'A', 'sites', 'site') + [
             'categories' => $services->pluck('category')->filter()->unique()->values(),
             'counts' => ['booked' => $appts->whereIn('status', ['booked', 'arrived'])->count(), 'revenue' => $appts->whereIn('status', ['booked', 'arrived', 'completed'])->sum('price_pence')],
         ]);

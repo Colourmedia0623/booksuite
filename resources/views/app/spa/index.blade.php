@@ -26,7 +26,8 @@
     @if ($day !== $today)<a class="spa-navbtn" href="{{ $q(['day' => $today]) }}">Today</a>@endif
     <a class="spa-navbtn" href="{{ $q(['day' => $D->addDay()->format('Y-m-d')]) }}" aria-label="Day after">›</a>
   </div>
-  <div class="spa-seg">@foreach (['staff' => 'Staff', 'room' => $A['rooms'], 'facility' => $A['facilities']] as $k => $l)<a class="{{ $view === $k ? 'on' : '' }}" href="{{ $q(['view' => $k]) }}">{{ $l }}</a>@endforeach</div>
+  @php $segs = array_intersect_key(['staff' => $A['staff'], 'room' => $A['rooms'], 'facility' => $A['facilities']], array_flip($views)); @endphp
+  @if (count($segs) > 1)<div class="spa-seg">@foreach ($segs as $k => $l)<a class="{{ $view === $k ? 'on' : '' }}" href="{{ $q(['view' => $k]) }}">{{ $l }}</a>@endforeach</div>@endif
   <form method="get" class="spa-filter"><input type="hidden" name="day" value="{{ $day }}"><input type="hidden" name="view" value="{{ $view }}"><input type="hidden" name="area" value="{{ $A['key'] }}"><input type="hidden" name="site" value="{{ $site }}">
     <select name="cat" onchange="this.form.submit()" aria-label="Filter by type"><option value="">Filter: all {{ $A['many'] }}</option>@foreach ($categories as $k)<option @selected($cat === $k)>{{ $k }}</option>@endforeach</select>
     @if ($cat)<a href="{{ $q(['cat' => null]) }}">Reset</a>@endif
@@ -37,7 +38,7 @@
 <p class="notice notice-info" data-pastebar hidden>Click a time in the diary to paste the booking. <button type="button" class="btn btn-ghost btn-sm" data-pastecancel>Cancel</button></p>
 
 @if ($cols->isEmpty())
-  <div class="card"><p>No {{ strtolower(\App\Models\SpaResource::KINDS[$view]) }} set up yet. @if (auth()->user()->can_($r, 'manager'))<a href="{{ route('app.spa.setup', $r) }}">Add them in Treatments &amp; set-up</a>.@endif</p></div>
+  <div class="card"><p>No {{ strtolower(['staff' => $A['staff'], 'room' => $A['rooms'], 'facility' => $A['facilities']][$view]) }} set up yet for {{ strtolower($A['name'] ?? 'this area') }}. @if (auth()->user()->can_($r, 'manager'))<a href="{{ route('app.spa.setup', [$r, 'area' => $A['key']]) }}">Add them in set-up</a>.@endif</p></div>
 @else
 <div class="spa-cal" data-spacal data-day="{{ $day }}" data-open="{{ $o }}" data-ppm="{{ $ppm }}" data-snap="{{ $snapMin }}" data-view="{{ $view }}" data-move="{{ route('app.spa.move', [$r, '__ID__']) }}" data-token="{{ csrf_token() }}">
   <div class="spa-head" style="grid-template-columns: 64px repeat({{ $cols->count() }}, minmax(170px, 1fr))">
