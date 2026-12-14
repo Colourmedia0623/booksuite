@@ -2490,3 +2490,4 @@ select.fn-st { padding: 7px 12px; font-size: 13px; cursor: pointer; }
 .op-form { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; margin-bottom: 12px; } .op-form .field { margin: 0; }
 .op-row { display: flex; justify-content: space-between; gap: 10px; padding: 8px 0; border-top: 1px solid #ebe8e2; font-size: 14.5px; }
 .op-mhead { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; } .op-mhead a { margin-left: 10px; }
+.px-breaks { margin: 0 0 10px; font-size: 13px; color: #6f7468; }

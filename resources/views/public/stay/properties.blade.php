@@ -74,7 +74,8 @@
           @if ($c['hit'])
             <div class="px-price"><span><b>{{ $m($c['hit']['total']) }}</b> · {{ $c['hit']['arrival']->format('D j M') }} – {{ $c['hit']['departure']->format('D j M') }}{{ $c['hit']['break'] ? ' · ' . $c['hit']['break'] : '' }}</span><a class="rp-reserve" href="{{ $book($t, $c['hit']) }}">Book</a></div>
           @elseif (! $arrival)
-            <div class="px-price"><span>From <b>{{ $m($c['from']) }}</b> a night{{ $t->breaksText() ? ' · ' . $t->breaksText() : ($t->min_nights > 1 ? ' · ' . $t->min_nights . ' nights or more' : '') }}</span><a class="px-link" href="{{ $page($t) }}">Dates &amp; prices</a></div>
+            @if ($t->breaks)<p class="px-breaks">Short breaks: {{ collect($t->breaks)->map(fn ($b) => ($b['name'] ?? '') !== '' ? $b['name'] : $b['nights'] . ' nights')->implode(' · ') }}</p>@elseif ($t->min_nights > 1)<p class="px-breaks">{{ $t->min_nights }} nights or more</p>@endif
+            <div class="px-price"><span>From <b>{{ $m($c['from']) }}</b> a night</span><a class="px-link" href="{{ $page($t) }}">Dates &amp; prices</a></div>
           @endif
           @if ($c['alts'])
             <p class="px-altlab">{{ $c['hit'] ? 'Or nearby dates' : 'Not on those dates, but free' }}</p>
