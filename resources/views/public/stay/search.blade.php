@@ -141,7 +141,8 @@
     @endphp
     <article class="shc{{ $searched && ! $ok ? ' off' : '' }}">
       <div class="shc-img">
-        @if ($pics)<img src="{{ $url($pics[0]) }}" alt="{{ $t->name }}" loading="{{ $i < 2 ? 'eager' : 'lazy' }}">@else<span class="shc-noimg"></span>@endif
+        @php $roomUrl = route('public.stay.room', [$r, $t, 'adults' => $adults, 'children' => $children] + ($code ? ['code' => $code] : []) + (($embed ?? false) ? ['embed' => 1] : [])); @endphp
+        <a class="shc-imglink" href="{{ $ok ? $link() : $roomUrl }}">@if ($pics)<img src="{{ $url($pics[0]) }}" alt="{{ $t->name }}" loading="{{ $i < 2 ? 'eager' : 'lazy' }}">@else<span class="shc-noimg"></span>@endif</a>
         <button type="button" class="shc-quick" data-quick="q{{ $t->id }}">Quick view</button>
         @if ($ok && $hit['free'] <= 2)<span class="shc-left">Only {{ $hit['free'] }} left</span>@endif
         <div class="shc-pill">
@@ -150,12 +151,12 @@
           @elseif ($searched)
             <span>{{ $hit && $q['problem'] ? $q['problem'] : 'Unavailable' }}</span><button type="button" data-open="cal">Edit search</button>
           @else
-            <span>From <b>{{ $m($c['from']) }}</b> a night</span><button type="button" data-open="cal" data-type="{{ $t->id }}">Check dates</button>
+            <span>From <b>{{ $m($c['from']) }}</b> a night</span><a href="{{ $roomUrl }}">Check dates</a>
           @endif
         </div>
       </div>
       <div class="shc-body">
-        <h2><a href="{{ $ok ? $link() : '#' }}" @unless ($ok) data-quick="q{{ $t->id }}" @endunless>{{ $t->name }}</a></h2>
+        <h2><a href="{{ $ok ? $link() : $roomUrl }}">{{ $t->name }}</a></h2>
         <p class="muted">Sleeps {{ $t->sleeps }}{{ $t->beds ? ' · ' . $t->beds : '' }}{{ $t->breakfast === 'included' ? ' · Breakfast included' : '' }}{{ $t->dogsSomewhere() ? ' · Dogs welcome' : '' }}</p>
         @if ($ok && $hit['packages']->count())
           <div class="shc-pk">@foreach ($hit['packages'] as $pk)<a href="{{ $link(['package' => $pk['package']->id]) }}"><span>{{ $pk['package']->name }}</span><b>{{ $m($pk['quote']['total']) }}</b></a>@endforeach</div>
@@ -174,7 +175,7 @@
             <h3>The {{ mb_strtolower($t->noun()) }}s</h3>
             @foreach ($detailed as $u)<div class="shq-unit"><b>{{ $u->name }}</b> <small class="muted">Sleeps {{ $u->sleepsUpTo() }}{{ $u->bedsText() ? ' · ' . $u->bedsText() : '' }}</small>@if ($u->description)<p>{{ $u->description }}</p>@endif @if ($u->features)<ul class="roomfeat">@foreach ($u->features as $f)<li>{{ $f }}</li>@endforeach</ul>@endif<span class="roombadges">@foreach ($u->badges() as $bd)<span class="{{ $bd === 'No dogs' ? 'no' : '' }}">{{ $bd }}</span>@endforeach</span></div>@endforeach
           @endif
-          <div class="shq-foot">@if ($ok)<b>{{ $m($q['total']) }}</b> for {{ $nights }} night{{ $nights === 1 ? '' : 's' }} <a class="btn btn-primary" href="{{ $link() }}">Book</a>@else<span class="muted">From {{ $m($c['from']) }} a night</span> <button type="button" class="btn btn-primary" data-open="cal" data-type="{{ $t->id }}" onclick="this.closest('dialog').close()">Check dates</button>@endif</div>
+          <div class="shq-foot">@if ($ok)<b>{{ $m($q['total']) }}</b> for {{ $nights }} night{{ $nights === 1 ? '' : 's' }} <a class="btn btn-primary" href="{{ $link() }}">Book</a>@else<span class="muted">From {{ $m($c['from']) }} a night</span> <a class="btn btn-primary" href="{{ $roomUrl }}">Check dates</a>@endif</div>
         </div>
       </dialog>
     </article>

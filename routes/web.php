@@ -89,6 +89,7 @@ Route::get('/r/{restaurant}/leisure/{area?}', [\App\Http\Controllers\Public\Leis
 Route::get('/r/{restaurant}/dine', [\App\Http\Controllers\Public\StayController::class, 'dine'])->name('public.dine');
 Route::get('/r/{restaurant}/stay', [\App\Http\Controllers\Public\StayController::class, 'search'])->name('public.stay.search');
 Route::get('/r/{restaurant}/stay/calendar', [\App\Http\Controllers\Public\StayController::class, 'calendar'])->middleware('throttle:120,1')->name('public.stay.calendar');
+Route::get('/r/{restaurant}/stay/room/{type}', [\App\Http\Controllers\Public\StayController::class, 'room'])->whereNumber('type')->name('public.stay.room');
 Route::get('/r/{restaurant}/stay/{type}', [\App\Http\Controllers\Public\StayController::class, 'show'])->whereNumber('type')->name('public.stay.show');
 Route::post('/r/{restaurant}/stay/{type}', [\App\Http\Controllers\Public\StayController::class, 'book'])->whereNumber('type')->middleware('throttle:10,10')->name('public.stay.book');
 Route::post('/r/{restaurant}/stay/{type}/basket', [\App\Http\Controllers\Public\StayController::class, 'addToBasket'])->whereNumber('type')->middleware('throttle:30,10')->name('public.stay.basket.add');

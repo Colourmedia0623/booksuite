@@ -87,6 +87,20 @@ class StayController extends Controller
         return response()->json(['days' => $out])->header('Cache-Control', 'no-store');
     }
 
+    /** One kind of room on its own page: its photos and details, guests, and a calendar of nightly prices to choose the dates. */
+    public function room(Request $request, Restaurant $restaurant, StayType $type)
+    {
+        abort_unless($type->restaurant_id === $restaurant->id && $type->active && $this->open($restaurant), 404);
+        [, , $adults, $children] = $this->criteria($request, $restaurant);
+        $types = $restaurant->stayTypes()->where('active', true)->get();
+        $units = $type->units()->where('active', true)->get()->each(fn ($u) => $u->setRelation('type', $type));
+        $embed = $this->embed($request);
+        return $this->framed(response()->view('public.stay.room', ['r' => $restaurant, 't' => $type, 'types' => $types, 'units' => $units,
+            'gallery' => array_values(array_unique(array_merge((array) $type->photos, $units->flatMap(fn ($u) => (array) $u->photos)->all()))),
+            'from' => min($type->price_pence, $type->weekend_pence ?: $type->price_pence), 'adults' => $adults, 'children' => $children, 'code' => $this->code($request),
+            'ahead' => (int) $restaurant->setting('stays_ahead_days'), 'embed' => $embed]), $embed);
+    }
+
     public function show(Request $request, Restaurant $restaurant, StayType $type)
     {
         abort_unless($type->restaurant_id === $restaurant->id && $type->active && $this->open($restaurant), 404);

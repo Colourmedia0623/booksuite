@@ -2375,3 +2375,18 @@ select.fn-st { padding: 7px 12px; font-size: 13px; cursor: pointer; }
   .vhead-tel { margin-left: auto; }
 }
 .bm-hero img[data-kindpic] { transition: opacity .2s; }
+
+/* Room cards open the room's own page; the room page (photos, details, guests, a calendar of prices) */
+.shc-imglink { display: block; width: 100%; height: 100%; }
+.rm-gallery { position: relative; }
+.rm-gallery img[hidden] { display: none; }
+.rm-nav { position: absolute; top: 50%; transform: translateY(-50%); width: 46px; height: 46px; border-radius: 50%; border: 0; background: rgba(255, 255, 255, .92); color: #2b2f27; font-size: 26px; line-height: 1; cursor: pointer; box-shadow: 0 4px 14px rgba(0, 0, 0, .15); z-index: 2; }
+.rm-prev { left: 40px; } .rm-next { right: 18px; }
+.rm-count { position: absolute; bottom: 40px; left: 50%; transform: translateX(-50%); background: rgba(255, 255, 255, .92); border-radius: 99px; padding: 6px 14px; font-size: 13.5px; z-index: 2; }
+.rm-desc { margin: 0 0 16px; line-height: 1.6; }
+.rm-amen { margin: 0 0 8px; }
+.rm-from { margin: 18px 0 0; color: #9a9a94; } .rm-from b { color: var(--ink, #2b2f27); font-weight: 500; }
+.rm-cal { margin-top: 18px; }
+.rm-cal .scal { position: static; box-shadow: none; padding: 0; border: 0; width: auto; }
+.rm-back { text-align: center; margin: 8px 0 120px; } .rm-back a { color: #9a9a94; text-decoration: none; }
+@media (max-width: 900px) { .rm-prev { left: 12px; } .rm-next { right: 12px; } .rm-count { bottom: 14px; } }
