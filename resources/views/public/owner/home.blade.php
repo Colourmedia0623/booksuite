@@ -24,7 +24,7 @@
     <h2>Coming up</h2>
     @if ($stays->isEmpty())<p class="muted">No bookings coming up.</p>@else
     <table class="table op-table"><thead><tr><th>Property</th><th>Guest</th><th>Dates</th><th>Guests</th></tr></thead><tbody>
-      @foreach ($stays as $s)<tr><td>{{ $types->firstWhere('id', $s->stay_type_id)?->name }}</td><td>{{ $who($s->name) }}</td><td>{{ $s->arrival->format('D j M') }} – {{ $s->departure->format('D j M Y') }} <small class="muted">{{ (int) $s->arrival->diffInDays($s->departure) }}n</small></td><td>{{ $s->adults + $s->children }}{{ $s->pets ? ' + ' . $s->pets . ' dog' . ($s->pets > 1 ? 's' : '') : '' }}</td></tr>@endforeach
+      @foreach ($stays as $bk)<tr><td>{{ $types->firstWhere('id', $bk->stay_type_id)?->name }}</td><td>{{ $who($bk->name) }}</td><td>{{ $bk->arrival->format('D j M') }} – {{ $bk->departure->format('D j M Y') }} <small class="muted">{{ (int) $bk->arrival->diffInDays($bk->departure) }}n</small></td><td>{{ $bk->adults + $bk->children }}{{ $bk->pets ? ' + ' . $bk->pets . ' dog' . ($bk->pets > 1 ? 's' : '') : '' }}</td></tr>@endforeach
     </tbody></table>
     @endif
   </section>
