@@ -58,7 +58,7 @@ class LetsMoneyController extends Controller
         if ($do === 'pay') {
             $d = $request->validate(['amount' => 'required|numeric|min:0.01|max:1000000', 'method' => 'required|in:bank,card,cash,cheque', 'note' => 'nullable|string|max:120']);
             $what = ['bank' => 'Bank transfer', 'card' => 'Card', 'cash' => 'Cash', 'cheque' => 'Cheque'][$d['method']];
-            $stay->charges()->create(['kind' => 'payment', 'description' => $what . ($d['note'] ? ': ' . $d['note'] : ''), 'amount_pence' => (int) round($d['amount'] * 100), 'method' => $d['method']]);
+            $stay->charges()->create(['kind' => 'payment', 'description' => $what . (! empty($d['note']) ? ': ' . $d['note'] : ''), 'amount_pence' => (int) round($d['amount'] * 100), 'method' => $d['method']]);
             $stay->forceFill(['paid_pence' => $stay->fresh()->load('charges')->paid()])->save();
             return back()->with('ok', 'Payment recorded for ' . $stay->name . '.');
         }
@@ -195,7 +195,8 @@ class LetsMoneyController extends Controller
     {
         $ids = $props->pluck('id');
         $unitIds = $props->flatMap(fn ($t) => $t->units->where('active', true)->pluck('id'));
-        $unitType = $props->flatMap(fn ($t) => $t->units->mapWithKeys(fn ($u) => [$u->id => $t->id]))->all();
+        $unitType = [];
+        foreach ($props as $t) { foreach ($t->units as $u) { $unitType[$u->id] = $t->id; } }
         $grid = [];
         foreach (Stay::whereIn('stay_unit_id', $unitIds)->whereIn('status', array_merge(Stay::HOLDING, ['checked_out']))->where('arrival', '<', $to->format('Y-m-d'))->where('departure', '>', $from->format('Y-m-d'))->get(['id', 'stay_unit_id', 'arrival', 'departure', 'name', 'status']) as $s) {
             $t = $unitType[$s->stay_unit_id] ?? null;
