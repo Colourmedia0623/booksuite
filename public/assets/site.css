@@ -91,12 +91,12 @@ body.s2 { background: #faf6f2; color: #2b2f27; }
 
 /* Modules: the section pins and the cards slide sideways as you scroll */
 .s2-mods { position: relative; background: var(--cream); }
-.s2-mods-pin { position: sticky; top: 0; height: 100vh; display: grid; grid-template-columns: minmax(320px, 1fr) 2.1fr; align-items: center; gap: 40px; padding: 80px 0 40px 32px; overflow: hidden; max-width: 1600px; margin: 0 auto; }
+.s2-mods-pin { position: sticky; top: 0; height: 100vh; display: grid; grid-template-columns: minmax(300px, 400px) minmax(0, 1fr); align-items: center; gap: 60px; padding: 80px 0 40px 48px; overflow: hidden; max-width: 1600px; margin: 0 auto; }
 .s2-mods-intro h2 { font-size: clamp(44px, 4.6vw, 72px); margin-bottom: 22px; }
 .s2-mods-intro p { color: var(--muted); font-size: 16.5px; line-height: 1.6; max-width: 400px; }
 .s2-progress { width: 200px; height: 3px; background: var(--line); border-radius: 3px; margin-top: 30px; overflow: hidden; }
 .s2-progress i { display: block; height: 100%; width: 0; background: var(--pink); }
-.s2-mods-view { overflow: visible; }
+.s2-mods-view { overflow: visible; min-width: 0; }
 .s2-mods-track { display: flex; gap: 22px; will-change: transform; }
 .s2-card { flex: 0 0 380px; display: flex; flex-direction: column; gap: 10px; }
 .s2-card-pic { display: flex; align-items: center; justify-content: center; height: 400px; border-radius: 22px; background: var(--c); padding: 30px 26px; margin-bottom: 8px; overflow: hidden; }
@@ -167,7 +167,7 @@ body.s2 { background: #faf6f2; color: #2b2f27; }
 .s2-facts-in { display: grid; grid-template-columns: repeat(4, 1fr); gap: 30px; }
 .s2-facts-in div { border-top: 1.5px solid var(--ink); padding-top: 18px; }
 .s2-facts-in b { display: block; font-size: clamp(64px, 7vw, 110px); color: var(--olive); }
-.s2-facts-in span { color: var(--muted); font-size: 15px; }
+.s2-facts-in > div > span { color: var(--muted); font-size: 15px; }
 @media (max-width: 860px) { .s2-facts-in { grid-template-columns: 1fr 1fr; } }
 
 /* Guest marketing */
