@@ -109,7 +109,7 @@ body.s2 { background: #faf6f2; color: #2b2f27; }
   .s2-mods { height: auto !important; }
   .s2-mods-pin { position: static; height: auto; grid-template-columns: 1fr; padding: 90px 0 70px; }
   .s2-mods-intro { padding: 0 24px; }
-  .s2-mods-view { overflow-x: auto; scroll-snap-type: x mandatory; padding: 0 24px 10px; scrollbar-width: none; }
+  .s2-mods-view { overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-left: 24px; padding: 0 24px 10px; scrollbar-width: none; }
   .s2-mods-track { transform: none !important; }
   .s2-card { flex-basis: 300px; scroll-snap-align: start; }
   .s2-card-pic { height: 340px; }
