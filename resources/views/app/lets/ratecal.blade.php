@@ -19,6 +19,7 @@
     <a class="btn btn-ghost btn-sm" href="{{ route('app.lets.ratecal', [$r, $t]) }}">Today</a>
     <a class="btn btn-ghost btn-sm" href="{{ route('app.lets.ratecal', [$r, $t, 'month' => $from->addMonths(3)->format('Y-m')]) }}">Later ›</a>
     <a class="btn btn-ghost btn-sm" href="{{ route('app.stays.type.edit', [$r, $t]) }}">Property settings</a>
+    <a class="btn btn-ghost btn-sm" href="{{ route('app.lets.bulk', $r) }}">Bulk rates</a>
   </div>
 </div>
 

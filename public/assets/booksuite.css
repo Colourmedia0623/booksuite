@@ -2504,3 +2504,13 @@ select.fn-st { padding: 7px 12px; font-size: 13px; cursor: pointer; }
 .lt-body .muted { margin: 0 0 8px; font-size: 13px; }
 .lt-line { margin: 0 0 3px; font-size: 13.5px; }
 .lt-acts { gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+/* Bulk rates */
+.bk-wrap { display: grid; grid-template-columns: minmax(260px, 360px) minmax(0, 1fr); gap: 16px; align-items: start; }
+.bk-props { max-height: 78vh; overflow: auto; }
+.bk-prop { display: flex; gap: 8px; align-items: flex-start; padding: 7px 0; border-bottom: 1px solid var(--line, #e6e1da); cursor: pointer; }
+.bk-prop small { display: block; }
+.bk-modes { display: flex; gap: 0; margin-bottom: 14px; border: 1px solid var(--line, #e6e1da); border-radius: 999px; width: max-content; overflow: hidden; }
+.bk-modes input { position: absolute; opacity: 0; } .bk-modes span { display: block; padding: 8px 16px; cursor: pointer; font-size: 14px; }
+.bk-modes input:checked + span { background: var(--brand, #2f5d50); color: #fff; } .bk-modes input:focus-visible + span { outline: 2px solid var(--brand, #2f5d50); }
+[data-for][hidden] { display: none; }
+@media (max-width: 900px) { .bk-wrap { grid-template-columns: 1fr; } .bk-props { max-height: none; } }

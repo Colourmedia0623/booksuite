@@ -42,6 +42,7 @@
           @if ($mgr)
             <a class="{{ request()->routeIs('app.lets.index') ? 'on' : '' }}" href="{{ route('app.lets.index', $r) }}">@include('partials.icon', ['name' => 'home']) Properties</a>
             <a class="{{ request()->routeIs('app.lets.rates', 'app.lets.ratecal') ? 'on' : '' }}" href="{{ route('app.lets.rates', $r) }}">@include('partials.icon', ['name' => 'pound']) Rates calendar</a>
+            <a class="{{ request()->routeIs('app.lets.bulk', 'app.lets.bulk.run') ? 'on' : '' }}" href="{{ route('app.lets.bulk', $r) }}">@include('partials.icon', ['name' => 'list']) Bulk rates</a>
           @endif
           @unless ($r->hasAccommodation())
             <a class="{{ request()->routeIs('app.stays', 'app.stays.show', 'app.stays.folio') ? 'on' : '' }}" href="{{ route('app.stays', $r) }}">@include('partials.icon', ['name' => 'calendar']) Bookings calendar</a>

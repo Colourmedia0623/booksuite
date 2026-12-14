@@ -359,6 +359,8 @@ Route::middleware('auth')->group(function () {
         Route::middleware(['feature:lets', 'role:manager'])->prefix('lets')->name('lets.')->group(function () {
             Route::get('/', [\App\Http\Controllers\App\LetsController::class, 'index'])->name('index');
             Route::get('/rates', [\App\Http\Controllers\App\LetsController::class, 'rates'])->name('rates');
+            Route::get('/bulk-rates', [\App\Http\Controllers\App\LetsBulkController::class, 'show'])->name('bulk');
+            Route::post('/bulk-rates', [\App\Http\Controllers\App\LetsBulkController::class, 'run'])->name('bulk.run');
             Route::get('/settings', [\App\Http\Controllers\App\LetsController::class, 'settings'])->name('settings');
             Route::post('/settings', [\App\Http\Controllers\App\LetsController::class, 'saveSettings'])->name('settings.save');
             Route::get('/properties/{type}/calendar', [\App\Http\Controllers\App\StayRatesController::class, 'show'])->name('ratecal');
