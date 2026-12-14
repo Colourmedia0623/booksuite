@@ -2183,3 +2183,13 @@ span.legend.st-checked_in { background: #3c6146; } span.legend.st-checked_out { 
 .lz-price { flex-shrink: 0; font-weight: 500; display: flex; gap: 8px; align-items: center; }
 .lz-price em { font-style: normal; font-size: 11.5px; font-weight: 700; background: #fff1d6; color: #7a5310; border-radius: 999px; padding: 2px 8px; }
 .lz-with { display: flex; gap: 10px; align-items: center; margin-top: 16px; font-size: 15px; } .lz-with select { font: inherit; padding: 8px 10px; border-radius: 8px; border: 1px solid #dedad2; }
+/* Group enquiry in the booking style */
+.gq-num { width: 64px; text-align: center; border: 0; background: transparent; font: inherit; font-size: 18px; font-weight: 700; -moz-appearance: textfield; }
+.gq-num::-webkit-inner-spin-button, .gq-num::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.gq-chips { display: flex; flex-wrap: wrap; gap: 10px; }
+.gq-chips .slot { border-radius: 6px; padding: 11px 16px; border: 1px solid #dedad2; background: #fff; font: inherit; font-size: 15px; cursor: pointer; }
+.gq-chips .slot.on { background: var(--brand); color: var(--brand-ink, #fff); border-color: var(--brand); }
+.gq-exact { display: flex; align-items: center; gap: 10px; margin-top: 14px; font-size: 15px; color: #6f7468; }
+.gq-exact input { font: inherit; padding: 8px 10px; border: 1px solid #dedad2; border-radius: 8px; }
+.gq-cal { position: relative; overflow: hidden; } .gq-cal input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.gq-done { display: flex; flex-direction: column; justify-content: center; min-height: 80vh; } .gq-done .tick { text-align: center; }

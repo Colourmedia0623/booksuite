@@ -2,43 +2,125 @@
 @section('title', 'Groups and private dining · ' . $r->name)
 @push('head')<style>:root { {!! $r->widgetVars() !!} }</style>@endpush
 @section('content')
-<div class="bookpage">
-  <div class="bookcard">
-    <div class="bookcard-head"><h1>{{ $r->name }}</h1><p>Groups, parties and private dining</p></div>
-    <div class="bookcard-body">
-      @if (session('sent'))
-        <div class="notice notice-ok" style="font-size:16px">Thank you. We’ve got your enquiry and will email you back soon.</div>
-        <p><a href="{{ $r->publicUrl() }}">Back to booking</a></p>
-      @else
-        <p>Planning a bigger table, a celebration or a work do? Tell us what you have in mind and we’ll come back to you with availability{{ $setMenus->isNotEmpty() ? ', menus' : '' }} and prices.</p>
-        @if ($setMenus->isNotEmpty())
-          <div class="notice notice-info">Group menus: @foreach ($setMenus as $m)<a href="{{ $r->menuUrl() }}#menu-{{ $m->id }}">{{ $m->label() }}</a>@if (! $loop->last), @endif @endforeach</div>
-        @endif
-        @if ($errors->any())<div class="notice notice-warn">{{ $errors->first() }}</div>@endif
-        <form method="post" action="{{ route('public.groups.send', $r) }}">@csrf
-          <input type="text" name="website" value="" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">
-          <div class="grid-3">
-            <label class="field"><span>How many people?</span><input type="number" name="party" min="2" max="500" value="{{ old('party', $party ?: '') }}" required></label>
-            <label class="field"><span>Date</span><input type="date" name="date" min="{{ now()->toDateString() }}" value="{{ old('date') }}" required></label>
-            <label class="field"><span>Time <small>(roughly)</small></span><input type="time" name="time" step="900" value="{{ old('time') }}"></label>
-          </div>
-          <div class="grid-2">
-            <label class="field"><span>Occasion</span><input name="occasion" value="{{ old('occasion') }}" maxlength="80" placeholder="Birthday, work party, wake…"></label>
-            <label class="field"><span>Budget per person <small>(optional)</small></span><input name="budget" value="{{ old('budget') }}" maxlength="80" placeholder="e.g. around {{ \App\Support\Region::money(3500) }}"></label>
-          </div>
-          <label class="field"><span>Anything else?</span><textarea name="message" rows="3" maxlength="3000" placeholder="Dietary needs, private room, drinks, cake, accessibility…">{{ old('message') }}</textarea></label>
-          <div class="grid-2">
-            <label class="field"><span>Your name</span><input name="name" value="{{ old('name') }}" required maxlength="120" autocomplete="name"></label>
-            <label class="field"><span>Mobile <small>(optional)</small></span><input type="tel" name="phone" value="{{ old('phone') }}" maxlength="40" autocomplete="tel"></label>
-          </div>
-          <label class="field"><span>Email</span><input type="email" name="email" value="{{ old('email') }}" required maxlength="190" autocomplete="email"></label>
-          <button class="btn btn-primary btn-lg" style="width:100%">Send enquiry</button>
-          <p class="muted" style="font-size:13px;margin-top:10px">We only use your details to reply about this enquiry. <a href="{{ config('booksuite.site_url') }}/privacy">Privacy</a></p>
-        </form>
-      @endif
+@php
+  $photo = \App\Support\DesignKit::photoUrl($r) ?: $r->diningPhotoUrl();
+  $today = $r->wallNow()->format('Y-m-d');
+  $last = $r->wallNow()->addYears(2)->subDay()->format('Y-m-d');
+  $startParty = max(2, min(500, (int) old('party', $party ?: 10)));
+  $occasions = ['Birthday', 'Anniversary', 'Work do', 'Christmas party', 'Wedding party', 'Christening', 'Wake', 'Reunion'];
+  $times = ['12:00' => 'Lunch', '15:00' => 'Afternoon', '18:00' => 'Early evening', '19:30' => 'Evening'];
+@endphp
+<div class="bm bm-full">
+  @if ($r->setting('stays_notice'))<div class="rp-notice">{{ $r->setting('stays_notice') }}</div>@endif
+  @if (session('sent'))
+    <div class="bm-split">
+      <div class="sh-hero bm-hero">@if ($photo)<img src="{{ $photo }}" alt="{{ $r->name }}">@else<span class="shc-noimg"></span>@endif</div>
+      <div class="bm-side gq-done">
+        <div class="tick">@include('partials.icon', ['name' => 'check', 'class' => 'big'])</div>
+        <h1 class="bm-big">Thank you. <span>We’ve got your enquiry and will email you back soon.</span></h1>
+        <p style="text-align:center"><a class="rp-reserve" style="display:inline-block;width:auto;padding:14px 30px;text-decoration:none" href="{{ $r->publicUrl() }}">Back to booking</a></p>
+      </div>
     </div>
-  </div>
+  @else
+  <form method="post" action="{{ route('public.groups.send', $r) }}" class="bm-split" data-gq data-min="{{ $today }}" data-max="{{ $last }}" data-weekstart="{{ \App\Support\Region::weekStart($r) }}">@csrf
+    <input type="text" name="website" value="" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">
+    <div class="sh-hero bm-hero">@if ($photo)<img src="{{ $photo }}" alt="{{ $r->name }}">@else<span class="shc-noimg"></span>@endif</div>
+    <div class="bm-side">
+      <div class="bm-progress" aria-hidden="true"><i class="on"></i><i></i></div>
+      <h1 class="bm-big">Plan a get-together. <span>Tell us what you have in mind.</span></h1>
+      @if ($errors->any())<p class="notice notice-warn">{{ $errors->first() }}</p>@endif
+
+      <section class="bm-card">
+        <p class="bm-q"><b>Your party.</b> <span>Who, when and roughly what time.</span></p>
+        <div class="bm-row"><span>Guests</span>
+          <span class="bm-step"><button type="button" data-pp="-1" aria-label="One fewer">−</button><input class="gq-num" type="number" name="party" min="2" max="500" value="{{ $startParty }}" required aria-label="Guests" data-party><button type="button" data-pp="1" aria-label="One more">+</button></span>
+        </div>
+        <div class="bm-when">
+          <input type="hidden" name="date" value="{{ old('date') }}" data-date required>
+          <div class="bm-weekhead"><b data-weektitle></b><span><button type="button" class="bm-icon" data-wk="-1" aria-label="Earlier week">‹</button><button type="button" class="bm-icon" data-wk="1" aria-label="Later week">›</button><label class="bm-icon gq-cal" title="Pick any date">@include('partials.icon', ['name' => 'calendar'])<input type="date" min="{{ $today }}" max="{{ $last }}" data-anydate aria-label="Pick any date"></label></span></div>
+          <div class="bm-week" data-week></div>
+        </div>
+        <div class="bm-timebox">
+          <p class="bm-label">Roughly what time?</p>
+          <div class="gq-chips" data-chips="time">
+            @foreach ($times as $t => $l)<button type="button" class="slot{{ old('time') === $t ? ' on' : '' }}" data-v="{{ $t }}">{{ $l }}</button>@endforeach
+          </div>
+          <label class="gq-exact">or a time <input type="time" step="900" name="time" value="{{ old('time') }}" data-time></label>
+        </div>
+      </section>
+
+      <section class="bm-card">
+        <p class="bm-q"><b>The occasion.</b> <span>What are you celebrating?</span></p>
+        <div class="gq-chips" data-chips="occasion">@foreach ($occasions as $o)<button type="button" class="slot{{ old('occasion') === $o ? ' on' : '' }}" data-v="{{ $o }}">{{ $o }}</button>@endforeach</div>
+        <div class="grid-2" style="margin-top:16px">
+          <label class="field"><span>Occasion</span><input name="occasion" value="{{ old('occasion') }}" maxlength="80" placeholder="Or tell us here" data-occasion></label>
+          <label class="field"><span>Budget per person <small>(optional)</small></span><input name="budget" value="{{ old('budget') }}" maxlength="80" placeholder="e.g. around {{ \App\Support\Region::money(3500) }}"></label>
+        </div>
+        @if ($setMenus->isNotEmpty())
+          <p class="bm-label" style="margin-top:8px">Our group menus</p>
+          @foreach ($setMenus as $m)<a class="dine-pick" href="{{ $r->menuUrl() }}#menu-{{ $m->id }}" target="_blank" rel="noopener"><span><b>{{ $m->label() }}</b><small>See the menu</small></span><span class="lz-price">↗</span></a>@endforeach
+        @endif
+      </section>
+
+      <section class="bm-card bm-notescard">
+        <label class="bm-q" for="gq-msg"><b>Anything else?</b> <span>Dietary needs, a private room, drinks, a cake, access…</span></label>
+        <textarea id="gq-msg" name="message" rows="4" maxlength="3000">{{ old('message') }}</textarea>
+      </section>
+
+      <section class="bm-card">
+        <p class="bm-q"><b>Your details.</b> <span>So we can come back to you.</span></p>
+        <div class="grid-2">
+          <label class="field"><span>Your name</span><input name="name" value="{{ old('name') }}" required maxlength="120" autocomplete="name"></label>
+          <label class="field"><span>Mobile <small>(optional)</small></span><input type="tel" name="phone" value="{{ old('phone') }}" maxlength="40" autocomplete="tel"></label>
+        </div>
+        <label class="field"><span>Email</span><input type="email" name="email" value="{{ old('email') }}" required maxlength="190" autocomplete="email"></label>
+        <p class="muted" style="font-size:13px;margin:4px 0 0">We only use your details to reply about this enquiry. <a href="{{ config('booksuite.site_url') }}/privacy">Privacy</a></p>
+      </section>
+      <div class="bm-bar"><span data-gqsum>{{ $r->name }}</span><button class="rp-reserve">Send enquiry</button></div>
+    </div>
+  </form>
+  @endif
   @include('public.partials.legal-links')
   <p class="powered">Bookings by <a href="{{ config('booksuite.site_url') }}">BookSuite</a></p>
 </div>
+<script>
+(function () {
+  var f = document.querySelector('[data-gq]'); if (!f) { return; }
+  var $ = function (s) { return f.querySelector(s); };
+  var min = f.dataset.min, max = f.dataset.max, ws = +f.dataset.weekstart || 0, date = $('[data-date]'), party = $('[data-party]');
+  var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'], DL = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
+  var pad = function (n) { return (n < 10 ? '0' : '') + n; }, iso = function (d) { return d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate()); };
+  function startOf(s) { var d = new Date(s + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() - (d.getUTCDay() - ws + 7) % 7); return d; }
+  var wk = startOf(date.value || min);
+  function draw() {
+    var mid = new Date(wk); mid.setUTCDate(mid.getUTCDate() + 3); $('[data-weektitle]').textContent = MONTHS[mid.getUTCMonth()] + ' ' + mid.getUTCFullYear();
+    var h = '';
+    for (var i = 0; i < 7; i++) { var d = new Date(wk); d.setUTCDate(d.getUTCDate() + i); var s = iso(d);
+      h += '<button type="button" class="bm-day' + (s === date.value ? ' on' : '') + '" data-d="' + s + '"' + (s < min || s > max ? ' disabled' : '') + '><small>' + DL[d.getUTCDay()] + '</small><b>' + d.getUTCDate() + '</b></button>'; }
+    $('[data-week]').innerHTML = h;
+    var prev = new Date(wk); prev.setUTCDate(prev.getUTCDate() - 1); $('[data-wk="-1"]').disabled = iso(prev) < min;
+    sum();
+  }
+  function sum() {
+    var t = party.value + ' guests';
+    if (date.value) { t += ' · ' + new Date(date.value + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }); }
+    var tm = $('[data-time]').value; if (tm) { t += ' · ' + tm; }
+    $('[data-gqsum]').textContent = t;
+  }
+  function pick(s) { date.value = s; wk = startOf(s); draw(); }
+  $('[data-week]').addEventListener('click', function (e) { var b = e.target.closest('.bm-day'); if (b && !b.disabled) { pick(b.dataset.d); } });
+  f.querySelectorAll('[data-wk]').forEach(function (b) { b.addEventListener('click', function () { wk.setUTCDate(wk.getUTCDate() + 7 * +b.dataset.wk); draw(); }); });
+  $('[data-anydate]').addEventListener('change', function (e) { if (e.target.value) { pick(e.target.value); } });
+  f.querySelectorAll('[data-pp]').forEach(function (b) { b.addEventListener('click', function () { party.value = Math.max(2, Math.min(500, (+party.value || 2) + +b.dataset.pp)); sum(); }); });
+  party.addEventListener('input', sum);
+  // Tap buttons fill the time and occasion fields.
+  f.querySelectorAll('[data-chips]').forEach(function (box) {
+    var field = box.dataset.chips === 'time' ? $('[data-time]') : $('[data-occasion]');
+    box.addEventListener('click', function (e) { var b = e.target.closest('.slot'); if (!b) { return; } box.querySelectorAll('.slot').forEach(function (x) { x.classList.toggle('on', x === b); }); field.value = b.dataset.v; sum(); });
+    field.addEventListener('input', function () { box.querySelectorAll('.slot').forEach(function (x) { x.classList.toggle('on', x.dataset.v === field.value); }); sum(); });
+  });
+  f.addEventListener('submit', function (e) { if (!date.value) { e.preventDefault(); $('[data-week]').scrollIntoView({ behavior: 'smooth', block: 'center' }); $('[data-weektitle]').textContent = 'Choose a day'; } });
+  draw();
+})();
+</script>
 @endsection
