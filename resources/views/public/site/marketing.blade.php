@@ -12,7 +12,7 @@
       <p class="s2-hero-p" data-rv>Every booking, stay, treatment and round adds to one guest list. Use it to send the right email to the right guests, and let the routine ones send themselves.</p>
       <div class="s2-hero-btns" data-rv><a class="s2-pill s2-pill-light" href="{{ $site }}/contact">Book a demo</a></div>
     </div>
-    <div class="s2-phero-pic" data-rv data-float>@include('public.site.ui.marketing')</div>
+    @include('public.site.pic', ['class' => 's2-phero-pic', 'colour' => '#d4848a', 'mock' => 'marketing', 'photo' => 'marketing', 'alt' => 'Guest marketing', 'eager' => true, 'attrs' => 'data-rv data-float'])
   </div>
 </section>
 <section class="s2-bens s2-light">

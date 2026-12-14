@@ -16,12 +16,25 @@
 
 <section class="s2-strip" aria-label="The modules">
   <div class="s2-strip-track" data-marquee>
+    @php
+      $stripPics = collect([['strip-1', 'Hotels', 'hotels'], ['strip-2', 'Restaurants', 'restaurants'], ['strip-3', 'Spas', 'leisure'], ['strip-4', 'Golf clubs', 'leisure'], ['strip-5', 'Weddings & events', null], ['strip-6', 'B&Bs & cottages', 'accommodation']])
+        ->map(fn ($p) => [\App\Support\SiteImages::url($p[0]), $p[1], $p[2]])->filter(fn ($p) => $p[0])->values();
+      $tiles = []; $i = 0;
+      foreach ($mods as $k => $m) { $tiles[] = ['mod', $k, $m]; if ($i < $stripPics->count()) { $tiles[] = ['pic', $stripPics[$i]]; } $i++; }
+    @endphp
     @foreach ([0, 1] as $copy)
-      @foreach ($mods as $k => $m)
-        <a class="s2-tile" href="{{ $site }}/modules/{{ $k }}" style="--c:{{ $m['colour'] }}" @if ($copy) aria-hidden="true" tabindex="-1" @endif>
-          <div class="s2-tile-ui">@include('public.site.ui.' . $m['mock'])</div>
-          <span class="s2-tag">{{ $m['name'] }}</span>
-        </a>
+      @foreach ($tiles as $t)
+        @if ($t[0] === 'mod')
+          <a class="s2-tile" href="{{ $site }}/modules/{{ $t[1] }}" style="--c:{{ $t[2]['colour'] }}" @if ($copy) aria-hidden="true" tabindex="-1" @endif>
+            <div class="s2-tile-ui">@include('public.site.ui.' . $t[2]['mock'])</div>
+            <span class="s2-tag">{{ $t[2]['name'] }}</span>
+          </a>
+        @else
+          <a class="s2-tile s2-tile-photo" href="{{ $t[1][2] ? $site . '/for/' . $t[1][2] : $site . '/modules/conferencing' }}" @if ($copy) aria-hidden="true" tabindex="-1" @endif>
+            <img src="{{ $t[1][0] }}" alt="{{ $copy ? '' : $t[1][1] }}" loading="lazy">
+            <span class="s2-tag">{{ $t[1][1] }}</span>
+          </a>
+        @endif
       @endforeach
     @endforeach
   </div>
@@ -73,7 +86,7 @@
       <div class="s2-sec-panes">
         @foreach ($secs as $k => $x)
           <div class="s2-sec-pane" data-pane="{{ $k }}" @unless ($loop->first) hidden @endunless>
-            <div class="s2-sec-pic" style="--c:{{ $x['colour'] }}">@include('public.site.ui.' . $x['mock'])</div>
+            @include('public.site.pic', ['class' => 's2-sec-pic', 'colour' => $x['colour'], 'mock' => $x['mock'], 'photo' => 'sector-' . $k, 'alt' => $x['name']])
             <div class="s2-sec-txt">
               <h3>{{ $x['title'] }}</h3>
               <p>{{ $x['lead'] }}</p>
@@ -92,6 +105,7 @@
   <div class="s2-wrap">
     <span class="s2-label" data-rv>One guest, one bill</span>
     <h2 class="s2-display" data-rv>A weekend away,<br><em>booked in one place.</em></h2>
+    @if ($wk = \App\Support\SiteImages::url('home-weekend'))<div class="s2-wide" data-rv><img src="{{ $wk }}" alt="A weekend away" loading="lazy" data-parallax-img></div>@endif
     <ol class="s2-steps" data-steps>
       @foreach ([['Friday, 15:00', 'Checks in', 'Lakeview room, two nights', 'accommodation'], ['Friday, 19:30', 'Dinner for two', 'The brasserie, window table', 'tables'], ['Saturday, 09:10', 'Round of golf', 'Lakeside course, 18 holes', 'golf'], ['Saturday, 15:00', 'Couples massage', 'Spa, with a health note on file', 'spa'], ['Sunday, 11:00', 'Checks out', 'Everything on one bill', 'memberships']] as [$when, $what, $detail, $mk])
         <li style="--c:{{ $mods[$mk]['colour'] }}"><i></i><small>{{ $when }}</small><b>{{ $what }}</b><span>{{ $detail }}</span></li>

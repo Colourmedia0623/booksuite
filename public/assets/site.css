@@ -342,3 +342,20 @@ body.s2 { background: #faf6f2; color: #2b2f27; }
 .ui-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .ui-stats p { margin: 0; text-align: center; border-radius: 10px; background: #e9ede2; padding: 8px 0; }
 .ui-stats b { display: block; font-size: 17px; }
+
+/* Photos: a photo with the product picture floating over it */
+.s2-pic { position: relative; background: var(--c); border-radius: 22px; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+.s2-pic > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform 1.2s cubic-bezier(.2, .7, .2, 1); }
+.s2-pic:hover > img { transform: scale(1.03); }
+.s2-pic-ui { position: relative; width: 100%; display: flex; justify-content: center; }
+.s2-pic.has-photo { min-height: 460px; align-items: flex-end; justify-content: flex-end; padding: 30px !important; }
+.s2-pic.has-photo .s2-pic-ui { width: auto; }
+.s2-pic.has-photo .ui { max-width: 340px; box-shadow: 0 24px 60px rgba(0, 0, 0, .35); }
+.s2-phero-pic.has-photo { min-height: 560px; }
+.s2-sec-pic.has-photo { min-height: 420px; }
+@media (max-width: 700px) { .s2-pic.has-photo { min-height: 380px; padding: 16px !important; } .s2-pic.has-photo .ui { max-width: 280px; } .s2-phero-pic.has-photo { min-height: 440px; } }
+.s2-tile-photo { padding: 0; background: #ddd; }
+.s2-tile-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform .8s ease; }
+.s2-tile-photo:hover img { transform: scale(1.04); }
+.s2-wide { border-radius: 22px; overflow: hidden; height: clamp(260px, 36vw, 520px); margin: -20px 0 70px; position: relative; }
+.s2-wide img { position: absolute; left: 0; top: -10%; width: 100%; height: 120%; object-fit: cover; will-change: transform; }

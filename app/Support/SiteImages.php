@@ -29,6 +29,28 @@ class SiteImages
         'banner-gdg' => ['Banner: Green Dining Guide page', 'Plant-based food', '2000 × 800'],
         'self-serve' => ['Feature page: self-serve ordering', 'A guest ordering at a screen or by QR code', '1600 × 1140'],
         'about' => ['About page', 'Your team, or a restaurant you work with', '1400 × 900'],
+        // The new site: the moving strip on the home page (tall), who it's for, modules and marketing (wide).
+        'strip-1' => ['Home strip 1', 'A hotel bedroom, made up and light', '900 × 1000'],
+        'strip-2' => ['Home strip 2', 'A restaurant dining room in service', '900 × 1000'],
+        'strip-3' => ['Home strip 3', 'A spa treatment room or relaxation area', '900 × 1000'],
+        'strip-4' => ['Home strip 4', 'A golf course', '900 × 1000'],
+        'strip-5' => ['Home strip 5', 'A wedding or conference room set up', '900 × 1000'],
+        'strip-6' => ['Home strip 6', 'A cottage, B&B or lodge from outside', '900 × 1000'],
+        'sector-restaurants' => ['Who it’s for: restaurants', 'A restaurant or pub interior', '1400 × 900'],
+        'sector-hotels' => ['Who it’s for: hotels', 'A hotel lobby or reception', '1400 × 900'],
+        'sector-accommodation' => ['Who it’s for: B&Bs and accommodation', 'A B&B or holiday cottage', '1400 × 900'],
+        'sector-leisure' => ['Who it’s for: spas and golf clubs', 'A clubhouse, pool or spa', '1400 × 900'],
+        'home-weekend' => ['Home: a weekend away', 'Guests arriving at a country hotel, or relaxing', '2000 × 900'],
+        'module-tables' => ['Module page: Tables', 'A table set for dinner, or a host greeting guests', '1600 × 1100'],
+        'module-fulfilment' => ['Module page: Fulfilment', 'A takeaway handed over, or ordering by QR code', '1600 × 1100'],
+        'module-accommodation' => ['Module page: Accommodation', 'A hotel room or cottage interior', '1600 × 1100'],
+        'module-conferencing' => ['Module page: Conferencing', 'A meeting room or a wedding breakfast', '1600 × 1100'],
+        'module-memberships' => ['Module page: Memberships', 'A member at the gym, pool or spa reception', '1600 × 1100'],
+        'module-spa' => ['Module page: Spa', 'A treatment in progress', '1600 × 1100'],
+        'module-golf' => ['Module page: Golf', 'A golfer teeing off, or a clubhouse view', '1600 × 1100'],
+        'module-facilities' => ['Module page: Facilities', 'A tennis or padel court, gym or pool', '1600 × 1100'],
+        'module-activities' => ['Module page: Activities', 'Paddleboarding, walks, bikes or fishing', '1600 × 1100'],
+        'marketing' => ['Guest marketing page', 'Someone reading an email on their phone, or a dinner toast', '1600 × 1100'],
     ];
 
     private static ?array $files = null;

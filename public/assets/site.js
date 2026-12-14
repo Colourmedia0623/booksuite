@@ -75,10 +75,11 @@
   }
 
   // Gentle drift on pictures.
-  var par = $$('[data-parallax]');
+  var par = $$('[data-parallax]'), pimg = $$('[data-parallax-img]');
   function drift() {
     if (reduce) { return; }
     par.forEach(function (el) { var r = el.getBoundingClientRect(); var c = (r.top + r.height / 2 - window.innerHeight / 2) / window.innerHeight; el.style.transform = 'translate3d(0,' + (c * -40).toFixed(1) + 'px,0)'; });
+    pimg.forEach(function (el) { var r = el.parentNode.getBoundingClientRect(); var c = (r.top + r.height / 2 - window.innerHeight / 2) / window.innerHeight; el.style.transform = 'translate3d(0,' + (c * 40).toFixed(1) + 'px,0)'; });
   }
 
   // The weekend-away line draws when it comes into view.

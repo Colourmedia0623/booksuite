@@ -13,7 +13,7 @@
       <p class="s2-hero-p" data-rv>{{ $m['lead'] }}</p>
       <div class="s2-hero-btns" data-rv><a class="s2-pill s2-pill-light" href="{{ $site }}/contact">Book a demo</a><a class="s2-pill s2-pill-line" href="#how">How it works</a></div>
     </div>
-    <div class="s2-phero-pic" data-rv data-float>@include('public.site.ui.' . $m['mock'])</div>
+    @include('public.site.pic', ['class' => 's2-phero-pic', 'colour' => $m['colour'], 'mock' => $m['mock'], 'photo' => 'module-' . $m['slug'], 'alt' => $m['name'], 'eager' => true, 'attrs' => 'data-rv data-float'])
   </div>
 </section>
 
