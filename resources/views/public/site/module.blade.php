@@ -1,0 +1,58 @@
+@extends('layouts.site')
+@section('title', $m['name'] . ': ' . $m['title'] . ' · BookSuite')
+@section('description', $m['lead'])
+
+@php $site = config('booksuite.site_url'); $mods = \App\Support\SiteModules::MODULES;
+  $usedBy = collect(\App\Support\SiteModules::SECTORS)->filter(fn ($x) => in_array($m['slug'], $x['modules'], true)); @endphp
+@section('content')
+<section class="s2-phero" style="--c:{{ $m['colour'] }}">
+  <div class="s2-wrap s2-phero-in">
+    <div>
+      <span class="s2-label" data-rv><a href="{{ $site }}/#modules">Modules</a> / {{ $m['name'] }}</span>
+      <h1 class="s2-display" data-rv>{{ $m['title'] }}</h1>
+      <p class="s2-hero-p" data-rv>{{ $m['lead'] }}</p>
+      <div class="s2-hero-btns" data-rv><a class="s2-pill s2-pill-light" href="{{ $site }}/contact">Book a demo</a><a class="s2-pill s2-pill-line" href="#how">How it works</a></div>
+    </div>
+    <div class="s2-phero-pic" data-rv data-float>@include('public.site.ui.' . $m['mock'])</div>
+  </div>
+</section>
+
+<section class="s2-points s2-light" id="how">
+  <div class="s2-wrap">
+    @foreach ($m['points'] as $i => [$t, $d])
+      <div class="s2-point" data-rv><span class="s2-num">{{ str_pad($i + 1, 2, '0', STR_PAD_LEFT) }}</span><h2 class="s2-display">{{ $t }}</h2><p>{{ $d }}</p></div>
+    @endforeach
+  </div>
+</section>
+
+<section class="s2-incl">
+  <div class="s2-wrap">
+    <span class="s2-label" data-rv>What’s included</span>
+    <h2 class="s2-display" data-rv>{{ $m['name'] }}, <em>in full.</em></h2>
+    <ul class="s2-incl-list">@foreach ($m['list'] as $x)<li data-rv><i style="background:{{ $m['colour'] }}"></i>{{ $x }}</li>@endforeach</ul>
+  </div>
+</section>
+
+@if ($usedBy->count())
+<section class="s2-used s2-light">
+  <div class="s2-wrap">
+    <span class="s2-label" data-rv>Who uses it</span>
+    <div class="s2-used-grid">
+      @foreach ($usedBy as $k => $x)<a class="s2-used-card" href="{{ $site }}/for/{{ $k }}" data-rv style="--c:{{ $x['colour'] }}"><b class="s2-display">{{ $x['short'] }}</b><span>{{ $x['title'] }}</span><em>→</em></a>@endforeach
+    </div>
+  </div>
+</section>
+@endif
+
+<section class="s2-more">
+  <div class="s2-wrap">
+    <span class="s2-label" data-rv>Works with</span>
+    <h2 class="s2-display" data-rv>The rest of <em>the suite.</em></h2>
+  </div>
+  <div class="s2-more-row" data-drag>
+    @foreach ($mods as $k => $x)@continue($k === $m['slug'])
+      <a class="s2-mini" href="{{ $site }}/modules/{{ $k }}" style="--c:{{ $x['colour'] }}"><div class="s2-mini-pic">@include('public.site.ui.' . $x['mock'])</div><b>{{ $x['name'] }}</b><span>{{ $x['kicker'] }}</span></a>
+    @endforeach
+  </div>
+</section>
+@endsection

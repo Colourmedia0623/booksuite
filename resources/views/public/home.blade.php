@@ -1,155 +1,124 @@
 @extends('layouts.site')
-@section('title', 'BookSuite: table booking system for independent restaurants')
-@section('description', 'Online bookings, a live floor plan, reminders, deposits, a till, ordering and gift vouchers in one place. Built for independent restaurants, cafés and pubs. No fee per booking.')
-@php $app = config('booksuite.app_url'); $site = config('booksuite.site_url'); $trial = config('booksuite.trial_days'); @endphp
+@section('title', 'BookSuite: one suite for hotels, restaurants, spas and golf clubs')
+
+@php
+  $site = config('booksuite.site_url'); $app = config('booksuite.app_url');
+  $mods = \App\Support\SiteModules::MODULES; $secs = \App\Support\SiteModules::SECTORS;
+  $statement = 'Hotels, restaurants, spas and golf clubs shouldn’t need six systems to look after one guest. BookSuite brings tables, rooms, treatments, tee times, events and members together, so every booking adds to one guest, one bill and one set of reports.';
+@endphp
 @section('content')
+<section class="s2-hero">
+  <p class="s2-kicker" data-rv>Software for independent hospitality</p>
+  <h1 class="s2-display s2-hero-h" data-rv>Every booking.<br><em>One suite.</em></h1>
+  <p class="s2-hero-p" data-rv>Tables, rooms, spa, golf, conferences and members, with guest marketing built in. No booking fees.</p>
+  <div class="s2-hero-btns" data-rv><a class="s2-pill s2-pill-light" href="{{ $site }}/contact">Book a demo</a><a class="s2-pill s2-pill-line" href="#modules">See the modules</a></div>
+</section>
 
-<section class="x-hero">
-  <div class="x-wrap x-hero-grid">
+<section class="s2-strip" aria-label="The modules">
+  <div class="s2-strip-track" data-marquee>
+    @foreach ([0, 1] as $copy)
+      @foreach ($mods as $k => $m)
+        <a class="s2-tile" href="{{ $site }}/modules/{{ $k }}" style="--c:{{ $m['colour'] }}" @if ($copy) aria-hidden="true" tabindex="-1" @endif>
+          <div class="s2-tile-ui">@include('public.site.ui.' . $m['mock'])</div>
+          <span class="s2-tag">{{ $m['name'] }}</span>
+        </a>
+      @endforeach
+    @endforeach
+  </div>
+</section>
+
+<section class="s2-statement">
+  <div class="s2-wrap s2-statement-in">
+    <span class="s2-label">Why BookSuite</span>
     <div>
-      <p class="x-eyebrow">Table booking system for restaurants</p>
-      <h1>Every booking, table and order. <em>One calm screen.</em></h1>
-      <p class="x-lead">BookSuite takes bookings day and night, seats every party at the right table, cuts no-shows and runs the till, all from a browser. Made in the UK for independent restaurants, cafés and pubs.</p>
-      <div class="x-ctas">
-        <a class="btn btn-grad btn-lg" href="{{ $app }}/signup">Start {{ $trial }}-day free trial</a>
-        <a class="btn btn-ghost btn-lg" href="{{ $site }}/guests">Explore the product</a>
+      <p class="s2-words" data-words>{{ $statement }}</p>
+      <a class="s2-pill s2-pill-line" href="{{ $site }}/about" data-rv>About us</a>
+    </div>
+  </div>
+</section>
+
+<section class="s2-mods" id="modules" data-hscroll>
+  <div class="s2-mods-pin">
+    <div class="s2-mods-intro">
+      <span class="s2-label">Modules</span>
+      <h2 class="s2-display">Nine modules.<br><em>Switch on what you need.</em></h2>
+      <p>Start with tables or rooms and add the spa, golf, conferencing or memberships when you’re ready. They share one guest list, one till and one set of staff.</p>
+      <div class="s2-progress"><i data-hprogress></i></div>
+    </div>
+    <div class="s2-mods-view">
+      <div class="s2-mods-track" data-htrack>
+        @foreach ($mods as $k => $m)
+          <article class="s2-card">
+            <a class="s2-card-pic" href="{{ $site }}/modules/{{ $k }}" style="--c:{{ $m['colour'] }}" tabindex="-1" aria-hidden="true">@include('public.site.ui.' . $m['mock'])</a>
+            <span class="s2-num">{{ str_pad($loop->iteration, 2, '0', STR_PAD_LEFT) }}</span>
+            <h3>{{ $m['name'] }}</h3>
+            <p>{{ $m['lead'] }}</p>
+            <a class="s2-pill s2-pill-line s2-pill-sm" href="{{ $site }}/modules/{{ $k }}">Find out more</a>
+          </article>
+        @endforeach
       </div>
-      <p class="x-small">No card needed · No fee per booking or cover · Cancel any time</p>
-    </div>
-    <div class="x-hero-art">
-      @include('public.partials.ph', ['key' => 'home-hero', 'ratio' => '16 / 11', 'eager' => true, 'alt' => 'A restaurant using BookSuite'])
-      <div class="x-float x-float-a">@include('public.site.mock.booking')</div>
     </div>
   </div>
 </section>
 
-<section class="x-strip">
-  <div class="x-wrap x-stats">
-    <div><b>0p</b><span>per booking or cover</span></div>
-    <div><b>{{ $trial }} days</b><span>free, every feature on</span></div>
-    <div><b>20+</b><span>tools in one subscription</span></div>
-    <div><b>An afternoon</b><span>to set up, no hardware</span></div>
+<section class="s2-sectors s2-light">
+  <div class="s2-wrap">
+    <span class="s2-label" data-rv>Who it’s for</span>
+    <div class="s2-sec" data-tabs>
+      <div class="s2-sec-list" role="tablist">
+        @foreach ($secs as $k => $x)
+          <button type="button" role="tab" class="{{ $loop->first ? 'on' : '' }}" data-tab="{{ $k }}" aria-selected="{{ $loop->first ? 'true' : 'false' }}"><span class="s2-display">{{ $x['short'] }}</span><i></i></button>
+        @endforeach
+      </div>
+      <div class="s2-sec-panes">
+        @foreach ($secs as $k => $x)
+          <div class="s2-sec-pane" data-pane="{{ $k }}" @unless ($loop->first) hidden @endunless>
+            <div class="s2-sec-pic" style="--c:{{ $x['colour'] }}">@include('public.site.ui.' . $x['mock'])</div>
+            <div class="s2-sec-txt">
+              <h3>{{ $x['title'] }}</h3>
+              <p>{{ $x['lead'] }}</p>
+              <ul>@foreach ($x['benefits'] as [$b, $t])<li><b>{{ $b }}</b><span>{{ $t }}</span></li>@endforeach</ul>
+              <div class="s2-chips">@foreach ($x['modules'] as $mk)<a href="{{ $site }}/modules/{{ $mk }}" style="--c:{{ $mods[$mk]['colour'] }}">{{ $mods[$mk]['name'] }}</a>@endforeach</div>
+              <a class="s2-pill s2-pill-dark" href="{{ $site }}/for/{{ $k }}">BookSuite for {{ strtolower($x['short']) }}</a>
+            </div>
+          </div>
+        @endforeach
+      </div>
+    </div>
   </div>
 </section>
 
-<section class="x-sec">
-  <div class="x-wrap x-split">
-    <div class="x-collage">
-      @include('public.partials.ph', ['key' => 'home-collage-1', 'ratio' => '5 / 6', 'class' => 'x-c1'])
-      @include('public.partials.ph', ['key' => 'home-collage-2', 'ratio' => '1 / 1', 'class' => 'x-c2'])
-    </div>
-    <div>
-      <p class="x-eyebrow">One place for the whole service</p>
-      <h2>From the first booking to the last bill</h2>
-      <p class="x-sub">Most restaurants juggle a booking app, a paper diary, a separate till and a spreadsheet for stock. BookSuite puts them on one screen that every member of staff can use on a phone, tablet or laptop.</p>
-      <ul class="x-ticks">
-        <li>Bookings from your website, Google, Instagram and the phone, in one diary</li>
-        <li>A live floor plan that shows who’s free, booked, seated or due next</li>
-        <li>A till, table ordering, gift vouchers and stock that talk to each other</li>
-      </ul>
-    </div>
-  </div>
-</section>
-
-<section class="x-sec x-tint">
-  <div class="x-wrap">
-    <p class="x-eyebrow center">Sound familiar?</p>
-    <h2 class="center">Six moments BookSuite was built for</h2>
-    <ol class="x-moments">
-      @foreach ([
-        ['The phone rings in the middle of service', 'Guests book themselves online at any hour, and you get a tidy diary instead of scribbled notes.', 'guests', 'Online bookings'],
-        ['A table of six doesn’t turn up', 'Reminders by email and text, a one-tap confirm, and deposits for bigger groups, so empty tables become rare.', 'guests', 'Reminders and deposits'],
-        ['Saturday is full by Tuesday', 'A waitlist that offers freed-up tables to the next person automatically, the moment someone cancels.', 'guests', 'Waitlist'],
-        ['Walk-ins and bookings collide', 'A floor plan and timeline that show the next free table at a glance, with tables you can block for walk-ins.', 'operations', 'Floor plan and diary'],
-        ['The kitchen gets everything at once', 'Limit how many people arrive at the same time, and take food choices for groups before they come.', 'operations', 'Pacing and pre-orders'],
-        ['Regulars feel like strangers', 'Visit counts, allergies and notes on every booking, so the team can greet people properly.', 'guests', 'Guest profiles'],
-      ] as $i => [$title, $text, $page, $link])
-        <li><span class="x-num">{{ sprintf('%02d', $i + 1) }}</span><div><h3>{{ $title }}</h3><p>{{ $text }}</p><a href="{{ $site }}/{{ $page }}">{{ $link }} →</a></div></li>
+<section class="s2-journey">
+  <div class="s2-wrap">
+    <span class="s2-label" data-rv>One guest, one bill</span>
+    <h2 class="s2-display" data-rv>A weekend away,<br><em>booked in one place.</em></h2>
+    <ol class="s2-steps" data-steps>
+      @foreach ([['Friday, 15:00', 'Checks in', 'Lakeview room, two nights', 'accommodation'], ['Friday, 19:30', 'Dinner for two', 'The brasserie, window table', 'tables'], ['Saturday, 09:10', 'Round of golf', 'Lakeside course, 18 holes', 'golf'], ['Saturday, 15:00', 'Couples massage', 'Spa, with a health note on file', 'spa'], ['Sunday, 11:00', 'Checks out', 'Everything on one bill', 'memberships']] as [$when, $what, $detail, $mk])
+        <li style="--c:{{ $mods[$mk]['colour'] }}"><i></i><small>{{ $when }}</small><b>{{ $what }}</b><span>{{ $detail }}</span></li>
       @endforeach
     </ol>
   </div>
 </section>
 
-@foreach ([
-  ['01', 'Guests', 'guests', 'Get more bookings, and make sure they turn up', 'Your booking page and website widget take bookings round the clock. Guests get instant confirmations, reminders they can reply to, and a link to change or cancel, so the table goes back on sale instead of sitting empty.', ['Booking page, website widget and a link for Google and Instagram', 'Confirmations and reminders by email and two-way text', 'Deposits for big groups, refunded automatically', 'Waitlist, guest profiles, allergies and visit history', 'Gift vouchers, events and group enquiries'], 'booking', 'home-guests'],
-  ['02', 'Operations', 'operations', 'Run a calmer service', 'The diary, floor plan and till share the same live picture. Drag a booking to another table, seat a walk-in in two taps, run bills by course and let the kitchen see what’s coming.', ['Timeline diary with drag and drop, and a full-screen mode', 'Live floor plan, joined tables and table blocking', 'Till with staff PINs, table QR ordering and collection orders', 'Stock that counts down as you sell', 'Day sheets, kitchen sheets and printable menus'], 'floor', 'home-operations'],
-  ['03', 'Growth', 'growth', 'Bring guests back, and see what’s working', 'Thank-you emails ask happy guests for a review. Reports show covers, no-shows and where bookings come from. Your brand runs through every email, voucher, QR card and poster.', ['Reports on covers, sources, no-shows and busy times', 'Thank-you emails with your review link', 'Marketing list with proper consent and unsubscribe', 'Design studio for emails, vouchers, QR cards and posters', 'Listing on the Green Dining Guide'], 'report', 'home-growth'],
-] as $k => [$num, $name, $page, $title, $text, $points, $mock, $img])
-  <section class="x-sec x-pillar {{ $k % 2 ? 'flip' : '' }}">
-    <div class="x-wrap x-pillar-grid">
-      <div>
-        <p class="x-eyebrow"><span class="x-tag">{{ $num }}</span> {{ $name }}</p>
-        <h2>{{ $title }}</h2>
-        <p class="x-sub">{{ $text }}</p>
-        <ul class="x-ticks">@foreach ($points as $pt)<li>{{ $pt }}</li>@endforeach</ul>
-        <a class="btn btn-ghost" href="{{ $site }}/{{ $page }}">Explore {{ $name }} →</a>
+<section class="s2-facts s2-light">
+  <div class="s2-wrap s2-facts-in">
+    @foreach ([['0', '%', 'booking fees, on any booking'], ['9', '', 'modules, from tables to tee times'], ['1', '', 'guest list across everything'], ['1', '', 'bill per guest, settled at check-out']] as [$n, $u, $t])
+      <div data-rv><b class="s2-display"><span data-count="{{ $n }}">{{ $n }}</span>{{ $u }}</b><span>{{ $t }}</span></div>
+    @endforeach
+  </div>
+</section>
+
+<section class="s2-mkt">
+  <div class="s2-wrap s2-mkt-in">
+    <div class="s2-mkt-pic" data-parallax><div class="s2-mkt-ui" style="--c:#d4848a">@include('public.site.ui.marketing')</div></div>
+    <div>
+      <span class="s2-label" data-rv>Guest marketing</span>
+      <h2 class="s2-display" data-rv>Bring them back.<br><em>Automatically.</em></h2>
+      <div class="s2-mkt-list">
+        @foreach (array_slice(\App\Support\SiteModules::MARKETING, 0, 4) as [$t, $d])<div data-rv><b>{{ $t }}</b><span>{{ $d }}</span></div>@endforeach
       </div>
-      <div class="x-pillar-art">
-        @include('public.partials.ph', ['key' => $img, 'ratio' => '4 / 3'])
-        <div class="x-float x-float-b">@include('public.site.mock.' . $mock)</div>
-      </div>
-    </div>
-  </section>
-@endforeach
-
-<section class="x-sec x-tint">
-  <div class="x-wrap">
-    <p class="x-eyebrow center">Everything included</p>
-    <h2 class="center">The tools a restaurant actually uses</h2>
-    <div class="x-tools">
-      @foreach ([
-        ['calendar', 'Online bookings', 'Booking page and website widget'],
-        ['clock', 'Diary timeline', 'Drag and drop, full screen'],
-        ['floor', 'Live floor plan', 'Free, booked, seated, blocked'],
-        ['mail', 'Reminders', 'Email and two-way text'],
-        ['pound', 'Deposits', 'Paid to your own Stripe'],
-        ['hourglass', 'Waitlist', 'Fills cancellations for you'],
-        ['users', 'Guest profiles', 'Allergies, notes, visits'],
-        ['cake', 'Events and groups', 'Set menus and pre-orders'],
-        ['gift', 'Gift vouchers', 'Sold online, printed or emailed'],
-        ['register', 'Till', 'Bills, courses, staff PINs'],
-        ['bag', 'Ordering', 'Table QR and collection'],
-        ['box', 'Stock', 'Counts down as you sell'],
-        ['utensils', 'Digital menu', 'Allergens and dietary filters'],
-        ['print', 'Printable menus', '12 templates to start from'],
-        ['palette', 'Design studio', 'Your brand everywhere'],
-        ['chart', 'Reports', 'Covers, sources, no-shows'],
-      ] as [$ic, $t, $d])
-        <div class="x-tool">@include('partials.icon', ['name' => $ic])<b>{{ $t }}</b><span>{{ $d }}</span></div>
-      @endforeach
+      <a class="s2-pill s2-pill-line" href="{{ $site }}/marketing" data-rv>More on guest marketing</a>
     </div>
   </div>
 </section>
-
-<section class="x-sec">
-  <div class="x-wrap">
-    <p class="x-eyebrow center">The BookSuite difference</p>
-    <h2 class="center">Fair, simple and yours</h2>
-    <div class="x-diff">
-      <div><b>No fee per cover</b><p>One price a month. A busy Saturday costs you nothing extra.</p></div>
-      <div><b>One system, not five</b><p>Bookings, till, ordering, vouchers and stock share the same guests and tables.</p></div>
-      <div><b>Your guests, your data</b><p>You own your guest list and can export it any time. Stored in London.</p></div>
-      <div><b>No contract</b><p>Month to month or yearly. Cancel whenever you like.</p></div>
-    </div>
-  </div>
-</section>
-
-<section class="x-sec x-tint">
-  <div class="x-wrap">
-    <p class="x-eyebrow center">Pricing</p>
-    <h2 class="center">Pick a plan when you’re ready</h2>
-    <p class="x-sub center">Every plan includes unlimited bookings and covers. Try everything free for {{ $trial }} days first.</p>
-    <div style="margin-top:26px">@include('public.plans', ['plans' => $plans])</div>
-  </div>
-</section>
-
-<section class="x-sec">
-  <div class="x-wrap x-narrow">
-    <h2 class="center">Questions restaurants ask</h2>
-    @include('public.partials.faq', ['faqs' => array_slice(\App\Http\Controllers\Public\SiteController::FAQS, 0, 8)])
-    <p class="center"><a href="{{ $site }}/help">More answers in Help →</a></p>
-  </div>
-</section>
-
-@include('public.site.cta')
 @endsection

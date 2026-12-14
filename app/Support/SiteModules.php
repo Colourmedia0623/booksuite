@@ -1,0 +1,191 @@
+<?php
+
+namespace App\Support;
+
+/** The words for the marketing site: each module, each kind of venue, and guest marketing. */
+class SiteModules
+{
+    /** slug => module. 'colour' is the panel colour; 'mock' is the product picture drawn in HTML. */
+    public const MODULES = [
+        'tables' => [
+            'name' => 'Tables', 'colour' => '#5f6d52', 'mock' => 'tables',
+            'kicker' => 'Restaurants, bars and cafés',
+            'title' => 'Every table, every service, one calendar',
+            'lead' => 'Online bookings with no fees, a live calendar and floor plan, reminders that guests answer, deposits, a waitlist, menus and a till, all working from the same picture of the room.',
+            'points' => [
+                ['Bookings that fill the room', 'Guests book from your website, Google, Instagram or a link, and only see times you can really seat. Reminders go out by email and text, and guests confirm or cancel with one tap.'],
+                ['A calendar the whole team can read', 'Every table across the service on one timeline. Drag a booking to move it, seat walk-ins in two taps, and see allergies and occasions in red before the guest sits down.'],
+                ['Till, menus and stock in the same place', 'Bills open from the booking, staff log in with a PIN, and stock comes off as dishes are sold. Cash-up and VAT reports are ready at the end of the night.'],
+            ],
+            'list' => ['No booking fees', 'Live floor plan', 'Deposits and card guarantees', 'Waitlist', 'Group and private dining enquiries', 'Gift vouchers', 'Till with staff PINs', 'Stock and recipes', 'Menu screens'],
+        ],
+        'fulfilment' => [
+            'name' => 'Fulfilment', 'colour' => '#c9727a', 'mock' => 'fulfilment',
+            'kicker' => 'Ordering, collection and delivery',
+            'title' => 'Take orders at the table, at the counter and at the door',
+            'lead' => 'Guests order from a QR code at the table, for collection or for delivery, or from a self-serve kiosk. Orders land on one board for the kitchen and go on the same till as everything else.',
+            'points' => [
+                ['QR ordering at the table', 'Guests scan, order and pay from their phone. The order goes straight to the kitchen with the table number on it.'],
+                ['Collection and delivery', 'Your own ordering page, with collection times you control and delivery zones by postcode. No commission on each order.'],
+                ['One orders board', 'New, cooking and ready, for every channel, with an order-number screen for guests.'],
+            ],
+            'list' => ['QR table ordering', 'Click and collect', 'Delivery by postcode', 'Self-serve kiosk', 'Order-number screen', 'Kitchen board', 'Same till and stock'],
+        ],
+        'accommodation' => [
+            'name' => 'Accommodation', 'colour' => '#5e85a0', 'mock' => 'accommodation',
+            'kicker' => 'Hotels, B&Bs, cottages and glamping',
+            'title' => 'Sell every room, cottage and lodge from your own website',
+            'lead' => 'A booking page that shows your lowest price on every date, a front desk that runs the day, housekeeping lists, and calendar sync with Airbnb, Booking.com and Vrbo so you never double-book.',
+            'points' => [
+                ['Book direct, keep the commission', 'Guests choose the kind of place, see the lowest price on each date, and book and pay a deposit on your own site. Add breakfast, dogs, cots and extras as they go.'],
+                ['A front desk that runs the day', 'Arrivals, departures and who is in house on one screen. Check in, move rooms, take payments and charge the bar and restaurant to the room.'],
+                ['Rooms, and everything else', 'Hotel rooms, cottages, apartments, lodges, caravans, glamping and pitches, each with their own prices, photos and rules.'],
+            ],
+            'list' => ['Lowest price calendar', 'Deposits and payments', 'Extras and packages', 'Front desk', 'Housekeeping lists', 'Charge to room', 'Airbnb, Booking.com and Vrbo sync', 'Several restaurants per hotel'],
+        ],
+        'conferencing' => [
+            'name' => 'Conferencing', 'colour' => '#c49a55', 'mock' => 'conferencing',
+            'kicker' => 'Conferences, weddings and functions',
+            'title' => 'From enquiry to signed proposal to function sheet',
+            'lead' => 'Function rooms with their layouts and capacities, meals and breaks, equipment hire and packages. Send a proposal the client accepts online, take the deposit and balance by card, and print the function sheet for the team.',
+            'points' => [
+                ['Proposals clients accept online', 'Build the day from your rooms, day delegate rates, menus and equipment. The client gets a clear proposal, accepts it with their name and pays the deposit by card.'],
+                ['Payments that chase themselves', 'A deposit to confirm and a balance before the day, or your own instalments. See what is overdue at a glance.'],
+                ['A function sheet for every team', 'Timings, numbers, dietary needs in red, equipment to set up, and a run of the day for the kitchen, bar and events team.'],
+            ],
+            'list' => ['Rooms and layouts', 'Day delegate and 24-hour rates', 'Meals, breaks and drinks', 'Equipment hire', 'Online proposals', 'Deposits and balances', 'Function sheets', 'Clash and capacity checks'],
+        ],
+        'memberships' => [
+            'name' => 'Memberships', 'colour' => '#b98580', 'mock' => 'memberships',
+            'kicker' => 'Spa, golf and leisure club members',
+            'title' => 'Memberships that renew themselves',
+            'lead' => 'Monthly or yearly plans paid by card automatically, by link or at reception. Members get their own prices, book further ahead and manage everything in their own account.',
+            'points' => [
+                ['Paid on time, automatically', 'Card subscriptions renew on their own. Reminders go out before renewal, failed payments get a grace period, and you see who is overdue.'],
+                ['Benefits that apply themselves', 'Free or discounted treatments, rounds and classes, members-only times and booking further ahead, applied when they book.'],
+                ['An account for every guest', 'Members and anyone who books get a password-protected account with their bookings, membership and payments.'],
+            ],
+            'list' => ['Card subscriptions', 'Pay by link', 'Recorded at reception', 'Renewal reminders', 'Member prices', 'Members-only services', 'Guest accounts'],
+        ],
+        'spa' => [
+            'name' => 'Spa', 'colour' => '#4f7a5a', 'mock' => 'spa',
+            'kicker' => 'Day spas and hotel spas',
+            'title' => 'A spa calendar that knows every room and therapist',
+            'lead' => 'Treatments booked online and at reception, a calendar by therapist or by room, health notes in red, products used and sold, and treatments charged to the room or paid on the till.',
+            'points' => [
+                ['Book the right room and the right person', 'Each treatment knows which rooms and therapists it needs, so guests only see times that really work. Couples and groups book together.'],
+                ['Health notes where they matter', 'Allergies and health alerts show in red on the calendar, the booking and the therapist’s day sheet.'],
+                ['Products, stock and the till', 'Products used in a treatment come out of stock and add to its cost. Retail products sell on the spa till.'],
+            ],
+            'list' => ['Online spa booking', 'Calendar by therapist or room', 'Thermal suite capacity', 'Health alerts in red', 'Products and stock', 'Spa till', 'Day sheets per therapist'],
+        ],
+        'golf' => [
+            'name' => 'Golf', 'colour' => '#46553c', 'mock' => 'golf',
+            'kicker' => 'Golf clubs and resorts',
+            'title' => 'Tee times across every course',
+            'lead' => 'A tee sheet for each course, four-balls priced per player, lessons with your pros, simulators and bays, members’ booking windows, and visitors booking and paying online.',
+            'points' => [
+                ['A tee sheet for each course', 'Set the interval between tee times, see who is out on each course, and move groups with a drag.'],
+                ['Members first', 'Members book further ahead and pay member rates. Visitors book what is left online.'],
+                ['Lessons, simulators and the shop', 'Book lessons with each pro and time in the simulators, and sell from the pro shop on the same till.'],
+            ],
+            'list' => ['Several courses', 'Tee intervals', 'Per-player prices', 'Lessons with pros', 'Simulators and bays', 'Member booking windows', 'Online booking for visitors'],
+        ],
+        'facilities' => [
+            'name' => 'Facilities', 'colour' => '#6f93ab', 'mock' => 'facilities',
+            'kicker' => 'Courts, ranges, gyms and pools',
+            'title' => 'Courts, ranges, the gym and the pool, all bookable',
+            'lead' => 'Tennis, padel and squash courts, archery and shooting, gym inductions, swim slots and classes, each with its own calendar, coaches and opening hours.',
+            'points' => [
+                ['Shared or private', 'A court takes one booking at a time; a pool or a class takes as many people as it holds. BookSuite counts for you.'],
+                ['Coaches and instructors', 'Book lessons with the right person, from the same staff list as the rest of the venue.'],
+                ['Open to guests and members', 'Hotel guests, members and visitors each book what they are allowed to, at their own price.'],
+            ],
+            'list' => ['Tennis, padel and squash', 'Archery and shooting', 'Gym, pool and classes', 'Capacity per session', 'Coaches and instructors', 'Member prices', 'Online booking'],
+        ],
+        'activities' => [
+            'name' => 'Activities', 'colour' => '#a8804a', 'mock' => 'activities',
+            'kicker' => 'Experiences and outdoor activities',
+            'title' => 'Turn your setting into things to book',
+            'lead' => 'Fishing, bike hire, guided walks, paddleboarding or anything else guests can do, with places limited, guides and kit, prices per person and online booking.',
+            'points' => [
+                ['Anything with a time and a place', 'Set up each activity with its length, how many can go, who leads it and what it needs.'],
+                ['Sold with the stay', 'Guests add activities to their stay or book them on their own, and pay online or on arrival.'],
+                ['Guides on the day sheet', 'See who is leading what, and who is booked on it, on a printed day sheet.'],
+            ],
+            'list' => ['Any activity', 'Places per session', 'Guides and instructors', 'Per-person prices', 'Online booking', 'Charge to room'],
+        ],
+    ];
+
+    /** slug => kind of venue, with the modules it usually runs. */
+    public const SECTORS = [
+        'restaurants' => [
+            'name' => 'Restaurants, pubs and cafés', 'short' => 'Restaurants', 'colour' => '#5f6d52', 'mock' => 'tables',
+            'title' => 'Fill the tables, keep the regulars',
+            'lead' => 'One system for bookings, the floor, the till and ordering, with no fee on any booking.',
+            'modules' => ['tables', 'fulfilment', 'conferencing'],
+            'benefits' => [
+                ['No booking fees, ever', 'One monthly price, however many covers you take.'],
+                ['Fewer no-shows', 'Reminders guests answer with one tap, and deposits when you want them.'],
+                ['A calmer service', 'The calendar, floor plan, kitchen and till share one live picture.'],
+                ['Guests that come back', 'Profiles, review requests and email campaigns to guests who said yes.'],
+            ],
+        ],
+        'hotels' => [
+            'name' => 'Hotels', 'short' => 'Hotels', 'colour' => '#5e85a0', 'mock' => 'accommodation',
+            'title' => 'Rooms, restaurants, spa and events in one place',
+            'lead' => 'Sell rooms direct, seat hotel guests in your restaurants, book the spa and golf, and run conferences and weddings, with every charge on one bill.',
+            'modules' => ['accommodation', 'tables', 'conferencing', 'spa', 'golf', 'memberships'],
+            'benefits' => [
+                ['Book direct', 'A booking page with your lowest price on every date, extras and packages, and deposits taken online.'],
+                ['One bill per guest', 'Dinner, drinks, treatments and rounds charged to the room and settled at check-out.'],
+                ['Every outlet in one place', 'Several restaurants and bars, the spa, leisure and events, each with its own calendar.'],
+                ['Know your guests', 'One profile across rooms, dining, spa and events, with allergies and preferences everywhere.'],
+            ],
+        ],
+        'accommodation' => [
+            'name' => 'B&Bs, cottages and holiday lets', 'short' => 'B&Bs & accommodation', 'colour' => '#6f93ab', 'mock' => 'accommodation',
+            'title' => 'Small places, big on direct bookings',
+            'lead' => 'A lovely booking page for your rooms, cottages, lodges or pitches, calendar sync with the big sites, and simple tools for the day.',
+            'modules' => ['accommodation', 'activities', 'tables'],
+            'benefits' => [
+                ['Your own booking page', 'Photos, beds, dogs, cots and features, with the lowest price on each date.'],
+                ['No double bookings', 'Calendar sync with Airbnb, Booking.com and Vrbo.'],
+                ['Less admin', 'Confirmation emails, housekeeping lists and payments, done for you.'],
+                ['Sell the extras', 'Breakfast, hampers, late check-out, bike hire and activities added when they book.'],
+            ],
+        ],
+        'leisure' => [
+            'name' => 'Spas, golf and leisure clubs', 'short' => 'Spas & golf clubs', 'colour' => '#4f7a5a', 'mock' => 'golf',
+            'title' => 'Treatments, tee times, courts and members',
+            'lead' => 'A calendar for each part of the club, memberships that renew themselves, and online booking for members and visitors.',
+            'modules' => ['spa', 'golf', 'facilities', 'activities', 'memberships', 'tables'],
+            'benefits' => [
+                ['A calendar for every area', 'Spa, golf, courts, gym and pool, each with its own staff, hours and rules.'],
+                ['Members looked after', 'Subscriptions, member prices, booking windows and their own account.'],
+                ['Visitors book online', 'Spa days, rounds and court time sold online, with health notes taken as they book.'],
+                ['The clubhouse too', 'The restaurant, bar and pro shop on the same till and guest list.'],
+            ],
+        ],
+    ];
+
+    /** Guest marketing: only what BookSuite does. */
+    public const MARKETING = [
+        ['Email campaigns', 'Write a campaign, choose who gets it (regulars, guests who stayed, birthdays this month, guests you have not seen for six months) and send it. See who opened and clicked.'],
+        ['Emails that send themselves', 'A thank-you after a stay, a birthday greeting with an offer, and a “we miss you” to guests who have not been back for a while.'],
+        ['Reviews and return visits', 'The morning after a visit, a thank-you email with your review link and a button to book again.'],
+        ['Booking from social and search', 'Book buttons for Instagram, Facebook and your Google Business Profile, so a guest who finds you can book there and then.'],
+        ['Consent done properly', 'Guests choose to hear from you when they book. Consent is recorded, and every email has a one-click unsubscribe.'],
+        ['One guest list', 'Rooms, tables, spa, golf and events all add to the same profile, so every campaign knows who it is talking to.'],
+    ];
+
+    public static function module(string $slug): ?array
+    {
+        return isset(self::MODULES[$slug]) ? self::MODULES[$slug] + ['slug' => $slug] : null;
+    }
+
+    public static function sector(string $slug): ?array
+    {
+        return isset(self::SECTORS[$slug]) ? self::SECTORS[$slug] + ['slug' => $slug] : null;
+    }
+}

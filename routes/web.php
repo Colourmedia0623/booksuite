@@ -19,6 +19,9 @@ Route::get('/pricing', [SiteController::class, 'pricing'])->name('pricing');
 foreach (SiteController::PAGES as $page) {
     Route::get('/' . $page, [SiteController::class, 'page'])->name($page);
 }
+Route::get('/modules/{module}', [SiteController::class, 'module'])->where('module', '[a-z-]+')->name('site.module');
+Route::get('/for/{sector}', [SiteController::class, 'sector'])->where('sector', '[a-z-]+')->name('site.sector');
+Route::get('/marketing', [SiteController::class, 'marketing'])->name('site.marketing');
 Route::get('/features/{feature}', [SiteController::class, 'feature'])->where('feature', '[a-z0-9-]+')->name('feature');
 Route::post('/contact', [SiteController::class, 'contact'])->middleware('throttle:5,10')->name('contact.send');
 Route::get('/sitemap.xml', [SiteController::class, 'sitemap']);
