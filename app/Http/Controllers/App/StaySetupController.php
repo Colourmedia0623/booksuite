@@ -36,7 +36,9 @@ class StaySetupController extends Controller
 
     public function editType(Restaurant $restaurant, ?StayType $type = null)
     {
-        $type ??= new StayType(['kind' => 'room', 'sleeps' => 2, 'included' => 2, 'min_nights' => 1, 'max_nights' => 28, 'breakfast' => 'none', 'active' => true]);
+        $kind = array_key_exists((string) request('kind'), StayType::KINDS) ? (string) request('kind') : 'room';
+        $holiday = ! in_array($kind, ['room', 'dorm'], true);
+        $type ??= new StayType(['kind' => $kind, 'sleeps' => $holiday ? 4 : 2, 'included' => $holiday ? 4 : 2, 'min_nights' => $holiday ? 3 : 1, 'max_nights' => 28, 'breakfast' => 'none', 'active' => true]);
         abort_unless(! $type->exists || $type->restaurant_id === $restaurant->id, 404);
         return view('app.stays.type', ['t' => $type]);
     }
@@ -110,6 +112,10 @@ class StaySetupController extends Controller
             for ($i = 1; $i <= $d['units']; $i++) {
                 $this->makeUnit($restaurant, $type, $d['units'] === 1 ? $type->name : $type->name . ' ' . $i);
             }
+        }
+        // A holiday property goes back to the Holiday lets module; rooms to Rooms & prices.
+        if ($restaurant->allows('lets') && ! in_array($type->kind, ['room', 'dorm'], true)) {
+            return redirect()->route('app.lets.index', $restaurant)->with('ok', $type->name . ' saved.');
         }
         return redirect()->route('app.stays.setup', $restaurant)->with('ok', $type->name . ' saved.');
     }

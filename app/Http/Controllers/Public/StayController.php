@@ -24,7 +24,7 @@ class StayController extends Controller
     public function search(Request $request, Restaurant $restaurant)
     {
         // An agency's or a cottage's own start page: the property search.
-        if ($restaurant->setting('stays_index') === 'properties' && ! $request->hasAny(['arrival', 'type', 'kind', 'browse', 'skip'])) {
+        if ($restaurant->allows('lets') && $restaurant->setting('stays_index') === 'properties' && ! $request->hasAny(['arrival', 'type', 'kind', 'browse', 'skip'])) {
             return redirect()->route('public.properties', [$restaurant] + $request->only(['embed', 'adults', 'children', 'code']));
         }
         $open = $this->open($restaurant);
@@ -112,6 +112,7 @@ class StayController extends Controller
      */
     public function properties(Request $request, Restaurant $restaurant)
     {
+        abort_unless($restaurant->allows('lets'), 404);
         $open = $this->open($restaurant);
         $embed = $this->embed($request);
         [$arrival, , $adults, $children] = $this->criteria($request, $restaurant);

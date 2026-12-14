@@ -16,7 +16,7 @@ class StayOwnersController extends Controller
     public function index(Restaurant $restaurant)
     {
         $owners = $restaurant->stayOwners()->withCount('types')->get();
-        return view('app.stays.owners', ['owners' => $owners, 'unowned' => $restaurant->stayTypes()->whereNull('stay_owner_id')->count()]);
+        return view('app.lets.owners', ['owners' => $owners, 'unowned' => $restaurant->stayTypes()->whereNull('stay_owner_id')->count()]);
     }
 
     public function save(Request $request, Restaurant $restaurant, ?StayOwner $owner = null)
@@ -31,14 +31,14 @@ class StayOwnersController extends Controller
             $owner->restaurant_id = $restaurant->id;
         }
         $owner->save();
-        return redirect()->route('app.stays.owner', [$restaurant, $owner])->with('ok', $owner->name . ' saved.');
+        return redirect()->route('app.lets.owner', [$restaurant, $owner])->with('ok', $owner->name . ' saved.');
     }
 
     public function show(Request $request, Restaurant $restaurant, StayOwner $owner)
     {
         abort_unless($owner->restaurant_id === $restaurant->id, 404);
         [$from, $to] = $this->period($request, $restaurant);
-        return view('app.stays.owner', ['o' => $owner, 'from' => $from, 'to' => $to, 's' => OwnerStatement::for($owner, $from, $to),
+        return view('app.lets.owner', ['o' => $owner, 'from' => $from, 'to' => $to, 's' => OwnerStatement::for($owner, $from, $to),
             'types' => $owner->types()->get(), 'free' => $restaurant->stayTypes()->whereNull('stay_owner_id')->get(['id', 'name'])]);
     }
 
@@ -64,7 +64,7 @@ class StayOwnersController extends Controller
     {
         abort_unless($owner->restaurant_id === $restaurant->id, 404);
         $owner->delete();
-        return redirect()->route('app.stays.owners', $restaurant)->with('ok', 'Owner removed. Their properties are still here, now without an owner.');
+        return redirect()->route('app.lets.owners', $restaurant)->with('ok', 'Owner removed. Their properties are still here, now without an owner.');
     }
 
     /** A new private link for the owner: the old one stops working. */
@@ -102,15 +102,6 @@ class StayOwnersController extends Controller
         abort_unless($payout->restaurant_id === $restaurant->id, 404);
         $payout->delete();
         return back()->with('ok', 'Payout removed.');
-    }
-
-    /** The agency's standard commission. */
-    public function settings(Request $request, Restaurant $restaurant)
-    {
-        $d = $request->validate(['owners_commission' => 'required|numeric|min:0|max:100']);
-        $restaurant->settings = array_merge($restaurant->settings ?? [], ['owners_commission' => (float) $d['owners_commission']]);
-        $restaurant->save();
-        return back()->with('ok', 'Standard commission saved.');
     }
 
     /** The statement period: a month (?month=2026-12), or a from/to range. */

@@ -18,6 +18,8 @@ class Modules
             ['ordering', 'delivery', 'kiosk'], []],
         'accommodation' => ['Accommodation', 'Rooms, cottages, apartments, lodges, glamping and pitches: online booking, the front desk, housekeeping and calendar sync.', 'bed',
             ['stays'], []],
+        'lets' => ['Holiday lets', 'Holiday cottages and letting agencies: property pages and search, short breaks and seasons, a rates calendar, owners with commission and statements, and widgets for your website.', 'home',
+            ['lets'], []],
         'conferencing' => ['Conferencing', 'Conferences, weddings and functions: rooms and layouts, meals and breaks, equipment hire, packages, proposals clients accept and pay online, and function sheets.', 'timeline',
             ['functions'], []],
         'memberships' => ['Memberships', 'Membership plans, card subscriptions and renewals, member prices, and a password-protected account for members and anyone who books.', 'users',

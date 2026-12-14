@@ -33,6 +33,7 @@ class Restaurant extends Model
         'pos' => ['Till (POS)', 'Bills, staff PINs and the audit log'],
         'stock' => ['Stock', 'Stock items, recipes and stock orders'],
         'stays' => ['Accommodation (module)', 'Rooms, cottages, glamping and pitches: booking, calendar, housekeeping and calendar sync'],
+        'lets' => ['Holiday lets (module)', 'Holiday cottages and letting agencies: property search and pages, short breaks, a rates calendar, owners, commission and statements, and website widgets'],
         'functions' => ['Conferencing (module)', 'Conferences, weddings and functions: function rooms and layouts, meals, refreshments and equipment hire, packages, proposals clients accept and pay online, and function sheets'],
         'members' => ['Memberships (module)', 'Membership plans, subscriptions and renewals, and a password-protected account for members and anyone who books'],
         'spa' => ['Spa (module)', 'Treatments, therapists, treatment rooms and the thermal suite, with its own calendar and online booking'],
@@ -482,6 +483,10 @@ class Restaurant extends Model
         if ($feature === 'leisure') {
             return collect(\App\Support\Modules::LEISURE)->contains(fn ($m) => $this->allows($m));
         }
+        // Holiday lets runs on the accommodation engine: an agency doesn't need the Accommodation module too.
+        if ($feature === 'stays' && $this->allows('lets')) {
+            return true;
+        }
         $f = $this->features ?? [];
         if (in_array($feature, $f['off'] ?? [], true)) {
             return false;
@@ -490,6 +495,13 @@ class Restaurant extends Model
             return true;
         }
         return $this->planAllows($feature);
+    }
+
+    /** The Accommodation module itself (rooms, front desk, housekeeping), not just the engine Holiday lets uses. */
+    public function hasAccommodation(): bool
+    {
+        $f = $this->features ?? [];
+        return ! in_array('stays', $f['off'] ?? [], true) && (in_array('stays', $f['on'] ?? [], true) || $this->planAllows('stays'));
     }
 
     public function planAllows(string $feature): bool

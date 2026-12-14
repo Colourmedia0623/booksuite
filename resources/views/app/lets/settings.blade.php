@@ -1,0 +1,24 @@
+@extends('layouts.app')
+@section('title', 'Holiday lets settings')
+@section('heading', 'Holiday lets')
+@php $r = $restaurant; @endphp
+@section('content')
+@include('app.lets.nav')
+@if ($errors->any())<div class="notice notice-warn">{{ $errors->first() }}</div>@endif
+<form method="post" action="{{ route('app.lets.settings.save', $r) }}" class="card" style="max-width:760px">@csrf
+  <h2>Settings</h2>
+  <label class="switch" style="margin-bottom:12px"><input type="checkbox" name="stays_on" value="1" @checked($r->setting('stays_on'))> Guests can book online</label>
+  <div class="grid-2">
+    <label class="field"><span>Standard commission <small class="muted">(% of the accommodation price)</small></span><input type="number" step="0.01" min="0" max="100" name="owners_commission" value="{{ $r->setting('owners_commission') ?? 20 }}" required></label>
+    <label class="field"><span>Guests can book up to <small class="muted">(days ahead)</small></span><input type="number" min="30" max="1100" name="stays_ahead_days" value="{{ $r->setting('stays_ahead_days') ?? 365 }}" required></label>
+  </div>
+  <label class="field"><span>“Stay” in your booking pages’ menu opens</span><select name="stays_index"><option value="properties" @selected($r->setting('stays_index') === 'properties')>The property search (cottages, agencies)</option><option value="rooms" @selected($r->setting('stays_index') !== 'properties')>The rooms list (hotels, B&amp;Bs)</option></select></label>
+  <p class="muted" style="font-size:13px">An owner or a property can have its own commission. Each booking keeps the commission it was made with.</p>
+  <button class="btn btn-primary">Save</button>
+</form>
+<div class="card" style="max-width:760px">
+  <h2>Payments and policies</h2>
+  <p class="muted" style="margin-top:0">Deposits, when the balance is due, cancellation, check-in times, the dog fee, and the policies guests agree to are shared with rooms.</p>
+  <a class="btn btn-ghost" href="{{ route('app.stays.setup', $r) }}#settings">Payments, deposits and policies</a>
+</div>
+@endsection

@@ -1,0 +1,61 @@
+<?php
+
+namespace App\Http\Controllers\App;
+
+use App\Http\Controllers\Controller;
+use App\Models\Restaurant;
+use App\Models\Stay;
+use App\Models\StayType;
+use Carbon\CarbonImmutable;
+use Illuminate\Http\Request;
+
+/** The Holiday lets module: its properties, the way into the rates calendar, and its settings. */
+class LetsController extends Controller
+{
+    /** Holiday properties, not hotel rooms. */
+    public static function properties(Restaurant $r)
+    {
+        return $r->stayTypes()->with(['owner', 'units'])->get()->filter(fn (StayType $t) => ! in_array($t->kind, ['room', 'dorm'], true))->values();
+    }
+
+    public function index(Restaurant $restaurant)
+    {
+        $props = self::properties($restaurant);
+        $today = CarbonImmutable::createFromFormat('!Y-m-d', $restaurant->wallNow()->format('Y-m-d'), 'UTC');
+        $ids = $props->pluck('id');
+        $live = ['confirmed', 'checked_in', 'awaiting_payment'];
+        $next = Stay::whereIn('stay_type_id', $ids)->whereIn('status', $live)->where('arrival', '>=', $today->format('Y-m-d'))->orderBy('arrival')->get()->groupBy('stay_type_id')->map->first();
+        $now = Stay::whereIn('stay_type_id', $ids)->whereIn('status', ['confirmed', 'checked_in'])->where('arrival', '<=', $today->format('Y-m-d'))->where('departure', '>', $today->format('Y-m-d'))->pluck('stay_type_id')->all();
+        $month = Stay::whereIn('stay_type_id', $ids)->whereIn('status', ['confirmed', 'checked_in', 'checked_out'])->where('departure', '>=', $today->startOfMonth()->format('Y-m-d'))->where('departure', '<=', $today->endOfMonth()->format('Y-m-d'));
+        return view('app.lets.index', ['props' => $props, 'next' => $next, 'now' => $now, 'today' => $today,
+            'stats' => [
+                'arriving' => Stay::whereIn('stay_type_id', $ids)->whereIn('status', $live)->whereBetween('arrival', [$today->format('Y-m-d'), $today->addDays(6)->format('Y-m-d')])->count(),
+                'ahead' => Stay::whereIn('stay_type_id', $ids)->whereIn('status', $live)->where('arrival', '>=', $today->format('Y-m-d'))->count(),
+                'month' => (int) (clone $month)->sum('room_pence'),
+                'commission' => (int) (clone $month)->sum('commission_pence'),
+                'owners' => $restaurant->stayOwners()->count(),
+            ]]);
+    }
+
+    /** The rates calendar opens on the first property. */
+    public function rates(Restaurant $restaurant)
+    {
+        $first = self::properties($restaurant)->first();
+        return $first ? redirect()->route('app.lets.ratecal', [$restaurant, $first]) : redirect()->route('app.lets.index', $restaurant)->with('ok', 'Add a property first.');
+    }
+
+    public function settings(Restaurant $restaurant)
+    {
+        return view('app.lets.settings');
+    }
+
+    public function saveSettings(Request $request, Restaurant $restaurant)
+    {
+        $d = $request->validate(['owners_commission' => 'required|numeric|min:0|max:100', 'stays_index' => 'required|in:rooms,properties',
+            'stays_ahead_days' => 'required|integer|min:30|max:1100']);
+        $restaurant->settings = array_merge($restaurant->settings ?? [], ['owners_commission' => (float) $d['owners_commission'], 'stays_index' => $d['stays_index'],
+            'stays_ahead_days' => (int) $d['stays_ahead_days'], 'stays_on' => $request->boolean('stays_on')]);
+        $restaurant->save();
+        return back()->with('ok', 'Settings saved.');
+    }
+}

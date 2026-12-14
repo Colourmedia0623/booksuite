@@ -56,7 +56,7 @@ class StayRatesController extends Controller
                 'season' => $season?->name, 'taken' => $taken[$k] ?? 0,
             ];
         }
-        return view('app.stays.ratecal', ['t' => $type, 'from' => $from, 'days' => $days, 'units' => $units->count(), 'today' => $today->format('Y-m-d'),
+        return view('app.lets.ratecal', ['t' => $type, 'from' => $from, 'days' => $days, 'units' => $units->count(), 'today' => $today->format('Y-m-d'),
             'types' => $restaurant->stayTypes()->get(['id', 'name'])]);
     }
 
@@ -95,7 +95,7 @@ class StayRatesController extends Controller
             $row->save();
             $n++;
         }
-        return redirect()->route('app.stays.ratecal', [$restaurant, $type, 'month' => $from->format('Y-m')])
+        return redirect()->route('app.lets.ratecal', [$restaurant, $type, 'month' => $from->format('Y-m')])
             ->with('ok', $request->boolean('clear') ? $n . ' night' . ($n === 1 ? '' : 's') . ' back to the season prices.' : $n . ' night' . ($n === 1 ? '' : 's') . ' updated.');
     }
 }

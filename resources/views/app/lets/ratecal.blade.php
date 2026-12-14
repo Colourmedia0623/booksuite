@@ -8,16 +8,16 @@
   $dn = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
 @endphp
 @section('content')
-@include('app.stays.nav')
+@include('app.lets.nav')
 @if ($errors->any())<div class="notice notice-warn">{{ $errors->first() }}</div>@endif
 <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:12px">
   <form method="get" class="row" style="gap:8px">
-    <select onchange="location.href=this.value" aria-label="Property">@foreach ($types as $o)<option value="{{ route('app.stays.ratecal', [$r, $o, 'month' => $from->format('Y-m')]) }}" @selected($o->id === $t->id)>{{ $o->name }}</option>@endforeach</select>
+    <select onchange="location.href=this.value" aria-label="Property">@foreach ($types as $o)<option value="{{ route('app.lets.ratecal', [$r, $o, 'month' => $from->format('Y-m')]) }}" @selected($o->id === $t->id)>{{ $o->name }}</option>@endforeach</select>
   </form>
   <div class="row" style="gap:6px">
-    <a class="btn btn-ghost btn-sm" href="{{ route('app.stays.ratecal', [$r, $t, 'month' => $from->subMonths(3)->format('Y-m')]) }}">‹ Earlier</a>
-    <a class="btn btn-ghost btn-sm" href="{{ route('app.stays.ratecal', [$r, $t]) }}">Today</a>
-    <a class="btn btn-ghost btn-sm" href="{{ route('app.stays.ratecal', [$r, $t, 'month' => $from->addMonths(3)->format('Y-m')]) }}">Later ›</a>
+    <a class="btn btn-ghost btn-sm" href="{{ route('app.lets.ratecal', [$r, $t, 'month' => $from->subMonths(3)->format('Y-m')]) }}">‹ Earlier</a>
+    <a class="btn btn-ghost btn-sm" href="{{ route('app.lets.ratecal', [$r, $t]) }}">Today</a>
+    <a class="btn btn-ghost btn-sm" href="{{ route('app.lets.ratecal', [$r, $t, 'month' => $from->addMonths(3)->format('Y-m')]) }}">Later ›</a>
     <a class="btn btn-ghost btn-sm" href="{{ route('app.stays.type.edit', [$r, $t]) }}">Property settings</a>
   </div>
 </div>
@@ -46,7 +46,7 @@
     @endforeach
   </div>
 
-  <form method="post" action="{{ route('app.stays.ratecal.save', [$r, $t]) }}" class="card rc-form" data-rcform>@csrf
+  <form method="post" action="{{ route('app.lets.ratecal.save', [$r, $t]) }}" class="card rc-form" data-rcform>@csrf
     <h2>Change nights</h2>
     <p class="muted" style="margin:0 0 10px;font-size:13.5px">Click a night, then another to choose a range. Blank fields stay as they are.</p>
     <div class="grid-2">

@@ -13,7 +13,7 @@
     <div class="row" style="justify-content:space-between;gap:10px;align-items:flex-start">
       <div><h2 style="margin:0">{{ $t->name }}@if (! $t->active) <span class="badge">Hidden</span>@endif</h2>
         <small class="muted">{{ \App\Models\StayType::KINDS[$t->kind] ?? '' }} · sleeps {{ $t->sleeps }} · from {{ $m($t->price_pence) }} a night{{ $t->weekend_pence ? ' (' . $m($t->weekend_pence) . ' Fri & Sat)' : '' }} · {{ $t->min_nights }}+ night{{ $t->min_nights === 1 ? '' : 's' }}</small></div>
-      <div class="row" style="gap:6px"><a class="btn btn-ghost btn-sm" href="{{ route('app.stays.type.edit', [$r, $t]) }}">Change</a><a class="btn btn-ghost btn-sm" href="{{ route('app.stays.ratecal', [$r, $t]) }}">Rates calendar</a>
+      <div class="row" style="gap:6px"><a class="btn btn-ghost btn-sm" href="{{ route('app.stays.type.edit', [$r, $t]) }}">Change</a>@if ($r->allows('lets'))<a class="btn btn-ghost btn-sm" href="{{ route('app.lets.ratecal', [$r, $t]) }}">Rates calendar</a>@endif
         <form method="post" action="{{ route('app.stays.type.delete', [$r, $t]) }}" onsubmit="return confirm('Delete {{ addslashes($t->name) }}?')">@csrf<button class="btn btn-ghost btn-sm">Delete</button></form></div>
     </div>
 
@@ -80,7 +80,7 @@
 
 <div class="card"><h2>Extras</h2><p class="muted" style="margin:0 0 8px">Flowers, champagne, cots, late check-out: guests add them when they book.</p><a class="btn btn-ghost btn-sm" href="{{ route('app.stays.extras', $r) }}">Manage extras ({{ $extras->count() }})</a></div>
 
-<form method="post" enctype="multipart/form-data" action="{{ route('app.stays.settings', $r) }}" class="card">@csrf
+<form method="post" enctype="multipart/form-data" action="{{ route('app.stays.settings', $r) }}" class="card" id="settings">@csrf
   <h2>Booking and payment</h2>
   <label class="switch" style="margin-bottom:12px"><input type="checkbox" name="stays_on" value="1" @checked($set('stays_on'))> Let guests book rooms online</label>
   <div class="grid-2">

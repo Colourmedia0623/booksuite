@@ -3,7 +3,7 @@
   $vhLogo = \App\Support\DesignKit::logoUrl($r);
   $vhArea = request()->route('area');
   $vhLinks = [];
-  $vhStay = $r->setting('stays_index') === 'properties' ? route('public.properties', $r) : route('public.stay.search', $r);
+  $vhStay = $r->allows('lets') && $r->setting('stays_index') === 'properties' ? route('public.properties', $r) : route('public.stay.search', $r);
   if ($r->setting('stays_on')) $vhLinks[] = ['Stay', $vhStay, request()->routeIs('public.stay.*', 'public.properties')];
   // Dining: not for a cottage agency's pages, unless it has chosen restaurants to offer.
   if (($r->setting('stays_index') !== 'properties' || $r->setting('stays_outlets')) && $r->diningOutlets()->isNotEmpty()) $vhLinks[] = ['Dine', route('public.dine', $r), request()->routeIs('public.dine')];

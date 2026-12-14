@@ -7,7 +7,7 @@
   $snip = fn ($html) => $html . "\n" . '<script src="' . $js . '" async></script>';
 @endphp
 @section('content')
-@include('app.stays.nav')
+@include('app.lets.nav')
 <div class="card">
   <h2>Your booking pages</h2>
   <p class="muted" style="margin-top:0">Hosted by us, with your name, logo and colours. Link to them from your website, emails and social media.</p>
@@ -21,10 +21,6 @@
       <div class="copyline"><input readonly value="{{ route('public.stay.room', [$r, $t]) }}" onclick="this.select()" aria-label="{{ $t->name }} page"><button type="button" class="btn btn-ghost btn-sm" onclick="var i=this.previousElementSibling;i.select();navigator.clipboard&&navigator.clipboard.writeText(i.value);this.textContent='Copied'">Copy</button></div>
     @endforeach
   </details>
-  <form method="post" action="{{ route('app.stays.widgets.save', $r) }}" class="row" style="gap:8px;margin-top:14px;align-items:end;flex-wrap:wrap">@csrf
-    <label class="field" style="margin:0"><span>“Stay” in your booking pages’ menu opens</span><select name="stays_index"><option value="rooms" @selected($r->setting('stays_index') !== 'properties')>The rooms list (hotels, B&amp;Bs)</option><option value="properties" @selected($r->setting('stays_index') === 'properties')>Places to stay, with search (cottages, agencies)</option></select></label>
-    <button class="btn btn-ghost">Save</button>
-  </form>
 </div>
 
 <div class="card">

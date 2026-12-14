@@ -37,7 +37,25 @@
         @php $newEnq = $r->enquiries()->where('status', 'new')->count(); @endphp
         <a class="{{ $is('app.groups*') }}" href="{{ route('app.groups', $r) }}">@include('partials.icon', ['name' => 'cake']) Groups @if ($newEnq)<span class="navcount">{{ $newEnq }}</span>@endif</a>
         <a class="{{ $is('app.events*') }}" href="{{ route('app.events', $r) }}">@include('partials.icon', ['name' => 'sparkle']) Events</a>
-        @if ($r->allows('stays'))
+        @if ($r->allows('lets'))
+          <div class="nav-sec">Holiday lets</div>
+          @if ($mgr)
+            <a class="{{ request()->routeIs('app.lets.index') ? 'on' : '' }}" href="{{ route('app.lets.index', $r) }}">@include('partials.icon', ['name' => 'home']) Properties</a>
+            <a class="{{ request()->routeIs('app.lets.rates', 'app.lets.ratecal') ? 'on' : '' }}" href="{{ route('app.lets.rates', $r) }}">@include('partials.icon', ['name' => 'pound']) Rates calendar</a>
+          @endif
+          @unless ($r->hasAccommodation())
+            <a class="{{ request()->routeIs('app.stays', 'app.stays.show', 'app.stays.folio') ? 'on' : '' }}" href="{{ route('app.stays', $r) }}">@include('partials.icon', ['name' => 'calendar']) Bookings calendar</a>
+            <a class="{{ $is('app.stays.new') }}" href="{{ route('app.stays.new', $r) }}">@include('partials.icon', ['name' => 'plus']) New booking</a>
+            <a class="{{ $is('app.stays.housekeeping') }}" href="{{ route('app.stays.housekeeping', $r) }}">@include('partials.icon', ['name' => 'check']) Changeovers</a>
+          @endunless
+          @if ($mgr)
+            <a class="{{ request()->routeIs('app.lets.owners', 'app.lets.owner') ? 'on' : '' }}" href="{{ route('app.lets.owners', $r) }}">@include('partials.icon', ['name' => 'users']) Owners</a>
+            <a class="{{ $is('app.lets.widgets') }}" href="{{ route('app.lets.widgets', $r) }}">@include('partials.icon', ['name' => 'code']) Website &amp; widgets</a>
+            <a class="{{ $is('app.lets.settings') }}" href="{{ route('app.lets.settings', $r) }}">@include('partials.icon', ['name' => 'settings']) Settings</a>
+          @endif
+          <a href="{{ route('public.properties', $r) }}" target="_blank" rel="noopener">@include('partials.icon', ['name' => 'globe']) Property search page</a>
+        @endif
+        @if ($r->hasAccommodation())
           @php $arrivingToday = \App\Models\Stay::where('restaurant_id', $r->id)->where('arrival', $r->wallNow()->format('Y-m-d'))->whereIn('status', ['confirmed', 'awaiting_payment'])->count(); @endphp
           <div class="nav-sec">Accommodation</div>
           <a class="{{ $is('app.stays.desk') }}" href="{{ route('app.stays.desk', $r) }}">@include('partials.icon', ['name' => 'grid']) Front desk @if ($arrivingToday)<span class="navcount" title="Arriving today">{{ $arrivingToday }}</span>@endif</a>

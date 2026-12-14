@@ -10,7 +10,7 @@
   $detailed = $units->filter(fn ($u) => $u->description || $u->features);
   $holiday = ! in_array($t->kind, ['room', 'dorm'], true);
   $calOnly = $embed && request()->boolean('calendar');
-  $backUrl = $holiday && $types->count() > 1 ? route('public.properties', [$r] + ($embed ? ['embed' => 1] : [])) : route('public.stay.search', [$r] + ($embed ? ['embed' => 1] : []));
+  $backUrl = $holiday && $types->count() > 1 && $r->allows('lets') ? route('public.properties', [$r] + ($embed ? ['embed' => 1] : [])) : route('public.stay.search', [$r] + ($embed ? ['embed' => 1] : []));
   $fac = collect(\App\Models\StayType::FACILITY_GROUPS)->map(fn ($list) => array_intersect_key($list, array_flip((array) $t->amenities)))->filter();
 @endphp
 @unless ($embed)@include('public.partials.venue-head')@endunless
