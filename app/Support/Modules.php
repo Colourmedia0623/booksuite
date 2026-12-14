@@ -12,7 +12,7 @@ class Modules
 {
     /** key => [name, what it does, icon, feature keys it covers, leisure areas it opens] */
     public const LIST = [
-        'catering' => ['Catering', 'Table bookings, the calendar and floor plan, menus, the till, stock, deposits, reminders, vouchers and reports.', 'utensils',
+        'catering' => ['Tables', 'Table bookings, the calendar and floor plan, menus, the till, stock, deposits, reminders, vouchers and reports.', 'utensils',
             ['floor', 'guests', 'export', 'deposits', 'sms', 'waitlist', 'events', 'vouchers', 'reports', 'pos', 'stock', 'boards', 'tips'], []],
         'fulfilment' => ['Fulfilment', 'Orders at the table, for collection and for delivery, the self-serve kiosk and the orders board.', 'bag',
             ['ordering', 'delivery', 'kiosk'], []],
@@ -56,7 +56,7 @@ class Modules
         return null;
     }
 
-    /** A module is on when all of its features are (Catering: when table bookings are, which every plan has). */
+    /** A module is on when all of its features are (Tables: always, as every plan has table bookings). */
     public static function on(Restaurant $r, string $key): bool
     {
         if ($key === 'catering') {
