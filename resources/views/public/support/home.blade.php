@@ -15,7 +15,7 @@
 <section class="sp-wrap">
   <div class="sp-notice" data-rv>
     <span class="s2-label">Support hours</span>
-    <h2 class="s2-display">We’re here {{ strtolower($S::HOURS['standard']) }}.</h2>
+    <h2 class="s2-display">We’re here {{ $S::HOURS['standard'] }}.</h2>
     <p>{{ $S::HOURS['critical'] }}</p>
   </div>
 

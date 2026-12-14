@@ -504,3 +504,5 @@ body.s2 { background: #faf6f2; color: #2b2f27; }
 .sp-msg b { font-size: 14.5px; } .sp-msg small { color: var(--muted); margin-left: 8px; font-size: 12.5px; }
 .sp-msg p { margin: 8px 0 0; white-space: pre-line; line-height: 1.6; }
 @media (max-width: 860px) { .sp-two, .sp-cols, .sp-art, .sp-topics, .sp-grid2, .sp-pri { grid-template-columns: 1fr; } .sp-cols, .sp-art { gap: 40px; } .sp-wrap { padding: 50px 20px 80px; } .sp-notice { margin-top: -90px; padding: 22px; } }
+.sp-ic svg { width: 22px; height: 22px; }
+.s2-darkhero .s2-head.on-dark .s2-links > a.on { background: rgba(255, 255, 255, .14); color: #fff; }
