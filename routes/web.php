@@ -88,6 +88,10 @@ Route::post('/r/{restaurant}/leisure/book', [\App\Http\Controllers\Public\Leisur
 Route::get('/r/{restaurant}/leisure/{area?}', [\App\Http\Controllers\Public\LeisureController::class, 'page'])->where('area', '[a-z]+')->name('public.leisure');
 Route::get('/r/{restaurant}/dine', [\App\Http\Controllers\Public\StayController::class, 'dine'])->name('public.dine');
 Route::get('/r/{restaurant}/stay', [\App\Http\Controllers\Public\StayController::class, 'search'])->name('public.stay.search');
+/* Holiday property owners: their own pages at a private link */
+Route::get('/owner/{token}', [\App\Http\Controllers\Public\OwnerPortalController::class, 'home'])->where('token', '[A-Za-z0-9]{40,64}')->middleware('throttle:60,1')->name('owner.home');
+Route::post('/owner/{token}/block', [\App\Http\Controllers\Public\OwnerPortalController::class, 'block'])->where('token', '[A-Za-z0-9]{40,64}')->middleware('throttle:20,10')->name('owner.block');
+Route::post('/owner/{token}/block/{block}/delete', [\App\Http\Controllers\Public\OwnerPortalController::class, 'unblock'])->where('token', '[A-Za-z0-9]{40,64}')->whereNumber('block')->middleware('throttle:20,10')->name('owner.unblock');
 Route::get('/r/{restaurant}/properties', [\App\Http\Controllers\Public\StayController::class, 'properties'])->name('public.properties');
 Route::get('/r/{restaurant}/stay/options', [\App\Http\Controllers\Public\StayController::class, 'options'])->middleware('throttle:120,1')->name('public.stay.options');
 Route::get('/r/{restaurant}/stay/calendar', [\App\Http\Controllers\Public\StayController::class, 'calendar'])->middleware('throttle:120,1')->name('public.stay.calendar');

@@ -1,0 +1,61 @@
+@extends('layouts.bare')
+@section('title', 'Your properties · ' . $r->name)
+@push('head')<meta name="robots" content="noindex"><style>:root { {!! $r->widgetVars() !!} }</style>@endpush
+@section('content')
+@php
+  $m = fn ($p) => \App\Support\Region::money((int) $p, $r);
+  $logo = \App\Support\DesignKit::logoUrl($r);
+  $who = fn ($name) => ($p = preg_split('/\s+/', trim((string) $name))) && count($p) > 1 ? $p[0] . ' ' . mb_substr(end($p), 0, 1) . '.' : ($p[0] ?? 'Guest');
+  $link = fn ($x) => route('owner.home', [$o->token] + $x);
+@endphp
+<header class="vhead"><span class="vhead-brand">@if ($logo)<img src="{{ $logo }}" alt="{{ $r->name }}">@else<span>{{ $r->name }}</span>@endif</span><span class="vhead-tel">{{ $o->name }}</span></header>
+<div class="op">
+  <h1>Hello {{ \Illuminate\Support\Str::before($o->name, ' ') ?: $o->name }}</h1>
+  <p class="muted">Your properties with {{ $r->name }}: bookings, statements{{ $o->can_block ? ' and your own dates' : '' }}.@if ($r->phone) Questions: {{ $r->phone }}.@endif</p>
+  @if (session('ok'))<p class="notice notice-info">{{ session('ok') }}</p>@endif
+  @if ($errors->any())<p class="notice notice-warn">{{ $errors->first() }}</p>@endif
+
+  <section class="op-card">
+    <h2>Your properties</h2>
+    <div class="op-props">@foreach ($types as $t)<a href="{{ route('public.stay.room', [$r, $t]) }}" target="_blank" rel="noopener">@if ($t->photos)<img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($t->photos[0]) }}" alt="">@endif<b>{{ $t->name }}</b><small class="muted">{{ $t->placeText() }}</small></a>@endforeach</div>
+  </section>
+
+  <section class="op-card">
+    <h2>Coming up</h2>
+    @if ($stays->isEmpty())<p class="muted">No bookings coming up.</p>@else
+    <table class="table op-table"><thead><tr><th>Property</th><th>Guest</th><th>Dates</th><th>Guests</th></tr></thead><tbody>
+      @foreach ($stays as $s)<tr><td>{{ $types->firstWhere('id', $s->stay_type_id)?->name }}</td><td>{{ $who($s->name) }}</td><td>{{ $s->arrival->format('D j M') }} – {{ $s->departure->format('D j M Y') }} <small class="muted">{{ (int) $s->arrival->diffInDays($s->departure) }}n</small></td><td>{{ $s->adults + $s->children }}{{ $s->pets ? ' + ' . $s->pets . ' dog' . ($s->pets > 1 ? 's' : '') : '' }}</td></tr>@endforeach
+    </tbody></table>
+    @endif
+  </section>
+
+  @if ($o->can_block)
+  <section class="op-card">
+    <h2>Your own dates</h2>
+    <p class="muted" style="margin-top:0">Block dates for your own use or for work on the property. Guests can’t book them.</p>
+    <form method="post" action="{{ route('owner.block', $o->token) }}" class="op-form">@csrf
+      @if ($types->count() > 1)<label class="field"><span>Property</span><select name="type">@foreach ($types as $t)<option value="{{ $t->id }}">{{ $t->name }}</option>@endforeach</select></label>@else<input type="hidden" name="type" value="{{ $types->first()?->id }}">@endif
+      <label class="field"><span>From</span><input type="date" name="date_from" min="{{ $today->format('Y-m-d') }}" value="{{ old('date_from') }}" required></label>
+      <label class="field"><span>Until (the day you leave)</span><input type="date" name="date_to" min="{{ $today->addDay()->format('Y-m-d') }}" value="{{ old('date_to') }}" required></label>
+      <label class="field"><span>Note <small class="muted">(optional)</small></span><input name="reason" maxlength="120" placeholder="e.g. Family stay, decorating"></label>
+      <button class="btn btn-primary">Block these dates</button>
+    </form>
+    @foreach ($blocks as $b)
+      <div class="op-row"><span>{{ \Carbon\Carbon::parse($b->date_from)->format('D j M') }} – {{ \Carbon\Carbon::parse($b->date_to)->format('D j M Y') }} · {{ $b->summary ?: 'Blocked' }}</span>
+        @if ($b->source === 'owner')<form method="post" action="{{ route('owner.unblock', [$o->token, $b]) }}">@csrf<button class="linkish">Open again</button></form>@else<small class="muted">Set by {{ $r->name }}</small>@endif</div>
+    @endforeach
+  </section>
+  @endif
+
+  <section class="op-card">
+    <div class="op-mhead"><h2>Statement · {{ $from->format('F Y') }}</h2><span><a href="{{ $link(['month' => $from->subMonth()->format('Y-m')]) }}">‹ {{ $from->subMonth()->format('M') }}</a> <a href="{{ $link(['month' => $from->addMonth()->format('Y-m')]) }}">{{ $from->addMonth()->format('M') }} ›</a></span></div>
+    <p class="muted" style="margin-top:0">Stays that ended this month. {{ $r->name }}’s commission is on the accommodation price.</p>
+    @if ($s['rows']->isEmpty())<p class="muted">No stays ended this month.</p>@else
+    <table class="table op-table"><thead><tr><th>Property</th><th>Dates</th><th class="num">Accommodation</th><th class="num">Commission</th><th class="num">Yours</th></tr></thead><tbody>
+      @foreach ($s['rows'] as $x)<tr><td>{{ $x['property'] }}</td><td>{{ $x['stay']->arrival->format('j M') }} – {{ $x['stay']->departure->format('j M') }}</td><td class="num">{{ $m($x['room']) }}</td><td class="num">{{ $m($x['commission']) }}</td><td class="num"><b>{{ $m($x['owner']) }}</b></td></tr>@endforeach
+    </tbody><tfoot><tr><th colspan="2">Total</th><th class="num">{{ $m($s['room']) }}</th><th class="num">{{ $m($s['commission']) }}</th><th class="num">{{ $m($s['owner']) }}</th></tr></tfoot></table>
+    @endif
+    <p style="margin:12px 0 0">Paid to you for this period: <b>{{ $m($s['paid']) }}</b>@if ($s['owner'] > $s['paid']) · still to come: <b>{{ $m($s['owner'] - $s['paid']) }}</b>@endif</p>
+  </section>
+</div>
+@endsection
