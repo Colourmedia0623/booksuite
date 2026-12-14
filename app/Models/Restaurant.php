@@ -200,6 +200,7 @@ class Restaurant extends Model
     }
 
     public function stayTypes() { return $this->hasMany(StayType::class)->orderBy('sort')->orderBy('id'); }
+    public function stayOwners() { return $this->hasMany(StayOwner::class)->orderBy('name'); }
     public function stayUnits() { return $this->hasMany(StayUnit::class)->orderBy('sort')->orderBy('name'); }
     public function stayExtras() { return $this->hasMany(StayExtra::class)->orderBy('sort')->orderBy('id'); }
     public function stays() { return $this->hasMany(Stay::class); }

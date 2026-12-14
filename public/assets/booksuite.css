@@ -2393,3 +2393,6 @@ select.fn-st { padding: 7px 12px; font-size: 13px; cursor: pointer; }
 .rm-units { margin-top: 14px; border-top: 1px solid #ebe8e2; padding-top: 14px; }
 .rm-units summary { cursor: pointer; font-weight: 500; list-style: none; } .rm-units summary::-webkit-details-marker { display: none; }
 .rm-units summary::after { content: ' +'; color: #9a9a94; } .rm-units[open] summary::after { content: ' −'; }
+/* Stay calendar: days a stay can't start on, and the stays that can (nights and price) */
+.scal-d.noarr { opacity: .45; } .scal-d.noarr small { text-decoration: line-through; }
+.scal-d.opt { background: #eef3ee; } .scal-d.opt small { color: #2f5d50; font-weight: 600; white-space: nowrap; font-size: 10.5px; }

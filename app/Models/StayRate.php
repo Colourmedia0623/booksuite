@@ -11,7 +11,7 @@ class StayRate extends Model
 
     protected function casts(): array
     {
-        return ['date_from' => 'date', 'date_to' => 'date'];
+        return ['date_from' => 'date', 'date_to' => 'date', 'arrival_days' => 'array', 'breaks_only' => 'boolean'];
     }
 
     public function type() { return $this->belongsTo(StayType::class, 'stay_type_id'); }

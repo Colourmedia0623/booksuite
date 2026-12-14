@@ -12,18 +12,57 @@ class StayType extends Model
     /** What guests choose between on the booking page. */
     public const GROUPS = ['room' => 'Rooms & suites', 'apartment' => 'Apartments', 'cottage' => 'Cottages', 'house' => 'Houses & villas', 'lodge' => 'Lodges & chalets',
         'caravan' => 'Caravans & holiday homes', 'pod' => 'Pods & cabins', 'tent' => 'Glamping tents', 'pitch' => 'Pitches', 'dorm' => 'Bunkhouse'];
-    public const AMENITIES = ['ensuite' => 'En-suite', 'wifi' => 'Wi-Fi', 'parking' => 'Parking', 'tv' => 'TV', 'kitchen' => 'Kitchen', 'hottub' => 'Hot tub', 'view' => 'View', 'accessible' => 'Step-free', 'electric' => 'Electric hook-up', 'firepit' => 'Fire pit', 'bath' => 'Bath', 'kettle' => 'Tea and coffee'];
+    /** Facilities, in groups for the property page and the filters. The flat AMENITIES list stays for the existing code. */
+    public const FACILITY_GROUPS = [
+        'Inside' => ['wifi' => 'Wi-Fi', 'tv' => 'TV', 'woodburner' => 'Wood-burning stove', 'fireplace' => 'Open fire', 'heating' => 'Central heating', 'aircon' => 'Air conditioning', 'games' => 'Games and books'],
+        'Kitchen' => ['kitchen' => 'Kitchen', 'dishwasher' => 'Dishwasher', 'washer' => 'Washing machine', 'dryer' => 'Tumble dryer', 'kettle' => 'Tea and coffee', 'highchair' => 'Highchair', 'cot' => 'Travel cot'],
+        'Bathrooms' => ['ensuite' => 'En-suite', 'bath' => 'Bath', 'shower' => 'Walk-in shower'],
+        'Outside' => ['garden' => 'Garden', 'enclosed' => 'Enclosed garden', 'bbq' => 'Barbecue', 'firepit' => 'Fire pit', 'hottub' => 'Hot tub', 'pool' => 'Swimming pool', 'view' => 'View', 'water' => 'Waterside'],
+        'Getting there' => ['parking' => 'Parking', 'evcharger' => 'EV charger', 'accessible' => 'Step-free', 'groundfloor' => 'Ground-floor bedroom', 'pub' => 'Pub nearby', 'shop' => 'Shop nearby', 'electric' => 'Electric hook-up'],
+    ];
+    public const AMENITIES = ['ensuite' => 'En-suite', 'wifi' => 'Wi-Fi', 'parking' => 'Parking', 'tv' => 'TV', 'kitchen' => 'Kitchen', 'hottub' => 'Hot tub', 'view' => 'View', 'accessible' => 'Step-free', 'electric' => 'Electric hook-up', 'firepit' => 'Fire pit', 'bath' => 'Bath', 'kettle' => 'Tea and coffee',
+        'woodburner' => 'Wood-burning stove', 'fireplace' => 'Open fire', 'heating' => 'Central heating', 'aircon' => 'Air conditioning', 'games' => 'Games and books', 'dishwasher' => 'Dishwasher', 'washer' => 'Washing machine', 'dryer' => 'Tumble dryer', 'highchair' => 'Highchair', 'cot' => 'Travel cot',
+        'shower' => 'Walk-in shower', 'garden' => 'Garden', 'enclosed' => 'Enclosed garden', 'bbq' => 'Barbecue', 'pool' => 'Swimming pool', 'water' => 'Waterside', 'evcharger' => 'EV charger', 'groundfloor' => 'Ground-floor bedroom', 'pub' => 'Pub nearby', 'shop' => 'Shop nearby'];
 
     protected $guarded = ['id', 'restaurant_id'];
 
     protected function casts(): array
     {
-        return ['arrival_days' => 'array', 'amenities' => 'array', 'photos' => 'array', 'pets' => 'boolean', 'choose_room' => 'boolean', 'active' => 'boolean'];
+        return ['arrival_days' => 'array', 'depart_days' => 'array', 'breaks' => 'array', 'highlights' => 'array', 'sections' => 'array', 'nearby' => 'array', 'breaks_only' => 'boolean', 'gap_fill' => 'boolean', 'amenities' => 'array', 'photos' => 'array', 'pets' => 'boolean', 'smoking' => 'boolean', 'choose_room' => 'boolean', 'active' => 'boolean', 'lat' => 'float', 'lng' => 'float', 'commission_pct' => 'decimal:2'];
     }
 
     public function restaurant() { return $this->belongsTo(Restaurant::class); }
     public function units() { return $this->hasMany(StayUnit::class)->orderBy('sort')->orderBy('name'); }
     public function rates() { return $this->hasMany(StayRate::class)->orderBy('date_from'); }
+    public function dayRates() { return $this->hasMany(StayDayRate::class)->orderBy('date'); }
+    public function owner() { return $this->belongsTo(StayOwner::class, 'stay_owner_id'); }
+
+    public const DAYS = [1 => 'Monday', 2 => 'Tuesday', 3 => 'Wednesday', 4 => 'Thursday', 5 => 'Friday', 6 => 'Saturday', 7 => 'Sunday'];
+
+    /** The agency's commission on this property, as a percentage (0 when it isn't an owner's). */
+    public function commission(): float
+    {
+        if ($this->commission_pct !== null) return (float) $this->commission_pct;
+        return $this->owner ? $this->owner->commission() : 0.0;
+    }
+
+    /** The set breaks as words: "Fri–Mon (3 nights), Mon–Fri (4 nights)". */
+    public function breaksText(): string
+    {
+        return collect((array) $this->breaks)->map(function ($b) {
+            $start = (int) ($b['start'] ?? 0); $n = (int) ($b['nights'] ?? 0);
+            if (! $start || ! $n) return null;
+            $end = (($start - 1 + $n) % 7) + 1;
+            return ($b['name'] ?? '') !== '' ? $b['name'] . ' (' . mb_substr(self::DAYS[$start], 0, 3) . '–' . mb_substr(self::DAYS[$end], 0, 3) . ', ' . $n . ' nights)'
+                : mb_substr(self::DAYS[$start], 0, 3) . '–' . mb_substr(self::DAYS[$end], 0, 3) . ' (' . $n . ' nights)';
+        })->filter()->implode(', ');
+    }
+
+    /** Where it is, in a few words. */
+    public function placeText(): string
+    {
+        return collect([$this->town, $this->area])->filter()->unique()->implode(', ');
+    }
 
     public function noun(): string
     {

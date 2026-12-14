@@ -25,7 +25,9 @@
   var dep = arr ? addDays(arr, +$('nights').value || 1) : null;
   var picking = false, hover = null;
   var first = parse((arr || today).slice(0, 7) + '-01');
-  var data = {}, loaded = {};
+  var data = {}, loaded = {}, arrive = {};
+  // Cottages: after choosing the arrival, the stays that can start then (each departure with its nights and price).
+  var opts = null, optNote = '';
   var pops = { cal: document.getElementById('pop-cal'), guests: document.getElementById('pop-guests'), code: document.getElementById('pop-code') };
   var months = pops.cal.querySelector('.scal-months'), hint = pops.cal.querySelector('.scal-hint');
 
@@ -42,13 +44,14 @@
     var t = $('type'); if (t && t.value) { u.searchParams.set('type', t.value); }
     var k = $('kind'); if (k && k.value) { u.searchParams.set('kind', k.value); }
     loaded[key] = fetch(u, { headers: { Accept: 'application/json' } }).then(function (r) { return r.json(); })
-      .then(function (j) { Object.assign(data, j.days || {}); }).catch(function () { delete loaded[key]; });
+      .then(function (j) { Object.assign(data, j.days || {}); Object.assign(arrive, j.arrive || {}); }).catch(function () { delete loaded[key]; });
     return loaded[key];
   }
 
   /** Can a stay run from arr to d? Every night in between must be free. */
   function reachable(d) {
     if (!arr || d <= arr) { return false; }
+    if (opts) { return opts !== 'loading' && !!opts[d]; }
     for (var x = arr; x < d; x = addDays(x, 1)) { if (!data[x]) { return false; } }
     return true;
   }
@@ -73,16 +76,19 @@
           if (end && d > arr && d < end) { cls.push('mid'); }
           if (end && d === end) { cls.push('end'); }
         } else {
-          can = !past && !!p;
+          can = !past && !!p && arrive[d] !== false;
+          if (p && !past && arrive[d] === false) { cls.push('noarr'); }
           if (arr && dep) { if (d === arr) { cls.push('start'); } else if (d === dep) { cls.push('end'); } else if (d > arr && d < dep) { cls.push('mid'); } }
         }
         if (past) { cls.push('past'); } else if (known && !p && !(picking && can)) { cls.push('na'); }
-        html += '<button type="button" class="' + cls.join(' ') + '" data-d="' + d + '"' + (can ? '' : ' disabled') + '><b>' + day + '</b><small>' + (p && !past ? p : (known || past ? '' : '…')) + '</small></button>';
+        var o = picking && opts && opts !== 'loading' ? opts[d] : null;
+        if (o) { cls.push('opt'); }
+        html += '<button type="button" class="' + cls.join(' ') + '" data-d="' + d + '"' + (can ? '' : ' disabled') + (o && o.break ? ' title="' + o.break + '"' : '') + '><b>' + day + '</b><small>' + (o ? o.nights + 'n · ' + o.total : (p && !past ? p : (known || past ? '' : '…'))) + '</small></button>';
       }
       html += '</div></div>';
     }
     months.innerHTML = html;
-    hint.textContent = picking && arr ? 'Now choose your departure date' : 'Choose your arrival date';
+    hint.textContent = picking && arr ? (opts === 'loading' ? 'Finding the stays that start then…' : (opts && !Object.keys(opts).length ? optNote : 'Now choose your departure date')) : 'Choose your arrival date';
     pops.cal.querySelector('[data-step="-1"]').disabled = monthKey(first) <= today.slice(0, 7);
   }
 
@@ -103,7 +109,20 @@
       if (page) { var nx = document.querySelector('[data-next]'); if (nx) { nx.disabled = false; } var cb = form.querySelector('[data-open="cal"]'); if (cb) { cb.textContent = fmt(arr) + ' – ' + fmt(dep); } return; }
       form.submit(); return;
     }
-    arr = d; dep = null; picking = true; hover = null; render();
+    arr = d; dep = null; picking = true; hover = null;
+    var ty = $('type');
+    if (form.dataset.options && ty && ty.value) {
+      opts = 'loading'; optNote = '';
+      var u = new URL(form.dataset.options, location.href), want = d;
+      u.searchParams.set('type', ty.value); u.searchParams.set('arrival', d);
+      u.searchParams.set('adults', $('adults').value); u.searchParams.set('children', $('children').value);
+      var c = $('code'); if (c && c.value) { u.searchParams.set('code', c.value); }
+      fetch(u, { headers: { Accept: 'application/json' } }).then(function (r) { return r.json(); }).then(function (j) {
+        if (arr !== want) { return; }
+        opts = j.options || {}; optNote = j.note || ''; render();
+      }).catch(function () { opts = null; render(); });
+    } else { opts = null; }
+    render();
   });
   months.addEventListener('mouseover', function (e) {
     var b = e.target.closest('.scal-d'); if (!picking || !b) { return; }
@@ -155,6 +174,6 @@
     if (nx) { nx.addEventListener('click', function () { if ($('arrival').value) { form.submit(); } }); }
     open('cal');
   }
-  window.bsCal = { reload: function () { data = {}; loaded = {}; if (!pops.cal.hidden) { refresh(); } } };
+  window.bsCal = { reload: function () { data = {}; loaded = {}; arrive = {}; opts = null; picking = false; if (!pops.cal.hidden) { refresh(); } } };
   window.addEventListener('resize', function () { if (!pops.cal.hidden) { render(); } });
 })();

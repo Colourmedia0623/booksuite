@@ -12,7 +12,7 @@
 @unless ($embed)@include('public.partials.venue-head')@endunless
 <div class="bm bm-full{{ $embed ? ' embed' : '' }}">
   @if ($r->setting('stays_notice'))<div class="rp-notice">{{ $r->setting('stays_notice') }}</div>@endif
-  <form method="get" action="{{ route('public.stay.show', [$r, $t]) }}" class="bm-split" id="sbar" data-page="1" data-cal="{{ route('public.stay.calendar', $r) }}" data-weekstart="{{ \App\Support\Region::weekStart($r) }}" data-today="{{ $r->wallNow()->format('Y-m-d') }}" data-last="{{ $r->wallNow()->addDays($ahead)->format('Y-m-d') }}">
+  <form method="get" action="{{ route('public.stay.show', [$r, $t]) }}" class="bm-split" id="sbar" data-page="1" data-cal="{{ route('public.stay.calendar', $r) }}" data-options="{{ route('public.stay.options', $r) }}" data-weekstart="{{ \App\Support\Region::weekStart($r) }}" data-today="{{ $r->wallNow()->format('Y-m-d') }}" data-last="{{ $r->wallNow()->addDays($ahead)->format('Y-m-d') }}">
     @if ($embed)<input type="hidden" name="embed" value="1">@endif
     <input type="hidden" name="type" value="{{ $t->id }}"><input type="hidden" name="arrival" value=""><input type="hidden" name="nights" value="2">
     <input type="hidden" name="adults" value="{{ $adults }}"><input type="hidden" name="children" value="{{ $children }}"><input type="hidden" name="code" value="{{ $code }}">

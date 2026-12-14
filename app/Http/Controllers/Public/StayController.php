@@ -84,7 +84,22 @@ class StayController extends Controller
         foreach ($days as $d => $p) {
             $out[$d] = $p === null ? null : preg_replace('/\.00$/', '', \App\Support\Region::money($p, $restaurant));
         }
-        return response()->json(['days' => $out])->header('Cache-Control', 'no-store');
+        return response()->json(['days' => $out, 'arrive' => $type && $start->lt($end) ? (object) $this->engine->arrivals($type, $start, $end) : (object) []])->header('Cache-Control', 'no-store');
+    }
+
+    /** The stays that can start on a date in one type: each departure with its nights and price. */
+    public function options(Request $request, Restaurant $restaurant)
+    {
+        abort_unless($this->open($restaurant), 404);
+        $type = $restaurant->stayTypes()->where('active', true)->findOrFail((int) $request->query('type'));
+        [$arrival, , $adults, $children] = $this->criteria($request, $restaurant);
+        abort_unless($arrival, 422);
+        $res = $this->engine->options($type, $arrival, $adults, $children, $this->code($request));
+        $opts = [];
+        foreach ($res['options'] as $d => $o) {
+            $opts[$d] = ['nights' => $o['nights'], 'total' => preg_replace('/\.00$/', '', \App\Support\Region::money($o['total'], $restaurant)), 'break' => $o['break'], 'gap' => $o['gap']];
+        }
+        return response()->json(['options' => (object) $opts, 'note' => $res['note']])->header('Cache-Control', 'no-store');
     }
 
     /** One kind of room on its own page: its photos and details, guests, and a calendar of nightly prices to choose the dates. */

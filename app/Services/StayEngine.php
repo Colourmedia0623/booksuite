@@ -70,10 +70,20 @@ class StayEngine
         $nights = [];
         $minNights = $type->min_nights;
         $seasonIds = [];
+        // Nights with their own settings, from the rates calendar.
+        $dayRates = $type->dayRates()->whereBetween('date', [$arrival->format('Y-m-d'), $departure->format('Y-m-d')])->get()->keyBy(fn ($x) => $x->date->format('Y-m-d'));
+        $closed = null;
         for ($d = $arrival; $d->lt($departure); $d = $d->addDay()) {
             $rate = $rates->first(fn ($x) => $x->date_from->format('Y-m-d') <= $d->format('Y-m-d') && $x->date_to->format('Y-m-d') >= $d->format('Y-m-d'));
             $weekend = in_array($d->dayOfWeekIso, [5, 6], true);
             $p = $rate ? (($weekend && $rate->weekend_pence) ? $rate->weekend_pence : $rate->price_pence) : (($weekend && $type->weekend_pence) ? $type->weekend_pence : $type->price_pence);
+            $own = $dayRates->get($d->format('Y-m-d'));
+            if ($own && $own->price_pence !== null) {
+                $p = $own->price_pence;
+            }
+            if ($own && $own->closed && ! $closed) {
+                $closed = $d;
+            }
             $nights[] = ['date' => $d->format('Y-m-d'), 'pence' => (int) $p];
             if ($rate) {
                 $minNights = max($minNights, (int) $rate->min_nights);
@@ -129,24 +139,121 @@ class StayEngine
         $applied = $this->offers($r, $type, $arrival, $departure, $n, $guests, $nights, $room, $bfast, $lines, $offer);
         $extrasTotal = array_sum(array_column($lines, 'pence'));
 
+        // The arrival night's own shortest stay, from the rates calendar, wins over the season's.
+        $arrOwn = $dayRates->get($arrival->format('Y-m-d'));
+        if ($arrOwn && $arrOwn->min_nights) {
+            $minNights = (int) $arrOwn->min_nights;
+        }
+        // A stay that exactly fills a gap between bookings can skip the stay rules.
+        $gap = $n >= 1 && $type->gap_fill && $n >= max(1, (int) $type->gap_min) && $this->fillsGap($type, $arrival, $departure);
         $problem = null;
         if ($n < 1) {
             $problem = 'Choose at least one night.';
-        } elseif ($n < $minNights) {
+        } elseif ($closed) {
+            $problem = $type->name . ' isn’t available on ' . $closed->format('D j M') . '.';
+        } elseif (! $gap && ($rule = $this->stayRule($type, $arrival, $departure, $n, $rates, $dayRates))) {
+            $problem = $rule;
+        } elseif (! $gap && $n < $minNights) {
             $problem = 'The shortest stay for these dates is ' . $minNights . ' nights.';
         } elseif ($n > $type->max_nights) {
             $problem = 'The longest stay is ' . $type->max_nights . ' nights.';
         } elseif ($pets > 0 && ! $type->dogsSomewhere()) {
             $problem = 'Sorry, ' . $type->name . ' isn’t dog-friendly.';
+        } elseif ($pets > 0 && $type->max_dogs && $pets > $type->max_dogs) {
+            $problem = $type->name . ' takes up to ' . $type->max_dogs . ' dog' . ($type->max_dogs === 1 ? '' : 's') . '.';
         } elseif ($guests > $type->sleeps) {
             $problem = $type->name . ' sleeps up to ' . $type->sleeps . '.';
-        } elseif ($type->arrival_days && ! in_array($arrival->dayOfWeekIso, array_map('intval', $type->arrival_days), true)) {
-            $names = collect($type->arrival_days)->map(fn ($d) => ['', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'][(int) $d] ?? '')->filter()->implode(' or ');
-            $problem = 'Stays in ' . $type->name . ' start on a ' . $names . '.';
         } elseif ($room <= 0 && $type->price_pence <= 0 && ! $rates->count()) {
             $problem = 'No price is set for these dates yet.';
         }
-        return ['nights' => $nights, 'count' => $n, 'room' => $room, 'extras' => $lines, 'extras_total' => $extrasTotal, 'total' => $room + $extrasTotal, 'problem' => $problem, 'min_nights' => $minNights, 'offer' => $applied];
+        return ['nights' => $nights, 'count' => $n, 'room' => $room, 'extras' => $lines, 'extras_total' => $extrasTotal, 'total' => $room + $extrasTotal, 'problem' => $problem, 'min_nights' => $minNights, 'offer' => $applied, 'gap' => $gap, 'break' => $this->breakName($type, $arrival, $n)];
+    }
+
+    /** The arrival days that apply to a stay starting on this date: the season's, or the property's. */
+    public function arrivalDays(StayType $type, CarbonImmutable $arrival, ?Collection $rates = null): ?array
+    {
+        $season = $this->seasonOn($type, $arrival, $rates);
+        $days = $season && $season->arrival_days ? $season->arrival_days : $type->arrival_days;
+        return $days ? array_map('intval', $days) : null;
+    }
+
+    private function seasonOn(StayType $type, CarbonImmutable $day, ?Collection $rates = null)
+    {
+        $ds = $day->format('Y-m-d');
+        $rates ??= $type->rates()->where('date_from', '<=', $ds)->where('date_to', '>=', $ds)->orderByDesc('id')->get();
+        return $rates->sortByDesc('id')->first(fn ($x) => $x->date_from->format('Y-m-d') <= $ds && $x->date_to->format('Y-m-d') >= $ds);
+    }
+
+    /**
+     * The short-break rules: arrival and departure days (the season's or the property's), nights with no arrivals or
+     * departures, and set breaks only. Returns what's wrong, or null.
+     */
+    private function stayRule(StayType $type, CarbonImmutable $arrival, CarbonImmutable $departure, int $n, Collection $rates, Collection $dayRates): ?string
+    {
+        $names = fn (array $days) => collect($days)->map(fn ($d) => StayType::DAYS[(int) $d] ?? '')->filter()->implode(' or ');
+        if (($dayRates->get($arrival->format('Y-m-d'))?->no_arrival)) {
+            return 'Stays can’t start on ' . $arrival->format('D j M') . '.';
+        }
+        if (($dayRates->get($departure->format('Y-m-d'))?->no_departure)) {
+            return 'Stays can’t end on ' . $departure->format('D j M') . '.';
+        }
+        $arrive = $this->arrivalDays($type, $arrival, $rates);
+        if ($arrive && ! in_array($arrival->dayOfWeekIso, $arrive, true)) {
+            return 'Stays in ' . $type->name . ' start on a ' . $names($arrive) . ' at this time of year.';
+        }
+        $depart = $type->depart_days ? array_map('intval', $type->depart_days) : null;
+        if ($depart && ! in_array($departure->dayOfWeekIso, $depart, true)) {
+            return 'Stays in ' . $type->name . ' end on a ' . $names($depart) . '.';
+        }
+        $season = $this->seasonOn($type, $arrival, $rates);
+        $only = $season && $season->breaks_only !== null ? $season->breaks_only : $type->breaks_only;
+        if ($only && $type->breaks && ! $this->breakName($type, $arrival, $n)) {
+            return 'Stays in ' . $type->name . ' are ' . $type->breaksText() . (collect($type->breaks)->contains(fn ($b) => (int) ($b['nights'] ?? 0) === 7) ? ', or whole weeks' : '') . '.';
+        }
+        return null;
+    }
+
+    /** The set break a stay matches ("Weekend"), or whole weeks from a week's start day; null if none. */
+    public function breakName(StayType $type, CarbonImmutable $arrival, int $n): ?string
+    {
+        foreach ((array) $type->breaks as $b) {
+            $start = (int) ($b['start'] ?? 0); $len = (int) ($b['nights'] ?? 0);
+            if (! $start || ! $len || $arrival->dayOfWeekIso !== $start) continue;
+            if ($n === $len) return ($b['name'] ?? '') !== '' ? $b['name'] : $len . ' nights';
+            if ($len === 7 && $n > 7 && $n % 7 === 0) return ($n / 7) . ' weeks';
+        }
+        return null;
+    }
+
+    /** Does the stay exactly fill a gap: a free unit with a booking (or block) ending on arrival and one starting on departure? */
+    public function fillsGap(StayType $type, CarbonImmutable $arrival, CarbonImmutable $departure): bool
+    {
+        $a = $arrival->format('Y-m-d'); $d = $departure->format('Y-m-d');
+        foreach ($this->freeUnits($type, $arrival, $departure) as $u) {
+            $live = fn ($q) => $q->whereIn('status', Stay::HOLDING)->where(fn ($q) => $q->where('status', '!=', 'awaiting_payment')->orWhere('hold_until', '>', now()));
+            $before = Stay::where('stay_unit_id', $u->id)->where($live)->where('departure', $a)->exists() || StayBlock::where('stay_unit_id', $u->id)->where('date_to', $a)->exists();
+            $after = Stay::where('stay_unit_id', $u->id)->where($live)->where('arrival', $d)->exists() || StayBlock::where('stay_unit_id', $u->id)->where('date_from', $d)->exists();
+            if ($before && $after) return true;
+        }
+        return false;
+    }
+
+    /**
+     * The stays that can start on this date: each possible departure with its nights, price and break name.
+     * For a cottage's calendar: choose the arrival, then one of these.
+     */
+    public function options(StayType $type, CarbonImmutable $arrival, int $adults, int $children = 0, ?string $code = null): array
+    {
+        $out = []; $note = null;
+        $most = min(max(1, (int) $type->max_nights), 28);
+        for ($n = 1; $n <= $most; $n++) {
+            $dep = $arrival->addDays($n);
+            if ($this->freeUnits($type, $arrival, $dep)->filter(fn ($u) => $u->setRelation('type', $type)->fits($adults + $children))->isEmpty()) break;
+            $q = $this->quote($type, $arrival, $dep, $adults, $children, [], false, 0, ['code' => $code]);
+            if ($q['problem']) { $note ??= $q['problem']; continue; }
+            $out[$dep->format('Y-m-d')] = ['nights' => $n, 'total' => $q['total'], 'break' => $q['break'], 'gap' => $q['gap']];
+        }
+        return ['options' => $out, 'note' => $out ? null : ($note ?? 'Nothing can start on this date.')];
     }
 
     /**
@@ -285,16 +392,45 @@ class StayEngine
             if ($units->isEmpty()) {
                 continue;
             }
+            $closedDays = $type->dayRates()->where('closed', true)->whereBetween('date', [$f, $t])->pluck('date')->map(fn ($x) => $x->format('Y-m-d'))->all();
             $extra = max(0, $guests - $type->included) * $type->extra_guest_pence;
             $nights = $this->quote($type, $from, $to, $adults, $children, [], false, 0, ['auto' => false])['nights'];
             foreach ($nights as $n) {
                 $ds = $n['date'];
                 $free = $units->contains(fn ($u) => ! $stays->get($u->id, collect())->contains(fn ($s) => $s->arrival->format('Y-m-d') <= $ds && $s->departure->format('Y-m-d') > $ds)
                     && ! $blocks->get($u->id, collect())->contains(fn ($b) => $b->date_from->format('Y-m-d') <= $ds && $b->date_to->format('Y-m-d') > $ds));
-                if ($free) {
+                if ($free && ! in_array($ds, $closedDays, true)) {
                     $price = (int) $n['pence'] + $extra;
                     $out[$ds] = $out[$ds] === null ? $price : min($out[$ds], $price);
                 }
+            }
+        }
+        return $out;
+    }
+
+    /**
+     * Which days a stay in this type can start on, from the arrival-day rules and the rates calendar:
+     * [date => false] for the days it can't (a gap-filling stay may still start there when gap fill is on).
+     */
+    public function arrivals(StayType $type, CarbonImmutable $from, CarbonImmutable $to): array
+    {
+        $f = $from->format('Y-m-d'); $t = $to->format('Y-m-d');
+        $rates = $type->rates()->where('date_from', '<=', $t)->where('date_to', '>=', $f)->orderByDesc('id')->get();
+        $own = $type->dayRates()->whereBetween('date', [$f, $t])->get()->keyBy(fn ($x) => $x->date->format('Y-m-d'));
+        // Days a booking or block ends on: a gap can start there.
+        $gapStarts = [];
+        if ($type->gap_fill) {
+            $ids = $type->units()->pluck('id');
+            $gapStarts = Stay::whereIn('stay_unit_id', $ids)->whereIn('status', Stay::HOLDING)->whereBetween('departure', [$f, $t])->pluck('departure')->map(fn ($x) => $x->format('Y-m-d'))
+                ->merge(StayBlock::whereIn('stay_unit_id', $ids)->whereBetween('date_to', [$f, $t])->pluck('date_to')->map(fn ($x) => \Carbon\Carbon::parse($x)->format('Y-m-d')))->unique()->all();
+        }
+        $out = [];
+        for ($d = $from; $d->lt($to); $d = $d->addDay()) {
+            $ds = $d->format('Y-m-d');
+            $days = $this->arrivalDays($type, $d, $rates);
+            $ok = (! $days || in_array($d->dayOfWeekIso, $days, true)) && ! ($own->get($ds)?->no_arrival) && ! ($own->get($ds)?->closed);
+            if (! $ok && ! in_array($ds, $gapStarts, true)) {
+                $out[$ds] = false;
             }
         }
         return $out;
@@ -346,7 +482,7 @@ class StayEngine
                     'source' => $source, 'name' => $d['name'], 'email' => $d['email'] ?? null, 'phone' => $d['phone'] ?? null,
                     'adults' => (int) ($d['adults'] ?? 2), 'children' => (int) ($d['children'] ?? 0),
                     'arrival' => $arrival->format('Y-m-d'), 'departure' => $departure->format('Y-m-d'), 'eta' => $d['eta'] ?? null,
-                    'room_pence' => $quote['room'], 'extras_pence' => $quote['extras_total'], 'total_pence' => $quote['total'],
+                    'room_pence' => $quote['room'], 'extras_pence' => $quote['extras_total'], 'total_pence' => $quote['total'], 'commission_pence' => $type->stay_owner_id || $type->commission_pct !== null ? (int) round($quote['room'] * $type->commission() / 100) : null,
                     'deposit_pence' => $deposit, 'pay_mode' => $mode, 'extras' => $quote['extras'], 'nights' => $quote['nights'],
                     'requests' => $d['requests'] ?? null, 'notes' => $d['notes'] ?? null,
                     'pets' => (int) ($d['pets'] ?? 0), 'pet_names' => $d['pet_names'] ?? null,
