@@ -1,0 +1,73 @@
+<?php
+
+namespace App\Support;
+
+use App\Models\Restaurant;
+
+/**
+ * BookSuite is sold as modules. Each module switches on one or more features; the four leisure modules
+ * (Spa, Golf, Facilities, Activities) share one calendar engine and each opens its own areas.
+ */
+class Modules
+{
+    /** key => [name, what it does, icon, feature keys it covers, leisure areas it opens] */
+    public const LIST = [
+        'catering' => ['Catering', 'Table bookings, the calendar and floor plan, menus, the till, stock, deposits, reminders, vouchers and reports.', 'utensils',
+            ['floor', 'guests', 'export', 'deposits', 'sms', 'waitlist', 'events', 'vouchers', 'reports', 'pos', 'stock', 'boards', 'tips'], []],
+        'fulfilment' => ['Fulfilment', 'Orders at the table, for collection and for delivery, the self-serve kiosk and the orders board.', 'bag',
+            ['ordering', 'delivery', 'kiosk'], []],
+        'accommodation' => ['Accommodation', 'Rooms, cottages, apartments, lodges, glamping and pitches: online booking, the front desk, housekeeping and calendar sync.', 'bed',
+            ['stays'], []],
+        'conferencing' => ['Conferencing', 'Conferences, weddings and functions: rooms and layouts, meals and breaks, equipment hire, packages, proposals clients accept and pay online, and function sheets.', 'timeline',
+            ['functions'], []],
+        'memberships' => ['Memberships', 'Membership plans, card subscriptions and renewals, member prices, and a password-protected account for members and anyone who books.', 'users',
+            ['members'], []],
+        'spa' => ['Spa', 'Treatments and therapists, treatment rooms and the thermal suite, products used and sold, and online booking.', 'leaf',
+            ['spa'], ['spa']],
+        'golf' => ['Golf', 'Tee times across one or more courses, lessons with your pros, simulators and bays, and online booking.', 'flag',
+            ['golf'], ['golf']],
+        'facilities' => ['Facilities', 'Tennis, padel and squash courts, archery and shooting, the gym, pool and classes, each with its own calendar.', 'target',
+            ['facilities'], ['tennis', 'archery', 'club']],
+        'activities' => ['Activities', 'Fishing, bikes, guided walks, paddleboarding and anything else guests can book, with guides and kit.', 'compass',
+            ['activities'], ['activities']],
+    ];
+
+    /** Not part of a module: sold on its own. */
+    public const EXTRAS = ['assistant'];
+
+    /** The feature that opens each leisure area. */
+    public const AREA_FEATURE = ['spa' => 'spa', 'golf' => 'golf', 'tennis' => 'facilities', 'archery' => 'facilities', 'club' => 'facilities', 'activities' => 'activities'];
+
+    public const LEISURE = ['spa', 'golf', 'facilities', 'activities'];
+
+    public static function name(string $key): string
+    {
+        return self::LIST[$key][0] ?? ucfirst($key);
+    }
+
+    /** The module a feature belongs to. */
+    public static function of(string $feature): ?string
+    {
+        foreach (self::LIST as $k => $m) {
+            if (in_array($feature, $m[3], true)) {
+                return $k;
+            }
+        }
+        return null;
+    }
+
+    /** A module is on when all of its features are (Catering: when table bookings are, which every plan has). */
+    public static function on(Restaurant $r, string $key): bool
+    {
+        if ($key === 'catering') {
+            return true;
+        }
+        return collect(self::LIST[$key][3] ?? [])->every(fn ($f) => $r->allows($f));
+    }
+
+    /** Leisure areas this venue's modules allow. */
+    public static function areas(Restaurant $r): array
+    {
+        return array_values(array_filter(array_keys(self::AREA_FEATURE), fn ($a) => $r->allows(self::AREA_FEATURE[$a])));
+    }
+}

@@ -1,6 +1,6 @@
 @extends('layouts.app')
-@section('title', 'Functions & events')
-@section('heading', 'Weddings, conferences & functions')
+@section('title', 'Conferencing')
+@section('heading', 'Conferencing, weddings & functions')
 @php $r = $restaurant;
   $pre = fn ($e) => ['id' => $e->id, 'type' => in_array($e->kind, ['conference', 'wedding', 'party'], true) ? $e->kind : 'party', 'client_name' => $e->name, 'email' => $e->email, 'phone' => $e->phone,
     'date' => $e->date?->format('Y-m-d'), 'starts' => $e->time ? substr($e->time, 0, 5) : '', 'guests' => $e->party,

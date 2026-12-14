@@ -321,7 +321,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/hub/remove/{i}', [\App\Http\Controllers\App\HubController::class, 'remove'])->whereNumber('i')->name('hub.remove');
         Route::post('/hub/clear', [\App\Http\Controllers\App\HubController::class, 'clear'])->name('hub.clear');
         Route::post('/hub/checkout', [\App\Http\Controllers\App\HubController::class, 'checkout'])->name('hub.checkout');
-        Route::middleware('feature:spa')->group(function () {
+        Route::middleware('feature:leisure')->group(function () {
             Route::get('/spa', [\App\Http\Controllers\App\SpaController::class, 'index'])->name('spa');
             Route::get('/spa/dashboard', [\App\Http\Controllers\App\SpaController::class, 'dashboard'])->name('spa.dashboard');
             Route::get('/spa/print', [\App\Http\Controllers\App\SpaController::class, 'print'])->name('spa.print');
@@ -470,6 +470,7 @@ Route::middleware('auth')->group(function () {
 
         Route::middleware('role:manager')->group(function () {
             Route::get('/settings', [SettingsController::class, 'general'])->name('settings');
+            Route::get('/settings/modules', [SettingsController::class, 'modules'])->name('settings.modules');
             Route::post('/settings', [SettingsController::class, 'saveGeneral']);
             Route::get('/settings/hours', [SettingsController::class, 'hours'])->name('settings.hours');
             Route::post('/settings/hours', [SettingsController::class, 'saveHours']);

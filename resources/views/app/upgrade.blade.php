@@ -7,8 +7,8 @@
     <h2>{{ $feature }} is switched off for {{ $restaurant->name }}</h2>
     <p>To use it, please contact us at <a href="mailto:{{ config('booksuite.company.email') }}">{{ config('booksuite.company.email') }}</a>.</p>
   @elseif ($bolton ?? false)
-    <h2>{{ $feature }} is an add-on</h2>
-    <p>{{ $feature === 'The AI assistant' ? 'It answers guests in your website chat (and by text, if you like) using your own menus, hours, rooms and policies, checks real table times and rooms, and hands anything tricky to your team in the inbox.' : 'It adds room, cottage, glamping and campsite bookings to BookSuite: online booking with deposits, a room calendar, housekeeping, charging the bar and restaurant to a room, and calendar sync with Airbnb, Booking.com and Vrbo.' }}</p>
+    <h2>{{ $feature === 'The AI assistant' ? $feature . ' is an extra' : $feature . (str_contains($feature, 'modules') ? ' are' : ' is') . ' not switched on' }}</h2>
+    <p>{{ $feature === 'The AI assistant' ? 'It answers guests in your website chat (and by text, if you like) using your own menus, hours, rooms and policies, checks real table times and rooms, and hands anything tricky to your team in the inbox.' : ($blurb ?? '') }}</p>
     <p>To add it to {{ $restaurant->name }}, contact us at <a href="mailto:{{ config('booksuite.company.email') }}">{{ config('booksuite.company.email') }}</a>.</p>
   @else
   <h2>{{ $feature }} is part of the {{ $plan }} plan</h2>

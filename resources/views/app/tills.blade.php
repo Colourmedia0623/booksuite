@@ -56,7 +56,7 @@
           <div class="spa-picks" style="margin-bottom:12px">
             @foreach ($menus as $mn)<label class="switch"><input type="checkbox" name="sells_menus[]" value="{{ $mn->id }}" @checked(! $sell || in_array($mn->id, $sell['menus'] ?? [], true))> {{ $mn->name }} <small class="muted">menu</small></label>@endforeach
             @foreach ($cats as $k => $label)<label class="switch"><input type="checkbox" name="sells_cats[]" value="{{ $k }}" @checked(! $sell || in_array($k, $sell['cats'] ?? [], true))> {{ $label }} <small class="muted">products</small></label>@endforeach
-            @if ($r->allows('spa'))<label class="switch"><input type="checkbox" name="sells_spa" value="1" @checked(! $sell || ($sell['spa'] ?? false))> Spa treatments and bookings</label>@endif
+            @if ($r->allows('leisure'))<label class="switch"><input type="checkbox" name="sells_spa" value="1" @checked(! $sell || ($sell['spa'] ?? false))> Spa treatments and bookings</label>@endif
           </div>
           <p style="margin:0 0 8px;font-weight:700;font-size:13.5px">Printing on this till</p>
           <div class="grid-2">

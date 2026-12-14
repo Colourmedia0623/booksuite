@@ -22,7 +22,7 @@
       </span>
     </div>
   @empty
-    <p class="acc-muted">Nothing booked yet. @if ($r->allows('spa'))<a href="{{ route('public.account.book', $r) }}">Book something</a>@endif</p>
+    <p class="acc-muted">Nothing booked yet. @if ($r->allows('leisure'))<a href="{{ route('public.account.book', $r) }}">Book something</a>@endif</p>
   @endforelse
 </section>
 @if ($vouchers->count())

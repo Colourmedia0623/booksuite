@@ -3,7 +3,7 @@
 <div class="acc-two">
   <section class="acc-card">
     <h1>Sign in</h1>
-    <p class="acc-muted">See your bookings{{ $r->allows('spa') ? ', book' : '' }} and manage your membership.</p>
+    <p class="acc-muted">See your bookings{{ $r->allows('leisure') ? ', book' : '' }} and manage your membership.</p>
     <form method="post" action="{{ route('public.account.login.post', $r) }}">@csrf
       <label class="acc-f"><span>Email</span><input type="email" name="email" value="{{ old('email') }}" required autocomplete="email"></label>
       <label class="acc-f"><span>Password</span><input type="password" name="password" required autocomplete="current-password"></label>

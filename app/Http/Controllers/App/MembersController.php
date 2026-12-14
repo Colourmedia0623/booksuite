@@ -126,8 +126,8 @@ class MembersController extends Controller
     public function plans(Restaurant $restaurant)
     {
         return view('app.members.plans', ['plans' => $restaurant->membershipPlans()->withCount(['memberships as live' => fn ($q) => $q->whereIn('status', ['active', 'past_due'])])->get(),
-            'areas' => $restaurant->allows('spa') ? Leisure::enabled($restaurant) : [],
-            'services' => $restaurant->allows('spa') ? $restaurant->spaServices()->where('active', true)->whereIn('area', Leisure::enabled($restaurant))->orderBy('area')->orderBy('name')->get() : collect()]);
+            'areas' => $restaurant->allows('leisure') ? Leisure::enabled($restaurant) : [],
+            'services' => $restaurant->allows('leisure') ? $restaurant->spaServices()->where('active', true)->whereIn('area', Leisure::enabled($restaurant))->orderBy('area')->orderBy('name')->get() : collect()]);
     }
 
     public function savePlan(Request $request, Restaurant $restaurant, ?MembershipPlan $plan = null)

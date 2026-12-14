@@ -97,7 +97,7 @@
           @endif
           @if ($packages->count())<a class="sh-tile" href="{{ $browseUrl('packages') }}">@if ($pkPic)<img src="{{ $url($pkPic) }}" alt="">@else<span class="shc-noimg"></span>@endif<span>Rates &amp; packages</span></a>@endif
           @if ($outlets->count() && ($r->setting('stays_dining') || $dinePic))<a class="sh-tile" href="{{ route('public.dine', [$r] + (($embed ?? false) ? ['embed' => 1] : [])) }}">@if ($dinePic)<img src="{{ $url($dinePic) }}" alt="">@else<span class="shc-noimg"></span>@endif<span>Dining</span></a>@endif
-          @if ($r->allows('spa'))@php $lzPh = (array) ($r->setting('leisure_photos') ?: []); $lzOff = (array) ($r->setting('leisure_offline') ?: []); @endphp
+          @if ($r->allows('leisure'))@php $lzPh = (array) ($r->setting('leisure_photos') ?: []); $lzOff = (array) ($r->setting('leisure_offline') ?: []); @endphp
             @foreach (\App\Support\Leisure::enabled($r) as $lk)@continue(in_array($lk, $lzOff, true))
               <a class="sh-tile" href="{{ route('public.leisure', [$r, $lk] + (($embed ?? false) ? ['embed' => 1] : [])) }}">@if ($lzPh[$lk] ?? null)<img src="{{ $url($lzPh[$lk]) }}" alt="">@else<span class="shc-noimg"></span>@endif<span>{{ \App\Support\Leisure::AREAS[$lk][0] }}</span></a>
             @endforeach

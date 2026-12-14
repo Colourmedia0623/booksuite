@@ -261,7 +261,7 @@ class SpaController extends Controller
     /** Which areas run on the calendar (spa, golf, tennis…), with a starter set-up for any switched on for the first time. */
     public function areas(Request $request, Restaurant $restaurant)
     {
-        $on = array_values(array_intersect(array_keys(Leisure::AREAS), (array) $request->input('areas', [])));
+        $on = array_values(array_intersect(array_keys(Leisure::AREAS), (array) $request->input('areas', []), \App\Support\Modules::areas($restaurant)));
         if (! $on) {
             return back()->withErrors(['areas' => 'Keep at least one area switched on.']);
         }

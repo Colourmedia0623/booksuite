@@ -67,7 +67,7 @@
       <div class="kv"><span>Room nights sold</span><b>{{ $m['nightsSold'] }}</b></div>
       @if ($m['nightsSold'])<div class="kv"><span>Average room rate</span><b>{{ $mo($m['roomNights'] / $m['nightsSold']) }}</b></div>@endif
     @endif
-    @if ($r->allows('spa'))
+    @if ($r->allows('leisure'))
       <div class="kv"><span>Spa treatments done</span><b>{{ $m['spaDone'] }}</b></div>
       @if ($m['spaCost'])<div class="kv"><span>Spa product cost</span><b>{{ $mo($m['spaCost']) }}</b></div>@endif
     @endif

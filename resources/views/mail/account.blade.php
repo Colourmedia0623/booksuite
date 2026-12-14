@@ -2,7 +2,7 @@
   // Account emails: confirm your email, reset your password.
   $S = \App\Support\MailStyle::for($r);
   [$kicker, $heading, $text, $button] = $kind === 'verify'
-      ? ['Your account', 'Confirm your email', 'Click the button to confirm your email and open your ' . $r->name . ' account, where you can see your bookings' . ($r->allows('spa') ? ', book' : '') . ' and manage your membership. The link works for 24 hours.', 'Confirm my email']
+      ? ['Your account', 'Confirm your email', 'Click the button to confirm your email and open your ' . $r->name . ' account, where you can see your bookings' . ($r->allows('leisure') ? ', book' : '') . ' and manage your membership. The link works for 24 hours.', 'Confirm my email']
       : ['Your account', 'Choose a new password', 'Someone (we hope you) asked to reset the password for your ' . $r->name . ' account. Click the button to choose a new one. The link works for an hour. If it wasn’t you, you can ignore this email: your password hasn’t changed.', 'Choose a new password'];
 @endphp
 @extends('mail.pro', ['r' => $r, 'kicker' => $kicker, 'title' => $heading, 'preheader' => $heading])

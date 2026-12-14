@@ -123,7 +123,7 @@ class MoneyReport
         // ---- Spa bookings (wherever they were paid)
         $spaCost = 0;
         $spaDone = 0;
-        if ($r->allows('spa')) {
+        if ($r->allows('leisure')) {
             $appts = SpaAppointment::where('restaurant_id', $r->id)->whereBetween('starts_at', [$wallA, $wallB])->whereIn('status', ['completed', 'arrived', 'booked'])
                 ->with('service.products.stock')->get();
             $done = $appts->where('status', 'completed');

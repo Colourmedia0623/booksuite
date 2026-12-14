@@ -27,8 +27,9 @@ class Leisure
     /** Areas switched on for this venue (the spa unless set otherwise). */
     public static function enabled(Restaurant $r): array
     {
-        $on = array_values(array_intersect(array_keys(self::AREAS), (array) ($r->setting('leisure_areas') ?: ['spa'])));
-        return $on ?: ['spa'];
+        $allowed = \App\Support\Modules::areas($r);
+        $on = array_values(array_intersect(array_keys(self::AREAS), (array) ($r->setting('leisure_areas') ?: ['spa']), $allowed));
+        return $on ?: [$allowed[0] ?? 'spa'];
     }
 
     /** Everything about one area, with its wording ready to use. */

@@ -71,7 +71,7 @@ class TillsController extends Controller
         $pickC = array_values(array_intersect(array_keys(\App\Models\StockItem::CATEGORIES), (array) $request->input('sells_cats', [])));
         $allC = $r->stockItems()->where('sell_on_till', true)->distinct()->pluck('category')->all();
         $spa = $request->boolean('sells_spa');
-        if (count($pickM) === count($menus) && ! array_diff($allC, $pickC) && ($spa || ! $r->allows('spa'))) {
+        if (count($pickM) === count($menus) && ! array_diff($allC, $pickC) && ($spa || ! $r->allows('leisure'))) {
             return null;
         }
         return ['menus' => $pickM, 'cats' => $pickC, 'spa' => $spa];

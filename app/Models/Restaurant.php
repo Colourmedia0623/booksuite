@@ -32,11 +32,14 @@ class Restaurant extends Model
         'boards' => ['Menu screens', 'Digital menu boards on TV screens'],
         'pos' => ['Till (POS)', 'Bills, staff PINs and the audit log'],
         'stock' => ['Stock', 'Stock items, recipes and stock orders'],
-        'stays' => ['Rooms & stays (bolt-on)', 'Rooms, cottages, glamping and pitches: booking, calendar, housekeeping and calendar sync'],
-        'functions' => ['Weddings, conferences & functions (bolt-on)', 'Function rooms and layouts, meals, refreshments and equipment hire, packages, proposals clients accept and pay online, and function sheets'],
-        'members' => ['Memberships & guest accounts (bolt-on)', 'Membership plans, subscriptions and renewals, and a password-protected account for members and anyone who books'],
-        'spa' => ['Spa, golf & leisure (bolt-on)', 'Spa treatments, golf tee times, tennis courts, archery, classes and other activities, each with its own diary'],
-        'assistant' => ['AI assistant (bolt-on)', 'Answers guests in the website chat and by text, checks tables and rooms, and hands over to staff'],
+        'stays' => ['Accommodation (module)', 'Rooms, cottages, glamping and pitches: booking, calendar, housekeeping and calendar sync'],
+        'functions' => ['Conferencing (module)', 'Conferences, weddings and functions: function rooms and layouts, meals, refreshments and equipment hire, packages, proposals clients accept and pay online, and function sheets'],
+        'members' => ['Memberships (module)', 'Membership plans, subscriptions and renewals, and a password-protected account for members and anyone who books'],
+        'spa' => ['Spa (module)', 'Treatments, therapists, treatment rooms and the thermal suite, with its own calendar and online booking'],
+        'golf' => ['Golf (module)', 'Tee times across one or more courses, lessons, simulators and bays'],
+        'facilities' => ['Facilities (module)', 'Tennis, padel and squash courts, archery and shooting, the gym, pool and classes'],
+        'activities' => ['Activities (module)', 'Fishing, bikes, guided walks, paddleboarding and other bookable activities'],
+        'assistant' => ['AI assistant (extra)', 'Answers guests in the website chat and by text, checks tables and rooms, and hands over to staff'],
     ];
 
     public const DEFAULTS = [
@@ -474,6 +477,10 @@ class Restaurant extends Model
 
     public function allows(string $feature): bool
     {
+        // "leisure": any of the modules that run on the spa, golf and facilities calendar.
+        if ($feature === 'leisure') {
+            return collect(\App\Support\Modules::LEISURE)->contains(fn ($m) => $this->allows($m));
+        }
         $f = $this->features ?? [];
         if (in_array($feature, $f['off'] ?? [], true)) {
             return false;

@@ -25,8 +25,8 @@ class StaffController extends Controller
     {
         return array_filter(PosStaff::AREAS, fn ($k) => match ($k) {
             'hotel', 'housekeeping' => $r->allows('stays'),
-            'spa' => $r->allows('spa') && in_array('spa', \App\Support\Leisure::enabled($r), true),
-            'golf', 'tennis', 'archery', 'club', 'activities' => $r->allows('spa') && in_array($k, \App\Support\Leisure::enabled($r), true),
+            'spa' => $r->allows('leisure') && in_array('spa', \App\Support\Leisure::enabled($r), true),
+            'golf', 'tennis', 'archery', 'club', 'activities' => $r->allows('leisure') && in_array($k, \App\Support\Leisure::enabled($r), true),
             default => true,
         }, ARRAY_FILTER_USE_KEY);
     }
@@ -60,7 +60,7 @@ class StaffController extends Controller
         $p->restaurant_id = $restaurant->id;
         $p->pin_hash = '';
         $p->save();
-        if ($restaurant->allows('spa') && $request->boolean('therapist')) {
+        if ($restaurant->allows('leisure') && $request->boolean('therapist')) {
             $p->syncTherapist(true);
         }
         return redirect()->route('app.staff.show', [$restaurant, $p])->with('ok', $p->name . ' added. Add their availability, and give them a till PIN in Till → Staff if they’ll use the till.');
@@ -76,7 +76,7 @@ class StaffController extends Controller
     {
         abort_unless($staff->restaurant_id === $restaurant->id, 404);
         $staff->forceFill($this->details($request))->save();
-        if ($restaurant->allows('spa') && ($request->has('therapist_set') || $staff->therapist)) {
+        if ($restaurant->allows('leisure') && ($request->has('therapist_set') || $staff->therapist)) {
             $staff->syncTherapist($request->has('therapist_set') ? $request->boolean('therapist') : $staff->isTherapist());
         }
         return back()->with('ok', 'Saved.');

@@ -1,5 +1,5 @@
 @extends('layouts.bare')
-@section('title', 'Features · ' . $r->name)
+@section('title', 'Modules · ' . $r->name)
 @section('content')
 @php
   use App\Models\Restaurant;
@@ -15,8 +15,15 @@
   <form method="post" action="{{ route('admin.features.save', $r) }}">@csrf
     <div class="card" style="padding:8px 18px">
       <table class="dtable afeat">
-        <thead><tr><th>Feature</th><th>Plan includes it</th><th>Setting</th><th>Result</th></tr></thead>
-        @foreach (Restaurant::FEATURES as $k => [$label, $desc])
+        <thead><tr><th>Module and feature</th><th>Plan includes it</th><th>Setting</th><th>Result</th></tr></thead>
+        @php
+          $groups = collect(\App\Support\Modules::LIST)->map(fn ($m, $mk) => ['name' => $m[0], 'desc' => $m[1], 'keys' => $m[3]]);
+          $used = $groups->pluck('keys')->flatten()->all();
+          $groups['extras'] = ['name' => 'Extras', 'desc' => 'Sold on their own.', 'keys' => array_values(array_diff(array_keys(Restaurant::FEATURES), $used))];
+        @endphp
+        @foreach ($groups as $gk => $grp)
+          <tr class="afeat-mod"><td colspan="4"><b>{{ $grp['name'] }}</b>@if ($gk !== 'extras') <span class="pill {{ \App\Support\Modules::on($r, $gk) ? 'pill-ok' : 'pill-off' }}">{{ \App\Support\Modules::on($r, $gk) ? 'Module on' : 'Module off' }}</span>@endif<div class="muted" style="font-size:12.5px;font-weight:400">{{ $grp['desc'] }}</div></td></tr>
+        @foreach (array_intersect_key(Restaurant::FEATURES, array_flip($grp['keys'])) as $k => [$label, $desc])
           @php $state = $r->featureState($k); $inPlan = $r->planAllows($k); @endphp
           <tr>
             <td><b>{{ $label }}</b><div class="muted" style="font-size:13px">{{ $desc }}</div></td>
@@ -28,6 +35,7 @@
             </div></td>
             <td>@if ($r->allows($k))<span class="pill pill-ok">On</span>@else<span class="pill pill-off">Off</span>@endif</td>
           </tr>
+        @endforeach
         @endforeach
       </table>
     </div>

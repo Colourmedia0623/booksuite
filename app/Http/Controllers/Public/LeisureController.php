@@ -25,7 +25,7 @@ class LeisureController extends Controller
     /** Areas taking bookings online. */
     private function areas(Restaurant $r): array
     {
-        abort_unless($r->allows('spa'), 404);
+        abort_unless($r->allows('leisure'), 404);
         $off = (array) ($r->setting('leisure_offline') ?: []);
         return array_values(array_filter(Leisure::enabled($r), fn ($k) => ! in_array($k, $off, true)));
     }

@@ -1,0 +1,23 @@
+@extends('layouts.app')
+@section('title', 'Modules')
+@section('heading', 'Modules')
+@php $r = $restaurant; $M = \App\Support\Modules::class;
+  $links = ['catering' => route('app.diary', $r), 'fulfilment' => $r->allows('ordering') ? route('app.orders', $r) : null, 'accommodation' => $r->allows('stays') ? route('app.stays.desk', $r) : null,
+    'conferencing' => $r->allows('functions') ? route('app.functions', $r) : null, 'memberships' => $r->allows('members') ? route('app.members', $r) : null];
+  foreach (['spa' => 'spa', 'golf' => 'golf', 'facilities' => 'tennis', 'activities' => 'activities'] as $mk => $area) { $links[$mk] = $r->allows($mk) ? route('app.spa.setup', [$r, 'area' => $area]) : null; }
+@endphp
+@section('content')
+<p class="muted" style="margin-top:-6px;max-width:760px">BookSuite is made of modules. Switch on the ones that fit {{ $r->name }}: they all share one guest list, one till, one set of staff and one set of reports.</p>
+<div class="mod-grid">
+  @foreach ($M::LIST as $k => [$name, $desc, $icon])
+    @php $on = $M::on($r, $k); @endphp
+    <div class="mod-card {{ $on ? 'on' : '' }}">
+      <div class="mod-top"><span class="mod-ic">@include('partials.icon', ['name' => $icon])</span><span class="mod-st">{{ $on ? 'On' : 'Not switched on' }}</span></div>
+      <h2>{{ $name }}</h2>
+      <p>{{ $desc }}</p>
+      @if ($on && ($links[$k] ?? null))<a class="btn btn-ghost btn-sm" href="{{ $links[$k] }}">Open {{ $name }}</a>
+      @elseif (! $on)<a class="btn btn-ghost btn-sm" href="mailto:{{ config('booksuite.company.email') }}?subject={{ rawurlencode('Add the ' . $name . ' module to ' . $r->name) }}">Ask to add it</a>@endif
+    </div>
+  @endforeach
+</div>
+@endsection

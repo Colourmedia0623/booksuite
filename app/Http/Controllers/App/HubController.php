@@ -171,7 +171,7 @@ class HubController extends Controller
 
     private function spaItem(Request $request, Restaurant $r): array
     {
-        abort_unless($r->allows('spa'), 404);
+        abort_unless($r->allows('leisure'), 404);
         $d = $request->validate(['service_id' => 'required|integer', 'start' => 'required|date_format:Y-m-d H:i', 'staff_id' => 'nullable|integer', 'guests' => 'nullable|integer|min:1|max:6', 'people' => 'nullable|integer|min:1|max:50']);
         $s = $r->spaServices()->where('active', true)->findOrFail((int) $d['service_id']);
         $people = $d['people'] = max(1, min((int) ($s->max_people ?: 1), (int) ($d['people'] ?? 1)));

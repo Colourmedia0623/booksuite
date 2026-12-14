@@ -17,7 +17,7 @@
     <a class="card" href="{{ route('app.stays.print', [$r, 'day' => $d, 'list' => 'inhouse']) }}" target="_blank"><b>Who’s staying</b><span class="muted">Every room in use tonight, for the night porter or a fire list</span></a>
     <a class="card" href="{{ route('app.stays.print', [$r, 'day' => $d, 'list' => 'housekeeping']) }}" target="_blank"><b>Housekeeping</b><span class="muted">Every room: departure clean, stayover or ready for arrival</span></a>
   @endif
-  @if ($r->allows('spa'))
+  @if ($r->allows('leisure'))
     @foreach (\App\Support\Leisure::enabled($r) as $k)@php $AA = \App\Support\Leisure::area($r, $k); @endphp
     <a class="card" href="{{ route('app.spa.print', [$r, 'day' => $d, 'area' => $k]) }}" target="_blank"><b>{{ $AA['name'] }} day</b><span class="muted">Who’s coming, {{ $AA['many'] }}, {{ strtolower($AA['staff']) }}, where and health notes</span></a>
     <a class="card" href="{{ route('app.spa.print', [$r, 'day' => $d, 'by' => 'staff', 'area' => $k]) }}" target="_blank"><b>{{ $AA['name'] }}: {{ strtolower($AA['staff']) }}’ sheets</b><span class="muted">A page each with their day</span></a>

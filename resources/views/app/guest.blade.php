@@ -22,7 +22,7 @@
   if ($r->allows('members')) { $tabs['membership'] = 'Membership'; }
   $tabs['tables'] = 'Tables (' . $ins['bookings']->count() . ')';
   if ($r->allows('stays') || $ins['stayList']->count()) { $tabs['stays'] = 'Stays (' . $ins['stayList']->count() . ')'; }
-  if ($leisure->count() || $r->allows('spa')) { $tabs['leisure'] = 'Spa & leisure (' . $leisure->count() . ')'; }
+  if ($leisure->count() || $r->allows('leisure')) { $tabs['leisure'] = 'Spa & leisure (' . $leisure->count() . ')'; }
   if ($functions->count() || $r->allows('functions')) { $tabs['events'] = 'Events (' . $functions->count() . ')'; }
   $tabs['spend'] = 'Payments';
   $tabs['linked'] = 'Linked' . ($dupes->count() + $elsewhere->count() ? ' (' . ($dupes->count() + $elsewhere->count()) . ')' : '');

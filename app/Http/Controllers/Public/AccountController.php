@@ -180,7 +180,7 @@ class AccountController extends Controller
         $now = $r->wallNow();
         $tables = $mine(\App\Models\Booking::where('restaurant_id', $r->id))->orderByDesc('starts_at')->limit(100)->get();
         $stays = $r->allows('stays') ? $mine(\App\Models\Stay::where('restaurant_id', $r->id))->whereNotIn('status', ['expired'])->with('unit', 'type')->orderByDesc('arrival')->limit(100)->get() : collect();
-        $leisure = $r->allows('spa') ? $mine(\App\Models\SpaAppointment::where('restaurant_id', $r->id))->with('service', 'staff')->orderByDesc('starts_at')->limit(100)->get() : collect();
+        $leisure = $r->allows('leisure') ? $mine(\App\Models\SpaAppointment::where('restaurant_id', $r->id))->with('service', 'staff')->orderByDesc('starts_at')->limit(100)->get() : collect();
         $vouchers = \App\Models\Voucher::where('restaurant_id', $r->id)->whereRaw('(LOWER(buyer_email) = ? OR LOWER(recipient_email) = ?)', [$email, $email])->whereNotIn('status', ['pending_payment'])->orderByDesc('id')->limit(50)->get();
         $up = collect();
         $past = collect();
@@ -283,7 +283,7 @@ class AccountController extends Controller
     public function book(Request $request, Restaurant $restaurant, SpaDiary $diary, Memberships $members)
     {
         $g = $this->guard($request, $restaurant);
-        abort_unless($restaurant->allows('spa'), 404);
+        abort_unless($restaurant->allows('leisure'), 404);
         $m = $g->membership();
         $areas = Leisure::enabled($restaurant);
         $services = $restaurant->spaServices()->where('active', true)->whereIn('area', $areas)

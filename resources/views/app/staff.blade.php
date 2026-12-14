@@ -5,7 +5,7 @@
 @section('actions')<a class="btn btn-ghost" href="{{ route('app.rota', $r) }}">Rota</a> <a class="btn btn-ghost" href="{{ route('app.till.staff', $r) }}">Till PINs</a>@endsection
 @section('content')
 @if ($errors->any())<div class="notice notice-warn">{{ $errors->first() }}</div>@endif
-<p class="muted" style="margin-top:-6px;max-width:780px">Everyone who works here{{ count($areas) > 4 ? ', in the restaurant, hotel and spa,' : '' }} with their contact details, when they can work and their time off. Only managers can see this page. Till PINs are set in Till → Staff.@if ($r->allows('spa')) Anyone who takes bookings (therapists, golf pros, coaches) gets a column in their department’s calendar.@endif</p>
+<p class="muted" style="margin-top:-6px;max-width:780px">Everyone who works here{{ count($areas) > 4 ? ', in the restaurant, hotel and spa,' : '' }} with their contact details, when they can work and their time off. Only managers can see this page. Till PINs are set in Till → Staff.@if ($r->allows('leisure')) Anyone who takes bookings (therapists, golf pros, coaches) gets a column in their department’s calendar.@endif</p>
 <nav class="tabs desk-tabs" style="margin-bottom:12px"><a href="{{ route('app.staff', $r) }}" class="{{ $area ? '' : 'on' }}">Everyone <span class="tabcount">{{ $all->where('active', true)->count() }}</span></a>@foreach ($areas as $k => $label)@php $n = $all->where('active', true)->where('area', $k)->count(); @endphp<a href="{{ route('app.staff', [$r, 'area' => $k]) }}" class="{{ $area === $k ? 'on' : '' }}">{{ $label }} <span class="tabcount">{{ $n }}</span></a>@endforeach</nav>
 <div class="grid-2" style="gap:18px;align-items:start">
   <div class="card" style="padding:8px">
@@ -39,7 +39,7 @@
       <label class="field"><span>Email</span><input name="email" type="email" maxlength="190"></label>
     </div>
     <label class="switch" style="margin-bottom:8px"><input type="checkbox" name="in_tips" value="1" checked> Shares in tips and service charge</label>
-    @if ($r->allows('spa'))<label class="switch" style="margin-bottom:12px;display:flex"><input type="checkbox" name="therapist" value="1" data-ther @checked(array_key_exists((string) $area, \App\Support\Leisure::AREAS))> Takes bookings in the calendar <small class="muted">(spa treatments, golf lessons, coaching…: gets a column in their department’s calendar)</small></label>@endif
+    @if ($r->allows('leisure'))<label class="switch" style="margin-bottom:12px;display:flex"><input type="checkbox" name="therapist" value="1" data-ther @checked(array_key_exists((string) $area, \App\Support\Leisure::AREAS))> Takes bookings in the calendar <small class="muted">(spa treatments, golf lessons, coaching…: gets a column in their department’s calendar)</small></label>@endif
     <script>(function () { var a = document.querySelector('[data-area]'), t = document.querySelector('[data-ther]'); if (a && t) { a.addEventListener('change', function () { t.checked = ['spa', 'golf', 'tennis', 'archery', 'club', 'activities'].indexOf(a.value) > -1; }); } })();</script>
     <button class="btn btn-primary">Add</button>
   </form>

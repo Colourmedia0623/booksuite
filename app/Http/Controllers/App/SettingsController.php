@@ -27,6 +27,12 @@ class SettingsController extends Controller
         return redirect()->route('app.floor.edit', $r)->with('ok', $r->name . ' is set up. Arrange your tables, then set your hours.');
     }
 
+    /** The modules this venue has, and what each would add. */
+    public function modules(Restaurant $restaurant)
+    {
+        return view('app.settings.modules');
+    }
+
     public function general(Restaurant $restaurant)
     {
         return view('app.settings.general');

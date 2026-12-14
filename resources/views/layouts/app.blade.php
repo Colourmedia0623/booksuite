@@ -39,7 +39,7 @@
         <a class="{{ $is('app.events*') }}" href="{{ route('app.events', $r) }}">@include('partials.icon', ['name' => 'sparkle']) Events</a>
         @if ($r->allows('stays'))
           @php $arrivingToday = \App\Models\Stay::where('restaurant_id', $r->id)->where('arrival', $r->wallNow()->format('Y-m-d'))->whereIn('status', ['confirmed', 'awaiting_payment'])->count(); @endphp
-          <div class="nav-sec">Rooms &amp; stays</div>
+          <div class="nav-sec">Accommodation</div>
           <a class="{{ $is('app.stays.desk') }}" href="{{ route('app.stays.desk', $r) }}">@include('partials.icon', ['name' => 'grid']) Front desk @if ($arrivingToday)<span class="navcount" title="Arriving today">{{ $arrivingToday }}</span>@endif</a>
           <a class="{{ request()->routeIs('app.stays', 'app.stays.show', 'app.stays.folio') ? 'on' : '' }}" href="{{ route('app.stays', $r) }}">@include('partials.icon', ['name' => 'bed']) Room calendar</a>
           <a class="{{ $is('app.stays.new') }}" href="{{ route('app.stays.new', $r) }}">@include('partials.icon', ['name' => 'plus']) New stay</a>
@@ -53,11 +53,11 @@
           <a href="{{ route('public.stay.search', $r) }}" target="_blank" rel="noopener">@include('partials.icon', ['name' => 'globe']) Room booking page</a>
           @if ($mgr)<a class="{{ $is('app.settings.widget') }}" href="{{ route('app.settings.widget', $r) }}#rooms">@include('partials.icon', ['name' => 'code']) On your website</a>@endif
         @endif
-        @if ($r->allows('spa'))
+        @if ($r->allows('leisure'))
           @php $lzOn = \App\Support\Leisure::enabled($r); $lzMany = count($lzOn) > 1;
             $lzToday = \App\Models\SpaAppointment::where('restaurant_id', $r->id)->whereDate('starts_at', $r->wallNow()->format('Y-m-d'))->whereIn('status', ['booked', 'arrived'])->selectRaw('area, count(*) as n')->groupBy('area')->pluck('n', 'area');
             $lzHere = request()->routeIs('app.spa*') ? session('leisure_area.' . $r->id, $lzOn[0]) : null; @endphp
-          <div class="nav-sec">{{ $lzMany ? 'Spa & leisure' : \App\Support\Leisure::AREAS[$lzOn[0]][0] . ($lzOn[0] === 'spa' ? ' & treatments' : '') }}</div>
+          <div class="nav-sec">{{ $lzMany ? 'Spa, golf & leisure' : \App\Support\Leisure::AREAS[$lzOn[0]][0] . ($lzOn[0] === 'spa' ? ' & treatments' : '') }}</div>
           <a class="{{ $is('app.spa.dashboard') }}" href="{{ route('app.spa.dashboard', $r) }}">@include('partials.icon', ['name' => 'chart']) {{ $lzMany ? 'Dashboard' : \App\Support\Leisure::AREAS[$lzOn[0]][0] . ' dashboard' }}</a>
           @foreach ($lzOn as $k)
             <a class="{{ request()->routeIs('app.spa') && $lzHere === $k ? 'on' : '' }}" href="{{ route('app.spa', [$r, 'area' => $k]) }}">@include('partials.icon', ['name' => $k === 'spa' ? 'leaf' : 'calendar']) {{ \App\Support\Leisure::AREAS[$k][0] }} calendar @if ($lzToday[$k] ?? 0)<span class="navcount" title="Booked today">{{ $lzToday[$k] }}</span>@endif</a>
@@ -74,8 +74,8 @@
         @if ($mgr && $r->allows('boards'))<a class="{{ $is('app.boards*') }}" href="{{ route('app.boards', $r) }}">@include('partials.icon', ['name' => 'grid']) Menu screens</a>@endif
         @if ($mgr && $r->allows('stock'))@php $lowStock = $r->stockItems()->where('active', true)->where('track', true)->whereNotNull('par')->whereColumn('on_hand', '<', 'par')->count(); @endphp
         <a class="{{ $is('app.stock*') }}" href="{{ route('app.stock', $r) }}">@include('partials.icon', ['name' => 'box']) Stock @if ($lowStock)<span class="navcount" title="Running low">{{ $lowStock }}</span>@endif</a>@endif
-        @if ($r->allows('members'))@php $overdue = \App\Models\Membership::where('restaurant_id', $r->id)->where('status', 'past_due')->count(); @endphp<a class="{{ $is('app.members*') }}" href="{{ route('app.members', $r) }}">@include('partials.icon', ['name' => 'users']) Members @if ($overdue)<span class="navcount" title="Payments overdue">{{ $overdue }}</span>@endif</a>@endif
-        @if ($r->allows('functions'))<a class="{{ $is('app.functions*') }}" href="{{ route('app.functions', $r) }}">@include('partials.icon', ['name' => 'timeline']) Functions &amp; events</a>@endif
+        @if ($r->allows('members'))@php $overdue = \App\Models\Membership::where('restaurant_id', $r->id)->where('status', 'past_due')->count(); @endphp<a class="{{ $is('app.members*') }}" href="{{ route('app.members', $r) }}">@include('partials.icon', ['name' => 'users']) Memberships @if ($overdue)<span class="navcount" title="Payments overdue">{{ $overdue }}</span>@endif</a>@endif
+        @if ($r->allows('functions'))<a class="{{ $is('app.functions*') }}" href="{{ route('app.functions', $r) }}">@include('partials.icon', ['name' => 'timeline']) Conferencing</a>@endif
         <a class="{{ $is('app.vouchers*') }}" href="{{ route('app.vouchers', $r) }}">@include('partials.icon', ['name' => 'gift']) Gift vouchers</a>
         <a class="{{ $is('app.reports*') }}" href="{{ route($mgr ? 'app.reports.money' : 'app.reports', $r) }}">@include('partials.icon', ['name' => 'chart']) Reports</a>
         @if ($mgr)
@@ -85,6 +85,7 @@
           <a class="{{ $is('app.settings') || $is('app.settings.rules') || $is('app.settings.deposits') || $is('app.settings.google') ? 'on' : '' }}" href="{{ route('app.settings', $r) }}">@include('partials.icon', ['name' => 'settings']) Settings</a>
           <a class="{{ $is('app.settings.widget') }}" href="{{ route('app.settings.widget', $r) }}">@include('partials.icon', ['name' => 'code']) Website widget</a>
           <a class="{{ $is('app.team') }}" href="{{ route('app.team', $r) }}">@include('partials.icon', ['name' => 'team']) Team</a>
+          <a class="{{ $is('app.settings.modules') }}" href="{{ route('app.settings.modules', $r) }}">@include('partials.icon', ['name' => 'grid']) Modules</a>
         @endif
         @if ($mgr)
           <div class="nav-sec">Design</div>

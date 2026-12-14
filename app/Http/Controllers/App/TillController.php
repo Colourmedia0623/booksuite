@@ -345,7 +345,7 @@ class TillController extends Controller
     {
         $staff = $this->staff($request, $restaurant);
         $this->mine($restaurant, $check);
-        abort_unless($restaurant->allows('spa'), 403);
+        abort_unless($restaurant->allows('leisure'), 403);
         $d = $request->validate(['service_id' => 'nullable|integer', 'appointment_id' => 'nullable|integer|required_without:service_id']);
         $a = ! empty($d['appointment_id']) ? $restaurant->spaAppointments()->findOrFail($d['appointment_id']) : null;
         $s = $a ? null : $restaurant->spaServices()->findOrFail($d['service_id']);
@@ -356,7 +356,7 @@ class TillController extends Controller
     /** Treatments to sell, and today's bookings still to pay, when the spa bolt-on is on. */
     private function spaState(Restaurant $r): ?array
     {
-        if (! $r->allows('spa') || ! $r->spaServices()->exists()) {
+        if (! $r->allows('leisure') || ! $r->spaServices()->exists()) {
             return null;
         }
         $on = CheckItem::whereNotNull('spa_appointment_id')->where('status', '!=', 'void')->whereHas('check', fn ($q) => $q->where('restaurant_id', $r->id)->where('status', 'open'))->pluck('spa_appointment_id')->all();

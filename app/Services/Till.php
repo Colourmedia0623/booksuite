@@ -122,7 +122,7 @@ class Till
     public function addSpa(Check $c, PosStaff $by, ?\App\Models\SpaService $s, ?\App\Models\SpaAppointment $a = null): CheckItem
     {
         $this->mustBeOpen($c);
-        abort_unless($c->restaurant->allows('spa'), 403);
+        abort_unless($c->restaurant->allows('leisure'), 403);
         $vat = (float) max(array_map('floatval', array_keys(\App\Support\Region::of($c->restaurant)['rates']))); // treatments are standard rated
         if ($a) {
             abort_unless($a->restaurant_id === $c->restaurant_id, 404);

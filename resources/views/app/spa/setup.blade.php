@@ -6,10 +6,10 @@
 @if ($errors->any())<p class="notice notice-err">{{ $errors->first() }}</p>@endif
 @include('partials.leisure-tabs', ['route' => 'app.spa.setup'])
 <details class="card" @if (count($areas) === 1 && $A['key'] === 'spa') @endif>
-  <summary><b>Your areas</b> <span class="muted">{{ collect($areas)->map(fn ($k) => \App\Support\Leisure::AREAS[$k][0])->implode(', ') }}. Add golf, tennis, archery and more, each with its own calendar.</span></summary>
+  <summary><b>Your areas</b> <span class="muted">{{ collect($areas)->map(fn ($k) => \App\Support\Leisure::AREAS[$k][0])->implode(', ') }}. Each area has its own calendar. Your modules decide which you can switch on.</span></summary>
   <form method="post" action="{{ route('app.spa.areas', $r) }}" style="margin-top:10px">@csrf
     <div class="list-cards" style="margin-top:0">
-      @foreach (\App\Support\Leisure::AREAS as $k => $def)
+      @foreach (array_intersect_key(\App\Support\Leisure::AREAS, array_flip(\App\Support\Modules::areas($r))) as $k => $def)
         <label class="card switch" style="flex-direction:row;align-items:flex-start;gap:10px"><input type="checkbox" name="areas[]" value="{{ $k }}" @checked(in_array($k, $areas, true))><span><b>{{ $def[0] }}</b><br><small class="muted">{{ $def[8] }}</small></span></label>
       @endforeach
     </div>
