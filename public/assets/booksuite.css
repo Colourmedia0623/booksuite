@@ -2338,3 +2338,5 @@ select.fn-st { padding: 7px 12px; font-size: 13px; cursor: pointer; }
 .mp-dot.on::before { background: #23733f; }
 .mp-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
 .mp-old { opacity: .92; }
+.mp-tabs { scrollbar-width: none; } .mp-tabs::-webkit-scrollbar { display: none; }
+.pp-kicker { text-align: center; }

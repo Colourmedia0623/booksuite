@@ -61,7 +61,7 @@ class Functions
     {
         abort_unless($p->restaurant_id === $f->restaurant_id, 404);
         if ($p->per_person_pence) {
-            $names = FunctionExtra::whereIn('id', collect((array) $p->items)->pluck('extra_id'))->orderBy('time')->pluck('name')->implode(', ');
+            $names = FunctionExtra::whereIn('id', collect((array) $p->items)->pluck('extra_id'))->orderBy('time')->pluck('name')->map(fn ($n, $i) => $i ? lcfirst($n) : $n)->implode(', ');
             $f->items()->create(['kind' => 'package', 'name' => $p->name, 'notes' => $names ? 'Includes ' . $names : null, 'qty' => max(1, (int) $f->guests), 'unit' => 'person',
                 'unit_pence' => (int) $p->per_person_pence, 'vat_rate' => $this->standardVat($f->restaurant), 'sort' => 1]);
             return;
