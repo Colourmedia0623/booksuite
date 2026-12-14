@@ -7,7 +7,8 @@
 
   // Header: a line once you scroll; dropdowns; the phone menu.
   var head = $('[data-s2head]'), burger = $('[data-s2menu]'), panel = $('[data-s2panel]');
-  var darkTop = $('[data-darktop]');
+  var darkTop = $('[data-darktop]') || $('.s2-phero.has-bg');
+  if (darkTop && !document.body.classList.contains('s2-darkhero')) { document.body.classList.add('s2-darkhero'); }
   function onScrollHead() {
     if (!head) { return; }
     head.classList.toggle('scrolled', window.scrollY > 10);

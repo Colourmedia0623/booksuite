@@ -4,7 +4,9 @@
 
 @php $site = config('booksuite.site_url'); $mods = \App\Support\SiteModules::MODULES; @endphp
 @section('content')
-<section class="s2-phero" style="--c:{{ $x['colour'] }}">
+@php $heroBg = \App\Support\SiteImages::url('sector-' . $x['slug']); @endphp
+<section class="s2-phero{{ $heroBg ? ' has-bg' : '' }}" style="--c:{{ $x['colour'] }}">
+  @if ($heroBg)<img class="s2-phero-bg" src="{{ $heroBg }}" alt="" data-parallax-img>@endif
   <div class="s2-wrap s2-phero-in">
     <div>
       <span class="s2-label" data-rv>For {{ strtolower($x['name']) }}</span>
@@ -12,7 +14,7 @@
       <p class="s2-hero-p" data-rv>{{ $x['lead'] }}</p>
       <div class="s2-hero-btns" data-rv><a class="s2-pill s2-pill-light" href="{{ $site }}/contact">Book a demo</a><a class="s2-pill s2-pill-line" href="#modules">The modules</a></div>
     </div>
-    @include('public.site.pic', ['class' => 's2-phero-pic', 'colour' => $x['colour'], 'mock' => $x['mock'], 'photo' => 'sector-' . $x['slug'], 'alt' => $x['name'], 'eager' => true, 'attrs' => 'data-rv data-float'])
+    @include('public.site.pic', ['class' => 's2-phero-pic', 'colour' => $x['colour'], 'mock' => $x['mock'], 'photo' => $heroBg ? null : 'sector-' . $x['slug'], 'alt' => $x['name'], 'eager' => true, 'attrs' => 'data-rv data-float'])
   </div>
 </section>
 

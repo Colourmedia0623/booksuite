@@ -5,7 +5,9 @@
 @php $site = config('booksuite.site_url'); $mods = \App\Support\SiteModules::MODULES;
   $usedBy = collect(\App\Support\SiteModules::SECTORS)->filter(fn ($x) => in_array($m['slug'], $x['modules'], true)); @endphp
 @section('content')
-<section class="s2-phero" style="--c:{{ $m['colour'] }}">
+@php $heroBg = \App\Support\SiteImages::url('module-' . $m['slug']); @endphp
+<section class="s2-phero{{ $heroBg ? ' has-bg' : '' }}" style="--c:{{ $m['colour'] }}">
+  @if ($heroBg)<img class="s2-phero-bg" src="{{ $heroBg }}" alt="" data-parallax-img>@endif
   <div class="s2-wrap s2-phero-in">
     <div>
       <span class="s2-label" data-rv><a href="{{ $site }}/#modules">Modules</a> / {{ $m['name'] }}</span>
@@ -13,7 +15,7 @@
       <p class="s2-hero-p" data-rv>{{ $m['lead'] }}</p>
       <div class="s2-hero-btns" data-rv><a class="s2-pill s2-pill-light" href="{{ $site }}/contact">Book a demo</a><a class="s2-pill s2-pill-line" href="#how">How it works</a></div>
     </div>
-    @include('public.site.pic', ['class' => 's2-phero-pic', 'colour' => $m['colour'], 'mock' => $m['mock'], 'photo' => 'module-' . $m['slug'], 'alt' => $m['name'], 'eager' => true, 'attrs' => 'data-rv data-float'])
+    @include('public.site.pic', ['class' => 's2-phero-pic', 'colour' => $m['colour'], 'mock' => $m['mock'], 'photo' => $heroBg ? null : 'module-' . $m['slug'], 'alt' => $m['name'], 'eager' => true, 'attrs' => 'data-rv data-float'])
   </div>
 </section>
 

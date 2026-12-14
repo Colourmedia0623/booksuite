@@ -4,7 +4,9 @@
 
 @php $site = config('booksuite.site_url'); @endphp
 @section('content')
-<section class="s2-phero" style="--c:#d4848a">
+@php $heroBg = \App\Support\SiteImages::url('marketing'); @endphp
+<section class="s2-phero{{ $heroBg ? ' has-bg' : '' }}" style="--c:#d4848a">
+  @if ($heroBg)<img class="s2-phero-bg" src="{{ $heroBg }}" alt="" data-parallax-img>@endif
   <div class="s2-wrap s2-phero-in">
     <div>
       <span class="s2-label" data-rv>Guest marketing</span>
@@ -12,7 +14,7 @@
       <p class="s2-hero-p" data-rv>Every booking, stay, treatment and round adds to one guest list. Use it to send the right email to the right guests, and let the routine ones send themselves.</p>
       <div class="s2-hero-btns" data-rv><a class="s2-pill s2-pill-light" href="{{ $site }}/contact">Book a demo</a></div>
     </div>
-    @include('public.site.pic', ['class' => 's2-phero-pic', 'colour' => '#d4848a', 'mock' => 'marketing', 'photo' => 'marketing', 'alt' => 'Guest marketing', 'eager' => true, 'attrs' => 'data-rv data-float'])
+    @include('public.site.pic', ['class' => 's2-phero-pic', 'colour' => '#d4848a', 'mock' => 'marketing', 'photo' => $heroBg ? null : 'marketing', 'alt' => 'Guest marketing', 'eager' => true, 'attrs' => 'data-rv data-float'])
   </div>
 </section>
 <section class="s2-bens s2-light">

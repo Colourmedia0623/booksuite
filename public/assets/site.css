@@ -529,3 +529,17 @@ body.s2 { background: #faf6f2; color: #2b2f27; }
 .s2-scale-ticks button:first-child { text-align: left; } .s2-scale-ticks button:last-child { text-align: right; }
 .s2-scale-ticks button.on { color: var(--ink); }
 @media (max-width: 860px) { .s2-scale-box { grid-template-columns: 1fr; padding: 26px; } .s2-scale-mods { grid-template-columns: 1fr 1fr; } .s2-scale-ticks button { font-size: 11px; } .s2-scale { padding: 90px 0; } }
+
+/* Page tops with a photo behind them */
+.s2-phero.has-bg { position: relative; overflow: hidden; background: #2b2f27; color: #faf6f2; padding: 110px 0 130px; margin-top: -1px; }
+.s2-phero-bg { position: absolute; left: 0; top: -8%; width: 100%; height: 116%; object-fit: cover; will-change: transform; }
+.s2-phero.has-bg::before { content: ''; position: absolute; inset: 0; background: rgba(30, 32, 27, .62); z-index: 1; }
+.s2-phero.has-bg .s2-phero-in { position: relative; z-index: 2; }
+.s2-phero.has-bg h1, .s2-phero.has-bg .s2-label, .s2-phero.has-bg .s2-label a { color: #faf6f2; }
+.s2-phero.has-bg .s2-hero-p { color: rgba(250, 246, 242, .85); }
+.s2-phero.has-bg .s2-pill-light { background: #faf6f2; color: #2b2f27; }
+.s2-phero.has-bg .s2-pill-line { border-color: #faf6f2; color: #faf6f2; }
+.s2-phero.has-bg .s2-pill-line:hover { background: #faf6f2; color: #2b2f27; }
+.s2-phero.has-bg .s2-phero-pic { background: none; padding: 0; }
+.s2-phero.has-bg .s2-phero-pic .ui { box-shadow: 0 30px 80px rgba(0, 0, 0, .45); }
+@media (max-width: 900px) { .s2-phero.has-bg { padding: 60px 0 80px; } }
