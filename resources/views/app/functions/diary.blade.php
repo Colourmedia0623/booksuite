@@ -1,5 +1,5 @@
 @extends('layouts.bare')
-@section('title', 'Function diary')
+@section('title', 'Function calendar')
 @push('head')@include('partials.print-style')@endpush
 @php $r = $restaurant; $fd = fn ($d, $x) => $d?->format(\App\Support\Region::fmt($x)); $byDay = $list->groupBy(fn ($f) => $f->date->format('Y-m-d')); @endphp
 @section('content')

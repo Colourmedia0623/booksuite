@@ -12,7 +12,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
- * The spa diary: who's free when, and booking treatments. A therapist and a treatment room are each busy from the
+ * The spa calendar: who's free when, and booking treatments. A therapist and a treatment room are each busy from the
  * start of a treatment until its clean-down is over. A facility (sauna, pool) takes as many people as its capacity.
  */
 class SpaDiary

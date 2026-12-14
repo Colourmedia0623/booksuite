@@ -13,7 +13,7 @@ class OfflineController extends Controller
     {
         $r = Restaurant::where('slug', $slug)->firstOrFail();
         $start = in_array($request->query('start'), ['till', 'diary', 'kitchen'], true) ? $request->query('start') : 'diary';
-        $names = ['till' => 'Till', 'diary' => 'Diary', 'kitchen' => 'Kitchen'];
+        $names = ['till' => 'Till', 'diary' => 'Calendar', 'kitchen' => 'Kitchen'];
         return $this->json([
             'name' => $r->name . ' · ' . $names[$start],
             'short_name' => $names[$start],

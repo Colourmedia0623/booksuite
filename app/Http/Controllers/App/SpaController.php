@@ -223,7 +223,7 @@ class SpaController extends Controller
         abort_if($resource && $resource->restaurant_id !== $restaurant->id, 404);
         $d = $request->validate(['kind' => 'required|in:staff,room,facility', 'name' => 'required|string|max:80', 'subtitle' => 'nullable|string|max:80', 'capacity' => 'nullable|integer|min:1|max:50', 'sort' => 'nullable|integer|min:0|max:999', 'site' => 'nullable|string|max:60']);
         if ($d['kind'] === 'staff') {
-            // Therapists live on the staff list: here only their order in the diary changes.
+            // Therapists live on the staff list: here only their order in the calendar changes.
             abort_unless($resource && $resource->kind === 'staff', 404);
             $resource->update(['sort' => (int) ($d['sort'] ?? 0)]);
             return back()->with('ok', 'Order saved.');
@@ -258,7 +258,7 @@ class SpaController extends Controller
         return back()->with('ok', 'Opening hours saved.');
     }
 
-    /** Which areas run on the diary (spa, golf, tennis…), with a starter set-up for any switched on for the first time. */
+    /** Which areas run on the calendar (spa, golf, tennis…), with a starter set-up for any switched on for the first time. */
     public function areas(Request $request, Restaurant $restaurant)
     {
         $on = array_values(array_intersect(array_keys(Leisure::AREAS), (array) $request->input('areas', [])));

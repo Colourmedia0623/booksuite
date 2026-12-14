@@ -1,5 +1,5 @@
 /*
- * BookSuite offline mode for the app pages (the diary and friends).
+ * BookSuite offline mode for the app pages (the calendar and friends).
  * - Keeps a copy of key pages on this device (see /sw.js).
  * - Shows a banner while the internet is down.
  * - Forms marked data-offline are saved on this device while offline and sent, in order,

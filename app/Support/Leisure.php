@@ -5,7 +5,7 @@ namespace App\Support;
 use App\Models\Restaurant;
 
 /**
- * The bookable areas of a venue that run on the diary: the spa, golf, tennis, archery and so on.
+ * The bookable areas of a venue that run on the calendar: the spa, golf, tennis, archery and so on.
  * Each has its own hours, staff, rooms and facilities, bookings and wording.
  */
 class Leisure

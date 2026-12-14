@@ -2,7 +2,7 @@
 @section('title', 'Waitlist')
 @section('heading', 'Waitlist')
 @section('content')
-<p class="muted" style="margin-top:0">When a booking is cancelled, BookSuite offers the table to people waiting for that day by email and text. You can also offer a table yourself, or press Book to put them straight in the diary. Diners join the list when their time is full.</p>
+<p class="muted" style="margin-top:0">When a booking is cancelled, BookSuite offers the table to people waiting for that day by email and text. You can also offer a table yourself, or press Book to put them straight in the calendar. Diners join the list when their time is full.</p>
 <div class="grid-2" style="gap:18px;align-items:start">
   <div>
     @forelse ($entries as $date => $list)

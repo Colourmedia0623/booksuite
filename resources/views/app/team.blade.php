@@ -31,7 +31,7 @@
         <label class="field"><span>Email</span><input type="email" name="email" required></label>
         <label class="field"><span>Role</span><select name="role"><option value="staff">Staff</option><option value="manager">Manager</option>@if ($isOwner)<option value="owner">Owner</option>@endif</select></label>
       </div>
-      <p class="muted" style="font-size:13px"><b>Staff</b> run the diary, floor plan and guests. <b>Managers</b> also change tables, hours, settings and the team. <b>Owners</b> also handle billing.</p>
+      <p class="muted" style="font-size:13px"><b>Staff</b> run the calendar, floor plan and guests. <b>Managers</b> also change tables, hours, settings and the team. <b>Owners</b> also handle billing.</p>
       <button class="btn btn-primary">Add and email them</button>
     </form>
   </div>

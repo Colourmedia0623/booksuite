@@ -1,6 +1,6 @@
 @extends('layouts.app')
-@section('title', 'Diary')
-@section('heading', 'Diary')
+@section('title', 'Calendar')
+@section('heading', 'Calendar')
 @section('actions')
   <button class="btn btn-ghost" type="button" data-open="add" data-source="walkin">@include('partials.icon', ['name' => 'walk']) Walk-in</button>
   <button class="btn btn-grad" type="button" data-open="add" data-source="phone">@include('partials.icon', ['name' => 'plus']) New booking</button>
@@ -176,7 +176,7 @@
   @if ($bookings->isEmpty())
     <div class="card" style="text-align:center;padding:40px">
       <h2>No bookings {{ $isToday ? 'today' : 'on this day' }} yet</h2>
-      <p class="muted">Add a phone booking, seat a walk-in, or share your booking page to start filling the diary.</p>
+      <p class="muted">Add a phone booking, seat a walk-in, or share your booking page to start filling the calendar.</p>
       <button class="btn btn-primary" data-open="add" data-source="phone">@include('partials.icon', ['name' => 'plus']) Add a booking</button>
     </div>
   @else

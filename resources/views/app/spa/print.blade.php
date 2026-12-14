@@ -8,7 +8,7 @@
     <button class="btn btn-primary" onclick="window.print()">Print</button>
     <a class="btn btn-ghost" href="{{ route('app.spa.print', [$r, 'day' => $day->format('Y-m-d'), 'area' => $A['key']]) }}">Whole day</a>
     <a class="btn btn-ghost" href="{{ route('app.spa.print', [$r, 'day' => $day->format('Y-m-d'), 'by' => 'staff', 'area' => $A['key']]) }}">A page per {{ $A['staff1'] }}</a>
-    <a class="btn btn-ghost" href="{{ route('app.spa', [$r, 'day' => $day->format('Y-m-d'), 'area' => $A['key']]) }}">Back to the diary</a>
+    <a class="btn btn-ghost" href="{{ route('app.spa', [$r, 'day' => $day->format('Y-m-d'), 'area' => $A['key']]) }}">Back to the calendar</a>
   </div>
   @foreach ($pages as $title => $list)
     <div class="page">

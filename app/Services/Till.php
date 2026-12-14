@@ -394,7 +394,7 @@ class Till
         if ($c->due() <= 0) {
             // A bill belongs to the till that closed it, for cashing up.
             $c->update(['status' => 'paid', 'closed_by' => $by?->id, 'closed_at' => now(), 'till_id' => $this->onTill?->id ?? $c->till_id]);
-            // Spa bookings paid for on this bill now show as paid in the diary.
+            // Spa bookings paid for on this bill now show as paid in the calendar.
             $appts = $c->items->where('status', '!=', 'void')->pluck('spa_appointment_id')->filter();
             if ($appts->isNotEmpty()) {
                 \App\Models\SpaAppointment::whereIn('id', $appts)->update(['paid' => true]);

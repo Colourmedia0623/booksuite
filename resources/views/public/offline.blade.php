@@ -17,7 +17,7 @@ button { background: #5f6d52; color: #fff; border: 0; border-radius: 10px; paddi
 <div class="box">
   <h1>You’re offline</h1>
   <p>This page wasn’t saved on this device, so it can’t open without the internet.</p>
-  <p>The till, kiosk, diary and menu screens keep working offline once they’ve been opened here while online.</p>
+  <p>The till, kiosk, calendar and menu screens keep working offline once they’ve been opened here while online.</p>
   <button type="button" onclick="location.reload()">Try again</button>
 </div>
 <script>window.addEventListener('online', function () { location.reload(); });</script>

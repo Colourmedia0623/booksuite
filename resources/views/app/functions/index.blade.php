@@ -6,7 +6,7 @@
     'date' => $e->date?->format('Y-m-d'), 'starts' => $e->time ? substr($e->time, 0, 5) : '', 'guests' => $e->party,
     'client_notes' => trim(($e->wants ? 'Asked for: ' . implode(', ', (array) $e->wants) . '. ' : '') . ($e->budget ? 'Budget: ' . $e->budget . '. ' : '') . ($e->message ?? ''))]; $mo = fn ($p) => \App\Models\Booking::money((int) $p, $r); $fd = fn ($d, $x) => $d?->format(\App\Support\Region::fmt($x)); $mgr = auth()->user()->can_($r, 'manager'); @endphp
 @section('actions')
-  <a class="btn btn-ghost" href="{{ route('app.functions.diary', $r) }}">@include('partials.icon', ['name' => 'print']) Function diary</a>
+  <a class="btn btn-ghost" href="{{ route('app.functions.diary', $r) }}">@include('partials.icon', ['name' => 'print']) Function calendar</a>
   @if ($mgr)<a class="btn btn-ghost" href="{{ route('app.functions.setup', $r) }}">Rooms, menus &amp; equipment</a>@endif
   <button type="button" class="btn btn-primary" onclick="document.getElementById('new-fn').showModal()">@include('partials.icon', ['name' => 'plus']) New function</button>
 @endsection

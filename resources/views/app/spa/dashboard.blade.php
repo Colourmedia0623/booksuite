@@ -8,7 +8,7 @@
 @endphp
 @section('actions')
   <a class="btn btn-ghost" href="{{ route('app.spa.print', [$r, 'area' => $A['key']]) }}" target="_blank">Print today</a>
-  <a class="btn btn-ghost" href="{{ route('app.spa', [$r, 'area' => $A['key']]) }}">Open the diary</a>
+  <a class="btn btn-ghost" href="{{ route('app.spa', [$r, 'area' => $A['key']]) }}">Open the calendar</a>
   <a class="btn btn-primary" href="{{ route('app.hub', [$r, 'tab' => 'spa']) }}">@include('partials.icon', ['name' => 'plus']) Book {{ in_array($A['one'][0], ['a','e','i','o','u'], true) ? 'an' : 'a' }} {{ $A['one'] }}</a>
 @endsection
 @section('content')

@@ -2,7 +2,7 @@
 <html lang="en-GB" @isset($restaurant) data-weekstart="{{ \App\Support\Region::weekStart($restaurant) }}" data-dates="{{ \App\Support\Region::of($restaurant)['dates'] ?? 'dmy' }}" @endisset>
 <head>
 @include('layouts.head')
-<title>@yield('title', 'Diary') · {{ $restaurant->name ?? 'BookSuite' }}</title>
+<title>@yield('title', 'Calendar') · {{ $restaurant->name ?? 'BookSuite' }}</title>
 @isset($r)<link rel="manifest" href="{{ route('offline.manifest', [$r->slug, 'start' => 'diary']) }}">
 <link rel="apple-touch-icon" href="{{ asset('icons/app-192.png') }}">
 <meta name="theme-color" content="#2b2f27">@endisset
@@ -29,7 +29,7 @@
         <a class="{{ $is('app.hub') }}" href="{{ route('app.hub', $r) }}">@include('partials.icon', ['name' => 'bag']) Booking hub @if ($hubCount)<span class="navcount" title="In the basket">{{ $hubCount }}</span>@endif</a>
         @php $inboxCount = \App\Models\Conversation::where('restaurant_id', $r->id)->where('status', 'open')->where('needs_staff', true)->count(); @endphp
         <a class="{{ $is('app.inbox') }}" href="{{ route('app.inbox', $r) }}">@include('partials.icon', ['name' => 'msg']) Inbox @if ($inboxCount)<span class="navcount" title="Need a reply">{{ $inboxCount }}</span>@endif</a>
-        <a class="{{ $is('app.diary') }}" href="{{ route('app.diary', $r) }}">@include('partials.icon', ['name' => 'calendar']) Diary @if ($pendingCount)<span class="count" title="To confirm">{{ $pendingCount }}</span>@endif</a>
+        <a class="{{ $is('app.diary') }}" href="{{ route('app.diary', $r) }}">@include('partials.icon', ['name' => 'calendar']) Calendar @if ($pendingCount)<span class="count" title="To confirm">{{ $pendingCount }}</span>@endif</a>
         <a class="{{ $is('app.floor') }}" href="{{ route('app.floor', $r) }}">@include('partials.icon', ['name' => 'floor']) Floor plan</a>
         <a class="{{ $is('app.waitlist') }}" href="{{ route('app.waitlist', $r) }}">@include('partials.icon', ['name' => 'hourglass']) Waitlist</a>
         <a class="{{ $is('app.guests*') }}" href="{{ route('app.guests', $r) }}">@include('partials.icon', ['name' => 'users']) Guests</a>
@@ -60,7 +60,7 @@
           <div class="nav-sec">{{ $lzMany ? 'Spa & leisure' : \App\Support\Leisure::AREAS[$lzOn[0]][0] . ($lzOn[0] === 'spa' ? ' & treatments' : '') }}</div>
           <a class="{{ $is('app.spa.dashboard') }}" href="{{ route('app.spa.dashboard', $r) }}">@include('partials.icon', ['name' => 'chart']) {{ $lzMany ? 'Dashboard' : \App\Support\Leisure::AREAS[$lzOn[0]][0] . ' dashboard' }}</a>
           @foreach ($lzOn as $k)
-            <a class="{{ request()->routeIs('app.spa') && $lzHere === $k ? 'on' : '' }}" href="{{ route('app.spa', [$r, 'area' => $k]) }}">@include('partials.icon', ['name' => $k === 'spa' ? 'leaf' : 'calendar']) {{ \App\Support\Leisure::AREAS[$k][0] }} diary @if ($lzToday[$k] ?? 0)<span class="navcount" title="Booked today">{{ $lzToday[$k] }}</span>@endif</a>
+            <a class="{{ request()->routeIs('app.spa') && $lzHere === $k ? 'on' : '' }}" href="{{ route('app.spa', [$r, 'area' => $k]) }}">@include('partials.icon', ['name' => $k === 'spa' ? 'leaf' : 'calendar']) {{ \App\Support\Leisure::AREAS[$k][0] }} calendar @if ($lzToday[$k] ?? 0)<span class="navcount" title="Booked today">{{ $lzToday[$k] }}</span>@endif</a>
           @endforeach
           @if ($mgr)<a class="{{ $is('app.spa.setup') }}" href="{{ route('app.spa.setup', $r) }}">@include('partials.icon', ['name' => 'settings']) {{ $lzMany ? 'Set-up & areas' : 'Treatments & set-up' }}</a>@endif
         @endif

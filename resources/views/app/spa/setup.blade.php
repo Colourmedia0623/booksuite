@@ -6,7 +6,7 @@
 @if ($errors->any())<p class="notice notice-err">{{ $errors->first() }}</p>@endif
 @include('partials.leisure-tabs', ['route' => 'app.spa.setup'])
 <details class="card" @if (count($areas) === 1 && $A['key'] === 'spa') @endif>
-  <summary><b>Your areas</b> <span class="muted">{{ collect($areas)->map(fn ($k) => \App\Support\Leisure::AREAS[$k][0])->implode(', ') }}. Add golf, tennis, archery and more, each with its own diary.</span></summary>
+  <summary><b>Your areas</b> <span class="muted">{{ collect($areas)->map(fn ($k) => \App\Support\Leisure::AREAS[$k][0])->implode(', ') }}. Add golf, tennis, archery and more, each with its own calendar.</span></summary>
   <form method="post" action="{{ route('app.spa.areas', $r) }}" style="margin-top:10px">@csrf
     <div class="list-cards" style="margin-top:0">
       @foreach (\App\Support\Leisure::AREAS as $k => $def)
@@ -30,15 +30,15 @@
 <div class="card">
   <h2>{{ $A['staff'] }}, {{ strtolower($A['rooms']) }} and {{ strtolower($A['facilities']) }}</h2>
   <datalist id="sites-{{ $A['key'] }}">@foreach ($resources->pluck('site')->filter()->unique() as $sx)<option value="{{ $sx }}">@endforeach</datalist>
-  <p class="muted" style="font-size:13px;margin-top:-4px">More than one {{ strtolower($A['site']) }}? Give each {{ strtolower($A['facilities'] === 'Tees & courses' ? 'tee' : 'one') }} its {{ strtolower($A['site']) }} ({{ $A['siteEg'] }}) and the diary groups them, with a filter for each.</p>
+  <p class="muted" style="font-size:13px;margin-top:-4px">More than one {{ strtolower($A['site']) }}? Give each {{ strtolower($A['facilities'] === 'Tees & courses' ? 'tee' : 'one') }} its {{ strtolower($A['site']) }} ({{ $A['siteEg'] }}) and the calendar groups them, with a filter for each.</p>
   @foreach ($A['kinds'] as $kind => $label)
     <h3 style="margin:14px 0 6px">{{ $label }}</h3>
     @if ($kind === 'staff')
-      <p class="muted" style="font-size:13px;margin:0 0 8px">{{ $A['staff'] }} are part of your staff list. To add one, or change their name, role or contact details, go to <a href="{{ route('app.staff', [$r, 'area' => $A['key']]) }}">Staff</a>, put them in {{ $A['name'] }} and tick “Takes bookings in the diary”. Here you only set the order of their columns in the diary.</p>
+      <p class="muted" style="font-size:13px;margin:0 0 8px">{{ $A['staff'] }} are part of your staff list. To add one, or change their name, role or contact details, go to <a href="{{ route('app.staff', [$r, 'area' => $A['key']]) }}">Staff</a>, put them in {{ $A['name'] }} and tick “Takes bookings in the calendar”. Here you only set the order of their columns in the calendar.</p>
       @foreach ($resources->where('kind', 'staff')->where('active', true) as $x)
         <form method="post" action="{{ route('app.spa.resource.save', [$r, $x]) }}" class="spa-resrow">@csrf<input type="hidden" name="kind" value="staff"><input type="hidden" name="name" value="{{ $x->name }}">
           <span style="flex:1;min-width:180px"><b>{{ $x->name }}</b> <small class="muted">{{ $x->subtitle }}</small></span>
-          <input name="sort" type="number" min="0" max="999" value="{{ $x->sort }}" title="Order in the diary" aria-label="Order" style="width:70px">
+          <input name="sort" type="number" min="0" max="999" value="{{ $x->sort }}" title="Order in the calendar" aria-label="Order" style="width:70px">
           <button class="btn btn-ghost btn-sm">Save</button>
           @if ($x->pos_staff_id)<a class="btn btn-ghost btn-sm" href="{{ route('app.staff.show', [$r, $x->pos_staff_id]) }}">Staff details</a>@endif
         </form>
@@ -95,7 +95,7 @@
         <p style="margin:6px 0;font-weight:700;font-size:13.5px">Who and where</p>
         <div class="spa-picks">@foreach ($resources->where('active', true) as $x)<label class="switch"><input type="checkbox" name="resources[]" value="{{ $x->id }}" @checked($s->exists ? $s->resources->contains('id', $x->id) : $x->kind !== 'facility')> {{ $x->name }} <small class="muted">{{ $x->kind === 'staff' ? $A['staff1'] : ($x->kind === 'facility' ? 'facility' : 'room') }}</small></label>@endforeach</div>
         <div class="row" style="gap:12px;align-items:center;margin-top:10px;flex-wrap:wrap">
-          <label class="field" style="margin:0"><span>Colour in the diary</span><select name="colour"><option value="">Automatic</option>@foreach (\App\Models\SpaService::COLOURS as $col)<option value="{{ $col }}" @selected($s->colour === $col) style="background: {{ $col }}">{{ $col }}</option>@endforeach</select></label>
+          <label class="field" style="margin:0"><span>Colour in the calendar</span><select name="colour"><option value="">Automatic</option>@foreach (\App\Models\SpaService::COLOURS as $col)<option value="{{ $col }}" @selected($s->colour === $col) style="background: {{ $col }}">{{ $col }}</option>@endforeach</select></label>
           <label class="switch"><input type="checkbox" name="active" value="1" @checked($s->active ?? true)> In use</label>
           <label class="switch"><input type="checkbox" name="on_till" value="1" @checked($s->on_till ?? true)> Sell on the till</label>
           @if ($r->allows('members'))<label class="switch"><input type="checkbox" name="members_only" value="1" @checked($s->members_only)> Members only</label>@endif

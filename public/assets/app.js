@@ -1,4 +1,4 @@
-/* BookSuite app: diary drawers, live refresh, floor plan (live + editor). No build step. */
+/* BookSuite app: calendar drawers, live refresh, floor plan (live + editor). No build step. */
 (function () {
 	'use strict';
 	var $ = function (s, r) { return (r || document).querySelector(s); };
@@ -45,7 +45,7 @@
 
 	var BookSuite = window.BookSuite = {};
 
-	/* ---------- Diary ---------- */
+	/* ---------- Calendar ---------- */
 	BookSuite.diary = function (opt) {
 		var form = $('[data-add-form]');
 		var stamp = null;
@@ -579,7 +579,7 @@
 	if (document.querySelector('[data-block-open]')) { showBlock(true); }
 })();
 
-/* Diary full screen: hides everything but the day bar and timeline, rows stretch to fill. Stays on while you change day. */
+/* Calendar full screen: hides everything but the day bar and timeline, rows stretch to fill. Stays on while you change day. */
 (function () {
 	var btn = document.querySelector('[data-fs]'), tl = document.querySelector('[data-timeline]');
 	if (!btn || !tl) { return; }

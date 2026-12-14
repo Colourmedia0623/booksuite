@@ -102,7 +102,7 @@
   @php $sisters = collect([$r])->merge($r->group_id ? \App\Models\Restaurant::where('group_id', $r->group_id)->where('id', '!=', $r->id)->orderBy('name')->get() : collect()); $picked = $set('stays_outlets'); @endphp
   @if ($sisters->count() > 1)
     <p style="margin:8px 0 4px;font-weight:700;font-size:13.5px">Restaurants guests can book from here</p>
-    <p class="muted" style="font-size:12.5px;margin:0 0 6px">Your group’s restaurants each have their own tables and diary. Ticked ones show under “Eat &amp; drink” on your room booking page.</p>
+    <p class="muted" style="font-size:12.5px;margin:0 0 6px">Your group’s restaurants each have their own tables and calendar. Ticked ones show under “Eat &amp; drink” on your room booking page.</p>
     <input type="hidden" name="stays_outlets_set" value="1">
     <div class="spa-picks" style="margin-bottom:10px">@foreach ($sisters as $x)<label class="switch"><input type="checkbox" name="stays_outlets[]" value="{{ $x->id }}" @checked(! is_array($picked) || in_array($x->id, array_map('intval', $picked), true))> {{ $x->name }}@unless ($x->isLive())<small class="muted"> (not taking bookings online)</small>@endunless</label>@endforeach</div>
   @endif

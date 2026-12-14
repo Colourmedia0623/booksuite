@@ -271,7 +271,7 @@ class StaysController extends Controller
         } catch (\App\Services\BookingException $e) {
             return back()->withErrors(['time' => $e->getMessage()]);
         }
-        return back()->with('ok', 'Table booked for ' . $b->party . ' on ' . $b->starts_at->format(\App\Support\Region::fmt('D j M')) . ' at ' . $b->starts_at->format('H:i') . ($b->table_id ? ' (' . $b->table?->name . ')' : ', no table chosen yet: set one in the diary') . '.');
+        return back()->with('ok', 'Table booked for ' . $b->party . ' on ' . $b->starts_at->format(\App\Support\Region::fmt('D j M')) . ' at ' . $b->starts_at->format('H:i') . ($b->table_id ? ' (' . $b->table?->name . ')' : ', no table chosen yet: set one in the calendar') . '.');
     }
 
     public function removeCharge(Restaurant $restaurant, Stay $stay, \App\Models\StayCharge $charge)

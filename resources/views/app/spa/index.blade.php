@@ -1,6 +1,6 @@
 @extends('layouts.app')
-@section('title', $A['name'] . ' diary')
-@section('heading', $A['name'] . ' diary')
+@section('title', $A['name'] . ' calendar')
+@section('heading', $A['name'] . ' calendar')
 @php
   $r = $restaurant; $m = fn ($p) => \App\Models\Booking::money((int) $p);
   $D = \Carbon\CarbonImmutable::createFromFormat('!Y-m-d', $day, 'UTC');
@@ -35,7 +35,7 @@
   @if ($sites->count() > 1)<div class="spa-seg">@foreach ($sites->prepend(null) as $sx)<a class="{{ $site === $sx ? 'on' : '' }}" href="{{ $q(['site' => $sx]) }}">{{ $sx ?? 'All ' . strtolower($A['sites']) }}</a>@endforeach</div>@endif
 </div>
 @if ($errors->any())<p class="notice notice-err">{{ $errors->first() }}</p>@endif
-<p class="notice notice-info" data-pastebar hidden>Click a time in the diary to paste the booking. <button type="button" class="btn btn-ghost btn-sm" data-pastecancel>Cancel</button></p>
+<p class="notice notice-info" data-pastebar hidden>Click a time in the calendar to paste the booking. <button type="button" class="btn btn-ghost btn-sm" data-pastecancel>Cancel</button></p>
 
 @if ($cols->isEmpty())
   <div class="card"><p>No {{ strtolower(['staff' => $A['staff'], 'room' => $A['rooms'], 'facility' => $A['facilities']][$view]) }} set up yet for {{ strtolower($A['name'] ?? 'this area') }}. @if (auth()->user()->can_($r, 'manager'))<a href="{{ route('app.spa.setup', [$r, 'area' => $A['key']]) }}">Add them in set-up</a>.@endif</p></div>

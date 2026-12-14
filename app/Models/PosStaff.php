@@ -24,12 +24,12 @@ class PosStaff extends Model
     /** Where someone works, for grouping the staff list. */
     public const AREAS = ['restaurant' => 'Restaurant & bar', 'kitchen' => 'Kitchen', 'hotel' => 'Hotel & front desk', 'housekeeping' => 'Housekeeping', 'spa' => 'Spa', 'golf' => 'Golf', 'tennis' => 'Tennis & racket sports', 'archery' => 'Archery & shooting', 'club' => 'Gym, pool & classes', 'activities' => 'Activities', 'office' => 'Management & office'];
 
-    /** Their column in the spa diary, if they do treatments. */
+    /** Their column in the spa calendar, if they do treatments. */
     public function therapist() { return $this->hasOne(SpaResource::class, 'pos_staff_id'); }
 
     public function isTherapist(): bool { return (bool) $this->therapist?->active; }
 
-    /** Puts them in (or takes them out of) the spa diary, keeping their name and role in step. */
+    /** Puts them in (or takes them out of) the spa calendar, keeping their name and role in step. */
     public function syncTherapist(bool $on): void
     {
         $x = $this->therapist;
@@ -42,7 +42,7 @@ class PosStaff extends Model
             $x->pos_staff_id = $this->id;
         }
         $new = ! $x->exists;
-        // Their diary is their department's (golf, tennis…), or the spa's.
+        // Their calendar is their department's (golf, tennis…), or the spa's.
         $area = array_key_exists((string) $this->area, \App\Support\Leisure::AREAS) ? $this->area : ($x->area ?: 'spa');
         $moved = ! $new && $x->area !== $area;
         $x->fill(['name' => mb_substr($this->name, 0, 80), 'subtitle' => $this->job, 'active' => $on && $this->active, 'area' => $area])->save();

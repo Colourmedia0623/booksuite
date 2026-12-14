@@ -245,7 +245,7 @@ class Memberships
         return null;
     }
 
-    /** A member's price for something in the diary: free if their plan includes it, or less their discount. */
+    /** A member's price for something in the calendar: free if their plan includes it, or less their discount. */
     public function price(?Membership $m, SpaService $s, int $full): array
     {
         if (! $m || ! $m->plan || ! $m->plan->covers($s->area ?: 'spa')) {
