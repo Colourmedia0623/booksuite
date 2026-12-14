@@ -90,6 +90,15 @@
     months.innerHTML = html;
     hint.textContent = picking && arr ? (opts === 'loading' ? 'Finding the stays that start then…' : (opts && !Object.keys(opts).length ? optNote : 'Now choose your departure date')) : 'Choose your arrival date';
     pops.cal.querySelector('[data-step="-1"]').disabled = monthKey(first) <= today.slice(0, 7);
+    // On the page: three months at a time, with buttons for the earlier and the next three.
+    var pg = pops.cal.querySelector('.scal-paging');
+    if (pg) {
+      pg.querySelector('[data-page-step="-1"]').disabled = monthKey(first) <= today.slice(0, 7);
+      pg.querySelector('[data-page-step="1"]').disabled = !!last && monthKey(addMonths(first, shown())) > last.slice(0, 7);
+      var lab = pg.querySelector('[data-page-step="1"]');
+      var nf = addMonths(first, shown()), nl = addMonths(first, shown() * 2 - 1);
+      lab.textContent = 'Next: ' + MONTHS[nf.getUTCMonth()] + (nf.getUTCMonth() !== nl.getUTCMonth() ? ' – ' + MONTHS[nl.getUTCMonth()] : '') + ' ›';
+    }
   }
 
   function refresh() {
@@ -170,6 +179,16 @@
     var spot = document.querySelector('[data-pagecal]');
     if (spot) { spot.appendChild(pops.cal); }
     pops.cal.classList.add('scal-page');
+    var pg = document.createElement('div');
+    pg.className = 'scal-paging';
+    pg.innerHTML = '<button type="button" class="scal-pgbtn" data-page-step="-1">‹ Earlier months</button><button type="button" class="scal-pgbtn" data-page-step="1">Next 3 months ›</button>';
+    pops.cal.appendChild(pg);
+    pg.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-page-step]'); if (!b || b.disabled) { return; }
+      first = addMonths(first, +b.dataset.pageStep * shown()); refresh();
+      var top = pops.cal.getBoundingClientRect().top + window.scrollY - 90;
+      if (top < window.scrollY) { window.scrollTo({ top: top, behavior: 'smooth' }); }
+    });
     var nx = document.querySelector('[data-next]');
     if (nx) { nx.addEventListener('click', function () { if ($('arrival').value) { form.submit(); } }); }
     open('cal');
