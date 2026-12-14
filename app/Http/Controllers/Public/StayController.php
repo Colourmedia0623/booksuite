@@ -41,8 +41,8 @@ class StayController extends Controller
         return $this->framed(response()->view('public.stay.search', ['r' => $restaurant, 'open' => $open, 'arrival' => $arrival, 'departure' => $departure, 'adults' => $adults, 'children' => $children,
             'basketCount' => count((array) session($this->basketKey($restaurant), [])),
             'searched' => $searched, 'cards' => $cards, 'only' => $only, 'types' => $types, 'ahead' => (int) $restaurant->setting('stays_ahead_days'),
-            // The start page ("What are you looking for?") when nothing's been chosen yet.
-            'landing' => $open && ! $searched && ! $request->hasAny(['browse', 'type', 'arrival', 'kind']), 'kind' => $kind,
+            // The start page ("What are you looking for?") when nothing's been chosen yet. Off for now: /stay opens on the places to stay.
+            'landing' => $open && (bool) $restaurant->setting('stays_landing') && ! $searched && ! $request->hasAny(['browse', 'type', 'arrival', 'kind']), 'kind' => $kind,
             // "When are you visiting?": a full page of dates with the lowest price on each, after choosing what to look at.
             'datesStep' => $open && ! $searched && ($kind || $request->query('browse') === 'rooms') && ! $request->hasAny(['skip', 'type', 'arrival']),
             'browse' => (string) $request->query('browse'),
