@@ -32,8 +32,13 @@
       @if ($st === 'awaiting_payment' || $st === 'expired')
         <form method="post">@csrf<input type="hidden" name="do" value="complete"><button class="btn btn-primary btn-lg btn-block">{{ $s->pay_mode === 'guarantee' ? 'Add your card to confirm' : 'Pay to confirm' }}</button></form>
         <p class="muted" style="font-size:13px">{{ $st === 'expired' ? 'Your booking wasn’t completed in time. You can try again if the dates are still free.' : 'We hold the dates for 30 minutes while you pay.' }}</p>
-      @elseif ($canPay && $s->balance() > 0)
-        <form method="post">@csrf<input type="hidden" name="do" value="pay"><button class="btn btn-primary btn-block">Pay {{ $m($s->balance()) }} now</button></form>
+      @else
+        @php $dmg = $s->damage_status === 'due' && $s->damage_pence > 0 && $s->holds() ? (int) $s->damage_pence : 0; $bal = max(0, $s->balance()); @endphp
+        @if ($s->balance_due_on && $bal > 0)<p class="{{ $s->payState($r->wallNow()->startOfDay()->toImmutable()) === 'overdue' ? 'notice notice-warn' : 'muted' }}" style="font-size:14px">The balance of {{ $m($bal) }} is due by {{ $s->balance_due_on->format(\App\Support\Region::fmt('l j F Y')) }}.</p>@endif
+        @if ($s->damage_pence > 0)<p class="muted" style="font-size:14px">Refundable damage deposit: {{ $m($s->damage_pence) }} · {{ \App\Models\Stay::DAMAGE[$s->damage_status] ?? '' }}{{ $s->damage_status === 'held' ? ' (we return it after your stay)' : '' }}</p>@endif
+        @if ($canPay && ($bal > 0 || $dmg))
+          <form method="post">@csrf<input type="hidden" name="do" value="pay"><button class="btn btn-primary btn-block">Pay {{ $m($bal + $dmg) }} now{{ $dmg && $bal ? ' (balance and damage deposit)' : ($dmg ? ' (damage deposit)' : '') }}</button></form>
+        @endif
       @endif
       @if ($s->pay_mode === 'guarantee' && $s->stripe_pm && $st === 'confirmed')<p class="muted" style="font-size:13px">Your card is saved to guarantee this stay.</p>@endif
       @if ($s->requests)<p class="muted">Your note: “{{ $s->requests }}”</p>@endif

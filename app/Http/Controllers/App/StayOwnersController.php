@@ -22,7 +22,7 @@ class StayOwnersController extends Controller
     public function save(Request $request, Restaurant $restaurant, ?StayOwner $owner = null)
     {
         abort_unless(! $owner || $owner->restaurant_id === $restaurant->id, 404);
-        $d = $request->validate(['name' => 'required|string|max:120', 'email' => 'nullable|email|max:190', 'phone' => 'nullable|string|max:40', 'address' => 'nullable|string|max:255',
+        $d = $request->validate(['name' => 'required|string|max:120', 'email' => 'nullable|email|max:190', 'phone' => 'nullable|string|max:40', 'address' => 'nullable|string|max:255', 'pay_details' => 'nullable|string|max:255',
             'commission_pct' => 'nullable|numeric|min:0|max:100', 'notes' => 'nullable|string|max:3000']);
         $owner ??= new StayOwner();
         $owner->fill($d + ['can_block' => $request->boolean('can_block')]);

@@ -2514,3 +2514,21 @@ select.fn-st { padding: 7px 12px; font-size: 13px; cursor: pointer; }
 .bk-modes input:checked + span { background: var(--brand, #2f5d50); color: #fff; } .bk-modes input:focus-visible + span { outline: 2px solid var(--brand, #2f5d50); }
 [data-for][hidden] { display: none; }
 @media (max-width: 900px) { .bk-wrap { grid-template-columns: 1fr; } .bk-props { max-height: none; } }
+/* Holiday lets: payments, payouts, reports */
+.pills { display: flex; gap: 6px; flex-wrap: wrap; } .pills a { padding: 7px 14px; border: 1px solid var(--line, #e6e1da); border-radius: 999px; font-size: 13.5px; color: inherit; text-decoration: none; background: #fff; }
+.pills a.on { background: var(--brand, #2f5d50); border-color: var(--brand, #2f5d50); color: #fff; }
+.pm-table td, .pm-table th { white-space: nowrap; vertical-align: top; } .pm-table .num { text-align: right; }
+.pm-tag { display: inline-block; padding: 2px 9px; border-radius: 999px; background: #f1eee8; font-size: 12.5px; } .pm-tag.ok { background: #e5efe8; color: #2f5d50; } .pm-tag.bad { background: #f7e3df; color: #a0412d; }
+.pm-acts details { position: relative; } .pm-acts summary { list-style: none; } .pm-acts summary::-webkit-details-marker { display: none; }
+.pm-pop { position: absolute; right: 0; top: 36px; z-index: 20; background: #fff; border: 1px solid var(--line, #e6e1da); border-radius: 12px; padding: 12px; width: 280px; box-shadow: 0 10px 30px rgba(0,0,0,.12); white-space: normal; }
+.pm-lab { margin: 0 0 6px; font-weight: 700; font-size: 13px; }
+.yr { overflow: auto; }
+.yr table { border-collapse: collapse; font-size: 11px; }
+.yr th { position: sticky; top: 0; background: #fff; font-weight: 500; color: var(--ink-3, #6f7468); padding: 2px 0; z-index: 1; }
+.yr td.n { position: sticky; left: 0; background: #fff; padding: 0 10px 0 0; white-space: nowrap; font-size: 13px; z-index: 2; }
+.yr td.d { width: 18px; min-width: 18px; height: 22px; border: 1px solid #fff; background: #e5efe8; }
+.yr td.d.booked { background: #c9727a; } .yr td.d.part { background: #e9b9bd; } .yr td.d.owner { background: #c49a55; } .yr td.d.blocked { background: #9a9a94; } .yr td.d.closed { background: #dcd8d0; }
+.yr td.d.past { opacity: .45; } .yr td.d.today { outline: 2px solid var(--brand, #2f5d50); outline-offset: -2px; } .yr td.d.wk { border-left-color: #ddd; }
+.yr-key { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12.5px; color: var(--ink-3, #6f7468); margin: 10px 0; } .yr-key i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; margin-right: 5px; }
+.yr-m { margin-bottom: 18px; } .yr-m h3 { margin: 0 0 6px; font-size: 14px; }
+.lt-bar { display: inline-block; width: 70px; height: 7px; border-radius: 9px; background: #ece9e3; vertical-align: middle; overflow: hidden; } .lt-bar i { display: block; height: 100%; background: var(--brand, #2f5d50); }

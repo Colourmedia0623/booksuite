@@ -475,6 +475,19 @@ class StayEngine
                 }
                 $guest = ! empty($d['name']) ? Guest::match($r, $d['name'], $d['email'] ?? null, $d['phone'] ?? null) : null;
                 $mode = $payMode ?? ($source === 'online' ? $r->setting('stays_pay') : 'arrival');
+                // Holiday lets: the balance is due some weeks before arrival; booked later than that, it's paid in full now.
+                $lets = $this->isLet($type);
+                $dueOn = null;
+                if ($lets && ($days = (int) $r->setting('lets_balance_days')) > 0) {
+                    $dueOn = $arrival->subDays($days);
+                    $today = CarbonImmutable::createFromFormat('!Y-m-d', $r->wallNow()->format('Y-m-d'), 'UTC');
+                    if ($dueOn->lte($today)) {
+                        $dueOn = $today;
+                        if ($mode === 'deposit' && $source === 'online') {
+                            $mode = 'full';
+                        }
+                    }
+                }
                 $deposit = in_array($mode, ['deposit', 'full'], true) ? $this->deposit($r, $quote, $mode) : 0;
                 $s = new Stay([
                     'stay_type_id' => $type->id, 'stay_unit_id' => $unit->id, 'guest_id' => $guest?->id,
@@ -490,6 +503,11 @@ class StayEngine
                     'hold_until' => $source === 'online' && ($deposit > 0 || $mode === 'guarantee') ? now()->addMinutes(30) : null,
                 ]);
                 $s->restaurant_id = $r->id;
+                if ($lets) {
+                    $s->balance_due_on = $dueOn?->format('Y-m-d');
+                    $s->damage_pence = (int) ($type->damage_pence ?? 0);
+                    $s->damage_status = $s->damage_pence > 0 ? 'due' : null;
+                }
                 $s->promo_id = $quote['offer']['promo'] ?? null;
                 $s->package_id = $quote['offer']['package'] ?? null;
                 $s->save();
@@ -501,6 +519,12 @@ class StayEngine
                 DB::select('SELECT RELEASE_LOCK(?)', ['stays-' . $r->id]);
             }
         });
+    }
+
+    /** A holiday let (the Holiday lets module's property), not a hotel room. */
+    public function isLet(StayType $type): bool
+    {
+        return ! in_array($type->kind, ['room', 'dorm'], true) && $type->restaurant->allows('lets');
     }
 
     /** Arrivals, departures and who's in, for one day. */

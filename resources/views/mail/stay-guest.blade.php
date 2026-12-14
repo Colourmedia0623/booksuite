@@ -14,10 +14,12 @@
   $addr = collect([$r->address, $r->town, $r->postcode])->filter()->implode(', ');
   $map = $addr ? 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode($r->name . ', ' . $addr) : null;
   $first = \App\Support\Wording::greetName((string) $s->name);
-  $live = in_array($kind, ['confirmed', 'reminder'], true);
-  $title = ['confirmed' => 'Your stay is confirmed', 'reminder' => 'We’ll see you soon', 'cancelled' => 'Your stay has been cancelled', 'cancelled_by_you' => 'Your stay has been cancelled'][$kind] ?? 'Your stay';
-  $kicker = ['confirmed' => 'Booking confirmation', 'reminder' => 'Your stay is coming up', 'cancelled' => 'Cancellation', 'cancelled_by_you' => 'Cancellation'][$kind] ?? '';
+  $live = in_array($kind, ['confirmed', 'reminder', 'balance', 'deposit_returned'], true);
+  $title = ['balance' => 'Your balance is due', 'deposit_returned' => 'Your deposit is on its way back', 'confirmed' => 'Your stay is confirmed', 'reminder' => 'We’ll see you soon', 'cancelled' => 'Your stay has been cancelled', 'cancelled_by_you' => 'Your stay has been cancelled'][$kind] ?? 'Your stay';
+  $kicker = ['balance' => 'Payment reminder', 'deposit_returned' => 'Damage deposit', 'confirmed' => 'Booking confirmation', 'reminder' => 'Your stay is coming up', 'cancelled' => 'Cancellation', 'cancelled_by_you' => 'Cancellation'][$kind] ?? '';
   $intro = [
+    'balance' => 'The balance for your stay at ' . $r->name . ', ' . $m(max(0, $s->balance()) + ($s->damage_status === 'due' ? (int) $s->damage_pence : 0)) . ($s->damage_status === 'due' && $s->damage_pence ? ' including the refundable damage deposit' : '') . ', is due by ' . ($s->balance_due_on ? $s->balance_due_on->format(\App\Support\Region::fmt('l j F')) : 'your arrival') . '. You can pay it securely online with the button below.',
+    'deposit_returned' => 'Thank you for staying with us. We’ve returned ' . $m(max(0, $s->damage_held_pence - $s->damage_kept_pence)) . ' of your damage deposit to your card' . ($s->damage_kept_pence ? ' and kept ' . $m($s->damage_kept_pence) . ($s->damage_note ? ': ' . $s->damage_note : '') : '') . '. It can take a few days to show.',
     'confirmed' => 'Thank you for booking with ' . $r->name . '. Your room is reserved and we look forward to welcoming you.',
     'reminder' => 'Your stay with us is almost here. Everything you need for your arrival is below.',
     'cancelled' => 'Your stay with ' . $r->name . ' has been cancelled. If you weren’t expecting this, please get in touch with us.',
@@ -112,7 +114,7 @@
 
   {{-- Buttons --}}
   <tr><td align="center" style="padding:28px 40px 8px">
-    <a href="{{ $s->manageUrl() }}" style="{{ $btn }}">Manage your booking</a>
+    <a href="{{ $s->manageUrl() }}" style="{{ $btn }}">{{ $kind === 'balance' ? 'Pay the balance' : 'Manage your booking' }}</a>
     @if (! $tables->count() && $r->online_enabled)<div style="height:10px;line-height:10px">&nbsp;</div><a href="{{ $s->manageUrl() }}" style="{{ $btn2 }}">Book a table for dinner</a>@endif
     <div style="font-size:12.5px;color:{{ $muted }};margin-top:12px">Change your details, add extras or cancel from your booking page.</div>
   </td></tr>

@@ -359,6 +359,12 @@ Route::middleware('auth')->group(function () {
         Route::middleware(['feature:lets', 'role:manager'])->prefix('lets')->name('lets.')->group(function () {
             Route::get('/', [\App\Http\Controllers\App\LetsController::class, 'index'])->name('index');
             Route::get('/rates', [\App\Http\Controllers\App\LetsController::class, 'rates'])->name('rates');
+            Route::get('/payments', [\App\Http\Controllers\App\LetsMoneyController::class, 'payments'])->name('payments');
+            Route::post('/payments/{stay}', [\App\Http\Controllers\App\LetsMoneyController::class, 'payment'])->whereNumber('stay')->name('payment');
+            Route::get('/payouts', [\App\Http\Controllers\App\LetsMoneyController::class, 'payouts'])->name('payouts');
+            Route::post('/payouts', [\App\Http\Controllers\App\LetsMoneyController::class, 'pay'])->name('payouts.pay');
+            Route::get('/reports', [\App\Http\Controllers\App\LetsMoneyController::class, 'reports'])->name('reports');
+            Route::get('/year', [\App\Http\Controllers\App\LetsMoneyController::class, 'year'])->name('year');
             Route::get('/bulk-rates', [\App\Http\Controllers\App\LetsBulkController::class, 'show'])->name('bulk');
             Route::post('/bulk-rates', [\App\Http\Controllers\App\LetsBulkController::class, 'run'])->name('bulk.run');
             Route::get('/settings', [\App\Http\Controllers\App\LetsController::class, 'settings'])->name('settings');

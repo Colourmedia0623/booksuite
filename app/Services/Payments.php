@@ -273,19 +273,27 @@ class Payments
     // ---- Rooms & stays ------------------------------------------------------
 
     /** Pays for a stay (deposit, in full, or the balance) by Stripe Checkout, into the restaurant's account. */
-    public function stayCheckout(\App\Models\Stay $s, int $amount, string $what): string
+    public function stayCheckout(\App\Models\Stay $s, int $amount, string $what, int $damage = 0): string
     {
         $r = $s->restaurant;
+        $cur = \App\Support\Region::stripeCurrency($r);
+        $lines = [];
+        if ($amount > 0) {
+            $lines[] = ['quantity' => 1, 'price_data' => ['currency' => $cur, 'unit_amount' => $amount, 'product_data' => ['name' => $what . ': ' . $s->type->name . ', ' . $r->name . ', ' . $s->dates()]]];
+        }
+        // A holiday let's refundable damage deposit: held, and returned after the stay.
+        if ($damage > 0) {
+            $lines[] = ['quantity' => 1, 'price_data' => ['currency' => $cur, 'unit_amount' => $damage, 'product_data' => ['name' => 'Refundable damage deposit: ' . $s->type->name]]];
+        }
         $session = $this->stripe()->checkout->sessions->create([
             'mode' => 'payment',
             'customer_email' => $s->email ?: null,
-            'line_items' => [['quantity' => 1, 'price_data' => ['currency' => \App\Support\Region::stripeCurrency($r), 'unit_amount' => $amount,
-                'product_data' => ['name' => $what . ': ' . $s->type->name . ', ' . $r->name . ', ' . $s->dates()]]]],
+            'line_items' => $lines,
             'payment_intent_data' => [
                 'transfer_data' => ['destination' => $r->connect_id], 'on_behalf_of' => $r->connect_id,
                 'description' => $what . ', ' . $r->name . ' (' . $s->ref . ')', 'metadata' => ['stay_id' => $s->id],
             ],
-            'metadata' => ['stay_id' => $s->id, 'kind' => 'stay', 'what' => $what],
+            'metadata' => ['stay_id' => $s->id, 'kind' => 'stay', 'what' => $what, 'damage' => $damage],
             'expires_at' => time() + 31 * 60,
             'success_url' => $s->manageUrl() . '?paid=1',
             'cancel_url' => $s->manageUrl() . '?unpaid=1',
@@ -491,10 +499,18 @@ class Payments
             return $this->payStays($session['metadata'], $pid, (int) ($session['amount_total'] ?? 0), is_string($pm) ? $pm : null, 'card online')[0] ?? null;
         }
         $s = \App\Models\Stay::find($session['metadata']['stay_id'] ?? 0);
-        if (! $s || ($session['payment_status'] ?? '') !== 'paid' || ($pi && $s->charges()->where('stripe_pi', $pi)->exists())) {
+        $piId = is_string($pi) ? $pi : ($pi['id'] ?? null);
+        if (! $s || ($session['payment_status'] ?? '') !== 'paid' || ($piId && ($s->charges()->where('stripe_pi', $piId)->exists() || $s->damage_pi === $piId))) {
             return $s;
         }
-        $s->charges()->create(['kind' => 'payment', 'description' => ($session['metadata']['what'] ?? 'Payment') . ' by card online', 'amount_pence' => (int) ($session['amount_total'] ?? 0), 'method' => 'stripe', 'stripe_pi' => $pi]);
+        // The damage deposit is held apart from the stay's bill.
+        $damage = max(0, min((int) ($session['metadata']['damage'] ?? 0), (int) ($session['amount_total'] ?? 0)));
+        if ($damage > 0) {
+            $s->forceFill(['damage_held_pence' => $s->damage_held_pence + $damage, 'damage_status' => 'held', 'damage_pi' => is_string($pi) ? $pi : ($pi['id'] ?? null)])->save();
+        }
+        if ((int) ($session['amount_total'] ?? 0) - $damage > 0) {
+        $s->charges()->create(['kind' => 'payment', 'description' => ($session['metadata']['what'] ?? 'Payment') . ' by card online', 'amount_pence' => (int) ($session['amount_total'] ?? 0) - $damage, 'method' => 'stripe', 'stripe_pi' => $pi]);
+        }
         $was = $s->status;
         if (in_array($s->status, ['awaiting_payment', 'expired'], true)) {
             $s->update(['status' => 'confirmed', 'hold_until' => null]);

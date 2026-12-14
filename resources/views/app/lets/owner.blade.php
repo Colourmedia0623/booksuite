@@ -64,6 +64,7 @@
         <label class="field"><span>Commission % <small class="muted">(blank: standard)</small></span><input type="number" step="0.01" min="0" max="100" name="commission_pct" value="{{ $o->commission_pct }}"></label>
       </div>
       <label class="field"><span>Address</span><input name="address" maxlength="255" value="{{ $o->address }}"></label>
+      <label class="field"><span>How they’re paid <small class="muted">(shown on the payouts list)</small></span><input name="pay_details" maxlength="255" value="{{ $o->pay_details }}" placeholder="e.g. Bank transfer, Helen Ashworth, account ending 1234"></label>
       <label class="field"><span>Notes <small class="muted">(only you see these)</small></span><textarea name="notes" rows="3" maxlength="3000">{{ $o->notes }}</textarea></label>
       <label class="switch" style="margin-bottom:10px"><input type="checkbox" name="can_block" value="1" @checked($o->can_block)> They can block their own dates</label><br>
       <div class="row" style="gap:8px"><button class="btn btn-primary">Save</button><button class="btn btn-ghost" formaction="{{ route('app.lets.owner.delete', [$r, $o]) }}" onclick="return confirm('Remove {{ addslashes($o->name) }}? Their properties stay, without an owner.')">Remove owner</button></div>

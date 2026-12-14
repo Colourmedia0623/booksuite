@@ -18,6 +18,8 @@ class StayMail
         }
     }
 
+    public function balanceDue(Stay $s): void { $this->guest($s, 'balance', 'Your balance is due: ' . $s->restaurant->name); }
+    public function depositReturned(Stay $s): void { $this->guest($s, 'deposit_returned', 'Your damage deposit: ' . $s->restaurant->name); }
     public function reminder(Stay $s): void { $this->guest($s, 'reminder', 'See you soon at ' . $s->restaurant->name); }
     public function cancelled(Stay $s, bool $byGuest): void { $this->guest($s, $byGuest ? 'cancelled_by_you' : 'cancelled', 'Your stay at ' . $s->restaurant->name . ' is cancelled'); }
 

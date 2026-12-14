@@ -41,6 +41,7 @@
           <div class="nav-sec">Holiday lets</div>
           @if ($mgr)
             <a class="{{ request()->routeIs('app.lets.index') ? 'on' : '' }}" href="{{ route('app.lets.index', $r) }}">@include('partials.icon', ['name' => 'home']) Properties</a>
+            <a class="{{ $is('app.lets.year') }}" href="{{ route('app.lets.year', $r) }}">@include('partials.icon', ['name' => 'calendar']) Year calendar</a>
             <a class="{{ request()->routeIs('app.lets.rates', 'app.lets.ratecal') ? 'on' : '' }}" href="{{ route('app.lets.rates', $r) }}">@include('partials.icon', ['name' => 'pound']) Rates calendar</a>
             <a class="{{ request()->routeIs('app.lets.bulk', 'app.lets.bulk.run') ? 'on' : '' }}" href="{{ route('app.lets.bulk', $r) }}">@include('partials.icon', ['name' => 'list']) Bulk rates</a>
           @endif
@@ -50,7 +51,10 @@
             <a class="{{ $is('app.stays.housekeeping') }}" href="{{ route('app.stays.housekeeping', $r) }}">@include('partials.icon', ['name' => 'check']) Changeovers</a>
           @endunless
           @if ($mgr)
+            <a class="{{ $is('app.lets.payments') }}" href="{{ route('app.lets.payments', $r) }}">@include('partials.icon', ['name' => 'card']) Guest payments</a>
             <a class="{{ request()->routeIs('app.lets.owners', 'app.lets.owner') ? 'on' : '' }}" href="{{ route('app.lets.owners', $r) }}">@include('partials.icon', ['name' => 'users']) Owners</a>
+            <a class="{{ $is('app.lets.payouts') }}" href="{{ route('app.lets.payouts', $r) }}">@include('partials.icon', ['name' => 'pound']) Owner payouts</a>
+            <a class="{{ $is('app.lets.reports') }}" href="{{ route('app.lets.reports', $r) }}">@include('partials.icon', ['name' => 'chart']) Reports</a>
             <a class="{{ $is('app.lets.widgets') }}" href="{{ route('app.lets.widgets', $r) }}">@include('partials.icon', ['name' => 'code']) Website &amp; widgets</a>
             <a class="{{ $is('app.lets.settings') }}" href="{{ route('app.lets.settings', $r) }}">@include('partials.icon', ['name' => 'settings']) Settings</a>
           @endif

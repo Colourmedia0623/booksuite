@@ -142,6 +142,18 @@ class Tick extends Command
                             $mail->reminder($s);
                         });
                 }
+                // Holiday lets: a reminder some days before the balance is due (once), with the link to pay.
+                $before = (int) ($r->setting('lets_reminder_days') ?? 7);
+                if ($r->allows('lets') && (int) $r->setting('lets_balance_days') > 0 && $now->hour >= 9 && $now->hour < 20) {
+                    \App\Models\Stay::where('restaurant_id', $r->id)->where('status', 'confirmed')->whereNull('balance_reminded_at')->whereNotNull('email')->whereNotNull('balance_due_on')
+                        ->where('balance_due_on', '<=', $now->addDays($before)->format('Y-m-d'))->where('arrival', '>', $now->format('Y-m-d'))
+                        ->where('created_at', '<', now()->subHours(12))->with('charges')->limit(200)->get()
+                        ->filter(fn ($s) => $s->balance() > 0)
+                        ->each(function ($s) use ($mail) {
+                            $s->update(['balance_reminded_at' => now()]);
+                            $mail->balanceDue($s);
+                        });
+                }
                 $r->stayUnits()->where('active', true)->whereNotNull('ical_imports')
                     ->where(fn ($q) => $q->whereNull('ical_synced_at')->orWhere('ical_synced_at', '<', now()->subMinutes(25)))->get()
                     ->filter(fn ($u) => count((array) $u->ical_imports) > 0)

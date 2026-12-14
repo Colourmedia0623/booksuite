@@ -18,7 +18,7 @@ class Stay extends Model
 
     protected function casts(): array
     {
-        return ['arrival' => 'immutable_date', 'departure' => 'immutable_date', 'extras' => 'array', 'nights' => 'array', 'special' => 'array',
+        return ['arrival' => 'immutable_date', 'departure' => 'immutable_date', 'balance_due_on' => 'immutable_date', 'balance_reminded_at' => 'datetime', 'extras' => 'array', 'nights' => 'array', 'special' => 'array',
             'hold_until' => 'datetime', 'checked_in_at' => 'datetime', 'checked_out_at' => 'datetime', 'reminded_at' => 'datetime', 'cancelled_at' => 'datetime'];
     }
 
@@ -56,6 +56,17 @@ class Stay extends Model
     }
 
     public function balance(): int { return $this->totalDue() - $this->paid(); }
+
+    /** Where the money stands for a holiday let: paid, due (with the date), overdue. */
+    public function payState(?CarbonImmutable $today = null): string
+    {
+        if ($this->balance() <= 0) return 'paid';
+        $today ??= CarbonImmutable::now('UTC')->startOfDay();
+        if (! $this->balance_due_on) return 'on_arrival';
+        return $this->balance_due_on->lt($today) ? 'overdue' : 'due';
+    }
+
+    public const DAMAGE = ['due' => 'To pay', 'held' => 'Held', 'returned' => 'Returned', 'kept' => 'Kept', 'part' => 'Part returned'];
 
     public function manageUrl(): string { return route('public.stay.manage', $this->token); }
 

@@ -29,6 +29,20 @@
     @endif
   </section>
 
+  <section class="op-card">
+    <h2>The next twelve months</h2>
+    <div class="yr-key"><span><i style="background:#e5efe8"></i>Free</span><span><i style="background:#c9727a"></i>Booked</span><span><i style="background:#c49a55"></i>Your dates</span><span><i style="background:#9a9a94"></i>Blocked</span><span><i style="background:#dcd8d0"></i>Closed</span></div>
+    <div class="yr">
+      @for ($mo = 0; $mo < 12; $mo++)
+        @php $first = $yf->addMonths($mo); $dim = $first->daysInMonth; $td = $today->format('Y-m-d'); @endphp
+        <div class="yr-m"><h3>{{ $first->format('F Y') }}</h3>
+          <table><tr><th></th>@for ($d = 1; $d <= $dim; $d++)<th>{{ $d }}</th>@endfor</tr>
+            @foreach ($types as $t)<tr><td class="n">{{ $t->name }}</td>@for ($d = 1; $d <= $dim; $d++)@php $k = $first->day($d)->format('Y-m-d'); $st = $grid[$t->id][$k] ?? 'free'; @endphp<td class="d {{ $st }}{{ $k < $td ? ' past' : '' }}{{ $k === $td ? ' today' : '' }}" title="{{ $first->day($d)->format('D j M') }}"></td>@endfor</tr>@endforeach
+          </table></div>
+      @endfor
+    </div>
+  </section>
+
   @if ($o->can_block)
   <section class="op-card">
     <h2>Your own dates</h2>
@@ -54,6 +68,10 @@
     <table class="table op-table"><thead><tr><th>Property</th><th>Dates</th><th class="num">Accommodation</th><th class="num">Commission</th><th class="num">Yours</th></tr></thead><tbody>
       @foreach ($s['rows'] as $x)<tr><td>{{ $x['property'] }}</td><td>{{ $x['stay']->arrival->format('j M') }} – {{ $x['stay']->departure->format('j M') }}</td><td class="num">{{ $m($x['room']) }}</td><td class="num">{{ $m($x['commission']) }}</td><td class="num"><b>{{ $m($x['owner']) }}</b></td></tr>@endforeach
     </tbody><tfoot><tr><th colspan="2">Total</th><th class="num">{{ $m($s['room']) }}</th><th class="num">{{ $m($s['commission']) }}</th><th class="num">{{ $m($s['owner']) }}</th></tr></tfoot></table>
+    @endif
+    @if ($payouts->count())
+      <p class="rm-facg" style="margin-top:16px">Payments to you</p>
+      @foreach ($payouts as $p)<div class="op-row"><span>{{ $p->paid_on->format('j M Y') }} · for {{ $p->period_from->format('j M') }}–{{ $p->period_to->format('j M Y') }}{{ $p->reference ? ' · ' . $p->reference : '' }}</span><b>{{ $m($p->amount_pence) }}</b></div>@endforeach
     @endif
     <p style="margin:12px 0 0">Paid to you for this period: <b>{{ $m($s['paid']) }}</b>@if ($s['owner'] > $s['paid']) · still to come: <b>{{ $m($s['owner'] - $s['paid']) }}</b>@endif</p>
   </section>

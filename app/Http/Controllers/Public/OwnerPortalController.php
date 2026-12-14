@@ -36,8 +36,12 @@ class OwnerPortalController extends Controller
             ->where('departure', '>=', $today->format('Y-m-d'))->orderBy('arrival')->limit(60)->get();
         $blocks = StayBlock::whereIn('stay_unit_id', $types->flatMap->units->pluck('id'))->where('date_to', '>=', $today->format('Y-m-d'))->orderBy('date_from')->get();
         [$from, $to] = StayOwnersController::period($request, $r);
+        // The next twelve months: what's booked and what's free.
+        $yf = $today->startOfMonth();
+        $grid = \App\Http\Controllers\App\LetsMoneyController::yearGrid($types, $yf, $yf->addMonths(12));
         return response()->view('public.owner.home', ['o' => $o, 'r' => $r, 'types' => $types, 'stays' => $stays, 'blocks' => $blocks,
-            'from' => $from, 'to' => $to, 's' => OwnerStatement::for($o, $from, $to), 'today' => $today])->header('X-Robots-Tag', 'noindex');
+            'from' => $from, 'to' => $to, 's' => OwnerStatement::for($o, $from, $to), 'today' => $today, 'grid' => $grid, 'yf' => $yf,
+            'payouts' => $o->payouts()->whereNotNull('paid_on')->limit(12)->get()])->header('X-Robots-Tag', 'noindex');
     }
 
     /** Block dates for the owner's own use or maintenance. */

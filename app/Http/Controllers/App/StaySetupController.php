@@ -64,7 +64,7 @@ class StaySetupController extends Controller
             'check_in' => 'nullable|string|max:20', 'check_out' => 'nullable|string|max:20',
             'stay_owner_id' => 'nullable|integer', 'commission_pct' => 'nullable|numeric|min:0|max:100',
             'highlights' => 'nullable|string|max:1500', 'sections' => 'nullable|array|max:6', 'sections.*.heading' => 'nullable|string|max:60', 'sections.*.body' => 'nullable|string|max:3000',
-            'house_rules' => 'nullable|string|max:2000', 'nearby' => 'nullable|string|max:1500',
+            'house_rules' => 'nullable|string|max:2000', 'nearby' => 'nullable|string|max:1500', 'damage' => 'nullable|numeric|min:0|max:10000',
         ]);
         $lines = fn ($v) => array_values(array_filter(array_map('trim', preg_split('/\R/', (string) $v)), fn ($x) => $x !== ''));
         $owner = ! empty($d['stay_owner_id']) ? $restaurant->stayOwners()->find((int) $d['stay_owner_id']) : null;
@@ -89,6 +89,9 @@ class StaySetupController extends Controller
             'house_rules' => $d['house_rules'] ?? null,
             'nearby' => collect($lines($d['nearby'] ?? ''))->map(function ($l) { $p = preg_split('/\s+[—–-]\s+/u', $l, 2); return ['name' => trim($p[0]), 'distance' => trim($p[1] ?? '')]; })->all() ?: null,
         ]);
+        if ($request->has('damage')) {
+            $type->damage_pence = isset($d['damage']) && $d['damage'] !== '' && (float) $d['damage'] > 0 ? (int) round($d['damage'] * 100) : null;
+        }
         if ($request->has('commission_pct')) {
             $type->stay_owner_id = $owner?->id;
             $type->commission_pct = isset($d['commission_pct']) && $d['commission_pct'] !== '' ? $d['commission_pct'] : null;

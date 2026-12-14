@@ -81,6 +81,9 @@
     </div>
   @endif
 
+  <div class="grid-2">
+    <label class="field"><span>Refundable damage deposit (@cur) <small class="muted">(blank: none)</small></span><input type="number" step="0.01" min="0" max="10000" name="damage" value="{{ old('damage', $t->damage_pence ? number_format($t->damage_pence / 100, 2, '.', '') : '') }}"></label>
+  </div>
   <h3 class="tf-h">The property’s page</h3>
   <label class="field"><span>Highlights <small class="muted">(one a line)</small></span><textarea name="highlights" rows="3" maxlength="1500" placeholder="Wood-burning stove&#10;Lake views from every room&#10;Pub a five-minute walk">{{ old('highlights', implode("\n", (array) $t->highlights)) }}</textarea></label>
   @php $sec = array_pad((array) old('sections', $t->sections), 4, ['heading' => '', 'body' => '']); @endphp

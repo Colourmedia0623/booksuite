@@ -535,8 +535,10 @@ class StayController extends Controller
         $s = Stay::where('token', $token)->with('restaurant', 'type', 'charges')->firstOrFail();
         $r = $s->restaurant;
         $do = (string) $request->input('do');
-        if ($do === 'pay' && $this->canPay($s) && $s->balance() > 0) {
-            return redirect()->away($payments->stayCheckout($s, $s->balance(), $s->paid() > 0 ? 'Balance' : 'Payment'));
+        // The balance, and a holiday let's damage deposit with it when it's still to pay.
+        $damageDue = $s->damage_status === 'due' && $s->damage_pence > 0 && $s->holds() ? (int) $s->damage_pence : 0;
+        if ($do === 'pay' && $this->canPay($s) && ($s->balance() > 0 || $damageDue)) {
+            return redirect()->away($payments->stayCheckout($s, max(0, $s->balance()), $s->paid() > 0 ? 'Balance' : 'Payment', $damageDue));
         }
         if ($do === 'table' && $s->holds()) {
             $t = $request->validate(['dine_date' => 'required|date_format:Y-m-d', 'dine_time' => 'required|date_format:H:i', 'dine_party' => 'required|integer|min:1|max:30'],
