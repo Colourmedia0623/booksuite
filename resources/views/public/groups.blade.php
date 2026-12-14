@@ -28,7 +28,7 @@
   @else
   <form method="post" action="{{ route('public.groups.send', $r) }}" class="bm-split" data-gq data-min="{{ $today }}" data-max="{{ $last }}" data-weekstart="{{ \App\Support\Region::weekStart($r) }}">@csrf
     <input type="text" name="website" value="" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">
-    <div class="sh-hero bm-hero">@if ($photo)<img src="{{ $photo }}" alt="{{ $r->name }}" data-kindpic='@json($kindPics)'>@else<span class="shc-noimg"></span>@endif</div>
+    <div class="sh-hero bm-hero">@if ($photo)<img src="{{ $kindPics[old('kind', $kind ?? 'dining')] ?? $photo }}" alt="{{ $r->name }}" data-kindpic='@json($kindPics)'>@else<span class="shc-noimg"></span>@endif</div>
     <div class="bm-side">
       <div class="bm-progress" aria-hidden="true"><i class="on"></i><i></i></div>
       <h1 class="bm-big">Plan a get-together. <span>Tell us what you have in mind.</span></h1>
