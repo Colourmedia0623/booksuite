@@ -24,7 +24,12 @@ class GuestController extends Controller
         abort_unless($guest->restaurant_id === $restaurant->id, 404);
         $gi = app(\App\Services\GuestInsights::class);
         return view('app.guest', ['g' => $guest, 'bookings' => $guest->bookings()->limit(50)->get(), 'blocked' => \App\Models\EmailSuppression::blocked($guest->email),
-            'ins' => $gi->for($guest), 'dupes' => $gi->duplicates($guest), 'elsewhere' => $gi->elsewhere($guest)]);
+            'ins' => $gi->for($guest), 'dupes' => $gi->duplicates($guest), 'elsewhere' => $gi->elsewhere($guest),
+            'memberships' => $restaurant->allows('members') ? $guest->memberships()->where('restaurant_id', $restaurant->id)->with('plan', 'payments')->get() : collect(),
+            'plans' => $restaurant->allows('members') ? $restaurant->membershipPlans()->where('active', true)->get() : collect(),
+            'leisure' => $restaurant->allows('spa') ? \App\Models\SpaAppointment::where('restaurant_id', $restaurant->id)->where('guest_id', $guest->id)->with('service')->orderByDesc('starts_at')->limit(30)->get() : collect(),
+            'functions' => $restaurant->allows('functions') ? \App\Models\FunctionBooking::where('restaurant_id', $restaurant->id)->where('guest_id', $guest->id)->with('items')->orderByDesc('date')->get() : collect(),
+            'online' => $restaurant->connect_ready && app(\App\Services\Payments::class)->enabled()]);
     }
 
     /** Folds a duplicate profile into this one. */

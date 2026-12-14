@@ -2340,3 +2340,4 @@ select.fn-st { padding: 7px 12px; font-size: 13px; cursor: pointer; }
 .mp-old { opacity: .92; }
 .mp-tabs { scrollbar-width: none; } .mp-tabs::-webkit-scrollbar { display: none; }
 .pp-kicker { text-align: center; }
+.mem-st.st-premier { background: #f6ecd9; color: #77551a; }

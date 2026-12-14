@@ -13,39 +13,61 @@
   </div>
 @endif
 @php $m = fn ($p) => \App\Models\Booking::money((int) $p); $r = $restaurant; $mgr = auth()->user()->can_($r, 'manager'); @endphp
-<div class="gprofile">
-  <aside class="card gcard">
-    <div class="gavatar">{{ strtoupper(mb_substr($g->name, 0, 1)) }}{{ strtoupper(mb_substr(trim(strstr($g->name, ' ') ?: ''), 0, 1)) }}</div>
-    <h2>{{ $g->name }}</h2>
-    <p class="muted" style="margin:0;font-size:12.5px">Guest #{{ $g->id }}{{ $g->town ? ' · ' . $g->town : '' }}</p>
-    <div class="staytags" style="justify-content:center;margin:8px 0">@if ($ins['total'] >= 100000 || $ins['visits'] + $ins['stays'] >= 5)<span class="vip">Premier guest</span>@endif @foreach ((array) $g->tags as $t)<span>{{ $t }}</span>@endforeach</div>
-    <div class="gbox"><div><b>{{ $m($ins['total']) }}</b><small>Total spent</small></div><div><b>{{ $ins['visits'] }}</b><small>Visits</small></div><div><b>{{ $ins['nights'] }}</b><small>Nights</small></div></div>
-    <div class="gcontact">@if ($g->email)<a href="mailto:{{ $g->email }}">{{ $g->email }}</a>@endif @if ($g->phone)<a href="tel:{{ preg_replace('/[^\d+]/', '', $g->phone) }}">{{ $g->phone }}</a>@endif</div>
-    @if ($g->allergies)<p class="gallergy">{{ $g->allergies }}</p>@endif
-    @if ($g->notes)<p class="gnote">{{ \Illuminate\Support\Str::limit($g->notes, 160) }}</p>@endif
-    <p class="muted" style="font-size:12.5px;margin:6px 0 0">{{ $g->marketing_opt_in ? 'Happy to hear news and offers' : 'Not signed up to news' }}@if ($g->birthday) · Birthday {{ $g->birthday->format(\App\Support\Region::fmt('j M')) }}@endif</p>
-  </aside>
-  <div>
-    <nav class="tabs gtabs" data-gtabs>
-      @foreach (['insights' => 'Insights', 'details' => 'Details', 'tables' => 'Tables (' . $ins['bookings']->count() . ')', 'stays' => 'Stays (' . $ins['stayList']->count() . ')', 'spend' => 'Spending', 'linked' => 'Linked profiles' . ($dupes->count() + $elsewhere->count() ? ' (' . ($dupes->count() + $elsewhere->count()) . ')' : '')] as $k => $l)
-        @if ($k !== 'stays' || $r->allows('stays') || $ins['stayList']->count())<a href="#{{ $k }}" data-tab="{{ $k }}">{{ $l }}</a>@endif
-      @endforeach
-    </nav>
-    <section data-pane="insights">
-      <div class="stats">
-        <div class="stat stat-1"><b>{{ $m($ins['total']) }}</b><span>Total spent</span></div>
-        <div class="stat stat-2"><b>{{ $ins['visits'] }}</b><span>Visits · {{ $ins['covers'] }} covers</span></div>
-        <div class="stat stat-3"><b>{{ $ins['stays'] }}</b><span>Stays · {{ $ins['nights'] }} nights</span></div>
-        <div class="stat stat-4"><b>{{ $ins['last'] ? \Carbon\Carbon::parse($ins['last'])->format(\App\Support\Region::fmt('j M Y')) : '—' }}</b><span>Last here{{ $ins['upcoming'] ? ' · ' . $ins['upcoming'] . ' coming up' : '' }}</span></div>
-      </div>
-      <div class="grid-2" style="gap:14px;align-items:start">
-        <div class="card"><h3 style="margin-top:0">Where the money goes</h3>
-          <table class="dtable" style="width:100%"><tr><td>Restaurant and bar (paid bills)</td><td align="right">{{ $m($ins['dining']) }}</td></tr>@if ($ins['rooms'] || $r->allows('stays'))<tr><td>Rooms</td><td align="right">{{ $m($ins['rooms']) }}</td></tr>@endif<tr><td>Online orders</td><td align="right">{{ $m($ins['orders']) }}</td></tr><tr><td>Average bill</td><td align="right">{{ $m($ins['avg_bill']) }}</td></tr><tr><td>No-shows</td><td align="right">{{ $ins['no_shows'] }}</td></tr></table></div>
-        <div class="card"><h3 style="margin-top:0">How they book</h3>
-          @forelse ($ins['sources'] as $src => $n)<div class="row" style="justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--line)"><span>{{ $src }}</span><b>{{ $n }}</b></div>@empty<p class="muted">No bookings yet.</p>@endforelse</div>
-      </div>
-    </section>
-    <section data-pane="details" hidden><div class="card">
+@php
+  $mo = $m; $fd = fn ($d, $x) => $d ? \Carbon\Carbon::parse($d)->format(\App\Support\Region::fmt($x)) : null;
+  $current = $memberships->first(fn ($x) => in_array($x->status, ['active', 'past_due', 'pending'], true));
+  $premier = $ins['total'] >= 100000 || $ins['visits'] + $ins['stays'] >= 5;
+  $tabs = ['insights' => 'Overview', 'details' => 'Details'];
+  if ($r->allows('members')) { $tabs['membership'] = 'Membership'; }
+  $tabs['tables'] = 'Tables (' . $ins['bookings']->count() . ')';
+  if ($r->allows('stays') || $ins['stayList']->count()) { $tabs['stays'] = 'Stays (' . $ins['stayList']->count() . ')'; }
+  if ($leisure->count() || $r->allows('spa')) { $tabs['leisure'] = 'Spa & leisure (' . $leisure->count() . ')'; }
+  if ($functions->count() || $r->allows('functions')) { $tabs['events'] = 'Events (' . $functions->count() . ')'; }
+  $tabs['spend'] = 'Payments';
+  $tabs['linked'] = 'Linked' . ($dupes->count() + $elsewhere->count() ? ' (' . ($dupes->count() + $elsewhere->count()) . ')' : '');
+@endphp
+<div class="mp-meta">
+  <span><small>Guest since</small> {{ $fd($g->created_at, 'j M Y') }}</span>
+  <span><small>Last here</small> {{ $ins['last'] ? $fd($ins['last'], 'j M Y') : 'Not yet' }}</span>
+  <span><small>Total spent</small> {{ $mo($ins['total']) }}</span>
+  @if ($current)<span><small>Membership {{ $current->auto_renew ? 'renews' : 'ends' }}</small> {{ $fd($current->renews_on, 'j M Y') ?? 'Not paid yet' }}</span><span class="mem-st st-{{ $current->status }}">{{ $current->status === 'active' ? 'Member' : \App\Models\Membership::STATUSES[$current->status] }}</span>@endif
+  @if ($premier)<span class="mem-st st-premier">Premier guest</span>@endif
+  @foreach ((array) $g->tags as $t)<span class="mem-st">{{ $t }}</span>@endforeach
+</div>
+@if ($g->allergies)<p class="gallergy" style="margin:-6px 0 14px">{{ $g->allergies }}</p>@endif
+<nav class="mp-tabs" data-gtabs role="tablist">@foreach ($tabs as $k => $l)<button type="button" role="tab" data-tab="{{ $k }}">{{ $l }}</button>@endforeach</nav>
+
+<section data-pane="insights" class="mp-panel">
+  <div class="grid-2" style="gap:18px;align-items:start;margin-bottom:16px">
+    <div class="card">
+      <h2>Contact</h2>
+      <div class="kv"><span>Email</span>@if ($g->email)<a href="mailto:{{ $g->email }}">{{ $g->email }}</a>@else<b>–</b>@endif</div>
+      <div class="kv"><span>Phone</span>@if ($g->phone)<a href="tel:{{ preg_replace('/[^\d+]/', '', $g->phone) }}">{{ $g->phone }}</a>@else<b>–</b>@endif</div>
+      <div class="kv"><span>Address</span><b>{{ trim(($g->address ? $g->address . ', ' : '') . ($g->town ? $g->town . ' ' : '') . $g->postcode) ?: '–' }}</b></div>
+      <div class="kv"><span>Online account</span><b>{{ $g->hasAccount() ? 'Yes' . ($g->last_login_at ? ', last in ' . $fd($g->last_login_at, 'j M') : '') : 'Not set up' }}</b></div>
+      <div class="kv"><span>News and offers</span><b>{{ $g->marketing_opt_in ? 'Signed up' : 'Not signed up' }}</b></div>
+      @if ($g->birthday)<div class="kv"><span>Birthday</span><b>{{ $g->birthday->format(\App\Support\Region::fmt('j M')) }}</b></div>@endif
+      @if ($g->notes)<p class="gnote" style="margin-top:10px">{{ \Illuminate\Support\Str::limit($g->notes, 240) }}</p>@endif
+    </div>
+    <div class="card">
+      <h2>At a glance</h2>
+      <div class="kv"><span>Visits</span><b>{{ $ins['visits'] }} · {{ $ins['covers'] }} covers</b></div>
+      <div class="kv"><span>Stays</span><b>{{ $ins['stays'] }} · {{ $ins['nights'] }} nights</b></div>
+      @if ($leisure->count())<div class="kv"><span>Spa and leisure</span><b>{{ $leisure->count() }}</b></div>@endif
+      @if ($functions->count())<div class="kv"><span>Events</span><b>{{ $functions->count() }}</b></div>@endif
+      <div class="kv"><span>Coming up</span><b>{{ $ins['upcoming'] ?: 'Nothing booked' }}</b></div>
+      <div class="kv"><span>No-shows</span><b>{{ $ins['no_shows'] }}</b></div>
+      @if ($current)<div class="kv"><span>Membership</span><b>{{ $current->plan->name }}</b></div>@endif
+    </div>
+  </div>
+  <div class="grid-2" style="gap:18px;align-items:start">
+    <div class="card"><h2>Where the money goes</h2>
+      <table class="dtable" style="width:100%"><tr><td>Restaurant and bar (paid bills)</td><td align="right">{{ $mo($ins['dining']) }}</td></tr>@if ($ins['rooms'] || $r->allows('stays'))<tr><td>Rooms</td><td align="right">{{ $mo($ins['rooms']) }}</td></tr>@endif<tr><td>Online orders</td><td align="right">{{ $mo($ins['orders']) }}</td></tr><tr><td>Average bill</td><td align="right">{{ $mo($ins['avg_bill']) }}</td></tr></table></div>
+    <div class="card"><h2>How they book</h2>
+      @forelse ($ins['sources'] as $src => $n)<div class="kv"><span>{{ $src }}</span><b>{{ $n }}</b></div>@empty<p class="muted">No bookings yet.</p>@endforelse</div>
+  </div>
+</section>
+<section data-pane="details" class="mp-panel" hidden><div class="card">
   <form method="post" action="{{ route('app.guests.update', [$restaurant, $g]) }}">@csrf
     <label class="field"><span>Name</span><input name="name" value="{{ $g->name }}" required></label>
     <div class="grid-2">
@@ -71,20 +93,44 @@
     <button class="btn btn-primary">Save guest</button>
   </form>
     </div></section>
-    <section data-pane="tables" hidden><div class="card"><table class="dtable" style="width:100%">
+@if ($r->allows('members'))
+<section data-pane="membership" class="mp-panel" hidden>
+  <div class="mp-headrow"><h2>{{ $current ? 'Current membership' : 'Membership' }}</h2>
+    @if ($plans->count() && $g->email)<button type="button" class="btn btn-primary btn-sm" onclick="document.getElementById('mp-new').showModal()">New membership</button>@endif</div>
+  @if ($current)
+    @include('partials.member-card', ['m' => $current, 'manage' => false, 'r' => $r])
+  @else
+    <div class="card"><p class="muted" style="margin:0">{{ $g->name }} isn’t a member.{{ $g->email ? '' : ' Add an email address in Details to make them one.' }}</p></div>
+  @endif
+  @php $prev = $memberships->reject(fn ($x) => $current && $x->id === $current->id); @endphp
+  @if ($prev->count())
+    <h2 class="mp-h2">Previous memberships</h2>
+    @foreach ($prev as $h)@include('partials.member-card', ['m' => $h, 'manage' => false, 'r' => $r])@endforeach
+  @endif
+</section>
+@endif
+<section data-pane="tables" class="mp-panel" hidden><div class="card"><table class="dtable" style="width:100%">
       @forelse ($ins['bookings'] as $b)<tr><td><a href="{{ route('app.bookings.show', [$r, $b]) }}">{{ $b->starts_at->format(\App\Support\Region::fmt('D j M Y, H:i')) }}</a></td><td>{{ $b->who() }}</td><td>{{ \App\Models\Booking::SOURCES[$b->source] ?? $b->source }}</td><td><span class="badge badge-{{ $b->status }}">{{ $b->statusLabel() }}</span></td></tr>
       @empty<tr><td class="muted">No table bookings yet.</td></tr>@endforelse
     </table></div></section>
-    <section data-pane="stays" hidden><div class="card"><table class="dtable" style="width:100%">
+<section data-pane="stays" class="mp-panel" hidden><div class="card"><table class="dtable" style="width:100%">
       @forelse ($ins['stayList'] as $s)<tr><td>@if ($r->allows('stays'))<a href="{{ route('app.stays.show', [$r, $s]) }}">{{ $s->dates() }}</a>@else{{ $s->dates() }}@endif</td><td>{{ $s->unit?->name ?? $s->type?->name }}</td><td>{{ $m($s->total_pence) }}</td><td><span class="badge">{{ \App\Models\Stay::STATUSES[$s->status] ?? $s->status }}</span></td></tr>
       @empty<tr><td class="muted">No stays yet.</td></tr>@endforelse
     </table></div></section>
-    <section data-pane="spend" hidden><div class="card">
+<section data-pane="leisure" class="mp-panel" hidden><div class="card"><table class="dtable" style="width:100%">
+  @forelse ($leisure as $a)<tr><td><a href="{{ route('app.spa', [$r, 'day' => $a->starts_at->format('Y-m-d'), 'area' => $a->area]) }}">{{ $a->starts_at->format(\App\Support\Region::fmt('D j M Y, H:i')) }}</a></td><td>{{ $a->service?->name }}{{ $a->people > 1 ? ' · ' . $a->people . ' people' : '' }}</td><td>{{ \App\Support\Leisure::AREAS[$a->area][0] ?? '' }}</td><td><span class="badge">{{ \App\Models\SpaAppointment::STATUSES[$a->status] ?? $a->status }}</span></td><td align="right">{{ $a->price_pence ? $mo($a->price_pence) : '' }}</td></tr>
+  @empty<tr><td class="muted">No spa, golf or leisure bookings yet.</td></tr>@endforelse
+</table></div></section>
+<section data-pane="events" class="mp-panel" hidden><div class="card"><table class="dtable" style="width:100%">
+  @forelse ($functions as $fx)<tr><td>@if ($r->allows('functions'))<a href="{{ route('app.functions.show', [$r, $fx]) }}">{{ $fd($fx->date, 'D j M Y') }}</a>@else{{ $fd($fx->date, 'D j M Y') }}@endif</td><td>{{ $fx->title }}</td><td>{{ $fx->guests }} guests</td><td><span class="fn-st st-{{ $fx->status }}">{{ $fx->statusLabel() }}</span></td><td align="right">{{ $mo($fx->total()) }}</td></tr>
+  @empty<tr><td class="muted">No weddings, conferences or functions yet.</td></tr>@endforelse
+</table></div></section>
+<section data-pane="spend" class="mp-panel" hidden><div class="card">
       <h3 style="margin-top:0">Bills</h3>
       <table class="dtable" style="width:100%">@forelse ($ins['bills'] as $c)<tr><td>{{ $c->closed_at?->timezone($r->timezone)->format(\App\Support\Region::fmt('D j M Y')) }}</td><td>Bill #{{ $c->number }} · {{ $c->items->where('status', '!=', 'void')->sum('qty') }} items</td><td align="right">{{ $m($c->total()) }}</td></tr>@empty<tr><td class="muted">No bills linked to their bookings yet. Bills are linked when the till opens them from the booking.</td></tr>@endforelse</table>
       @if ($ins['orderList']->count())<h3>Online orders</h3><table class="dtable" style="width:100%">@foreach ($ins['orderList'] as $o)<tr><td>{{ $o->placed_at?->timezone($r->timezone)->format(\App\Support\Region::fmt('D j M Y')) }}</td><td>{{ $o->label() }}</td><td align="right">{{ $o->total() }}</td></tr>@endforeach</table>@endif
     </div></section>
-    <section data-pane="linked" hidden><div class="card">
+<section data-pane="linked" class="mp-panel" hidden><div class="card">
       <h3 style="margin-top:0">Possible duplicates here</h3>
       @forelse ($dupes as $d)
         <div class="row stayrow"><span><a href="{{ route('app.guests.show', [$r, $d]) }}"><b>{{ $d->name }}</b></a><br><small class="muted">{{ collect([$d->email, $d->phone])->filter()->implode(' · ') }} · {{ $d->why }} · {{ $d->visits }} visit{{ $d->visits === 1 ? '' : 's' }}</small></span>
@@ -95,8 +141,23 @@
         @forelse ($elsewhere as $e)<div class="row stayrow"><span><b>{{ $e->restaurant->name }}</b><br><small class="muted">{{ $e->name }} · {{ $e->visits }} visit{{ $e->visits === 1 ? '' : 's' }}{{ $e->last_visit_at ? ' · last ' . $e->last_visit_at->format(\App\Support\Region::fmt('j M Y')) : '' }}</small></span>@if (auth()->user()->can_($e->restaurant, 'staff'))<a class="btn btn-ghost btn-sm" href="{{ route('app.guests.show', [$e->restaurant, $e]) }}">Open</a>@endif</div>@empty<p class="muted">Not found at the group’s other sites.</p>@endforelse
       @endif
     </div></section>
-  </div>
-</div>
+@if ($r->allows('members') && $plans->count() && $g->email)
+<dialog class="spa-dlg" id="mp-new">
+  <form method="post" action="{{ route('app.members.store', $r) }}">@csrf
+    <input type="hidden" name="name" value="{{ $g->name }}"><input type="hidden" name="email" value="{{ $g->email }}"><input type="hidden" name="phone" value="{{ $g->phone }}">
+    <div class="row" style="justify-content:space-between"><h2 style="margin:0">New membership for {{ $g->name }}</h2><button type="button" class="btn btn-ghost btn-sm" onclick="this.closest('dialog').close()" aria-label="Close">×</button></div>
+    @if ($current)<p class="muted" style="font-size:13px">They already have a membership. Stop it renewing first if this one replaces it.</p>@endif
+    <div class="grid-2">
+      <label class="field"><span>Plan</span><select name="plan_id">@foreach ($plans as $p)<option value="{{ $p->id }}">{{ $p->name }}, {{ $mo($p->price_pence) }} {{ $p->period === 'year' ? 'a year' : 'a month' }}</option>@endforeach</select></label>
+      <label class="field"><span>Pays</span><select name="pay">@foreach (\App\Models\Membership::PAY as $k => $l)<option value="{{ $k }}">{{ $l }}</option>@endforeach</select></label>
+    </div>
+    <label class="check"><input type="checkbox" name="paid_now" value="1"> They’ve paid now</label>
+    <div class="grid-2"><label class="field"><span>Amount</span><input name="amount" inputmode="decimal" placeholder="Plan price"></label><label class="field"><span>Paid by</span><select name="method"><option value="card">Card</option><option value="cash">Cash</option><option value="bank">Bank transfer</option><option value="other">Other</option></select></label></div>
+    @if ($online)<label class="check"><input type="checkbox" name="send_link" value="1" checked> Otherwise, email them a link to pay</label>@endif
+    <div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn btn-primary">Add membership</button></div>
+  </form>
+</dialog>
+@endif
 <script>
 (function () {
   var nav = document.querySelector('[data-gtabs]'); if (!nav) { return; }
@@ -105,7 +166,8 @@
     nav.querySelectorAll('[data-tab]').forEach(function (a) { a.classList.toggle('on', a.dataset.tab === k); });
   }
   nav.addEventListener('click', function (e) { var a = e.target.closest('[data-tab]'); if (!a) { return; } e.preventDefault(); show(a.dataset.tab); history.replaceState(null, '', '#' + a.dataset.tab); });
-  show((location.hash || '#insights').slice(1));
+  var want = (location.hash || '#insights').slice(1);
+  show(nav.querySelector('[data-tab="' + want + '"]') ? want : 'insights');
 })();
 </script>
 @if (auth()->user()->can_($restaurant, 'manager'))
