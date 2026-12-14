@@ -359,3 +359,21 @@ body.s2 { background: #faf6f2; color: #2b2f27; }
 .s2-tile-photo:hover img { transform: scale(1.04); }
 .s2-wide { border-radius: 22px; overflow: hidden; height: clamp(260px, 36vw, 520px); margin: -20px 0 70px; position: relative; }
 .s2-wide img { position: absolute; left: 0; top: -10%; width: 100%; height: 120%; object-fit: cover; will-change: transform; }
+
+/* Dark top of the home page */
+.s2-dark { background: #2b2f27; color: #faf6f2; }
+.s2-dark .s2-hero-h { color: #faf6f2; }
+.s2-dark .s2-hero-h em { color: #e9a3a7; }
+.s2-dark .s2-kicker { color: #e9a3a7; }
+.s2-dark .s2-hero-p { color: rgba(250, 246, 242, .72); }
+.s2-dark .s2-pill-light { background: #faf6f2; color: #2b2f27; }
+.s2-dark .s2-pill-light:hover { background: #fff; color: #2b2f27; }
+.s2-dark .s2-pill-line { border-color: rgba(250, 246, 242, .7); color: #faf6f2; }
+.s2-dark .s2-pill-line:hover { background: #faf6f2; color: #2b2f27; }
+.s2-dark .s2-strip { padding-bottom: 110px; }
+.s2-darkhero .s2-head.on-dark { background: rgba(43, 47, 39, .96); border-bottom-color: rgba(255, 255, 255, .08); }
+.s2-darkhero .s2-head.on-dark .s2-brand, .s2-darkhero .s2-head.on-dark .s2-links > a, .s2-darkhero .s2-head.on-dark .s2-drop > button, .s2-darkhero .s2-head.on-dark .s2-login { color: #faf6f2; }
+.s2-darkhero .s2-head.on-dark .s2-links > a:hover, .s2-darkhero .s2-head.on-dark .s2-drop > button:hover, .s2-darkhero .s2-head.on-dark .s2-drop.open > button { background: rgba(255, 255, 255, .1); }
+.s2-darkhero .s2-head.on-dark .s2-pill-light { background: #faf6f2; color: #2b2f27; }
+.s2-darkhero .s2-head.on-dark .s2-burger { border-color: #faf6f2; }
+.s2-darkhero .s2-head.on-dark .s2-burger span { background: #faf6f2; }

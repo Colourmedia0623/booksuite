@@ -6,7 +6,9 @@
   $mods = \App\Support\SiteModules::MODULES; $secs = \App\Support\SiteModules::SECTORS;
   $statement = 'Hotels, restaurants, spas and golf clubs shouldn’t need six systems to look after one guest. BookSuite brings tables, rooms, treatments, tee times, events and members together, so every booking adds to one guest, one bill and one set of reports.';
 @endphp
+@section('bodyclass', 's2-darkhero')
 @section('content')
+<div class="s2-dark" data-darktop>
 <section class="s2-hero">
   <p class="s2-kicker" data-rv>Software for independent hospitality</p>
   <h1 class="s2-display s2-hero-h" data-rv>Every booking.<br><em>One suite.</em></h1>
@@ -39,6 +41,7 @@
     @endforeach
   </div>
 </section>
+</div>
 
 <section class="s2-statement">
   <div class="s2-wrap s2-statement-in">

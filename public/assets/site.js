@@ -6,8 +6,13 @@
   var $$ = function (s, el) { return Array.prototype.slice.call((el || document).querySelectorAll(s)); };
 
   // Header: a line once you scroll; dropdowns; the phone menu.
-  var head = $('[data-s2head]');
-  function onScrollHead() { if (head) { head.classList.toggle('scrolled', window.scrollY > 10); } }
+  var head = $('[data-s2head]'), burger = $('[data-s2menu]'), panel = $('[data-s2panel]');
+  var darkTop = $('[data-darktop]');
+  function onScrollHead() {
+    if (!head) { return; }
+    head.classList.toggle('scrolled', window.scrollY > 10);
+    if (darkTop) { head.classList.toggle('on-dark', darkTop.getBoundingClientRect().bottom > head.offsetHeight && !(panel && !panel.hidden)); }
+  }
   $$('[data-s2drop]').forEach(function (b) {
     var drop = b.parentNode, t;
     function open(v) { drop.classList.toggle('open', v); b.setAttribute('aria-expanded', v ? 'true' : 'false'); }
@@ -17,10 +22,9 @@
   });
   document.addEventListener('click', function (e) { if (!e.target.closest('.s2-drop')) { $$('.s2-drop.open').forEach(function (d) { d.classList.remove('open'); d.querySelector('[data-s2drop]').setAttribute('aria-expanded', 'false'); }); } });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { $$('.s2-drop.open').forEach(function (d) { d.classList.remove('open'); }); } });
-  var burger = $('[data-s2menu]'), panel = $('[data-s2panel]');
   if (burger && panel) {
     burger.addEventListener('click', function () {
-      var v = panel.hidden; panel.hidden = !v; burger.setAttribute('aria-expanded', v ? 'true' : 'false'); document.body.style.overflow = v ? 'hidden' : '';
+      var v = panel.hidden; panel.hidden = !v; burger.setAttribute('aria-expanded', v ? 'true' : 'false'); document.body.style.overflow = v ? 'hidden' : ''; onScrollHead();
     });
   }
 
