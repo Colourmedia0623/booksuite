@@ -15,6 +15,7 @@
 @php $m = fn ($p) => \App\Models\Booking::money((int) $p); $r = $restaurant; $mgr = auth()->user()->can_($r, 'manager'); @endphp
 @php
   $mo = $m; $fd = fn ($d, $x) => $d ? \Carbon\Carbon::parse($d)->format(\App\Support\Region::fmt($x)) : null;
+  $since = collect([$g->created_at, $memberships->min('starts_on'), $ins['bookings']->min('starts_at'), $ins['stayList']->min('arrival'), $leisure->min('starts_at')])->filter()->map(fn ($d) => \Carbon\Carbon::parse($d))->min();
   $current = $memberships->first(fn ($x) => in_array($x->status, ['active', 'past_due', 'pending'], true));
   $premier = $ins['total'] >= 100000 || $ins['visits'] + $ins['stays'] >= 5;
   $tabs = ['insights' => 'Overview', 'details' => 'Details'];
@@ -27,7 +28,7 @@
   $tabs['linked'] = 'Linked' . ($dupes->count() + $elsewhere->count() ? ' (' . ($dupes->count() + $elsewhere->count()) . ')' : '');
 @endphp
 <div class="mp-meta">
-  <span><small>Guest since</small> {{ $fd($g->created_at, 'j M Y') }}</span>
+  <span><small>Guest since</small> {{ $fd($since, 'j M Y') }}</span>
   <span><small>Last here</small> {{ $ins['last'] ? $fd($ins['last'], 'j M Y') : 'Not yet' }}</span>
   <span><small>Total spent</small> {{ $mo($ins['total']) }}</span>
   @if ($current)<span><small>Membership {{ $current->auto_renew ? 'renews' : 'ends' }}</small> {{ $fd($current->renews_on, 'j M Y') ?? 'Not paid yet' }}</span><span class="mem-st st-{{ $current->status }}">{{ $current->status === 'active' ? 'Member' : \App\Models\Membership::STATUSES[$current->status] }}</span>@endif
@@ -92,7 +93,17 @@
     <label class="check"><input type="checkbox" name="marketing_opt_in" value="1" @checked($g->marketing_opt_in)> Happy to receive news and offers</label>
     <button class="btn btn-primary">Save guest</button>
   </form>
-    </div></section>
+    </div>@if (auth()->user()->can_($restaurant, 'manager'))
+<div class="card" style="margin-top:18px">
+  <h2>Their data</h2>
+  <p class="muted" style="margin-top:0">If this guest asks what you hold about them, or asks you to delete it, you have one month to reply.</p>
+  <div class="row" style="gap:8px;flex-wrap:wrap">
+    <a class="btn btn-ghost" href="{{ route('app.guests.data', [$restaurant, $g]) }}">Download everything we hold</a>
+    <form method="post" action="{{ route('app.guests.forget', [$restaurant, $g]) }}" onsubmit="return confirm('Remove this guest’s name, email, phone, notes and allergies from everything? This can’t be undone.')">@csrf<button class="btn btn-danger">Delete their personal details</button></form>
+  </div>
+</div>
+@endif
+</section>
 @if ($r->allows('members'))
 <section data-pane="membership" class="mp-panel" hidden>
   <div class="mp-headrow"><h2>{{ $current ? 'Current membership' : 'Membership' }}</h2>
@@ -170,14 +181,5 @@
   show(nav.querySelector('[data-tab="' + want + '"]') ? want : 'insights');
 })();
 </script>
-@if (auth()->user()->can_($restaurant, 'manager'))
-<div class="card" style="margin-top:18px">
-  <h2>Their data</h2>
-  <p class="muted" style="margin-top:0">If this guest asks what you hold about them, or asks you to delete it, you have one month to reply.</p>
-  <div class="row" style="gap:8px;flex-wrap:wrap">
-    <a class="btn btn-ghost" href="{{ route('app.guests.data', [$restaurant, $g]) }}">Download everything we hold</a>
-    <form method="post" action="{{ route('app.guests.forget', [$restaurant, $g]) }}" onsubmit="return confirm('Remove this guest’s name, email, phone, notes and allergies from everything? This can’t be undone.')">@csrf<button class="btn btn-danger">Delete their personal details</button></form>
-  </div>
-</div>
-@endif
+
 @endsection
