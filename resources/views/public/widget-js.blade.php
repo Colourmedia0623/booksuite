@@ -1,4 +1,4 @@
-/* BookSuite booking widget. Tables: <div data-booksuite="slug"></div> or <a data-booksuite-button="slug">Book</a>. Rooms: <div data-booksuite-stay="slug"></div> or <a data-booksuite-stay-button="slug">Book a room</a> */
+/* BookSuite booking widget. Holiday properties: <div data-booksuite-properties="slug"></div>, <div data-booksuite-search="slug"></div>, <div data-booksuite-calendar="slug" data-property="ID"></div>. Tables: <div data-booksuite="slug"></div> or <a data-booksuite-button="slug">Book</a>. Rooms: <div data-booksuite-stay="slug"></div> or <a data-booksuite-stay-button="slug">Book a room</a> */
 (function () {
   var base = @json(rtrim(config('booksuite.app_url'), '/'));
   function frame(slug, extra, rooms) {
@@ -10,11 +10,55 @@
     f.setAttribute('allow', 'payment');
     return f;
   }
+  function page(path, title, h) {
+    var f = document.createElement('iframe');
+    f.src = base + path; f.title = title; f.loading = 'lazy';
+    f.style.cssText = 'width:100%;border:0;min-height:' + h + 'px;display:block;background:transparent';
+    f.setAttribute('allow', 'payment');
+    return f;
+  }
+  // A search box drawn on the page itself: it opens the results (on the page in data-target, or on BookSuite).
+  function searchBox(el) {
+    var slug = el.getAttribute('data-booksuite-search'), target = el.getAttribute('data-target'), colour = el.getAttribute('data-colour') || '#2f5d50';
+    var today = new Date().toISOString().slice(0, 10);
+    var f = document.createElement('form');
+    f.style.cssText = 'display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;font:15px/1.3 system-ui,-apple-system,sans-serif;background:#fff;border:1px solid #e4e1da;border-radius:18px;padding:14px 16px;color:#2b2f27';
+    var field = function (label, html) { return '<label style="display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:#6f7468;flex:1 1 120px">' + label + html + '</label>'; };
+    var sel = function (name, opts, v) { return '<select name="' + name + '" style="font:inherit;font-size:15px;padding:9px 10px;border:1px solid #dedad2;border-radius:10px;background:#fff;color:#2b2f27">' + opts.map(function (o) { return '<option value="' + o[0] + '"' + (String(o[0]) === String(v) ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>'; };
+    var nums = function (a, b, w) { var o = []; for (var i = a; i <= b; i++) { o.push([i, i === 0 && w ? w : i]); } return o; };
+    f.innerHTML = field('Arriving', '<input type="date" name="arrival" min="' + today + '" style="font:inherit;font-size:15px;padding:8px 10px;border:1px solid #dedad2;border-radius:10px">')
+      + field('For', sel('nights', [[3, '3 nights'], [4, '4 nights'], [5, '5 nights'], [7, '7 nights'], [14, '14 nights']], 7))
+      + field('Dates', sel('flex', [[0, 'Exact'], [3, '± 3 days']], 0))
+      + field('Guests', sel('adults', nums(1, 16), 2)) + field('Dogs', sel('dogs', nums(0, 3, 'None'), 0))
+      + '<button style="font:inherit;font-weight:600;border:0;border-radius:999px;padding:12px 24px;background:' + colour + ';color:#fff;cursor:pointer;flex:0 0 auto">Search</button>';
+    f.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var q = new URLSearchParams(new FormData(f)); if (!q.get('arrival')) { q.delete('arrival'); }
+      location.href = (target || base + '/r/' + encodeURIComponent(slug) + '/properties') + (target && target.indexOf('?') > -1 ? '&' : '?') + q.toString();
+    });
+    el.appendChild(f);
+  }
   function inline() {
     var els = document.querySelectorAll('[data-booksuite]:not([data-bs-done])');
     for (var i = 0; i < els.length; i++) { els[i].setAttribute('data-bs-done', '1'); els[i].appendChild(frame(els[i].getAttribute('data-booksuite'), els[i].getAttribute('data-src') === 'gdg' ? '?src=gdg' : '')); }
     var rs = document.querySelectorAll('[data-booksuite-stay]:not([data-bs-done])');
     for (var j = 0; j < rs.length; j++) { rs[j].setAttribute('data-bs-done', '1'); rs[j].appendChild(frame(rs[j].getAttribute('data-booksuite-stay'), '', true)); }
+    // Holiday properties: the list with its filters (taking any search in this page's address), one property's calendar, a search box.
+    var ps = document.querySelectorAll('[data-booksuite-properties]:not([data-bs-done])');
+    for (var p = 0; p < ps.length; p++) {
+      ps[p].setAttribute('data-bs-done', '1');
+      var q = new URLSearchParams(ps[p].getAttribute('data-filters') || '');
+      new URLSearchParams(location.search).forEach(function (v, k) { if (/^(arrival|nights|flex|adults|children|dogs|bedrooms|area|kind|sort|view|features\[\])$/.test(k)) { q.append(k, v); } });
+      q.set('embed', '1');
+      ps[p].appendChild(page('/r/' + encodeURIComponent(ps[p].getAttribute('data-booksuite-properties')) + '/properties?' + q.toString(), 'Places to stay', 900));
+    }
+    var cs = document.querySelectorAll('[data-booksuite-calendar]:not([data-bs-done])');
+    for (var c = 0; c < cs.length; c++) {
+      cs[c].setAttribute('data-bs-done', '1');
+      cs[c].appendChild(page('/r/' + encodeURIComponent(cs[c].getAttribute('data-booksuite-calendar')) + '/stay/room/' + encodeURIComponent(cs[c].getAttribute('data-property') || '') + '?embed=1&calendar=1', 'Dates and prices', 760));
+    }
+    var ss = document.querySelectorAll('[data-booksuite-search]:not([data-bs-done])');
+    for (var n = 0; n < ss.length; n++) { ss[n].setAttribute('data-bs-done', '1'); searchBox(ss[n]); }
     var gs = document.querySelectorAll('[data-booksuite-group]:not([data-bs-done])');
     for (var k = 0; k < gs.length; k++) { gs[k].setAttribute('data-bs-done', '1'); gs[k].appendChild(frame(gs[k].getAttribute('data-booksuite-group'), '', 'group')); }
   }

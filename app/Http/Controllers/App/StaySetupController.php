@@ -54,7 +54,18 @@ class StaySetupController extends Controller
             'beds' => 'nullable|string|max:120', 'amenities' => 'nullable|array', 'amenities.*' => 'in:' . implode(',', array_keys(StayType::AMENITIES)),
             'photos' => 'nullable|array|max:8', 'photos.*' => 'image|mimes:jpg,jpeg,png,webp|max:6144', 'remove_photos' => 'nullable|array',
             'units' => 'nullable|integer|min:0|max:200',
+            'depart_days' => 'nullable|array', 'depart_days.*' => 'integer|min:1|max:7',
+            'breaks' => 'nullable|array|max:6', 'breaks.*.name' => 'nullable|string|max:40', 'breaks.*.start' => 'nullable|integer|min:1|max:7', 'breaks.*.nights' => 'nullable|integer|min:1|max:28',
+            'gap_min' => 'nullable|integer|min:1|max:14', 'max_dogs' => 'nullable|integer|min:1|max:10', 'dog_notes' => 'nullable|string|max:255',
+            'summary' => 'nullable|string|max:200', 'town' => 'nullable|string|max:80', 'area' => 'nullable|string|max:80', 'postcode' => 'nullable|string|max:12',
+            'lat' => 'nullable|numeric|between:-90,90', 'lng' => 'nullable|numeric|between:-180,180', 'bedrooms' => 'nullable|integer|min:0|max:40', 'bathrooms' => 'nullable|integer|min:0|max:40',
+            'check_in' => 'nullable|string|max:20', 'check_out' => 'nullable|string|max:20',
+            'stay_owner_id' => 'nullable|integer', 'commission_pct' => 'nullable|numeric|min:0|max:100',
+            'highlights' => 'nullable|string|max:1500', 'sections' => 'nullable|array|max:6', 'sections.*.heading' => 'nullable|string|max:60', 'sections.*.body' => 'nullable|string|max:3000',
+            'house_rules' => 'nullable|string|max:2000', 'nearby' => 'nullable|string|max:1500',
         ]);
+        $lines = fn ($v) => array_values(array_filter(array_map('trim', preg_split('/\R/', (string) $v)), fn ($x) => $x !== ''));
+        $owner = ! empty($d['stay_owner_id']) ? $restaurant->stayOwners()->find((int) $d['stay_owner_id']) : null;
         $type ??= new StayType();
         $type->fill([
             'name' => $d['name'], 'kind' => $d['kind'], 'description' => $d['description'] ?? null, 'sleeps' => $d['sleeps'], 'included' => min($d['included'], $d['sleeps']),
@@ -64,7 +75,22 @@ class StaySetupController extends Controller
             'arrival_days' => ! empty($d['arrival_days']) && count($d['arrival_days']) < 7 ? array_values(array_map('intval', $d['arrival_days'])) : null,
             'breakfast' => $d['breakfast'], 'breakfast_pence' => (int) round(($d['breakfast_price'] ?? 0) * 100),
             'beds' => $d['beds'] ?? null, 'amenities' => $d['amenities'] ?? [], 'pets' => $request->boolean('pets'), 'choose_room' => $request->boolean('choose_room'), 'active' => $request->boolean('active', true),
+            'depart_days' => ! empty($d['depart_days']) && count($d['depart_days']) < 7 ? array_values(array_map('intval', $d['depart_days'])) : null,
+            'breaks' => collect($d['breaks'] ?? [])->filter(fn ($b) => ! empty($b['start']) && ! empty($b['nights']))->map(fn ($b) => ['name' => trim((string) ($b['name'] ?? '')), 'start' => (int) $b['start'], 'nights' => (int) $b['nights']])->values()->all() ?: null,
+            'breaks_only' => $request->boolean('breaks_only'), 'gap_fill' => $request->boolean('gap_fill'), 'gap_min' => (int) ($d['gap_min'] ?? 2),
+            'max_dogs' => $d['max_dogs'] ?? null, 'dog_notes' => $d['dog_notes'] ?? null, 'smoking' => $request->boolean('smoking'),
+            'summary' => $d['summary'] ?? null, 'town' => $d['town'] ?? null, 'area' => $d['area'] ?? null, 'postcode' => isset($d['postcode']) ? strtoupper(trim($d['postcode'])) : null,
+            'lat' => $d['lat'] ?? null, 'lng' => $d['lng'] ?? null, 'bedrooms' => $d['bedrooms'] ?? null, 'bathrooms' => $d['bathrooms'] ?? null,
+            'check_in' => $d['check_in'] ?? null, 'check_out' => $d['check_out'] ?? null,
+            'highlights' => $lines($d['highlights'] ?? '') ?: null,
+            'sections' => collect($d['sections'] ?? [])->filter(fn ($x) => trim((string) ($x['heading'] ?? '')) !== '' || trim((string) ($x['body'] ?? '')) !== '')->map(fn ($x) => ['heading' => trim((string) ($x['heading'] ?? '')), 'body' => trim((string) ($x['body'] ?? ''))])->values()->all() ?: null,
+            'house_rules' => $d['house_rules'] ?? null,
+            'nearby' => collect($lines($d['nearby'] ?? ''))->map(function ($l) { $p = preg_split('/\s+[—–-]\s+/u', $l, 2); return ['name' => trim($p[0]), 'distance' => trim($p[1] ?? '')]; })->all() ?: null,
         ]);
+        if ($request->has('commission_pct')) {
+            $type->stay_owner_id = $owner?->id;
+            $type->commission_pct = isset($d['commission_pct']) && $d['commission_pct'] !== '' ? $d['commission_pct'] : null;
+        }
         $photos = array_values(array_diff((array) $type->photos, (array) ($d['remove_photos'] ?? [])));
         foreach ((array) $request->file('photos', []) as $f) {
             $photos[] = $f->storeAs('stays/' . $restaurant->id, Str::random(20) . '.' . $f->extension(), 'public');
@@ -156,9 +182,12 @@ class StaySetupController extends Controller
     {
         abort_unless($type->restaurant_id === $restaurant->id, 404);
         $d = $request->validate(['name' => 'required|string|max:60', 'date_from' => 'required|date', 'date_to' => 'required|date|after_or_equal:date_from',
-            'price' => 'required|numeric|min:0|max:100000', 'weekend' => 'nullable|numeric|min:0|max:100000', 'week' => 'nullable|numeric|min:0|max:1000000', 'min_nights' => 'nullable|integer|min:1|max:60']);
+            'price' => 'required|numeric|min:0|max:100000', 'weekend' => 'nullable|numeric|min:0|max:100000', 'week' => 'nullable|numeric|min:0|max:1000000', 'min_nights' => 'nullable|integer|min:1|max:60',
+            'arrival_days' => 'nullable|array', 'arrival_days.*' => 'integer|min:1|max:7', 'breaks_only' => 'nullable|in:0,1']);
         $type->rates()->create(['name' => $d['name'], 'date_from' => $d['date_from'], 'date_to' => $d['date_to'], 'price_pence' => (int) round($d['price'] * 100),
-            'weekend_pence' => isset($d['weekend']) ? (int) round($d['weekend'] * 100) : null, 'week_pence' => isset($d['week']) ? (int) round($d['week'] * 100) : null, 'min_nights' => $d['min_nights'] ?? null]);
+            'weekend_pence' => isset($d['weekend']) ? (int) round($d['weekend'] * 100) : null, 'week_pence' => isset($d['week']) ? (int) round($d['week'] * 100) : null, 'min_nights' => $d['min_nights'] ?? null,
+            'arrival_days' => ! empty($d['arrival_days']) && count($d['arrival_days']) < 7 ? array_values(array_map('intval', $d['arrival_days'])) : null,
+            'breaks_only' => isset($d['breaks_only']) && $d['breaks_only'] !== '' ? (bool) $d['breaks_only'] : null]);
         return back()->with('ok', $d['name'] . ' prices added for ' . $type->name . '.');
     }
 

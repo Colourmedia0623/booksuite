@@ -23,6 +23,10 @@ class StayController extends Controller
 
     public function search(Request $request, Restaurant $restaurant)
     {
+        // An agency's or a cottage's own start page: the property search.
+        if ($restaurant->setting('stays_index') === 'properties' && ! $request->hasAny(['arrival', 'type', 'kind', 'browse', 'skip'])) {
+            return redirect()->route('public.properties', [$restaurant] + $request->only(['embed', 'adults', 'children', 'code']));
+        }
         $open = $this->open($restaurant);
         [$arrival, $departure, $adults, $children] = $this->criteria($request, $restaurant);
         $code = $this->code($request);
@@ -100,6 +104,73 @@ class StayController extends Controller
             $opts[$d] = ['nights' => $o['nights'], 'total' => preg_replace('/\.00$/', '', \App\Support\Region::money($o['total'], $restaurant)), 'break' => $o['break'], 'gap' => $o['gap']];
         }
         return response()->json(['options' => (object) $opts, 'note' => $res['note']])->header('Cache-Control', 'no-store');
+    }
+
+    /**
+     * The property index: every property, filtered by dates (with flexible dates and a choice of nights), guests,
+     * bedrooms, dogs, area and facilities, with the price for the dates chosen, as a list or a map.
+     */
+    public function properties(Request $request, Restaurant $restaurant)
+    {
+        $open = $this->open($restaurant);
+        $embed = $this->embed($request);
+        [$arrival, , $adults, $children] = $this->criteria($request, $restaurant);
+        $nights = max(1, min(28, (int) $request->query('nights', 7)));
+        $flex = max(0, min(3, (int) $request->query('flex', 0)));
+        $f = [
+            'bedrooms' => max(0, min(20, (int) $request->query('bedrooms', 0))), 'dogs' => max(0, min(5, (int) $request->query('dogs', 0))),
+            'area' => (string) $request->query('area', ''), 'features' => array_values(array_intersect((array) $request->query('features', []), array_keys(StayType::AMENITIES))),
+            'kind' => array_key_exists((string) $request->query('kind'), StayType::GROUPS) ? (string) $request->query('kind') : '',
+            'sort' => in_array($request->query('sort'), ['price', 'sleeps', 'name'], true) ? $request->query('sort') : 'recommended',
+        ];
+        $guests = $adults + $children;
+        $all = $open ? $restaurant->stayTypes()->where('active', true)->with(['units' => fn ($q) => $q->where('active', true)])->get() : collect();
+        $list = $all->filter(function (StayType $t) use ($f, $guests) {
+            if ($t->sleeps < $guests) return false;
+            if ($f['bedrooms'] && (int) $t->bedrooms < $f['bedrooms']) return false;
+            if ($f['dogs'] && (! $t->dogsSomewhere() || ($t->max_dogs && $t->max_dogs < $f['dogs']))) return false;
+            if ($f['area'] !== '' && $t->area !== $f['area']) return false;
+            if ($f['kind'] !== '' && $t->kind !== $f['kind']) return false;
+            foreach ($f['features'] as $x) { if (! in_array($x, (array) $t->amenities, true)) return false; }
+            return true;
+        });
+        // With dates: the price for exactly those dates, and (flexible) the nearest other starts of that length.
+        $cards = $list->map(function (StayType $t) use ($arrival, $nights, $flex, $adults, $children, $f, $request) {
+            $hit = null; $alts = [];
+            if ($arrival) {
+                $tryAt = function ($a) use ($t, $nights, $adults, $children, $f, $request) {
+                    $dep = $a->addDays($nights);
+                    if ($this->engine->freeUnits($t, $a, $dep)->filter(fn ($u) => $u->setRelation('type', $t)->fits($adults + $children, $f['dogs']))->isEmpty()) return null;
+                    $q = $this->engine->quote($t, $a, $dep, $adults, $children, [], false, $f['dogs'], ['code' => $this->code($request)]);
+                    return $q['problem'] ? null : ['arrival' => $a, 'departure' => $dep, 'total' => $q['total'], 'break' => $q['break']];
+                };
+                $hit = $tryAt($arrival);
+                if ($flex) {
+                    for ($i = 1; $i <= $flex; $i++) {
+                        foreach ([-$i, $i] as $o) {
+                            $a = $arrival->addDays($o);
+                            if ($a->lt(CarbonImmutable::createFromFormat('!Y-m-d', $t->restaurant->wallNow()->format('Y-m-d'), 'UTC'))) continue;
+                            if ($x = $tryAt($a)) $alts[] = $x;
+                        }
+                    }
+                }
+            }
+            return ['type' => $t, 'hit' => $hit, 'alts' => $alts, 'from' => min($t->price_pence, $t->weekend_pence ?: $t->price_pence)];
+        });
+        if ($arrival) {
+            $cards = $cards->filter(fn ($c) => $c['hit'] || $c['alts']);
+        }
+        $cards = match ($f['sort']) {
+            'price' => $cards->sortBy(fn ($c) => $c['hit']['total'] ?? ($c['alts'][0]['total'] ?? $c['from'] * $nights)),
+            'sleeps' => $cards->sortByDesc(fn ($c) => $c['type']->sleeps),
+            'name' => $cards->sortBy(fn ($c) => $c['type']->name),
+            default => $cards->sortBy(fn ($c) => [$c['hit'] ? 0 : 1, $c['type']->sort]),
+        };
+        return $this->framed(response()->view('public.stay.properties', ['r' => $restaurant, 'open' => $open, 'cards' => $cards->values(), 'all' => $all,
+            'arrival' => $arrival, 'nights' => $nights, 'flex' => $flex, 'adults' => $adults, 'children' => $children, 'f' => $f, 'embed' => $embed,
+            'code' => $this->code($request), 'areas' => $all->pluck('area')->filter()->unique()->sort()->values(),
+            'kinds' => $all->pluck('kind')->unique()->values(), 'view' => $request->query('view') === 'map' ? 'map' : 'list',
+            'today' => $restaurant->wallNow()->format('Y-m-d'), 'last' => $restaurant->wallNow()->addDays((int) $restaurant->setting('stays_ahead_days'))->format('Y-m-d')]), $embed);
     }
 
     /** One kind of room on its own page: its photos and details, guests, and a calendar of nightly prices to choose the dates. */

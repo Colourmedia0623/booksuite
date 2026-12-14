@@ -88,6 +88,7 @@ Route::post('/r/{restaurant}/leisure/book', [\App\Http\Controllers\Public\Leisur
 Route::get('/r/{restaurant}/leisure/{area?}', [\App\Http\Controllers\Public\LeisureController::class, 'page'])->where('area', '[a-z]+')->name('public.leisure');
 Route::get('/r/{restaurant}/dine', [\App\Http\Controllers\Public\StayController::class, 'dine'])->name('public.dine');
 Route::get('/r/{restaurant}/stay', [\App\Http\Controllers\Public\StayController::class, 'search'])->name('public.stay.search');
+Route::get('/r/{restaurant}/properties', [\App\Http\Controllers\Public\StayController::class, 'properties'])->name('public.properties');
 Route::get('/r/{restaurant}/stay/options', [\App\Http\Controllers\Public\StayController::class, 'options'])->middleware('throttle:120,1')->name('public.stay.options');
 Route::get('/r/{restaurant}/stay/calendar', [\App\Http\Controllers\Public\StayController::class, 'calendar'])->middleware('throttle:120,1')->name('public.stay.calendar');
 Route::get('/r/{restaurant}/stay/room/{type}', [\App\Http\Controllers\Public\StayController::class, 'room'])->whereNumber('type')->name('public.stay.room');
@@ -372,6 +373,8 @@ Route::middleware('auth')->group(function () {
                 Route::post('/types/{type}/delete', [\App\Http\Controllers\App\StaySetupController::class, 'deleteType'])->name('stays.type.delete');
                 Route::post('/types/{type}/units', [\App\Http\Controllers\App\StaySetupController::class, 'addUnit'])->name('stays.unit.add');
                 Route::post('/types/{type}/rates', [\App\Http\Controllers\App\StaySetupController::class, 'addRate'])->name('stays.rate.add');
+                Route::get('/types/{type}/calendar', [\App\Http\Controllers\App\StayRatesController::class, 'show'])->name('stays.ratecal');
+                Route::post('/types/{type}/calendar', [\App\Http\Controllers\App\StayRatesController::class, 'save'])->name('stays.ratecal.save');
                 Route::post('/units/{unit}', [\App\Http\Controllers\App\StaySetupController::class, 'saveUnit'])->name('stays.unit.save');
                 Route::post('/units/{unit}/sync', [\App\Http\Controllers\App\StaySetupController::class, 'syncUnit'])->name('stays.unit.sync');
                 Route::post('/units/{unit}/delete', [\App\Http\Controllers\App\StaySetupController::class, 'deleteUnit'])->name('stays.unit.delete');
@@ -382,6 +385,19 @@ Route::middleware('auth')->group(function () {
                 Route::post('/extras/{extra}/delete', [\App\Http\Controllers\App\StaySetupController::class, 'deleteExtra'])->name('stays.extra.delete');
                 Route::post('/settings', [\App\Http\Controllers\App\StaySetupController::class, 'settings'])->name('stays.settings');
                 Route::get('/offers', [\App\Http\Controllers\App\StayOffersController::class, 'index'])->name('stays.offers');
+                Route::get('/widgets', [\App\Http\Controllers\App\StayWidgetsController::class, 'index'])->name('stays.widgets');
+                Route::post('/widgets', [\App\Http\Controllers\App\StayWidgetsController::class, 'save'])->name('stays.widgets.save');
+                Route::get('/owners', [\App\Http\Controllers\App\StayOwnersController::class, 'index'])->name('stays.owners');
+                Route::post('/owners', [\App\Http\Controllers\App\StayOwnersController::class, 'save'])->name('stays.owner.store');
+                Route::post('/owners/settings', [\App\Http\Controllers\App\StayOwnersController::class, 'settings'])->name('stays.owners.settings');
+                Route::get('/owners/{owner}', [\App\Http\Controllers\App\StayOwnersController::class, 'show'])->whereNumber('owner')->name('stays.owner');
+                Route::get('/owners/{owner}/statement.csv', [\App\Http\Controllers\App\StayOwnersController::class, 'csv'])->whereNumber('owner')->name('stays.owner.csv');
+                Route::post('/owners/{owner}', [\App\Http\Controllers\App\StayOwnersController::class, 'save'])->whereNumber('owner')->name('stays.owner.save');
+                Route::post('/owners/{owner}/delete', [\App\Http\Controllers\App\StayOwnersController::class, 'delete'])->whereNumber('owner')->name('stays.owner.delete');
+                Route::post('/owners/{owner}/link', [\App\Http\Controllers\App\StayOwnersController::class, 'link'])->whereNumber('owner')->name('stays.owner.link');
+                Route::post('/owners/{owner}/attach', [\App\Http\Controllers\App\StayOwnersController::class, 'attach'])->whereNumber('owner')->name('stays.owner.attach');
+                Route::post('/owners/{owner}/payouts', [\App\Http\Controllers\App\StayOwnersController::class, 'payout'])->whereNumber('owner')->name('stays.owner.payout');
+                Route::post('/payouts/{payout}/delete', [\App\Http\Controllers\App\StayOwnersController::class, 'unpayout'])->whereNumber('payout')->name('stays.payout.delete');
                 Route::post('/offers/promos', [\App\Http\Controllers\App\StayOffersController::class, 'savePromo'])->name('stays.promo.add');
                 Route::post('/offers/promos/{promo}', [\App\Http\Controllers\App\StayOffersController::class, 'savePromo'])->name('stays.promo.save');
                 Route::post('/offers/promos/{promo}/delete', [\App\Http\Controllers\App\StayOffersController::class, 'deletePromo'])->name('stays.promo.delete');

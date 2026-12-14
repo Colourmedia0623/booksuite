@@ -3,7 +3,8 @@
   $vhLogo = \App\Support\DesignKit::logoUrl($r);
   $vhArea = request()->route('area');
   $vhLinks = [];
-  if ($r->setting('stays_on')) $vhLinks[] = ['Stay', route('public.stay.search', $r), request()->routeIs('public.stay.*')];
+  $vhStay = $r->setting('stays_index') === 'properties' ? route('public.properties', $r) : route('public.stay.search', $r);
+  if ($r->setting('stays_on')) $vhLinks[] = ['Stay', $vhStay, request()->routeIs('public.stay.*', 'public.properties')];
   if ($r->diningOutlets()->isNotEmpty()) $vhLinks[] = ['Dine', route('public.dine', $r), request()->routeIs('public.dine')];
   if ($r->allows('leisure')) {
       foreach (\App\Support\Leisure::enabled($r) as $k) {
@@ -11,7 +12,7 @@
       }
   }
   if ($r->allows('functions')) $vhLinks[] = ['Weddings & events', route('public.groups', $r), request()->routeIs('public.groups')];
-  $vhHome = $r->setting('stays_on') ? route('public.stay.search', $r) : $r->publicUrl();
+  $vhHome = $r->setting('stays_on') ? $vhStay : $r->publicUrl();
 @endphp
 <header class="vhead">
   <a class="vhead-brand" href="{{ $vhHome }}">@if ($vhLogo)<img src="{{ $vhLogo }}" alt="{{ $r->name }}">@else<span>{{ $r->name }}</span>@endif</a>

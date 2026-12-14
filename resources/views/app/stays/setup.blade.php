@@ -13,7 +13,7 @@
     <div class="row" style="justify-content:space-between;gap:10px;align-items:flex-start">
       <div><h2 style="margin:0">{{ $t->name }}@if (! $t->active) <span class="badge">Hidden</span>@endif</h2>
         <small class="muted">{{ \App\Models\StayType::KINDS[$t->kind] ?? '' }} · sleeps {{ $t->sleeps }} · from {{ $m($t->price_pence) }} a night{{ $t->weekend_pence ? ' (' . $m($t->weekend_pence) . ' Fri & Sat)' : '' }} · {{ $t->min_nights }}+ night{{ $t->min_nights === 1 ? '' : 's' }}</small></div>
-      <div class="row" style="gap:6px"><a class="btn btn-ghost btn-sm" href="{{ route('app.stays.type.edit', [$r, $t]) }}">Change</a>
+      <div class="row" style="gap:6px"><a class="btn btn-ghost btn-sm" href="{{ route('app.stays.type.edit', [$r, $t]) }}">Change</a><a class="btn btn-ghost btn-sm" href="{{ route('app.stays.ratecal', [$r, $t]) }}">Rates calendar</a>
         <form method="post" action="{{ route('app.stays.type.delete', [$r, $t]) }}" onsubmit="return confirm('Delete {{ addslashes($t->name) }}?')">@csrf<button class="btn btn-ghost btn-sm">Delete</button></form></div>
     </div>
 
@@ -53,6 +53,7 @@
     <h3 style="font-size:14px;margin:16px 0 6px">Seasons and special prices</h3>
     @foreach ($t->rates as $rate)
       <div class="row" style="justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--line);font-size:13.5px"><span><b>{{ $rate->name }}</b> · {{ $rate->date_from->format(\App\Support\Region::fmt('j M')) }} to {{ $rate->date_to->format(\App\Support\Region::fmt('j M Y')) }} · {{ $m($rate->price_pence) }}{{ $rate->weekend_pence ? ' / ' . $m($rate->weekend_pence) . ' Fri & Sat' : '' }}{{ $rate->week_pence ? ' · ' . $m($rate->week_pence) . ' a week' : '' }}{{ $rate->min_nights ? ' · ' . $rate->min_nights . '+ nights' : '' }}</span>
+        @if ($rate->arrival_days || $rate->breaks_only !== null)<small class="muted">{{ $rate->arrival_days ? 'Arrive ' . collect($rate->arrival_days)->map(fn ($x) => mb_substr(\App\Models\StayType::DAYS[(int) $x], 0, 3))->implode('/') : '' }}{{ $rate->breaks_only === true ? ' · breaks only' : ($rate->breaks_only === false ? ' · any length' : '') }}</small>@endif
         <form method="post" action="{{ route('app.stays.rate.delete', [$r, $rate]) }}">@csrf<button class="linkish">Remove</button></form></div>
     @endforeach
     <details style="margin-top:8px"><summary class="muted" style="cursor:pointer">Add a season</summary>
@@ -65,7 +66,10 @@
           <label class="field"><span>Fri & Sat price (@cur, optional)</span><input type="number" step="0.01" min="0" name="weekend"></label>
           <label class="field"><span>Price for 7 nights (@cur, optional)</span><input type="number" step="0.01" min="0" name="week"></label>
           <label class="field"><span>Shortest stay in this season (optional)</span><input type="number" min="1" max="60" name="min_nights"></label>
+          <label class="field"><span>Stays in this season</span><select name="breaks_only"><option value="">As the property is set</option><option value="1">Only the set breaks (or whole weeks)</option><option value="0">Any length</option></select></label>
         </div>
+        <p style="margin:2px 0 6px;font-weight:700;font-size:13px">Arrival days in this season <span class="muted" style="font-weight:400">(none ticked: as the property is set)</span></p>
+        <div class="row" style="gap:12px;flex-wrap:wrap;margin-bottom:10px">@foreach (\App\Models\StayType::DAYS as $n => $dn)<label><input type="checkbox" name="arrival_days[]" value="{{ $n }}"> {{ mb_substr($dn, 0, 3) }}</label>@endforeach</div>
         <button class="btn btn-ghost btn-sm">Add season</button>
       </form>
     </details>
