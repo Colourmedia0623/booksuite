@@ -7,6 +7,7 @@
   $an = in_array($A['one'][0], ['a', 'e', 'i', 'o', 'u'], true) ? 'an' : 'a';
   $isSpa = $A['key'] === 'spa';
 @endphp
+@unless ($embed ?? false)@include('public.partials.venue-head')@endunless
 <div class="bm bm-full {{ $embed ? 'embed' : '' }}">
   @if ($r->setting('stays_notice'))<div class="rp-notice">{{ $r->setting('stays_notice') }}</div>@endif
   <div class="bm-wrap" data-lz data-slots="{{ route('public.leisure.slots', $r) }}" data-post="{{ route('public.leisure.book', $r) }}" data-min="{{ $min }}" data-max="{{ $max }}" data-weekstart="{{ \App\Support\Region::weekStart($r) }}">

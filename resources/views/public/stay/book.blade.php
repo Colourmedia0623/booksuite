@@ -19,6 +19,7 @@
   $hasStep2 = $extras->count() || ($t->breakfast === 'extra' && $t->breakfast_pence) || $dining;
   $ok = ! $quote['problem'] && $free;
 @endphp
+@unless ($embed ?? false)@include('public.partials.venue-head')@endunless
 <div class="rp{{ $embed ? ' embed' : '' }}">
   @if ($r->setting('stays_notice'))<div class="rp-notice">{{ $r->setting('stays_notice') }}</div>@endif
   <form method="post" action="{{ route('public.stay.book', [$r, $t]) }}" @if ($embed) target="_top" @endif id="rpform" data-stayform data-room="{{ $quote['total'] }}" data-nights="{{ $nights }}" data-guests="{{ $guests }}" data-extraguests="0" data-start="{{ $errors->any() ? 3 : 1 }}" data-step2="{{ $hasStep2 ? 1 : 0 }}"

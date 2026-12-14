@@ -13,9 +13,9 @@
   $cancelDays = (int) $r->setting('stays_cancel_days');
   $freeUntil = $cancelDays >= 0 ? collect($items)->min(fn ($i) => $i['arrival'])->subDays($cancelDays)->format(\App\Support\Region::fmt('D j M Y')) : null;
 @endphp
+@unless ($embed ?? false)@include('public.partials.venue-head')@endunless
 <div class="rp{{ $embed ? ' embed' : '' }}">
   @if ($r->setting('stays_notice'))<div class="rp-notice">{{ $r->setting('stays_notice') }}</div>@endif
-  <header class="sh-top" style="margin-top:22px"><span class="sh-name">{{ $r->name }}</span></header>
   <div class="rp-wide">
     <h1 class="rp-big" style="margin-bottom:18px">Your basket total is <span data-grand style="color:inherit">{{ $m($grand) }}</span></h1>
     <div class="rp-basketbtns"><a class="rp-ghostbtn" href="{{ $more }}">Continue shopping</a><a class="rp-reserve" href="#checkout">Checkout</a></div>

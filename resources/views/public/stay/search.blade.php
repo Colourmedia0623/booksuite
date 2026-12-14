@@ -10,8 +10,8 @@
   $heading = ($kind ?? null) ? \App\Models\StayType::GROUPS[$kind] : ($kindsHere->count() === 1 ? (\App\Models\StayType::GROUPS[$kindsHere[0]] ?? 'Places to stay') : 'Places to stay');
   $guestsLabel = ($adults + $children) . ' guest' . ($adults + $children === 1 ? '' : 's');
 @endphp
+@unless ($embed ?? false)@include('public.partials.venue-head')@endunless
 <div class="sh{{ ($embed ?? false) ? ' embed' : '' }}{{ ($datesStep ?? false) ? ' sh-full' : '' }}">
-  <header class="sh-top"><span class="sh-name">{{ $r->name }}</span></header>
   @if (! $open)
     <p class="sh-closed">Rooms can’t be booked online just now. Please get in touch{{ $r->phone ? ' on ' . $r->phone : '' }}.</p>
   @else

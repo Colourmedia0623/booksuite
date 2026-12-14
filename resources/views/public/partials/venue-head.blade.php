@@ -1,0 +1,24 @@
+@php
+  // The venue's own header on its public pages: logo (or name), links to its other pages, phone.
+  $vhLogo = \App\Support\DesignKit::logoUrl($r);
+  $vhArea = request()->route('area');
+  $vhLinks = [];
+  if ($r->setting('stays_on')) $vhLinks[] = ['Stay', route('public.stay.search', $r), request()->routeIs('public.stay.*')];
+  if ($r->diningOutlets()->isNotEmpty()) $vhLinks[] = ['Dine', route('public.dine', $r), request()->routeIs('public.dine')];
+  if ($r->allows('leisure')) {
+      foreach (\App\Support\Leisure::enabled($r) as $k) {
+          $vhLinks[] = [\App\Support\Leisure::AREAS[$k][0] ?? ucfirst($k), route('public.leisure', [$r, $k]), request()->routeIs('public.leisure') && $vhArea === $k];
+      }
+  }
+  if ($r->allows('functions')) $vhLinks[] = ['Weddings & events', route('public.groups', $r), request()->routeIs('public.groups')];
+  $vhHome = $r->setting('stays_on') ? route('public.stay.search', $r) : $r->publicUrl();
+@endphp
+<header class="vhead">
+  <a class="vhead-brand" href="{{ $vhHome }}">@if ($vhLogo)<img src="{{ $vhLogo }}" alt="{{ $r->name }}">@else<span>{{ $r->name }}</span>@endif</a>
+  @if (count($vhLinks) > 1)
+  <nav class="vhead-nav" aria-label="{{ $r->name }}">
+    @foreach ($vhLinks as [$label, $href, $on])<a href="{{ $href }}" @class(['on' => $on])>{{ $label }}</a>@endforeach
+  </nav>
+  @endif
+  @if ($r->phone)<a class="vhead-tel" href="tel:{{ preg_replace('/[^\d+]/', '', $r->phone) }}">{{ $r->phone }}</a>@endif
+</header>

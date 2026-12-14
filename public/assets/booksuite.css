@@ -2354,3 +2354,23 @@ select.fn-st { padding: 7px 12px; font-size: 13px; cursor: pointer; }
 .mod-card.on .mod-ic { background: var(--green, #3f6b52); color: #fff; }
 .mod-st { font-size: 12px; font-weight: 700; color: var(--muted, #6b6f66); }
 .mod-card.on .mod-st { color: #23733f; }
+
+/* Venue header on public stay, dining, leisure and events pages */
+.vhead { display: flex; align-items: center; gap: 28px; padding: 14px 40px; background: #fff; border-bottom: 1px solid var(--line, #e6e1da); position: relative; z-index: 5; min-height: 72px; box-sizing: border-box; }
+.vhead-brand { display: flex; align-items: center; flex: none; text-decoration: none; color: var(--ink, #2b2f27); }
+.vhead-brand img { height: 44px; width: auto; display: block; }
+.vhead-brand span { font-size: 15px; letter-spacing: .26em; text-transform: uppercase; }
+.vhead-nav { display: flex; gap: 4px; flex: 1; justify-content: center; overflow-x: auto; scrollbar-width: none; }
+.vhead-nav::-webkit-scrollbar { display: none; }
+.vhead-nav a { white-space: nowrap; padding: 9px 14px; border-radius: 999px; font-size: 14.5px; color: var(--ink, #2b2f27); text-decoration: none; }
+.vhead-nav a:hover { background: var(--brand-soft, #eef1ea); }
+.vhead-nav a.on { background: var(--brand, #2f5d50); color: #fff; }
+.vhead-tel { flex: none; font-size: 14px; color: var(--ink-2, #575d50); text-decoration: none; margin-left: auto; }
+.vhead-nav + .vhead-tel { margin-left: 0; }
+.vhead ~ .sh.sh-full .sdates-pic { height: calc(100vh - 72px); }
+@media (max-width: 900px) {
+  .vhead { flex-wrap: wrap; gap: 10px 16px; padding: 12px 18px; }
+  .vhead-brand img { height: 34px; }
+  .vhead-nav { order: 3; flex-basis: 100%; justify-content: flex-start; }
+  .vhead-tel { margin-left: auto; }
+}

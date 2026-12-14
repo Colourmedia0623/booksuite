@@ -10,6 +10,7 @@
   $occasions = ['Birthday', 'Anniversary', 'Work do', 'Christmas party', 'Wedding party', 'Christening', 'Wake', 'Reunion'];
   $times = ['12:00' => 'Lunch', '15:00' => 'Afternoon', '18:00' => 'Early evening', '19:30' => 'Evening'];
 @endphp
+@unless ($embed ?? false)@include('public.partials.venue-head')@endunless
 <div class="bm bm-full">
   @if ($r->setting('stays_notice'))<div class="rp-notice">{{ $r->setting('stays_notice') }}</div>@endif
   @if (session('sent'))
