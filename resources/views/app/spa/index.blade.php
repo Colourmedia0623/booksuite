@@ -55,7 +55,7 @@
             $top = ($toMin($a->starts_at->format('H:i')) - $o) * $ppm; $h = max(24, $a->service->duration_min * $ppm);
             $other = $view === 'staff' ? $a->room?->name : $a->staff?->name;
           @endphp
-          <div class="spa-appt st-{{ $a->status }}{{ $a->medical ? ' has-med' : '' }}{{ $h < 62 ? ' short' : '' }}" style="top: {{ $top }}px; height: {{ $h }}px; --c: {{ $a->service->colourOrDefault() }}" data-appt="{{ $a->id }}" data-start="{{ $a->starts_at->format('H:i') }}" data-order="{{ $a->order_ref }}" title="{{ $a->name }} · {{ $a->service->name }} · {{ $a->starts_at->format('H:i') }}–{{ $a->ends_at->format('H:i') }}{{ $a->medical ? ' · HEALTH: ' . $a->medical : '' }}">
+          <div class="spa-appt st-{{ $a->status }}{{ $a->medical ? ' has-med' : '' }}{{ $h < 62 ? ' short' : '' }}{{ $h < 34 ? ' tiny' : '' }}" style="top: {{ $top }}px; height: {{ $h }}px; --c: {{ $a->service->colourOrDefault() }}" data-appt="{{ $a->id }}" data-start="{{ $a->starts_at->format('H:i') }}" data-order="{{ $a->order_ref }}" title="{{ $a->name }} · {{ $a->service->name }} · {{ $a->starts_at->format('H:i') }}–{{ $a->ends_at->format('H:i') }}{{ $a->medical ? ' · HEALTH: ' . $a->medical : '' }}">
             <div class="spa-appt-top">
               <span class="spa-tags">@if ($a->medical)<em class="med">! Health</em>@endif @if ($a->paid)<em>Paid</em>@endif @if ($a->stay)<em>{{ $a->stay->unit?->name ?? 'Staying' }}</em>@endif @if ($a->status !== 'booked')<em>{{ \App\Models\SpaAppointment::STATUSES[$a->status] }}</em>@endif</span>
               <button type="button" class="spa-more" data-menu="{{ $a->id }}" aria-label="Options for {{ $a->name }}">⋯</button>

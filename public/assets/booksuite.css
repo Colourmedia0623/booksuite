@@ -2199,10 +2199,15 @@ span.legend.st-checked_in { background: #3c6146; } span.legend.st-checked_out { 
 .spa-appt.short { padding: 3px 34px 2px 8px; gap: 0; justify-content: flex-start; }
 .spa-appt.short.has-med { padding-left: 11px; }
 .spa-appt.short b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 12.5px; line-height: 1.25; }
-.spa-appt small, .spa-appt b { padding: 0; margin: 0; }
+.spa-appt small, .spa-appt b { padding: 0; margin: 0; border: 0; }
 .spa-appt.short small { font-size: 11.5px; line-height: 1.2; }
 .spa-appt.short .spa-med { display: none; }
 .spa-appt:not(.short) .spa-svc { white-space: normal; }
 .spa-appt.short .spa-appt-top { position: absolute; top: 3px; right: 5px; margin: 0; }
 .spa-appt.short .spa-appt-top .spa-tags { display: none; }
 .spa-appt.short:hover, .spa-appt.short:focus-within { z-index: 3; box-shadow: 0 6px 16px rgba(0,0,0,.16); }
+/* Very short bookings (an 8-minute tee time): name and details on one line */
+.spa-appt.tiny { flex-direction: row; align-items: center; gap: 6px; padding-top: 0; padding-bottom: 0; }
+.spa-appt.tiny b { flex: 0 1 auto; min-width: 0; }
+.spa-appt.tiny .spa-svc { flex: 1 1 0; min-width: 0; }
+.spa-appt.tiny .spa-appt-top { top: 50%; transform: translateY(-50%); }
