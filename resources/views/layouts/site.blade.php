@@ -39,7 +39,7 @@
       </div>
       <a href="{{ $site }}/marketing" class="{{ $here === 'marketing' ? 'on' : '' }}">Guest marketing</a>
       <a href="{{ $site }}/pricing" class="{{ $here === 'pricing' ? 'on' : '' }}">Pricing</a>
-      <a href="{{ $site }}/help" class="{{ $here === 'help' ? 'on' : '' }}">Help</a>
+      <a href="{{ $site }}/support" class="{{ str_starts_with($here, 'support') ? 'on' : '' }}">Support</a>
     </nav>
     <span class="sp"></span>
     <a class="s2-login hide-sm" href="{{ $app }}/login">Log in</a>
@@ -59,6 +59,7 @@
         <a href="{{ $site }}/marketing">Guest marketing</a>
         <a href="{{ $site }}/pricing">Pricing</a>
         <button type="button" data-s2sub="co">About us<i></i></button>
+        <a href="{{ $site }}/support">Support</a>
         <a href="{{ $site }}/contact">Contact</a>
         <a href="{{ $app }}/login">Log in</a>
         <div class="s2-drawer-cta"><a class="s2-pill s2-pill-light" href="{{ $site }}/contact">Book a demo</a></div>
@@ -98,7 +99,7 @@
     </div>
     <div><h4>Modules</h4>@foreach ($mods as $k => $m)<a href="{{ $site }}/modules/{{ $k }}">{{ $m['name'] }}</a>@endforeach</div>
     <div><h4>Who it’s for</h4>@foreach ($secs as $k => $x)<a href="{{ $site }}/for/{{ $k }}">{{ $x['short'] }}</a>@endforeach<a href="{{ $site }}/marketing">Guest marketing</a><a href="{{ $site }}/green-dining-guide">Green Dining Guide</a></div>
-    <div><h4>Company</h4><a href="{{ $site }}/about">About</a><a href="{{ $site }}/pricing">Pricing</a><a href="{{ $site }}/features">All features</a><a href="{{ $site }}/help">Help and FAQs</a><a href="{{ $site }}/contact">Contact</a><a href="{{ $app }}/login">Log in</a></div>
+    <div><h4>Company</h4><a href="{{ $site }}/about">About</a><a href="{{ $site }}/pricing">Pricing</a><a href="{{ $site }}/features">All features</a><a href="{{ $site }}/support">Support centre</a><a href="{{ $site }}/help">Help and FAQs</a><a href="{{ $site }}/contact">Contact</a><a href="{{ $app }}/login">Log in</a></div>
     <div><h4>Legal</h4><a href="{{ $site }}/privacy">Privacy policy</a><a href="{{ $site }}/terms">Terms of service</a><a href="{{ $site }}/dpa">Data processing agreement</a><a href="{{ $site }}/cookies">Cookies</a></div>
   </div>
   <p class="s2-legal">© {{ date('Y') }} {{ $co['legal'] ?: $co['trading'] }}@if ($co['legal'] && $co['trading'] !== $co['legal']), trading as {{ $co['trading'] }}@endif.@if ($co['number']) Registered in England and Wales, company number {{ $co['number'] }}.@endif @if ($co['address']) Registered office: {{ $co['address'] }}.@endif @if ($co['vat']) VAT number {{ $co['vat'] }}.@endif</p>

@@ -131,6 +131,42 @@ class SiteModules
                 ['Guests that come back', 'Profiles, review requests and email campaigns to guests who said yes.'],
             ],
         ],
+        'cafes' => [
+            'name' => 'Cafés and coffee shops', 'short' => 'Cafés', 'colour' => '#a8804a', 'mock' => 'fulfilment',
+            'title' => 'Quick service, regulars and the odd table booking',
+            'lead' => 'A fast till, orders from the table or for collection, a few tables to book when you want them, and stock that keeps itself up to date.',
+            'modules' => ['tables', 'fulfilment', 'memberships'],
+            'benefits' => [
+                ['A till that keeps up', 'Quick tap-to-sell buttons, staff PINs, cash-up at the end of the day and VAT reports.'],
+                ['Order from the table', 'Guests scan a QR code, order and pay. Takeaway and collection orders land on the same board.'],
+                ['Book the busy times', 'Take bookings for brunch or afternoon tea, with walk-ins on the same calendar.'],
+                ['Know what’s running low', 'Stock comes off as you sell, so you know what to order before it runs out.'],
+            ],
+        ],
+        'delis' => [
+            'name' => 'Delicatessens', 'short' => 'Delis', 'colour' => '#c9727a', 'mock' => 'fulfilment',
+            'title' => 'The counter, the café and click and collect',
+            'lead' => 'Sell from the counter and the shelves on one till, take orders for collection, run a few tables, and sell hampers, tasting evenings and gift vouchers online.',
+            'modules' => ['fulfilment', 'tables', 'conferencing'],
+            'benefits' => [
+                ['One till for everything', 'Counter, shelves and café on one till, with staff PINs and end-of-day reports.'],
+                ['Click and collect', 'Your own ordering page for platters, hampers and lunch orders, with the collection times you choose.'],
+                ['Tastings and events', 'Sell tickets for tasting evenings and take private bookings.'],
+                ['Gift vouchers', 'Sell vouchers online and take them at the till.'],
+            ],
+        ],
+        'farm-shops' => [
+            'name' => 'Farm shops', 'short' => 'Farm shops', 'colour' => '#46553c', 'mock' => 'tables',
+            'title' => 'The shop, the café and the things to do',
+            'lead' => 'Run the shop and café on one till, take café bookings, sell collection orders and boxes, and book activities like pick-your-own, tours and workshops.',
+            'modules' => ['tables', 'fulfilment', 'activities', 'conferencing'],
+            'benefits' => [
+                ['Shop and café together', 'One till, one stock list and one set of reports for the shop and the café.'],
+                ['Orders for collection', 'Veg boxes, meat boxes and Christmas orders, collected at the times you set.'],
+                ['Book the experiences', 'Farm tours, workshops and pick-your-own sessions, with places limited and paid online.'],
+                ['Bring them back', 'Email regulars about the new season, events and offers, with their say-so.'],
+            ],
+        ],
         'hotels' => [
             'name' => 'Hotels', 'short' => 'Hotels', 'colour' => '#5e85a0', 'mock' => 'accommodation',
             'title' => 'Rooms, restaurants, spa and events in one place',

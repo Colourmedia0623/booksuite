@@ -19,6 +19,13 @@ Route::get('/pricing', [SiteController::class, 'pricing'])->name('pricing');
 foreach (SiteController::PAGES as $page) {
     Route::get('/' . $page, [SiteController::class, 'page'])->name($page);
 }
+Route::get('/support', [\App\Http\Controllers\Public\SupportController::class, 'home'])->name('support');
+Route::get('/support/request', [\App\Http\Controllers\Public\SupportController::class, 'form'])->name('support.form');
+Route::post('/support/request', [\App\Http\Controllers\Public\SupportController::class, 'raise'])->middleware('throttle:6,10')->name('support.raise');
+Route::get('/support/requests/{token}', [\App\Http\Controllers\Public\SupportController::class, 'show'])->where('token', '[A-Za-z0-9]{40}')->name('support.show');
+Route::post('/support/requests/{token}', [\App\Http\Controllers\Public\SupportController::class, 'reply'])->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:10,10')->name('support.reply');
+Route::get('/support/{topic}', [\App\Http\Controllers\Public\SupportController::class, 'topic'])->where('topic', '[a-z-]+')->name('support.topic');
+Route::get('/support/{topic}/{article}', [\App\Http\Controllers\Public\SupportController::class, 'article'])->where(['topic' => '[a-z-]+', 'article' => '[a-z0-9-]+'])->name('support.article');
 Route::get('/modules/{module}', [SiteController::class, 'module'])->where('module', '[a-z-]+')->name('site.module');
 Route::get('/for/{sector}', [SiteController::class, 'sector'])->where('sector', '[a-z-]+')->name('site.sector');
 Route::get('/marketing', [SiteController::class, 'marketing'])->name('site.marketing');
@@ -532,6 +539,9 @@ Route::middleware('auth')->group(function () {
         Route::get('/site-videos', [\App\Http\Controllers\Admin\SiteVideosController::class, 'index'])->name('site-videos');
         Route::post('/site-videos', [\App\Http\Controllers\Admin\SiteVideosController::class, 'store'])->name('site-videos.store');
         Route::post('/site-videos/remove', [\App\Http\Controllers\Admin\SiteVideosController::class, 'destroy'])->name('site-videos.destroy');
+        Route::get('/support', [\App\Http\Controllers\Admin\SupportAdminController::class, 'index'])->name('support');
+        Route::get('/support/{support}', [\App\Http\Controllers\Admin\SupportAdminController::class, 'show'])->name('support.show');
+        Route::post('/support/{support}', [\App\Http\Controllers\Admin\SupportAdminController::class, 'update'])->name('support.update');
         Route::get('/stripe', [\App\Http\Controllers\Admin\StripeController::class, 'show'])->name('stripe');
         Route::post('/stripe/keys', [\App\Http\Controllers\Admin\StripeController::class, 'saveKeys'])->name('stripe.keys');
         Route::post('/stripe/products', [\App\Http\Controllers\Admin\StripeController::class, 'createProducts'])->name('stripe.products');

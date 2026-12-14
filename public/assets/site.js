@@ -146,3 +146,37 @@
   window.addEventListener('load', function () { sizeH(); frame(); });
   sizeH(); frame();
 })();
+
+/* Support centre: search as you type, and "was this helpful". */
+(function () {
+  'use strict';
+  document.querySelectorAll('[data-spsearch]').forEach(function (f) {
+    var q = f.querySelector('[data-spq]'), box = f.querySelector('[data-spres]'), idx = [];
+    try { idx = JSON.parse(f.querySelector('[data-spindex]').textContent); } catch (e) {}
+    var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+    var hits = [], on = -1;
+    function run() {
+      var words = q.value.toLowerCase().trim().split(/\s+/).filter(function (w) { return w.length > 1; });
+      if (!words.length) { box.hidden = true; return; }
+      hits = idx.map(function (a) { var sc = 0; words.forEach(function (w) { if (a.t.toLowerCase().indexOf(w) >= 0) { sc += 3; } if (a.x.indexOf(w) >= 0) { sc += 1; } }); return [sc, a]; })
+        .filter(function (h) { return h[0] >= words.length; }).sort(function (a, b) { return b[0] - a[0]; }).slice(0, 7).map(function (h) { return h[1]; });
+      on = -1;
+      box.innerHTML = hits.length ? hits.map(function (a) { return '<a href="' + esc(a.u) + '"><small>' + esc(a.c) + '</small><b>' + esc(a.t) + '</b><span>' + esc(a.s) + '</span></a>'; }).join('')
+        : '<p>No articles match. <a href="/support/request" style="display:inline;padding:0">Ask the team</a> instead.</p>';
+      box.hidden = false;
+    }
+    q.addEventListener('input', run);
+    q.addEventListener('focus', run);
+    q.addEventListener('keydown', function (e) {
+      var links = box.querySelectorAll('a[href]:not([style])');
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); on = Math.max(0, Math.min(links.length - 1, on + (e.key === 'ArrowDown' ? 1 : -1))); links.forEach(function (l, i) { l.classList.toggle('on', i === on); }); }
+      if (e.key === 'Enter') { e.preventDefault(); var l = links[on >= 0 ? on : 0]; if (l) { location.href = l.href; } }
+      if (e.key === 'Escape') { box.hidden = true; }
+    });
+    f.querySelector('button').addEventListener('click', function () { run(); var l = box.querySelector('a[href]'); if (l && hits.length) { location.href = l.href; } });
+    document.addEventListener('click', function (e) { if (!f.contains(e.target)) { box.hidden = true; } });
+  });
+  document.querySelectorAll('[data-helpful] [data-yes]').forEach(function (b) {
+    b.addEventListener('click', function () { var w = b.closest('[data-helpful]'); w.querySelectorAll('button, a, span').forEach(function (x) { x.hidden = true; }); w.querySelector('em').hidden = false; });
+  });
+})();

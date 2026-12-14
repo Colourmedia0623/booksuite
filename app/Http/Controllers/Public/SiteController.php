@@ -89,7 +89,8 @@ class SiteController extends Controller
     public function sitemap()
     {
         $site = config('booksuite.site_url');
-        $urls = array_merge([''], ['pricing', 'marketing'], self::PAGES,
+        $urls = array_merge([''], ['pricing', 'marketing', 'support'], self::PAGES,
+            array_map(fn ($k) => 'support/' . $k, array_keys(\App\Support\SupportArticles::TOPICS)), array_map(fn ($k, $a) => 'support/' . $a[0] . '/' . $k, array_keys(\App\Support\SupportArticles::ARTICLES), \App\Support\SupportArticles::ARTICLES),
             array_map(fn ($k) => 'modules/' . $k, array_keys(\App\Support\SiteModules::MODULES)), array_map(fn ($k) => 'for/' . $k, array_keys(\App\Support\SiteModules::SECTORS)), array_map(fn ($k) => 'features/' . $k, array_keys(\App\Support\Features::ALL)));
         $xml = '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">';
         foreach ($urls as $u) {
