@@ -5,7 +5,7 @@
 @push('head')<style>:root { {!! $r->weddingVars() !!} --wd-acc: {{ $thA }}; --wd-bg: {{ $thB }}; --brand: {{ $thA }}; }</style><meta name="robots" content="noindex">@endpush
 @php
   $fd = fn ($d, $x) => $d?->format(\App\Support\Region::fmt($x));
-  $photo = ! empty($site['photo']) ? \Illuminate\Support\Facades\Storage::disk('public')->url($site['photo']) : null;
+  $photo = ! empty($site['photo']) ? \Illuminate\Support\Facades\Storage::disk('public')->url($site['photo']) : asset('assets/wedding/sample-roses.jpg'); // a sample until the couple adds their own
   $names = $site['names'] ?? $f->client_name;
   $rows = collect((array) $f->timeline)->reject(fn ($t) => ! empty($t['staff']))->sortBy('time');
 @endphp

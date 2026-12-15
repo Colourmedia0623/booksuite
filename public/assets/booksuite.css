@@ -2936,3 +2936,4 @@ body.wd-page { background: var(--wd-bg, #dde9f1); color: var(--w-text, #2b3a40);
 .st-lab { display: flex; gap: 6px; align-items: center; justify-content: space-between; font-size: 13px; } .st-lab input { width: 64px; }
 .st-btn { background: var(--brand, #367a92); color: #fff; border: 0; border-radius: 6px; padding: 6px 12px; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
 .st-rm { font-size: 12.5px; }
+.ws-thumb { width: 100%; height: 90px; object-fit: cover; border-radius: 8px; margin: 4px 0; display: block; }
