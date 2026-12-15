@@ -48,7 +48,8 @@
           $todo = collect($cl)->where('done', false)->sortBy('month')->take(5); @endphp
         <div class="pt-dash">
           <section class="pt-card pt-hero">
-            @if ($photo)<img src="{{ ! empty($plan['site']['photo']) ? \Illuminate\Support\Facades\Storage::disk('public')->url($plan['site']['photo']) : $photo }}" alt="" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px">@endif
+            {{-- Their own photo from the website editor, or a sample bouquet until they add one. --}}
+            <img src="{{ ! empty($plan['site']['photo']) ? \Illuminate\Support\Facades\Storage::disk('public')->url($plan['site']['photo']) : asset('assets/wedding/sample-bouquet.jpg') }}" alt="" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px">
             <span class="pt-names">{{ $plan['site']['names'] ?? $f->client_name }}</span>
             <b>{{ $fd($f->date, 'j F Y') }}</b>
             @if ($days > 0)<span class="pt-big">{{ $days }}</span><span>{{ $days === 1 ? 'day' : 'days' }} until the wedding</span>@endif
