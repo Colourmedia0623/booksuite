@@ -35,6 +35,8 @@
         @php $newEnq = $r->enquiries()->where('status', 'new')->count(); @endphp
         <a class="{{ $is('app.groups*') }}" href="{{ route('app.groups', $r) }}">@include('partials.icon', ['name' => 'cake']) Groups @if ($newEnq)<span class="navcount">{{ $newEnq }}</span>@endif</a>
         <a class="{{ $is('app.events*') }}" href="{{ route('app.events', $r) }}">@include('partials.icon', ['name' => 'sparkle']) Events</a>
+        <a class="{{ $is('app.menu*') }}" href="{{ route('app.menu', $r) }}">@include('partials.icon', ['name' => 'utensils']) Menu</a>
+        @if ($mgr && $r->allows('boards'))<a class="{{ $is('app.boards*') }}" href="{{ route('app.boards', $r) }}">@include('partials.icon', ['name' => 'grid']) Menu screens</a>@endif
         <a href="{{ $r->publicUrl() }}" target="_blank" rel="noopener">@include('partials.icon', ['name' => 'globe']) Table booking page</a>
         @if ($mgr)<a class="{{ request()->routeIs('app.settings.widget') ? 'on' : '' }}" href="{{ route('app.settings.widget', $r) }}">@include('partials.icon', ['name' => 'code']) On your website</a>@endif
         <div class="nav-sec">Guests</div>
@@ -108,8 +110,6 @@
         @if ($r->allows('pos'))<a class="{{ $is('app.kds*') }}" href="{{ route('app.kds', $r) }}">@include('partials.icon', ['name' => 'grid']) Kitchen screen</a>@endif
         @if ($r->allows('ordering'))@php $liveOrders = $r->orders()->where('status', 'new')->count(); @endphp
         <a class="{{ $is('app.orders*') }}" href="{{ route('app.orders', $r) }}">@include('partials.icon', ['name' => 'bag']) Orders @if ($liveOrders)<span class="navcount">{{ $liveOrders }}</span>@endif</a>@endif
-        <a class="{{ $is('app.menu*') }}" href="{{ route('app.menu', $r) }}">@include('partials.icon', ['name' => 'utensils']) Menu</a>
-        @if ($mgr && $r->allows('boards'))<a class="{{ $is('app.boards*') }}" href="{{ route('app.boards', $r) }}">@include('partials.icon', ['name' => 'grid']) Menu screens</a>@endif
         @if ($mgr && $r->allows('stock'))@php $lowStock = $r->stockItems()->where('active', true)->where('track', true)->whereNotNull('par')->whereColumn('on_hand', '<', 'par')->count(); @endphp
         <a class="{{ $is('app.stock*') }}" href="{{ route('app.stock', $r) }}">@include('partials.icon', ['name' => 'box']) Stock @if ($lowStock)<span class="navcount" title="Running low">{{ $lowStock }}</span>@endif</a>@endif
         @if ($r->allows('pos') && auth()->user()->can_($r, 'manager'))<a class="{{ $is('app.tills*') }}{{ $is('app.zreport') }}" href="{{ route('app.tills', $r) }}">@include('partials.icon', ['name' => 'pound']) Tills &amp; cash-up</a>@endif
