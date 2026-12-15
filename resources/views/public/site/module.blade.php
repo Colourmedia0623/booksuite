@@ -27,6 +27,21 @@
   </div>
 </section>
 
+@if (! empty($m['planner']))
+<section class="s2-planner" style="--c:{{ $m['colour'] }}">
+  <div class="s2-wrap">
+    <span class="s2-label" data-rv>For your couples</span>
+    <h2 class="s2-display" data-rv>{!! $m['planner']['title'] !!}</h2>
+    <p class="s2-planner-lead" data-rv>{{ $m['planner']['lead'] }}</p>
+    <div class="s2-planner-grid">
+      @foreach ($m['planner']['cards'] as [$t, $d, $mock])
+        <div class="s2-planner-card" data-rv><div class="s2-planner-pic">@include('public.site.ui.' . $mock)</div><h3>{{ $t }}</h3><p>{{ $d }}</p></div>
+      @endforeach
+    </div>
+  </div>
+</section>
+@endif
+
 <section class="s2-incl">
   <div class="s2-wrap">
     <span class="s2-label" data-rv>What’s included</span>

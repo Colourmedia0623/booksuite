@@ -613,3 +613,32 @@ body.s2 { background: #faf6f2; color: #2b2f27; }
 @media (max-width: 600px) { .ph-pair { transform: scale(.78); transform-origin: top center; height: 510px; margin-bottom: -10px; } }
 .s2-direct h2 { font-size: clamp(42px, 4.6vw, 70px); }
 .s2-direct h2 em { color: var(--olive); }
+/* Weddings: the couple's planner, drawn small */
+.ui-wd { color: #2b3a40; }
+.ui-wd-top { background: #dde9f1; border-radius: 10px; text-align: center; padding: 12px; display: grid; gap: 1px; }
+.ui-wd-names, .ui-wd-big, .ui-wd-hero span, .ui-wd-sitebar b { font-family: Didot, "Bodoni 72", Georgia, serif; font-weight: 400; color: #367a92; letter-spacing: .04em; }
+.ui-wd-names { font-size: 17px; } .ui-wd-big { font-size: 30px; line-height: 1; }
+.ui-wd-tabs { display: flex; gap: 10px; margin: 10px 0; font-size: 10.5px; color: #367a92; overflow: hidden; } .ui-wd-tabs .on { border-bottom: 1.5px solid #367a92; font-weight: 700; }
+.ui-wd-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; } .ui-wd-grid p { margin: 0; background: #f4f8fa; border-radius: 8px; padding: 8px; font-size: 11px; } .ui-wd-grid b { color: #367a92; }
+.ui-wd-bar { height: 6px; background: #e3ecf1; border-radius: 9px; overflow: hidden; margin-bottom: 8px; } .ui-wd-bar i { display: block; height: 100%; background: #367a92; }
+.ui-wd-month { text-transform: uppercase; letter-spacing: .06em; color: #367a92 !important; font-weight: 700; font-size: 10px; }
+.ui-wd-task { display: flex; gap: 8px; align-items: center; margin: 0; padding: 6px 0; border-bottom: 1px solid #f0f2f3; } .ui-wd-task i { width: 15px; height: 15px; border: 1.5px solid #367a92; border-radius: 4px; display: grid; place-items: center; font-style: normal; font-size: 10px; color: #fff; }
+.ui-wd-task.done { color: #8e9283; text-decoration: line-through; } .ui-wd-task.done i { background: #367a92; }
+.ui-wd-guest { display: grid; grid-template-columns: 1.3fr 1fr 1fr 1fr; gap: 6px; margin: 0; padding: 6px 0; border-bottom: 1px solid #f0f2f3; font-size: 11px; } .ui-wd-guest em { font-style: normal; color: #b3141f; }
+.ui-wd .ui-btn { background: #367a92; margin-top: 10px; }
+.ui-wd-tables { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; } .ui-wd-tables div { border: 1px solid #e3ecf1; border-radius: 8px; padding: 7px; display: grid; gap: 4px; } .ui-wd-tables small { justify-self: end; margin-top: -16px; }
+.ui-wd-tables span { display: flex; flex-wrap: wrap; gap: 3px; } .ui-wd-tables i { font-style: normal; font-size: 10px; background: #e3eef4; color: #23505f; border-radius: 999px; padding: 2px 7px; font-weight: 600; }
+.ui-wd-grp { display: flex; justify-content: space-between; margin: 0 0 5px; padding: 8px 10px; border-radius: 8px; font-size: 11.5px; }
+.ui-wd-site { padding: 0; overflow: hidden; } .ui-wd-sitebar { background: #367a92; color: #fff; text-align: center; padding: 10px; display: grid; } .ui-wd-sitebar b { color: #fff; font-size: 15px; } .ui-wd-sitebar small { color: #d6e7ee; font-size: 10px; }
+.ui-wd-hero { height: 110px; background: #dde9f1 url('/assets/wedding/sample-roses.jpg') center / cover; display: grid; place-content: center; text-align: center; } .ui-wd-hero span { color: #fff; font-size: 24px; text-shadow: 0 1px 8px rgba(0, 0, 0, .4); } .ui-wd-hero small { color: #fff; font-style: italic; }
+.ui-wd-q { text-align: center; font-family: Didot, Georgia, serif; color: #367a92; font-size: 15px; margin: 12px 0 8px; }
+.ui-wd-yn { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 0 14px 14px; } .ui-wd-yn span { border: 1.5px solid #c9dbe6; border-radius: 7px; text-align: center; padding: 7px; font-weight: 600; font-size: 11px; } .ui-wd-yn .on { border-color: #367a92; background: #dde9f1; }
+.s2-planner { background: #dde9f1; padding: 90px 0; }
+.s2-planner .s2-display em { color: var(--c); }
+.s2-planner-lead { max-width: 660px; font-size: 18px; line-height: 1.6; color: #3c4a50; margin: 14px 0 34px; }
+.s2-planner-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
+.s2-planner-card { background: #fff; border-radius: 18px; padding: 18px; display: grid; align-content: start; gap: 6px; }
+.s2-planner-card h3 { margin: 10px 0 0; font-size: 19px; } .s2-planner-card p { margin: 0; color: #4d5a60; line-height: 1.55; font-size: 15px; }
+.s2-planner-pic { background: #eef4f7; border-radius: 12px; padding: 18px; display: grid; place-items: center; min-height: 240px; }
+.s2-planner-pic .ui { box-shadow: 0 10px 30px rgba(0, 0, 0, .1); max-width: 300px; }
+@media (max-width: 960px) { .s2-planner-grid { grid-template-columns: 1fr 1fr; } } @media (max-width: 620px) { .s2-planner-grid { grid-template-columns: 1fr; } .s2-planner { padding: 60px 0; } }

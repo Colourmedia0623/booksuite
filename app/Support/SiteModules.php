@@ -45,7 +45,7 @@ class SiteModules
         ],
         'conferencing' => [
             'name' => 'Conferencing', 'colour' => '#c49a55', 'mock' => 'conferencing',
-            'kicker' => 'Conferences, weddings and functions',
+            'kicker' => 'Conferences, meetings and functions',
             'title' => 'From enquiry to signed proposal to function sheet',
             'lead' => 'Function rooms with their layouts and capacities, meals and breaks, equipment hire and packages. Send a proposal the client accepts online, take the deposit and balance by card, and print the function sheet for the team.',
             'points' => [
@@ -54,6 +54,33 @@ class SiteModules
                 ['A function sheet for every team', 'Timings, numbers, dietary needs in red, equipment to set up, and a run of the day for the kitchen, bar and events team.'],
             ],
             'list' => ['Rooms and layouts', 'Day delegate and 24-hour rates', 'Meals, breaks and drinks', 'Equipment hire', 'Online proposals', 'Deposits and balances', 'Function sheets', 'Clash and capacity checks'],
+        ],
+        'weddings' => [
+            'name' => 'Weddings', 'colour' => '#367a92', 'mock' => 'weddings',
+            'kicker' => 'From the first enquiry to the last dance',
+            'title' => 'Weddings, planned together with your couples',
+            'lead' => 'Send a proposal your couple accepts online, and it becomes their own planning page in your colours: payments on their timeline, add-ons, guest list, seating, a checklist, a budget and a wedding website. Your team gets a floor plan drawn to scale and an event order for every department.',
+            'points' => [
+                ['A proposal that becomes their planning page', 'Build the day from your rooms, wedding packages, menus and extras. The couple reads it, accepts it with their name and pays the deposit by card. From then on the same link is their wedding planner.'],
+                ['Payments that look after themselves', 'Your own schedule for weddings: a fixed deposit to secure the date, then percentages or set amounts before the day. Couples pay each one, pay any amount early, or spread the rest monthly. Reminders go out a week before, on the day and if it’s late, and the money goes straight to your Stripe account.'],
+                ['Add-ons, minimums and no surprises', 'Offer extras couples can add themselves, like a late bar, chair covers or an evening buffet, and their payments update straight away. Set a minimum spend or minimum numbers for a room or a date, and the top-up is worked out for you.'],
+                ['A floor plan and seating plan to scale', 'Drag round tables, long tables, the top table, dance floor, bar, stage and cake table into the room in metres. Save layouts for each room. Couples seat their own guests on the same plan, and it never lets a table go over its seats.'],
+                ['An event order for every team', 'The kitchen sees menu choices by table and every allergy with a table number. The bar, set-up, AV and front of house each get their part, with notes only your team sees. Print it for everyone, or one team at a time.'],
+                ['Every message in one place', 'Couples message you from their planning page and it lands in your BookSuite inbox with everything else. Your reply is emailed to them, and the whole conversation stays with the wedding.'],
+            ],
+            'planner' => [
+                'title' => 'Everything your couple needs, <em>in your colours.</em>',
+                'lead' => 'Once they accept, the proposal link becomes their planning page. It looks like your venue, it works on any phone, and everything they do in it is in front of your team straight away.',
+                'cards' => [
+                    ['Their dashboard', 'A countdown to the day, guests coming, what’s next on the checklist, the budget and the next payment, all on one screen.', 'weddings'],
+                    ['A checklist that ticks itself', 'Over forty tasks set out month by month from their date. Mark a photographer as booked and that task ticks itself; finish the seating and so does that one.', 'wd-checklist'],
+                    ['Guest list and replies', 'Groups, all-day or evening, replies, menu choices and dietary needs. Upload a spreadsheet, or let guests reply on the couple’s website.', 'wd-guests'],
+                    ['Seating, by drag and drop', 'Guests onto tables, tables added, renamed or resized, with seats counted as they go. Your kitchen gets the counts by table.', 'wd-seating'],
+                    ['A budget beyond the venue', 'Their booking with you, plus every supplier they add: flowers, photographer, outfits, cake, cars. Cost, paid and left for each.', 'wd-budget'],
+                    ['Their own wedding website', 'Their photo, the day, and a form for guests to say if they can come. Six themes, their own web address, and replies go straight into the guest list.', 'wd-site'],
+                ],
+            ],
+            'list' => ['Wedding enquiry page in your wedding colours', 'Wedding packages and per-head prices', 'Proposals accepted online', 'Your own payment schedules', 'Pay any amount, any time', 'Spread the balance monthly', 'Automatic payment reminders', 'Add-ons couples choose themselves', 'Minimum spend and minimum numbers', 'Floor plans to scale, saved per room', 'Drag and drop seating', 'Guest list with replies, menus and dietary needs', 'Guest list upload and download', 'Checklist by month', 'Budget tracker', 'Suppliers, and the ones you recommend', 'The couple’s own wedding website', 'Messages in your inbox', 'Event orders for each team', 'Team-only notes and timings', 'Wedding calendar', 'Clash and capacity checks', 'Rooms for guests on the night', 'Step-by-step set-up guide'],
         ],
         'memberships' => [
             'name' => 'Memberships', 'colour' => '#b98580', 'mock' => 'memberships',
@@ -183,12 +210,24 @@ class SiteModules
             'name' => 'Hotels', 'short' => 'Hotels', 'colour' => '#5e85a0', 'mock' => 'accommodation',
             'title' => 'Rooms, restaurants, spa and events in one place',
             'lead' => 'Sell rooms direct, seat hotel guests in your restaurants, book the spa and golf, and run conferences and weddings, with every charge on one bill.',
-            'modules' => ['accommodation', 'tables', 'conferencing', 'spa', 'golf', 'memberships'],
+            'modules' => ['accommodation', 'tables', 'weddings', 'conferencing', 'spa', 'golf', 'memberships'],
             'benefits' => [
                 ['Book direct', 'A booking page with your lowest price on every date, extras and packages, and deposits taken online.'],
                 ['One bill per guest', 'Dinner, drinks, treatments and rounds charged to the room and settled at check-out.'],
                 ['Every outlet in one place', 'Several restaurants and bars, the spa, leisure and events, each with its own calendar.'],
                 ['Know your guests', 'One profile across rooms, dining, spa and events, with allergies and preferences everywhere.'],
+            ],
+        ],
+        'wedding-venues' => [
+            'name' => 'Wedding venues', 'short' => 'Wedding venues', 'colour' => '#367a92', 'mock' => 'weddings',
+            'title' => 'More weddings, fewer spreadsheets',
+            'lead' => 'From the show-round to the last dance: proposals couples accept online, payments that chase themselves, a planning page for every couple, and an event order for every team on the day.',
+            'modules' => ['weddings', 'accommodation', 'tables', 'conferencing', 'spa'],
+            'benefits' => [
+                ['Couples who feel looked after', 'Their own planning page in your colours, with their guest list, seating, checklist, budget and website in one place.'],
+                ['Payments without the chasing', 'Deposits, schedules and reminders handled for you, and couples can pay early or monthly whenever suits them.'],
+                ['A calm wedding day', 'The kitchen, bar, set-up and front of house each have their own event order, with allergies by table.'],
+                ['Rooms, dinners and the spa too', 'Guests book rooms for the night, and the morning-after breakfast and spa day sit on the same system.'],
             ],
         ],
         'accommodation' => [

@@ -58,7 +58,7 @@
     ['A café or deli', 'Quick service, a few tables and click and collect.', ['tables', 'fulfilment']],
     ['A restaurant or pub', 'Bookings, the floor, the till and ordering.', ['tables', 'fulfilment']],
     ['A B&B or holiday lets', 'Rooms or cottages sold direct, with things to do.', ['accommodation', 'activities', 'tables']],
-    ['A country hotel', 'Rooms, restaurants, weddings and a spa.', ['accommodation', 'tables', 'conferencing', 'spa', 'fulfilment']],
+    ['A country hotel', 'Rooms, restaurants, weddings and a spa.', ['accommodation', 'tables', 'weddings', 'conferencing', 'spa', 'fulfilment']],
     ['A spa, golf or leisure club', 'Treatments, tee times, courts and members.', ['spa', 'golf', 'facilities', 'memberships', 'tables']],
     ['A large resort', 'All of it, on one guest list and one bill.', array_keys($mods)],
   ];
@@ -89,7 +89,7 @@
     <div class="s2-mods-intro">
       <span class="s2-label">Modules</span>
       <h2 class="s2-display">Nine modules.<br><em>Switch on what you need.</em></h2>
-      <p>Start with tables or rooms and add the spa, golf, conferencing or memberships when you’re ready. They share one guest list, one till and one set of staff.</p>
+      <p>Start with tables or rooms and add weddings, the spa, golf, conferencing or memberships when you’re ready. They share one guest list, one till and one set of staff.</p>
       <div class="s2-progress"><i data-hprogress></i></div>
     </div>
     <div class="s2-mods-view">
