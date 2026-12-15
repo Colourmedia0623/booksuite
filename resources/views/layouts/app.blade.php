@@ -36,6 +36,8 @@
         @php $newEnq = $r->enquiries()->where('status', 'new')->count(); @endphp
         <a class="{{ $is('app.groups*') }}" href="{{ route('app.groups', $r) }}">@include('partials.icon', ['name' => 'cake']) Groups @if ($newEnq)<span class="navcount">{{ $newEnq }}</span>@endif</a>
         <a class="{{ $is('app.events*') }}" href="{{ route('app.events', $r) }}">@include('partials.icon', ['name' => 'sparkle']) Events</a>
+        <a href="{{ $r->ownAddress() ?: $r->publicUrl() }}" target="_blank" rel="noopener">@include('partials.icon', ['name' => 'globe']) Table booking page</a>
+        @if ($mgr)<a class="{{ request()->routeIs('app.settings.widget') ? 'on' : '' }}" href="{{ route('app.settings.widget', $r) }}">@include('partials.icon', ['name' => 'code']) On your website</a>@endif
         <div class="nav-sec">Guests</div>
         <a class="{{ $is('app.guests*') }}" href="{{ route('app.guests', $r) }}">@include('partials.icon', ['name' => 'users']) Guests</a>
         @if ($mgr)<a class="{{ $is('app.campaigns*') }}" href="{{ route('app.campaigns', $r) }}">@include('partials.icon', ['name' => 'mail']) Guest emails</a>@endif
@@ -78,7 +80,7 @@
             <a class="{{ $is('app.stays.offers') }}" href="{{ route('app.stays.offers', $r) }}">@include('partials.icon', ['name' => 'gift']) Offers &amp; packages</a>
           @endif
           <a href="{{ route('public.stay.search', $r) }}" target="_blank" rel="noopener">@include('partials.icon', ['name' => 'globe']) Room booking page</a>
-          @if ($mgr)<a class="{{ $is('app.settings.widget') }}" href="{{ route('app.settings.widget', $r) }}#rooms">@include('partials.icon', ['name' => 'code']) On your website</a>@endif
+          @if ($mgr)<a href="{{ route('app.settings.widget', $r) }}#rooms">@include('partials.icon', ['name' => 'code']) On your website</a>@endif
         @endif
         @if ($r->allows('leisure'))
           @php $lzOn = \App\Support\Leisure::enabled($r); $lzMany = count($lzOn) > 1;
@@ -101,6 +103,7 @@
         @if ($mgr && $r->allows('stock'))@php $lowStock = $r->stockItems()->where('active', true)->where('track', true)->whereNotNull('par')->whereColumn('on_hand', '<', 'par')->count(); @endphp
         <a class="{{ $is('app.stock*') }}" href="{{ route('app.stock', $r) }}">@include('partials.icon', ['name' => 'box']) Stock @if ($lowStock)<span class="navcount" title="Running low">{{ $lowStock }}</span>@endif</a>@endif
         @if ($r->allows('pos') && auth()->user()->can_($r, 'manager'))<a class="{{ $is('app.tills*') }}{{ $is('app.zreport') }}" href="{{ route('app.tills', $r) }}">@include('partials.icon', ['name' => 'pound']) Tills &amp; cash-up</a>@endif
+        @if ($r->allows('ordering'))<a href="{{ route('public.order', $r) }}" target="_blank" rel="noopener">@include('partials.icon', ['name' => 'globe']) Takeaway page</a>@if ($mgr)<a class="{{ request()->routeIs('app.settings.takeaway') ? 'on' : '' }}" href="{{ route('app.settings.takeaway', $r) }}">@include('partials.icon', ['name' => 'code']) On your website</a>@endif @endif
         @if ($mgr && $r->allows('tips'))
         <div class="nav-sec">Team</div>
         <a class="{{ $is('app.rota*') }}" href="{{ route('app.rota', $r) }}">@include('partials.icon', ['name' => 'calendar']) Rota</a><a class="{{ $is('app.staff*') }}" href="{{ route('app.staff', $r) }}">@include('partials.icon', ['name' => 'team']) Staff</a><a class="{{ $is('app.tips*') }}" href="{{ route('app.tips', $r) }}">@include('partials.icon', ['name' => 'pound']) Tips &amp; service</a>
@@ -112,7 +115,7 @@
         @endif
         @if ($mgr)
           <div class="nav-sec">Set up</div>
-          <a class="{{ request()->routeIs('app.settings', 'app.settings.rules', 'app.settings.deposits', 'app.settings.google', 'app.settings.hours', 'app.settings.widget', 'app.settings.takeaway', 'app.settings.legal', 'app.team') ? 'on' : '' }}" href="{{ route('app.settings', $r) }}">@include('partials.icon', ['name' => 'settings']) Settings</a>
+          <a class="{{ request()->routeIs('app.settings', 'app.settings.rules', 'app.settings.deposits', 'app.settings.google', 'app.settings.hours', 'app.settings.legal', 'app.team') ? 'on' : '' }}" href="{{ route('app.settings', $r) }}">@include('partials.icon', ['name' => 'settings']) Settings</a>
           <a class="{{ $is('app.floor.edit') }}" href="{{ route('app.floor.edit', $r) }}">@include('partials.icon', ['name' => 'grid']) Tables &amp; dining areas</a>
           <a class="{{ $is('app.settings.modules') }}" href="{{ route('app.settings.modules', $r) }}">@include('partials.icon', ['name' => 'grid']) Modules</a>
           <a class="{{ request()->routeIs('app.design*') ? 'on' : '' }}" href="{{ route('app.design', $r) }}">@include('partials.icon', ['name' => 'palette']) Design studio</a>
