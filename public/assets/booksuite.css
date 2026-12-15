@@ -2937,3 +2937,7 @@ body.wd-page { background: var(--wd-bg, #dde9f1); color: var(--w-text, #2b3a40);
 .st-btn { background: var(--brand, #367a92); color: #fff; border: 0; border-radius: 6px; padding: 6px 12px; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
 .st-rm { font-size: 12.5px; }
 .ws-thumb { width: 100%; height: 90px; object-fit: cover; border-radius: 8px; margin: 4px 0; display: block; }
+.eg-tools { flex-direction: column; align-items: stretch; }
+.eg-import { display: flex; gap: 14px; align-items: center; justify-content: space-between; flex-wrap: wrap; border: 1.5px dashed #b9ccd6; border-radius: 12px; padding: 12px 14px; background: #f8fbfc; }
+.eg-import div { flex: 1; min-width: 240px; display: grid; gap: 3px; } .eg-import small { color: var(--w-muted, #6f7468); font-size: 12.5px; line-height: 1.45; }
+.eg-tools > .btn-ghost { align-self: flex-start; }

@@ -16,10 +16,13 @@
 @if ($c['meals'])<p class="eg-meals">@foreach ($c['meals'] as $m => $n)<span>{{ $m }} <b>{{ $n }}</b></span>@endforeach</p>@endif
 
 <div class="eg-tools">
-  @if (! $locked)<form method="post" action="{{ $post }}" enctype="multipart/form-data" class="row" style="gap:6px">@csrf<input type="hidden" name="do" value="import">
-    <label class="btn btn-ghost btn-sm eg-file">Import a spreadsheet<input type="file" name="file" accept=".csv,text/csv" onchange="this.form.submit()" hidden></label></form>@endif
+  @if (! $locked)
+  <form method="post" action="{{ $post }}" enctype="multipart/form-data" class="eg-import">@csrf<input type="hidden" name="do" value="import">
+    <div><b>Upload your guest list</b><small>A CSV file from Excel, Numbers or Google Sheets (File, then Save as or Download, CSV). Columns: Name, Group, Invited (all day or evening), Reply, Menu choice, Dietary needs, Email, Address. Only Name is needed. <a href="{{ asset('assets/wedding/guest-list-template.csv') }}" download>Download a template</a></small></div>
+    <label class="btn btn-primary rp-reserve eg-file">Choose a CSV file<input type="file" name="file" accept=".csv,text/csv" onchange="this.form.submit()" hidden></label>
+  </form>
+  @endif
   <a class="btn btn-ghost btn-sm" href="{{ $download }}">Download the guest list</a>
-  <small class="muted">Import a CSV with columns such as Name, Group, Invited, Reply, Menu choice, Dietary needs, Email, Address.</small>
 </div>
 @unless ($locked)
 <form method="post" action="{{ $post }}" class="eg-add">@csrf<input type="hidden" name="do" value="add">
