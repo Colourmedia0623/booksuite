@@ -28,7 +28,6 @@
         <a class="{{ $is('app.hub') }}" href="{{ route('app.hub', $r) }}">@include('partials.icon', ['name' => 'bag']) Booking hub @if ($hubCount)<span class="navcount" title="In the basket">{{ $hubCount }}</span>@endif</a>
         @php $inboxCount = \App\Models\Conversation::where('restaurant_id', $r->id)->where('status', 'open')->where('needs_staff', true)->count(); @endphp
         <a class="{{ $is('app.inbox') }}" href="{{ route('app.inbox', $r) }}">@include('partials.icon', ['name' => 'msg']) Inbox @if ($inboxCount)<span class="navcount" title="Need a reply">{{ $inboxCount }}</span>@endif</a>
-        @if ($r->allows('functions'))<a class="{{ $is('app.functions*') }}" href="{{ route('app.functions', $r) }}">@include('partials.icon', ['name' => 'timeline']) Conferencing</a>@endif
         <div class="nav-sec">Dining</div>
         <a class="{{ $is('app.diary') }}" href="{{ route('app.diary', $r) }}">@include('partials.icon', ['name' => 'calendar']) Calendar @if ($pendingCount)<span class="count" title="To confirm">{{ $pendingCount }}</span>@endif</a>
         <a class="{{ $is('app.floor') }}" href="{{ route('app.floor', $r) }}">@include('partials.icon', ['name' => 'floor']) Floor plan</a>
@@ -81,6 +80,17 @@
           @endif
           <a href="{{ route('public.stay.search', $r) }}" target="_blank" rel="noopener">@include('partials.icon', ['name' => 'globe']) Room booking page</a>
           @if ($mgr)<a href="{{ route('app.settings.widget', $r) }}#rooms">@include('partials.icon', ['name' => 'code']) On your website</a>@endif
+        @endif
+        @if ($r->allows('functions'))
+          @php $fnEnq = \App\Models\FunctionBooking::where('restaurant_id', $r->id)->where('status', 'enquiry')->count(); @endphp
+          <div class="nav-sec">Conferencing</div>
+          <a class="{{ request()->routeIs('app.functions', 'app.functions.show') && request('tab') !== 'enquiry' ? 'on' : '' }}" href="{{ route('app.functions', $r) }}">@include('partials.icon', ['name' => 'timeline']) Bookings</a>
+          <a class="{{ $is('app.functions.calendar') }}" href="{{ route('app.functions.calendar', $r) }}">@include('partials.icon', ['name' => 'calendar']) Booking calendar</a>
+          <a class="{{ request()->routeIs('app.functions') && request('tab') === 'enquiry' ? 'on' : '' }}" href="{{ route('app.functions', [$r, 'tab' => 'enquiry']) }}">@include('partials.icon', ['name' => 'msg']) Enquiries @if ($fnEnq)<span class="navcount">{{ $fnEnq }}</span>@endif</a>
+          <a href="{{ route('app.functions', [$r, 'new' => 1]) }}">@include('partials.icon', ['name' => 'plus']) New booking</a>
+          @if ($mgr)<a class="{{ $is('app.functions.setup') }}" href="{{ route('app.functions.setup', $r) }}">@include('partials.icon', ['name' => 'settings']) Rooms &amp; equipment</a>@endif
+          <a href="{{ route('public.groups', [$r, 'kind' => 'conference']) }}" target="_blank" rel="noopener">@include('partials.icon', ['name' => 'globe']) Enquiry page</a>
+          @if ($mgr)<a href="{{ route('app.settings.widget', $r) }}#functions">@include('partials.icon', ['name' => 'code']) On your website</a>@endif
         @endif
         @if ($r->allows('leisure'))
           @php $lzOn = \App\Support\Leisure::enabled($r); $lzMany = count($lzOn) > 1;

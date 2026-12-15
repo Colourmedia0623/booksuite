@@ -61,6 +61,7 @@
   {{ $list->links() }}
 </div>
 
+@if (request()->boolean('new'))<script>addEventListener('DOMContentLoaded', function () { var d = document.getElementById('new-fn'); if (d && d.showModal) { d.showModal(); } });</script>@endif
 <dialog class="spa-dlg" id="new-fn">
   <form method="post" action="{{ route('app.functions.store', $r) }}">@csrf<input type="hidden" name="enquiry_id" value="">
     <h2>New function</h2>

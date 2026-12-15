@@ -35,6 +35,17 @@
       <p class="muted" style="font-size:13px;margin-top:10px">Use both widgets on the same page if you like: the script only needs adding once. Or link straight to <a href="{{ route('public.stay.search', $r) }}" target="_blank" rel="noopener">{{ route('public.stay.search', $r) }}</a>.</p>
     </div>
     @endif
+    @if ($r->allows('functions'))
+    <div class="card" id="functions">
+      <h2>Conference, wedding and party enquiries</h2>
+      <p>Link to your enquiry form from your website, emails or social media. Guests choose what they’re planning, and the enquiry arrives in Conferencing.</p>
+      @foreach (['conference' => 'Conferences and meetings', 'wedding' => 'Weddings', 'dining' => 'Parties and private dining'] as $k => $label)
+        <label class="field" style="margin-bottom:8px"><span>{{ $label }}</span><div class="row"><input class="input" readonly value="{{ route('public.groups', [$r, 'kind' => $k]) }}" onclick="this.select()"><a class="btn btn-ghost" href="{{ route('public.groups', [$r, 'kind' => $k]) }}" target="_blank" rel="noopener">Open</a></div></label>
+      @endforeach
+      <h3 style="margin-top:16px">Or an “Enquire” button</h3>
+      <div class="code">&lt;a href="{{ route('public.groups', [$r, 'kind' => 'conference']) }}" target="_blank" rel="noopener"&gt;Enquire about your event&lt;/a&gt;</div>
+    </div>
+    @endif
     <form class="card" method="post" action="{{ route('app.settings.widget', $r) }}" data-colours>
       @csrf
       <h2>Colours</h2>

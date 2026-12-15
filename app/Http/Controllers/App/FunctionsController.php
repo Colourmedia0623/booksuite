@@ -221,6 +221,20 @@ class FunctionsController extends Controller
     }
 
     /** Every function on one day (or the week ahead), for printing. */
+    /** Month calendar of conferences, weddings and functions. */
+    public function calendar(Request $request, Restaurant $restaurant)
+    {
+        $m = preg_match('/^\d{4}-\d{2}$/', (string) $request->query('month')) ? \Carbon\CarbonImmutable::parse($request->query('month') . '-01') : $restaurant->wallNow()->startOfMonth();
+        $ws = \App\Support\Region::weekStart($restaurant);
+        $start = $m->startOfMonth(); $start = $start->subDays(($start->dayOfWeekIso - $ws + 7) % 7);
+        $end = $start->addDays(41);
+        $list = \App\Models\FunctionBooking::where('restaurant_id', $restaurant->id)->whereNotIn('status', ['cancelled', 'lost'])
+            ->whereBetween('date', [$start->toDateString(), $end->toDateString()])->with('space')->orderBy('date')->orderBy('starts')->get()
+            ->groupBy(fn ($f) => $f->date->format('Y-m-d'));
+        $spaces = \App\Models\FunctionSpace::where('restaurant_id', $restaurant->id)->where('active', true)->orderBy('sort')->get();
+        return view('app.functions.calendar', ['restaurant' => $restaurant, 'month' => $m, 'start' => $start, 'byDay' => $list, 'spaces' => $spaces, 'today' => $restaurant->wallNow()->toDateString()]);
+    }
+
     public function diary(Request $request, Restaurant $restaurant)
     {
         $from = $request->query('from') ? \Carbon\CarbonImmutable::parse($request->query('from')) : $restaurant->wallNow()->startOfDay();

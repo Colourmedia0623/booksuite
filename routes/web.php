@@ -197,6 +197,7 @@ Route::middleware('auth')->group(function () {
             Route::get('/functions', [$F, 'index'])->name('functions');
             Route::post('/functions', [$F, 'store'])->name('functions.store');
             Route::get('/functions/diary', [$F, 'diary'])->name('functions.diary');
+            Route::get('/functions/calendar', [$F, 'calendar'])->name('functions.calendar');
             Route::get('/functions/setup', [$F, 'setup'])->middleware('role:manager')->name('functions.setup');
             Route::post('/functions/setup/settings', [$F, 'settings'])->middleware('role:manager')->name('functions.settings');
             Route::post('/functions/setup/photos', [$F, 'photos'])->middleware('role:manager')->name('functions.photos');
