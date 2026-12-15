@@ -60,9 +60,12 @@
                 <form method="post" action="{{ route('app.menu.move', $r) }}">@csrf<input type="hidden" name="type" value="section"><input type="hidden" name="id" value="{{ $sec->id }}"><button class="btn btn-ghost btn-sm" name="dir" value="up" aria-label="Move section up">↑</button><button class="btn btn-ghost btn-sm" name="dir" value="down" aria-label="Move section down">↓</button></form>
                 <details class="mini"><summary class="btn btn-ghost btn-sm">Edit</summary>
                   <div class="mini-pop">
-                    <form method="post" action="{{ route('app.menu.sections.update', [$r, $sec]) }}">@csrf
+                    <form method="post" action="{{ route('app.menu.sections.update', [$r, $sec]) }}" enctype="multipart/form-data">@csrf
                       <label class="field"><span>Section name</span><input name="name" value="{{ $sec->name }}" required maxlength="80"></label>
                       <label class="field"><span>Note</span><input name="note" value="{{ $sec->note }}" maxlength="200" placeholder="e.g. All served with bread"></label>
+                      <div class="field"><span>Photo <small class="muted">(a wide picture shown above this section on your menu and order pages)</small></span>
+                        @if ($sec->photoUrl())<img src="{{ $sec->photoUrl() }}" alt="" style="width:100%;max-height:120px;object-fit:cover;border-radius:10px;margin-bottom:6px"><label class="check" style="margin-bottom:6px"><input type="checkbox" name="remove_photo" value="1"> Remove photo</label>@endif
+                        <input type="file" name="photo" accept="image/jpeg,image/png,image/webp"></div>
                       <button class="btn btn-primary btn-sm">Save</button>
                     </form>
                     <form method="post" action="{{ route('app.menu.sections.destroy', [$r, $sec]) }}" data-confirm="Delete {{ $sec->name }} and its {{ $sec->items->count() }} dishes?" style="margin-top:8px">@csrf<button class="btn btn-danger btn-sm">Delete section</button></form>

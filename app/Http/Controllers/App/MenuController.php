@@ -76,8 +76,21 @@ class MenuController extends Controller
     public function updateSection(Request $request, Restaurant $restaurant, MenuSection $section)
     {
         $this->own($restaurant, $section);
-        $d = $request->validate(['name' => 'required|string|max:80', 'note' => 'nullable|string|max:200']);
-        $section->update($d);
+        $d = $request->validate(['name' => 'required|string|max:80', 'note' => 'nullable|string|max:200', 'photo' => 'nullable|file|max:8192', 'remove_photo' => 'nullable|boolean']);
+        $section->fill(['name' => $d['name'], 'note' => $d['note'] ?? null]);
+        if (! empty($d['remove_photo']) && $section->photo) {
+            Storage::disk('public')->delete($section->photo);
+            $section->photo = null;
+        }
+        if ($request->hasFile('photo')) {
+            $path = $this->storePhoto($request->file('photo')->getRealPath(), $restaurant);
+            if (! $path) {
+                return back()->withErrors(['photo' => 'That photo couldn’t be used. Please choose a JPEG, PNG or WebP picture.']);
+            }
+            if ($section->photo) { Storage::disk('public')->delete($section->photo); }
+            $section->photo = $path;
+        }
+        $section->save();
         return back()->with('ok', 'Section saved.');
     }
 

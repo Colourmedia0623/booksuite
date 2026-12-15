@@ -30,6 +30,7 @@
           @foreach ($m->sections as $sec)
             @continue($sec->items->isEmpty())
             <section class="pm-sec">
+              @if ($sec->photoUrl())<img class="pm-secpic" src="{{ $sec->photoUrl() }}" alt="{{ $sec->name }}" loading="lazy">@endif
               <h2>{{ $sec->name }}</h2>
               @if ($sec->note)<p class="muted pm-note">{{ $sec->note }}</p>@endif
               @foreach ($sec->items as $it)

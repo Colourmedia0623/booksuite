@@ -36,7 +36,7 @@
           <div class="pm-menu" data-menu-id="{{ $m->id }}" @unless ($loop->first) hidden @endunless>
             @foreach ($m->sections as $sec)
               @continue($sec->items->isEmpty())
-              <section class="pm-sec"><h2>{{ $sec->name }}</h2>
+              <section class="pm-sec">@if ($sec->photoUrl())<img class="pm-secpic" src="{{ $sec->photoUrl() }}" alt="{{ $sec->name }}" loading="lazy">@endif<h2>{{ $sec->name }}</h2>
                 @foreach ($sec->items as $it)
                   <article class="pm-item {{ $it->available ? '' : 'soldout' }}">
                     @if ($it->photoUrl())<img src="{{ $it->photoUrl() }}" alt="" loading="lazy">@endif
