@@ -159,6 +159,10 @@ Route::post('/hooks/sumup/{token}', \App\Http\Controllers\CardHooksController::c
 Route::post('/sms/inbound', \App\Http\Controllers\SmsInboundController::class)->middleware('throttle:120,1')->name('sms.inbound');
 
 /* Restaurant app */
+// A new business owner's welcome link (signed, works once): choose a password.
+Route::get('/welcome/{user}/{restaurant}', [\App\Http\Controllers\WelcomeController::class, 'show'])->middleware('signed')->name('welcome');
+Route::post('/welcome/{user}/{restaurant}', [\App\Http\Controllers\WelcomeController::class, 'save'])->middleware(['signed', 'throttle:10,10']);
+
 Route::middleware('auth')->group(function () {
     Route::get('/app', [DiaryController::class, 'pick'])->name('app');
     Route::get('/app/new', [SettingsController::class, 'newRestaurant'])->name('app.new');
@@ -339,6 +343,9 @@ Route::middleware('auth')->group(function () {
         Route::post('/groups/{enquiry}/book', [\App\Http\Controllers\App\GroupController::class, 'book'])->name('groups.book');
         Route::post('/groups/{enquiry}/status', [\App\Http\Controllers\App\GroupController::class, 'status'])->name('groups.status');
         Route::get('/hub', [\App\Http\Controllers\App\HubController::class, 'index'])->name('hub');
+        Route::get('/setup', [\App\Http\Controllers\App\SetupGuideController::class, 'index'])->middleware('role:manager')->name('setup');
+        Route::post('/setup/tick', [\App\Http\Controllers\App\SetupGuideController::class, 'tick'])->middleware('role:manager')->name('setup.tick');
+        Route::post('/setup/hide', [\App\Http\Controllers\App\SetupGuideController::class, 'hide'])->middleware('role:manager')->name('setup.hide');
         Route::get('/hub/guests', [\App\Http\Controllers\App\HubController::class, 'guests'])->name('hub.guests');
         Route::post('/hub/customer', [\App\Http\Controllers\App\HubController::class, 'customer'])->name('hub.customer');
         Route::post('/hub/add', [\App\Http\Controllers\App\HubController::class, 'add'])->name('hub.add');
@@ -578,6 +585,9 @@ Route::middleware('auth')->group(function () {
         Route::get('/restaurants/{restaurant}/features', [AdminController::class, 'features'])->name('features');
         Route::post('/restaurants/{restaurant}/features', [AdminController::class, 'saveFeatures'])->name('features.save');
         Route::post('/restaurants/{restaurant}/subdomain', [AdminController::class, 'subdomain'])->name('subdomain');
+        Route::get('/businesses/new', [AdminController::class, 'newBusiness'])->name('business.new');
+        Route::post('/businesses', [AdminController::class, 'createBusiness'])->name('business.store');
+        Route::post('/restaurants/{restaurant}/welcome', [AdminController::class, 'welcome'])->name('welcome');
         Route::get('/site-images', [\App\Http\Controllers\Admin\SiteImagesController::class, 'index'])->name('site-images');
         Route::post('/site-images', [\App\Http\Controllers\Admin\SiteImagesController::class, 'store'])->name('site-images.store');
         Route::post('/site-images/remove', [\App\Http\Controllers\Admin\SiteImagesController::class, 'destroy'])->name('site-images.destroy');

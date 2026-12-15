@@ -3,6 +3,13 @@
 @section('heading', 'Booking hub')
 @php $r = $restaurant; $m = fn ($p) => \App\Models\Booking::money((int) $p); $c = $state['customer']; @endphp
 @section('content')
+@if (auth()->user()->can_($r, 'manager') && ($sgOpen = \App\Support\ModuleSetup::open($r)))
+  <div class="sg-banner">
+    <b>Finish setting up</b>
+    @foreach ($sgOpen as $k => $g)<a href="{{ route('app.setup', [$r, 'm' => $k]) }}">@include('partials.icon', ['name' => $g['icon']]) {{ $g['name'] }} <em>{{ $g['done'] }}/{{ $g['total'] }}</em></a>@endforeach
+    <a class="btn btn-primary btn-sm" href="{{ route('app.setup', $r) }}">Open set-up guide</a>
+  </div>
+@endif
 <div class="hub">
   <div class="hub-main">
     <nav class="hub-tabs">

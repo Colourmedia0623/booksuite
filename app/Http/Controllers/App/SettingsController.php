@@ -191,6 +191,7 @@ class SettingsController extends Controller
     public function takeaway(Restaurant $restaurant)
     {
         abort_unless($restaurant->allows('ordering'), 404);
+        $restaurant->markSetting('takeaway_seen');
         return view('app.settings.takeaway', ['s' => $restaurant->allSettings()]);
     }
 

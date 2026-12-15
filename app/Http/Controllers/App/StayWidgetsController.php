@@ -11,6 +11,7 @@ class StayWidgetsController extends Controller
 {
     public function index(Restaurant $restaurant)
     {
+        $restaurant->markSetting('lets_widget_seen');
         return view('app.lets.widgets', ['types' => $restaurant->stayTypes()->where('active', true)->get(), 'areas' => $restaurant->stayTypes()->whereNotNull('area')->distinct()->pluck('area')]);
     }
 }

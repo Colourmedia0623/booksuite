@@ -127,6 +127,8 @@
         @endif
         @if ($mgr)
           <div class="nav-sec">Set up</div>
+          @php $sgLeft = \App\Support\ModuleSetup::open($r); @endphp
+          <a class="{{ $is('app.setup') }}" href="{{ route('app.setup', $r) }}">@include('partials.icon', ['name' => 'check']) Set-up guide @if ($sgLeft)<span class="navcount">{{ count($sgLeft) }}</span>@endif</a>
           <a class="{{ request()->routeIs('app.settings', 'app.settings.rules', 'app.settings.deposits', 'app.settings.google', 'app.settings.hours', 'app.settings.legal', 'app.team') ? 'on' : '' }}" href="{{ route('app.settings', $r) }}">@include('partials.icon', ['name' => 'settings']) Settings</a>
           <a class="{{ $is('app.floor.edit') }}" href="{{ route('app.floor.edit', $r) }}">@include('partials.icon', ['name' => 'grid']) Tables &amp; dining areas</a>
           <a class="{{ $is('app.settings.modules') }}" href="{{ route('app.settings.modules', $r) }}">@include('partials.icon', ['name' => 'grid']) Modules</a>

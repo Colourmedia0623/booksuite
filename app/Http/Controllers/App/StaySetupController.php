@@ -268,6 +268,7 @@ class StaySetupController extends Controller
         }
         $d['stays_room_service'] = $request->boolean('stays_room_service');
         $restaurant->settings = array_merge($restaurant->settings ?? [], $d);
+        $restaurant->settings = array_merge($restaurant->settings ?? [], ['stays_saved' => true]);
         $restaurant->save();
         return back()->with('ok', 'Saved.');
     }

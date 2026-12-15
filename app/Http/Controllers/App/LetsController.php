@@ -56,6 +56,7 @@ class LetsController extends Controller
         $restaurant->settings = array_merge($restaurant->settings ?? [], ['owners_commission' => (float) $d['owners_commission'], 'stays_index' => $d['stays_index'],
             'stays_ahead_days' => (int) $d['stays_ahead_days'], 'stays_on' => $request->boolean('stays_on'),
             'lets_balance_days' => (int) $d['lets_balance_days'], 'lets_reminder_days' => (int) $d['lets_reminder_days']]);
+        $restaurant->settings = array_merge($restaurant->settings ?? [], ['lets_saved' => true]);
         $restaurant->save();
         return back()->with('ok', 'Settings saved.');
     }

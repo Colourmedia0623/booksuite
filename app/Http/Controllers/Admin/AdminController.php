@@ -53,6 +53,66 @@ class AdminController extends Controller
         return back()->with('ok', 'Modules saved for ' . $restaurant->name . '.');
     }
 
+    /** Add a business for a customer and email the owner a link to choose a password. */
+    public function newBusiness()
+    {
+        return view('admin.new-business');
+    }
+
+    public function createBusiness(Request $request, \App\Services\Notifier $notify)
+    {
+        $mods = array_keys(\App\Support\Modules::LIST);
+        $d = $request->validate([
+            'name' => 'required|string|max:120', 'town' => 'nullable|string|max:80',
+            'owner_name' => 'required|string|max:120', 'owner_email' => 'required|email|max:190',
+            'modules' => 'nullable|array', 'modules.*' => 'in:' . implode(',', $mods),
+            'comped' => 'nullable|boolean', 'send' => 'nullable|boolean', 'phone' => 'nullable|string|max:40',
+        ]);
+        $email = strtolower(trim($d['owner_email']));
+        $chosen = array_values(array_unique(array_merge(['catering'], $d['modules'] ?? [])));
+        [$r, $user, $new] = \Illuminate\Support\Facades\DB::transaction(function () use ($d, $email, $chosen, $request) {
+            $r = Restaurant::create(['name' => $d['name'], 'town' => $d['town'] ?? null, 'email' => $email, 'phone' => $d['phone'] ?? null, 'trial_ends_at' => now()->addDays((int) config('booksuite.trial_days', 30))]);
+            // Switch on the chosen modules' features; the rest follow the plan.
+            $on = [];
+            foreach ($chosen as $k) { if ($k !== 'catering') { $on = array_merge($on, \App\Support\Modules::LIST[$k][3]); } }
+            $off = in_array('accommodation', $chosen, true) || ! in_array('lets', $chosen, true) ? [] : [];
+            $r->forceFill(['features' => $on ? ['on' => array_values(array_unique($on)), 'off' => $off, 'limits' => [], 'note' => 'Set up by BookSuite', 'by' => $request->user()->email, 'at' => now()->toIso8601String()] : null, 'comped' => (bool) ($d['comped'] ?? false)])->save();
+            if (in_array('lets', $chosen, true) && ! in_array('accommodation', $chosen, true)) {
+                // A letting agency: holiday lets without the hotel rooms side.
+                $r->settings = array_merge($r->settings ?? [], ['stays_index' => 'properties']);
+                $r->save();
+            }
+            $user = \App\Models\User::where('email', $email)->first();
+            $new = ! $user;
+            if ($new) { $user = \App\Models\User::create(['name' => $d['owner_name'], 'email' => $email, 'password' => \Illuminate\Support\Str::random(40)]); }
+            $r->users()->syncWithoutDetaching([$user->id => ['role' => 'owner']]);
+            app(\App\Services\Setup::class)->starter($r);
+            return [$r, $user, $new];
+        });
+        \Illuminate\Support\Facades\Log::info('Admin added a business', ['restaurant' => $r->id, 'owner' => $email, 'by' => $request->user()->email, 'modules' => $chosen]);
+        if ($request->boolean('send')) {
+            $this->sendWelcome($r, $user, $request->user(), $notify);
+            return redirect()->route('admin.index')->with('ok', $r->name . ' is set up. We’ve emailed ' . $email . ' a link to choose a password' . ($new ? '' : ' (they already had a BookSuite login, so it’s also on their list)') . '.');
+        }
+        return redirect()->route('admin.index')->with('ok', $r->name . ' is set up. No email sent yet: use “Email login link” when you’re ready.');
+    }
+
+    /** Email (or re-email) each owner a welcome link to choose a password and log in. */
+    public function welcome(Request $request, Restaurant $restaurant, \App\Services\Notifier $notify)
+    {
+        $owners = $restaurant->users()->wherePivot('role', 'owner')->get();
+        abort_if($owners->isEmpty(), 422, 'This business has no owner yet.');
+        foreach ($owners as $u) { $this->sendWelcome($restaurant, $u, $request->user(), $notify); }
+        return back()->with('ok', 'Login link emailed to ' . $owners->pluck('email')->implode(', ') . '.');
+    }
+
+    private function sendWelcome(Restaurant $r, \App\Models\User $u, \App\Models\User $by, \App\Services\Notifier $notify): void
+    {
+        $link = \App\Http\Controllers\WelcomeController::link($u, $r);
+        $mods = collect(\App\Support\Modules::LIST)->keys()->filter(fn ($k) => \App\Support\Modules::on($r, $k))->map(fn ($k) => \App\Support\Modules::name($k))->values()->all();
+        $notify->mail($u->email, 'Your BookSuite account for ' . $r->name . ' is ready', 'mail.welcome-business', ['r' => $r, 'u' => $u, 'by' => $by, 'link' => $link, 'mods' => $mods]);
+    }
+
     /** The venue's own address, e.g. saffronandember.booksuite.net. */
     public function subdomain(Request $request, Restaurant $restaurant)
     {
