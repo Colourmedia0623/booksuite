@@ -1,6 +1,6 @@
 @extends('layouts.app')
 @section('title', $scope === 'wedding' ? 'Weddings' : 'Conferencing')
-@section('heading', $scope === 'wedding' ? 'Weddings' : ($r->allows('weddings') ? 'Conferencing & functions' : 'Conferencing, weddings & functions'))
+@section('heading', $scope === 'wedding' ? 'Weddings' : ($restaurant->allows('weddings') ? 'Conferencing & functions' : 'Conferencing, weddings & functions'))
 @php $r = $restaurant; $home = $scope === 'wedding' ? 'app.weddings' : 'app.functions'; $wdOnly = $scope === 'wedding';
   $pre = fn ($e) => ['id' => $e->id, 'type' => in_array($e->kind, ['conference', 'wedding', 'party'], true) ? $e->kind : 'party', 'client_name' => $e->name, 'email' => $e->email, 'phone' => $e->phone,
     'date' => $e->date?->format('Y-m-d'), 'starts' => $e->time ? substr($e->time, 0, 5) : '', 'guests' => $e->party,

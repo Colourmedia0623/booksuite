@@ -75,7 +75,7 @@ class FunctionsController extends Controller
             'hire' => 'nullable|in:day,half,evening', 'enquiry_id' => 'nullable|integer', 'client_notes' => 'nullable|string|max:3000']);
         $space = ! empty($d['space_id']) ? $restaurant->functionSpaces()->find($d['space_id']) : null;
         $enq = ! empty($d['enquiry_id']) ? Enquiry::where('restaurant_id', $restaurant->id)->find($d['enquiry_id']) : null;
-        $title = $d['title'] ?: (($d['company'] ?? null) ?: $d['client_name']) . ' ' . strtolower(explode(' ', FunctionBooking::TYPES[$d['type']])[0]);
+        $title = ($d['title'] ?? null) ?: (($d['company'] ?? null) ?: $d['client_name']) . ' ' . strtolower(explode(' ', FunctionBooking::TYPES[$d['type']])[0]);
         $f = $this->fn->create($restaurant, ['type' => $d['type'], 'title' => $title, 'client_name' => $d['client_name'], 'company' => $d['company'] ?? null,
             'email' => $d['email'], 'phone' => $d['phone'] ?? null, 'date' => $d['date'], 'starts' => $d['starts'] ?? null, 'ends' => $d['ends'] ?? null,
             'guests' => $d['guests'], 'function_space_id' => $space?->id, 'layout' => $d['layout'] ?? null, 'enquiry_id' => $enq?->id,
