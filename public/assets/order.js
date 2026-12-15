@@ -170,4 +170,35 @@
 			.catch(function () { err.textContent = 'No connection. Please try again.'; err.hidden = false; btn.disabled = false; });
 	});
 	render();
+
+	/* Collection and delivery times as buttons guests can see and tap (the dropdown stays underneath, hidden, for the form). */
+	document.querySelectorAll('select[data-ctime], select[data-dtime]').forEach(function (sel) {
+		var box = document.createElement('div');
+		box.className = 'ot-slots';
+		box.setAttribute('role', 'group');
+		box.setAttribute('aria-label', sel.hasAttribute('data-dtime') ? 'Delivery times' : 'Collection times');
+		function build() {
+			box.innerHTML = '';
+			var n = 0;
+			Array.prototype.forEach.call(sel.options, function (o) {
+				if (!o.value) { return; }
+				n++;
+				var b = document.createElement('button');
+				b.type = 'button'; b.className = 'slot' + (o.value === sel.value ? ' on' : ''); b.textContent = o.text;
+				b.setAttribute('aria-pressed', o.value === sel.value ? 'true' : 'false');
+				b.addEventListener('click', function () {
+					sel.value = o.value; sel.dispatchEvent(new Event('change', { bubbles: true }));
+					box.querySelectorAll('.slot').forEach(function (x) { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+				});
+				box.appendChild(b);
+			});
+			if (!n) { box.innerHTML = '<p class="muted" style="margin:0;font-size:14px">No times left today.</p>'; }
+		}
+		build();
+		sel.classList.add('ot-hidden');
+		var after = sel.closest('.grid-2') || sel.closest('label');
+		after.parentNode.insertBefore(box, after.nextSibling);
+		new MutationObserver(build).observe(sel, { childList: true });
+		sel.addEventListener('change', function () { box.querySelectorAll('.slot').forEach(function (x) { var on = x.textContent === sel.value; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on ? 'true' : 'false'); }); });
+	});
 })();
