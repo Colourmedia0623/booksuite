@@ -329,6 +329,7 @@ Route::middleware('auth')->group(function () {
             Route::get('/orders/all', [\App\Http\Controllers\App\OrderController::class, 'history'])->name('orders.history');
             Route::get('/orders/qr', [\App\Http\Controllers\App\OrderController::class, 'qr'])->name('orders.qr');
             Route::post('/orders/settings', [\App\Http\Controllers\App\OrderController::class, 'settings'])->middleware('role:manager')->name('orders.settings');
+            Route::post('/orders/block-times', [\App\Http\Controllers\App\OrderController::class, 'blockTimes'])->name('orders.block');
             Route::post('/orders/{order}/status', [\App\Http\Controllers\App\OrderController::class, 'status'])->name('orders.status');
         });
         Route::get('/groups', [\App\Http\Controllers\App\GroupController::class, 'index'])->name('groups');

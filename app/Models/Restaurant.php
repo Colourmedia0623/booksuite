@@ -408,7 +408,25 @@ class Restaurant extends Model
         return $zone['free'] > 0 && $itemsPence >= $zone['free'] ? 0 : $zone['fee'];
     }
 
+    /** Today's order times that staff have blocked because they're too busy (cleared the next day). */
+    public function blockedOrderTimes(): array
+    {
+        $b = (array) $this->setting('order_blocked');
+        return ($b['date'] ?? '') === $this->wallNow()->format('Y-m-d') ? array_values((array) ($b['times'] ?? [])) : [];
+    }
+
+    /** Every order time left today, blocked or not, for the staff list. */
+    public function orderTimesToday(): array
+    {
+        return $this->rawOrderSlots(0);
+    }
+
     private function orderSlots(int $lead): array
+    {
+        return array_values(array_diff($this->rawOrderSlots($lead), $this->blockedOrderTimes()));
+    }
+
+    private function rawOrderSlots(int $lead): array
     {
         $now = $this->wallNow();
         $today = $now->format('Y-m-d');

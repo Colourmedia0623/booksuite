@@ -56,6 +56,17 @@ class OrderController extends Controller
         return response()->json(['ok' => true]);
     }
 
+    /** Block (or unblock) today's collection and delivery times when the kitchen is too busy. */
+    public function blockTimes(Request $request, Restaurant $restaurant)
+    {
+        $d = $request->validate(['times' => 'nullable|array|max:300', 'times.*' => 'date_format:H:i']);
+        $times = array_values(array_unique($d['times'] ?? []));
+        sort($times);
+        $restaurant->settings = array_merge($restaurant->settings ?? [], ['order_blocked' => ['date' => $restaurant->wallNow()->format('Y-m-d'), 'times' => $times]]);
+        $restaurant->save();
+        return response()->json(['blocked' => $times, 'open' => count(array_diff($restaurant->orderTimesToday(), $times))]);
+    }
+
     public function settings(Request $request, Restaurant $restaurant)
     {
         $d = $request->validate([

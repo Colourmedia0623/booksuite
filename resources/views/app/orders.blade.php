@@ -17,6 +17,51 @@
 </div>
 <p class="muted" style="font-size:13px" data-ostate>Loading…</p>
 
+@if ($s['collection_on'] || $s['delivery_on'])
+  @php $today = $r->orderTimesToday(); $blocked = $r->blockedOrderTimes(); @endphp
+  <div class="card ob-times" data-block-times data-url="{{ route('app.orders.block', $r) }}">
+    <div class="ob-head">
+      <div><h2 style="margin:0">Collection times today</h2><p class="muted" style="margin:2px 0 0;font-size:13.5px">Too busy? Tap a time to stop guests choosing it. Tap again to open it. Everything opens again tomorrow.</p></div>
+      @if ($today)<div class="row" style="gap:8px;flex-wrap:wrap"><button type="button" class="btn btn-ghost btn-sm" data-block-next="30">Block next 30 min</button><button type="button" class="btn btn-ghost btn-sm" data-block-next="60">Block next hour</button><button type="button" class="btn btn-ghost btn-sm" data-block-all>Block all</button><button type="button" class="btn btn-ghost btn-sm" data-unblock-all>Open all</button></div>@endif
+    </div>
+    @if ($today)
+      <div class="ob-slots">@foreach ($today as $t)<button type="button" class="ob-slot {{ in_array($t, $blocked, true) ? 'off' : '' }}" data-t="{{ $t }}" aria-pressed="{{ in_array($t, $blocked, true) ? 'true' : 'false' }}">{{ ltrim(\Carbon\Carbon::createFromFormat('H:i', $t)->format('g:ia'), '0') }}<small>{{ in_array($t, $blocked, true) ? 'Blocked' : 'Open' }}</small></button>@endforeach</div>
+      <p class="muted" style="font-size:13px;margin:10px 0 0" data-block-msg></p>
+    @else
+      <p class="muted" style="margin:10px 0 0">No collection times left today.</p>
+    @endif
+  </div>
+  <script>
+  (function () {
+    var box = document.querySelector('[data-block-times]'); if (!box) { return; }
+    var csrf = (document.querySelector('meta[name=csrf-token]') || {}).content, msg = box.querySelector('[data-block-msg]');
+    function slots() { return Array.prototype.slice.call(box.querySelectorAll('.ob-slot')); }
+    function set(b, off) { b.classList.toggle('off', off); b.setAttribute('aria-pressed', off ? 'true' : 'false'); b.querySelector('small').textContent = off ? 'Blocked' : 'Open'; }
+    function save() {
+      var times = slots().filter(function (b) { return b.classList.contains('off'); }).map(function (b) { return b.getAttribute('data-t'); });
+      var body = new FormData(); times.forEach(function (t) { body.append('times[]', t); });
+      if (msg) { msg.textContent = 'Saving…'; }
+      fetch(box.getAttribute('data-url'), { method: 'POST', headers: { 'X-CSRF-TOKEN': csrf, Accept: 'application/json' }, body: body })
+        .then(function (r) { if (!r.ok) { throw 0; } return r.json(); })
+        .then(function (j) { if (msg) { msg.textContent = (j.blocked.length ? j.blocked.length + ' blocked, ' : 'None blocked, ') + j.open + ' open to guests. Saved ' + new Date().toTimeString().slice(0, 5) + '.'; } })
+        .catch(function () { if (msg) { msg.textContent = 'Couldn’t save. Check the connection and try again.'; } });
+    }
+    box.addEventListener('click', function (e) {
+      var b = e.target.closest('.ob-slot');
+      if (b) { set(b, !b.classList.contains('off')); save(); return; }
+      var n = e.target.closest('[data-block-next]');
+      if (n) {
+        var mins = +n.getAttribute('data-block-next'), now = new Date(), lim = now.getHours() * 60 + now.getMinutes() + mins;
+        slots().forEach(function (s) { var p = s.getAttribute('data-t').split(':'); if (+p[0] * 60 + +p[1] <= lim) { set(s, true); } });
+        save(); return;
+      }
+      if (e.target.closest('[data-block-all]')) { slots().forEach(function (s) { set(s, true); }); save(); return; }
+      if (e.target.closest('[data-unblock-all]')) { slots().forEach(function (s) { set(s, false); }); save(); }
+    });
+  })();
+  </script>
+@endif
+
 <div class="grid-2" style="gap:18px;align-items:start;margin-top:18px">
   <div class="card">
     <h2>Get orders in</h2>

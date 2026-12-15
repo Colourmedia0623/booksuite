@@ -2640,3 +2640,12 @@ select.ot-hidden { position: absolute; opacity: 0; pointer-events: none; width: 
 @media (max-width: 600px) { .ot-slots { grid-template-columns: repeat(3, 1fr); gap: 8px; } .ot-slots .slot { font-size: 15px; padding: 12px 4px; } }
 .ot-slots .slot:hover { border-color: var(--brand); }
 .ot-slots .slot.on { background: var(--brand); border-color: var(--brand); color: var(--brand-ink, #fff); }
+
+/* Orders board: block today's collection times when too busy */
+.ob-times { margin-top: 14px; }
+.ob-head { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; align-items: flex-start; margin-bottom: 14px; }
+.ob-slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; }
+.ob-slot { border: 1px solid #dedad2; background: #fff; border-radius: 10px; padding: 9px 4px 7px; font: inherit; font-weight: 700; font-size: 15px; cursor: pointer; display: grid; gap: 2px; color: inherit; }
+.ob-slot small { font-size: 11px; font-weight: 600; color: #4f7a4a; }
+.ob-slot.off { background: #f8e6e7; border-color: #e7b9bd; color: #9b3d45; text-decoration: line-through; }
+.ob-slot.off small { color: #9b3d45; text-decoration: none; }
