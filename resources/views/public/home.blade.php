@@ -148,6 +148,23 @@
   </div>
 </section>
 
+<section class="s2-direct s2-light">
+  <div class="s2-wrap s2-direct-in">
+    <div>
+      <span class="s2-label" data-rv>Your own booking pages</span>
+      <h2 class="s2-display" data-rv>Book direct,<br><em>on any phone.</em></h2>
+      <p class="s2-direct-p" data-rv>Rooms, tables, treatments and tee times, booked on pages in your own colours, on your own website. Guests see real availability and pay a deposit if you ask for one. When a time is full, they can join the waitlist instead of going elsewhere.</p>
+      <ul class="s2-direct-list" data-rv>
+        <li>Your name, colours and photos</li>
+        <li>No booking fees, on any booking</li>
+        <li>Add it to your website with one line of code</li>
+      </ul>
+      <a class="s2-pill s2-pill-line" href="{{ $site }}/contact" data-rv>Book a demo</a>
+    </div>
+    <div class="s2-direct-pic" data-rv>@include('public.site.ui.phones')</div>
+  </div>
+</section>
+
 <section class="s2-facts s2-light">
   <div class="s2-wrap s2-facts-in">
     @foreach ([['0', '%', 'booking fees, on any booking'], ['9', '', 'modules, from tables to tee times'], ['1', '', 'guest list across everything'], ['1', '', 'bill per guest, settled at check-out']] as [$n, $u, $t])

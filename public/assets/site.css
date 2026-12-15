@@ -566,3 +566,48 @@ body.s2 { background: #faf6f2; color: #2b2f27; }
 .s2-head .s2-pill-light, .s2-darkhero .s2-head.on-dark .s2-pill-light { background: #fff; color: #111; }
 .s2-wordmark { display: block; height: 22px; width: auto; }
 @media (max-width: 600px) { .s2-head .s2-wordmark { height: 18px; } }
+
+/* Home: two phones showing guests' booking pages */
+.s2-direct { padding: 110px 0; }
+.s2-direct-in { display: grid; grid-template-columns: 1fr 1.1fr; gap: 60px; align-items: center; }
+.s2-direct-p { font-size: 17px; line-height: 1.6; color: var(--muted); max-width: 470px; margin: 18px 0 20px; }
+.s2-direct-list { list-style: none; padding: 0; margin: 0 0 28px; display: grid; gap: 10px; font-weight: 600; }
+.s2-direct-list li { display: flex; gap: 10px; align-items: center; }
+.s2-direct-list li::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #5f6d52; flex: none; }
+.ph-pair { position: relative; height: 640px; max-width: 560px; margin: 0 auto; font-family: inherit; }
+.ph { position: absolute; width: 290px; background: #111; border-radius: 44px; padding: 10px; box-shadow: 0 30px 60px rgba(30, 32, 26, .18); }
+.ph-back { left: 0; top: 0; }
+.ph-front { right: 0; top: 70px; }
+.ph-screen { background: #fff; border-radius: 35px; overflow: hidden; height: 560px; display: flex; flex-direction: column; color: #1e211b; }
+.ph-brand { text-align: center; padding: 22px 12px 14px; color: #fff; }
+.ph-brand-a { background: #4a5a3c; font-family: var(--serif, Georgia, serif); font-size: 24px; letter-spacing: -.01em; }
+.ph-brand-a i { font-style: italic; color: #e8d9b5; }
+.ph-brand-b { background: #111; font-size: 17px; font-weight: 800; letter-spacing: .14em; }
+.ph-brand-b span { font-weight: 400; }
+.ph-pic { height: 150px; background: #c9b9a2 center / cover no-repeat; flex: none; }
+.ph-pic-b { background-color: #8a6e57; }
+.ph-bar { display: grid; grid-template-columns: repeat(3, 1fr); margin: -26px 12px 8px; background: #fff; border: 1px solid #e6e1da; border-radius: 12px; position: relative; box-shadow: 0 6px 16px rgba(0, 0, 0, .06); }
+.ph-bar div { text-align: center; padding: 9px 4px; display: grid; }
+.ph-bar div + div { border-left: 1px solid #ece7e0; }
+.ph-bar b { font-size: 19px; line-height: 1.2; }
+.ph-bar span { font-size: 11px; color: #6f7366; }
+.ph-room { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 0 14px; padding: 11px 0; border-bottom: 1px solid #f0ebe5; }
+.ph-room b { display: block; font-size: 14.5px; }
+.ph-room span { font-size: 11.5px; color: #6f7366; }
+.ph-price { text-align: right; display: grid; line-height: 1.15; }
+.ph-price small { font-size: 10px; color: #6f7366; }
+.ph-price b { font-size: 17px; color: #4a5a3c; }
+.ph-btn { margin: auto 14px 18px; text-align: center; border-radius: 12px; padding: 12px; font-weight: 700; font-size: 14px; color: #fff; }
+.ph-btn-a { background: #4a5a3c; }
+.ph-h { font-weight: 700; font-size: 14px; margin: 6px 14px 8px; }
+.ph-slots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin: 0 14px; }
+.ph-slots span { background: #111; color: #fff; border-radius: 10px; text-align: center; padding: 9px 2px; font-weight: 700; font-size: 13.5px; display: grid; }
+.ph-slots span.full { background: #fff; color: #9a9d93; border: 1px solid #e0dbd3; padding: 5px 2px; text-decoration: line-through; }
+.ph-slots small { font-size: 9.5px; font-weight: 600; text-decoration: none; display: block; }
+.ph-wait { margin: 12px 14px 0; border: 1px solid #e6e1da; border-radius: 12px; padding: 11px 12px; display: grid; gap: 3px; font-size: 12px; color: #55594d; }
+.ph-wait b { font-size: 13.5px; color: #1e211b; }
+.ph-wait em { font-style: normal; margin-top: 6px; text-align: center; border: 1.5px solid #111; border-radius: 9px; padding: 7px; font-weight: 700; color: #111; font-size: 13px; }
+.ph-note { margin: auto 14px 18px; font-size: 11.5px; color: #6f7366; text-align: center; }
+.ph-note u { color: #1e211b; }
+@media (max-width: 980px) { .s2-direct-in { grid-template-columns: 1fr; } .s2-direct { padding: 80px 0; } }
+@media (max-width: 600px) { .ph-pair { transform: scale(.78); transform-origin: top center; height: 510px; margin-bottom: -10px; } }
