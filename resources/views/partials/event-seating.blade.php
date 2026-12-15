@@ -22,9 +22,9 @@
         @unless ($locked)
         <form method="post" action="{{ $save }}" class="st-tform" hidden>@csrf<input type="hidden" name="k" value="{{ $t['k'] }}">
           <input name="name" value="{{ $t['name'] }}" maxlength="40" aria-label="Name">
-          <div class="st-trow"><label>Seats <input type="number" name="seats" min="1" max="40" value="{{ $t['seats'] }}"></label>
-            <select name="shape" aria-label="Shape">@foreach ($shapes as $sk => $sl)<option value="{{ $sk }}" @selected($t['type'] === $sk)>{{ $sl }}</option>@endforeach</select></div>
-          <div class="st-trow"><button class="btn btn-primary btn-sm rp-reserve" name="do" value="table_edit">Save</button><button class="linkbtn danger" name="do" value="table_remove" formnovalidate onclick="return confirm('Remove {{ addslashes($t['name']) }}? Anyone sat there goes back to Not seated yet.')">Remove table</button></div>
+          <label class="st-lab">Seats <input type="number" name="seats" min="1" max="40" value="{{ $t['seats'] }}"></label>
+          <select name="shape" aria-label="Shape">@foreach ($shapes as $sk => $sl)<option value="{{ $sk }}" @selected($t['type'] === $sk)>{{ $sl }}</option>@endforeach</select>
+          <div class="st-trow"><button class="st-btn" name="do" value="table_edit">Save</button><button class="linkbtn danger st-rm" name="do" value="table_remove" formnovalidate onclick="return confirm('Remove {{ addslashes($t['name']) }}? Anyone sat there goes back to Not seated yet.')">Remove</button></div>
         </form>
         @endunless
         <div class="st-list" data-seat-list>@foreach ($byTable[$t['k']] ?? [] as $g){!! $chip($g) !!}@endforeach</div>
@@ -35,9 +35,9 @@
       <form method="post" action="{{ $save }}" class="st-zone st-addt">@csrf<input type="hidden" name="do" value="table_add">
         <div class="st-h"><b>Add a table</b></div>
         <input name="name" maxlength="40" placeholder="Name (e.g. Table {{ count($tables) + 1 }})">
-        <div class="st-trow"><label>Seats <input type="number" name="seats" min="1" max="40" value="10" required></label>
-          <select name="shape">@foreach ($shapes as $sk => $sl)<option value="{{ $sk }}">{{ $sl }}</option>@endforeach</select></div>
-        <button class="btn btn-primary btn-sm rp-reserve">+ Add table</button>
+        <label class="st-lab">Seats <input type="number" name="seats" min="1" max="40" value="10" required></label>
+        <select name="shape">@foreach ($shapes as $sk => $sl)<option value="{{ $sk }}">{{ $sl }}</option>@endforeach</select>
+        <button class="st-btn">+ Add table</button>
       </form>
     @endunless
   </div>

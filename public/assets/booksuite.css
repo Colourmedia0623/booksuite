@@ -2932,3 +2932,7 @@ body.wd-page { background: var(--wd-bg, #dde9f1); color: var(--w-text, #2b3a40);
 .st-tform input, .st-addt input, .st-tform select, .st-addt select { font-size: 13px; padding: 5px 8px; min-width: 0; }
 .st-trow { display: flex; gap: 6px; align-items: center; justify-content: space-between; } .st-trow label { display: flex; gap: 4px; align-items: center; font-size: 13px; } .st-trow label input { width: 58px; }
 .st-addt { border-style: dashed; background: #fbfcfc; align-content: start; }
+.st-tform select, .st-addt select, .st-tform > input, .st-addt > input { width: 100%; }
+.st-lab { display: flex; gap: 6px; align-items: center; justify-content: space-between; font-size: 13px; } .st-lab input { width: 64px; }
+.st-btn { background: var(--brand, #367a92); color: #fff; border: 0; border-radius: 6px; padding: 6px 12px; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.st-rm { font-size: 12.5px; }
