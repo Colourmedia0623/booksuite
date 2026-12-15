@@ -3,8 +3,26 @@
 @push('head')<meta name="robots" content="noindex"><style>:root { {!! $r->widgetVars() !!} }</style>@endpush
 @section('content')
 @php $steps = ['new' => 'Received', 'preparing' => 'Being prepared', 'ready' => in_array($o->type, ['collection', 'kiosk'], true) ? 'Ready to collect' : 'On its way', 'done' => ['collection' => 'Collected', 'kiosk' => 'Collected', 'delivery' => 'Delivered'][$o->type] ?? 'Served']; $keys = array_keys($steps); $at = array_search($o->status, $keys, true); @endphp
+@php
+  // Same Modern look as the order page, for collection and delivery orders.
+  $modern = in_array($o->type, ['collection', 'delivery'], true) && $r->setting('order_layout') === 'modern';
+  if ($modern) {
+    $D = \App\Support\DesignKit::resolve($r, 'booking'); $ds = $D['style'];
+    $vars = '--bp-bg:' . $ds['bg'] . ';--bp-panel:' . $ds['panel'] . ';--bp-radius:' . $ds['radius'] . 'px;--bp-head:' . $ds['headFont'] . ';--bp-body:' . $ds['bodyFont'] . ';--brand:' . $ds['accent'] . ';--brand-soft:' . $ds['accent'] . '1f;--brand-ink:' . $ds['accentInk'] . ';--w-text:' . $ds['ink'] . ';';
+  }
+@endphp
+@if ($modern)
+<div class="bm bm-full om" style="{{ $vars }}">
+  <div class="bm-split">
+    <div class="sh-hero bm-hero">@if ($D['photo'])<img src="{{ $D['photo'] }}" alt="{{ $r->name }}">@else<span class="shc-noimg"></span>@endif</div>
+    <div class="bm-side">
+      <div class="om-brand">@if ($D['logo'])<img src="{{ $D['logo'] }}" alt="{{ $r->name }}" class="bm-logo">@else<span class="sh-name">{{ $r->name }}</span>@endif</div>
+      <div class="bm-progress" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i></div>
+      <h1 class="bm-big">@if (in_array($o->status, ['pending_payment', 'cancelled'], true))Order #{{ $o->number }}.@else Thank you. <span>Order #{{ $o->number }} is with the kitchen.</span>@endif</h1>
+@else
 <div class="bookpage">
-  <div class="bookcard">
+@endif
+  <div class="bookcard {{ $modern ? 'om-card' : '' }}">
     <div class="bookcard-head"><h1>{{ $r->name }}</h1><p>Order #{{ $o->number }}{{ $o->type === 'table' ? ' · ' . ($o->table?->name ?? '') : ($o->type === 'delivery' ? ' · delivery at about ' . $o->collect_at?->format('g:ia') : ' · collect at ' . $o->collect_at?->format('g:ia')) }}</p></div>
     <div class="bookcard-body" data-status-url="{{ $o->url() }}" data-status="{{ $o->status }}">
       @if ($o->status === 'pending_payment')
@@ -26,7 +44,14 @@
       @if ($o->restaurant->takesTips() && ! $o->tip_pence && $o->status !== 'pending_payment')<p style="text-align:center"><a href="{{ route('public.tip', [$o->restaurant, 'src' => 'order', 'o' => $o->token]) }}">Leave a tip for the team</a></p>@endif
     </div>
   </div>
+@if ($modern)
+      @include('public.partials.legal-links')
+    </div>
+  </div>
 </div>
+@else
+</div>
+@endif
 <script>
 (function () {
   var box = document.querySelector('[data-status-url]'), st = box.getAttribute('data-status');
@@ -36,5 +61,5 @@
   }, 12000);
 })();
 </script>
-@include('public.partials.legal-links')
+@unless ($modern)@include('public.partials.legal-links')@endunless
 @endsection

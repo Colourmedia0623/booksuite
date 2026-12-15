@@ -18,6 +18,7 @@
     <div class="sh-hero bm-hero">@if ($D['photo'])<img src="{{ $D['photo'] }}" alt="{{ $r->name }}">@else<span class="shc-noimg"></span>@endif</div>
     <div class="bm-side">
       <div class="om-brand">@if ($D['logo'])<img src="{{ $D['logo'] }}" alt="{{ $r->name }}" class="bm-logo">@else<span class="sh-name">{{ $r->name }}</span>@endif</div>
+      <div class="bm-progress" aria-hidden="true"><i class="on"></i><i></i><i></i></div>
       <h1 class="bm-big">{{ $modesLabel }}. <span>Choose your food, we’ll have it ready.</span></h1>
 @else
 <div class="bookpage">
@@ -69,8 +70,9 @@
           </form>
         </dialog>
 
-        <dialog class="sheet" data-basket>
+        <dialog class="sheet {{ $modern ? 'om-sheet' : '' }}" data-basket>
           <form data-checkout>
+            @if ($modern)<div class="bm-progress" aria-hidden="true"><i class="on"></i><i class="on"></i><i></i></div><p class="bm-big om-step">Nearly there. <span>Check your order and tell us when.</span></p>@endif
             <h2>Your order{{ $type === 'table' ? ' · ' . $table->name : ($type === 'room' ? ' · ' . ($stay->unit?->name ?? 'your room') : '') }}</h2>
             <div data-lines></div>
             @if ($type === 'room')

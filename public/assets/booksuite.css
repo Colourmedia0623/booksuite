@@ -2607,3 +2607,17 @@ body.kds-fs .kds-grid { grid-template-columns: repeat(auto-fill, minmax(280px, 1
 .om .pm-sec h2 { font-family: var(--bp-head, inherit); }
 .om .legal-links, .om .powered { text-align: center; }
 @media (min-width: 901px) { .om ~ .basket-bar, .om .basket-bar { left: auto; width: 51.2%; } }
+
+/* Modern ordering, page 2: the checkout opens on the right, beside the photo, as its own page */
+.om .bm-progress i { width: 40px; }
+@media (min-width: 901px) {
+  .om dialog.om-sheet[open] { position: fixed; inset: 0 0 0 auto; margin: 0; width: 48.8%; max-width: none; height: 100vh; max-height: 100vh; border-radius: 0; box-shadow: none; padding: 44px 5% 40px; box-sizing: border-box; background: #fff; }
+  .om dialog.om-sheet::backdrop { background: transparent; }
+}
+@media (max-width: 900px) {
+  .om dialog.om-sheet[open] { width: 100vw; max-width: none; height: 100vh; max-height: 100vh; margin: 0; border-radius: 0; padding: 24px 16px 30px; box-sizing: border-box; }
+}
+.om .om-step { margin: 34px auto 28px; }
+.om dialog.om-sheet .btn-primary { background: var(--brand); border-color: var(--brand); color: var(--brand-ink, #fff); }
+.om .om-card .ostep-big { font-weight: 600; }
+.om .osteps li.on { border-top-color: var(--brand); color: var(--ink); }
