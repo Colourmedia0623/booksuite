@@ -17,6 +17,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'admin' => \App\Http\Middleware\Admin::class,
             'feature' => \App\Http\Middleware\Feature::class,
         ]);
+        $middleware->prepend(\App\Http\Middleware\VenueHost::class); // a venue's own address, before routing
         $middleware->web(prepend: [\App\Http\Middleware\SplitDomains::class]);
         $middleware->validateCsrfTokens(except: ['chat/*', 'stripe/webhook', 'ses/events', 'sms/inbound', 'u/*', 'r/*/book', 'r/*/order', 'r/*/leisure/book', 'r/*/waitlist', 'r/*/events/*', 'k/*', 'r/*/tip', 'p/*', 'hooks/*']);
         $middleware->trustProxies(at: '*');

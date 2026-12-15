@@ -52,5 +52,15 @@
       <div class="row" style="gap:8px"><button class="btn btn-primary">Save features</button><button type="button" class="btn btn-ghost" onclick="this.form.querySelectorAll('input[value=plan]').forEach(function(i){i.checked=true});this.form.querySelectorAll('input[type=number]').forEach(function(i){i.value=''})">Reset everything to the plan</button></div>
     </div>
   </form>
+  @php $base = parse_url(config('booksuite.app_url'), PHP_URL_HOST); @endphp
+  <form class="card" method="post" action="{{ route('admin.subdomain', $r) }}" id="address">@csrf
+    <h2>Web address</h2>
+    <p class="muted" style="margin-top:0">The venue’s own BookSuite address. Its booking page shows at the address itself, its menu at /menu, takeaway at /order, and so on.</p>
+    <div class="row" style="gap:6px;align-items:center;flex-wrap:nowrap"><span>https://</span><input class="input" name="subdomain" value="{{ old('subdomain', $r->setting('subdomain')) }}" maxlength="40" pattern="[a-z0-9-]{2,40}" placeholder="e.g. saffronandember" style="max-width:260px"><span>.{{ $base }}</span></div>
+    @error('subdomain')<p class="err">{{ $message }}</p>@enderror
+    @if ($r->ownAddress())<p style="margin:10px 0 0">Now: <a href="{{ $r->ownAddress() }}" target="_blank" rel="noopener">{{ $r->ownAddress() }}</a></p>@endif
+    <p class="muted" style="font-size:13px">Before it works: the name needs a DNS record pointing to the server (a * record covers every venue), and a security certificate on the server. Leave empty to remove the address.</p>
+    <button class="btn btn-primary">Save address</button>
+  </form>
 </div>
 @endsection

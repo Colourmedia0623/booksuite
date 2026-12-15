@@ -78,6 +78,7 @@ class Restaurant extends Model
         'delivery_zones' => [],
         'order_note' => '',
         'order_layout' => 'standard',
+        'subdomain' => '',
         'order_button' => 'Order online',
         'order_times' => 'booking',
         'order_hours' => [],
@@ -620,6 +621,14 @@ class Restaurant extends Model
     public function stripeEmail(): ?string { return $this->email ?: $this->users()->wherePivot('role', 'owner')->value('email'); }
 
     public function publicUrl(): string { return route('public.book', $this); }
+
+    /** The venue's own BookSuite address, e.g. https://saffronandember.booksuite.net, if it has one. */
+    public function ownAddress(): ?string
+    {
+        $sub = (string) $this->setting('subdomain');
+        $base = parse_url(config('booksuite.app_url'), PHP_URL_HOST);
+        return $sub !== '' && $base ? 'https://' . $sub . '.' . $base : null;
+    }
 
     /** The "first 10 minutes" set-up steps, each with whether it's done and where to do it. */
     public function setupSteps(): array

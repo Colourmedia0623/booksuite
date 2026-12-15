@@ -53,6 +53,21 @@ class AdminController extends Controller
         return back()->with('ok', 'Modules saved for ' . $restaurant->name . '.');
     }
 
+    /** The venue's own address, e.g. saffronandember.booksuite.net. */
+    public function subdomain(Request $request, Restaurant $restaurant)
+    {
+        $reserved = ['www', 'app', 'api', 'admin', 'mail', 'email', 'smtp', 'ftp', 'booksuite', 'staging', 'dev', 'test', 'static', 'assets', 'cdn', 'help', 'support', 'status', 'blog', 'shop', 'm'];
+        $d = $request->validate(['subdomain' => ['nullable', 'string', 'regex:/^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$/', 'not_in:' . implode(',', $reserved)]],
+            ['subdomain.regex' => 'Use lower-case letters, numbers and hyphens (not at the start or end).', 'subdomain.not_in' => 'That name is kept for BookSuite. Please choose another.']);
+        $sub = strtolower(trim((string) ($d['subdomain'] ?? '')));
+        if ($sub !== '' && Restaurant::where('id', '!=', $restaurant->id)->where('settings->subdomain', $sub)->exists()) {
+            return back()->withInput()->withErrors(['subdomain' => 'Another venue already has that address.']);
+        }
+        $restaurant->settings = array_merge($restaurant->settings ?? [], ['subdomain' => $sub]);
+        $restaurant->save();
+        return back()->with('ok', $sub === '' ? 'Address removed.' : 'Address saved: ' . $restaurant->ownAddress());
+    }
+
     /** Free access, e.g. when included with a Green Dining Guide Premium plan. */
     public function comp(Request $request, Restaurant $restaurant)
     {
