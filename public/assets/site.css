@@ -564,3 +564,5 @@ body.s2 { background: #faf6f2; color: #2b2f27; }
 .s2-right { justify-self: end; display: inline-flex; align-items: center; gap: 18px; }
 .s2-head .s2-login, .s2-darkhero .s2-head.on-dark .s2-login { color: #fff; }
 .s2-head .s2-pill-light, .s2-darkhero .s2-head.on-dark .s2-pill-light { background: #fff; color: #111; }
+.s2-wordmark { display: block; height: 20px; width: auto; }
+@media (max-width: 600px) { .s2-head .s2-wordmark { height: 16px; } }

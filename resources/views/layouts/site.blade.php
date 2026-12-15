@@ -26,7 +26,7 @@
 <header class="s2-head" data-s2head>
   <div class="s2-nav">
     <button type="button" class="s2-menu-btn" aria-expanded="false" data-s2menu>Menu</button>
-    <a class="s2-brand s2-brand-top" href="{{ $site }}/">BookSuite</a>
+    <a class="s2-brand s2-brand-top" href="{{ $site }}/"><img class="s2-wordmark" src="{{ asset('assets/booksuite-wordmark.png') }}?v={{ @filemtime(public_path('assets/booksuite-wordmark.png')) }}" alt="BookSuite" width="150" height="20"></a>
     <span class="s2-right"><a class="s2-login hide-sm" href="{{ $app }}/login">Log in</a>
     <a class="s2-pill s2-pill-light hide-sm" href="{{ $site }}/contact">Book a demo</a></span>
   </div>
@@ -77,7 +77,7 @@
   </div>
   <div class="s2-foot-grid">
     <div>
-      <a class="s2-brand" href="{{ $site }}/">@include('partials.logo') BookSuite</a>
+      <a class="s2-brand" href="{{ $site }}/"><img class="s2-wordmark" src="{{ asset('assets/booksuite-wordmark.png') }}?v={{ @filemtime(public_path('assets/booksuite-wordmark.png')) }}" alt="BookSuite" width="150" height="20"></a>
       <p>Bookings, rooms, spa, golf, events and members for independent hospitality. No booking fees.</p>
       <p><a href="mailto:{{ $co['email'] }}">{{ $co['email'] }}</a></p>
     </div>
