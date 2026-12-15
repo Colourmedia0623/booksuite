@@ -12,7 +12,7 @@
 <section class="s2-hero">
   <p class="s2-kicker" data-rv>For hospitality, leisure and activities</p>
   <h1 class="s2-display s2-hero-h" data-rv>Every booking.<br><em>One suite.</em></h1>
-  <p class="s2-hero-p" data-rv>From a small café to a large resort. Tables, rooms, spa, golf, activities, conferences and members, with guest marketing built in. No booking fees.</p>
+  <p class="s2-hero-p" data-rv>From a small café to a large resort. Tables, takeaways, rooms and holiday lets, weddings, conferences, spa, golf, activities and members, with guest marketing built in. No booking fees.</p>
   <div class="s2-hero-btns" data-rv><a class="s2-pill s2-pill-light" href="{{ $site }}/contact">Book a demo</a><a class="s2-pill s2-pill-line" href="#modules">See the modules</a></div>
 </section>
 
