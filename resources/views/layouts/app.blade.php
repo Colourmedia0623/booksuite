@@ -36,7 +36,7 @@
         @php $newEnq = $r->enquiries()->where('status', 'new')->count(); @endphp
         <a class="{{ $is('app.groups*') }}" href="{{ route('app.groups', $r) }}">@include('partials.icon', ['name' => 'cake']) Groups @if ($newEnq)<span class="navcount">{{ $newEnq }}</span>@endif</a>
         <a class="{{ $is('app.events*') }}" href="{{ route('app.events', $r) }}">@include('partials.icon', ['name' => 'sparkle']) Events</a>
-        <a href="{{ $r->ownAddress() ?: $r->publicUrl() }}" target="_blank" rel="noopener">@include('partials.icon', ['name' => 'globe']) Table booking page</a>
+        <a href="{{ $r->publicUrl() }}" target="_blank" rel="noopener">@include('partials.icon', ['name' => 'globe']) Table booking page</a>
         @if ($mgr)<a class="{{ request()->routeIs('app.settings.widget') ? 'on' : '' }}" href="{{ route('app.settings.widget', $r) }}">@include('partials.icon', ['name' => 'code']) On your website</a>@endif
         <div class="nav-sec">Guests</div>
         <a class="{{ $is('app.guests*') }}" href="{{ route('app.guests', $r) }}">@include('partials.icon', ['name' => 'users']) Guests</a>

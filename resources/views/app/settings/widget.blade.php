@@ -10,8 +10,8 @@
     <div class="card">
       <h2>Your booking page</h2>
       <p>Share this link anywhere: Instagram bio, Google Business Profile, emails.</p>
-      <div class="row"><input class="input" readonly value="{{ $r->ownAddress() ?: $r->publicUrl() }}" onclick="this.select()"><a class="btn btn-ghost" href="{{ $r->ownAddress() ?: $r->publicUrl() }}" target="_blank" rel="noopener">Open</a></div>
-      @if ($r->ownAddress())<p class="muted" style="font-size:13px;margin:8px 0 0">Your own address. Your menu is at {{ $r->ownAddress() }}/menu and takeaway at {{ $r->ownAddress() }}/order.</p>@endif
+      <div class="row"><input class="input" readonly value="{{ $r->publicUrl() }}" onclick="this.select()"><a class="btn btn-ghost" href="{{ $r->publicUrl() }}" target="_blank" rel="noopener">Open</a></div>
+      @if ($r->ownAddress())<p class="muted" style="font-size:13px;margin:8px 0 0">Also at your own address, <a href="{{ $r->ownAddress() }}" target="_blank" rel="noopener">{{ $r->ownAddress() }}</a>. Your menu is at {{ $r->ownAddress() }}/menu and takeaway at {{ $r->ownAddress() }}/order.</p>@endif
     </div>
     <div class="card">
       <h2>Booking form on your website</h2>
