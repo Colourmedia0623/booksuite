@@ -38,7 +38,7 @@
     <div class="s2-drawer-track" data-s2track>
       <div class="s2-drawer-pane">
         <a href="{{ $site }}/"><span class="s2-dot" style="background:#5f6d52"></span>Home<small>BookSuite for hospitality</small></a>
-        <button type="button" data-s2sub="mods"><span class="s2-dot" style="background:#c9727a"></span>Modules<small>Nine, from tables to tee times</small><i></i></button>
+        <button type="button" data-s2sub="mods"><span class="s2-dot" style="background:#c9727a"></span>Modules<small>{{ ucfirst(\App\Support\SiteModules::countWord()) }}, from tables to tee times</small><i></i></button>
         <button type="button" data-s2sub="secs"><span class="s2-dot" style="background:#5e85a0"></span>Who it’s for<small>From cafés to resorts</small><i></i></button>
         <a href="{{ $site }}/marketing"><span class="s2-dot" style="background:#d4848a"></span>Guest marketing<small>Campaigns and automatic emails</small></a>
         <a href="{{ $site }}/pricing"><span class="s2-dot" style="background:#c49a55"></span>Pricing<small>Plans and modules</small></a>

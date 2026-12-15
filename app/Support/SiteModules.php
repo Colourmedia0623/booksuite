@@ -266,6 +266,13 @@ class SiteModules
         ['One guest list', 'Rooms, tables, spa, golf and events all add to the same profile, so every campaign knows who it is talking to.'],
     ];
 
+    /** How many modules there are, as a word ("ten"), so headings stay right when one is added. */
+    public static function countWord(): string
+    {
+        $n = count(self::MODULES);
+        return ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen'][$n] ?? (string) $n;
+    }
+
     public static function module(string $slug): ?array
     {
         return isset(self::MODULES[$slug]) ? self::MODULES[$slug] + ['slug' => $slug] : null;

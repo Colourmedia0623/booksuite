@@ -88,7 +88,7 @@
   <div class="s2-mods-pin">
     <div class="s2-mods-intro">
       <span class="s2-label">Modules</span>
-      <h2 class="s2-display">Nine modules.<br><em>Switch on what you need.</em></h2>
+      <h2 class="s2-display">{{ ucfirst(\App\Support\SiteModules::countWord()) }} modules.<br><em>Switch on what you need.</em></h2>
       <p>Start with tables or rooms and add weddings, the spa, golf, conferencing or memberships when you’re ready. They share one guest list, one till and one set of staff.</p>
       <div class="s2-progress"><i data-hprogress></i></div>
     </div>
