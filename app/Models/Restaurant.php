@@ -78,6 +78,7 @@ class Restaurant extends Model
         'delivery_zones' => [],
         'order_note' => '',
         'order_layout' => 'standard',
+        'order_button' => 'Order online',
         'order_times' => 'booking',
         'order_hours' => [],
         'order_interval' => 15,

@@ -1,4 +1,4 @@
-/* BookSuite booking widget. Holiday properties: <div data-booksuite-properties="slug"></div>, <div data-booksuite-search="slug"></div>, <div data-booksuite-calendar="slug" data-property="ID"></div>. Tables: <div data-booksuite="slug"></div> or <a data-booksuite-button="slug">Book</a>. Rooms: <div data-booksuite-stay="slug"></div> or <a data-booksuite-stay-button="slug">Book a room</a> */
+/* BookSuite booking widget. Holiday properties: <div data-booksuite-properties="slug"></div>, <div data-booksuite-search="slug"></div>, <div data-booksuite-calendar="slug" data-property="ID"></div>. Tables: <div data-booksuite="slug"></div> or <a data-booksuite-button="slug">Book</a>. Rooms: <div data-booksuite-stay="slug"></div> or <a data-booksuite-stay-button="slug">Book a room</a>. Takeaway: <div data-booksuite-order="slug"></div> */
 (function () {
   var base = @json(rtrim(config('booksuite.app_url'), '/'));
   function frame(slug, extra, rooms) {
@@ -59,6 +59,9 @@
     }
     var ss = document.querySelectorAll('[data-booksuite-search]:not([data-bs-done])');
     for (var n = 0; n < ss.length; n++) { ss[n].setAttribute('data-bs-done', '1'); searchBox(ss[n]); }
+    // Takeaway: <div data-booksuite-order="slug"></div> shows the menu to order from.
+    var os = document.querySelectorAll('[data-booksuite-order]:not([data-bs-done])');
+    for (var o = 0; o < os.length; o++) { os[o].setAttribute('data-bs-done', '1'); os[o].appendChild(page('/r/' + encodeURIComponent(os[o].getAttribute('data-booksuite-order')) + '/order?embed=1', 'Order online', 820)); }
     var gs = document.querySelectorAll('[data-booksuite-group]:not([data-bs-done])');
     for (var k = 0; k < gs.length; k++) { gs[k].setAttribute('data-bs-done', '1'); gs[k].appendChild(frame(gs[k].getAttribute('data-booksuite-group'), '', 'group')); }
   }

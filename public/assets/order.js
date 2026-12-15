@@ -157,7 +157,13 @@
 		fetch(root.getAttribute('data-post'), { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content }, body: JSON.stringify(data) })
 			.then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
 			.then(function (res) {
-				if (res.ok && res.j.redirect) { cart = []; save(); location.href = res.j.redirect; return; }
+				if (res.ok && res.j.redirect) {
+					cart = []; save();
+					// Inside a venue's website, card payment can't open in the frame: take the whole window there (or a new tab if the browser won't allow it).
+					var away = res.j.redirect.indexOf(location.origin + '/') !== 0;
+					if (away && window.top !== window) { try { window.top.location.href = res.j.redirect; } catch (e) { window.open(res.j.redirect, '_blank'); } return; }
+					location.href = res.j.redirect; return;
+				}
 				var msg = res.j.errors ? Object.values(res.j.errors)[0][0] : (res.j.message || 'Something went wrong. Please try again.');
 				err.textContent = msg; err.hidden = false; btn.disabled = false;
 			})

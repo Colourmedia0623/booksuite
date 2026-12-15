@@ -6,7 +6,8 @@
 @php
   use App\Models\MenuItem;
   // Modern: the booking page's look, with the photo filling the left. Collection and delivery only.
-  $modern = $type === 'collection' && $r->setting('order_layout') === 'modern';
+  $embed = $embed ?? false;
+  $modern = $type === 'collection' && ! $embed && $r->setting('order_layout') === 'modern';
   if ($modern) {
     $D = \App\Support\DesignKit::resolve($r, 'booking'); $ds = $D['style'];
     $vars = '--bp-bg:' . $ds['bg'] . ';--bp-panel:' . $ds['panel'] . ';--bp-radius:' . $ds['radius'] . 'px;--bp-head:' . $ds['headFont'] . ';--bp-body:' . $ds['bodyFont'] . ';--brand:' . $ds['accent'] . ';--brand-soft:' . $ds['accent'] . '1f;--brand-ink:' . $ds['accentInk'] . ';--w-text:' . $ds['ink'] . ';';
@@ -134,5 +135,6 @@
 @else
 </div>
 @endif
+@if ($embed)<style>body { background: transparent; } .bookpage { padding-top: 0; }</style><script>(function () { function h() { if (window.parent !== window) { window.parent.postMessage({ booksuite: 'height', h: document.documentElement.scrollHeight }, '*'); } } addEventListener('load', h); new ResizeObserver(h).observe(document.body); })();</script>@endif
 @if ($open)<script src="{{ asset('assets/order.js') }}?v={{ @filemtime(public_path('assets/order.js')) }}"></script>@endif
 @endsection

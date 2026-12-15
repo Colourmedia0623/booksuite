@@ -30,12 +30,14 @@ class OrderController extends Controller
     }
 
     /** /r/{slug}/order: collection. */
-    public function collection(Restaurant $restaurant, Orders $orders)
+    public function collection(Request $request, Restaurant $restaurant, Orders $orders)
     {
-        return $this->page($restaurant, 'collection', null, $orders);
+        // ?embed=1: inside the venue's own website (the takeaway widget).
+        $resp = $this->page($restaurant, 'collection', null, $orders, null, $request->boolean('embed'));
+        return $request->boolean('embed') ? $resp->header('Content-Security-Policy', 'frame-ancestors *')->header('X-Frame-Options', '') : $resp;
     }
 
-    private function page(Restaurant $r, string $type, ?Table $table, Orders $orders, ?\App\Models\Stay $stay = null)
+    private function page(Restaurant $r, string $type, ?Table $table, Orders $orders, ?\App\Models\Stay $stay = null, bool $embed = false)
     {
         $modes = [];
         if (! in_array($type, ['table', 'room'], true)) {
@@ -52,7 +54,7 @@ class OrderController extends Controller
             'r' => $r, 'type' => $type, 'table' => $table, 'stay' => $stay, 'open' => $open,
             'menus' => $open ? $orders->menus($r) : collect(), 'slots' => $slots, 'pay' => $pay,
             'modes' => $modes, 'deliverySlots' => in_array('delivery', $modes, true) ? $r->deliverySlots() : [],
-            'zones' => in_array('delivery', $modes, true) ? $r->deliveryZones() : [],
+            'zones' => in_array('delivery', $modes, true) ? $r->deliveryZones() : [], 'embed' => $embed,
         ])->header('X-Robots-Tag', $type === 'table' ? 'noindex' : 'all');
     }
 
@@ -172,6 +174,8 @@ class OrderController extends Controller
         if ($request->wantsJson()) {
             return response()->json(['status' => $o->status, 'label' => $o->statusLabel()]);
         }
-        return response()->view('public.order-status', ['o' => $o, 'r' => $o->restaurant])->header('X-Robots-Tag', 'noindex')->header('Referrer-Policy', 'no-referrer');
+        return response()->view('public.order-status', ['o' => $o, 'r' => $o->restaurant])->header('X-Robots-Tag', 'noindex')->header('Referrer-Policy', 'no-referrer')
+            // An order placed in the takeaway widget lands here inside the venue's website.
+            ->header('Content-Security-Policy', 'frame-ancestors *')->header('X-Frame-Options', '');
     }
 }

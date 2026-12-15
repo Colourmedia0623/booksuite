@@ -187,6 +187,22 @@ class SettingsController extends Controller
         return view('app.settings.widget', ['s' => $restaurant->allSettings()]);
     }
 
+    /** Takeaway: the order page link, the order widget for the venue's own website, and how the page looks. */
+    public function takeaway(Restaurant $restaurant)
+    {
+        abort_unless($restaurant->allows('ordering'), 404);
+        return view('app.settings.takeaway', ['s' => $restaurant->allSettings()]);
+    }
+
+    public function saveTakeaway(Request $request, Restaurant $restaurant)
+    {
+        abort_unless($restaurant->allows('ordering'), 404);
+        $d = $request->validate(['order_layout' => 'required|in:standard,modern', 'order_note' => 'nullable|string|max:300', 'order_button' => 'nullable|string|max:40']);
+        $restaurant->settings = array_merge($restaurant->settings ?? [], ['order_layout' => $d['order_layout'], 'order_note' => (string) ($d['order_note'] ?? ''), 'order_button' => trim((string) ($d['order_button'] ?? '')) ?: 'Order online']);
+        $restaurant->save();
+        return back()->with('ok', 'Takeaway page saved.');
+    }
+
     public function legal(Restaurant $restaurant)
     {
         return view('app.settings.legal', ['s' => $restaurant->allSettings()]);

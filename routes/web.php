@@ -535,6 +535,8 @@ Route::middleware('auth')->group(function () {
             Route::post('/settings/dpa', [SettingsController::class, 'acceptDpa'])->name('settings.dpa');
             Route::post('/setup/hide', [SettingsController::class, 'hideSetup'])->name('setup.hide');
             Route::post('/settings/widget', [SettingsController::class, 'saveWidget']);
+            Route::get('/settings/takeaway', [SettingsController::class, 'takeaway'])->name('settings.takeaway');
+            Route::post('/settings/takeaway', [SettingsController::class, 'saveTakeaway'])->name('settings.takeaway.save');
             Route::get('/settings/deposits', [SettingsController::class, 'deposits'])->name('settings.deposits');
             Route::post('/settings/deposits/connect', [SettingsController::class, 'connect'])->name('settings.connect');
             Route::post('/settings/deposits/dashboard', [SettingsController::class, 'stripeDashboard'])->name('settings.stripe');
