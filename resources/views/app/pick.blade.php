@@ -17,19 +17,19 @@
     @endforeach
   @endforeach
   @php $rest = $list->reject(fn ($r) => $r->group_id && $groups->contains('id', $r->group_id)); @endphp
-  @if ($groups->count() && $rest->count())<h2 style="margin:26px 0 10px">Other restaurants</h2>@endif
+  @if ($groups->count() && $rest->count())<h2 style="margin:26px 0 10px">Other businesses</h2>@endif
   @forelse ($rest as $r)
     <a class="card row" href="{{ route('app.diary', $r) }}" style="text-decoration:none;color:inherit;margin-bottom:10px">
       <span class="avatar">{{ strtoupper(mb_substr($r->name, 0, 1)) }}</span>
       <div style="flex:1"><b>{{ $r->name }}</b><div class="muted">{{ $r->town }}</div></div>@include('partials.icon', ['name' => 'right'])
     </a>
   @empty
-    @if ($groups->isEmpty())<div class="card"><p>You’re not part of a restaurant yet. Ask the owner to add you, or set up your own.</p></div>@endif
+    @if ($groups->isEmpty())<div class="card"><p>You’re not part of a business yet. Ask the owner to add you, or set up your own.</p></div>@endif
   @endforelse
 
   @if ($ownable->count())
     <details class="card" style="margin-top:22px">
-      <summary style="cursor:pointer;font-weight:700">Run more than one restaurant? Make them a group</summary>
+      <summary style="cursor:pointer;font-weight:700">Run more than one business? Make them a group</summary>
       <p class="muted" style="font-size:13.5px">See every site’s bookings and takings on one page, open new sites by copying one you already run, share menus, and give managers access to every site at once. Each restaurant keeps its own plan.</p>
       <form method="post" action="{{ route('group.create') }}">@csrf
         <label class="field"><span>Group name</span><input name="name" maxlength="120" required placeholder="e.g. Larch & Lantern Group"></label>
