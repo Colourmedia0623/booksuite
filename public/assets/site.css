@@ -642,3 +642,4 @@ body.s2 { background: #faf6f2; color: #2b2f27; }
 .s2-planner-pic { background: #eef4f7; border-radius: 12px; padding: 18px; display: grid; place-items: center; min-height: 240px; }
 .s2-planner-pic .ui { box-shadow: 0 10px 30px rgba(0, 0, 0, .1); max-width: 300px; }
 @media (max-width: 960px) { .s2-planner-grid { grid-template-columns: 1fr 1fr; } } @media (max-width: 620px) { .s2-planner-grid { grid-template-columns: 1fr; } .s2-planner { padding: 60px 0; } }
+.s2-planner h2 { font-size: clamp(42px, 4.6vw, 70px); margin-top: 10px; }
