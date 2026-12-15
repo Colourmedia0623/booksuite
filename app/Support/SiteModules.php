@@ -143,6 +143,18 @@ class SiteModules
                 ['Know what’s running low', 'Stock comes off as you sell, so you know what to order before it runs out.'],
             ],
         ],
+        'takeaways' => [
+            'name' => 'Takeaways', 'short' => 'Takeaways', 'colour' => '#b4532a', 'mock' => 'fulfilment',
+            'title' => 'Your own takeaway ordering, without the commission',
+            'lead' => 'Your own ordering page for collection and delivery, on your website and social media. Set your collection times, block them when you’re busy, and see every order arrive on a live orders board.',
+            'modules' => ['fulfilment', 'tables'],
+            'benefits' => [
+                ['No commission on orders', 'One monthly price, however many orders you take. Card payments go straight to your own account.'],
+                ['Collection times you control', 'Set the start, last order and the gap between times for each day. Too busy? Block a time in one tap.'],
+                ['Collection and delivery', 'Guests choose collection or delivery, with your delivery areas by postcode, fees and minimum orders.'],
+                ['Every order in one place', 'Orders arrive on a live board that beeps for each new one, with notes clearly shown. Move them from new to preparing to ready.'],
+            ],
+        ],
         'delis' => [
             'name' => 'Delicatessens', 'short' => 'Delis', 'colour' => '#c9727a', 'mock' => 'fulfilment',
             'title' => 'The counter, the café and click and collect',

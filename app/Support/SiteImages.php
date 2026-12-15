@@ -38,6 +38,7 @@ class SiteImages
         'strip-6' => ['Home strip 6', 'A cottage, B&B or lodge from outside', '900 × 1000'],
         'sector-restaurants' => ['Who it’s for: restaurants', 'A restaurant or pub interior', '1400 × 900'],
         'sector-cafes' => ['Who it’s for: cafés', 'A café counter or coffee being made', '1400 × 900'],
+        'sector-takeaways' => ['Who it’s for: takeaways', 'A takeaway counter or a bag of food ready to collect', '1400 × 900'],
         'sector-delis' => ['Who it’s for: delis', 'A deli counter with cheese and charcuterie', '1400 × 900'],
         'sector-farm-shops' => ['Who it’s for: farm shops', 'A farm shop with fresh produce', '1400 × 900'],
         'sector-hotels' => ['Who it’s for: hotels', 'A hotel lobby or reception', '1400 × 900'],
