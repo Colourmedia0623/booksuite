@@ -43,7 +43,7 @@ class DesignController extends Controller
             'remove_logo' => 'nullable|boolean',
             'remove_photo' => 'nullable|boolean',
             'hero_photos' => 'nullable|array|max:8', 'hero_photos.*' => 'file|mimes:jpg,jpeg,png,webp|max:8192',
-            'hero_remove' => 'nullable|array', 'hero_remove.*' => 'string',
+            'hero_remove' => 'nullable|array', 'hero_remove.*' => 'string', 'hero_order' => 'nullable|array', 'hero_order.*' => 'string',
             'hero_video' => 'nullable|file|mimetypes:video/mp4,video/webm,video/quicktime|max:40960',
             'remove_hero_video' => 'nullable|boolean',
             'brand_colour' => array_merge(['required'], $hex),
@@ -66,6 +66,9 @@ class DesignController extends Controller
         }
         // Big photo panel on Modern booking and takeaway pages: a slideshow and/or a looping video.
         $hero = array_values(array_filter((array) ($s['hero_photos'] ?? [])));
+        // The order the photos were dragged into (only photos the venue already has).
+        $order = array_values(array_filter((array) ($d['hero_order'] ?? []), fn ($p) => in_array($p, $hero, true)));
+        if ($order) { $hero = array_values(array_unique(array_merge($order, $hero))); }
         foreach ((array) ($d['hero_remove'] ?? []) as $p) {
             if (in_array($p, $hero, true)) { Storage::disk('public')->delete($p); $hero = array_values(array_diff($hero, [$p])); }
         }

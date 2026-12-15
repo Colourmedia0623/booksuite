@@ -29,7 +29,31 @@
     <h2>Slideshow and video</h2>
     <p class="muted" style="margin-top:0">For the big panel on the left of your Modern booking and takeaway pages. Add several photos and they fade from one to the next, or add a short video that plays on a silent loop. With neither, your photo above is used. Only use photos and videos you own or have permission to use.</p>
     @if ($heroPhotos)
-      <div class="bk-heros">@foreach ($heroPhotos as $p)<label class="bk-hero"><img src="{{ $disk->url($p) }}" alt=""><span><input type="checkbox" name="hero_remove[]" value="{{ $p }}"> Remove</span></label>@endforeach</div>
+      <p class="muted" style="font-size:13px;margin:0 0 6px">Drag the photos into the order you want them to show, then save. The first one shows first.</p>
+      <div class="bk-heros" data-hero-sort>@foreach ($heroPhotos as $p)<div class="bk-hero" draggable="true"><input type="hidden" name="hero_order[]" value="{{ $p }}"><img src="{{ $disk->url($p) }}" alt="" draggable="false"><div class="bk-hero-bar"><button type="button" data-mv="-1" aria-label="Move earlier">‹</button><span class="bk-hero-n"></span><button type="button" data-mv="1" aria-label="Move later">›</button></div><label><input type="checkbox" name="hero_remove[]" value="{{ $p }}"> Remove</label></div>@endforeach</div>
+      <script>
+      (function () {
+        var box = document.querySelector('[data-hero-sort]'); if (!box) { return; }
+        var drag = null;
+        function number() { box.querySelectorAll('.bk-hero').forEach(function (el, i) { el.querySelector('.bk-hero-n').textContent = i + 1; }); }
+        box.addEventListener('dragstart', function (e) { drag = e.target.closest('.bk-hero'); if (drag) { drag.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', ''); } catch (x) {} } });
+        box.addEventListener('dragend', function () { if (drag) { drag.classList.remove('dragging'); } drag = null; number(); });
+        box.addEventListener('dragover', function (e) {
+          if (!drag) { return; } e.preventDefault();
+          var over = e.target.closest('.bk-hero'); if (!over || over === drag) { return; }
+          var r = over.getBoundingClientRect(), after = (e.clientX - r.left) > r.width / 2;
+          box.insertBefore(drag, after ? over.nextSibling : over);
+        });
+        box.addEventListener('click', function (e) {
+          var b = e.target.closest('[data-mv]'); if (!b) { return; }
+          var el = b.closest('.bk-hero');
+          if (b.getAttribute('data-mv') === '-1' && el.previousElementSibling) { box.insertBefore(el, el.previousElementSibling); }
+          if (b.getAttribute('data-mv') === '1' && el.nextElementSibling) { box.insertBefore(el.nextElementSibling, el); }
+          number(); b.focus();
+        });
+        number();
+      })();
+      </script>
     @endif
     <label class="field"><span>Add photos <small class="muted">({{ count($heroPhotos) }} of 8; JPG, PNG or WebP, up to 8MB each. Tall or square photos fill the panel best.)</small></span><input type="file" name="hero_photos[]" accept="image/jpeg,image/png,image/webp" multiple></label>
     <div class="bk-row" style="margin-top:10px">
