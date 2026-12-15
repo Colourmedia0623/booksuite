@@ -1,5 +1,10 @@
 @php
 $p = [
+ 'clipboard' => '<rect x="5" y="4" width="14" height="18" rx="2"/><path d="M9 2h6v4H9z"/><path d="M9 12l2 2 4-4M9 18h6"/>',
+ 'piggy' => '<path d="M19 11c0-3.3-3.1-6-7-6S5 7.7 5 11c0 1.9 1 3.6 2.6 4.7L8 19h3v-2h2v2h3l.6-3.2C18 14.8 19 13 19 11z"/><path d="M19 10h2v3h-2M15 9h.01"/>',
+ 'book' => '<path d="M5 4h11a3 3 0 0 1 3 3v14H8a3 3 0 0 1-3-3V4z"/><path d="M5 18a3 3 0 0 1 3-3h11M10 4v6l2-1.5 2 1.5V4"/>',
+ 'browser' => '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M7 6.5h.01M10 6.5h.01M11 12l6 2.5-2.5 1-1 2.5z"/>',
+ 'seats' => '<circle cx="12" cy="12" r="4"/><circle cx="12" cy="3.6" r="1.6"/><circle cx="12" cy="20.4" r="1.6"/><circle cx="3.6" cy="12" r="1.6"/><circle cx="20.4" cy="12" r="1.6"/>',
  'home' => '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/>',
  'calendar' => '<rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/>',
  'floor' => '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="3.5"/><rect x="3" y="14" width="7" height="7" rx="3.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',

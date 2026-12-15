@@ -33,7 +33,8 @@
     </div>
   </header>
   <nav class="pt-tabs" aria-label="Your planning">
-    @foreach ($tabs as $k => $l)<a href="{{ $base($k) }}" class="{{ $tab === $k ? 'on' : '' }}">{{ $l }}@if ($k === 'messages' && $unread)<em>{{ $unread }}</em>@endif @if ($k === 'pay' && $f->due())<em class="soft">{{ $mo($f->due()) }}</em>@endif</a>@endforeach
+    @php $icons = ['plan' => 'heart', 'pay' => 'card', 'extras' => 'sparkle', 'guests' => 'users', 'seating' => 'seats', 'checklist' => 'clipboard', 'budget' => 'piggy', 'suppliers' => 'book', 'website' => 'browser', 'messages' => 'msg']; @endphp
+    @foreach ($tabs as $k => $l)<a href="{{ $base($k) }}" class="{{ $tab === $k ? 'on' : '' }}">@include('partials.icon', ['name' => $icons[$k] ?? 'list'])<span>{{ $l }}</span>@if ($k === 'messages' && $unread)<em>{{ $unread }}</em>@endif @if ($k === 'pay' && $f->due())<em class="soft">{{ $mo($f->due()) }}</em>@endif</a>@endforeach
   </nav>
   <main class="pt-body">
     @if (session('ok'))<p class="notice notice-ok">{{ session('ok') }}</p>@endif
