@@ -19,6 +19,7 @@
       <div class="om-brand">@if ($D['logo'])<img src="{{ $D['logo'] }}" alt="{{ $r->name }}" class="bm-logo">@else<span class="sh-name">{{ $r->name }}</span>@endif</div>
       <div class="bm-progress" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i></div>
       <h1 class="bm-big">@if (in_array($o->status, ['pending_payment', 'cancelled'], true))Order #{{ $o->number }}.@else Thank you. <span>Order #{{ $o->number }} is with the kitchen.</span>@endif</h1>
+      @if ($o->collect_at && ! in_array($o->status, ['pending_payment', 'cancelled'], true))<p class="om-when">{{ $o->type === 'delivery' ? 'Delivery at about' : 'Collect at' }} <b>{{ $o->collect_at->format('g:ia') }}</b>{{ $o->collect_at->isToday() ? '' : ' on ' . $o->collect_at->format('D j M') }}</p>@endif
 @else
 <div class="bookpage">
 @endif

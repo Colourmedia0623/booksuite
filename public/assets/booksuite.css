@@ -2621,3 +2621,5 @@ body.kds-fs .kds-grid { grid-template-columns: repeat(auto-fill, minmax(280px, 1
 .om dialog.om-sheet .btn-primary { background: var(--brand); border-color: var(--brand); color: var(--brand-ink, #fff); }
 .om .om-card .ostep-big { font-weight: 600; }
 .om .osteps li.on { border-top-color: var(--brand); color: var(--ink); }
+.om .om-when { text-align: center; font-size: 17px; margin: -18px 0 26px; color: var(--ink); }
+.om .bm-progress { gap: 6px; }
