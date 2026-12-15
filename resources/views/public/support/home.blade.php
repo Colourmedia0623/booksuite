@@ -34,6 +34,24 @@
     </a>
   </div>
 
+  <div class="sp-remote" id="remote" data-rv>
+    <div class="sp-remote-t">
+      <span class="s2-label">Remote help</span>
+      <h2 class="s2-display">Let us see your screen</h2>
+      <p>If it’s easier to show us, we can look at your screen with TeamViewer QuickSupport while we’re on the phone with you. It’s free, there’s nothing to install, and we can only connect when you give us the code it shows you.</p>
+      <ol class="sp-steps">
+        <li><b>Download QuickSupport</b> from TeamViewer’s website using the button. Choose <em>Download QuickSupport</em> on their page.</li>
+        <li><b>Open it.</b> On a Mac, allow screen sharing when it asks.</li>
+        <li><b>Read us your ID or session code</b> while we’re on the call, then accept when we connect. You can end the session at any time.</li>
+      </ol>
+      <p class="sp-safe">Only share the code with BookSuite support while you’re speaking to us. We will never call you out of the blue and ask for it.</p>
+    </div>
+    <div class="sp-remote-b">
+      <a class="s2-pill s2-pill-dark" href="https://www.teamviewer.com/en/download/" target="_blank" rel="noopener">Download TeamViewer QuickSupport ↗</a>
+      <small>For Windows and Mac. On a phone or tablet, get “TeamViewer QuickSupport” from the App Store or Google Play.</small>
+    </div>
+  </div>
+
   <div class="sp-cols">
     <div>
       <h2 class="sp-h" id="topics">Topics</h2>
