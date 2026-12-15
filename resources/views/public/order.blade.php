@@ -3,9 +3,26 @@
 @section('title', $modesLabel . ' · ' . $r->name)
 @push('head')<meta name="csrf-token" content="{{ csrf_token() }}"><style>:root { {!! $r->widgetVars() !!} }</style>@endpush
 @section('content')
-@php use App\Models\MenuItem; @endphp
+@php
+  use App\Models\MenuItem;
+  // Modern: the booking page's look, with the photo filling the left. Collection and delivery only.
+  $modern = $type === 'collection' && $r->setting('order_layout') === 'modern';
+  if ($modern) {
+    $D = \App\Support\DesignKit::resolve($r, 'booking'); $ds = $D['style'];
+    $vars = '--bp-bg:' . $ds['bg'] . ';--bp-panel:' . $ds['panel'] . ';--bp-radius:' . $ds['radius'] . 'px;--bp-head:' . $ds['headFont'] . ';--bp-body:' . $ds['bodyFont'] . ';--brand:' . $ds['accent'] . ';--brand-soft:' . $ds['accent'] . '1f;--brand-ink:' . $ds['accentInk'] . ';--w-text:' . $ds['ink'] . ';';
+  }
+@endphp
+@if ($modern)
+<div class="bm bm-full om" style="{{ $vars }}">
+  <div class="bm-split">
+    <div class="sh-hero bm-hero">@if ($D['photo'])<img src="{{ $D['photo'] }}" alt="{{ $r->name }}">@else<span class="shc-noimg"></span>@endif</div>
+    <div class="bm-side">
+      <div class="om-brand">@if ($D['logo'])<img src="{{ $D['logo'] }}" alt="{{ $r->name }}" class="bm-logo">@else<span class="sh-name">{{ $r->name }}</span>@endif</div>
+      <h1 class="bm-big">{{ $modesLabel }}. <span>Choose your food, we’ll have it ready.</span></h1>
+@else
 <div class="bookpage">
-  <div class="bookcard menucard ordercard" data-order data-type="{{ $type }}" data-table="{{ $type === 'room' ? $stay->token : $table?->order_code }}" data-post="{{ route('public.order.place', $r) }}" data-key="bs-cart-{{ $r->id }}-{{ $type }}" data-zones="{{ json_encode($zones ?? []) }}">
+@endif
+  <div class="bookcard menucard ordercard {{ $modern ? 'om-card' : '' }}" data-order data-type="{{ $type }}" data-table="{{ $type === 'room' ? $stay->token : $table?->order_code }}" data-post="{{ route('public.order.place', $r) }}" data-key="bs-cart-{{ $r->id }}-{{ $type }}" data-zones="{{ json_encode($zones ?? []) }}">
     <div class="bookcard-head"><h1>{{ $r->name }}</h1><p>{{ $type === 'table' ? 'Order to ' . $table->name : ($type === 'room' ? 'Room service · ' . ($stay->unit?->name ?? 'your room') : $modesLabel) }}</p></div>
     <div class="bookcard-body">
       @if (! $open)
@@ -108,6 +125,12 @@
   </div>
   @include('public.partials.legal-links')
   <p class="powered">Ordering by <a href="{{ config('booksuite.site_url') }}">BookSuite</a></p>
+@if ($modern)
+    </div>
+  </div>
 </div>
+@else
+</div>
+@endif
 @if ($open)<script src="{{ asset('assets/order.js') }}?v={{ @filemtime(public_path('assets/order.js')) }}"></script>@endif
 @endsection

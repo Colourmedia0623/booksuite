@@ -77,6 +77,7 @@ class Restaurant extends Model
         'delivery_lead' => 45,
         'delivery_zones' => [],
         'order_note' => '',
+        'order_layout' => 'standard',
         'privacy_url' => '',
         'privacy_text' => '',
         'terms_url' => '',

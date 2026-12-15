@@ -2595,3 +2595,15 @@ body.kds-fs .side, body.kds-fs .burger, body.kds-fs .page > .notice, body.kds-fs
 body.kds-fs .topbar { padding: 8px 16px; }
 body.kds-fs .page { padding: 6px 16px 12px; }
 body.kds-fs .kds-grid { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+
+/* Order online, Modern layout: the booking page's photo-beside look, with the menu on the right */
+.om .om-brand { text-align: center; margin-top: 6px; }
+.om .om-brand .bm-logo { max-height: 56px; max-width: 220px; }
+.om .bm-big { margin: 40px auto 34px; }
+.om .om-card { max-width: none; width: 100%; margin: 0; box-shadow: none; border: 1px solid #e4e1da; border-radius: 22px; background: #fff; }
+.om .om-card > .bookcard-head { display: none; }
+.om .om-card .bookcard-body { padding: 24px 28px 30px; }
+.om .pm-tabs button.on, .om .btn-primary { background: var(--brand); border-color: var(--brand); color: var(--brand-ink, #fff); }
+.om .pm-sec h2 { font-family: var(--bp-head, inherit); }
+.om .legal-links, .om .powered { text-align: center; }
+@media (min-width: 901px) { .om ~ .basket-bar, .om .basket-bar { left: auto; width: 51.2%; } }

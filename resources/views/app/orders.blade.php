@@ -85,6 +85,10 @@
       </div>
       @endif
       @unless ($stripeReady)<p class="muted" style="font-size:13px">Card payments need Stripe connected (Settings → Deposits). Until then, orders are paid at the end.</p>@endunless
+      <label class="field"><span>Order page layout</span><select name="order_layout">
+        <option value="standard" @selected(($s['order_layout'] ?? 'standard') === 'standard')>Standard: your menu in a card</option>
+        <option value="modern" @selected(($s['order_layout'] ?? 'standard') === 'modern')>Modern: big photo beside, like your booking page</option>
+      </select><small class="muted">Modern uses the photo, colours and fonts of your booking page design. It applies to the collection and delivery page, not table or room ordering.</small></label>
       <label class="field"><span>Note at the top of the order page <small>(optional)</small></span><input name="order_note" value="{{ $s['order_note'] }}" maxlength="300" placeholder="e.g. Food is served from 12 till 9"></label>
       <p class="muted" style="font-size:13px">Guests order from your visible menus (not set menus), using the prices on each dish. Mark dishes sold out in Menu.</p>
       <button class="btn btn-primary">Save</button>
