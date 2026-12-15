@@ -9,7 +9,7 @@
   <button class="btn btn-ghost" type="button" data-kds-fs>@include('partials.icon', ['name' => 'grid']) Full screen</button>
 @endsection
 @section('content')
-<div class="kds" data-kds data-feed="{{ route('app.kds.feed', [$r, 'station' => $station]) }}" data-done="{{ route('app.kds.done', [$r, '__ID__']) }}" data-undo="{{ route('app.kds.undo', [$r, '__ID__']) }}">
+<div class="kds" data-kds data-feed="{{ route('app.kds.feed', [$r, 'station' => $station]) }}" data-done-url="{{ route('app.kds.done', [$r, '__ID__']) }}" data-undo-url="{{ route('app.kds.undo', [$r, '__ID__']) }}">
   <div class="kds-totals" data-kds-totals hidden></div>
   <div class="kds-grid" data-kds-open></div>
   <div class="kds-empty" data-kds-empty hidden>

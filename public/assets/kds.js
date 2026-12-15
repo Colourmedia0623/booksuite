@@ -47,7 +47,7 @@
 		$('[data-kds-done]').innerHTML = data.done.map(function (k) { return '<button type="button" class="kds-rc" data-undo="' + k.id + '">' + esc(k.label.split(' · ')[0]) + ' · ' + esc(k.courseName) + '</button>'; }).join('');
 	}
 	function load() {
-		fetch(box.getAttribute('data-feed'), { headers: { Accept: 'application/json' }, cache: 'no-store' })
+		return fetch(box.getAttribute('data-feed'), { headers: { Accept: 'application/json' }, cache: 'no-store' })
 			.then(function (r) { if (!r.ok) { throw new Error(r.status); } return r.json(); })
 			.then(function (d) {
 				var ids = d.open.map(function (k) { return k.id; });
@@ -61,7 +61,12 @@
 			.catch(function () { failed++; $('[data-kds-state]').textContent = 'Can’t reach BookSuite' + (failed > 1 ? ' (tried ' + failed + ' times)' : '') + '. Still trying. Check the internet connection.'; });
 	}
 	function post(kind, id) {
-		return fetch(box.getAttribute('data-' + kind).replace('__ID__', id), { method: 'POST', headers: { Accept: 'application/json', 'X-CSRF-TOKEN': csrf } }).then(load, load);
+		return fetch(box.getAttribute('data-' + kind + '-url').replace('__ID__', id), { method: 'POST', headers: { Accept: 'application/json', 'X-CSRF-TOKEN': csrf } })
+			.then(function (r) { if (!r.ok) { throw new Error(r.status); } })
+			.then(load, function (e) {
+				var msg = 'That didn’t save' + (String(e.message) === '419' ? ' because the page has been open a long time. Refresh the page and try again.' : '. Check the internet connection and try again.');
+				load().then(function () { $('[data-kds-state]').textContent = msg; });
+			});
 	}
 	box.addEventListener('click', function (e) {
 		var u = e.target.closest('[data-undo]');
