@@ -2635,7 +2635,8 @@ body.kds-fs .kds-grid { grid-template-columns: repeat(auto-fill, minmax(280px, 1
 
 /* Order page: collection and delivery times as buttons */
 select.ot-hidden { position: absolute; opacity: 0; pointer-events: none; width: 1px; height: 1px; }
-.ot-slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; margin: 2px 0 14px; }
-.ot-slots .slot { border: 1px solid #dedad2; background: #fff; border-radius: 8px; padding: 11px 4px; font: inherit; font-size: 15px; cursor: pointer; color: inherit; }
+.ot-slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 12px; margin: 4px 0 16px; }
+.ot-slots .slot { border: 1px solid #dedad2; background: #fff; border-radius: 8px; padding: 14px 6px; font: inherit; font-size: 17px; font-weight: 700; cursor: pointer; color: inherit; }
+@media (max-width: 600px) { .ot-slots { grid-template-columns: repeat(3, 1fr); gap: 8px; } .ot-slots .slot { font-size: 15px; padding: 12px 4px; } }
 .ot-slots .slot:hover { border-color: var(--brand); }
 .ot-slots .slot.on { background: var(--brand); border-color: var(--brand); color: var(--brand-ink, #fff); }

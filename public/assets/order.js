@@ -172,6 +172,8 @@
 	render();
 
 	/* Collection and delivery times as buttons guests can see and tap (the dropdown stays underneath, hidden, for the form). */
+	// 17:00 -> 5pm, 17:30 -> 5:30pm, like the table booking page.
+	function nice(v) { var p = v.split(':'), h = +p[0], m = p[1]; return ((h % 12) || 12) + (m === '00' ? '' : ':' + m) + (h < 12 ? 'am' : 'pm'); }
 	document.querySelectorAll('select[data-ctime], select[data-dtime]').forEach(function (sel) {
 		var box = document.createElement('div');
 		box.className = 'ot-slots';
@@ -184,7 +186,7 @@
 				if (!o.value) { return; }
 				n++;
 				var b = document.createElement('button');
-				b.type = 'button'; b.className = 'slot' + (o.value === sel.value ? ' on' : ''); b.textContent = o.text;
+				b.type = 'button'; b.className = 'slot' + (o.value === sel.value ? ' on' : ''); b.textContent = nice(o.value); b.setAttribute('data-v', o.value);
 				b.setAttribute('aria-pressed', o.value === sel.value ? 'true' : 'false');
 				b.addEventListener('click', function () {
 					sel.value = o.value; sel.dispatchEvent(new Event('change', { bubbles: true }));
@@ -199,6 +201,6 @@
 		var after = sel.closest('.grid-2') || sel.closest('label');
 		after.parentNode.insertBefore(box, after.nextSibling);
 		new MutationObserver(build).observe(sel, { childList: true });
-		sel.addEventListener('change', function () { box.querySelectorAll('.slot').forEach(function (x) { var on = x.textContent === sel.value; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on ? 'true' : 'false'); }); });
+		sel.addEventListener('change', function () { box.querySelectorAll('.slot').forEach(function (x) { var on = x.getAttribute('data-v') === sel.value; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on ? 'true' : 'false'); }); });
 	});
 })();
