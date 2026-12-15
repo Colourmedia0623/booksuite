@@ -104,6 +104,8 @@
             <a class="{{ request()->routeIs('app.spa') && $lzHere === $k ? 'on' : '' }}" href="{{ route('app.spa', [$r, 'area' => $k]) }}">@include('partials.icon', ['name' => $k === 'spa' ? 'leaf' : 'calendar']) {{ \App\Support\Leisure::AREAS[$k][0] }} calendar @if ($lzToday[$k] ?? 0)<span class="navcount" title="Booked today">{{ $lzToday[$k] }}</span>@endif</a>
           @endforeach
           @if ($mgr)<a class="{{ $is('app.spa.setup') }}" href="{{ route('app.spa.setup', $r) }}">@include('partials.icon', ['name' => 'settings']) {{ $lzMany ? 'Set-up & areas' : 'Treatments & set-up' }}</a>@endif
+          <a href="{{ route('public.leisure', $lzMany ? [$r] : [$r, $lzOn[0]]) }}" target="_blank" rel="noopener">@include('partials.icon', ['name' => 'globe']) Booking page</a>
+          @if ($mgr)<a href="{{ route('app.settings.widget', $r) }}#leisure">@include('partials.icon', ['name' => 'code']) On your website</a>@endif
         @endif
         <div class="nav-sec">Food &amp; orders</div>
         @if ($r->allows('pos'))<a class="{{ request()->routeIs('app.tills*') ? '' : $is('app.till*') }}" href="{{ auth()->user()->can_($r, 'manager') && ! $r->posStaff()->exists() ? route('app.till.staff', $r) : route('app.till', $r) }}">@include('partials.icon', ['name' => 'register']) Till</a>@endif

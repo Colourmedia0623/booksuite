@@ -35,6 +35,19 @@
       <p class="muted" style="font-size:13px;margin-top:10px">Use both widgets on the same page if you like: the script only needs adding once. Or link straight to <a href="{{ route('public.stay.search', $r) }}" target="_blank" rel="noopener">{{ route('public.stay.search', $r) }}</a>.</p>
     </div>
     @endif
+    @if ($r->allows('leisure') && ($lzAreas = \App\Support\Leisure::enabled($r)))
+    <div class="card" id="leisure">
+      <h2>Spa, golf and leisure booking on your website</h2>
+      <p>Link to your booking pages from your website, emails or social media. Guests pick a treatment, tee time, court or class and book it straight away.</p>
+      @if (count($lzAreas) > 1)<label class="field" style="margin-bottom:8px"><span>Everything</span><div class="row"><input class="input" readonly value="{{ route('public.leisure', $r) }}" onclick="this.select()"><a class="btn btn-ghost" href="{{ route('public.leisure', $r) }}" target="_blank" rel="noopener">Open</a></div></label>@endif
+      @foreach ($lzAreas as $k)
+        <label class="field" style="margin-bottom:8px"><span>{{ \App\Support\Leisure::AREAS[$k][0] }}</span><div class="row"><input class="input" readonly value="{{ route('public.leisure', [$r, $k]) }}" onclick="this.select()"><a class="btn btn-ghost" href="{{ route('public.leisure', [$r, $k]) }}" target="_blank" rel="noopener">Open</a></div></label>
+      @endforeach
+      <h3 style="margin-top:16px">Or a “Book now” button</h3>
+      <div class="code">&lt;a href="{{ route('public.leisure', [$r, $lzAreas[0]]) }}" target="_blank" rel="noopener"&gt;Book {{ strtolower(\App\Support\Leisure::AREAS[$lzAreas[0]][0]) }}&lt;/a&gt;</div>
+      <p class="muted" style="font-size:13px;margin-top:10px">Change the end of the link to point the button at a different area.</p>
+    </div>
+    @endif
     @if ($r->allows('functions'))
     <div class="card" id="functions">
       <h2>Conference, wedding and party enquiries</h2>
