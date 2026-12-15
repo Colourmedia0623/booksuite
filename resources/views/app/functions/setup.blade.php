@@ -107,8 +107,8 @@
 <section id="photos">
   <h2 class="fn-h">Enquiry form photos</h2>
   <form class="card" method="post" action="{{ route('app.functions.photos', $r) }}" enctype="multipart/form-data">@csrf
-    <p class="muted" style="margin-top:0">On your enquiry page the photo changes with what the guest is planning. Without one here, your main photo shows.</p>
-    @php $gp = (array) ($r->setting('groups_photos') ?: []); @endphp
+    <p class="muted" style="margin-top:0">On your enquiry page the photo changes with what the guest is planning. Without one here, your main photo shows. Add a short video instead if you like: it plays silently on a loop in place of the photo.</p>
+    @php $gp = (array) ($r->setting('groups_photos') ?: []); $gv = (array) ($r->setting('groups_videos') ?: []); @endphp
     <div class="grid-3">
       @foreach (['dining' => 'A meal or party', 'conference' => 'Conference or meeting', 'wedding' => 'Wedding'] as $k => $l)
         <div class="field">
@@ -116,10 +116,14 @@
           @if (! empty($gp[$k]))<img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($gp[$k]) }}" alt="" style="width:100%;max-width:280px;aspect-ratio:4/3;object-fit:cover;border-radius:10px;display:block;margin:6px 0">
             <label class="check"><input type="checkbox" name="remove_{{ $k }}" value="1"> Remove</label>@endif
           <input type="file" name="{{ $k }}" accept="image/jpeg,image/png,image/webp">
+          <span style="margin-top:12px">Video <small class="muted">(optional; MP4, WebM or MOV, under 40MB)</small></span>
+          @if (! empty($gv[$k]))<video src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($gv[$k]) }}" muted loop playsinline autoplay style="width:100%;max-width:280px;aspect-ratio:4/3;object-fit:cover;border-radius:10px;display:block;margin:6px 0"></video>
+            <label class="check"><input type="checkbox" name="remove_video_{{ $k }}" value="1"> Remove video</label>@endif
+          <input type="file" name="video_{{ $k }}" accept="video/mp4,video/webm,video/quicktime">
         </div>
       @endforeach
     </div>
-    <button class="btn btn-primary">Save photos</button>
+    <button class="btn btn-primary">Save photos and videos</button>
   </form>
 </section>
 @endsection

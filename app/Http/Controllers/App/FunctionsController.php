@@ -312,8 +312,22 @@ class FunctionsController extends Controller
     /** The photos the public enquiry form shows for a conference or a wedding. */
     public function photos(Request $request, Restaurant $restaurant)
     {
-        $request->validate(['dining' => 'nullable|file|mimes:jpg,jpeg,png,webp|max:8192', 'conference' => 'nullable|file|mimes:jpg,jpeg,png,webp|max:8192', 'wedding' => 'nullable|file|mimes:jpg,jpeg,png,webp|max:8192'],
-            ['*.mimes' => 'Photos must be JPG, PNG or WebP images.']);
+        $vid = 'nullable|file|mimetypes:video/mp4,video/webm,video/quicktime|max:40960';
+        $request->validate(['dining' => 'nullable|file|mimes:jpg,jpeg,png,webp|max:8192', 'conference' => 'nullable|file|mimes:jpg,jpeg,png,webp|max:8192', 'wedding' => 'nullable|file|mimes:jpg,jpeg,png,webp|max:8192',
+            'video_dining' => $vid, 'video_conference' => $vid, 'video_wedding' => $vid],
+            ['*.mimes' => 'Photos must be JPG, PNG or WebP images.', '*.mimetypes' => 'Videos must be MP4, WebM or MOV files.', 'video_*.max' => 'Each video must be under 40MB.']);
+        // A video for each kind too: it plays silently on a loop in place of the photo.
+        $v = (array) ($restaurant->setting('groups_videos') ?: []);
+        foreach (['dining', 'conference', 'wedding'] as $k) {
+            if (($request->boolean('remove_video_' . $k) || $request->hasFile('video_' . $k)) && ! empty($v[$k])) {
+                \Illuminate\Support\Facades\Storage::disk('public')->delete($v[$k]);
+                unset($v[$k]);
+            }
+            if ($request->hasFile('video_' . $k)) {
+                $v[$k] = $request->file('video_' . $k)->store('functions/' . $restaurant->id, 'public');
+            }
+        }
+        $restaurant->settings = array_merge($restaurant->settings ?? [], ['groups_videos' => $v]);
         $p = (array) ($restaurant->setting('groups_photos') ?: []);
         foreach (['dining', 'conference', 'wedding'] as $k) {
             if (($request->boolean('remove_' . $k) || $request->hasFile($k)) && ! empty($p[$k])) {

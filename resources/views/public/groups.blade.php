@@ -7,6 +7,9 @@
   // A photo for each kind of event, when the venue has one: the picture changes with "What are you planning?".
   $kindPics = ['dining' => $photo];
   foreach ((array) ($r->setting('groups_photos') ?: []) as $k => $p) { if ($p) $kindPics[$k] = \Illuminate\Support\Facades\Storage::disk('public')->url($p); }
+  $kindVids = [];
+  foreach ((array) ($r->setting('groups_videos') ?: []) as $k => $p) { if ($p) $kindVids[$k] = \Illuminate\Support\Facades\Storage::disk('public')->url($p); }
+  $startKind = old('kind', $kind ?? 'dining');
   $today = $r->wallNow()->format('Y-m-d');
   $last = $r->wallNow()->addYears(2)->subDay()->format('Y-m-d');
   $startParty = max(2, min(500, (int) old('party', $party ?: 10)));
@@ -28,7 +31,7 @@
   @else
   <form method="post" action="{{ route('public.groups.send', $r) }}" class="bm-split" data-gq data-min="{{ $today }}" data-max="{{ $last }}" data-weekstart="{{ \App\Support\Region::weekStart($r) }}">@csrf
     <input type="text" name="website" value="" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">
-    <div class="sh-hero bm-hero">@if ($photo)<img src="{{ $kindPics[old('kind', $kind ?? 'dining')] ?? $photo }}" alt="{{ $r->name }}" data-kindpic='@json($kindPics)'>@else<span class="shc-noimg"></span>@endif</div>
+    <div class="sh-hero bm-hero">@if ($photo || $kindVids)<img src="{{ $kindPics[$startKind] ?? $photo }}" alt="{{ $r->name }}" data-kindpic='@json($kindPics)' @if (isset($kindVids[$startKind])) hidden @endif><video class="hero-vid" data-kindvid='@json($kindVids)' @if (isset($kindVids[$startKind])) src="{{ $kindVids[$startKind] }}" autoplay @else hidden @endif muted loop playsinline aria-label="{{ $r->name }}"></video>@else<span class="shc-noimg"></span>@endif</div>
     <div class="bm-side">
       <div class="bm-progress" aria-hidden="true"><i class="on"></i><i></i></div>
       <h1 class="bm-big">Plan a get-together. <span>Tell us what you have in mind.</span></h1>
@@ -153,8 +156,11 @@
     f.querySelector('[data-notehint]').textContent = k === 'conference' ? 'Dietary needs, room layout, agenda, timings, access…' : (k === 'wedding' ? 'Ceremony time, dietary needs, the look you’re after, access…' : 'Dietary needs, a private room, drinks, a cake, access…');
     f.querySelector('[data-chips="time"]').hidden = k === 'conference';
     var b = f.querySelector('.bm-bar .rp-reserve'); if (b) { b.textContent = k === 'dining' ? 'Send enquiry' : 'Ask for a quote'; }
-    var pic = f.querySelector('[data-kindpic]');
-    if (pic) { var pics = JSON.parse(pic.dataset.kindpic || '{}'), src = pics[k] || pics.dining; if (src && pic.getAttribute('src') !== src) { pic.style.opacity = 0; pic.onload = function () { pic.style.opacity = 1; }; setTimeout(function () { pic.src = src; }, 180); } }
+    var pic = f.querySelector('[data-kindpic]'), vid = f.querySelector('[data-kindvid]'), vids = vid ? JSON.parse(vid.dataset.kindvid || '{}') : {};
+    // A video for this kind plays in place of the photo; otherwise the photo shows.
+    if (vid && vids[k]) { if (vid.getAttribute('src') !== vids[k]) { vid.src = vids[k]; } vid.hidden = false; if (pic) { pic.hidden = true; } var pr = vid.play(); if (pr && pr.catch) { pr.catch(function () {}); } }
+    else if (vid) { vid.pause(); vid.hidden = true; if (pic) { pic.hidden = false; } }
+    if (pic && !(vid && vids[k])) { var pics = JSON.parse(pic.dataset.kindpic || '{}'), src = pics[k] || pics.dining; if (src && pic.getAttribute('src') !== src) { pic.style.opacity = 0; pic.onload = function () { pic.style.opacity = 1; }; setTimeout(function () { pic.src = src; }, 180); } }
   }
   kinds.forEach(function (r) { r.addEventListener('change', kind); });
   if (kinds.length) { kind(); }
