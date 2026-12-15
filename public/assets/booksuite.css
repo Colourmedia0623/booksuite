@@ -2652,3 +2652,11 @@ select.ot-hidden { position: absolute; opacity: 0; pointer-events: none; width: 
 
 /* Menu section photo: a wide banner above the section */
 .pm-secpic { display: block; width: 100%; aspect-ratio: 16 / 6; object-fit: cover; border-radius: 14px; margin: 6px 0 12px; background: #eeece8; }
+
+/* Sidebar: section headings fold their links away */
+.side .nav-sec[role=button] { cursor: pointer; display: flex; justify-content: space-between; align-items: center; user-select: none; }
+.side .nav-sec[role=button]::after { content: ""; width: 6px; height: 6px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(45deg); margin: -3px 4px 0 0; opacity: .6; transition: transform .15s; }
+.side .nav-sec.shut::after { transform: rotate(-45deg); margin-top: 0; }
+.side .nav-sec[role=button]:hover { color: var(--ink); }
+.shell.rail .side .nav-sec::after { display: none; }
+.shell.rail .side .nav a[hidden] { display: flex; }

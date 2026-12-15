@@ -32,11 +32,15 @@
         <a class="{{ $is('app.diary') }}" href="{{ route('app.diary', $r) }}">@include('partials.icon', ['name' => 'calendar']) Calendar @if ($pendingCount)<span class="count" title="To confirm">{{ $pendingCount }}</span>@endif</a>
         <a class="{{ $is('app.floor') }}" href="{{ route('app.floor', $r) }}">@include('partials.icon', ['name' => 'floor']) Floor plan</a>
         <a class="{{ $is('app.waitlist') }}" href="{{ route('app.waitlist', $r) }}">@include('partials.icon', ['name' => 'hourglass']) Waitlist</a>
-        <a class="{{ $is('app.guests*') }}" href="{{ route('app.guests', $r) }}">@include('partials.icon', ['name' => 'users']) Guests</a>
-        @if ($mgr)<a class="{{ $is('app.campaigns*') }}" href="{{ route('app.campaigns', $r) }}">@include('partials.icon', ['name' => 'mail']) Guest emails</a>@endif
         @php $newEnq = $r->enquiries()->where('status', 'new')->count(); @endphp
         <a class="{{ $is('app.groups*') }}" href="{{ route('app.groups', $r) }}">@include('partials.icon', ['name' => 'cake']) Groups @if ($newEnq)<span class="navcount">{{ $newEnq }}</span>@endif</a>
         <a class="{{ $is('app.events*') }}" href="{{ route('app.events', $r) }}">@include('partials.icon', ['name' => 'sparkle']) Events</a>
+        @if ($r->allows('functions'))<a class="{{ $is('app.functions*') }}" href="{{ route('app.functions', $r) }}">@include('partials.icon', ['name' => 'timeline']) Conferencing</a>@endif
+        <div class="nav-sec">Guests</div>
+        <a class="{{ $is('app.guests*') }}" href="{{ route('app.guests', $r) }}">@include('partials.icon', ['name' => 'users']) Guests</a>
+        @if ($mgr)<a class="{{ $is('app.campaigns*') }}" href="{{ route('app.campaigns', $r) }}">@include('partials.icon', ['name' => 'mail']) Guest emails</a>@endif
+        <a class="{{ $is('app.vouchers*') }}" href="{{ route('app.vouchers', $r) }}">@include('partials.icon', ['name' => 'gift']) Gift vouchers</a>
+        @if ($r->allows('members'))@php $overdue = \App\Models\Membership::where('restaurant_id', $r->id)->where('status', 'past_due')->count(); @endphp<a class="{{ $is('app.members*') }}" href="{{ route('app.members', $r) }}">@include('partials.icon', ['name' => 'users']) Memberships @if ($overdue)<span class="navcount" title="Payments overdue">{{ $overdue }}</span>@endif</a>@endif
         @if ($r->allows('lets'))
           <div class="nav-sec">Holiday lets</div>
           @if ($mgr)
@@ -87,43 +91,55 @@
           @endforeach
           @if ($mgr)<a class="{{ $is('app.spa.setup') }}" href="{{ route('app.spa.setup', $r) }}">@include('partials.icon', ['name' => 'settings']) {{ $lzMany ? 'Set-up & areas' : 'Treatments & set-up' }}</a>@endif
         @endif
-        <div class="nav-sec">Food &amp; sales</div>
+        <div class="nav-sec">Food &amp; orders</div>
         @if ($r->allows('pos'))<a class="{{ request()->routeIs('app.tills*') ? '' : $is('app.till*') }}" href="{{ auth()->user()->can_($r, 'manager') && ! $r->posStaff()->exists() ? route('app.till.staff', $r) : route('app.till', $r) }}">@include('partials.icon', ['name' => 'register']) Till</a>@endif
         @if ($r->allows('pos'))<a class="{{ $is('app.kds*') }}" href="{{ route('app.kds', $r) }}">@include('partials.icon', ['name' => 'grid']) Kitchen screen</a>@endif
-        @if ($r->allows('pos') && auth()->user()->can_($r, 'manager'))<a class="{{ $is('app.tills*') }}{{ $is('app.zreport') }}" href="{{ route('app.tills', $r) }}">@include('partials.icon', ['name' => 'pound']) Tills &amp; cash-up</a>@endif
         @if ($r->allows('ordering'))@php $liveOrders = $r->orders()->where('status', 'new')->count(); @endphp
         <a class="{{ $is('app.orders*') }}" href="{{ route('app.orders', $r) }}">@include('partials.icon', ['name' => 'bag']) Orders @if ($liveOrders)<span class="navcount">{{ $liveOrders }}</span>@endif</a>@endif
         <a class="{{ $is('app.menu*') }}" href="{{ route('app.menu', $r) }}">@include('partials.icon', ['name' => 'utensils']) Menu</a>
-        @if ($mgr && $r->allows('tips'))<a class="{{ $is('app.rota*') }}" href="{{ route('app.rota', $r) }}">@include('partials.icon', ['name' => 'calendar']) Rota</a><a class="{{ $is('app.staff*') }}" href="{{ route('app.staff', $r) }}">@include('partials.icon', ['name' => 'team']) Staff</a><a class="{{ $is('app.tips*') }}" href="{{ route('app.tips', $r) }}">@include('partials.icon', ['name' => 'pound']) Tips &amp; service</a>@endif
         @if ($mgr && $r->allows('boards'))<a class="{{ $is('app.boards*') }}" href="{{ route('app.boards', $r) }}">@include('partials.icon', ['name' => 'grid']) Menu screens</a>@endif
         @if ($mgr && $r->allows('stock'))@php $lowStock = $r->stockItems()->where('active', true)->where('track', true)->whereNotNull('par')->whereColumn('on_hand', '<', 'par')->count(); @endphp
         <a class="{{ $is('app.stock*') }}" href="{{ route('app.stock', $r) }}">@include('partials.icon', ['name' => 'box']) Stock @if ($lowStock)<span class="navcount" title="Running low">{{ $lowStock }}</span>@endif</a>@endif
-        @if ($r->allows('members'))@php $overdue = \App\Models\Membership::where('restaurant_id', $r->id)->where('status', 'past_due')->count(); @endphp<a class="{{ $is('app.members*') }}" href="{{ route('app.members', $r) }}">@include('partials.icon', ['name' => 'users']) Memberships @if ($overdue)<span class="navcount" title="Payments overdue">{{ $overdue }}</span>@endif</a>@endif
-        @if ($r->allows('functions'))<a class="{{ $is('app.functions*') }}" href="{{ route('app.functions', $r) }}">@include('partials.icon', ['name' => 'timeline']) Conferencing</a>@endif
-        <a class="{{ $is('app.vouchers*') }}" href="{{ route('app.vouchers', $r) }}">@include('partials.icon', ['name' => 'gift']) Gift vouchers</a>
+        @if ($r->allows('pos') && auth()->user()->can_($r, 'manager'))<a class="{{ $is('app.tills*') }}{{ $is('app.zreport') }}" href="{{ route('app.tills', $r) }}">@include('partials.icon', ['name' => 'pound']) Tills &amp; cash-up</a>@endif
+        @if ($mgr && $r->allows('tips'))
+        <div class="nav-sec">Team</div>
+        <a class="{{ $is('app.rota*') }}" href="{{ route('app.rota', $r) }}">@include('partials.icon', ['name' => 'calendar']) Rota</a><a class="{{ $is('app.staff*') }}" href="{{ route('app.staff', $r) }}">@include('partials.icon', ['name' => 'team']) Staff</a><a class="{{ $is('app.tips*') }}" href="{{ route('app.tips', $r) }}">@include('partials.icon', ['name' => 'pound']) Tips &amp; service</a>
+        @endif
+        <div class="nav-sec">Business</div>
         <a class="{{ $is('app.reports*') }}" href="{{ route($mgr ? 'app.reports.money' : 'app.reports', $r) }}">@include('partials.icon', ['name' => 'chart']) Reports</a>
-        @if ($mgr)
-          <div class="nav-sec">Set up</div>
-          <a class="{{ $is('app.floor.edit') }}" href="{{ route('app.floor.edit', $r) }}">@include('partials.icon', ['name' => 'grid']) Tables &amp; dining areas</a>
-          <a class="{{ $is('app.settings.hours') }}" href="{{ route('app.settings.hours', $r) }}">@include('partials.icon', ['name' => 'clock']) Hours &amp; closures</a>
-          <a class="{{ $is('app.settings') || $is('app.settings.rules') || $is('app.settings.deposits') || $is('app.settings.google') ? 'on' : '' }}" href="{{ route('app.settings', $r) }}">@include('partials.icon', ['name' => 'settings']) Settings</a>
-          <a class="{{ $is('app.settings.widget') }}" href="{{ route('app.settings.widget', $r) }}">@include('partials.icon', ['name' => 'code']) Website widget</a>
-          <a class="{{ $is('app.team') }}" href="{{ route('app.team', $r) }}">@include('partials.icon', ['name' => 'team']) Team</a>
-          <a class="{{ $is('app.settings.modules') }}" href="{{ route('app.settings.modules', $r) }}">@include('partials.icon', ['name' => 'grid']) Modules</a>
-        @endif
-        @if ($mgr)
-          <div class="nav-sec">Design</div>
-          <a class="{{ request()->routeIs('app.design') ? 'on' : '' }}" href="{{ route('app.design', $r) }}">@include('partials.icon', ['name' => 'palette']) Design studio</a>
-          <a class="{{ $is('app.design.brand') }}" href="{{ route('app.design.brand', $r) }}">@include('partials.icon', ['name' => 'image']) Brand kit</a>
-          <a class="{{ request()->routeIs('app.design.edit') && request()->route('kind') === 'booking' ? 'on' : '' }}" href="{{ route('app.design.edit', [$r, 'booking']) }}">@include('partials.icon', ['name' => 'globe']) Booking page</a>
-          <a class="{{ $is('app.design.messages') || (request()->routeIs('app.design.edit') && request()->route('kind') === 'email') ? 'on' : '' }}" href="{{ route('app.design.messages', $r) }}">@include('partials.icon', ['name' => 'type']) Emails &amp; texts</a>
-          <a class="{{ request()->routeIs('app.design.edit') && request()->route('kind') === 'voucher' ? 'on' : '' }}" href="{{ route('app.design.edit', [$r, 'voucher']) }}">@include('partials.icon', ['name' => 'card']) Voucher design</a>
-          <a class="{{ $is('app.design.poster*') || (request()->routeIs('app.design.edit') && request()->route('kind') === 'qrcard') ? 'on' : '' }}" href="{{ route('app.design', $r) }}#print">@include('partials.icon', ['name' => 'print']) Print &amp; QR</a>
-        @endif
         @if ($own)
           <a class="{{ $is('app.billing') }}" href="{{ route('app.billing', $r) }}">@include('partials.icon', ['name' => 'pound']) Plan &amp; billing</a>
         @endif
+        @if ($mgr)
+          <div class="nav-sec">Set up</div>
+          <a class="{{ request()->routeIs('app.settings', 'app.settings.rules', 'app.settings.deposits', 'app.settings.google', 'app.settings.hours', 'app.settings.widget', 'app.settings.takeaway', 'app.settings.legal', 'app.team') ? 'on' : '' }}" href="{{ route('app.settings', $r) }}">@include('partials.icon', ['name' => 'settings']) Settings</a>
+          <a class="{{ $is('app.floor.edit') }}" href="{{ route('app.floor.edit', $r) }}">@include('partials.icon', ['name' => 'grid']) Tables &amp; dining areas</a>
+          <a class="{{ $is('app.settings.modules') }}" href="{{ route('app.settings.modules', $r) }}">@include('partials.icon', ['name' => 'grid']) Modules</a>
+          <a class="{{ request()->routeIs('app.design*') ? 'on' : '' }}" href="{{ route('app.design', $r) }}">@include('partials.icon', ['name' => 'palette']) Design studio</a>
+        @endif
       </nav>
+      <script>
+      /* Fold menu sections away by tapping their heading; remembered in this browser. The section with the open page always shows. */
+      (function () {
+        var nav = document.currentScript.previousElementSibling, KEY = 'bsNavShut', shut = [];
+        try { shut = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { shut = []; }
+        nav.querySelectorAll('.nav-sec').forEach(function (h) {
+          var name = h.textContent.trim(), items = [], n = h.nextElementSibling;
+          while (n && !n.classList.contains('nav-sec')) { if (n.tagName === 'A') { items.push(n); } n = n.nextElementSibling; }
+          if (!items.length) { return; }
+          h.setAttribute('role', 'button'); h.tabIndex = 0;
+          function set(off) { items.forEach(function (a) { a.hidden = off; }); h.classList.toggle('shut', off); h.setAttribute('aria-expanded', off ? 'false' : 'true'); }
+          set(shut.indexOf(name) > -1 && !items.some(function (a) { return a.classList.contains('on'); }));
+          function flip() {
+            var off = !h.classList.contains('shut'); set(off);
+            shut = shut.filter(function (x) { return x !== name; }); if (off) { shut.push(name); }
+            try { localStorage.setItem(KEY, JSON.stringify(shut)); } catch (e) { /* private mode */ }
+          }
+          h.addEventListener('click', flip);
+          h.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip(); } });
+        });
+      })();
+      </script>
     @endif
     <div class="side-foot">
       <div style="font-weight:700">{{ auth()->user()->name }}</div>
