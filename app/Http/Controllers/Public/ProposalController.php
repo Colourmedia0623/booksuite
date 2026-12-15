@@ -174,7 +174,7 @@ class ProposalController extends Controller
                 $d = $request->validate(['id' => 'nullable|string|max:12', 'cat' => 'required|in:' . implode(',', array_keys(\App\Support\WeddingPlan::CATEGORIES)), 'name' => 'required|string|max:100',
                     'status' => 'required|in:' . implode(',', array_keys(\App\Support\WeddingPlan::STATUSES)), 'contact' => 'nullable|string|max:190', 'cost' => 'nullable|numeric|min:0|max:1000000',
                     'paid' => 'nullable|numeric|min:0|max:1000000', 'notes' => 'nullable|string|max:300']);
-                $row = ['id' => $d['id'] ?: \Illuminate\Support\Str::random(8), 'cat' => $d['cat'], 'name' => strip_tags($d['name']), 'status' => $d['status'], 'contact' => strip_tags((string) ($d['contact'] ?? '')),
+                $row = ['id' => ($d['id'] ?? null) ?: \Illuminate\Support\Str::random(8), 'cat' => $d['cat'], 'name' => strip_tags($d['name']), 'status' => $d['status'], 'contact' => strip_tags((string) ($d['contact'] ?? '')),
                     'cost' => (int) round(((float) ($d['cost'] ?? 0)) * 100), 'paid' => (int) round(((float) ($d['paid'] ?? 0)) * 100), 'notes' => strip_tags((string) ($d['notes'] ?? ''))];
                 $list = collect((array) $p['suppliers'])->reject(fn ($s) => ($s['id'] ?? '') === $row['id']);
                 $p['suppliers'] = $list->push($row)->values()->take(80)->all();
