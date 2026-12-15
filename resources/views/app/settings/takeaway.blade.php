@@ -30,6 +30,13 @@
       <p style="margin:14px 0 0"><span class="muted" style="font-size:13px">How it looks:</span> <a href="{{ $url }}" target="_blank" rel="noopener" style="{{ $btnStyle }}">{{ $btn }}</a></p>
       <p class="muted" style="font-size:13px;margin-top:12px">Already using the booking widget? The script only needs adding once per page.</p>
     </div>
+    <form class="card" method="post" action="{{ route('app.settings.takeaway.save', $r) }}" id="times">
+      @csrf <input type="hidden" name="part" value="times">
+      <h2>When guests can collect</h2>
+      <p class="muted" style="margin-top:0">The times guests can choose for collection or delivery, and how far apart they are. Notice (currently {{ $s['collection_lead'] }} minutes) is in <a href="{{ route('app.orders', $r) }}">Ordering settings</a>.</p>
+      @include('app.partials.order-times')
+      <button class="btn btn-primary" style="margin-top:12px">Save times</button>
+    </form>
     <form class="card" method="post" action="{{ route('app.settings.takeaway.save', $r) }}">
       @csrf
       <h2>How the page looks</h2>
