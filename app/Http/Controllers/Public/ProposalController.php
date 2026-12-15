@@ -110,7 +110,7 @@ class ProposalController extends Controller
             unset($site['photo']);
         }
         $site = array_merge($site, ['title' => strip_tags($d['title']), 'names' => strip_tags($d['names']), 'text' => strip_tags((string) ($d['text'] ?? '')), 'contact' => strip_tags((string) ($d['contact'] ?? '')),
-            'published' => $request->has('publish') ? $request->input('publish') === '1' : $request->boolean('published'), 'replies' => $request->boolean('replies'), 'reply_by' => $d['reply_by'] ?? null,
+            'published' => $request->has('publish') ? $request->input('publish') === '1' : ($request->has('published') ? $request->boolean('published') : ! empty($site['published'])), 'replies' => $request->boolean('replies'), 'reply_by' => $d['reply_by'] ?? null,
             'reply_text' => strip_tags((string) ($d['reply_text'] ?? '')), 'theme' => $d['theme'] ?? ($site['theme'] ?? 'coast'), 'font' => $d['font'] ?? ($site['font'] ?? 'serif')]);
         $p['site'] = $site;
         $f->update(['planner' => $p, 'site_slug' => $d['slug']]);
