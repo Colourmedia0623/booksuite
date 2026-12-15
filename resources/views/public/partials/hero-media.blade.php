@@ -1,0 +1,29 @@
+{{-- The big panel on Modern pages: a looping video, a fading slideshow, or one photo. Needs $r; $fallback is the single photo. --}}
+@php
+  $disk = \Illuminate\Support\Facades\Storage::disk('public');
+  $heroVid = (string) $r->setting('hero_video');
+  $heroPics = array_map(fn ($p) => $disk->url($p), array_values(array_filter((array) $r->setting('hero_photos'))));
+  if ($fallback && ! $heroPics) { $heroPics = [$fallback]; }
+@endphp
+@if ($heroVid)
+  <video class="hero-vid" src="{{ $disk->url($heroVid) }}" @if ($heroPics) poster="{{ $heroPics[0] }}" @endif autoplay muted loop playsinline aria-label="{{ $r->name }}"></video>
+@elseif (count($heroPics) > 1)
+  <div class="hero-show" data-hero-show aria-label="{{ $r->name }}">
+    @foreach ($heroPics as $i => $u)<img src="{{ $u }}" alt="{{ $i === 0 ? $r->name : '' }}" class="{{ $i === 0 ? 'on' : '' }}" @if ($i > 0) loading="lazy" @endif>@endforeach
+    <div class="hero-dots">@foreach ($heroPics as $i => $u)<button type="button" class="{{ $i === 0 ? 'on' : '' }}" aria-label="Photo {{ $i + 1 }}"></button>@endforeach</div>
+  </div>
+  @once<script>
+  /* Fade the slideshow every 5 seconds; dots jump to a photo. Stays on the first photo for people who prefer less motion. */
+  document.querySelectorAll('[data-hero-show]').forEach(function (box) {
+    var imgs = box.querySelectorAll('img'), dots = box.querySelectorAll('.hero-dots button'), i = 0, t;
+    function go(n) { imgs[i].classList.remove('on'); dots[i].classList.remove('on'); i = (n + imgs.length) % imgs.length; imgs[i].classList.add('on'); dots[i].classList.add('on'); }
+    function run() { clearInterval(t); if (!matchMedia('(prefers-reduced-motion: reduce)').matches) { t = setInterval(function () { go(i + 1); }, 5000); } }
+    dots.forEach(function (d, n) { d.addEventListener('click', function () { go(n); run(); }); });
+    run();
+  });
+  </script>@endonce
+@elseif ($heroPics)
+  <img src="{{ $heroPics[0] }}" alt="{{ $r->name }}">
+@else
+  <span class="shc-noimg"></span>
+@endif

@@ -14,7 +14,7 @@
       <p class="sh-msg" style="text-align:center;font-size:17px">Online booking isn’t available right now.@if ($r->phone) Please call us on <a href="tel:{{ preg_replace('/[^\d+]/', '', $r->phone) }}">{{ $r->phone }}</a>.@endif</p>
     @else
     <div class="bm-split" data-step="pick">
-      <div class="sh-hero bm-hero">@if ($hero)<img src="{{ $hero }}" alt="{{ $r->name }}">@else<span class="shc-noimg"></span>@endif</div>
+      <div class="sh-hero bm-hero">@include('public.partials.hero-media', ['fallback' => $hero])</div>
       <div class="bm-side">
         <div class="bm-progress" aria-hidden="true"><i class="on"></i><i></i></div>
         <h1 class="bm-big">Reserve a table. <span>Pick a time, we’ll save you a seat.</span></h1>

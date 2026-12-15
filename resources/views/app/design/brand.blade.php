@@ -24,6 +24,20 @@
         @if ($photo)<label class="check" style="margin-top:8px"><input type="checkbox" name="remove_photo" value="1"> Remove photo</label>@endif</div>
     </div>
   </div>
+  @php $heroPhotos = array_values(array_filter((array) ($s['hero_photos'] ?? []))); $heroVideo = $s['hero_video'] ?? ''; $disk = \Illuminate\Support\Facades\Storage::disk('public'); @endphp
+  <div class="card" id="slideshow">
+    <h2>Slideshow and video</h2>
+    <p class="muted" style="margin-top:0">For the big panel on the left of your Modern booking and takeaway pages. Add several photos and they fade from one to the next, or add a short video that plays on a silent loop. With neither, your photo above is used. Only use photos and videos you own or have permission to use.</p>
+    @if ($heroPhotos)
+      <div class="bk-heros">@foreach ($heroPhotos as $p)<label class="bk-hero"><img src="{{ $disk->url($p) }}" alt=""><span><input type="checkbox" name="hero_remove[]" value="{{ $p }}"> Remove</span></label>@endforeach</div>
+    @endif
+    <label class="field"><span>Add photos <small class="muted">({{ count($heroPhotos) }} of 8; JPG, PNG or WebP, up to 8MB each. Tall or square photos fill the panel best.)</small></span><input type="file" name="hero_photos[]" accept="image/jpeg,image/png,image/webp" multiple></label>
+    <div class="bk-row" style="margin-top:10px">
+      <div class="bk-img bk-photo">@if ($heroVideo)<video src="{{ $disk->url($heroVideo) }}" muted loop playsinline autoplay style="width:100%;height:100%;object-fit:cover"></video>@else<span class="muted">No video</span>@endif</div>
+      <div><label class="field" style="margin:0"><span>Video <small class="muted">(MP4, WebM or MOV, up to 40MB. Plays silently on a loop; a video shows instead of the slideshow.)</small></span><input type="file" name="hero_video" accept="video/mp4,video/webm,video/quicktime"></label>
+        @if ($heroVideo)<label class="check" style="margin-top:8px"><input type="checkbox" name="remove_hero_video" value="1"> Remove video</label>@endif</div>
+    </div>
+  </div>
   <div class="card">
     <h2>Colours and fonts</h2>
     <div class="grid-4">

@@ -42,11 +42,15 @@ class DesignController extends Controller
             'photo' => 'nullable|file|mimes:jpg,jpeg,png,webp|max:8192',
             'remove_logo' => 'nullable|boolean',
             'remove_photo' => 'nullable|boolean',
+            'hero_photos' => 'nullable|array|max:8', 'hero_photos.*' => 'file|mimes:jpg,jpeg,png,webp|max:8192',
+            'hero_remove' => 'nullable|array', 'hero_remove.*' => 'string',
+            'hero_video' => 'nullable|file|mimetypes:video/mp4,video/webm,video/quicktime|max:40960',
+            'remove_hero_video' => 'nullable|boolean',
             'brand_colour' => array_merge(['required'], $hex),
             'w_text' => array_merge(['required'], $hex),
             'font_head' => 'required|in:' . implode(',', array_keys(MenuPrint::FONTS)),
             'font_body' => 'required|in:' . implode(',', array_keys(MenuPrint::FONTS)),
-        ], ['logo.mimes' => 'The logo must be a PNG, JPG or WebP image.', 'photo.mimes' => 'The photo must be a JPG, PNG or WebP image.']);
+        ], ['logo.mimes' => 'The logo must be a PNG, JPG or WebP image.', 'photo.mimes' => 'The photo must be a JPG, PNG or WebP image.', 'hero_photos.*.mimes' => 'Slideshow photos must be JPG, PNG or WebP images.', 'hero_photos.*.max' => 'Each slideshow photo must be under 8MB.', 'hero_video.mimetypes' => 'The video must be an MP4, WebM or MOV file.', 'hero_video.max' => 'The video must be under 40MB.', 'hero_photos.max' => 'Add up to 8 slideshow photos.']);
         $s = $restaurant->settings ?? [];
         foreach (['logo', 'photo'] as $k) {
             if ($request->boolean('remove_' . $k) && ! empty($s[$k])) {
@@ -59,6 +63,20 @@ class DesignController extends Controller
                 }
                 $s[$k] = $request->file($k)->store('brand/' . $restaurant->id, 'public');
             }
+        }
+        // Big photo panel on Modern booking and takeaway pages: a slideshow and/or a looping video.
+        $hero = array_values(array_filter((array) ($s['hero_photos'] ?? [])));
+        foreach ((array) ($d['hero_remove'] ?? []) as $p) {
+            if (in_array($p, $hero, true)) { Storage::disk('public')->delete($p); $hero = array_values(array_diff($hero, [$p])); }
+        }
+        foreach ((array) $request->file('hero_photos', []) as $f) {
+            if (count($hero) < 8) { $hero[] = $f->store('brand/' . $restaurant->id . '/hero', 'public'); }
+        }
+        $s['hero_photos'] = $hero;
+        if ($request->boolean('remove_hero_video') && ! empty($s['hero_video'])) { Storage::disk('public')->delete($s['hero_video']); $s['hero_video'] = ''; }
+        if ($request->hasFile('hero_video')) {
+            if (! empty($s['hero_video'])) { Storage::disk('public')->delete($s['hero_video']); }
+            $s['hero_video'] = $request->file('hero_video')->store('brand/' . $restaurant->id . '/hero', 'public');
         }
         $s['w_text'] = $d['w_text'];
         $s['font_head'] = $d['font_head'];
