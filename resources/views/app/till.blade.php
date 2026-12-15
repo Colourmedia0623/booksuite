@@ -86,7 +86,7 @@
   <dialog class="tdlg" data-dlg><form method="dialog" data-dlgform></form></dialog>
   <div class="ttoast" data-toast hidden></div>
 </div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js" integrity="sha384-mZT2gIty7ZDdOGkxfP6joZcYdMW1Jvj9dRlfpTmaJAKKXTqzygtB22k7FLe+KZC1" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <script src="{{ asset('assets/scan.js') }}?v={{ @filemtime(public_path('assets/scan.js')) }}"></script>
 <script src="{{ asset('assets/till.js') }}?v={{ @filemtime(public_path('assets/till.js')) }}"></script>
 </body>

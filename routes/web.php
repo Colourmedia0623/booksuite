@@ -598,6 +598,11 @@ Route::middleware('auth')->group(function () {
         });
     });
 
+    // Two-step sign-in for admins (outside the admin group, which sends people here).
+    Route::get('/admin/two-step', [\App\Http\Controllers\TwoStepController::class, 'show'])->name('two-step');
+    Route::post('/admin/two-step/setup', [\App\Http\Controllers\TwoStepController::class, 'confirm'])->middleware('throttle:10,10')->name('two-step.confirm');
+    Route::post('/admin/two-step', [\App\Http\Controllers\TwoStepController::class, 'verify'])->middleware('throttle:6,10')->name('two-step.verify');
+    Route::post('/admin/two-step/off', [\App\Http\Controllers\TwoStepController::class, 'disable'])->middleware('throttle:6,10')->name('two-step.disable');
     Route::middleware('admin')->prefix('/admin')->name('admin.')->group(function () {
         Route::get('/', \App\Http\Controllers\Admin\DashboardController::class)->name('dashboard');
         Route::get('/restaurants', [AdminController::class, 'index'])->name('index');

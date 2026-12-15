@@ -1,6 +1,6 @@
 @extends('layouts.bare')
 @section('title', $t->name . ' · ' . $r->name)
-@push('head')<style>:root { {!! $r->widgetVars() !!} }</style>@if ($t->lat && $t->lng)<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">@endif @endpush
+@push('head')<style>:root { {!! $r->widgetVars() !!} }</style>@if ($t->lat && $t->lng)<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" integrity="sha384-c6Rcwz4e4CITMbu/NBmnNS8yN2sC3cUElMEMfP3vqqKFp7GOYaaBBCqmaWBjmkjb" crossorigin="anonymous" referrerpolicy="no-referrer">@endif @endpush
 @section('content')
 @php
   $m = fn ($p) => \App\Models\Booking::money((int) $p);
@@ -133,7 +133,7 @@
 </div>
 @endsection
 @push('scripts')
-@if ($t->lat && $t->lng)<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+@if ($t->lat && $t->lng)<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha384-NElt3Op+9NBMCYaef5HxeJmU4Xeard/Lku8ek6hoPTvYkQPh3zLIrJP7KiRocsxO" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <script>(function () { var el = document.getElementById('rm-map'); if (!el || !window.L) { return; } var p = [+el.dataset.lat, +el.dataset.lng]; var m = L.map(el, { scrollWheelZoom: false }).setView(p, 12); L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '&copy; OpenStreetMap contributors' }).addTo(m); L.marker(p).addTo(m); })();</script>@endif
 <script src="{{ asset('assets/staycal.js') }}?v={{ @filemtime(public_path('assets/staycal.js')) }}"></script>
 @if ($embed)<script>(function () { function h() { if (window.parent !== window) { window.parent.postMessage({ booksuite: 'height', h: document.documentElement.scrollHeight }, '*'); } } addEventListener('load', h); new ResizeObserver(h).observe(document.body); })();</script>@endif

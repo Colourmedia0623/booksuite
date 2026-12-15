@@ -8,6 +8,29 @@ use Laravel\Cashier\Http\Controllers\WebhookController;
 /** Cashier handles subscriptions; deposits are picked out here. */
 class StripeWebhookController extends WebhookController
 {
+    /**
+     * Never trust what was posted: fetch the event from Stripe by its id and act only on Stripe's own copy.
+     * A forged "paid" message has no real event behind it, so it's ignored. (The webhook signing secret,
+     * when set, is checked by Cashier as well.)
+     */
+    public function handleWebhook(\Illuminate\Http\Request $request)
+    {
+        $id = (string) (json_decode($request->getContent(), true)['id'] ?? '');
+        $stripe = app(Payments::class)->stripe();
+        if (! preg_match('/^evt_[A-Za-z0-9]+$/', $id) || ! $stripe) {
+            return new \Symfony\Component\HttpFoundation\Response('Unknown event', 400);
+        }
+        try {
+            $event = $stripe->events->retrieve($id);
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('Stripe webhook: event not found at Stripe, ignored', ['id' => $id]);
+            return new \Symfony\Component\HttpFoundation\Response('Unknown event', 400);
+        }
+        $verified = \Illuminate\Http\Request::create($request->getRequestUri(), 'POST', [], [], [], $request->server->all(), json_encode($event->toArray()));
+        $verified->headers->replace($request->headers->all());
+        return parent::handleWebhook($verified);
+    }
+
     protected function handleCheckoutSessionCompleted(array $payload)
     {
         $session = $payload['data']['object'] ?? [];
