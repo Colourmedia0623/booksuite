@@ -23,6 +23,16 @@
         @endphp
         @foreach ($groups as $gk => $grp)
           <tr class="afeat-mod"><td colspan="4"><b>{{ $grp['name'] }}</b>@if ($gk !== 'extras') <span class="pill {{ \App\Support\Modules::on($r, $gk) ? 'pill-ok' : 'pill-off' }}">{{ \App\Support\Modules::on($r, $gk) ? 'Module on' : 'Module off' }}</span>@endif<div class="muted" style="font-size:12.5px;font-weight:400">{{ $grp['desc'] }}</div></td></tr>
+        @if ($gk === 'catering')
+          <tr>
+            <td><b>Table bookings</b><div class="muted" style="font-size:13px">Switch off for a business that doesn’t take table bookings, such as a takeaway. Its calendar, floor plan and table booking page are hidden.</div></td>
+            <td>—</td>
+            <td><div class="seg seg-sm" role="radiogroup" aria-label="Table bookings">
+              @foreach (['on' => 'On', 'off' => 'Off'] as $v => $t)<label><input type="radio" name="tables" value="{{ $v }}" @checked(($r->takesTables() ? 'on' : 'off') === $v)> {{ $t }}</label>@endforeach
+            </div></td>
+            <td>@if ($r->takesTables())<span class="pill pill-ok">On</span>@else<span class="pill pill-off">Off</span>@endif</td>
+          </tr>
+        @endif
         @foreach (array_intersect_key(Restaurant::FEATURES, array_flip($grp['keys'])) as $k => [$label, $desc])
           @php $state = $r->featureState($k); $inPlan = $r->planAllows($k); @endphp
           <tr>

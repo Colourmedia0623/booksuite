@@ -58,11 +58,11 @@ class Modules
         return null;
     }
 
-    /** A module is on when all of its features are (Tables: always, as every plan has table bookings). */
+    /** A module is on when all of its features are (Tables: unless switched off for a business that doesn't take table bookings). */
     public static function on(Restaurant $r, string $key): bool
     {
         if ($key === 'catering') {
-            return true;
+            return $r->takesTables();
         }
         // Holiday lets runs on the accommodation engine; the Accommodation module itself is the rooms side.
         if ($key === 'accommodation') {

@@ -23,7 +23,7 @@ class DiaryController extends Controller
             : $u->allRestaurants();
         $groups = $u->groups()->get();
         if ($list->count() === 1 && $groups->isEmpty() && ! $request->query('all')) {
-            return redirect()->route('app.diary', $list->first());
+            return redirect()->to($list->first()->homeUrl());
         }
         // Restaurants this person owns that aren't in a group yet: they can start one.
         $ownable = $list->filter(fn ($r) => ! $r->group_id && $u->can_($r, 'owner'));
@@ -32,7 +32,7 @@ class DiaryController extends Controller
 
     public function today(Restaurant $restaurant)
     {
-        return redirect()->route('app.diary', $restaurant);
+        return redirect()->to($restaurant->homeUrl());
     }
 
     private function day(Request $request, Restaurant $r): CarbonImmutable
@@ -63,6 +63,7 @@ class DiaryController extends Controller
 
     public function diary(Request $request, Restaurant $restaurant)
     {
+        if (! $restaurant->takesTables()) { return redirect()->to($restaurant->homeUrl()); }
         $day = $this->day($request, $restaurant);
         $bookings = $this->bookingsOn($restaurant, $day);
         $live = $bookings->whereIn('status', ['pending', 'confirmed', 'arrived', 'seated', 'completed', 'awaiting_payment']);

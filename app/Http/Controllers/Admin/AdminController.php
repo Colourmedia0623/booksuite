@@ -37,8 +37,11 @@ class AdminController extends Controller
         $d = $request->validate([
             'f' => 'nullable|array', 'f.*' => 'in:plan,on,off',
             'limits.tables' => 'nullable|integer|min:0|max:1000', 'limits.staff' => 'nullable|integer|min:0|max:1000', 'limits.tills' => 'nullable|integer|min:0|max:1000',
-            'note' => 'nullable|string|max:500',
+            'note' => 'nullable|string|max:500', 'tables' => 'nullable|in:on,off',
         ]);
+        if (isset($d['tables'])) {
+            $restaurant->settings = array_merge($restaurant->settings ?? [], ['tables_off' => $d['tables'] === 'off']);
+        }
         $on = $off = [];
         foreach (Restaurant::FEATURES as $k => $_) {
             $v = $d['f'][$k] ?? 'plan';
@@ -65,18 +68,21 @@ class AdminController extends Controller
         $d = $request->validate([
             'name' => 'required|string|max:120', 'town' => 'nullable|string|max:80',
             'owner_name' => 'required|string|max:120', 'owner_email' => 'required|email|max:190',
-            'modules' => 'nullable|array', 'modules.*' => 'in:' . implode(',', $mods),
+            'modules' => 'required|array|min:1', 'modules.*' => 'in:' . implode(',', $mods),
             'comped' => 'nullable|boolean', 'send' => 'nullable|boolean', 'phone' => 'nullable|string|max:40',
         ]);
         $email = strtolower(trim($d['owner_email']));
-        $chosen = array_values(array_unique(array_merge(['catering'], $d['modules'] ?? [])));
+        $chosen = array_values(array_unique($d['modules']));
         [$r, $user, $new] = \Illuminate\Support\Facades\DB::transaction(function () use ($d, $email, $chosen, $request) {
             $r = Restaurant::create(['name' => $d['name'], 'town' => $d['town'] ?? null, 'email' => $email, 'phone' => $d['phone'] ?? null, 'trial_ends_at' => now()->addDays((int) config('booksuite.trial_days', 30))]);
             // Switch on the chosen modules' features; the rest follow the plan.
             $on = [];
             foreach ($chosen as $k) { if ($k !== 'catering') { $on = array_merge($on, \App\Support\Modules::LIST[$k][3]); } }
-            $off = in_array('accommodation', $chosen, true) || ! in_array('lets', $chosen, true) ? [] : [];
-            $r->forceFill(['features' => $on ? ['on' => array_values(array_unique($on)), 'off' => $off, 'limits' => [], 'note' => 'Set up by BookSuite', 'by' => $request->user()->email, 'at' => now()->toIso8601String()] : null, 'comped' => (bool) ($d['comped'] ?? false)])->save();
+            $r->forceFill(['features' => $on ? ['on' => array_values(array_unique($on)), 'off' => [], 'limits' => [], 'note' => 'Set up by BookSuite', 'by' => $request->user()->email, 'at' => now()->toIso8601String()] : null, 'comped' => (bool) ($d['comped'] ?? false)])->save();
+            if (! in_array('catering', $chosen, true)) {
+                $r->settings = array_merge($r->settings ?? [], ['tables_off' => true]);
+                $r->save();
+            }
             if (in_array('lets', $chosen, true) && ! in_array('accommodation', $chosen, true)) {
                 // A letting agency: holiday lets without the hotel rooms side.
                 $r->settings = array_merge($r->settings ?? [], ['stays_index' => 'properties']);

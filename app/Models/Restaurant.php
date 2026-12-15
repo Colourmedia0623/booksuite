@@ -535,6 +535,35 @@ class Restaurant extends Model
         return $this->planAllows($feature);
     }
 
+    /** Takes table bookings. A takeaway, a holiday-let agency or a spa may not. */
+    public function takesTables(): bool
+    {
+        return empty(($this->settings ?? [])['tables_off']);
+    }
+
+    /** Where staff land when they open this business: the calendar, or the first thing it does when it has no tables. */
+    public function homeUrl(): string
+    {
+        if ($this->takesTables()) { return route('app.diary', $this); }
+        if ($this->allows('ordering')) { return route('app.orders', $this); }
+        if ($this->allows('lets')) { return route('app.lets.index', $this); }
+        if ($this->hasAccommodation()) { return route('app.stays.desk', $this); }
+        if ($this->allows('functions')) { return route('app.functions', $this); }
+        if (\App\Support\Modules::areas($this)) { return route('app.spa', $this); }
+        return route('app.hub', $this);
+    }
+
+    /** The guest-facing page to send people to when there's no table booking page. */
+    public function mainPublicUrl(): ?string
+    {
+        if ($this->allows('ordering') && (! empty(($this->settings ?? [])['collection_on']) || ! empty(($this->settings ?? [])['delivery_on']))) { return route('public.order', $this); }
+        if ($this->allows('lets')) { return route('public.properties', $this); }
+        if ($this->hasAccommodation()) { return route('public.stay.search', $this); }
+        if ($a = \App\Support\Modules::areas($this)) { return route('public.leisure', [$this, $a[0]]); }
+        if ($this->allows('functions')) { return route('public.groups', $this); }
+        return null;
+    }
+
     /** The Accommodation module itself (rooms, front desk, housekeeping), not just the engine Holiday lets uses. */
     public function hasAccommodation(): bool
     {

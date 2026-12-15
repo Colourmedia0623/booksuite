@@ -28,17 +28,21 @@
         <a class="{{ $is('app.hub') }}" href="{{ route('app.hub', $r) }}">@include('partials.icon', ['name' => 'bag']) Booking hub @if ($hubCount)<span class="navcount" title="In the basket">{{ $hubCount }}</span>@endif</a>
         @php $inboxCount = \App\Models\Conversation::where('restaurant_id', $r->id)->where('status', 'open')->where('needs_staff', true)->count(); @endphp
         <a class="{{ $is('app.inbox') }}" href="{{ route('app.inbox', $r) }}">@include('partials.icon', ['name' => 'msg']) Inbox @if ($inboxCount)<span class="navcount" title="Need a reply">{{ $inboxCount }}</span>@endif</a>
-        <div class="nav-sec">Dining</div>
+        <div class="nav-sec">{{ $r->takesTables() ? 'Dining' : 'Menu' }}</div>
+        @if ($r->takesTables())
         <a class="{{ $is('app.diary') }}" href="{{ route('app.diary', $r) }}">@include('partials.icon', ['name' => 'calendar']) Calendar @if ($pendingCount)<span class="count" title="To confirm">{{ $pendingCount }}</span>@endif</a>
         <a class="{{ $is('app.floor') }}" href="{{ route('app.floor', $r) }}">@include('partials.icon', ['name' => 'floor']) Floor plan</a>
         <a class="{{ $is('app.waitlist') }}" href="{{ route('app.waitlist', $r) }}">@include('partials.icon', ['name' => 'hourglass']) Waitlist</a>
         @php $newEnq = $r->enquiries()->where('status', 'new')->count(); @endphp
         <a class="{{ $is('app.groups*') }}" href="{{ route('app.groups', $r) }}">@include('partials.icon', ['name' => 'cake']) Groups @if ($newEnq)<span class="navcount">{{ $newEnq }}</span>@endif</a>
         <a class="{{ $is('app.events*') }}" href="{{ route('app.events', $r) }}">@include('partials.icon', ['name' => 'sparkle']) Events</a>
+        @endif
         <a class="{{ $is('app.menu*') }}" href="{{ route('app.menu', $r) }}">@include('partials.icon', ['name' => 'utensils']) Menu</a>
         @if ($mgr && $r->allows('boards'))<a class="{{ $is('app.boards*') }}" href="{{ route('app.boards', $r) }}">@include('partials.icon', ['name' => 'grid']) Menu screens</a>@endif
+        @if ($r->takesTables())
         <a href="{{ $r->publicUrl() }}" target="_blank" rel="noopener">@include('partials.icon', ['name' => 'globe']) Table booking page</a>
         @if ($mgr)<a class="{{ request()->routeIs('app.settings.widget') ? 'on' : '' }}" href="{{ route('app.settings.widget', $r) }}">@include('partials.icon', ['name' => 'code']) On your website</a>@endif
+        @endif
         <div class="nav-sec">Guests</div>
         <a class="{{ $is('app.guests*') }}" href="{{ route('app.guests', $r) }}">@include('partials.icon', ['name' => 'users']) Guests</a>
         @if ($mgr)<a class="{{ $is('app.campaigns*') }}" href="{{ route('app.campaigns', $r) }}">@include('partials.icon', ['name' => 'mail']) Guest emails</a>@endif

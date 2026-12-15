@@ -15,10 +15,10 @@
       <label class="field"><span>Phone <small class="muted">(optional)</small></span><input name="phone" value="{{ old('phone') }}" maxlength="40"></label>
     </div>
     <h2 style="margin:18px 0 6px">Modules</h2>
-    <p class="muted" style="margin:0 0 10px;font-size:13.5px">Tables is always included. Tick what else they’ve bought. You can change this later under Modules.</p>
+    <p class="muted" style="margin:0 0 10px;font-size:13.5px">Tick what they’ve bought. Leave Tables off for a business that doesn’t take table bookings, such as a takeaway. You can change this later under Modules.</p>
     <div class="nb-mods">
       @foreach (\App\Support\Modules::LIST as $k => $m)
-        <label class="nb-mod {{ $k === 'catering' ? 'fixed' : '' }}"><input type="checkbox" name="modules[]" value="{{ $k }}" @checked($k === 'catering' || in_array($k, old('modules', []), true)) @disabled($k === 'catering')><span><b>{{ $m[0] }}</b><small>{{ \Illuminate\Support\Str::limit($m[1], 90) }}</small></span></label>
+        <label class="nb-mod"><input type="checkbox" name="modules[]" value="{{ $k }}" @checked(in_array($k, old('modules', ['catering']), true))><span><b>{{ $m[0] }}</b><small>{{ \Illuminate\Support\Str::limit($m[1], 90) }}</small></span></label>
       @endforeach
     </div>
     <label class="check" style="margin-top:14px"><input type="checkbox" name="comped" value="1" @checked(old('comped'))> Free access (no subscription needed)</label>

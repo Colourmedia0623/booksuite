@@ -28,12 +28,18 @@ class BookController extends Controller
     /** Full booking page: booksuite.co.uk/r/{slug} */
     public function page(Restaurant $restaurant)
     {
+        if (! $restaurant->takesTables()) {
+            // No table bookings: send guests to what this business does take.
+            abort_unless($to = $restaurant->mainPublicUrl(), 404);
+            return redirect()->to($to);
+        }
         return view('public.book', $this->common($restaurant) + ['embed' => false]);
     }
 
     /** The same, framed inside the restaurant's own website or the Green Dining Guide. */
     public function embed(Request $request, Restaurant $restaurant)
     {
+        abort_unless($restaurant->takesTables(), 404);
         return response()
             ->view('public.book', $this->common($restaurant) + ['embed' => true, 'src' => $request->query('src') === 'gdg' ? 'gdg' : 'widget'])
             ->header('Content-Security-Policy', 'frame-ancestors *')
@@ -70,6 +76,7 @@ class BookController extends Controller
 
     public function book(Request $request, Restaurant $restaurant, Bookings $svc, Payments $payments)
     {
+        abort_unless($restaurant->takesTables(), 404);
         if (! $restaurant->isLive()) {
             return response()->json(['error' => 'Online booking isn’t available right now.'], 400);
         }
