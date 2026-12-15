@@ -20,7 +20,7 @@ class SiteImagesController extends Controller
         $d = $request->validate(['key' => 'required|in:' . implode(',', array_keys(SiteImages::SLOTS)), 'image' => 'required|file|mimes:jpg,jpeg,png,webp|max:10240'],
             ['image.mimes' => 'Use a JPG, PNG or WebP image.', 'image.max' => 'That image is over 10MB. Make it smaller and try again.']);
         $this->remove($d['key']);
-        $request->file('image')->storeAs('site', $d['key'] . '.' . strtolower($request->file('image')->getClientOriginalExtension() ?: 'jpg'), 'public');
+        $request->file('image')->storeAs('site', $d['key'] . '.' . ($request->file('image')->extension() === 'png' ? 'png' : ($request->file('image')->extension() === 'webp' ? 'webp' : 'jpg')) /* from the file's content, never the name it came with */, 'public');
         return back()->with('ok', 'Photo added: ' . SiteImages::SLOTS[$d['key']][0] . '.');
     }
 
