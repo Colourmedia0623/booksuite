@@ -24,18 +24,18 @@
       <a class="venue" href="{{ route('app', ['all' => 1]) }}" title="Switch restaurant">{{ $r->name }}<small>{{ $r->town ?: 'Switch restaurant' }}</small></a>
       @if ($r->group_id && $r->group && auth()->user()->groupRole($r->group))<a class="venue-group" href="{{ route('group.show', $r->group) }}">@include('partials.icon', ['name' => 'chart']) {{ $r->group->name }}</a>@endif
       <nav class="nav">
-        <div class="nav-sec">Bookings</div>
         @php $hubCount = count((array) (session('hub.' . $r->id)['items'] ?? [])); @endphp
         <a class="{{ $is('app.hub') }}" href="{{ route('app.hub', $r) }}">@include('partials.icon', ['name' => 'bag']) Booking hub @if ($hubCount)<span class="navcount" title="In the basket">{{ $hubCount }}</span>@endif</a>
         @php $inboxCount = \App\Models\Conversation::where('restaurant_id', $r->id)->where('status', 'open')->where('needs_staff', true)->count(); @endphp
         <a class="{{ $is('app.inbox') }}" href="{{ route('app.inbox', $r) }}">@include('partials.icon', ['name' => 'msg']) Inbox @if ($inboxCount)<span class="navcount" title="Need a reply">{{ $inboxCount }}</span>@endif</a>
+        @if ($r->allows('functions'))<a class="{{ $is('app.functions*') }}" href="{{ route('app.functions', $r) }}">@include('partials.icon', ['name' => 'timeline']) Conferencing</a>@endif
+        <div class="nav-sec">Dining</div>
         <a class="{{ $is('app.diary') }}" href="{{ route('app.diary', $r) }}">@include('partials.icon', ['name' => 'calendar']) Calendar @if ($pendingCount)<span class="count" title="To confirm">{{ $pendingCount }}</span>@endif</a>
         <a class="{{ $is('app.floor') }}" href="{{ route('app.floor', $r) }}">@include('partials.icon', ['name' => 'floor']) Floor plan</a>
         <a class="{{ $is('app.waitlist') }}" href="{{ route('app.waitlist', $r) }}">@include('partials.icon', ['name' => 'hourglass']) Waitlist</a>
         @php $newEnq = $r->enquiries()->where('status', 'new')->count(); @endphp
         <a class="{{ $is('app.groups*') }}" href="{{ route('app.groups', $r) }}">@include('partials.icon', ['name' => 'cake']) Groups @if ($newEnq)<span class="navcount">{{ $newEnq }}</span>@endif</a>
         <a class="{{ $is('app.events*') }}" href="{{ route('app.events', $r) }}">@include('partials.icon', ['name' => 'sparkle']) Events</a>
-        @if ($r->allows('functions'))<a class="{{ $is('app.functions*') }}" href="{{ route('app.functions', $r) }}">@include('partials.icon', ['name' => 'timeline']) Conferencing</a>@endif
         <div class="nav-sec">Guests</div>
         <a class="{{ $is('app.guests*') }}" href="{{ route('app.guests', $r) }}">@include('partials.icon', ['name' => 'users']) Guests</a>
         @if ($mgr)<a class="{{ $is('app.campaigns*') }}" href="{{ route('app.campaigns', $r) }}">@include('partials.icon', ['name' => 'mail']) Guest emails</a>@endif
