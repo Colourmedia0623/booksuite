@@ -48,11 +48,20 @@
       <p class="muted" style="font-size:13px;margin-top:10px">Change the end of the link to point the button at a different area.</p>
     </div>
     @endif
+    @if ($r->allows('weddings'))
+    <div class="card" id="weddings">
+      <h2>Wedding enquiries</h2>
+      <p>Link to your wedding enquiry page from your website, wedding fair flyers or social media. It uses your wedding colours, and enquiries arrive in Weddings.</p>
+      <label class="field"><div class="row"><input class="input" readonly value="{{ route('public.groups', [$r, 'kind' => 'wedding']) }}" onclick="this.select()"><a class="btn btn-ghost" href="{{ route('public.groups', [$r, 'kind' => 'wedding']) }}" target="_blank" rel="noopener">Open</a></div></label>
+      <h3 style="margin-top:16px">Or an “Enquire” button</h3>
+      <div class="code">&lt;a href="{{ route('public.groups', [$r, 'kind' => 'wedding']) }}" target="_blank" rel="noopener"&gt;Enquire about your wedding&lt;/a&gt;</div>
+    </div>
+    @endif
     @if ($r->allows('functions'))
     <div class="card" id="functions">
-      <h2>Conference, wedding and party enquiries</h2>
+      <h2>Conference and party enquiries</h2>
       <p>Link to your enquiry form from your website, emails or social media. Guests choose what they’re planning, and the enquiry arrives in Conferencing.</p>
-      @foreach (['conference' => 'Conferences and meetings', 'wedding' => 'Weddings', 'dining' => 'Parties and private dining'] as $k => $label)
+      @foreach (['conference' => 'Conferences and meetings', 'dining' => 'Parties and private dining'] as $k => $label)
         <label class="field" style="margin-bottom:8px"><span>{{ $label }}</span><div class="row"><input class="input" readonly value="{{ route('public.groups', [$r, 'kind' => $k]) }}" onclick="this.select()"><a class="btn btn-ghost" href="{{ route('public.groups', [$r, 'kind' => $k]) }}" target="_blank" rel="noopener">Open</a></div></label>
       @endforeach
       <h3 style="margin-top:16px">Or an “Enquire” button</h3>

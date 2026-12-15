@@ -9,12 +9,12 @@
   $today = $r->wallNow()->startOfDay();
 @endphp
 @section('actions')
-  <a class="btn btn-ghost" href="{{ route('app.functions', $r) }}">← Functions</a>
-  <a class="btn btn-ghost" href="{{ route('app.functions.sheet', [$r, $f]) }}" target="_blank">@include('partials.icon', ['name' => 'print']) Function sheet</a>
-  <a class="btn btn-ghost" href="{{ $f->proposalUrl() }}" target="_blank">See the client’s proposal</a>
+  <a class="btn btn-ghost" href="{{ $f->isWedding() && $r->allows('weddings') ? route('app.weddings', $r) : route('app.functions', $r) }}">← {{ $f->isWedding() ? 'Weddings' : 'Functions' }}</a>
   <button type="button" class="btn btn-primary" onclick="document.getElementById('fn-send').showModal()">@include('partials.icon', ['name' => 'mail']) {{ $f->sent_at ? 'Send the proposal again' : 'Send the proposal' }}</button>
 @endsection
 @section('content')
+<div class="{{ $f->isWedding() ? 'wd-scope' : '' }}">
+@include('app.functions.tabs')
 @if ($errors->any())<p class="notice notice-err">{{ $errors->first() }}</p>@endif
 <div class="fn-head">
   <div>
@@ -43,7 +43,9 @@
           @foreach ($rows as $i)
             <tr>
               <td class="fn-t"><input type="time" name="items[{{ $i->id }}][time]" value="{{ $i->time }}" title="Time"></td>
-              <td><input name="items[{{ $i->id }}][name]" value="{{ $i->name }}" class="fn-name" maxlength="150"><input name="items[{{ $i->id }}][notes]" value="{{ $i->notes }}" class="fn-note" placeholder="Note for the client and team" maxlength="300"></td>
+              <td><input name="items[{{ $i->id }}][name]" value="{{ $i->name }}" class="fn-name" maxlength="150">@if ($i->by_client)<span class="fn-byc" title="Chosen by the client in their portal">Client’s add-on</span>@endif
+                <input name="items[{{ $i->id }}][notes]" value="{{ $i->notes }}" class="fn-note" placeholder="Note the client sees (on the proposal)" maxlength="300">
+                <input name="items[{{ $i->id }}][internal_notes]" value="{{ $i->internal_notes }}" class="fn-note fn-inote" placeholder="Note for the team only (event order)" maxlength="500"></td>
               <td class="fn-q"><input name="items[{{ $i->id }}][qty]" value="{{ rtrim(rtrim(number_format($i->qty, 2, '.', ''), '0'), '.') }}" inputmode="decimal"><small>× {{ $units[$i->unit] ?? $i->unit }}</small></td>
               <td class="fn-p"><input name="items[{{ $i->id }}][price]" value="{{ $num($i->unit_pence) }}" inputmode="decimal"></td>
               <td class="num"><b>{{ $mo($i->line()) }}</b></td>
@@ -53,6 +55,7 @@
         </table>
       @endforeach
       @if ($f->items->count())
+        @if ($f->shortfall())<div class="fn-sub"><span>Minimum spend top-up (minimum {{ $mo($f->min_spend_pence) }})</span><span>{{ $mo($f->shortfall()) }}</span></div>@endif
         <div class="fn-total"><span>Total, VAT included</span><b>{{ $mo($f->total()) }}</b></div>
         <div class="fn-sub"><span>Of which VAT</span><span>{{ $mo($f->vat()) }}</span></div>
         <div class="fn-sub"><span>Per {{ $f->type === 'conference' ? 'delegate' : 'guest' }}</span><span>{{ $mo(intdiv($f->total(), max(1, $f->guests))) }}</span></div>
@@ -101,12 +104,23 @@
 
     <form class="card" id="timeline" method="post" action="{{ route('app.functions.update', [$r, $f]) }}">@csrf<input type="hidden" name="do" value="timeline">
       <h2>Run of the day</h2>
-      <p class="muted" style="font-size:13px;margin-top:-4px">Goes on the function sheet with the timed items above, e.g. “08:00 Set up room, theatre style” or “14:00 Ceremony”.</p>
-      @php $tl = array_merge((array) $f->timeline, array_fill(0, 3, ['time' => '', 'text' => ''])); @endphp
+      <p class="muted" style="font-size:13px;margin-top:-4px">Goes on the event order with the timed items above, e.g. “14:00 Ceremony”. The client sees it in their portal, except rows marked team only, e.g. “08:00 Set up room”.</p>
+      @php $tl = array_merge((array) $f->timeline, array_fill(0, 3, ['time' => '', 'text' => '', 'staff' => false])); @endphp
       @foreach ($tl as $n => $row)
-        <div class="fn-tl"><input type="time" name="timeline[{{ $n }}][time]" value="{{ $row['time'] ?? '' }}"><input name="timeline[{{ $n }}][text]" value="{{ $row['text'] ?? '' }}" maxlength="300" placeholder="What happens"></div>
+        <div class="fn-tl"><input type="time" name="timeline[{{ $n }}][time]" value="{{ $row['time'] ?? '' }}"><input name="timeline[{{ $n }}][text]" value="{{ $row['text'] ?? '' }}" maxlength="300" placeholder="What happens"><label class="fn-tlstaff" title="Only on the event order, not in the client’s portal"><input type="checkbox" name="timeline[{{ $n }}][staff]" value="1" @checked(! empty($row['staff']))> Team only</label></div>
       @endforeach
       <button class="btn btn-ghost btn-sm">Save</button>
+    </form>
+
+    <form class="card" id="beo" method="post" action="{{ route('app.functions.update', [$r, $f]) }}">@csrf<input type="hidden" name="do" value="beo">
+      <h2>Notes for each team</h2>
+      <p class="muted" style="font-size:13px;margin-top:-4px">On the event order (BEO) only. The client never sees these.</p>
+      <div class="grid-2">
+        @foreach (\App\Models\FunctionBooking::TEAMS as $k => $l)
+          <label class="field"><span>{{ $l }}</span><textarea name="beo[{{ $k }}]" rows="2" maxlength="3000" placeholder="{{ ['kitchen' => 'e.g. Serve the top table first', 'bar' => 'e.g. Toast drinks poured by 15:45', 'setup' => 'e.g. Ivory linen, chair covers', 'av' => 'e.g. Radio mic for speeches', 'foh' => 'e.g. Coach arrives 13:30'][$k] }}">{{ $f->beo[$k] ?? '' }}</textarea></label>
+        @endforeach
+      </div>
+      <div class="row" style="gap:8px"><button class="btn btn-ghost btn-sm">Save</button><a class="btn btn-ghost btn-sm" href="{{ route('app.functions.sheet', [$r, $f]) }}" target="_blank">See the event order</a></div>
     </form>
   </div>
 
@@ -136,17 +150,26 @@
       @else
         <p class="muted" style="font-size:13px">No schedule yet. One is made when you send the proposal, or set it here.</p>
       @endif
-      <form method="post" action="{{ route('app.functions.update', [$r, $f]) }}" class="row" style="gap:8px;align-items:flex-end;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:12px;margin-top:10px">@csrf<input type="hidden" name="do" value="schedule">
+      <div class="row" style="gap:8px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:12px;margin-top:10px">
+        <form method="post" action="{{ route('app.functions.update', [$r, $f]) }}">@csrf<input type="hidden" name="do" value="schedule"><input type="hidden" name="use" value="template"><button class="btn btn-ghost btn-sm" title="Set up under Rooms, menus &amp; add-ons">Use my {{ $f->isWedding() ? 'wedding ' : '' }}payment schedule</button></form>
+        @if ($spreadMost >= 2 && $f->due())
+        <form method="post" action="{{ route('app.functions.update', [$r, $f]) }}" class="row" style="gap:4px">@csrf<input type="hidden" name="do" value="schedule">
+          <select name="months" class="fn-mini">@for ($m = 2; $m <= $spreadMost; $m++)<option value="{{ $m }}">{{ $m }} months</option>@endfor</select><button class="btn btn-ghost btn-sm">Spread monthly</button></form>
+        @endif
+      </div>
+      <details style="margin-top:8px"><summary class="muted" style="font-size:13px">A simple deposit and balance instead</summary>
+      <form method="post" action="{{ route('app.functions.update', [$r, $f]) }}" class="row" style="gap:8px;align-items:flex-end;flex-wrap:wrap;margin-top:8px">@csrf<input type="hidden" name="do" value="schedule">
         <label class="field" style="margin:0"><span>Deposit %</span><input name="deposit" type="number" min="0" max="100" value="{{ $r->setting('functions_deposit') ?? 25 }}" style="width:80px"></label>
         <label class="field" style="margin:0"><span>Balance, days before</span><input name="balance_days" type="number" min="0" max="365" value="{{ $r->setting('functions_balance_days') ?? 28 }}" style="width:90px"></label>
         <button class="btn btn-ghost btn-sm">{{ $f->payments->count() ? 'Redo unpaid instalments' : 'Make a schedule' }}</button>
       </form>
+      </details>
       <details style="margin-top:10px"><summary class="muted" style="font-size:13px">Add an instalment by hand</summary>
         <form method="post" action="{{ route('app.functions.update', [$r, $f]) }}" class="row" style="gap:8px;align-items:flex-end;flex-wrap:wrap;margin-top:8px">@csrf<input type="hidden" name="do" value="instalment">
           <input name="label" placeholder="e.g. Second instalment" required maxlength="60" style="flex:1;min-width:140px"><input type="date" name="due_on" required><input name="amount" inputmode="decimal" placeholder="Amount" required style="width:100px"><button class="btn btn-ghost btn-sm">Add</button>
         </form>
       </details>
-      <p class="muted" style="font-size:12.5px;margin:10px 0 0">{{ $online ? 'The client can pay each instalment by card from their proposal.' : 'Connect Stripe in Payments to let clients pay online. Until then, mark payments as they come in.' }}</p>
+      <p class="muted" style="font-size:12.5px;margin:10px 0 0">{{ $online ? 'The client pays from their portal: each instalment, or any amount towards the balance, whenever suits them. ' : 'Connect Stripe in Payments to let clients pay online. Until then, mark payments as they come in. ' }}{{ $r->setting('functions_reminders') === false ? 'Payment reminders are off.' : 'They get a reminder a week before each instalment, on the day, and if it’s late.' }}</p>
     </div>
 
     <form class="card" method="post" action="{{ route('app.functions.update', [$r, $f]) }}">@csrf<input type="hidden" name="do" value="details">
@@ -173,7 +196,12 @@
         <label class="field"><span>Room</span><select name="function_space_id"><option value="">–</option>@foreach ($spaces as $s)<option value="{{ $s->id }}" @selected($s->id === $f->function_space_id)>{{ $s->name }}</option>@endforeach</select></label>
         <label class="field"><span>Layout</span><select name="layout"><option value="">–</option>@foreach (\App\Models\FunctionSpace::LAYOUTS as $k => $l)<option value="{{ $k }}" @selected($f->layout === $k)>{{ $l }}{{ $f->space && ($n = ($f->space->layouts[$k] ?? null)) ? ' (' . $n . ')' : '' }}</option>@endforeach</select></label>
       </div>
-      <label class="field"><span>Hold provisionally until</span><input type="date" name="hold_until" value="{{ $f->hold_until?->format('Y-m-d') }}"></label>
+      <div class="grid-3">
+        <label class="field"><span>Hold provisionally until</span><input type="date" name="hold_until" value="{{ $f->hold_until?->format('Y-m-d') }}"></label>
+        <label class="field"><span>Minimum spend <small>(optional)</small></span><input name="min_spend" inputmode="decimal" value="{{ $f->min_spend_pence ? number_format($f->min_spend_pence / 100, 2, '.', '') : '' }}" placeholder="{{ $f->space?->min_spend_pence ? number_format($f->space->min_spend_pence / 100, 0, '.', '') : '' }}"></label>
+        <label class="field"><span>Minimum numbers <small>(optional)</small></span><input type="number" name="min_guests" min="0" max="5000" value="{{ $f->min_guests }}"></label>
+      </div>
+      <label class="check"><input type="checkbox" name="portal_guests" value="1" @checked($f->portal_guests)> The client keeps their guest list and seating plan in their portal</label>
       <label class="field"><span>What the client asked for <small>(dietary needs, access, timings)</small></span><textarea name="client_notes" rows="3">{{ $f->client_notes }}</textarea></label>
       <label class="field"><span>Notes <small>(staff only)</small></span><textarea name="notes" rows="2">{{ $f->notes }}</textarea></label>
       <button class="btn btn-primary">Save</button>
@@ -194,4 +222,5 @@
     <div class="row" style="gap:8px;justify-content:flex-end"><button type="button" class="btn btn-ghost" onclick="this.closest('dialog').close()">Cancel</button><button class="btn btn-primary">Send</button></div>
   </form>
 </dialog>
+</div>
 @endsection

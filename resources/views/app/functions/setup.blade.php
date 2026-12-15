@@ -1,11 +1,14 @@
 @extends('layouts.app')
-@section('title', 'Rooms, menus & equipment')
-@section('heading', 'Rooms, menus & equipment')
-@php $r = $restaurant; $mo = fn ($p) => \App\Models\Booking::money((int) $p, $r); $num = fn ($p) => $p ? number_format($p / 100, 2, '.', '') : ''; $byKind = $extras->groupBy('kind'); @endphp
+@section('title', request('for') === 'wedding' ? 'Packages, add-ons & payments' : 'Rooms, menus & equipment')
+@section('heading', request('for') === 'wedding' ? 'Packages, add-ons & payments' : 'Rooms, menus & equipment')
+@php $r = $restaurant; $wd = $r->allows('weddings'); $cf = $r->allows('functions');
+  $legacy = [['label' => 'Deposit', 'type' => 'percent', 'value' => (int) ($r->setting('functions_deposit') ?? 25), 'when' => 'booking', 'days' => 0], ['label' => 'Balance', 'type' => 'rest', 'value' => 0, 'when' => 'before', 'days' => (int) ($r->setting('functions_balance_days') ?? 28)]];
+  $weddingStart = [['label' => 'Deposit to secure the date', 'type' => 'fixed', 'value' => 1000, 'when' => 'booking', 'days' => 0], ['label' => 'Second payment', 'type' => 'percent', 'value' => 50, 'when' => 'before', 'days' => 180], ['label' => 'Final balance', 'type' => 'rest', 'value' => 0, 'when' => 'before', 'days' => 42]];
+  $sched = (array) ($r->setting('functions_schedules') ?: []); $mo = fn ($p) => \App\Models\Booking::money((int) $p, $r); $num = fn ($p) => $p ? number_format($p / 100, 2, '.', '') : ''; $byKind = $extras->groupBy('kind'); @endphp
 @section('actions')<a class="btn btn-ghost" href="{{ route('app.functions', $r) }}">← Functions</a>@endsection
 @section('content')
 @if ($errors->any())<p class="notice notice-err">{{ $errors->first() }}</p>@endif
-<nav class="tabs desk-tabs" style="margin:0 0 14px"><a href="#rooms">Function rooms</a><a href="#extras">Meals, breaks &amp; equipment</a><a href="#packages">Packages</a><a href="#terms">Deposits &amp; terms</a></nav>
+<nav class="tabs desk-tabs" style="margin:0 0 14px"><a href="#rooms">Rooms</a><a href="#extras">Meals, drinks &amp; add-ons</a><a href="#packages">Packages</a><a href="#schedule">Payment schedules</a>@if ($wd)<a href="#suppliers">Recommended suppliers</a>@endif<a href="#terms">Terms, reminders{{ $wd ? ' & colours' : '' }}</a></nav>
 
 <section id="rooms">
   <h2 class="fn-h">Function rooms</h2>
@@ -21,6 +24,11 @@
         <label class="field"><span>Description <small>(shown on proposals)</small></span><textarea name="description" rows="2" maxlength="2000">{{ $s?->description }}</textarea></label>
         <div class="fn-layouts">@foreach (\App\Models\FunctionSpace::LAYOUTS as $k => $l)<label class="field"><span>{{ $l }}</span><input type="number" name="layouts[{{ $k }}]" min="0" max="10000" value="{{ $s?->layouts[$k] ?? '' }}"></label>@endforeach</div>
         <div class="grid-3">
+          <label class="field"><span>Width, metres <small>(for the floor plan)</small></span><input name="width_m" type="number" step="0.5" min="2" max="200" value="{{ $s?->width_m }}"></label>
+          <label class="field"><span>Length, metres</span><input name="length_m" type="number" step="0.5" min="2" max="200" value="{{ $s?->length_m }}"></label>
+          <label class="field"><span>Usual minimum spend <small>(optional)</small></span><input name="min_spend" inputmode="decimal" value="{{ $num($s?->min_spend_pence) }}"></label>
+        </div>
+        <div class="grid-3">
           <label class="field"><span>Full day hire</span><input name="day" inputmode="decimal" value="{{ $num($s?->day_pence) }}"></label>
           <label class="field"><span>Half day hire</span><input name="half" inputmode="decimal" value="{{ $num($s?->half_day_pence) }}"></label>
           <label class="field"><span>Evening hire</span><input name="evening" inputmode="decimal" value="{{ $num($s?->evening_pence) }}"></label>
@@ -35,7 +43,7 @@
 
 <section id="extras">
   <h2 class="fn-h">Meals, breaks, drinks &amp; equipment</h2>
-  <p class="muted" style="margin-top:-6px">Everything you can add to a function. Per-person items are counted for every guest; equipment is usually each, or by the day.</p>
+  <p class="muted" style="margin-top:-6px">Everything you can add to an event. Per-person items are counted for every guest; equipment is usually each, or by the day. Tick <b>Add-on</b> for extras clients can choose themselves in their portal, such as a late bar, chair covers or an evening buffet: their payments update straight away.</p>
   <div class="card" style="padding:8px">
     <table class="dtable">
       <thead><tr><th>What</th><th>Usual time</th><th class="num">Price</th><th>Charged</th><th>VAT</th><th></th></tr></thead>
@@ -50,6 +58,8 @@
                 <input name="price" inputmode="decimal" value="{{ number_format($x->price_pence / 100, 2, '.', '') }}" class="fn-pr">
                 <select name="unit">@foreach (\App\Models\FunctionExtra::UNITS as $u => $ul)<option value="{{ $u }}" @selected($x->unit === $u)>{{ $ul }}</option>@endforeach</select>
                 <select name="vat_rate">@foreach (\App\Support\Region::of($r)['rates'] as $v => $vl)<option value="{{ $v }}" @selected((float) $x->vat_rate == (float) $v)>{{ $v }}%</option>@endforeach</select>
+                <label class="fn-addon" title="Clients can add it themselves in their portal"><input type="checkbox" name="addon" value="1" @checked($x->addon)> Add-on</label>
+                @if ($wd && $cf)<select name="for" class="fn-for" title="Offered for"><option value="all" @selected(! $x->for_types)>Every event</option><option value="wedding" @selected($x->for_types === 'wedding')>Weddings</option><option value="other" @selected($x->for_types && $x->for_types !== 'wedding')>Not weddings</option></select>@endif
                 <span class="row" style="gap:4px"><input type="hidden" name="active" value="{{ $x->active ? 1 : 0 }}"><button class="btn btn-ghost btn-sm">Save</button><button class="fn-x" name="do" value="delete" formnovalidate title="Remove">×</button></span>
               </form>
             </td>
@@ -65,6 +75,8 @@
     <input name="price" inputmode="decimal" required placeholder="Price" class="fn-pr">
     <select name="unit">@foreach (\App\Models\FunctionExtra::UNITS as $u => $ul)<option value="{{ $u }}">{{ $ul }}</option>@endforeach</select>
     <select name="vat_rate">@foreach (\App\Support\Region::of($r)['rates'] as $v => $vl)<option value="{{ $v }}" @selected((string) $v === (string) \App\Support\Region::of($r)['rate'] || (float) $v === 20.0)>{{ $v }}%</option>@endforeach</select>
+    <label class="fn-addon"><input type="checkbox" name="addon" value="1"> Add-on</label>
+    @if ($wd && $cf)<select name="for" class="fn-for"><option value="all">Every event</option><option value="wedding" @selected(request('for') === 'wedding')>Weddings</option><option value="other">Not weddings</option></select>@endif
     <button class="btn btn-primary btn-sm">Add</button>
   </form>
 </section>
@@ -92,14 +104,75 @@
   @endforeach
 </section>
 
+
+<section id="schedule">
+  <h2 class="fn-h">Payment schedules</h2>
+  <p class="muted" style="margin-top:-6px">How clients pay, made automatically when you send a proposal. Each payment is a percentage of the total or a fixed amount; the last one is always whatever’s left. Clients can also pay any amount early, and what they pay comes off the next payment.</p>
+  @foreach (array_filter(['wedding' => $wd ? 'Weddings' : null, 'default' => $cf ? ($wd ? 'Conferences, parties and everything else' : 'Every event') : null]) as $sk => $sl)
+    @php $rows = $sched[$sk] ?? ($sk === 'wedding' ? $weddingStart : $legacy); @endphp
+    <form class="card" method="post" action="{{ route('app.functions.schedule', $r) }}">@csrf
+      <h3 style="margin-top:0">{{ $sl }} @if (! isset($sched[$sk]))<small class="muted">(a suggestion: save to use it)</small>@endif</h3>
+      <table class="fn-sched">
+        <thead><tr><th>Payment</th><th>Amount</th><th></th><th>Due</th><th></th></tr></thead>
+        @foreach (array_merge($rows, [['label' => '', 'type' => 'percent', 'value' => '', 'when' => 'before', 'days' => '']]) as $n => $row)
+          <tr>
+            <td><input name="rows_{{ $sk }}[{{ $n }}][label]" value="{{ $row['label'] }}" maxlength="60" placeholder="{{ $loop->last ? 'Add another payment' : '' }}"></td>
+            <td><select name="rows_{{ $sk }}[{{ $n }}][type]"><option value="percent" @selected($row['type'] === 'percent')>% of the total</option><option value="fixed" @selected($row['type'] === 'fixed')>Fixed amount</option><option value="rest" @selected($row['type'] === 'rest')>What’s left</option></select></td>
+            <td><input name="rows_{{ $sk }}[{{ $n }}][value]" value="{{ $row['type'] === 'rest' ? '' : $row['value'] }}" inputmode="decimal" style="width:90px"></td>
+            <td><select name="rows_{{ $sk }}[{{ $n }}][when]"><option value="booking" @selected($row['when'] === 'booking')>When they accept</option><option value="after" @selected($row['when'] === 'after')>Days after booking</option><option value="before" @selected($row['when'] === 'before')>Days before the event</option></select></td>
+            <td><input name="rows_{{ $sk }}[{{ $n }}][days]" type="number" min="0" max="1100" value="{{ $row['days'] }}" style="width:80px" title="Days"></td>
+          </tr>
+        @endforeach
+      </table>
+      <p class="muted" style="font-size:12.5px">To remove a payment, clear its name.</p>
+      <button class="btn btn-primary btn-sm">Save</button>
+    </form>
+  @endforeach
+</section>
+
+@if ($wd)
+<section id="suppliers">
+  <h2 class="fn-h">Recommended suppliers</h2>
+  <p class="muted" style="margin-top:-6px">Florists, photographers, bands and others you trust. Couples see them in their portal, by category, and can add them to their own supplier list.</p>
+  <form class="card" method="post" action="{{ route('app.functions.schedule', $r) }}">@csrf
+    <table class="fn-sched">
+      <thead><tr><th>Category</th><th>Name</th><th>Phone</th><th>Email</th><th>Website</th><th>Note</th></tr></thead>
+      @foreach (array_merge((array) ($r->setting('wedding_suppliers') ?: []), array_fill(0, 3, [])) as $n => $su)
+        <tr>
+          <td><select name="suppliers[{{ $n }}][cat]">@foreach (\App\Support\WeddingPlan::CATEGORIES as $ck => $cl)@if ($ck !== 'venue')<option value="{{ $ck }}" @selected(($su['cat'] ?? 'photo') === $ck)>{{ $cl }}</option>@endif @endforeach</select></td>
+          <td><input name="suppliers[{{ $n }}][name]" value="{{ $su['name'] ?? '' }}" maxlength="100"></td>
+          <td><input name="suppliers[{{ $n }}][phone]" value="{{ $su['phone'] ?? '' }}" maxlength="40" style="width:120px"></td>
+          <td><input name="suppliers[{{ $n }}][email]" value="{{ $su['email'] ?? '' }}" maxlength="190"></td>
+          <td><input name="suppliers[{{ $n }}][url]" value="{{ $su['url'] ?? '' }}" maxlength="300" placeholder="https://"></td>
+          <td><input name="suppliers[{{ $n }}][note]" value="{{ $su['note'] ?? '' }}" maxlength="300" placeholder="e.g. 10% off for our couples"></td>
+        </tr>
+      @endforeach
+    </table>
+    <p class="muted" style="font-size:12.5px">Save to get three more empty rows. To remove one, clear its name.</p>
+    <button class="btn btn-primary btn-sm">Save</button>
+  </form>
+</section>
+@endif
 <section id="terms">
-  <h2 class="fn-h">Deposits &amp; terms</h2>
+  <h2 class="fn-h">Terms, reminders{{ $wd ? ' and colours' : '' }}</h2>
   <form class="card" method="post" action="{{ route('app.functions.settings', $r) }}">@csrf
+    <label class="field"><span>Terms the client agrees to <small>(shown on every proposal)</small></span><textarea name="terms" rows="5" maxlength="5000" placeholder="Cancellation charges, final numbers deadline, what the deposit covers…">{{ $r->setting('functions_terms') }}</textarea></label>
+    @if ($wd)<label class="field"><span>Wedding terms <small>(used instead for weddings, if you fill it in)</small></span><textarea name="wedding_terms" rows="5" maxlength="5000">{{ $r->setting('wedding_terms') }}</textarea></label>@endif
     <div class="grid-2">
-      <label class="field"><span>Deposit to confirm, % of the total</span><input type="number" name="deposit" min="0" max="100" value="{{ $r->setting('functions_deposit') ?? 25 }}"></label>
-      <label class="field"><span>Balance due, days before the event</span><input type="number" name="balance_days" min="0" max="365" value="{{ $r->setting('functions_balance_days') ?? 28 }}"></label>
+      <label class="field"><span>Clients stop changing guests, seating and add-ons this many days before</span><input type="number" name="lock_days" min="0" max="120" value="{{ $r->setting('functions_lock_days') ?? 7 }}"></label>
     </div>
-    <label class="field"><span>Terms the client agrees to <small>(shown on every proposal)</small></span><textarea name="terms" rows="6" maxlength="5000" placeholder="Cancellation charges, final numbers deadline, what the deposit covers…">{{ $r->setting('functions_terms') }}</textarea></label>
+    <label class="check"><input type="checkbox" name="reminders" value="1" @checked($r->setting('functions_reminders') !== false)> Email clients a week before each payment is due, on the day, and if it’s late</label>
+    <label class="check"><input type="checkbox" name="spread" value="1" @checked($r->setting('functions_spread') !== false)> Let clients spread what’s left into monthly payments</label>
+    @if ($wd)
+      @php $wc = $r->weddingColours(); @endphp
+      <h3>Wedding colours</h3>
+      <p class="muted" style="font-size:13px;margin-top:-4px">Used on your wedding enquiry page, couples’ portals and the Weddings pages here.</p>
+      <div class="row" style="gap:16px">
+        <label class="field"><span>Background</span><input type="color" name="wedding_bg" value="{{ $wc['bg'] }}"></label>
+        <label class="field"><span>Buttons and headings</span><input type="color" name="wedding_accent" value="{{ $wc['accent'] }}"></label>
+        <div class="wd-swatch" style="background:{{ $wc['bg'] }}"><b style="color:{{ $wc['accent'] }}">Your wedding</b><span style="background:{{ $wc['accent'] }}">Enquire</span></div>
+      </div>
+    @endif
     <button class="btn btn-primary">Save</button>
   </form>
 </section>

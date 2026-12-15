@@ -19,12 +19,23 @@ class EnquiryController extends Controller
         'wedding' => ['Ceremony', 'Drinks reception', 'Wedding breakfast', 'Evening food', 'Bar', 'DJ or band space', 'Bedrooms for guests', 'Bridal suite'],
     ];
 
+    /** What this business can be asked about: a meal (with tables), conferences (Conferencing), weddings (Weddings). */
+    public static function kindsFor(Restaurant $r): array
+    {
+        $k = self::KINDS;
+        if (! $r->takesTables() && $r->allows('occasions')) { unset($k['dining']); }
+        if (! $r->allows('functions')) { unset($k['conference']); }
+        if (! $r->allows('weddings')) { unset($k['wedding']); }
+        return $k ?: ['dining' => self::KINDS['dining']];
+    }
+
     public function form(Request $request, Restaurant $restaurant)
     {
-        $fn = $restaurant->allows('functions');
-        $kind = in_array($request->query('kind'), array_keys(self::KINDS), true) && $fn ? $request->query('kind') : 'dining';
+        $kinds = self::kindsFor($restaurant);
+        $fn = count($kinds) > 1 || ! isset($kinds['dining']);
+        $kind = isset($kinds[$request->query('kind')]) ? $request->query('kind') : array_key_first($kinds);
         return view('public.groups', ['r' => $restaurant, 'setMenus' => $restaurant->setMenus()->where('visible', true)->get(), 'party' => (int) $request->query('party'),
-            'functions' => $fn, 'kind' => $kind, 'needs' => self::NEEDS, 'kinds' => self::KINDS,
+            'functions' => $fn, 'kind' => $kind, 'needs' => self::NEEDS, 'kinds' => $kinds,
             'spaces' => $fn ? $restaurant->functionSpaces()->where('active', true)->get() : collect()]);
     }
 
@@ -52,7 +63,8 @@ class EnquiryController extends Controller
             $d['message'] = trim('Company: ' . $d['company_name'] . "\n" . ($d['message'] ?? ''));
         }
         unset($d['company_name']);
-        $kind = $restaurant->allows('functions') ? ($d['kind'] ?? 'dining') : 'dining';
+        $kinds = self::kindsFor($restaurant);
+        $kind = isset($kinds[$d['kind'] ?? '']) ? $d['kind'] : array_key_first($kinds);
         $wants = $kind !== 'dining' ? array_values(array_intersect((array) ($d['wants'] ?? []), self::NEEDS[$kind])) : [];
         if ($kind === 'conference' && ! empty($d['length'])) {
             array_unshift($wants, ['day' => 'Full day', 'half' => 'Half day', 'evening' => 'Evening'][$d['length']]);

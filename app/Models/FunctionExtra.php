@@ -14,6 +14,12 @@ class FunctionExtra extends Model
 
     protected function casts(): array
     {
-        return ['active' => 'boolean', 'vat_rate' => 'float'];
+        return ['active' => 'boolean', 'vat_rate' => 'float', 'addon' => 'boolean'];
+    }
+
+    /** Offered for this kind of event (blank: every kind). */
+    public function offeredFor(string $type): bool
+    {
+        return ! $this->for_types || in_array($type, explode(',', $this->for_types), true);
     }
 }

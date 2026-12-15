@@ -10,7 +10,7 @@ class FunctionItem extends Model
 
     protected function casts(): array
     {
-        return ['qty' => 'float', 'vat_rate' => 'float'];
+        return ['qty' => 'float', 'vat_rate' => 'float', 'by_client' => 'boolean'];
     }
 
     public function booking() { return $this->belongsTo(FunctionBooking::class, 'function_booking_id'); }

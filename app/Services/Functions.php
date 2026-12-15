@@ -116,26 +116,177 @@ class Functions
 
     // ---- Payment schedule -----------------------------------------------
 
-    /** Deposit now, then the balance some weeks before the day (as set up), replacing any unpaid instalments. */
-    public function schedule(FunctionBooking $f, ?int $depositPercent = null, ?int $balanceDays = null): void
+    /** The ready-made schedule for this kind of event: rows of {label, type: percent|fixed|rest, value, when: booking|before|after, days}. */
+    public function template(FunctionBooking $f): array
     {
         $r = $f->restaurant;
-        $pc = $depositPercent ?? (int) ($r->setting('functions_deposit') ?? 25);
-        $days = $balanceDays ?? (int) ($r->setting('functions_balance_days') ?? 28);
-        $f->payments()->whereNull('paid_at')->delete();
+        $all = (array) ($r->setting('functions_schedules') ?: []);
+        $rows = $all[$f->type] ?? $all['default'] ?? null;
+        if ($rows) {
+            return $rows;
+        }
+        // Before schedules could be set up: a deposit now and the balance some days before.
+        return [
+            ['label' => 'Deposit', 'type' => 'percent', 'value' => (int) ($r->setting('functions_deposit') ?? 25), 'when' => 'booking', 'days' => 0],
+            ['label' => 'Balance', 'type' => 'rest', 'value' => 0, 'when' => 'before', 'days' => (int) ($r->setting('functions_balance_days') ?? 28)],
+        ];
+    }
+
+    /**
+     * Makes the unpaid instalments from a schedule, replacing any unpaid ones. What's already been paid counts
+     * towards the earliest instalments first, so a client who paid early simply owes less later.
+     */
+    public function schedule(FunctionBooking $f, ?int $depositPercent = null, ?int $balanceDays = null, ?array $rows = null): void
+    {
+        $r = $f->restaurant;
+        if ($rows === null) {
+            $rows = $depositPercent !== null || $balanceDays !== null
+                ? [['label' => 'Deposit', 'type' => 'percent', 'value' => (int) ($depositPercent ?? 25), 'when' => 'booking', 'days' => 0],
+                   ['label' => 'Balance', 'type' => 'rest', 'value' => 0, 'when' => 'before', 'days' => (int) ($balanceDays ?? 28)]]
+                : $this->template($f);
+        }
+        FunctionPayment::where('function_booking_id', $f->id)->whereNull('paid_at')->delete();
         $f->load('items', 'payments');
-        $left = $f->total() - $f->paid();
-        if ($left <= 0) {
+        $total = $f->total();
+        $paid = $f->paid();
+        if ($total - $paid <= 0) {
             return;
         }
         $today = $r->wallNow()->startOfDay();
-        $balanceOn = $f->date->subDays($days);
-        $deposit = $f->paid() ? 0 : (int) round($left * $pc / 100);
-        if ($deposit > 0 && $deposit < $left && $balanceOn->gt($today)) {
-            $f->payments()->create(['label' => 'Deposit', 'due_on' => $today, 'amount_pence' => $deposit]);
-            $f->payments()->create(['label' => 'Balance', 'due_on' => $balanceOn, 'amount_pence' => $left - $deposit]);
-        } else {
-            $f->payments()->create(['label' => $f->paid() ? 'Balance' : 'Payment in full', 'due_on' => $balanceOn->gt($today) ? $balanceOn : $today, 'amount_pence' => $left]);
+        $made = $f->created_at ? \Carbon\CarbonImmutable::parse($f->created_at)->startOfDay() : $today;
+        $cum = 0;
+        $n = count($rows);
+        foreach (array_values($rows) as $k => $row) {
+            $last = $k === $n - 1 || ($row['type'] ?? '') === 'rest';
+            $part = $last ? $total - $cum : (($row['type'] ?? 'percent') === 'fixed' ? (int) round(((float) $row['value']) * 100) : (int) round($total * ((float) $row['value']) / 100));
+            $from = $cum;
+            $cum = min($total, $cum + max(0, $part));
+            $amount = $cum - max($paid, $from);
+            $due = match ($row['when'] ?? 'booking') {
+                'before' => $f->date->subDays((int) ($row['days'] ?? 0)),
+                'after' => $made->addDays((int) ($row['days'] ?? 0)),
+                default => $today,
+            };
+            $due = $due->lt($today) ? $today : ($due->gt($f->date) ? $f->date : $due);
+            if ($amount > 0) {
+                $f->payments()->create(['label' => mb_substr((string) ($row['label'] ?? 'Instalment'), 0, 60) ?: 'Instalment', 'kind' => 'scheduled', 'due_on' => $due, 'amount_pence' => $amount]);
+            }
+            if ($last || $cum >= $total) {
+                break;
+            }
+        }
+    }
+
+    /**
+     * The total changed (an add-on, more guests, a new price): the last unpaid instalment takes the difference,
+     * so the schedule always adds up to the total.
+     */
+    public function rebalance(FunctionBooking $f): void
+    {
+        $f->load('items', 'payments');
+        if ($f->payments->isEmpty()) {
+            return;
+        }
+        $diff = $f->total() - (int) $f->payments->sum('amount_pence');
+        $unpaid = $f->payments->whereNull('paid_at')->sortBy(fn ($p) => [$p->due_on?->format('Y-m-d') ?? '9999', $p->id])->values();
+        while ($diff !== 0 && $unpaid->count()) {
+            $p = $unpaid->pop();
+            $new = $p->amount_pence + $diff;
+            if ($new > 0) {
+                $p->update(['amount_pence' => $new]);
+                $diff = 0;
+            } else {
+                $diff = $new;
+                $p->delete();
+            }
+        }
+        if ($diff > 0) {
+            $r = $f->restaurant;
+            $today = $r->wallNow()->startOfDay();
+            $due = $f->date->subDays((int) ($r->setting('functions_balance_days') ?? 28));
+            $f->payments()->create(['label' => 'Balance', 'kind' => 'scheduled', 'due_on' => $due->lt($today) ? $today : $due, 'amount_pence' => $diff]);
+        }
+    }
+
+    /** A payment of the client's own choosing comes off the earliest instalments still to pay. */
+    public function allocate(FunctionBooking $f, int $pence): void
+    {
+        foreach ($f->payments()->whereNull('paid_at')->where('kind', 'scheduled')->reorder('due_on')->orderBy('id')->get() as $p) {
+            if ($pence <= 0) {
+                break;
+            }
+            $take = min($pence, $p->amount_pence);
+            $pence -= $take;
+            $take === $p->amount_pence ? $p->delete() : $p->update(['amount_pence' => $p->amount_pence - $take]);
+        }
+    }
+
+    /** The months a client can spread what's left over: up to the date the balance is due, at most 24. */
+    public function spreadMonths(FunctionBooking $f): int
+    {
+        $last = $f->payments->whereNull('paid_at')->max('due_on');
+        if (! $last) {
+            return 0;
+        }
+        $today = $f->restaurant->wallNow()->startOfDay();
+        return max(0, min(24, (int) floor($today->diffInMonths(\Carbon\CarbonImmutable::parse($last), true)) + 1));
+    }
+
+    /** Spread everything still to pay into equal monthly instalments, the last on the date the balance was due. */
+    public function spread(FunctionBooking $f, int $months): void
+    {
+        $f->load('items', 'payments');
+        $most = $this->spreadMonths($f);
+        abort_unless($months >= 2 && $months <= $most, 422, 'Choose between 2 and ' . $most . ' months.');
+        $last = \Carbon\CarbonImmutable::parse($f->payments->whereNull('paid_at')->max('due_on'));
+        $left = $f->due();
+        FunctionPayment::where('function_booking_id', $f->id)->whereNull('paid_at')->delete();
+        $each = intdiv($left, $months);
+        $today = $f->restaurant->wallNow()->startOfDay();
+        for ($i = 0; $i < $months; $i++) {
+            $due = $last->subMonthsNoOverflow($months - 1 - $i);
+            $f->payments()->create(['label' => 'Instalment ' . ($i + 1) . ' of ' . $months, 'kind' => 'scheduled', 'due_on' => $due->lt($today) ? $today : $due,
+                'amount_pence' => $i === $months - 1 ? $left - $each * ($months - 1) : $each]);
+        }
+    }
+
+    /** Minimum numbers: per-person lines are charged for at least this many. */
+    public function applyMinimums(FunctionBooking $f): void
+    {
+        $min = (int) $f->min_guests;
+        foreach ($f->items as $i) {
+            if ($i->unit === 'person' && $min && $i->qty < $min) {
+                $i->update(['qty' => $min]);
+            }
+        }
+    }
+
+    /** An add-on the client chose in their portal. */
+    public function addAddon(FunctionBooking $f, FunctionExtra $x): FunctionItem
+    {
+        abort_unless($x->addon && $x->active && $x->restaurant_id === $f->restaurant_id && $x->offeredFor($f->type), 404);
+        $i = $this->addExtra($f, $x);
+        $i->update(['by_client' => true, 'qty' => $x->unit === 'person' ? max((int) $f->guests, (int) $f->min_guests, 1) : 1]);
+        $this->rebalance($f);
+        $this->tellVenue($f, 'Add-on chosen: ' . $x->name, $f->client_name . ' added ' . $x->name . ' (' . \App\Models\Booking::money($i->fresh()->line(), $f->restaurant) . ') in their portal.');
+        return $i;
+    }
+
+    public function removeAddon(FunctionBooking $f, FunctionItem $i): void
+    {
+        abort_unless($i->by_client && (int) $i->function_booking_id === (int) $f->id, 404);
+        $name = $i->name;
+        $i->delete();
+        $this->rebalance($f);
+        $this->tellVenue($f, 'Add-on removed: ' . $name, $f->client_name . ' removed ' . $name . ' in their portal.');
+    }
+
+    /** A short email to the venue about something the client did in their portal. */
+    public function tellVenue(FunctionBooking $f, string $subject, string $line): void
+    {
+        $r = $f->restaurant;
+        if ($to = $r->setting('notify_email') ?: $r->email) {
+            $this->notify->mail($to, $subject . ' · ' . $f->title, 'mail.function-update', ['r' => $r, 'f' => $f, 'line' => $line]);
         }
     }
 
@@ -184,6 +335,13 @@ class Functions
         return $s->url;
     }
 
+    /** The client pays an amount of their choosing towards what's left. */
+    public function checkoutAmount(FunctionBooking $f, int $pence): string
+    {
+        $p = $f->payments()->create(['label' => 'Payment', 'kind' => 'extra', 'due_on' => null, 'amount_pence' => $pence]);
+        return $this->checkout($p);
+    }
+
     /** A finished Checkout. Safe to call twice. */
     public function markPaid(array|object $session): ?FunctionPayment
     {
@@ -194,6 +352,9 @@ class Functions
         }
         $p->update(['paid_at' => now(), 'method' => 'stripe']);
         $f = $p->booking;
+        if ($p->kind === 'extra') {
+            $this->allocate($f, (int) $p->amount_pence);
+        }
         if (! in_array($f->status, ['confirmed', 'completed'], true)) {
             $f->update(['status' => 'confirmed']);
         }

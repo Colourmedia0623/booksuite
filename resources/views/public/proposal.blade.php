@@ -1,7 +1,11 @@
 @extends('layouts.bare')
 @section('title', $f->title . ' · ' . $r->name)
-@push('head')<style>:root { {!! $r->widgetVars() !!} }</style><meta name="robots" content="noindex">@endpush
+@push('head')<style>:root { {!! $f->isWedding() ? $r->weddingVars() : $r->widgetVars() !!} }</style><meta name="robots" content="noindex">@endpush
+@section('bodyclass', $f->isWedding() ? 'wd-page' : '')
 @section('content')
+@if ($f->accepted_at && $f->status !== 'cancelled')
+  @include('public.portal')
+@else
 @php
   $photo = ($f->space?->photo ? \Illuminate\Support\Facades\Storage::disk('public')->url($f->space->photo) : null) ?: \App\Support\DesignKit::photoUrl($r) ?: $r->diningPhotoUrl();
   $mo = fn ($p) => \App\Models\Booking::money((int) $p, $r); $fd = fn ($d, $x) => $d?->format(\App\Support\Region::fmt($x));
@@ -43,6 +47,8 @@
             </div>
           @endforeach
         @endforeach
+        @if ($f->shortfall())<div class="pp-line"><span><b>Minimum spend top-up</b><small>The minimum spend is {{ $mo($f->min_spend_pence) }}</small></span><b>{{ $mo($f->shortfall()) }}</b></div>@endif
+        @if ($f->min_guests)<p class="muted" style="font-size:13px;margin:6px 0 0">Minimum numbers: per-person items are charged for at least {{ $f->min_guests }}.</p>@endif
         <div class="pp-total"><span>Total</span><b>{{ $mo($f->total()) }}</b></div>
         <div class="pp-sub"><span>Includes VAT of</span><span>{{ $mo($f->vat()) }}</span></div>
         <div class="pp-sub"><span>Per {{ rtrim($word, 's') }}</span><span>{{ $mo(intdiv($f->total(), max(1, $f->guests))) }}</span></div>
@@ -72,10 +78,11 @@
       </section>
       @endif
 
-      @if ($r->setting('functions_terms'))
+      @php $terms = ($f->isWedding() ? $r->setting('wedding_terms') : null) ?: $r->setting('functions_terms'); @endphp
+      @if ($terms)
       <section class="bm-card">
         <p class="bm-q"><b>Terms.</b></p>
-        <div class="pp-terms">{{ $r->setting('functions_terms') }}</div>
+        <div class="pp-terms">{{ $terms }}</div>
       </section>
       @endif
 
@@ -89,7 +96,7 @@
           <section class="bm-card">
             <p class="bm-q"><b>Happy with it?</b> <span>Accept to confirm your booking.{{ $f->payments->count() && $online ? ' You can then pay the ' . strtolower($f->payments->first()->label) . ' by card.' : '' }}</span></p>
             <label class="field"><span>Your full name</span><input name="name" required maxlength="120" value="{{ old('name', $f->client_name) }}" autocomplete="name"></label>
-            <label class="check"><input type="checkbox" name="agree" value="1" required> I accept this proposal{{ $r->setting('functions_terms') ? ' and the terms above' : '' }}.</label>
+            <label class="check"><input type="checkbox" name="agree" value="1" required> I accept this proposal{{ $terms ? ' and the terms above' : '' }}.</label>
             <p class="muted" style="font-size:13px;margin:8px 0 0">Want to change something? Reply to the email we sent, or call {{ $r->phone ?: 'us' }}.</p>
           </section>
           <div class="bm-bar"><span>{{ $f->title }} · {{ $mo($f->total()) }}</span><button class="rp-reserve">Accept the proposal</button></div>
@@ -100,4 +107,5 @@
   @include('public.partials.legal-links')
   <p class="powered">Bookings by <a href="{{ config('booksuite.site_url') }}">BookSuite</a></p>
 </div>
+@endif
 @endsection

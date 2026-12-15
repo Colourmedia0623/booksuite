@@ -1,6 +1,8 @@
 @extends('layouts.bare')
 @section('title', 'Groups and private dining · ' . $r->name)
-@push('head')<style>:root { {!! $r->widgetVars() !!} }</style>@endpush
+@php $wdPage = ($kind ?? '') === 'wedding' && $r->allows('weddings'); @endphp
+@push('head')<style>:root { {!! $wdPage ? $r->weddingVars() : $r->widgetVars() !!} }</style>@endpush
+@section('bodyclass', $wdPage ? 'wd-page' : '')
 @section('content')
 @php
   $photo = \App\Support\DesignKit::photoUrl($r) ?: $r->diningPhotoUrl();

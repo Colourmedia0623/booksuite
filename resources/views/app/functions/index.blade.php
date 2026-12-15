@@ -1,16 +1,17 @@
 @extends('layouts.app')
-@section('title', 'Conferencing')
-@section('heading', 'Conferencing, weddings & functions')
-@php $r = $restaurant;
+@section('title', $scope === 'wedding' ? 'Weddings' : 'Conferencing')
+@section('heading', $scope === 'wedding' ? 'Weddings' : ($r->allows('weddings') ? 'Conferencing & functions' : 'Conferencing, weddings & functions'))
+@php $r = $restaurant; $home = $scope === 'wedding' ? 'app.weddings' : 'app.functions'; $wdOnly = $scope === 'wedding';
   $pre = fn ($e) => ['id' => $e->id, 'type' => in_array($e->kind, ['conference', 'wedding', 'party'], true) ? $e->kind : 'party', 'client_name' => $e->name, 'email' => $e->email, 'phone' => $e->phone,
     'date' => $e->date?->format('Y-m-d'), 'starts' => $e->time ? substr($e->time, 0, 5) : '', 'guests' => $e->party,
     'client_notes' => trim(($e->wants ? 'Asked for: ' . implode(', ', (array) $e->wants) . '. ' : '') . ($e->budget ? 'Budget: ' . $e->budget . '. ' : '') . ($e->message ?? ''))]; $mo = fn ($p) => \App\Models\Booking::money((int) $p, $r); $fd = fn ($d, $x) => $d?->format(\App\Support\Region::fmt($x)); $mgr = auth()->user()->can_($r, 'manager'); @endphp
 @section('actions')
-  <a class="btn btn-ghost" href="{{ route('app.functions.diary', $r) }}">@include('partials.icon', ['name' => 'print']) Function calendar</a>
+  <a class="btn btn-ghost" href="{{ route($wdOnly ? 'app.weddings.calendar' : 'app.functions.calendar', $r) }}">@include('partials.icon', ['name' => 'calendar']) Calendar</a>
   @if ($mgr)<a class="btn btn-ghost" href="{{ route('app.functions.setup', $r) }}">Rooms, menus &amp; equipment</a>@endif
-  <button type="button" class="btn btn-primary" onclick="document.getElementById('new-fn').showModal()">@include('partials.icon', ['name' => 'plus']) New function</button>
+  <button type="button" class="btn btn-primary" onclick="document.getElementById('new-fn').showModal()">@include('partials.icon', ['name' => 'plus']) {{ $wdOnly ? 'New wedding' : 'New booking' }}</button>
 @endsection
 @section('content')
+<div class="{{ $wdOnly ? 'wd-scope' : '' }}">
 @if ($errors->any())<p class="notice notice-err">{{ $errors->first() }}</p>@endif
 @if ($spaces->isEmpty() && $mgr)<p class="notice">Start by adding your function rooms, meals and equipment in <a href="{{ route('app.functions.setup', $r) }}">Rooms, menus &amp; equipment</a>.</p>@endif
 <div class="stats">
@@ -35,10 +36,10 @@
 </div>
 @endif
 
-<nav class="tabs desk-tabs" style="margin:14px 0">@foreach (\App\Http\Controllers\App\FunctionsController::TABS as $k => $l)<a class="{{ $tab === $k ? 'on' : '' }}" href="{{ route('app.functions', [$r, 'tab' => $k]) }}">{{ $l }} <span class="tabcount">{{ $counts[$k] }}</span></a>@endforeach</nav>
+<nav class="tabs desk-tabs" style="margin:14px 0">@foreach (\App\Http\Controllers\App\FunctionsController::TABS as $k => $l)<a class="{{ $tab === $k ? 'on' : '' }}" href="{{ route($home, [$r, 'tab' => $k]) }}">{{ $l }} <span class="tabcount">{{ $counts[$k] }}</span></a>@endforeach</nav>
 <form class="row" style="gap:8px;margin-bottom:12px" method="get"><input type="hidden" name="tab" value="{{ $tab }}">
   <input name="q" value="{{ request('q') }}" placeholder="Search name, company or reference" style="flex:1;max-width:360px">
-  <select name="type" onchange="this.form.submit()"><option value="">All kinds</option>@foreach (\App\Models\FunctionBooking::TYPES as $k => $l)<option value="{{ $k }}" @selected(request('type') === $k)>{{ $l }}</option>@endforeach</select>
+  <select name="type" onchange="this.form.submit()" @if ($wdOnly) hidden @endif><option value="">All kinds</option>@foreach ($types as $k => $l)<option value="{{ $k }}" @selected(request('type') === $k)>{{ $l }}</option>@endforeach</select>
   <button class="btn btn-ghost">Search</button>
 </form>
 <div class="card" style="padding:8px">
@@ -66,7 +67,7 @@
   <form method="post" action="{{ route('app.functions.store', $r) }}">@csrf<input type="hidden" name="enquiry_id" value="">
     <h2>New function</h2>
     <div class="grid-2">
-      <label class="field"><span>Kind</span><select name="type">@foreach (\App\Models\FunctionBooking::TYPES as $k => $l)<option value="{{ $k }}">{{ $l }}</option>@endforeach</select></label>
+      <label class="field"><span>Kind</span><select name="type">@foreach ($types as $k => $l)<option value="{{ $k }}">{{ $l }}</option>@endforeach</select></label>
       <label class="field"><span>Name it <small>(optional)</small></span><input name="title" maxlength="150" placeholder="e.g. Sales kick-off"></label>
     </div>
     <div class="grid-2">
@@ -103,4 +104,5 @@ function fnFrom(e) {
 }
 @if ($from) fnFrom(@json($pre($from))); @endif
 </script>
+</div>
 @endsection

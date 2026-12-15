@@ -1,0 +1,138 @@
+<?php
+
+namespace App\Support;
+
+use App\Models\FunctionBooking;
+use App\Models\FunctionGuest;
+use Illuminate\Http\Request;
+
+/** Changes to an event's guest list and seating, from the team or the client's portal. */
+class GuestList
+{
+    public static function apply(FunctionBooking $f, Request $request, bool $staff): string
+    {
+        if (! $staff) {
+            abort_unless($f->accepted_at && $f->portal_guests, 403);
+            abort_if($f->planningLocked(), 422, 'The guest list is now with the venue. Please get in touch to change it.');
+        }
+        $f->load('guestList');
+        switch ($request->input('do')) {
+            case 'add':
+                $d = $request->validate(['names' => 'required|string|max:20000', 'party' => 'nullable|string|max:60', 'invite' => 'nullable|in:day,evening', 'table' => 'nullable|string|max:20']);
+                // Straight onto a table from the seating plan, if there's room.
+                $table = null;
+                if (! empty($d['table'])) {
+                    $t = collect($f->tables())->firstWhere('k', $d['table']);
+                    abort_unless($t, 422, 'That table isn’t on the floor plan.');
+                    abort_if($f->guestList->where('table_key', $t['k'])->where('rsvp', 'yes')->count() >= (int) $t['seats'], 422, $t['name'] . ' is full.');
+                    $table = $t['k'];
+                    $d['names'] = strtok($d['names'], "\n");
+                }
+                $n = 0;
+                $sort = (int) $f->guestList->max('sort');
+                foreach (preg_split('/\r?\n/', $d['names']) as $line) {
+                    $parts = array_map('trim', explode(',', $line, 2));
+                    if ($parts[0] === '' || $f->guestList->count() + $n >= 1500) { continue; }
+                    $f->guestList()->create(['name' => mb_substr(strip_tags($parts[0]), 0, 120), 'party' => mb_substr(strip_tags($parts[1] ?? ($d['party'] ?? '')), 0, 60) ?: null,
+                        'invite' => $d['invite'] ?? 'day', 'rsvp' => 'yes', 'sort' => ++$sort, 'table_key' => $table]);
+                    $n++;
+                }
+                return $n === 1 ? 'Guest added.' : $n . ' guests added.';
+            case 'import':
+                // A spreadsheet saved as CSV: Name, Group, Invited (all day / evening), Reply, Menu choice, Dietary needs, Email, Address.
+                $request->validate(['file' => 'required|file|mimes:csv,txt|max:1024'], ['file.mimes' => 'Please choose a CSV file (in Excel or Numbers: Save as, CSV).']);
+                $h = fopen($request->file('file')->getRealPath(), 'r');
+                $n = 0;
+                $sort = (int) $f->guestList->max('sort');
+                $map = null;
+                while (($row = fgetcsv($h, 2000, ',', '"', '')) !== false) {
+                    $row = array_map(fn ($x) => trim((string) $x), $row);
+                    if ($map === null) {
+                        // A header row says which column is which; without one, name, group, invited, reply, menu, dietary, email, address.
+                        $low = array_map(fn ($x) => strtolower(preg_replace('/[^a-z]/i', '', $x)), $row);
+                        $find = fn (array $words) => collect($low)->search(fn ($x) => collect($words)->contains(fn ($w) => str_contains($x, $w)));
+                        $hit = $find(['name']);
+                        $map = $hit !== false ? ['name' => $hit, 'party' => $find(['group', 'party', 'side']), 'invite' => $find(['invite', 'evening', 'type']), 'rsvp' => $find(['reply', 'rsvp', 'attend']),
+                            'meal' => $find(['meal', 'menu', 'choice']), 'dietary' => $find(['diet', 'allerg']), 'email' => $find(['email']), 'address' => $find(['address'])]
+                            : ['name' => 0, 'party' => 1, 'invite' => 2, 'rsvp' => 3, 'meal' => 4, 'dietary' => 5, 'email' => 6, 'address' => 7];
+                        if ($hit !== false) { continue; }
+                    }
+                    $get = fn ($k) => $map[$k] !== false && $map[$k] !== null ? ($row[$map[$k]] ?? '') : '';
+                    $name = mb_substr(strip_tags($get('name')), 0, 120);
+                    if ($name === '' || $f->guestList->count() + $n >= 1500) { continue; }
+                    $rs = strtolower($get('rsvp'));
+                    $f->guestList()->create(['name' => $name, 'party' => mb_substr(strip_tags($get('party')), 0, 60) ?: null,
+                        'invite' => str_contains(strtolower($get('invite')), 'even') ? 'evening' : 'day',
+                        'rsvp' => match (true) { $rs === '' || str_contains($rs, 'wait') || str_contains($rs, 'not rep') || str_contains($rs, 'await') => 'waiting', str_contains($rs, 'decl') || str_contains($rs, 'can') || $rs === 'no' => 'no', default => 'yes' },
+                        'meal' => mb_substr(strip_tags($get('meal')), 0, 80) ?: null, 'dietary' => mb_substr(strip_tags($get('dietary')), 0, 200) ?: null,
+                        'email' => filter_var($get('email'), FILTER_VALIDATE_EMAIL) ?: null, 'address' => mb_substr(strip_tags($get('address')), 0, 300) ?: null, 'sort' => ++$sort]);
+                    $n++;
+                }
+                fclose($h);
+                return $n . ' guests imported.';
+            case 'update':
+                $d = $request->validate(['guest' => 'required|integer', 'name' => 'required|string|max:120', 'party' => 'nullable|string|max:60', 'invite' => 'required|in:day,evening',
+                    'rsvp' => 'required|in:' . implode(',', array_keys(FunctionGuest::RSVP)), 'meal' => 'nullable|string|max:80', 'dietary' => 'nullable|string|max:200',
+                    'email' => 'nullable|email|max:190', 'address' => 'nullable|string|max:300', 'notes' => 'nullable|string|max:200']);
+                $g = $f->guestList->firstWhere('id', (int) $d['guest']);
+                abort_unless($g, 404);
+                unset($d['guest']);
+                $g->update($d + ['child' => $request->boolean('child')] + ($d['rsvp'] === 'no' ? ['table_key' => null, 'seat' => null] : []));
+                return $g->name . ' saved.';
+            case 'delete':
+                $g = $f->guestList->firstWhere('id', (int) $request->input('guest'));
+                abort_unless($g, 404);
+                $g->delete();
+                return $g->name . ' removed.';
+            case 'seat':
+                // {guestId: tableKey or ""}: the whole seating plan from the planner.
+                $seats = (array) json_decode((string) $request->input('seats'), true);
+                $tables = collect($f->tables())->keyBy('k');
+                $count = [];
+                foreach ($seats as $id => $k) {
+                    if ($k !== '' && $k !== null) { $count[$k] = ($count[$k] ?? 0) + 1; }
+                }
+                foreach ($count as $k => $n) {
+                    abort_unless($tables->has($k), 422, 'That table isn’t on the floor plan.');
+                    abort_if($n > (int) $tables[$k]['seats'], 422, $tables[$k]['name'] . ' seats ' . $tables[$k]['seats'] . '.');
+                }
+                foreach ($f->guestList as $g) {
+                    if (array_key_exists((string) $g->id, $seats)) {
+                        $k = $seats[(string) $g->id] ?: null;
+                        if ($g->table_key !== $k) { $g->update(['table_key' => $k, 'seat' => null]); }
+                    }
+                }
+                return 'Seating saved.';
+            case 'meals':
+                $opts = collect(preg_split('/\r?\n/', (string) $request->input('meals')))->map(fn ($x) => trim(mb_substr(strip_tags($x), 0, 80)))->filter()->unique()->values()->take(20)->all();
+                $f->update(['planner' => array_merge(WeddingPlan::planner($f), ['meals' => $opts])]);
+                return 'Menu choices saved.';
+        }
+        abort(400);
+    }
+
+    /** The guest list as a CSV download. */
+    public static function csv(FunctionBooking $f): \Symfony\Component\HttpFoundation\StreamedResponse
+    {
+        $tables = collect($f->tables())->keyBy('k');
+        return response()->streamDownload(function () use ($f, $tables) {
+            $o = fopen('php://output', 'w');
+            fputcsv($o, ['Name', 'Group', 'Invited', 'Reply', 'Child', 'Menu choice', 'Dietary needs', 'Table', 'Email', 'Address', 'Notes'], ',', '"', '');
+            foreach ($f->guestList()->get() as $g) {
+                fputcsv($o, array_map(fn ($v) => preg_match('/^[=+\-@]/', (string) $v) ? "'" . $v : $v, [$g->name, $g->party, FunctionGuest::INVITE[$g->invite] ?? '', FunctionGuest::RSVP[$g->rsvp] ?? '', $g->child ? 'Yes' : '', $g->meal, $g->dietary,
+                    $g->table_key ? ($tables[$g->table_key]['name'] ?? '') : '', $g->email, $g->address, $g->notes]), ',', '"', '');
+            }
+            fclose($o);
+        }, \Illuminate\Support\Str::slug($f->title) . '-guests.csv', ['Content-Type' => 'text/csv']);
+    }
+
+    /** Counts for the kitchen: meal choices, dietary needs and children, for guests who are coming. */
+    public static function counts(FunctionBooking $f): array
+    {
+        $yes = $f->guestList->where('rsvp', 'yes');
+        return ['coming' => $yes->count(), 'day' => $yes->where('invite', 'day')->count(), 'evening' => $yes->where('invite', 'evening')->count(),
+            'children' => $yes->where('child', true)->count(), 'waiting' => $f->guestList->where('rsvp', 'waiting')->count(), 'no' => $f->guestList->where('rsvp', 'no')->count(),
+            'meals' => $yes->whereNotNull('meal')->countBy('meal')->sortDesc()->all(), 'dietary' => $yes->filter(fn ($g) => trim((string) $g->dietary) !== '')->values(),
+            'unseated' => $yes->where('invite', 'day')->whereNull('table_key')->count()];
+    }
+}

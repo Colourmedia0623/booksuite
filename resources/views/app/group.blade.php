@@ -23,11 +23,11 @@
       <div class="row" style="gap:8px;flex-wrap:wrap">
         @if ($e->status === 'booked' && $e->booking)
           <a class="btn btn-primary" href="{{ route('app.diary', [$r, 'day' => $e->booking->starts_at->format('Y-m-d'), 'open' => $e->booking_id]) }}">Open the booking</a>
-        @elseif ($r->allows('functions') && ($fb = $e->functionBooking))
+        @elseif ($r->allows('occasions') && ($fb = $e->functionBooking))
           <a class="btn btn-primary" href="{{ route('app.functions.show', [$r, $fb]) }}">Open the function</a>
         @else
-          @if ($r->allows('functions'))<a class="btn {{ $e->kind && $e->kind !== 'dining' ? 'btn-primary' : 'btn-ghost' }}" href="{{ route('app.functions', [$r, 'from' => $e->id]) }}">Make a proposal</a>@endif
-          <form method="post" action="{{ route('app.groups.book', [$r, $e]) }}">@csrf<button class="btn {{ $e->kind && $e->kind !== 'dining' && $r->allows('functions') ? 'btn-ghost' : 'btn-primary' }}">Make a table booking</button></form>
+          @if ($r->allows('occasions'))<a class="btn {{ $e->kind && $e->kind !== 'dining' ? 'btn-primary' : 'btn-ghost' }}" href="{{ route('app.functions', [$r, 'from' => $e->id]) }}">Make a proposal</a>@endif
+          <form method="post" action="{{ route('app.groups.book', [$r, $e]) }}">@csrf<button class="btn {{ $e->kind && $e->kind !== 'dining' && $r->allows('occasions') ? 'btn-ghost' : 'btn-primary' }}">Make a table booking</button></form>
         @endif
         @if (in_array($e->status, ['new', 'replied']))
           <form method="post" action="{{ route('app.groups.status', [$r, $e]) }}">@csrf<input type="hidden" name="status" value="lost"><button class="btn btn-ghost">Not going ahead</button></form>

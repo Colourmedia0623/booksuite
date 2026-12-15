@@ -14,7 +14,7 @@ class FunctionSpace extends Model
 
     protected function casts(): array
     {
-        return ['layouts' => 'array', 'active' => 'boolean'];
+        return ['layouts' => 'array', 'active' => 'boolean', 'floors' => 'array', 'width_m' => 'float', 'length_m' => 'float'];
     }
 
     public function holds(?string $layout): ?int

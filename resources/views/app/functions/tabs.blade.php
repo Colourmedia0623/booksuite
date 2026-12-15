@@ -1,0 +1,9 @@
+{{-- The pages for one event: what's included, floor plan, guests and seating, the event order, and the client's portal. --}}
+@php $wd = $f->isWedding(); $here = fn ($n) => request()->routeIs($n) ? 'on' : ''; $gc = $f->guestList()->count(); @endphp
+<nav class="fn-tabs {{ $wd ? 'wd-tabs' : '' }}" aria-label="{{ $f->title }}">
+  <a class="{{ $here('app.functions.show') }}" href="{{ route('app.functions.show', [$r, $f]) }}">@include('partials.icon', ['name' => 'list']) {{ $wd ? 'The wedding' : 'Booking' }}</a>
+  <a class="{{ $here('app.functions.floor') }}" href="{{ route('app.functions.floor', [$r, $f]) }}">@include('partials.icon', ['name' => 'floor']) Floor plan @if ($n = count($f->tables()))<em>{{ $n }} tables</em>@endif</a>
+  <a class="{{ $here('app.functions.guests') }}" href="{{ route('app.functions.guests', [$r, $f]) }}">@include('partials.icon', ['name' => 'users']) Guests &amp; seating @if ($gc)<em>{{ $gc }}</em>@endif</a>
+  <a href="{{ route('app.functions.sheet', [$r, $f]) }}" target="_blank">@include('partials.icon', ['name' => 'print']) Event order (BEO)</a>
+  <a href="{{ $f->proposalUrl() }}" target="_blank" rel="noopener">@include('partials.icon', ['name' => 'globe']) {{ $wd ? 'Couple’s portal' : 'Client’s portal' }} ↗</a>
+</nav>

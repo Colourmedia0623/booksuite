@@ -34,7 +34,8 @@ class Restaurant extends Model
         'stock' => ['Stock', 'Stock items, recipes and stock orders'],
         'stays' => ['Accommodation (module)', 'Rooms, cottages, glamping and pitches: booking, calendar, housekeeping and calendar sync'],
         'lets' => ['Holiday lets (module)', 'Holiday cottages and letting agencies: property search and pages, short breaks, a rates calendar, owners, commission and statements, and website widgets'],
-        'functions' => ['Conferencing (module)', 'Conferences, weddings and functions: function rooms and layouts, meals, refreshments and equipment hire, packages, proposals clients accept and pay online, and function sheets'],
+        'weddings' => ['Weddings (module)', 'Weddings from enquiry to the big day: proposals, a portal where couples pay, choose add-ons and keep their guest list, checklist and budget, a floor and seating planner, and event orders for each team'],
+        'functions' => ['Conferencing (module)', 'Conferences, meetings and functions: function rooms and layouts, meals, refreshments and equipment hire, packages, proposals clients accept and pay online, and function sheets'],
         'members' => ['Memberships (module)', 'Membership plans, subscriptions and renewals, and a password-protected account for members and anyone who books'],
         'spa' => ['Spa (module)', 'Treatments, therapists, treatment rooms and the thermal suite, with its own calendar and online booking'],
         'golf' => ['Golf (module)', 'Tee times across one or more courses, lessons, simulators and bays'],
@@ -180,6 +181,20 @@ class Restaurant extends Model
         $brand = $hex($this->brand_colour, '#5f6d52');
         return '--brand:' . $brand . ';--brand-soft:' . $brand . '1f;--brand-ink:' . $this->brandInk()
             . ';--w-text:' . $hex($this->setting('w_text'), '#2b2f27') . ';--w-muted:' . $hex($this->setting('w_muted'), '#6f7468') . ';';
+    }
+
+    /** Wedding colours: a pale blue page and a deep teal for buttons and headings, unless the venue chose its own. */
+    public function weddingColours(): array
+    {
+        $hex = fn ($v, $d) => is_string($v) && preg_match('/^#[0-9a-fA-F]{6}$/', $v) ? $v : $d;
+        return ['bg' => $hex($this->setting('wedding_bg'), '#dde9f1'), 'accent' => $hex($this->setting('wedding_accent'), '#367a92')];
+    }
+
+    /** CSS variables for a wedding page: the brand colour becomes the wedding accent. */
+    public function weddingVars(): string
+    {
+        $c = $this->weddingColours();
+        return '--brand:' . $c['accent'] . ';--brand-soft:' . $c['accent'] . '1f;--brand-ink:#ffffff;--wd-bg:' . $c['bg'] . ';--wd-acc:' . $c['accent'] . ';--w-text:#2b3a40;--w-muted:#5d6f76;';
     }
 
     public static function luminance(string $hex): float
@@ -521,6 +536,10 @@ class Restaurant extends Model
         if ($feature === 'leisure') {
             return collect(\App\Support\Modules::LEISURE)->contains(fn ($m) => $this->allows($m));
         }
+        // "occasions": the events engine that Conferencing and Weddings both run on.
+        if ($feature === 'occasions') {
+            return $this->allows('functions') || $this->allows('weddings');
+        }
         // Holiday lets runs on the accommodation engine: an agency doesn't need the Accommodation module too.
         if ($feature === 'stays' && $this->allows('lets')) {
             return true;
@@ -548,9 +567,19 @@ class Restaurant extends Model
         if ($this->allows('ordering')) { return route('app.orders', $this); }
         if ($this->allows('lets')) { return route('app.lets.index', $this); }
         if ($this->hasAccommodation()) { return route('app.stays.desk', $this); }
+        if ($this->allows('weddings') && ! $this->allows('functions')) { return route('app.weddings', $this); }
         if ($this->allows('functions')) { return route('app.functions', $this); }
         if (\App\Support\Modules::areas($this)) { return route('app.spa', $this); }
         return route('app.hub', $this);
+    }
+
+    /** Kinds of event this business can take: conferences and parties with Conferencing, weddings with Weddings. */
+    public function eventTypes(): array
+    {
+        $all = \App\Models\FunctionBooking::TYPES;
+        if (! $this->allows('weddings')) { unset($all['wedding']); }
+        if (! $this->allows('functions')) { $all = array_intersect_key($all, ['wedding' => 1]); }
+        return $all;
     }
 
     /** The guest-facing page to send people to when there's no table booking page. */
@@ -560,7 +589,7 @@ class Restaurant extends Model
         if ($this->allows('lets')) { return route('public.properties', $this); }
         if ($this->hasAccommodation()) { return route('public.stay.search', $this); }
         if ($a = \App\Support\Modules::areas($this)) { return route('public.leisure', [$this, $a[0]]); }
-        if ($this->allows('functions')) { return route('public.groups', $this); }
+        if ($this->allows('occasions')) { return route('public.groups', [$this] + ($this->allows('functions') ? [] : ['kind' => 'wedding'])); }
         return null;
     }
 

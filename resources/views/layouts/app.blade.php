@@ -98,6 +98,19 @@
           <a href="{{ route('public.groups', [$r, 'kind' => 'conference']) }}" target="_blank" rel="noopener">@include('partials.icon', ['name' => 'globe']) Enquiry page</a>
           @if ($mgr)<a href="{{ route('app.settings.widget', $r) }}#functions">@include('partials.icon', ['name' => 'code']) On your website</a>@endif
         @endif
+        @if ($r->allows('weddings'))
+          @php $wdEnq = \App\Models\FunctionBooking::where('restaurant_id', $r->id)->where('type', 'wedding')->where('status', 'enquiry')->count();
+            $wdMsg = \App\Models\Conversation::where('restaurant_id', $r->id)->where('channel', 'portal')->where('needs_staff', true)->count(); @endphp
+          <div class="nav-sec">Weddings</div>
+          <a class="{{ request()->routeIs('app.weddings') && request('tab') !== 'enquiry' ? 'on' : '' }}" href="{{ route('app.weddings', $r) }}">@include('partials.icon', ['name' => 'heart']) Weddings</a>
+          <a class="{{ $is('app.weddings.calendar') }}" href="{{ route('app.weddings.calendar', $r) }}">@include('partials.icon', ['name' => 'calendar']) Wedding calendar</a>
+          <a class="{{ request()->routeIs('app.weddings') && request('tab') === 'enquiry' ? 'on' : '' }}" href="{{ route('app.weddings', [$r, 'tab' => 'enquiry']) }}">@include('partials.icon', ['name' => 'mail']) Enquiries @if ($wdEnq)<span class="navcount">{{ $wdEnq }}</span>@endif</a>
+          <a href="{{ route('app.weddings', [$r, 'new' => 1]) }}">@include('partials.icon', ['name' => 'plus']) New wedding</a>
+          @if ($wdMsg)<a href="{{ route('app.inbox', $r) }}">@include('partials.icon', ['name' => 'msg']) Couples’ messages <span class="navcount">{{ $wdMsg }}</span></a>@endif
+          @if ($mgr)<a class="{{ request()->routeIs('app.functions.setup') && request('for') === 'wedding' ? 'on' : '' }}" href="{{ route('app.functions.setup', [$r, 'for' => 'wedding']) }}">@include('partials.icon', ['name' => 'settings']) Packages, add-ons &amp; payments</a>@endif
+          <a href="{{ route('public.groups', [$r, 'kind' => 'wedding']) }}" target="_blank" rel="noopener">@include('partials.icon', ['name' => 'globe']) Wedding enquiry page ↗</a>
+          @if ($mgr)<a href="{{ route('app.settings.widget', $r) }}#weddings">@include('partials.icon', ['name' => 'code']) On your website</a>@endif
+        @endif
         @if ($r->allows('leisure'))
           @php $lzOn = \App\Support\Leisure::enabled($r); $lzMany = count($lzOn) > 1;
             $lzToday = \App\Models\SpaAppointment::where('restaurant_id', $r->id)->whereDate('starts_at', $r->wallNow()->format('Y-m-d'))->whereIn('status', ['booked', 'arrived'])->selectRaw('area, count(*) as n')->groupBy('area')->pluck('n', 'area');

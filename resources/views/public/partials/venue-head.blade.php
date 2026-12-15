@@ -12,7 +12,7 @@
           $vhLinks[] = [\App\Support\Leisure::AREAS[$k][0] ?? ucfirst($k), route('public.leisure', [$r, $k]), request()->routeIs('public.leisure') && $vhArea === $k];
       }
   }
-  if ($r->allows('functions')) $vhLinks[] = ['Weddings & events', route('public.groups', $r), request()->routeIs('public.groups')];
+  if ($r->allows('occasions')) $vhLinks[] = ['Weddings & events', route('public.groups', $r), request()->routeIs('public.groups')];
   $vhHome = $r->setting('stays_on') ? $vhStay : $r->publicUrl();
 @endphp
 <header class="vhead">

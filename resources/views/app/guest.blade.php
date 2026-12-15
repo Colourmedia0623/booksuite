@@ -23,7 +23,7 @@
   $tabs['tables'] = 'Tables (' . $ins['bookings']->count() . ')';
   if ($r->allows('stays') || $ins['stayList']->count()) { $tabs['stays'] = 'Stays (' . $ins['stayList']->count() . ')'; }
   if ($leisure->count() || $r->allows('leisure')) { $tabs['leisure'] = 'Spa & leisure (' . $leisure->count() . ')'; }
-  if ($functions->count() || $r->allows('functions')) { $tabs['events'] = 'Events (' . $functions->count() . ')'; }
+  if ($functions->count() || $r->allows('occasions')) { $tabs['events'] = 'Events (' . $functions->count() . ')'; }
   $tabs['spend'] = 'Payments';
   $tabs['linked'] = 'Linked' . ($dupes->count() + $elsewhere->count() ? ' (' . ($dupes->count() + $elsewhere->count()) . ')' : '');
 @endphp
@@ -133,7 +133,7 @@
   @empty<tr><td class="muted">No spa, golf or leisure bookings yet.</td></tr>@endforelse
 </table></div></section>
 <section data-pane="events" class="mp-panel" hidden><div class="card"><table class="dtable" style="width:100%">
-  @forelse ($functions as $fx)<tr><td>@if ($r->allows('functions'))<a href="{{ route('app.functions.show', [$r, $fx]) }}">{{ $fd($fx->date, 'D j M Y') }}</a>@else{{ $fd($fx->date, 'D j M Y') }}@endif</td><td>{{ $fx->title }}</td><td>{{ $fx->guests }} guests</td><td><span class="fn-st st-{{ $fx->status }}">{{ $fx->statusLabel() }}</span></td><td align="right">{{ $mo($fx->total()) }}</td></tr>
+  @forelse ($functions as $fx)<tr><td>@if ($r->allows('occasions'))<a href="{{ route('app.functions.show', [$r, $fx]) }}">{{ $fd($fx->date, 'D j M Y') }}</a>@else{{ $fd($fx->date, 'D j M Y') }}@endif</td><td>{{ $fx->title }}</td><td>{{ $fx->guests }} guests</td><td><span class="fn-st st-{{ $fx->status }}">{{ $fx->statusLabel() }}</span></td><td align="right">{{ $mo($fx->total()) }}</td></tr>
   @empty<tr><td class="muted">No weddings, conferences or functions yet.</td></tr>@endforelse
 </table></div></section>
 <section data-pane="spend" class="mp-panel" hidden><div class="card">

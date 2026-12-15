@@ -10,7 +10,7 @@ class FunctionPayment extends Model
 
     protected function casts(): array
     {
-        return ['due_on' => 'immutable_date', 'paid_at' => 'datetime'];
+        return ['due_on' => 'immutable_date', 'paid_at' => 'datetime', 'reminded' => 'array'];
     }
 
     public function booking() { return $this->belongsTo(FunctionBooking::class, 'function_booking_id'); }

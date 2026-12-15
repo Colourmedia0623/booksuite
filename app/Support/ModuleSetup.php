@@ -55,6 +55,17 @@ class ModuleSetup
                     ['Put enquiries on your website', 'Links for conference, wedding and party enquiries.', $seen('widget_seen'), $rt('app.settings.widget') . '#functions'],
                     ['Add your first booking', 'Add a function, send a proposal and see it on the calendar.', \App\Models\FunctionBooking::where('restaurant_id', $r->id)->exists(), $rt('app.functions', ['new' => 1])],
                 ];
+            case 'weddings':
+                $w = \App\Models\FunctionBooking::where('restaurant_id', $r->id)->where('type', 'wedding');
+                return [
+                    ['Add your rooms', 'Ceremony and reception rooms, their size for the floor plan, and any minimum spend.', $r->functionSpaces()->exists(), $rt('app.functions.setup', ['for' => 'wedding']) . '#rooms'],
+                    ['Add your wedding packages', 'Wedding breakfast, drinks, evening food, with prices a head.', $r->functionPackages()->where('type', 'wedding')->exists(), $rt('app.functions.setup', ['for' => 'wedding']) . '#packages'],
+                    ['Choose add-ons couples can pick', 'Late bar, chair covers, evening buffet: they add them in their portal and pay online.', $r->functionExtras()->where('addon', true)->exists(), $rt('app.functions.setup', ['for' => 'wedding']) . '#extras'],
+                    ['Set your wedding payment schedule', 'A deposit to secure the date, then the payments before the day.', ! empty(($s['functions_schedules'] ?? [])['wedding']), $rt('app.functions.setup', ['for' => 'wedding']) . '#schedule'],
+                    ['List suppliers you recommend', 'Couples see them in their portal.', ! empty($s['wedding_suppliers']), $rt('app.functions.setup', ['for' => 'wedding']) . '#suppliers'],
+                    ['Put wedding enquiries on your website', 'Your wedding enquiry page, in your wedding colours.', $seen('widget_seen'), $rt('app.settings.widget') . '#weddings'],
+                    ['Add your first wedding', 'Send the couple a proposal. Once they accept, it becomes their planning page.', (clone $w)->exists(), $rt('app.weddings', ['new' => 1])],
+                ];
             case 'memberships':
                 return [
                     ['Create your membership plans', 'Prices, what’s included and member prices.', $r->membershipPlans()->exists(), $rt('app.members.plans')],

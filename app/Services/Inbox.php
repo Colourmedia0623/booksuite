@@ -89,6 +89,9 @@ class Inbox
         $r = $c->restaurant;
         if ($c->channel === 'sms' && $c->contact) {
             $this->notify->smsTo($r, $c->contact, 'inbox', mb_substr($m->body, 0, 600));
+        } elseif ($c->channel === 'portal' && $c->contact && ($f = $c->functionBooking)) {
+            // Event portal: the client reads the reply in their portal; email tells them it's there.
+            $this->notify->mail($c->contact, 'A reply from ' . $r->name . ' about ' . $f->title, 'mail.portal-message', ['r' => $r, 'f' => $f, 'm' => $m], $r->setting('notify_email') ?: $r->email);
         } elseif ($c->channel === 'email' && $c->contact) {
             $this->notify->mail($c->contact, 'Re: your message to ' . $r->name, 'mail.inbox', ['r' => $r, 'm' => $m], $r->setting('notify_email') ?: $r->email);
         }

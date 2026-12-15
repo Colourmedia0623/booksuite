@@ -115,10 +115,19 @@ Route::get('/stay/{token}/room-service', [\App\Http\Controllers\Public\OrderCont
 Route::post('/stay/{token}', [\App\Http\Controllers\Public\StayController::class, 'action'])->middleware('throttle:20,10')->name('public.stay.action');
 Route::get('/ical/{token}.ics', [\App\Http\Controllers\Public\StayController::class, 'ical'])->middleware('throttle:60,1')->name('public.ical');
 Route::post('/r/{restaurant}/groups', [\App\Http\Controllers\Public\EnquiryController::class, 'send'])->middleware('throttle:5,10')->name('public.groups.send');
+// A couple's wedding website, and guests replying to say if they can come.
+Route::get('/w/{slug}', [\App\Http\Controllers\Public\WeddingSiteController::class, 'show'])->where('slug', '[a-z0-9-]+')->name('public.wedsite');
+Route::post('/w/{slug}', [\App\Http\Controllers\Public\WeddingSiteController::class, 'reply'])->where('slug', '[a-z0-9-]+')->middleware('throttle:12,10')->name('public.wedsite.reply');
 // A function's proposal: the client reads it, accepts it and pays instalments.
 Route::get('/r/{restaurant}/proposal/{token}', [\App\Http\Controllers\Public\ProposalController::class, 'show'])->name('public.proposal');
 Route::post('/r/{restaurant}/proposal/{token}/accept', [\App\Http\Controllers\Public\ProposalController::class, 'accept'])->middleware('throttle:10,10')->name('public.proposal.accept');
 Route::post('/r/{restaurant}/proposal/{token}/pay/{payment}', [\App\Http\Controllers\Public\ProposalController::class, 'pay'])->middleware('throttle:10,10')->name('public.proposal.pay');
+Route::post('/r/{restaurant}/proposal/{token}/pay-amount', [\App\Http\Controllers\Public\ProposalController::class, 'payAmount'])->middleware('throttle:10,10')->name('public.proposal.payamount');
+Route::post('/r/{restaurant}/proposal/{token}/addon', [\App\Http\Controllers\Public\ProposalController::class, 'addon'])->middleware('throttle:30,10')->name('public.proposal.addon');
+Route::post('/r/{restaurant}/proposal/{token}/guests', [\App\Http\Controllers\Public\ProposalController::class, 'guests'])->middleware('throttle:120,10')->name('public.proposal.guests');
+Route::get('/r/{restaurant}/proposal/{token}/download/{what}', [\App\Http\Controllers\Public\ProposalController::class, 'download'])->middleware('throttle:30,10')->name('public.proposal.download');
+Route::post('/r/{restaurant}/proposal/{token}/site', [\App\Http\Controllers\Public\ProposalController::class, 'site'])->middleware('throttle:30,10')->name('public.proposal.site');
+Route::post('/r/{restaurant}/proposal/{token}/planner', [\App\Http\Controllers\Public\ProposalController::class, 'planner'])->middleware('throttle:120,10')->name('public.proposal.planner');
 
 // A guest's own account: bookings, membership and details, behind their password.
 Route::prefix('/r/{restaurant}/account')->name('public.account')->group(function () {
@@ -196,14 +205,20 @@ Route::middleware('auth')->group(function () {
         Route::post('/events/{event}', [\App\Http\Controllers\App\EventController::class, 'update'])->middleware(['feature:events', 'role:manager'])->name('events.update');
         Route::post('/events/{event}/delete', [\App\Http\Controllers\App\EventController::class, 'destroy'])->middleware(['feature:events', 'role:manager'])->name('events.destroy');
         Route::get('/reports', [\App\Http\Controllers\App\ReportsController::class, 'index'])->middleware('feature:reports')->name('reports');
-        Route::middleware('feature:functions')->group(function () {
+        Route::middleware('feature:weddings')->group(function () {
             $F = \App\Http\Controllers\App\FunctionsController::class;
-            Route::get('/functions', [$F, 'index'])->name('functions');
+            Route::get('/weddings', [$F, 'index'])->defaults('scope', 'wedding')->name('weddings');
+            Route::get('/weddings/calendar', [$F, 'calendar'])->defaults('scope', 'wedding')->name('weddings.calendar');
+        });
+        Route::middleware('feature:occasions')->group(function () {
+            $F = \App\Http\Controllers\App\FunctionsController::class;
+            Route::get('/functions', [$F, 'index'])->middleware('feature:functions')->name('functions');
             Route::post('/functions', [$F, 'store'])->name('functions.store');
             Route::get('/functions/diary', [$F, 'diary'])->name('functions.diary');
-            Route::get('/functions/calendar', [$F, 'calendar'])->name('functions.calendar');
+            Route::get('/functions/calendar', [$F, 'calendar'])->middleware('feature:functions')->name('functions.calendar');
             Route::get('/functions/setup', [$F, 'setup'])->middleware('role:manager')->name('functions.setup');
             Route::post('/functions/setup/settings', [$F, 'settings'])->middleware('role:manager')->name('functions.settings');
+            Route::post('/functions/setup/schedule', [$F, 'saveSchedule'])->middleware('role:manager')->name('functions.schedule');
             Route::post('/functions/setup/photos', [$F, 'photos'])->middleware('role:manager')->name('functions.photos');
             Route::post('/functions/setup/space/{space?}', [$F, 'saveSpace'])->middleware('role:manager')->name('functions.space');
             Route::post('/functions/setup/extra/{extra?}', [$F, 'saveExtra'])->middleware('role:manager')->name('functions.extra');
@@ -212,6 +227,11 @@ Route::middleware('auth')->group(function () {
             Route::post('/functions/{function}', [$F, 'update'])->name('functions.update');
             Route::delete('/functions/{function}', [$F, 'destroy'])->middleware('role:manager')->name('functions.destroy');
             Route::get('/functions/{function}/sheet', [$F, 'sheet'])->name('functions.sheet');
+            Route::get('/functions/{function}/floor', [$F, 'floor'])->name('functions.floor');
+            Route::post('/functions/{function}/floor', [$F, 'saveFloor'])->name('functions.floor.save');
+            Route::get('/functions/{function}/guests', [$F, 'guests'])->name('functions.guests');
+            Route::get('/functions/{function}/guests.csv', [$F, 'guestsCsv'])->name('functions.guests.csv');
+            Route::post('/functions/{function}/guests', [$F, 'saveGuests'])->name('functions.guests.save');
         });
         Route::middleware('feature:members')->group(function () {
             Route::get('/members', [\App\Http\Controllers\App\MembersController::class, 'index'])->name('members');
