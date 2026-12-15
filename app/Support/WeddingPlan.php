@@ -149,6 +149,7 @@ class WeddingPlan
                 if (! $out) { $out[] = ['key' => 'c1', 'name' => 'Main course', 'options' => []]; }
                 [$name, $desc] = array_map('trim', explode('|', $m[1], 2) + [1 => '']);
                 $tags = preg_match_all('/\((VG|V|GF|DF|NF|H)\)/', $name, $t) ? $t[1] : [];
+                $name = trim(preg_replace('/\s*\((VG|V|GF|DF|NF|H)\)/', '', $name));
                 $out[count($out) - 1]['options'][] = ['name' => mb_substr($name, 0, 100), 'desc' => mb_substr($desc, 0, 300), 'tags' => $tags];
             } else {
                 $out[] = ['key' => 'c' . (count($out) + 1), 'name' => mb_substr($line, 0, 60), 'options' => []];
@@ -167,7 +168,7 @@ class WeddingPlan
     /** Menu text for the venue's editor, from courses. */
     public static function menuText(array $courses): string
     {
-        return collect($courses)->map(fn ($c) => $c['name'] . "\n" . collect($c['options'])->map(fn ($o) => '- ' . $o['name'] . ($o['desc'] ? ' | ' . $o['desc'] : ''))->implode("\n"))->implode("\n\n");
+        return collect($courses)->map(fn ($c) => $c['name'] . "\n" . collect($c['options'])->map(fn ($o) => '- ' . $o['name'] . collect($o['tags'] ?? [])->map(fn ($t) => ' (' . $t . ')')->implode('') . ($o['desc'] ? ' | ' . $o['desc'] : ''))->implode("\n"))->implode("\n\n");
     }
 
     public static function planner(FunctionBooking $f): array
