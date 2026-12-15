@@ -2,6 +2,7 @@
 @php
   use App\Support\WeddingPlan;
   $wd = $f->isWedding();
+  $plan0 = WeddingPlan::planner($f);
   $mo = fn ($p) => \App\Models\Booking::money((int) $p, $r); $fd = fn ($d, $x) => $d?->format(\App\Support\Region::fmt($x));
   $num = fn ($p) => $p ? number_format($p / 100, 2, '.', '') : '';
   $today = $r->wallNow()->startOfDay();
@@ -18,7 +19,10 @@
   $plan = WeddingPlan::planner($f);
   $kinds = ['room' => 'Room hire', 'package' => 'Package'] + \App\Models\FunctionExtra::KINDS;
   $q = fn ($i) => rtrim(rtrim(number_format($i->qty, 2, '.', ''), '0'), '.');
-  $photo = ($f->space?->photo ? \Illuminate\Support\Facades\Storage::disk('public')->url($f->space->photo) : null) ?: \App\Support\DesignKit::photoUrl($r) ?: $r->diningPhotoUrl();
+  $photo = $wd
+    // Weddings: the couple's own photo, or the sample roses until they add one.
+    ? (! empty($plan0['site']['photo']) ? \Illuminate\Support\Facades\Storage::disk('public')->url($plan0['site']['photo']) : asset('assets/wedding/sample-roses.jpg'))
+    : (($f->space?->photo ? \Illuminate\Support\Facades\Storage::disk('public')->url($f->space->photo) : null) ?: \App\Support\DesignKit::photoUrl($r) ?: $r->diningPhotoUrl());
   $unread = $thread ? $thread->messages->where('from', 'staff')->where('created_at', '>', $thread->messages->where('from', 'guest')->max('created_at') ?? '1970-01-01')->count() : 0;
 @endphp
 @if ($tab === 'seating')@push('scripts')<script src="{{ asset('assets/seat.js') }}?v={{ filemtime(public_path('assets/seat.js')) }}" defer></script>@endpush @endif
