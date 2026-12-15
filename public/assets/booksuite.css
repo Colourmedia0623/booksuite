@@ -2926,3 +2926,9 @@ body.wd-page { background: var(--wd-bg, #dde9f1); color: var(--w-text, #2b3a40);
 .ws-sans .ws-hero p { font-family: system-ui, sans-serif; }
 .ws-top nav a.on { border-bottom: 1px solid #fff; padding-bottom: 3px; }
 @media (max-width: 900px) { .ws-edit { grid-template-columns: 1fr; } .ws-panel { position: static; max-height: none; } .ws-preview iframe { height: 75vh; } }
+.st-edit-b { border: 0; background: none; color: var(--brand, #367a92); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; margin-left: 6px; padding: 0; }
+.st-h { gap: 4px; } .st-h b { flex: 1; }
+.st-tform, .st-addt { display: grid; gap: 6px; } .st-tform { margin: 0 0 8px; padding: 8px; background: #f6f8f9; border-radius: 8px; }
+.st-tform input, .st-addt input, .st-tform select, .st-addt select { font-size: 13px; padding: 5px 8px; min-width: 0; }
+.st-trow { display: flex; gap: 6px; align-items: center; justify-content: space-between; } .st-trow label { display: flex; gap: 4px; align-items: center; font-size: 13px; } .st-trow label input { width: 58px; }
+.st-addt { border-style: dashed; background: #fbfcfc; align-content: start; }

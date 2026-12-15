@@ -87,7 +87,7 @@ class ProposalController extends Controller
     {
         $f = $this->find($restaurant, $token);
         $msg = \App\Support\GuestList::apply($f, $request, false);
-        return $request->expectsJson() ? response()->json(['ok' => true, 'msg' => $msg]) : $this->back($restaurant, $f, $request->input('do') === 'seat' ? 'seating' : 'guests', $msg);
+        return $request->expectsJson() ? response()->json(['ok' => true, 'msg' => $msg]) : $this->back($restaurant, $f, in_array($request->input('do'), ['seat', 'table_add', 'table_edit', 'table_remove'], true) || $request->filled('table') ? 'seating' : 'guests', $msg);
     }
 
     /** The couple's wedding website: words, photo, web address, publish, and whether guests can reply on it. */

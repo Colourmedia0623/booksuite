@@ -103,6 +103,43 @@ class GuestList
                     }
                 }
                 return 'Seating saved.';
+            case 'table_add':
+                $d = $request->validate(['name' => 'nullable|string|max:40', 'seats' => 'required|integer|min:1|max:40', 'shape' => 'required|in:round,square,rect,long,top']);
+                $floor = $f->floor ?: ['w' => $f->space?->width_m ?: 20, 'l' => $f->space?->length_m ?: 15, 'items' => []];
+                abort_if(count($floor['items']) >= 200, 422, 'That’s the most a plan can hold.');
+                [$label, $w, $h] = FloorPlan::TYPES[$d['shape']];
+                $n = count(array_filter($floor['items'], fn ($t) => (int) ($t['seats'] ?? 0) > 0 && ($t['type'] ?? '') !== 'top')) + 1;
+                // Put it in the next free spot along the bottom of the room; the team can move it on the floor plan.
+                $i = count($floor['items']);
+                $x = 2 + ($i * 3.2) % max(4, $floor['w'] - 3);
+                $y = min($floor['l'] - 1.5, 2 + 3 * floor(($i * 3.2) / max(4, $floor['w'] - 3)));
+                $floor['items'][] = ['k' => 't' . substr(md5(uniqid('', true)), 0, 7), 'type' => $d['shape'], 'name' => strip_tags($d['name'] ?? '') ?: ($d['shape'] === 'top' ? 'Top table' : 'Table ' . $n),
+                    'seats' => (int) $d['seats'], 'x' => $x, 'y' => $y, 'w' => $w, 'h' => $h, 'rot' => 0];
+                $f->update(['floor' => FloorPlan::clean($floor)]);
+                return 'Table added.';
+            case 'table_edit':
+            case 'table_remove':
+                $d = $request->validate(['k' => 'required|string|max:20', 'name' => 'nullable|string|max:40', 'seats' => 'nullable|integer|min:1|max:40', 'shape' => 'nullable|in:round,square,rect,long,top']);
+                $floor = (array) $f->floor;
+                $idx = collect($floor['items'] ?? [])->search(fn ($t) => ($t['k'] ?? '') === $d['k']);
+                abort_if($idx === false, 404);
+                $here = $f->guestList->where('table_key', $d['k']);
+                if ($request->input('do') === 'table_remove') {
+                    array_splice($floor['items'], $idx, 1);
+                    $f->update(['floor' => FloorPlan::clean($floor)]);
+                    $f->guestList()->where('table_key', $d['k'])->update(['table_key' => null, 'seat' => null]);
+                    return 'Table removed.' . ($here->count() ? ' Its ' . $here->count() . ' guests are back in “Not seated yet”.' : '');
+                }
+                $t = $floor['items'][$idx];
+                $seats = (int) ($d['seats'] ?? $t['seats']);
+                abort_if($here->where('rsvp', 'yes')->count() > $seats, 422, $here->count() . ' people are sat there. Move some first.');
+                if (! empty($d['shape']) && $d['shape'] !== $t['type']) {
+                    [, $w, $h] = FloorPlan::TYPES[$d['shape']];
+                    $t = ['type' => $d['shape'], 'w' => $w, 'h' => $h] + $t;
+                }
+                $floor['items'][$idx] = ['name' => strip_tags($d['name'] ?? '') ?: $t['name'], 'seats' => $seats] + $t;
+                $f->update(['floor' => FloorPlan::clean($floor)]);
+                return 'Table saved.';
             case 'meals':
                 $opts = collect(preg_split('/\r?\n/', (string) $request->input('meals')))->map(fn ($x) => trim(mb_substr(strip_tags($x), 0, 80)))->filter()->unique()->values()->take(20)->all();
                 $f->update(['planner' => array_merge(WeddingPlan::planner($f), ['meals' => $opts])]);

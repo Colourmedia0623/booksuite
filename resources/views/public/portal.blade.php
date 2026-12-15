@@ -11,7 +11,7 @@
   $base = fn ($t) => route('public.proposal', [$r, $f->token, 'tab' => $t]);
   $tabs = ['plan' => $wd ? 'Dashboard' : 'Your event', 'pay' => 'Payments'];
   if ($addons->count() || $f->items->where('by_client', true)->count()) { $tabs['extras'] = 'Add-ons'; }
-  if ($f->portal_guests) { $tabs['guests'] = 'Guests'; if ($f->tables()) { $tabs['seating'] = 'Seating'; } }
+  if ($f->portal_guests) { $tabs['guests'] = 'Guests'; $tabs['seating'] = 'Seating'; }
   if ($wd) { $tabs += ['checklist' => 'Checklist', 'budget' => 'Budget', 'suppliers' => 'Suppliers', 'website' => 'Website']; }
   $tabs['messages'] = 'Messages';
   $tab = $tab && isset($tabs[$tab]) ? $tab : 'plan';
