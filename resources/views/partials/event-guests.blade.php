@@ -19,7 +19,7 @@
   @if (! $locked)
   <form method="post" action="{{ $post }}" enctype="multipart/form-data" class="eg-import">@csrf<input type="hidden" name="do" value="import">
     <div><b>Upload your guest list</b><small>A CSV file from Excel, Numbers or Google Sheets (File, then Save as or Download, CSV). Columns: Name, Group, Invited (all day or evening), Reply, Menu choice, Dietary needs, Email, Address. Only Name is needed. <a href="{{ asset('assets/wedding/guest-list-template.csv') }}" download>Download a template</a></small></div>
-    <label class="btn btn-primary rp-reserve eg-file">Choose a CSV file<input type="file" name="file" accept=".csv,text/csv" onchange="this.form.submit()" hidden></label>
+    <label class="eg-btn eg-file">Choose a CSV file<input type="file" name="file" accept=".csv,text/csv" onchange="this.form.submit()" hidden></label>
   </form>
   @endif
   <a class="btn btn-ghost btn-sm" href="{{ $download }}">Download the guest list</a>
@@ -30,7 +30,7 @@
   <div class="eg-add-r">
     <label class="field"><span>Group</span><input name="party" list="eg-groups" maxlength="60" placeholder="e.g. Family"></label>
     <label class="field"><span>Invited</span><select name="invite">@foreach (\App\Models\FunctionGuest::INVITE as $k => $l)<option value="{{ $k }}">{{ $l }}</option>@endforeach</select></label>
-    <button class="btn btn-primary rp-reserve">Add</button>
+    <button class="eg-btn">Add</button>
   </div>
   <datalist id="eg-groups">@foreach ($groups as $g)<option value="{{ $g }}">@endforeach</datalist>
 </form>
@@ -66,7 +66,7 @@
           <label class="field"><span>Address</span><input name="address" value="{{ $g->address }}" maxlength="300"></label>
           <label class="field"><span>Notes</span><input name="notes" value="{{ $g->notes }}" maxlength="200" placeholder="e.g. Wheelchair user"></label>
           <label class="check"><input type="checkbox" name="child" value="1" @checked($g->child)> Child</label>
-          <div class="row" style="gap:6px"><button class="btn btn-primary btn-sm rp-reserve">Save</button><button class="btn btn-ghost btn-sm danger" name="do" value="delete" formnovalidate onclick="return confirm('Remove {{ addslashes($g->name) }}?')">Remove</button></div>
+          <div class="row" style="gap:6px"><button class="eg-btn">Save</button><button class="btn btn-ghost btn-sm danger" name="do" value="delete" formnovalidate onclick="return confirm('Remove {{ addslashes($g->name) }}?')">Remove</button></div>
         </form>
         @endif
       </details>
