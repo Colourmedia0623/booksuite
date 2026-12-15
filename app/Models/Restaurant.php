@@ -78,6 +78,9 @@ class Restaurant extends Model
         'delivery_zones' => [],
         'order_note' => '',
         'order_layout' => 'standard',
+        'order_times' => 'booking',
+        'order_hours' => [],
+        'order_interval' => 15,
         'privacy_url' => '',
         'privacy_text' => '',
         'terms_url' => '',
@@ -413,6 +416,20 @@ class Restaurant extends Model
         }
         $earliest = $now->addMinutes(max(5, $lead));
         $out = [];
+        // Own collection and delivery times, if the venue has set them; otherwise the table booking hours.
+        if ($this->setting('order_times') === 'own') {
+            $step = max(5, (int) $this->setting('order_interval') ?: 15);
+            foreach ((array) (($this->setting('order_hours') ?? [])[$now->isoWeekday()] ?? []) as $w) {
+                if (empty($w['from']) || empty($w['until'])) { continue; }
+                $t = \Carbon\CarbonImmutable::parse($today . ' ' . $w['from'], 'UTC');
+                $end = \Carbon\CarbonImmutable::parse($today . ' ' . $w['until'], 'UTC');
+                for (; $t->lte($end); $t = $t->addMinutes($step)) {
+                    if ($t->gte($earliest)) { $out[$t->format('H:i')] = true; }
+                }
+            }
+            ksort($out);
+            return array_keys($out);
+        }
         foreach ($this->periods()->where('weekday', $now->isoWeekday())->orderBy('first_booking')->get() as $p) {
             $t = \Carbon\CarbonImmutable::parse($today . ' ' . $p->first_booking, 'UTC');
             $end = \Carbon\CarbonImmutable::parse($today . ' ' . $p->last_booking, 'UTC')->addMinutes(60);

@@ -66,7 +66,18 @@ class OrderController extends Controller
             'kiosk_on' => 'nullable|boolean', 'kiosk_pay' => 'nullable|in:counter,card,either', 'kiosk_dine' => 'nullable|in:ask,eatin,takeaway', 'kiosk_idle' => 'nullable|integer|min:30|max:600', 'kiosk_reset' => 'nullable|boolean',
             'order_pay' => 'required|in:online,later,either', 'collection_lead' => 'required|integer|min:5|max:240', 'order_note' => 'nullable|string|max:300',
             'order_layout' => 'nullable|in:standard,modern',
+            'order_times' => 'nullable|in:booking,own', 'order_interval' => 'nullable|in:5,10,15,20,30',
+            'order_hours' => 'nullable|array', 'order_hours.*' => 'nullable|array|max:3', 'order_hours.*.*.from' => 'nullable|date_format:H:i', 'order_hours.*.*.until' => 'nullable|date_format:H:i',
         ]);
+        $hours = [];
+        foreach (\App\Models\ServicePeriod::DAYS as $day => $label) {
+            foreach ((array) ($d['order_hours'][$day] ?? []) as $w) {
+                if (! empty($w['from']) && ! empty($w['until']) && $w['until'] > $w['from']) { $hours[$day][] = ['from' => $w['from'], 'until' => $w['until']]; }
+            }
+        }
+        if (($d['order_times'] ?? 'booking') === 'own' && ! $hours) {
+            return back()->withInput()->withErrors(['order_hours' => 'Add at least one day with collection times, or choose “Same as table bookings”.']);
+        }
         $restaurant->settings = array_merge($restaurant->settings ?? [], [
             'ordering_on' => (bool) ($d['ordering_on'] ?? false), 'collection_on' => (bool) ($d['collection_on'] ?? false),
             'delivery_on' => (bool) ($d['delivery_on'] ?? false), 'delivery_lead' => (int) ($d['delivery_lead'] ?? 45),
@@ -78,6 +89,7 @@ class OrderController extends Controller
             'kiosk_token' => ! empty($d['kiosk_reset']) || (! $restaurant->setting('kiosk_token') && ! empty($d['kiosk_on'])) ? \Illuminate\Support\Str::random(32) : $restaurant->setting('kiosk_token'),
             'order_pay' => $d['order_pay'], 'collection_lead' => (int) $d['collection_lead'], 'order_note' => (string) ($d['order_note'] ?? ''),
             'order_layout' => $d['order_layout'] ?? 'standard',
+            'order_times' => $d['order_times'] ?? 'booking', 'order_interval' => (int) ($d['order_interval'] ?? 15), 'order_hours' => $hours,
         ]);
         $restaurant->save();
         return back()->with('ok', 'Ordering settings saved.');
