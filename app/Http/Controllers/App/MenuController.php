@@ -108,7 +108,7 @@ class MenuController extends Controller
     {
         $section = MenuSection::with('menu')->findOrFail((int) $request->query('section'));
         $this->own($restaurant, $section);
-        return view('app.menu-item', ['item' => new MenuItem(['menu_section_id' => $section->id, 'available' => true]), 'section' => $section, 'sections' => $this->sections($restaurant)]);
+        return view('app.menu-item', ['item' => new MenuItem(['menu_section_id' => $section->id, 'available' => true, 'on_menu_page' => true, 'takeaway' => true]), 'section' => $section, 'sections' => $this->sections($restaurant)]);
     }
 
     public function editItem(Restaurant $restaurant, MenuItem $item)
@@ -136,7 +136,7 @@ class MenuController extends Controller
             'kcal' => 'nullable|integer|min:0|max:9999',
             'vat_rate' => 'nullable|in:' . implode(',', array_keys(\App\Support\Region::of($restaurant)['rates'])),
             'course' => 'nullable|in:0,1,2,3,9',
-            'available' => 'nullable|boolean',
+            'available' => 'nullable|boolean', 'on_menu_page' => 'nullable|boolean', 'takeaway' => 'nullable|boolean',
             'photo' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:8192',
             'remove_photo' => 'nullable|boolean',
         ]);
@@ -155,6 +155,8 @@ class MenuController extends Controller
             'vat_rate' => (float) ($d['vat_rate'] ?? \App\Support\Region::of($restaurant)['rate']),
             'course' => (int) ($d['course'] ?? 0),
             'available' => (bool) ($d['available'] ?? false),
+            'on_menu_page' => (bool) ($d['on_menu_page'] ?? false),
+            'takeaway' => (bool) ($d['takeaway'] ?? false),
         ]);
         if ($isNew) {
             $item->restaurant_id = $restaurant->id;

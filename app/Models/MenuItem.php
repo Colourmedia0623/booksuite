@@ -40,7 +40,7 @@ class MenuItem extends Model
 
     protected function casts(): array
     {
-        return ['dietary' => 'array', 'allergens' => 'array', 'options' => 'array', 'available' => 'boolean'];
+        return ['dietary' => 'array', 'allergens' => 'array', 'options' => 'array', 'available' => 'boolean', 'on_menu_page' => 'boolean', 'takeaway' => 'boolean'];
     }
 
     public function restaurant() { return $this->belongsTo(Restaurant::class); }

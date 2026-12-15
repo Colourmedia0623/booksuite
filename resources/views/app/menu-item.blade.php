@@ -25,7 +25,11 @@
     <label class="field"><span>Options and extras <small>(one group per line)</small></span>
       <textarea name="options" rows="3" maxlength="3000" placeholder="Size (choose 1): Small, Large +2.00&#10;Extras (up to 3): Halloumi +2.50, Avocado +1.50, Chilli">{{ old('options', $item->optionsText()) }}</textarea>
       <small class="hint">“choose 1” means they must pick one; “up to 3” means optional. Add a price after a + sign.</small></label>
-    <label class="switch" style="margin:6px 0 16px"><input type="checkbox" name="available" value="1" @checked(old('available', $item->available))> Available (untick when sold out)</label>
+    <label class="switch" style="margin:6px 0 10px"><input type="checkbox" name="available" value="1" @checked(old('available', $item->available))> Available (untick when sold out)</label>
+    <p class="lbl" style="margin:4px 0 6px">Where it shows</p>
+    <label class="switch" style="margin:0 0 8px"><input type="checkbox" name="on_menu_page" value="1" @checked(old('on_menu_page', $item->on_menu_page ?? true))> On your menu page (your website)</label>
+    @if ($r->allows('ordering'))<label class="switch" style="margin:0 0 16px"><input type="checkbox" name="takeaway" value="1" @checked(old('takeaway', $item->takeaway ?? true))> Available for takeaway (collection and delivery)</label>@else<input type="hidden" name="takeaway" value="{{ ($item->takeaway ?? true) ? 1 : 0 }}">@endif
+    <p class="muted" style="font-size:12.5px;margin:-8px 0 16px">Table ordering, the kiosk and the till always have the full menu.</p>
     <div class="row">
       <button class="btn btn-primary">Save dish</button>
       @unless ($item->exists)<button class="btn btn-ghost" name="next" value="another">Save and add another</button>@endunless

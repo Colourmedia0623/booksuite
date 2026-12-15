@@ -52,7 +52,7 @@ class OrderController extends Controller
         }
         return response()->view('public.order', [
             'r' => $r, 'type' => $type, 'table' => $table, 'stay' => $stay, 'open' => $open,
-            'menus' => $open ? $orders->menus($r) : collect(), 'slots' => $slots, 'pay' => $pay,
+            'menus' => $open ? $orders->menus($r, ! in_array($type, ['table', 'room'], true)) : collect(), 'slots' => $slots, 'pay' => $pay,
             'modes' => $modes, 'deliverySlots' => in_array('delivery', $modes, true) ? $r->deliverySlots() : [],
             'zones' => in_array('delivery', $modes, true) ? $r->deliveryZones() : [], 'embed' => $embed,
         ])->header('X-Robots-Tag', $type === 'table' ? 'noindex' : 'all');
@@ -116,7 +116,7 @@ class OrderController extends Controller
         }
         $mode = $restaurant->takesOrderPayments() ? $restaurant->setting('order_pay') : 'later';
         $payNow = $mode === 'online' || ($mode === 'either' && $d['pay'] === 'online');
-        [$lines, $total] = $orders->price($restaurant, $d['cart']);
+        [$lines, $total] = $orders->price($restaurant, $d['cart'], false, false, in_array($type, ['collection', 'delivery'], true));
         if ($type === 'delivery') {
             if ($total < $zone['min']) {
                 throw ValidationException::withMessages(['cart' => 'The minimum order for delivery to ' . $guest['postcode'] . ' is ' . \App\Models\Booking::money($zone['min']) . '.']);

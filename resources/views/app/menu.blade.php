@@ -100,6 +100,8 @@
                 <div class="dish-top"><b>{{ $it->name }}</b>
                   @foreach ($it->dietary ?? [] as $dk)<span class="diet" title="{{ \App\Models\MenuItem::DIETARY[$dk][1] ?? $dk }}">{{ \App\Models\MenuItem::DIETARY[$dk][0] ?? $dk }}</span>@endforeach
                   @unless ($it->available)<span class="badge badge-cancelled">Sold out</span>@endunless
+                  @if ($it->on_menu_page === false)<span class="badge" title="Not shown on your website menu page">Not on menu page</span>@endif
+                  @if ($it->takeaway === false && $r->allows('ordering'))<span class="badge" title="Can’t be ordered for collection or delivery">No takeaway</span>@endif
                 </div>
                 @if ($it->description)<div class="muted dish-desc">{{ $it->description }}</div>@endif
                 <div class="dish-meta">
