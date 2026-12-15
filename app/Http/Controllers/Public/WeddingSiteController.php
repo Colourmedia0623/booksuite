@@ -24,7 +24,8 @@ class WeddingSiteController extends Controller
     {
         [$f, $site, $preview] = $this->find($request, $slug);
         return response()->view('public.wedsite', ['f' => $f, 'r' => $f->restaurant, 'site' => $site, 'preview' => $preview, 'open' => $this->open($f, $site),
-            'meals' => (array) (WeddingPlan::planner($f)['meals'] ?? [])])->header('X-Robots-Tag', 'noindex');
+            'meals' => (array) (WeddingPlan::planner($f)['meals'] ?? [])])->header('X-Robots-Tag', 'noindex')
+            ->header('X-Frame-Options', 'SAMEORIGIN')->header('Content-Security-Policy', "frame-ancestors 'self'");
     }
 
     private function open(FunctionBooking $f, array $site): bool

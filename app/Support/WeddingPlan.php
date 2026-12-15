@@ -92,6 +92,22 @@ class WeddingPlan
         ['relax', 'Take a breath and enjoy it', 0, null],
     ];
 
+    /** Wedding website themes: [name, header and buttons, page tint]. */
+    public const THEMES = [
+        'coast' => ['Coastal blue', '#367a92', '#dde9f1'], 'slate' => ['Slate', '#4f5675', '#eceef4'], 'sage' => ['Sage', '#6c8766', '#edf2ea'],
+        'blush' => ['Blush', '#a8636c', '#f8ecee'], 'charcoal' => ['Charcoal', '#2f3034', '#f1f0ee'], 'gold' => ['Gold', '#94753a', '#f6f1e5'],
+    ];
+
+    /** A free web address for a couple's website, e.g. hannah-and-tom-2027. */
+    public static function freeSlug(FunctionBooking $f): string
+    {
+        $base = \Illuminate\Support\Str::slug(str_replace(['&', '+'], ' and ', \Illuminate\Support\Str::limit($f->client_name, 40, '')) . ' ' . $f->date->format('Y')) ?: 'wedding-' . $f->date->format('Y');
+        $slug = $base;
+        $i = 2;
+        while (FunctionBooking::where('site_slug', $slug)->whereKeyNot($f->id)->exists()) { $slug = $base . '-' . $i++; }
+        return $slug;
+    }
+
     public static function planner(FunctionBooking $f): array
     {
         return array_merge(['budget' => null, 'tasks' => [], 'own' => [], 'suppliers' => [], 'meals' => [], 'hidden' => []], (array) $f->planner);

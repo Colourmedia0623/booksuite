@@ -318,35 +318,58 @@
     @endif
 
     @if ($tab === 'website')
-      @php $st = (array) ($plan['site'] ?? []); $slug = $f->site_slug ?: \Illuminate\Support\Str::slug(\Illuminate\Support\Str::limit($f->client_name, 40, '') . ' ' . $f->date->format('Y')); @endphp
-      <div class="pt-grid">
-        <section class="pt-card">
-          <h2>Your wedding website</h2>
-          <p class="muted">A page to share with your guests: your photo, the day, and a form for them to say if they can come. Their replies, menu choices and dietary needs go straight into your guest list. It never shows who else is invited.</p>
-          <form method="post" action="{{ route('public.proposal.site', [$r, $f->token]) }}" enctype="multipart/form-data">@csrf
-            <label class="field"><span>Your names</span><input name="names" required maxlength="120" value="{{ old('names', $st['names'] ?? $f->client_name) }}" placeholder="e.g. Sam & Alex"></label>
-            <label class="field"><span>Web address</span><div class="pt-row" style="gap:4px;flex-wrap:nowrap"><small class="muted">{{ rtrim(config('booksuite.app_url', url('/')), '/') }}/w/</small><input name="slug" required maxlength="60" value="{{ old('slug', $slug) }}" pattern="[a-z0-9]+(-[a-z0-9]+)*"></div></label>
-            <label class="field"><span>Photo <small>(wide works best, about 1440 × 600)</small></span>@if (! empty($st['photo']))<img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($st['photo']) }}" alt="" style="width:100%;max-height:160px;object-fit:cover;border-radius:8px;margin:4px 0"><label class="check"><input type="checkbox" name="remove_photo" value="1"> Remove</label>@endif<input type="file" name="photo" accept="image/jpeg,image/png,image/webp"></label>
+      @php
+        $st = (array) ($plan['site'] ?? []); $pg = in_array(request('page'), ['welcome', 'reply', 'contact'], true) ? request('page') : 'welcome';
+        $theme = $st['theme'] ?? 'coast'; $url = $f->site_slug ? route('public.wedsite', $f->site_slug) : null;
+      @endphp
+      <div class="ws-edit">
+        <form class="ws-panel" method="post" action="{{ route('public.proposal.site', [$r, $f->token]) }}" enctype="multipart/form-data" id="ws-form">@csrf
+          <h2>Website</h2>
+          <label class="field"><span>Edit page</span>
+            <select name="page" onchange="document.querySelectorAll('[data-wspage]').forEach(function (x) { x.hidden = x.dataset.wspage !== this.value; }, this)">
+              <option value="welcome" @selected($pg === 'welcome')>Welcome</option><option value="reply" @selected($pg === 'reply')>Will you be there?</option><option value="contact" @selected($pg === 'contact')>Contact</option>
+            </select></label>
+          <label class="field"><span>Your website address</span>
+            <div class="ws-url"><small>{{ preg_replace('#^https?://#', '', rtrim(url('/'), '/')) }}/w/</small><input name="slug" required maxlength="60" value="{{ old('slug', $f->site_slug) }}" pattern="[a-z0-9]+(-[a-z0-9]+)*"></div></label>
+          <p class="ws-status {{ ! empty($st['published']) ? 'live' : '' }}">{{ ! empty($st['published']) ? 'Published: anyone with the link can see it.' : 'Not published: only you can see it.' }}</p>
+          <div class="ws-actions">
+            <button class="btn pt-btn btn-sm" name="publish" value="{{ ! empty($st['published']) ? '0' : '1' }}">{{ ! empty($st['published']) ? 'Unpublish' : 'Publish website' }}</button>
+            <button type="button" class="btn pt-btn btn-sm" onclick="document.getElementById('ws-themes').hidden = !document.getElementById('ws-themes').hidden">Change theme</button>
+            @if ($url && ! empty($st['published']))<button type="button" class="btn btn-ghost btn-sm" onclick="navigator.clipboard && navigator.clipboard.writeText('{{ $url }}'); this.textContent = 'Link copied'">Copy link</button>@endif
+          </div>
+          <div id="ws-themes" class="ws-themes" hidden>
+            @foreach (\App\Support\WeddingPlan::THEMES as $tk => [$tn, $tc, $tb])
+              <label class="ws-theme"><input type="radio" name="theme" value="{{ $tk }}" @checked($theme === $tk)><span style="background:{{ $tb }}"><i style="background:{{ $tc }}"></i></span><small>{{ $tn }}</small></label>
+            @endforeach
+            <label class="field" style="grid-column:1/-1;margin:4px 0 0"><span>Lettering</span><select name="font"><option value="serif" @selected(($st['font'] ?? 'serif') === 'serif')>Classic serif</option><option value="sans" @selected(($st['font'] ?? '') === 'sans')>Clean and modern</option></select></label>
+          </div>
+          <hr>
+          <h3>Page content</h3>
+          <label class="field"><span>Your names</span><input name="names" required maxlength="120" value="{{ old('names', $st['names'] ?? $f->client_name) }}" placeholder="e.g. Hannah & Tom"></label>
+          <div data-wspage="welcome" @if ($pg !== 'welcome') hidden @endif>
+            <label class="field"><span>Photo <small>(wide, about 1440 × 500)</small></span>@if (! empty($st['photo']))<label class="check"><input type="checkbox" name="remove_photo" value="1"> Remove the photo</label>@endif<input type="file" name="photo" accept="image/jpeg,image/png,image/webp"></label>
             <label class="field"><span>Heading</span><input name="title" required maxlength="120" value="{{ old('title', $st['title'] ?? 'Welcome to our wedding') }}"></label>
-            <label class="field"><span>Your message</span><textarea name="text" rows="6" maxlength="5000" placeholder="We’re getting married and we’d love you to be there…">{{ old('text', $st['text'] ?? '') }}</textarea></label>
-            <label class="field"><span>Contact <small>(how guests reach you)</small></span><textarea name="contact" rows="2" maxlength="1000">{{ old('contact', $st['contact'] ?? '') }}</textarea></label>
+            <label class="field"><span>Your message</span><textarea name="text" rows="9" maxlength="5000" placeholder="We’re getting married, and we’d love you to be there…">{{ old('text', $st['text'] ?? '') }}</textarea></label>
+          </div>
+          <div data-wspage="reply" @if ($pg !== 'reply') hidden @endif>
             <label class="check"><input type="checkbox" name="replies" value="1" @checked($st['replies'] ?? true)> Guests can reply on the website</label>
-            <label class="field"><span>Ask them to reply by <small>(optional)</small></span><input type="date" name="reply_by" value="{{ $st['reply_by'] ?? '' }}"></label>
-            <label class="check"><input type="checkbox" name="published" value="1" @checked(! empty($st['published']))> Publish it, so anyone with the link can see it</label>
-            <button class="btn pt-btn" style="margin-top:10px">Save</button>
-          </form>
-        </section>
-        <section class="pt-card">
-          <h2>{{ ! empty($st['published']) ? 'It’s live' : 'Not published yet' }}</h2>
-          @if ($f->site_slug)
-            @php $url = route('public.wedsite', $f->site_slug); @endphp
-            <p><a href="{{ $url }}{{ empty($st['published']) ? '?preview=' . $f->token : '' }}" target="_blank" rel="noopener">{{ ! empty($st['published']) ? 'Open your website' : 'See how it looks' }} ↗</a></p>
-            @if (! empty($st['published']))<p class="muted">Share this link with your guests:</p><input class="input" readonly value="{{ $url }}" onclick="this.select()" style="width:100%">@endif
-            @if (! empty($st['notes']))<h3>Messages from guests</h3><div class="ws-text" style="text-align:left;font-size:14px">{{ $st['notes'] }}</div>@endif
-          @else
-            <p class="muted">Save it once to see how it looks. Only you can see it until you publish it.</p>
+            <label class="field"><span>Ask them to reply by</span><input type="date" name="reply_by" value="{{ $st['reply_by'] ?? '' }}"></label>
+            <label class="field"><span>A few words above the form</span><textarea name="reply_text" rows="4" maxlength="2000" placeholder="Please let us know by…">{{ $st['reply_text'] ?? '' }}</textarea></label>
+            <p class="muted" style="font-size:13px">Replies, menu choices and dietary needs go straight into your <a href="{{ $base('guests') }}">guest list</a>. Menu choices come from {{ $r->name }}.</p>
+          </div>
+          <div data-wspage="contact" @if ($pg !== 'contact') hidden @endif>
+            <label class="field"><span>How guests reach you</span><textarea name="contact" rows="5" maxlength="1000" placeholder="Hannah: 07…&#10;Tom: …">{{ old('contact', $st['contact'] ?? '') }}</textarea></label>
+          </div>
+          @if (! isset($st['replies']))<input type="hidden" name="replies" value="1">@endif
+          <button class="btn pt-btn" style="width:100%;margin-top:6px">Save changes</button>
+          @if (! empty($st['notes']))<h3>Messages from guests</h3><div class="ws-notes">{{ $st['notes'] }}</div>@endif
+        </form>
+        <div class="ws-preview">
+          @if ($url)
+            <a class="ws-rsvps" href="{{ $base('guests') }}">View replies</a>
+            <iframe src="{{ $url }}?preview={{ $f->token }}#{{ $pg === 'welcome' ? 'welcome' : $pg }}" title="Your wedding website" loading="lazy"></iframe>
           @endif
-        </section>
+        </div>
       </div>
     @endif
 

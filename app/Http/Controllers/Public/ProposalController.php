@@ -36,6 +36,9 @@ class ProposalController extends Controller
             }
         }
         $addons = $f->accepted_at ? $restaurant->functionExtras()->where('active', true)->where('addon', true)->orderBy('kind')->orderBy('sort')->orderBy('name')->get()->filter(fn ($x) => $x->offeredFor($f->type))->values() : collect();
+        if ($request->query('tab') === 'website' && $f->accepted_at && $f->isWedding() && ! $f->site_slug) {
+            $f->update(['site_slug' => \App\Support\WeddingPlan::freeSlug($f)]);
+        }
         $thread = \App\Models\Conversation::where('restaurant_id', $restaurant->id)->where('function_booking_id', $f->id)->with('messages')->latest('id')->first();
         return view('public.proposal', ['r' => $restaurant, 'f' => $f, 'online' => $restaurant->connect_ready && app(Payments::class)->enabled(), 'addons' => $addons,
             'thread' => $thread, 'spreadMost' => $restaurant->setting('functions_spread') !== false && $f->accepted_at ? $this->fn->spreadMonths($f) : 0,
@@ -94,7 +97,8 @@ class ProposalController extends Controller
         abort_unless($f->accepted_at && $f->isWedding(), 404);
         $d = $request->validate(['title' => 'required|string|max:120', 'names' => 'required|string|max:120', 'text' => 'nullable|string|max:5000', 'contact' => 'nullable|string|max:1000',
             'slug' => ['required', 'string', 'min:3', 'max:60', 'regex:/^[a-z0-9]+(-[a-z0-9]+)*$/', \Illuminate\Validation\Rule::unique('function_bookings', 'site_slug')->ignore($f->id)],
-            'photo' => 'nullable|file|mimes:jpg,jpeg,png,webp|max:8192', 'reply_by' => 'nullable|date'],
+            'photo' => 'nullable|file|mimes:jpg,jpeg,png,webp|max:8192', 'reply_by' => 'nullable|date', 'reply_text' => 'nullable|string|max:2000',
+            'theme' => 'nullable|in:' . implode(',', array_keys(\App\Support\WeddingPlan::THEMES)), 'font' => 'nullable|in:serif,sans', 'page' => 'nullable|in:welcome,reply,contact'],
             ['slug.regex' => 'Use lower-case letters, numbers and hyphens for the web address, e.g. sam-and-alex.', 'slug.unique' => 'That web address is taken. Try adding the year, e.g. sam-and-alex-2027.', 'photo.mimes' => 'The photo must be a JPG, PNG or WebP.']);
         $p = \App\Support\WeddingPlan::planner($f);
         $site = (array) ($p['site'] ?? []);
@@ -106,10 +110,11 @@ class ProposalController extends Controller
             unset($site['photo']);
         }
         $site = array_merge($site, ['title' => strip_tags($d['title']), 'names' => strip_tags($d['names']), 'text' => strip_tags((string) ($d['text'] ?? '')), 'contact' => strip_tags((string) ($d['contact'] ?? '')),
-            'published' => $request->boolean('published'), 'replies' => $request->boolean('replies'), 'reply_by' => $d['reply_by'] ?? null]);
+            'published' => $request->has('publish') ? $request->input('publish') === '1' : $request->boolean('published'), 'replies' => $request->boolean('replies'), 'reply_by' => $d['reply_by'] ?? null,
+            'reply_text' => strip_tags((string) ($d['reply_text'] ?? '')), 'theme' => $d['theme'] ?? ($site['theme'] ?? 'coast'), 'font' => $d['font'] ?? ($site['font'] ?? 'serif')]);
         $p['site'] = $site;
         $f->update(['planner' => $p, 'site_slug' => $d['slug']]);
-        return $this->back($restaurant, $f, 'website', $site['published'] ? 'Saved. Your website is live.' : 'Saved. Only you can see it until you publish it.');
+        return redirect()->to(route('public.proposal', [$restaurant, $f->token, 'tab' => 'website', 'page' => $d['page'] ?? 'welcome']))->with('ok', $site['published'] ? 'Saved. Your website is live.' : 'Saved. Only you can see it until you publish it.');
     }
 
     /** Downloads: the guest list, checklist or budget as a spreadsheet (CSV). */

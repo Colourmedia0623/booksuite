@@ -1,7 +1,8 @@
 @extends('layouts.bare')
 @section('title', ($site['names'] ?? $f->client_name))
 @section('bodyclass', 'wd-page ws-page')
-@push('head')<style>:root { {!! $r->weddingVars() !!} }</style><meta name="robots" content="noindex">@endpush
+@php [$thN, $thA, $thB] = \App\Support\WeddingPlan::THEMES[$site['theme'] ?? 'coast'] ?? \App\Support\WeddingPlan::THEMES['coast']; @endphp
+@push('head')<style>:root { {!! $r->weddingVars() !!} --wd-acc: {{ $thA }}; --wd-bg: {{ $thB }}; --brand: {{ $thA }}; }</style><meta name="robots" content="noindex">@endpush
 @php
   $fd = fn ($d, $x) => $d?->format(\App\Support\Region::fmt($x));
   $photo = ! empty($site['photo']) ? \Illuminate\Support\Facades\Storage::disk('public')->url($site['photo']) : null;
@@ -9,15 +10,15 @@
   $rows = collect((array) $f->timeline)->reject(fn ($t) => ! empty($t['staff']))->sortBy('time');
 @endphp
 @section('content')
-<div class="ws">
+<div class="ws {{ ($site['font'] ?? 'serif') === 'sans' ? 'ws-sans' : '' }}">
   @if ($preview && empty($site['published']))<p class="ws-draft">Only you can see this. Publish it from your planning page when you’re ready.</p>@endif
   <header class="ws-top"><b class="ws-names">{{ $names }}</b>
-    <nav><a href="#welcome">Welcome</a><a href="#day">The day</a>@if ($open)<a href="#reply">Will you be there?</a>@endif @if (! empty($site['contact']))<a href="#contact">Contact</a>@endif</nav>
+    <nav><a href="#welcome" class="on">Welcome</a><a href="#day">The day</a>@if ($open)<a href="#reply">Will you be there?</a>@endif @if (! empty($site['contact']))<a href="#contact">Contact</a>@endif</nav>
   </header>
   <section class="ws-hero" id="welcome" @if ($photo) style="background-image:url('{{ $photo }}')" @endif>
     <div><h1>{{ $names }}</h1><p>{{ $fd($f->date, 'jS F Y') }}</p></div>
   </section>
-  <section class="ws-sec">
+  <section class="ws-sec" id="intro">
     <h2>{{ $site['title'] ?? 'Welcome to our wedding' }}</h2>
     @if (! empty($site['text']))<div class="ws-text">{{ $site['text'] }}</div>@endif
   </section>
@@ -32,6 +33,7 @@
   @if ($open)
   <section class="ws-sec" id="reply">
     <h2>Will you be there?</h2>
+    @if (! empty($site['reply_text']))<div class="ws-text" style="margin-bottom:12px">{{ $site['reply_text'] }}</div>@endif
     @if (! empty($site['reply_by']))<p>Please reply by {{ $fd(\Carbon\CarbonImmutable::parse($site['reply_by']), 'j F Y') }}.</p>@endif
     <form method="post" action="{{ route('public.wedsite.reply', $f->site_slug) }}" class="ws-form">@csrf
       <input name="website" tabindex="-1" autocomplete="off" class="hp" aria-hidden="true">
