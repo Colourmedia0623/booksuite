@@ -26,10 +26,9 @@
 <header class="s2-head" data-s2head>
   <div class="s2-nav">
     <button type="button" class="s2-menu-btn" aria-expanded="false" data-s2menu>Menu</button>
-    <a class="s2-brand" href="{{ $site }}/">@include('partials.logo') BookSuite</a>
-    <span class="sp"></span>
-    <a class="s2-login hide-sm" href="{{ $app }}/login">Log in</a>
-    <a class="s2-pill s2-pill-light hide-sm" href="{{ $site }}/contact">Book a demo</a>
+    <a class="s2-brand s2-brand-top" href="{{ $site }}/">BookSuite</a>
+    <span class="s2-right"><a class="s2-login hide-sm" href="{{ $app }}/login">Log in</a>
+    <a class="s2-pill s2-pill-light hide-sm" href="{{ $site }}/contact">Book a demo</a></span>
   </div>
 </header>
 <div class="s2-drawer" data-s2panel hidden>
