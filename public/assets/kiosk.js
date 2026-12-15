@@ -69,7 +69,7 @@
 				var c = document.createElement('button'); c.type = 'button'; c.className = 'k-card' + (it.available ? '' : ' out'); c.setAttribute('data-item', it.id);
 				if (!it.available) { c.disabled = true; }
 				c.innerHTML = '<div class="k-card-img"' + (it.photo ? ' style="background-image:url(\'' + encodeURI(it.photo) + '\')"' : '') + '>' + (it.photo ? '' : '<span>' + esc(it.name.charAt(0)) + '</span>') + (it.available ? '' : '<em>Sold out</em>') + '</div>' +
-					'<div class="k-card-b"><b>' + esc(it.name) + '</b>' + (it.diet.length ? '<small>' + esc(it.diet.join(' · ')) + '</small>' : '') + '<span class="k-price">' + money(it.price) + '</span></div><i class="k-plus">+</i>';
+					'<div class="k-card-b"><b>' + esc(it.name) + '</b>' + (it.diet.length ? '<small>' + esc(it.diet.join(' · ')) + '</small>' : '') + '<span class="k-price">' + money(it.price) + '</span></div><i class="k-plus" aria-hidden="true"></i>';
 				grid.appendChild(c);
 			});
 			itemsBox.appendChild(sec);
