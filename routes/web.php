@@ -262,6 +262,10 @@ Route::middleware('auth')->group(function () {
         Route::middleware('feature:pos')->group(function () {
             Route::get('/till', [\App\Http\Controllers\App\TillController::class, 'page'])->name('till');
             Route::get('/till/state', [\App\Http\Controllers\App\TillController::class, 'state']);
+            Route::get('/kitchen-screen', [\App\Http\Controllers\App\KitchenScreenController::class, 'index'])->name('kds');
+            Route::get('/kitchen-screen/feed', [\App\Http\Controllers\App\KitchenScreenController::class, 'feed'])->name('kds.feed');
+            Route::post('/kitchen-screen/{ticket}/done', [\App\Http\Controllers\App\KitchenScreenController::class, 'done'])->name('kds.done');
+            Route::post('/kitchen-screen/{ticket}/undo', [\App\Http\Controllers\App\KitchenScreenController::class, 'undo'])->name('kds.undo');
             Route::post('/till/unlock', [\App\Http\Controllers\App\TillController::class, 'unlock'])->middleware('throttle:30,1');
             Route::post('/till/lock', [\App\Http\Controllers\App\TillController::class, 'lock']);
             Route::post('/till/checks', [\App\Http\Controllers\App\TillController::class, 'openCheck']);

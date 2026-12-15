@@ -89,6 +89,7 @@
         @endif
         <div class="nav-sec">Food &amp; sales</div>
         @if ($r->allows('pos'))<a class="{{ request()->routeIs('app.tills*') ? '' : $is('app.till*') }}" href="{{ auth()->user()->can_($r, 'manager') && ! $r->posStaff()->exists() ? route('app.till.staff', $r) : route('app.till', $r) }}">@include('partials.icon', ['name' => 'register']) Till</a>@endif
+        @if ($r->allows('pos'))<a class="{{ $is('app.kds*') }}" href="{{ route('app.kds', $r) }}">@include('partials.icon', ['name' => 'grid']) Kitchen screen</a>@endif
         @if ($r->allows('pos') && auth()->user()->can_($r, 'manager'))<a class="{{ $is('app.tills*') }}{{ $is('app.zreport') }}" href="{{ route('app.tills', $r) }}">@include('partials.icon', ['name' => 'pound']) Tills &amp; cash-up</a>@endif
         @if ($r->allows('ordering'))@php $liveOrders = $r->orders()->where('status', 'new')->count(); @endphp
         <a class="{{ $is('app.orders*') }}" href="{{ route('app.orders', $r) }}">@include('partials.icon', ['name' => 'bag']) Orders @if ($liveOrders)<span class="navcount">{{ $liveOrders }}</span>@endif</a>@endif
