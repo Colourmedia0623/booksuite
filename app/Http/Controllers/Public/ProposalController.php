@@ -42,7 +42,7 @@ class ProposalController extends Controller
         $thread = \App\Models\Conversation::where('restaurant_id', $restaurant->id)->where('function_booking_id', $f->id)->with('messages')->latest('id')->first();
         return view('public.proposal', ['r' => $restaurant, 'f' => $f, 'online' => $restaurant->connect_ready && app(Payments::class)->enabled(), 'addons' => $addons,
             'thread' => $thread, 'spreadMost' => $restaurant->setting('functions_spread') !== false && $f->accepted_at ? $this->fn->spreadMonths($f) : 0,
-            'tab' => in_array($request->query('tab'), ['plan', 'pay', 'guests', 'seating', 'extras', 'checklist', 'budget', 'suppliers', 'website', 'messages'], true) ? $request->query('tab') : null]);
+            'tab' => in_array($request->query('tab'), ['plan', 'pay', 'guests', 'seating', 'extras', 'checklist', 'budget', 'suppliers', 'website', 'messages', 'menu'], true) ? $request->query('tab') : null]);
     }
 
     private function back(Restaurant $r, FunctionBooking $f, string $tab, string $msg)
@@ -87,7 +87,7 @@ class ProposalController extends Controller
     {
         $f = $this->find($restaurant, $token);
         $msg = \App\Support\GuestList::apply($f, $request, false);
-        return $request->expectsJson() ? response()->json(['ok' => true, 'msg' => $msg]) : $this->back($restaurant, $f, in_array($request->input('do'), ['seat', 'table_add', 'table_edit', 'table_remove'], true) || $request->filled('table') ? 'seating' : 'guests', $msg);
+        return $request->expectsJson() ? response()->json(['ok' => true, 'msg' => $msg]) : $this->back($restaurant, $f, ($request->input('do') === 'choices' ? 'menu' : (in_array($request->input('do'), ['seat', 'table_add', 'table_edit', 'table_remove'], true) || $request->filled('table') ? 'seating' : 'guests')), $msg);
     }
 
     /** The couple's wedding website: words, photo, web address, publish, and whether guests can reply on it. */

@@ -24,7 +24,7 @@ class WeddingSiteController extends Controller
     {
         [$f, $site, $preview] = $this->find($request, $slug);
         return response()->view('public.wedsite', ['f' => $f, 'r' => $f->restaurant, 'site' => $site, 'preview' => $preview, 'open' => $this->open($f, $site),
-            'meals' => (array) (WeddingPlan::planner($f)['meals'] ?? [])])->header('X-Robots-Tag', 'noindex')
+            'meals' => (array) (WeddingPlan::planner($f)['meals'] ?? []), 'courses' => WeddingPlan::courses($f)])->header('X-Robots-Tag', 'noindex')
             ->header('X-Frame-Options', 'SAMEORIGIN')->header('Content-Security-Policy', "frame-ancestors 'self'");
     }
 
@@ -45,8 +45,10 @@ class WeddingSiteController extends Controller
         $meals = (array) (WeddingPlan::planner($f)['meals'] ?? []);
         $d = $request->validate(['name' => 'required|string|max:120', 'coming' => 'required|in:yes,no', 'meal' => 'nullable|string|max:80',
             'dietary' => 'nullable|string|max:200', 'email' => 'nullable|email|max:190', 'message' => 'nullable|string|max:500',
-            'others' => 'nullable|array|max:8', 'others.*.name' => 'nullable|string|max:120', 'others.*.meal' => 'nullable|string|max:80', 'others.*.dietary' => 'nullable|string|max:200']);
-        $people = array_merge([['name' => $d['name'], 'meal' => $d['meal'] ?? null, 'dietary' => $d['dietary'] ?? null, 'email' => $d['email'] ?? null]],
+            'others' => 'nullable|array|max:8', 'others.*.name' => 'nullable|string|max:120', 'others.*.meal' => 'nullable|string|max:80', 'others.*.dietary' => 'nullable|string|max:200',
+            'choices' => 'nullable|array', 'others.*.choices' => 'nullable|array']);
+        $courses = WeddingPlan::courses($f);
+        $people = array_merge([['name' => $d['name'], 'meal' => $d['meal'] ?? null, 'dietary' => $d['dietary'] ?? null, 'email' => $d['email'] ?? null, 'choices' => (array) $request->input('choices')]],
             array_values(array_filter((array) ($d['others'] ?? []), fn ($o) => trim((string) ($o['name'] ?? '')) !== '')));
         $added = $f->guestList()->where('notes', 'like', 'Replied on your website%')->count();
         foreach ($people as $i => $p) {
@@ -55,6 +57,9 @@ class WeddingSiteController extends Controller
             $fields = ['rsvp' => $d['coming'], 'meal' => $d['coming'] === 'yes' ? (in_array($p['meal'] ?? null, $meals, true) || ! $meals ? mb_substr((string) ($p['meal'] ?? ''), 0, 80) ?: null : null) : null,
                 'dietary' => mb_substr(strip_tags((string) ($p['dietary'] ?? '')), 0, 200) ?: null] + ($d['coming'] === 'no' ? ['table_key' => null] : []);
             if (! empty($p['email'])) { $fields['email'] = $p['email']; }
+            if ($courses) {
+                $fields = ($d['coming'] === 'yes' ? \App\Support\GuestList::cleanChoices($f, (array) ($p['choices'] ?? [])) : ['choices' => null, 'meal' => null]) + $fields;
+            }
             if ($g) {
                 $g->update($fields);
             } elseif ($added < 400) {

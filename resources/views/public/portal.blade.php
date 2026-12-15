@@ -12,7 +12,8 @@
   $base = fn ($t) => route('public.proposal', [$r, $f->token, 'tab' => $t]);
   $tabs = ['plan' => $wd ? 'Dashboard' : 'Your event', 'pay' => 'Payments'];
   if ($addons->count() || $f->items->where('by_client', true)->count()) { $tabs['extras'] = 'Add-ons'; }
-  if ($f->portal_guests) { $tabs['guests'] = 'Guests'; $tabs['seating'] = 'Seating'; }
+  $courses = WeddingPlan::courses($f);
+  if ($f->portal_guests) { $tabs['guests'] = 'Guests'; if ($courses) { $tabs['menu'] = 'Menu'; } $tabs['seating'] = 'Seating'; }
   if ($wd) { $tabs += ['checklist' => 'Checklist', 'budget' => 'Budget', 'suppliers' => 'Suppliers', 'website' => 'Website']; }
   $tabs['messages'] = 'Messages';
   $tab = $tab && isset($tabs[$tab]) ? $tab : 'plan';
@@ -37,7 +38,7 @@
     </div>
   </header>
   <nav class="pt-tabs" aria-label="Your planning">
-    @php $icons = ['plan' => 'heart', 'pay' => 'card', 'extras' => 'sparkle', 'guests' => 'users', 'seating' => 'seats', 'checklist' => 'clipboard', 'budget' => 'piggy', 'suppliers' => 'book', 'website' => 'browser', 'messages' => 'msg']; @endphp
+    @php $icons = ['plan' => 'heart', 'pay' => 'card', 'extras' => 'sparkle', 'guests' => 'users', 'menu' => 'utensils', 'seating' => 'seats', 'checklist' => 'clipboard', 'budget' => 'piggy', 'suppliers' => 'book', 'website' => 'browser', 'messages' => 'msg']; @endphp
     @foreach ($tabs as $k => $l)<a href="{{ $base($k) }}" class="{{ $tab === $k ? 'on' : '' }}">@include('partials.icon', ['name' => $icons[$k] ?? 'list'])<span>{{ $l }}</span>@if ($k === 'messages' && $unread)<em>{{ $unread }}</em>@endif @if ($k === 'pay' && $f->due())<em class="soft">{{ $mo($f->due()) }}</em>@endif</a>@endforeach
   </nav>
   <main class="pt-body">
@@ -193,6 +194,44 @@
         @if ($locked)<p class="notice">Your guest list is now with {{ $r->name }}. Message us if anything changes.</p>
         @else<p class="muted">Add everyone, with their replies, menu choices and any dietary needs. The kitchen sees the numbers. You can change this until {{ $fd($f->date->subDays((int) ($r->setting('functions_lock_days') ?? 7)), 'j F') }}.</p>@endif
         @include('partials.event-guests', ['post' => route('public.proposal.guests', [$r, $f->token]), 'locked' => $locked, 'staff' => false, 'download' => route('public.proposal.download', [$r, $f->token, 'guests'])])
+      </section>
+    @endif
+
+    @if ($tab === 'menu')
+      @php $gc = \App\Support\GuestList::counts($f); $diners = $f->guestList->where('rsvp', '!=', 'no')->where('invite', 'day')->sortBy([['party', 'asc'], ['sort', 'asc']]); @endphp
+      <section class="pt-card">
+        <h2>Your wedding menu</h2>
+        <p class="muted">Chosen with {{ $r->name }}. Pick a dish from each course for every guest staying for the meal. The kitchen sees the numbers, and anyone with a dietary need is flagged.{{ $locked ? '' : ' Guests can also choose when they reply on your wedding website.' }}</p>
+        <div class="pt-menu">
+          @foreach ($courses as $co)
+            <div class="pt-course"><h3>{{ $co['name'] }}</h3>
+              @foreach ($co['options'] as $o)<div class="pt-dish"><b>{{ $o['name'] }}</b>@foreach ($o['tags'] as $tg)<em>{{ $tg }}</em>@endforeach @if ($o['desc'])<small>{{ $o['desc'] }}</small>@endif<span class="pt-n">{{ $gc['courses'][$co['name']][$o['name']] ?? 0 }}</span></div>@endforeach
+            </div>
+          @endforeach
+        </div>
+      </section>
+      <section class="pt-card">
+        <div class="pt-row" style="justify-content:space-between"><h2>Choices for each guest</h2>@if ($gc['unchosen'])<span class="pt-flag">{{ $gc['unchosen'] }} still to choose</span>@else<span class="pt-have">✓ Everyone has chosen</span>@endif</div>
+        @if ($diners->isEmpty())
+          <p class="muted">Add your guests first, on the <a href="{{ $base('guests') }}">Guests</a> tab.</p>
+        @else
+        <form method="post" action="{{ route('public.proposal.guests', [$r, $f->token]) }}">@csrf<input type="hidden" name="do" value="choices">
+          <div class="pt-choices">
+            <table class="pt-table">
+              <thead><tr><th>Guest</th>@foreach ($courses as $co)<th>{{ $co['name'] }}</th>@endforeach</tr></thead>
+              @foreach ($diners as $g)
+                <tr class="{{ count((array) $g->choices) < count($courses) ? 'todo' : '' }}">
+                  <td><b>{{ $g->name }}</b>@if ($g->child) <small class="muted">child</small>@endif @if ($g->dietary)<small class="pt-diet">{{ $g->dietary }}</small>@endif</td>
+                  @foreach ($courses as $co)
+                    <td><select name="choices[{{ $g->id }}][{{ $co['key'] }}]" @disabled($locked)><option value="">Choose…</option>@foreach ($co['options'] as $o)<option @selected($g->choice($co['key']) === $o['name'])>{{ $o['name'] }}</option>@endforeach</select></td>
+                  @endforeach
+                </tr>
+              @endforeach
+            </table>
+          </div>
+          @unless ($locked)<button class="btn pt-btn" style="margin-top:12px">Save menu choices</button>@endunless
+        </form>
+        @endif
       </section>
     @endif
 

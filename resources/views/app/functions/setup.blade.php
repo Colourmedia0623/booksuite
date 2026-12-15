@@ -164,6 +164,10 @@
     <label class="check"><input type="checkbox" name="reminders" value="1" @checked($r->setting('functions_reminders') !== false)> Email clients a week before each payment is due, on the day, and if it’s late</label>
     <label class="check"><input type="checkbox" name="spread" value="1" @checked($r->setting('functions_spread') !== false)> Let clients spread what’s left into monthly payments</label>
     @if ($wd)
+      <h3>Wedding menu</h3>
+      <label class="field"><span>The menu couples and guests choose from <small>(sections become courses; you can change it for any wedding)</small></span>
+        <select name="wedding_menu_id"><option value="">None yet</option>@foreach ($r->menus as $vm)<option value="{{ $vm->id }}" @selected((int) $r->setting('wedding_menu_id') === $vm->id)>{{ $vm->name }}</option>@endforeach</select></label>
+      <p class="muted" style="font-size:12.5px;margin-top:-6px">Make a menu such as “Wedding breakfast” on your <a href="{{ route('app.menu', $r) }}">Menu</a> page, with a section for each course.</p>
       @php $wc = $r->weddingColours(); @endphp
       <h3>Wedding colours</h3>
       <p class="muted" style="font-size:13px;margin-top:-4px">Used on your wedding enquiry page, couples’ portals and the Weddings pages here.</p>

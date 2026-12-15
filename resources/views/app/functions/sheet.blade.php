@@ -54,7 +54,7 @@
   <div class="fs-box"><b>Dietary needs and allergies</b>
     @if ($f->client_notes)<p style="margin:4px 0">{{ $f->client_notes }}</p>@endif
     @if ($c['dietary']->count())<table style="margin-top:6px"><thead><tr><th>Guest</th><th>Needs</th><th>Table</th><th>Menu</th></tr></thead>
-      @foreach ($c['dietary'] as $g)<tr><td>{{ $g->name }}{{ $g->child ? ' (child)' : '' }}</td><td><b>{{ $g->dietary }}</b></td><td>{{ $tables->firstWhere('k', $g->table_key)['name'] ?? '–' }}</td><td>{{ $g->meal }}</td></tr>@endforeach
+      @foreach ($c['dietary'] as $g)<tr><td>{{ $g->name }}{{ $g->child ? ' (child)' : '' }}</td><td><b>{{ $g->dietary }}</b></td><td>{{ $tables->firstWhere('k', $g->table_key)['name'] ?? '–' }}</td><td>{{ $g->choices ? implode(' / ', array_values($g->choices)) : $g->meal }}</td></tr>@endforeach
     </table>@endif
   </div>
   @endif
@@ -72,7 +72,24 @@
     @if ($food->count())<table><thead><tr><th style="width:60px">Time</th><th>Item</th><th class="num">Number</th></tr></thead>
       @foreach ($food->sortBy('time') as $i)<tr><td class="time">{{ $i->time ?: '' }}</td><td>{!! $line($i) !!}</td><td class="num">{{ $q($i) }}</td></tr>@endforeach
     </table>@else<p class="meta">No food items.</p>@endif
-    @if ($c['meals'])<h3>Menu choices</h3><div class="fs-chips">@foreach ($c['meals'] as $m => $n)<span>{{ $m }}: <b>{{ $n }}</b></span>@endforeach @if ($c['children'])<span>Children: <b>{{ $c['children'] }}</b></span>@endif</div>
+    @php $courses = \App\Support\WeddingPlan::courses($f); @endphp
+    @if ($courses && $c['courses'])
+      <h3>Menu choices</h3>
+      @foreach ($courses as $co)
+        <p style="margin:4px 0"><b>{{ $co['name'] }}:</b> @foreach ($c['courses'][$co['name']] ?? [] as $m => $n){{ $m }} <b>{{ $n }}</b>{{ ! $loop->last ? ' · ' : '' }}@endforeach</p>
+      @endforeach
+      @if ($c['children'])<p style="margin:4px 0">Children: <b>{{ $c['children'] }}</b></p>@endif
+      @if ($c['unchosen'])<p style="margin:4px 0;color:#b3141f"><b>{{ $c['unchosen'] }}</b> all-day guests haven’t chosen every course yet.</p>@endif
+      @if ($tables->count())
+        <h3>By table</h3>
+        <table><thead><tr><th>Table</th>@foreach ($courses as $co)<th>{{ $co['name'] }}</th>@endforeach</tr></thead>
+          @foreach ($tables as $t)
+            @php $at = $seated[$t['k']] ?? collect(); @endphp
+            <tr><td><b>{{ $t['name'] }}</b></td>@foreach ($courses as $co)<td>{{ $at->map(fn ($g) => $g->choice($co['key']))->filter()->countBy()->map(fn ($n, $m) => $n . ' ' . $m)->implode(', ') ?: '–' }}</td>@endforeach</tr>
+          @endforeach
+        </table>
+      @endif
+    @elseif ($c['meals'])<h3>Menu choices</h3><div class="fs-chips">@foreach ($c['meals'] as $m => $n)<span>{{ $m }}: <b>{{ $n }}</b></span>@endforeach @if ($c['children'])<span>Children: <b>{{ $c['children'] }}</b></span>@endif</div>
       @if ($tables->count())<h3>By table</h3><table><thead><tr><th>Table</th>@foreach (array_keys($c['meals']) as $m)<th class="num">{{ $m }}</th>@endforeach</tr></thead>
         @foreach ($tables as $t)@php $at = ($seated[$t['k']] ?? collect())->countBy('meal'); @endphp<tr><td>{{ $t['name'] }}</td>@foreach (array_keys($c['meals']) as $m)<td class="num">{{ $at[$m] ?? '' }}</td>@endforeach</tr>@endforeach
       </table>@endif

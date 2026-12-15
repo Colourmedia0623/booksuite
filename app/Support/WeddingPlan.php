@@ -108,6 +108,68 @@ class WeddingPlan
         return $slug;
     }
 
+    /**
+     * The wedding menu: courses, each with the dishes guests choose from. The couple's own (set by the venue for
+     * this wedding), else the venue's chosen wedding menu from its Menu page, else the old single list of choices.
+     * [['key' => 'c1', 'name' => 'Starter', 'options' => [['name', 'desc', 'tags' => ['V', 'GF']]]]]
+     */
+    public static function courses(FunctionBooking $f): array
+    {
+        $p = self::planner($f);
+        if (! empty($p['menu']['courses'])) {
+            return $p['menu']['courses'];
+        }
+        $menuId = $p['menu']['menu_id'] ?? $f->restaurant->setting('wedding_menu_id');
+        if ($menuId && ($menu = \App\Models\Menu::where('restaurant_id', $f->restaurant_id)->with('sections.items')->find($menuId))) {
+            return self::fromMenu($menu);
+        }
+        if (! empty($p['meals'])) {
+            return [['key' => 'main', 'name' => 'Main course', 'options' => array_map(fn ($m) => ['name' => $m, 'desc' => '', 'tags' => []], (array) $p['meals'])]];
+        }
+        return [];
+    }
+
+    /** A menu from the venue's Menu page: each section a course, each dish an option. */
+    public static function fromMenu(\App\Models\Menu $menu): array
+    {
+        return $menu->sections->map(fn ($s, $i) => ['key' => 'c' . ($i + 1), 'name' => $s->name,
+            'options' => $s->items->where('available', true)->values()->map(fn ($it) => ['name' => $it->name, 'desc' => (string) $it->description,
+                'tags' => collect((array) $it->dietary)->map(fn ($d) => \App\Models\MenuItem::DIETARY[$d][0] ?? null)->filter()->values()->all()])->all()])
+            ->filter(fn ($c) => $c['options'])->values()->all();
+    }
+
+    /** Typed menu: a line per course, then "- Dish | description" lines under it. */
+    public static function parseMenu(string $text): array
+    {
+        $out = [];
+        foreach (preg_split('/\r?\n/', $text) as $line) {
+            $line = trim(strip_tags($line));
+            if ($line === '') { continue; }
+            if (preg_match('/^[-*•]\s*(.+)$/u', $line, $m)) {
+                if (! $out) { $out[] = ['key' => 'c1', 'name' => 'Main course', 'options' => []]; }
+                [$name, $desc] = array_map('trim', explode('|', $m[1], 2) + [1 => '']);
+                $tags = preg_match_all('/\((VG|V|GF|DF|NF|H)\)/', $name, $t) ? $t[1] : [];
+                $out[count($out) - 1]['options'][] = ['name' => mb_substr($name, 0, 100), 'desc' => mb_substr($desc, 0, 300), 'tags' => $tags];
+            } else {
+                $out[] = ['key' => 'c' . (count($out) + 1), 'name' => mb_substr($line, 0, 60), 'options' => []];
+            }
+        }
+        return array_values(array_filter(array_slice($out, 0, 8), fn ($c) => $c['options']));
+    }
+
+    /** The course that counts as "the meal" (for lists): the one called main, or the middle one. */
+    public static function mainKey(array $courses): ?string
+    {
+        foreach ($courses as $c) { if (stripos($c['name'], 'main') !== false) { return $c['key']; } }
+        return $courses ? $courses[intdiv(count($courses), 2)]['key'] : null;
+    }
+
+    /** Menu text for the venue's editor, from courses. */
+    public static function menuText(array $courses): string
+    {
+        return collect($courses)->map(fn ($c) => $c['name'] . "\n" . collect($c['options'])->map(fn ($o) => '- ' . $o['name'] . ($o['desc'] ? ' | ' . $o['desc'] : ''))->implode("\n"))->implode("\n\n");
+    }
+
     public static function planner(FunctionBooking $f): array
     {
         return array_merge(['budget' => null, 'tasks' => [], 'own' => [], 'suppliers' => [], 'meals' => [], 'hidden' => []], (array) $f->planner);
@@ -127,7 +189,7 @@ class WeddingPlan
             'seating' => $coming->count() > 0 && $coming->whereNull('table_key')->isEmpty(),
             'budget' => ! empty($p['budget']),
             'pay' => $f->payments->count() > 0 && $f->due() === 0,
-            'menu' => $guests->whereNotNull('meal')->count() > 0,
+            'menu' => $guests->filter(fn ($g) => ! empty($g->choices) || $g->meal)->count() > 0,
         ];
         $out = [];
         // Each task falls in a calendar month counted back from the day (never before this month).

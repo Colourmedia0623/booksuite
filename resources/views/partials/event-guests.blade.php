@@ -2,6 +2,7 @@
 @php
   $c = \App\Support\GuestList::counts($f);
   $meals = (array) (\App\Support\WeddingPlan::planner($f)['meals'] ?? []);
+  $courses = \App\Support\WeddingPlan::courses($f);
   $tables = collect($f->tables())->keyBy('k');
   $groups = $f->guestList->pluck('party')->filter()->unique()->sort()->values();
 @endphp
@@ -13,7 +14,10 @@
   <div><b>{{ $c['children'] }}</b><span>children</span></div>
   <div><b>{{ $c['dietary']->count() }}</b><span>dietary needs</span></div>
 </div>
-@if ($c['meals'])<p class="eg-meals">@foreach ($c['meals'] as $m => $n)<span>{{ $m }} <b>{{ $n }}</b></span>@endforeach</p>@endif
+@if ($courses && $c['courses'])
+  <div class="eg-courses">@foreach ($c['courses'] as $cn => $cnt)<p class="eg-meals"><small>{{ $cn }}</small>@foreach ($cnt as $m => $n)<span>{{ $m }} <b>{{ $n }}</b></span>@endforeach</p>@endforeach
+  @if ($c['unchosen'])<p class="muted" style="font-size:12.5px;margin:0">{{ $c['unchosen'] }} all-day {{ $c['unchosen'] === 1 ? 'guest hasn’t' : 'guests haven’t' }} chosen every course yet.</p>@endif</div>
+@elseif ($c['meals'])<p class="eg-meals">@foreach ($c['meals'] as $m => $n)<span>{{ $m }} <b>{{ $n }}</b></span>@endforeach</p>@endif
 
 <div class="eg-tools">
   @if (! $locked)
@@ -60,7 +64,11 @@
           <label class="field"><span>Group</span><input name="party" value="{{ $g->party }}" list="eg-groups" maxlength="60"></label>
           <label class="field"><span>Invited</span><select name="invite">@foreach (\App\Models\FunctionGuest::INVITE as $k => $l)<option value="{{ $k }}" @selected($g->invite === $k)>{{ $l }}</option>@endforeach</select></label>
           <label class="field"><span>Reply</span><select name="rsvp">@foreach (\App\Models\FunctionGuest::RSVP as $k => $l)<option value="{{ $k }}" @selected($g->rsvp === $k)>{{ $l }}</option>@endforeach</select></label>
-          <label class="field"><span>Menu choice</span>@if ($meals)<select name="meal"><option value="">Not chosen</option>@foreach ($meals as $m)<option @selected($g->meal === $m)>{{ $m }}</option>@endforeach</select>@else<input name="meal" value="{{ $g->meal }}" maxlength="80">@endif</label>
+          @if ($courses)
+            @foreach ($courses as $co)<label class="field"><span>{{ $co['name'] }}</span><select name="choices[{{ $co['key'] }}]"><option value="">Not chosen</option>@foreach ($co['options'] as $o)<option @selected($g->choice($co['key']) === $o['name'])>{{ $o['name'] }}</option>@endforeach</select></label>@endforeach
+          @else
+            <label class="field"><span>Menu choice</span>@if ($meals)<select name="meal"><option value="">Not chosen</option>@foreach ($meals as $m)<option @selected($g->meal === $m)>{{ $m }}</option>@endforeach</select>@else<input name="meal" value="{{ $g->meal }}" maxlength="80">@endif</label>
+          @endif
           <label class="field"><span>Dietary needs</span><input name="dietary" value="{{ $g->dietary }}" maxlength="200" placeholder="e.g. Vegan, nut allergy"></label>
           <label class="field"><span>Email</span><input type="email" name="email" value="{{ $g->email }}" maxlength="190"></label>
           <label class="field"><span>Address</span><input name="address" value="{{ $g->address }}" maxlength="300"></label>

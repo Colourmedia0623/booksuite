@@ -390,10 +390,11 @@ class FunctionsController extends Controller
     public function settings(Request $request, Restaurant $restaurant)
     {
         $d = $request->validate(['terms' => 'nullable|string|max:5000', 'lock_days' => 'nullable|integer|min:0|max:120', 'wedding_terms' => 'nullable|string|max:5000',
-            'wedding_bg' => ['nullable', 'regex:/^#[0-9a-fA-F]{6}$/'], 'wedding_accent' => ['nullable', 'regex:/^#[0-9a-fA-F]{6}$/']]);
+            'wedding_bg' => ['nullable', 'regex:/^#[0-9a-fA-F]{6}$/'], 'wedding_accent' => ['nullable', 'regex:/^#[0-9a-fA-F]{6}$/'], 'wedding_menu_id' => 'nullable|integer']);
+        $menuId = ! empty($d['wedding_menu_id']) ? $restaurant->menus()->whereKey((int) $d['wedding_menu_id'])->value('id') : null;
         $restaurant->settings = array_merge($restaurant->settings ?? [], ['functions_terms' => $d['terms'] ?? null, 'wedding_terms' => $d['wedding_terms'] ?? null,
             'functions_lock_days' => (int) ($d['lock_days'] ?? 7), 'functions_reminders' => $request->boolean('reminders'), 'functions_spread' => $request->boolean('spread'),
-            'wedding_bg' => $d['wedding_bg'] ?? null, 'wedding_accent' => $d['wedding_accent'] ?? null]);
+            'wedding_bg' => $d['wedding_bg'] ?? null, 'wedding_accent' => $d['wedding_accent'] ?? null, 'wedding_menu_id' => $menuId]);
         $restaurant->save();
         return back()->with('ok', 'Saved.')->withFragment('terms');
     }

@@ -9,6 +9,19 @@ use Illuminate\Http\Request;
 /** Changes to an event's guest list and seating, from the team or the client's portal. */
 class GuestList
 {
+    /** Keeps only real dishes for real courses, and sets "meal" to the main course for short lists. */
+    public static function cleanChoices(FunctionBooking $f, array $in): array
+    {
+        $courses = WeddingPlan::courses($f);
+        $out = [];
+        foreach ($courses as $c) {
+            $v = $in[$c['key']] ?? null;
+            if (is_string($v) && in_array($v, array_column($c['options'], 'name'), true)) { $out[$c['key']] = $v; }
+        }
+        $main = WeddingPlan::mainKey($courses);
+        return ['choices' => $out ?: null, 'meal' => $main ? ($out[$main] ?? null) : null];
+    }
+
     public static function apply(FunctionBooking $f, Request $request, bool $staff): string
     {
         if (! $staff) {
@@ -55,6 +68,8 @@ class GuestList
                         $map = $hit !== false ? ['name' => $hit, 'party' => $find(['group', 'party', 'side']), 'invite' => $find(['invite', 'evening', 'type']), 'rsvp' => $find(['reply', 'rsvp', 'attend']),
                             'meal' => $find(['meal', 'menu', 'choice']), 'dietary' => $find(['diet', 'allerg']), 'email' => $find(['email']), 'address' => $find(['address'])]
                             : ['name' => 0, 'party' => 1, 'invite' => 2, 'rsvp' => 3, 'meal' => 4, 'dietary' => 5, 'email' => 6, 'address' => 7];
+                        // Columns named after a course (Starter, Main…) fill in that course's choice.
+                        $map['courses'] = $hit !== false ? collect(WeddingPlan::courses($f))->mapWithKeys(fn ($c) => [$c['key'] => collect($low)->search(strtolower(preg_replace('/[^a-z]/i', '', $c['name'])))])->filter(fn ($i) => $i !== false)->all() : [];
                         if ($hit !== false) { continue; }
                     }
                     $get = fn ($k) => $map[$k] !== false && $map[$k] !== null ? ($row[$map[$k]] ?? '') : '';
@@ -65,7 +80,8 @@ class GuestList
                         'invite' => str_contains(strtolower($get('invite')), 'even') ? 'evening' : 'day',
                         'rsvp' => match (true) { $rs === '' || str_contains($rs, 'wait') || str_contains($rs, 'not rep') || str_contains($rs, 'await') => 'waiting', str_contains($rs, 'decl') || str_contains($rs, 'can') || $rs === 'no' => 'no', default => 'yes' },
                         'meal' => mb_substr(strip_tags($get('meal')), 0, 80) ?: null, 'dietary' => mb_substr(strip_tags($get('dietary')), 0, 200) ?: null,
-                        'email' => filter_var($get('email'), FILTER_VALIDATE_EMAIL) ?: null, 'address' => mb_substr(strip_tags($get('address')), 0, 300) ?: null, 'sort' => ++$sort]);
+                        'email' => filter_var($get('email'), FILTER_VALIDATE_EMAIL) ?: null, 'address' => mb_substr(strip_tags($get('address')), 0, 300) ?: null, 'sort' => ++$sort]
+                        + (! empty($map['courses']) ? self::cleanChoices($f, array_map(fn ($i) => $row[$i] ?? '', $map['courses'])) : []));
                     $n++;
                 }
                 fclose($h);
@@ -77,6 +93,9 @@ class GuestList
                 $g = $f->guestList->firstWhere('id', (int) $d['guest']);
                 abort_unless($g, 404);
                 unset($d['guest']);
+                if (WeddingPlan::courses($f)) {
+                    $d = self::cleanChoices($f, (array) $request->input('choices')) + $d;
+                }
                 $g->update($d + ['child' => $request->boolean('child')] + ($d['rsvp'] === 'no' ? ['table_key' => null, 'seat' => null] : []));
                 return $g->name . ' saved.';
             case 'delete':
@@ -140,6 +159,28 @@ class GuestList
                 $floor['items'][$idx] = ['name' => strip_tags($d['name'] ?? '') ?: $t['name'], 'seats' => $seats] + $t;
                 $f->update(['floor' => FloorPlan::clean($floor)]);
                 return 'Table saved.';
+            case 'choices':
+                // The couple (or the team) choosing everyone's dishes at once: choices[guestId][courseKey].
+                $all = (array) $request->input('choices');
+                $n = 0;
+                foreach ($f->guestList as $g) {
+                    if (! isset($all[$g->id]) || ! is_array($all[$g->id])) { continue; }
+                    $c = self::cleanChoices($f, $all[$g->id]);
+                    if ($c['choices'] != $g->choices) { $g->update($c); $n++; }
+                }
+                return $n ? 'Menu choices saved for ' . $n . ($n === 1 ? ' guest.' : ' guests.') : 'Menu choices saved.';
+            case 'menu':
+                abort_unless($staff, 403);
+                $p = WeddingPlan::planner($f);
+                if ($request->filled('menu_id')) {
+                    $menu = \App\Models\Menu::where('restaurant_id', $f->restaurant_id)->with('sections.items')->findOrFail((int) $request->input('menu_id'));
+                    $p['menu'] = ['menu_id' => $menu->id, 'courses' => WeddingPlan::fromMenu($menu)];
+                } else {
+                    $courses = WeddingPlan::parseMenu((string) $request->input('menu_text'));
+                    $p['menu'] = ['menu_id' => null, 'courses' => $courses];
+                }
+                $f->update(['planner' => $p]);
+                return 'Wedding menu saved: ' . count($p['menu']['courses']) . ' courses.';
             case 'meals':
                 $opts = collect(preg_split('/\r?\n/', (string) $request->input('meals')))->map(fn ($x) => trim(mb_substr(strip_tags($x), 0, 80)))->filter()->unique()->values()->take(20)->all();
                 $f->update(['planner' => array_merge(WeddingPlan::planner($f), ['meals' => $opts])]);
@@ -152,12 +193,14 @@ class GuestList
     public static function csv(FunctionBooking $f): \Symfony\Component\HttpFoundation\StreamedResponse
     {
         $tables = collect($f->tables())->keyBy('k');
-        return response()->streamDownload(function () use ($f, $tables) {
+        $courses = WeddingPlan::courses($f);
+        return response()->streamDownload(function () use ($f, $tables, $courses) {
             $o = fopen('php://output', 'w');
-            fputcsv($o, ['Name', 'Group', 'Invited', 'Reply', 'Child', 'Menu choice', 'Dietary needs', 'Table', 'Email', 'Address', 'Notes'], ',', '"', '');
+            fputcsv($o, array_merge(['Name', 'Group', 'Invited', 'Reply', 'Child'], $courses ? array_column($courses, 'name') : ['Menu choice'], ['Dietary needs', 'Table', 'Email', 'Address', 'Notes']), ',', '"', '');
             foreach ($f->guestList()->get() as $g) {
-                fputcsv($o, array_map(fn ($v) => preg_match('/^[=+\-@]/', (string) $v) ? "'" . $v : $v, [$g->name, $g->party, FunctionGuest::INVITE[$g->invite] ?? '', FunctionGuest::RSVP[$g->rsvp] ?? '', $g->child ? 'Yes' : '', $g->meal, $g->dietary,
-                    $g->table_key ? ($tables[$g->table_key]['name'] ?? '') : '', $g->email, $g->address, $g->notes]), ',', '"', '');
+                fputcsv($o, array_map(fn ($v) => preg_match('/^[=+\-@]/', (string) $v) ? "'" . $v : $v, array_merge([$g->name, $g->party, FunctionGuest::INVITE[$g->invite] ?? '', FunctionGuest::RSVP[$g->rsvp] ?? '', $g->child ? 'Yes' : ''],
+                    $courses ? array_map(fn ($c) => $g->choice($c['key']) ?? '', $courses) : [$g->meal],
+                    [$g->dietary, $g->table_key ? ($tables[$g->table_key]['name'] ?? '') : '', $g->email, $g->address, $g->notes])), ',', '"', '');
             }
             fclose($o);
         }, \Illuminate\Support\Str::slug($f->title) . '-guests.csv', ['Content-Type' => 'text/csv']);
@@ -169,7 +212,10 @@ class GuestList
         $yes = $f->guestList->where('rsvp', 'yes');
         return ['coming' => $yes->count(), 'day' => $yes->where('invite', 'day')->count(), 'evening' => $yes->where('invite', 'evening')->count(),
             'children' => $yes->where('child', true)->count(), 'waiting' => $f->guestList->where('rsvp', 'waiting')->count(), 'no' => $f->guestList->where('rsvp', 'no')->count(),
-            'meals' => $yes->whereNotNull('meal')->countBy('meal')->sortDesc()->all(), 'dietary' => $yes->filter(fn ($g) => trim((string) $g->dietary) !== '')->values(),
+            'meals' => $yes->whereNotNull('meal')->countBy('meal')->sortDesc()->all(),
+            'courses' => collect(WeddingPlan::courses($f))->mapWithKeys(fn ($c) => [$c['name'] => $yes->map(fn ($g) => $g->choice($c['key']))->filter()->countBy()->all()])->filter()->all(),
+            'unchosen' => WeddingPlan::courses($f) ? $yes->where('invite', 'day')->filter(fn ($g) => count((array) $g->choices) < count(WeddingPlan::courses($f)))->count() : 0,
+            'dietary' => $yes->filter(fn ($g) => trim((string) $g->dietary) !== '')->values(),
             'unseated' => $yes->where('invite', 'day')->whereNull('table_key')->count()];
     }
 }

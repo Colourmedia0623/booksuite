@@ -39,12 +39,23 @@
       <input name="website" tabindex="-1" autocomplete="off" class="hp" aria-hidden="true">
       <label class="field"><span>Your name, as on your invitation</span><input name="name" required maxlength="120" autocomplete="name" value="{{ old('name') }}"></label>
       <div class="ws-yn"><label><input type="radio" name="coming" value="yes" required @checked(old('coming') === 'yes')> <span>Yes, I’ll be there</span></label><label><input type="radio" name="coming" value="no" @checked(old('coming') === 'no')> <span>Sorry, I can’t come</span></label></div>
-      @if ($meals)<label class="field"><span>Your menu choice</span><select name="meal"><option value="">Choose…</option>@foreach ($meals as $m)<option @selected(old('meal') === $m)>{{ $m }}</option>@endforeach</select></label>@endif
+      @if ($courses)
+        <div class="ws-menu" data-only-yes>
+          <p class="ws-menu-h">Your menu</p>
+          @foreach ($courses as $co)
+            <label class="field"><span>{{ $co['name'] }}</span><select name="choices[{{ $co['key'] }}]"><option value="">Choose…</option>@foreach ($co['options'] as $o)<option value="{{ $o['name'] }}" @selected(old('choices.' . $co['key']) === $o['name'])>{{ $o['name'] }}{{ $o['tags'] ? ' (' . implode(', ', $o['tags']) . ')' : '' }}</option>@endforeach</select>
+              @if (collect($co['options'])->where('desc', '!=', '')->count())<small class="ws-desc">@foreach ($co['options'] as $o)@if ($o['desc'])<b>{{ $o['name'] }}:</b> {{ $o['desc'] }}<br>@endif @endforeach</small>@endif</label>
+          @endforeach
+        </div>
+      @elseif ($meals)<label class="field"><span>Your menu choice</span><select name="meal"><option value="">Choose…</option>@foreach ($meals as $m)<option @selected(old('meal') === $m)>{{ $m }}</option>@endforeach</select></label>@endif
       <label class="field"><span>Dietary needs or allergies</span><input name="dietary" maxlength="200" value="{{ old('dietary') }}"></label>
       <label class="field"><span>Email <small>(optional)</small></span><input type="email" name="email" maxlength="190" value="{{ old('email') }}" autocomplete="email"></label>
       <details class="ws-more"><summary>Replying for others on your invitation too?</summary>
         @for ($i = 0; $i < 4; $i++)
-          <div class="ws-other"><input name="others[{{ $i }}][name]" placeholder="Name" maxlength="120">@if ($meals)<select name="others[{{ $i }}][meal]"><option value="">Menu choice</option>@foreach ($meals as $m)<option>{{ $m }}</option>@endforeach</select>@endif<input name="others[{{ $i }}][dietary]" placeholder="Dietary needs" maxlength="200"></div>
+          <div class="ws-other"><input name="others[{{ $i }}][name]" placeholder="Name" maxlength="120">
+            @if ($courses)@foreach ($courses as $co)<select name="others[{{ $i }}][choices][{{ $co['key'] }}]" aria-label="{{ $co['name'] }}"><option value="">{{ $co['name'] }}…</option>@foreach ($co['options'] as $o)<option value="{{ $o['name'] }}">{{ $o['name'] }}</option>@endforeach</select>@endforeach
+            @elseif ($meals)<select name="others[{{ $i }}][meal]"><option value="">Menu choice</option>@foreach ($meals as $m)<option>{{ $m }}</option>@endforeach</select>@endif
+            <input name="others[{{ $i }}][dietary]" placeholder="Dietary needs" maxlength="200"></div>
         @endfor
       </details>
       <label class="field"><span>A message for us <small>(optional)</small></span><textarea name="message" rows="2" maxlength="500"></textarea></label>

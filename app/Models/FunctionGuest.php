@@ -14,8 +14,11 @@ class FunctionGuest extends Model
 
     protected function casts(): array
     {
-        return ['child' => 'boolean'];
+        return ['child' => 'boolean', 'choices' => 'array'];
     }
+
+    /** Their dish for one course of the wedding menu. */
+    public function choice(string $course): ?string { return ($this->choices ?? [])[$course] ?? null; }
 
     public function booking() { return $this->belongsTo(FunctionBooking::class, 'function_booking_id'); }
 }
