@@ -23,7 +23,19 @@
           <td><form method="post" action="{{ route('admin.comp', $r) }}" class="row">@csrf
             <select class="input" name="source" style="width:auto;height:34px"><option value="">—</option><option value="gdg" @selected($r->source === 'gdg')>Green Dining Guide</option></select>
             <label class="switch"><input type="hidden" name="comped" value="0"><input type="checkbox" name="comped" value="1" @checked($r->comped) onchange="this.form.submit()"></label></form></td>
-          <td>@php $fo = $r->features ?? []; $nOn = count($fo['on'] ?? []); $nOff = count($fo['off'] ?? []); @endphp<a class="btn btn-ghost btn-sm" href="{{ route('admin.features', $r) }}">Modules</a>@php $mods = collect(\App\Support\Modules::LIST)->keys()->reject(fn ($k) => $k === 'catering')->filter(fn ($k) => \App\Support\Modules::on($r, $k))->map(fn ($k) => \App\Support\Modules::name($k)); @endphp @if ($mods->count())<div class="muted" style="font-size:12px;margin-top:4px">{{ $mods->implode(', ') }}</div>@endif@if ($nOn || $nOff || ! empty($fo['limits']))<div class="muted" style="font-size:12px;margin-top:4px">{{ $nOn ? $nOn . ' on' : '' }}{{ $nOn && $nOff ? ' · ' : '' }}{{ $nOff ? $nOff . ' off' : '' }}{{ ! empty($fo['limits']) ? ($nOn || $nOff ? ' · ' : '') . 'custom limits' : '' }}</div>@endif</td>
+          <td>
+            @php
+              $fo = $r->features ?? []; $nOn = count($fo['on'] ?? []); $nOff = count($fo['off'] ?? []);
+              $mods = collect(\App\Support\Modules::LIST)->keys()->reject(fn ($k) => $k === 'catering')->filter(fn ($k) => \App\Support\Modules::on($r, $k))->map(fn ($k) => \App\Support\Modules::name($k));
+            @endphp
+            <a class="btn btn-ghost btn-sm" href="{{ route('admin.features', $r) }}">Modules</a>
+            @if ($mods->count())
+              <div class="muted" style="font-size:12px;margin-top:4px">{{ $mods->implode(', ') }}</div>
+            @endif
+            @if ($nOn || $nOff || ! empty($fo['limits']))
+              <div class="muted" style="font-size:12px;margin-top:4px">{{ $nOn ? $nOn . ' on' : '' }}{{ $nOn && $nOff ? ' · ' : '' }}{{ $nOff ? $nOff . ' off' : '' }}{{ ! empty($fo['limits']) ? ($nOn || $nOff ? ' · ' : '') . 'custom limits' : '' }}</div>
+            @endif
+          </td>
         </tr>
       @endforeach
     </table>
