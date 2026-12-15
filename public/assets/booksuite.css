@@ -824,6 +824,15 @@ body.diary-fs .tl { max-height: var(--tl-max, calc(100vh - 150px)); overflow: au
 body.diary-fs .tl-row { min-height: var(--row-h, 50px); }
 body.diary-fs .tl-row .tl-label b { font-size: 16px; }
 body.diary-fs .legend { margin-top: 6px; }
+/* Half-height timeline rows (a button on the calendar; remembered per browser) */
+body.diary-half .tl-row { min-height: 25px; }
+body.diary-half .tl-label { padding: 2px 14px; flex-direction: row; align-items: center; gap: 8px; }
+body.diary-half .tl-label small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body.diary-half .bk { top: 2px; bottom: 2px; padding: 0 8px; border-radius: 7px; display: flex; align-items: center; gap: 6px; font-size: 12px; }
+body.diary-half .bk b { display: inline; flex: none; max-width: 60%; }
+body.diary-half .tl-block { top: 2px; bottom: 2px; }
+body.diary-half .tl-block-x { width: 18px; height: 18px; font-size: 14px; }
+body.diary-fs.diary-half .tl-row .tl-label b { font-size: 14px; }
 
 /* ===== Marketing site (booksuite.co.uk), 2026 layout ===== */
 .site .btn-grad { background: var(--violet); box-shadow: 0 6px 18px rgba(95, 109, 82, .28); }

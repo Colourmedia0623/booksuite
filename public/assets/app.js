@@ -592,6 +592,7 @@
 		var avail = window.innerHeight - top - (legend ? legend.offsetHeight + 16 : 16);
 		var head = tl.querySelector('.tl-head'), rows = tl.querySelectorAll('.tl-row:not(.tl-head)').length || 1;
 		var h = Math.max(46, Math.min(120, Math.floor((avail - (head ? head.offsetHeight : 40) - 30 * tl.querySelectorAll('.tl-area').length) / rows)));
+		if (document.body.classList.contains('diary-half')) { h = Math.max(25, Math.floor(h / 2)); }
 		tl.style.setProperty('--row-h', h + 'px');
 		tl.style.setProperty('--tl-max', Math.max(240, avail) + 'px');
 	}
@@ -615,6 +616,17 @@
 	});
 	window.addEventListener('resize', size);
 	if (stored()) { set(true); }
+	/* Half-height rows: remembered in this browser, works in and out of full screen. */
+	var rb = document.querySelector('[data-rows]'), HK = 'bsDiaryHalf';
+	function half(on) {
+		document.body.classList.toggle('diary-half', on);
+		if (rb) { rb.setAttribute('aria-pressed', on ? 'true' : 'false'); rb.querySelector('[data-rows-label]').textContent = on ? 'Full-height rows' : 'Half-height rows'; }
+		try { if (on) { localStorage.setItem(HK, '1'); } else { localStorage.removeItem(HK); } } catch (e) { /* private mode */ }
+		size();
+	}
+	var was = false; try { was = localStorage.getItem(HK) === '1'; } catch (e) { /* private mode */ }
+	if (was) { half(true); }
+	if (rb) { rb.addEventListener('click', function () { half(!document.body.classList.contains('diary-half')); }); }
 })();
 
 /* Side panel: links marked data-panel open beside the page instead of leaving it (e.g. stock items from a count). */
