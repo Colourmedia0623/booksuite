@@ -652,3 +652,4 @@ body.s2 { background: #faf6f2; color: #2b2f27; }
 .sp-remote-b { display: grid; gap: 10px; justify-items: start; background: #f6f3ec; border-radius: 18px; padding: 26px; }
 .sp-remote-b small { color: var(--ink-3, #8e9283); line-height: 1.5; }
 @media (max-width: 860px) { .sp-remote { grid-template-columns: 1fr; padding: 22px; } }
+.sp-remote-b .s2-pill { min-width: 230px; justify-content: center; }
