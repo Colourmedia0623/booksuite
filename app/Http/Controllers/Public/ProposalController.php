@@ -42,7 +42,7 @@ class ProposalController extends Controller
         $thread = \App\Models\Conversation::where('restaurant_id', $restaurant->id)->where('function_booking_id', $f->id)->with('messages')->latest('id')->first();
         return view('public.proposal', ['r' => $restaurant, 'f' => $f, 'online' => $restaurant->connect_ready && app(Payments::class)->enabled(), 'addons' => $addons,
             'thread' => $thread, 'spreadMost' => $restaurant->setting('functions_spread') !== false && $f->accepted_at ? $this->fn->spreadMonths($f) : 0,
-            'tab' => in_array($request->query('tab'), ['plan', 'pay', 'guests', 'seating', 'extras', 'checklist', 'budget', 'suppliers', 'messages'], true) ? $request->query('tab') : null]);
+            'tab' => in_array($request->query('tab'), ['plan', 'pay', 'guests', 'seating', 'extras', 'checklist', 'budget', 'suppliers', 'website', 'messages'], true) ? $request->query('tab') : null]);
     }
 
     private function back(Restaurant $r, FunctionBooking $f, string $tab, string $msg)
