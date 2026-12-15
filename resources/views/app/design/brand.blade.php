@@ -59,6 +59,22 @@
     <div class="bk-row" style="margin-top:10px">
       <div class="bk-img bk-photo">@if ($heroVideo)<video src="{{ $disk->url($heroVideo) }}" muted loop playsinline autoplay style="width:100%;height:100%;object-fit:cover"></video>@else<span class="muted">No video</span>@endif</div>
       <div><label class="field" style="margin:0"><span>Video <small class="muted">(MP4, WebM or MOV, up to 40MB. Plays silently on a loop; a video shows instead of the slideshow.)</small></span><input type="file" name="hero_video" accept="video/mp4,video/webm,video/quicktime"></label>
+        <p class="err" data-vid-err hidden></p>
+        <script>
+        /* Check the video's size before uploading, so a big file gets a clear message instead of a server error. */
+        (function () {
+          var input = document.querySelector('input[name=hero_video]'), err = document.querySelector('[data-vid-err]'); if (!input) { return; }
+          input.addEventListener('change', function () {
+            var f = input.files[0], mb = f ? f.size / 1048576 : 0;
+            err.hidden = !(mb > 40);
+            if (mb > 40) { err.textContent = 'That video is ' + Math.round(mb) + 'MB. Please use one under 40MB: a short clip (15 to 30 seconds) at 1280px wide with the sound removed is usually 3 to 10MB.'; input.value = ''; }
+          });
+          input.form.addEventListener('submit', function (e) {
+            var total = 0; input.form.querySelectorAll('input[type=file]').forEach(function (i) { Array.prototype.forEach.call(i.files, function (f) { total += f.size; }); });
+            if (total > 60 * 1048576) { e.preventDefault(); err.hidden = false; err.textContent = 'These files add up to ' + Math.round(total / 1048576) + 'MB, which is too much to upload at once. Please add fewer photos at a time, or a smaller video.'; }
+          });
+        })();
+        </script>
         @if ($heroVideo)<label class="check" style="margin-top:8px"><input type="checkbox" name="remove_hero_video" value="1"> Remove video</label>@endif</div>
     </div>
   </div>
