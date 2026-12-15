@@ -1,9 +1,9 @@
 @extends('layouts.bare')
-@section('title', 'Your restaurants')
+@section('title', 'Your businesses')
 @section('content')
 <div style="max-width:680px;margin:60px auto;padding:0 16px">
   <a class="brand" href="/">@include('partials.logo') BookSuite</a>
-  <h1>Your restaurants</h1>
+  <h1>Your businesses</h1>
   @include('partials.flash')
   @if ($errors->any())<div class="notice notice-warn">{{ $errors->first() }}</div>@endif
   @php $byGroup = $list->groupBy(fn ($r) => (int) $r->group_id); @endphp
@@ -39,7 +39,7 @@
     </details>
   @endif
 
-  <p style="margin-top:20px;display:flex;gap:10px"><a class="btn btn-soft" href="{{ route('app.new') }}">@include('partials.icon', ['name' => 'plus']) Add a restaurant</a>
+  <p style="margin-top:20px;display:flex;gap:10px"><a class="btn btn-soft" href="{{ route('app.new') }}">@include('partials.icon', ['name' => 'plus']) Add a business</a>
   <form method="post" action="{{ route('logout') }}">@csrf<button class="btn btn-ghost">Log out</button></form></p>
 </div>
 @endsection
