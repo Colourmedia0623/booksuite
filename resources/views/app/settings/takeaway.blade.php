@@ -41,6 +41,7 @@
       @csrf
       <h2>How the page looks</h2>
       <label class="field"><span>Page layout</span><select name="order_layout">
+        <option value="auto" @selected($s['order_layout'] === 'auto')>Match my booking page (recommended)</option>
         <option value="standard" @selected($s['order_layout'] === 'standard')>Standard: your menu in a card</option>
         <option value="modern" @selected($s['order_layout'] === 'modern')>Modern: big photo beside, like your booking page</option>
       </select><small class="muted">Modern uses the photo, colours and fonts from your <a href="{{ route('app.design.edit', [$r, 'booking']) }}">booking page design</a> and <a href="{{ route('app.design.brand', $r) }}">Brand kit</a>. On your own website the menu always shows in the standard layout, to fit your page.</small></label>

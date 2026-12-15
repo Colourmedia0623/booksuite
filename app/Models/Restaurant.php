@@ -77,7 +77,7 @@ class Restaurant extends Model
         'delivery_lead' => 45,
         'delivery_zones' => [],
         'order_note' => '',
-        'order_layout' => 'standard',
+        'order_layout' => 'auto',
         'subdomain' => '',
         'order_button' => 'Order online',
         'order_times' => 'booking',
@@ -621,6 +621,16 @@ class Restaurant extends Model
     public function stripeEmail(): ?string { return $this->email ?: $this->users()->wherePivot('role', 'owner')->value('email'); }
 
     public function publicUrl(): string { return route('public.book', $this); }
+
+    /** The takeaway pages use the Modern (photo beside) look: chosen, or matching a Modern booking page. */
+    public function orderModern(): bool
+    {
+        $l = (string) $this->setting('order_layout');
+        if ($l === 'modern' || $l === 'standard') {
+            return $l === 'modern';
+        }
+        return (\App\Support\DesignKit::resolve($this, 'booking')['style']['layout'] ?? '') === 'modern';
+    }
 
     /** The venue's own BookSuite address, e.g. https://saffronandember.booksuite.net, if it has one. */
     public function ownAddress(): ?string

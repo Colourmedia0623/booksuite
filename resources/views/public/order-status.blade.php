@@ -5,7 +5,7 @@
 @php $steps = ['new' => 'Received', 'preparing' => 'Being prepared', 'ready' => in_array($o->type, ['collection', 'kiosk'], true) ? 'Ready to collect' : 'On its way', 'done' => ['collection' => 'Collected', 'kiosk' => 'Collected', 'delivery' => 'Delivered'][$o->type] ?? 'Served']; $keys = array_keys($steps); $at = array_search($o->status, $keys, true); @endphp
 @php
   // Same Modern look as the order page, for collection and delivery orders.
-  $modern = in_array($o->type, ['collection', 'delivery'], true) && $r->setting('order_layout') === 'modern';
+  $modern = in_array($o->type, ['collection', 'delivery'], true) && $r->orderModern();
   if ($modern) {
     $D = \App\Support\DesignKit::resolve($r, 'booking'); $ds = $D['style'];
     $vars = '--bp-bg:' . $ds['bg'] . ';--bp-panel:' . $ds['panel'] . ';--bp-radius:' . $ds['radius'] . 'px;--bp-head:' . $ds['headFont'] . ';--bp-body:' . $ds['bodyFont'] . ';--brand:' . $ds['accent'] . ';--brand-soft:' . $ds['accent'] . '1f;--brand-ink:' . $ds['accentInk'] . ';--w-text:' . $ds['ink'] . ';';

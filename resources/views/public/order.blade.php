@@ -7,7 +7,7 @@
   use App\Models\MenuItem;
   // Modern: the booking page's look, with the photo filling the left. Collection and delivery only.
   $embed = $embed ?? false;
-  $modern = $type === 'collection' && ! $embed && $r->setting('order_layout') === 'modern';
+  $modern = $type === 'collection' && ! $embed && $r->orderModern();
   if ($modern) {
     $D = \App\Support\DesignKit::resolve($r, 'booking'); $ds = $D['style'];
     $vars = '--bp-bg:' . $ds['bg'] . ';--bp-panel:' . $ds['panel'] . ';--bp-radius:' . $ds['radius'] . 'px;--bp-head:' . $ds['headFont'] . ';--bp-body:' . $ds['bodyFont'] . ';--brand:' . $ds['accent'] . ';--brand-soft:' . $ds['accent'] . '1f;--brand-ink:' . $ds['accentInk'] . ';--w-text:' . $ds['ink'] . ';';
