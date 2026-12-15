@@ -56,7 +56,7 @@
 @php
   $scale = [
     ['A café or deli', 'Quick service, a few tables and click and collect.', ['tables', 'fulfilment']],
-    ['A restaurant or pub', 'Bookings, the floor, the till, private dining and ordering.', ['tables', 'fulfilment', 'conferencing']],
+    ['A restaurant or pub', 'Bookings, the floor, the till and ordering.', ['tables', 'fulfilment']],
     ['A B&B or holiday lets', 'Rooms or cottages sold direct, with things to do.', ['accommodation', 'activities', 'tables']],
     ['A country hotel', 'Rooms, restaurants, weddings and a spa.', ['accommodation', 'tables', 'conferencing', 'spa', 'fulfilment']],
     ['A spa, golf or leisure club', 'Treatments, tee times, courts and members.', ['spa', 'golf', 'facilities', 'memberships', 'tables']],
