@@ -39,7 +39,7 @@
 
   <div class="card">
     <h2>4. Deposits (Stripe Connect)</h2>
-    <p>Restaurants take deposits into their own Stripe accounts through Stripe Connect. In Stripe, open <b>Connect</b> and click <b>Get started</b> once, choosing the “platform or marketplace” option. After that, each restaurant connects from <b>Settings → Deposits</b> in BookSuite.</p>
+    <p>Businesses take deposits into their own Stripe accounts through Stripe Connect. In Stripe, open <b>Connect</b> and click <b>Get started</b> once, choosing the “platform or marketplace” option. After that, each restaurant connects from <b>Settings → Deposits</b> in BookSuite.</p>
   </div>
 </div>
 @endsection

@@ -13,7 +13,7 @@
       @if ($role === 'owner')<a class="{{ request()->routeIs('group.sites') ? 'on' : '' }}" href="{{ route('group.sites', $group) }}">Sites</a>@endif
       <a class="{{ request()->routeIs('group.team') ? 'on' : '' }}" href="{{ route('group.team', $group) }}">Team</a>
     </nav>
-    <a class="btn btn-ghost btn-sm" href="{{ route('app') }}">All restaurants</a>
+    <a class="btn btn-ghost btn-sm" href="{{ route('app') }}">All businesses</a>
   </header>
   @include('partials.flash')
   @if ($errors->any())<div class="notice notice-warn">{{ $errors->first() }}</div>@endif

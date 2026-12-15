@@ -7,11 +7,11 @@
   $fo = $r->features ?? [];
 @endphp
 <div style="max-width:980px;margin:30px auto;padding:0 20px">
-  <div class="row" style="justify-content:space-between;margin-bottom:18px"><a class="brand" href="{{ route('admin.index') }}">@include('partials.logo') BookSuite admin</a><a class="btn btn-ghost" href="{{ route('admin.index') }}">All restaurants</a></div>
+  <div class="row" style="justify-content:space-between;margin-bottom:18px"><a class="brand" href="{{ route('admin.index') }}">@include('partials.logo') BookSuite admin</a><a class="btn btn-ghost" href="{{ route('admin.index') }}">All businesses</a></div>
   @include('partials.flash')
   <h1 style="margin:0 0 4px">{{ $r->name }}</h1>
   <p class="muted" style="margin:0 0 18px">{{ $r->town }} · on the <b>{{ $planName }}</b> plan{{ $r->trial_ends_at?->isFuture() ? ' (free trial to ' . $r->trial_ends_at->format('j M') . ')' : '' }}{{ $r->comped ? ' · free access' : '' }}.
-    “Follow plan” uses whatever the plan includes; “On” and “Off” override the plan for this restaurant only, and stay in place if they change plan.</p>
+    “Follow plan” uses whatever the plan includes; “On” and “Off” override the plan for this business only, and stay in place if they change plan.</p>
   <form method="post" action="{{ route('admin.features.save', $r) }}">@csrf
     <div class="card" style="padding:8px 18px">
       <table class="dtable afeat">
