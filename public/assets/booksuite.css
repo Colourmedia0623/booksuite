@@ -2672,7 +2672,7 @@ select.ot-hidden { position: absolute; opacity: 0; pointer-events: none; width: 
 .fcal-d:nth-child(7n) { border-right: 0; }
 .fcal-d > b { font-size: 13px; font-weight: 700; }
 .fcal-d.out { background: #fbfaf8; } .fcal-d.out > b { color: #b9b5ac; }
-.fcal-d.today > b { background: var(--brand); color: var(--brand-ink, #fff); border-radius: 999px; padding: 1px 8px; align-self: flex-start; }
+.fcal-d.today > b { background: #2b2f27; color: #fff; border-radius: 999px; padding: 1px 8px; align-self: flex-start; }
 .fcal-f { display: block; border-radius: 7px; padding: 4px 6px; font-size: 12px; font-weight: 600; line-height: 1.3; text-decoration: none; color: inherit; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-left: 3px solid; }
 .fcal-f small { font-weight: 700; margin-right: 2px; } .fcal-f em { display: block; font-style: normal; font-weight: 500; font-size: 11px; opacity: .8; overflow: hidden; text-overflow: ellipsis; }
 .fcal-f:hover { filter: brightness(.96); }
