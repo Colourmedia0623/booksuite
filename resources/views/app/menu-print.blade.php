@@ -6,10 +6,7 @@
   if ($d['landscape']) { [$pw, $ph] = [$ph, $pw]; }
   $scale = $d['size'] / 100 * ($pw < 150 ? .82 : ($pw > 280 ? 1.25 : 1));
   $money = fn ($p) => $p === null ? '' : ($d['show_currency'] ? \App\Support\Region::money((int) $p) : preg_replace('/[.,]00$/', '', number_format($p / 100, 2, \App\Support\Region::of()['money'][1], \App\Support\Region::of()['money'][2])));
-  $used = $sections->flatMap(fn ($s) => $s->items->flatMap(fn ($i) => $i->dietary ?? []))->unique();
-  // Share the sections between the columns, keeping each column about the same length.
-  $cols = array_fill(0, $d['columns'], []); $weight = array_fill(0, $d['columns'], 0);
-  foreach ($sections as $sec) { $i = array_keys($weight, min($weight))[0]; $cols[$i][] = $sec; $weight[$i] += 2 + $sec->items->count() * ($d['show_desc'] ? 1.6 : 1); }
+  $used = collect($pages)->flatMap(fn ($pg) => $pg['secs'])->flatMap(fn ($s) => $s->items->flatMap(fn ($i) => $i->dietary ?? []))->unique();
   $orn = ['ornament' => '❦', 'leaf' => '❧', 'wave' => '〰', 'dot' => '•'][$d['rule']] ?? null;
   $caps = in_array($d['case'], ['upper', 'wide'], true);
   $ts = $d['title_style']; $big = $d['word'] !== '' ? $d['word'] : $d['title'];
@@ -105,111 +102,42 @@
   .has-sprig header, .has-sprig .cols { margin-right: 0; }
   .has-sprig header { padding-right: 30%; min-height: 58mm; }
   .has-leaves .sheet-in { padding: 18mm 8mm 22mm; }
+  /* Front and back */
+  @media print { .sheet + .sheet { break-before: page; } }
+  .side-tag { display: block; text-align: center; font: 600 12px system-ui, sans-serif; color: #eee; margin: 14px 0 -6px; }
+  .cover-text { max-width: 120mm; margin: calc(14mm * var(--s)) {{ $d['align'] === 'center' ? 'auto' : '0' }} 0; font-size: 1.12em; line-height: 1.6; text-align: {{ $d['align'] === 'center' ? 'center' : 'left' }}; }
+  .sheet-cover .sheet-in { min-height: calc({{ $ph }}mm - {{ $pw < 150 ? 20 : 30 }}mm); display: flex; flex-direction: column; justify-content: center; }
+  .sheet-cover footer { margin-top: auto; padding-top: 10mm; }
   .bar { position: sticky; top: 0; z-index: 5; display: flex; gap: 8px; justify-content: center; align-items: center; padding: 10px; background: #2b2f27; color: #fff; font: 14px system-ui, sans-serif; }
   .bar button, .bar a { background: #5f6d52; color: #fff; border: 0; border-radius: 8px; padding: 8px 14px; font-weight: 700; text-decoration: none; cursor: pointer; }
 </style>
 </head>
 <body class="frame-{{ $d['frame'] }} rule-{{ $d['rule'] }} t-{{ $ts }} {{ $d['dishcase'] === 'upper' ? 'dish-upper' : '' }} {{ $d['deco'] !== 'none' ? 'has-' . $d['deco'] : '' }}">
 @if (! empty($shared))
-  <div class="bar noprint"><button onclick="window.print()">Print or save as PDF</button><span>{{ $r->name }}: {{ $d['paper'] }} paper, margins “None”, background graphics on.</span></div>
+  <div class="bar noprint"><button onclick="window.print()">Print or save as PDF</button><span>{{ $r->name }}: {{ $d['paper'] }} paper, margins “None”, background graphics on.@if (count($pages) > 1) Both sides, flipping on the {{ $d['landscape'] ? 'short' : 'long' }} edge.@endif</span></div>
 @endif
 @unless ($live)
-  <div class="bar noprint"><a href="{{ route('app.menu.prints.edit', [$r, $p]) }}">← Edit design</a><button onclick="window.print()">Print or save as PDF</button><span>Set your printer to “{{ $d['paper'] }}”, margins “None”, and turn on background graphics.</span></div>
+  <div class="bar noprint"><a href="{{ route('app.menu.prints.edit', [$r, $p]) }}">← Edit design</a><button onclick="window.print()">Print or save as PDF</button><span>Set your printer to “{{ $d['paper'] }}”, margins “None”, and turn on background graphics.@if (count($pages) > 1) Print on both sides, flipping on the {{ $d['landscape'] ? 'short' : 'long' }} edge.@endif</span></div>
 @endunless
-<div class="sheet">
-  @unless (in_array($d['deco'], ['leaf', 'cutlery'], true))@include('partials.menu-print-deco')@endunless
-  @if ($ts === 'side')<div class="side-word"><span>{{ $big }}</span></div>@endif
-  <div class="sheet-in">
-  <header>
-    @if ($d['deco'] === 'leaf')@include('partials.menu-print-deco')@endif
-    @switch($ts)
-      @case('script')
-        @if ($d['word'] !== '' && $d['title'])<div class="kick">{{ $d['title'] }}</div>@endif
-        <div class="word">{{ $big }}</div>
-        @if ($d['subtitle'])<div class="sub-x">{{ $d['subtitle'] }}</div>@endif
-        @break
-      @case('stacked')
-        @if ($d['word2'] !== '')<span class="word2">{{ $d['word2'] }}</span>@endif
-        <div class="word">{{ $big }}</div>
-        @if ($d['title'] && $d['word'] !== '')<div class="sub-x">{{ $d['title'] }}</div>@endif
-        @break
-      @case('spaced')
-        @if ($d['title'] && $d['word'] !== '')<div class="kick">{{ $d['title'] }}</div>@endif
-        <div class="word">{{ $big }}</div>
-        @if ($d['subtitle'])<div class="sub-x">{{ $d['subtitle'] }}</div>@endif
-        @break
-      @case('swash')
-        <svg viewBox="0 0 400 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 44C60 46 110 40 150 30C190 20 210 36 240 40C290 46 330 30 400 12" fill="none" stroke="{{ $d['ink'] }}" stroke-width="1.1" stroke-linecap="round"/></svg>
-        <div class="word">{{ $big }}</div>
-        @if ($d['title'] && $d['word'] !== '')<div class="sub-x" style="margin-top:6mm">{{ $d['title'] }}</div>@endif
-        @break
-      @case('festive')
-        <div class="word">{{ $big }}</div>
-        @if ($d['word2'] !== '')<span class="word2">{{ $d['word2'] }}</span>@endif
-        @if ($d['title'] && $d['word'] !== '')<div class="sub-x">{{ $d['title'] }}</div>@endif
-        @break
-      @case('side')
-        <h1 style="font-size:calc(16pt * var(--s))">{{ $d['title'] }}</h1>
-        @if ($d['subtitle'])<div class="sub">{{ $d['subtitle'] }}</div>@endif
-        @break
-      @default
-        <h1>{{ $d['title'] }}</h1>
-        @if ($d['subtitle'])<div class="sub">{{ $d['subtitle'] }}</div>@endif
-    @endswitch
-    @if ($menu && $menu->is_set && $menu->set_price_pence && $d['show_prices'])<div class="sub">{{ $money($menu->set_price_pence) }} per person</div>@endif
-    @if ($d['intro'])<p class="intro">{{ $d['intro'] }}</p>@endif
-  </header>
-  <div class="cols">
-    @if ($sections->isEmpty())<p>This menu has no dishes yet. Add them in Menu.</p>@endif
-    @foreach ($cols as $colSections)
-    <div class="col">
-    @foreach ($colSections as $sec)
-      <section>
-        <h2>{{ $sec->name }}</h2>
-        @if ($orn)<span class="orn">{{ $orn }}</span>@endif
-        @if ($sec->note)<p class="snote">{{ $sec->note }}</p>@endif
-        @foreach ($sec->items as $it)
-          @continue(! $it->available && ! $d['show_soldout'])
-          @php $price = $d['show_prices'] && $it->price_pence !== null ? ($menu->is_set ? ($it->price_pence ? '+' . $money($it->price_pence) : '') : $money($it->price_pence)) : ''; @endphp
-          <div class="dish">
-            <div class="dl">
-              <span class="dn {{ $it->available ? '' : 'out' }}">{{ $it->name }}</span>
-              @if ($d['show_diet'] && $it->dietary)<span class="tags">{{ collect($it->dietary)->map(fn ($k) => MenuItem::DIETARY[$k][0] ?? '')->implode(' ') }}</span>@endif
-              @if ($price !== '')
-                @if ($d['price'] === 'dots')<span class="lead"></span><span class="pr">{{ $price }}</span>
-                @elseif ($d['price'] === 'right')<span class="sp"></span><span class="pr">{{ $price }}</span>
-                @else<span class="pr after">{{ $price }}</span>@endif
-              @endif
-            </div>
-            @if ($d['show_desc'] && $it->description)<div class="dd">{{ $it->description }}</div>@endif
-            @if (($d['show_allergens'] && $it->allergens) || ($d['show_kcal'] && $it->kcal))<div class="alg">@if ($d['show_allergens'] && $it->allergens)Contains: {{ collect($it->allergens)->map(fn ($a) => strtolower(MenuItem::ALLERGENS[$a] ?? $a))->implode(', ') }}@endif @if ($d['show_kcal'] && $it->kcal) · {{ $it->kcal }} kcal @endif</div>@endif
-          </div>
-        @endforeach
-      </section>
-    @endforeach
-    </div>
-    @endforeach
-  </div>
-  <footer>
-    @if ($d['show_diet'] && $used->isNotEmpty())<div class="key">@foreach ($used as $k)<span><b>{{ MenuItem::DIETARY[$k][0] ?? '' }}</b> {{ MenuItem::DIETARY[$k][1] ?? '' }}</span>@endforeach</div>@endif
-    @if ($d['show_notice'])<p class="notice">Please tell us about any allergies before you order. Information on the 14 major allergens in each dish is available on request.@if ($menu && $menu->sections->flatMap->items->contains(fn ($i) => $i->kcal)) Adults need around 2000 kcal a day.@endif</p>@endif
-    @if ($d['footer'])<div>{{ $d['footer'] }}</div>@endif
-    @if ($d['deco'] === 'cutlery')@include('partials.menu-print-deco')@endif
-  </footer>
-  </div>
-</div>
+@foreach ($pages as $pg)
+  @if (count($pages) > 1)<span class="side-tag noprint">{{ $pg['side'] === 'front' ? 'Front' : 'Back' }}</span>@endif
+  @include('app.partials.menu-print-sheet')
+@endforeach
 <script>
 (function () {
-  var fit = @json((bool) ($d['fit'] ?? true)), sheet = document.querySelector('.sheet'), root = document.documentElement;
+  var fit = @json((bool) ($d['fit'] ?? true));
   var pageH = {{ $ph }} * 96 / 25.4, base = {{ $scale }};
+  // Each side fits its own page: a long front doesn't make a short back tiny.
   function shrink() {
-    if (!fit || !sheet) { return; }
-    sheet.classList.remove('fitted');
-    var s = base;
-    root.style.setProperty('--s', s);
-    while (sheet.scrollHeight > pageH + 1 && s > base * 0.42) { s -= 0.02; root.style.setProperty('--s', s.toFixed(3)); }
-    if (sheet.scrollHeight <= pageH + 1) { sheet.classList.add('fitted'); }
-    else { root.style.setProperty('--s', base); }
+    if (!fit) { return; }
+    document.querySelectorAll('.sheet').forEach(function (sheet) {
+      sheet.classList.remove('fitted');
+      var s = base;
+      sheet.style.setProperty('--s', s);
+      while (sheet.scrollHeight > pageH + 1 && s > base * 0.42) { s -= 0.02; sheet.style.setProperty('--s', s.toFixed(3)); }
+      if (sheet.scrollHeight <= pageH + 1) { sheet.classList.add('fitted'); }
+      else { sheet.style.setProperty('--s', base); }
+    });
   }
   var ready = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
   ready.then(shrink).then(function () {

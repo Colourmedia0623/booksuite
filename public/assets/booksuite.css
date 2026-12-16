@@ -3038,3 +3038,10 @@ body.wd-page { background: var(--wd-bg, #dde9f1); color: var(--w-text, #2b3a40);
 .tpl-deco-tree { right: 6px; bottom: 10px; border-left: 16px solid transparent; border-right: 16px solid transparent; border-bottom: 46px solid var(--ac); opacity: .55; }
 .tpl-deco-festive { top: 4px; left: 4px; width: 14px; height: 14px; border-radius: 50%; background: #b3262b; box-shadow: 10px 2px 0 -2px #2f6b3a, 120px 160px 0 0 #b3262b; }
 .tpl-deco-leaf, .tpl-deco-cutlery { bottom: 8px; left: 50%; width: 22px; height: 6px; margin-left: -11px; border-radius: 6px; background: var(--ac); opacity: .55; }
+/* Printable menus: which side each section goes on */
+.pe-place { display: grid; gap: 6px; margin-bottom: 12px; }
+.pe-place-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.pe-place-row b { font-size: 14px; }
+.seg.seg-sm label { padding: 4px 10px; font-size: 13px; }
+[data-backbox] [hidden] { display: none !important; }
+.seg.seg-sm { margin: 0; }

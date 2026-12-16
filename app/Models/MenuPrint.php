@@ -44,6 +44,36 @@ class MenuPrint extends Model
     public const TITLE_STYLES = ['name' => 'Name and subtitle', 'script' => 'Big script word', 'stacked' => 'Small word over spaced capitals', 'spaced' => 'Spaced capitals',
         'swash' => 'Script word with a flourish', 'festive' => 'Capitals with a script word over', 'side' => 'Script word down the side'];
 
+    /** What goes on the back. */
+    public const BACKS = ['none' => 'Nothing (one side)', 'sections' => 'More of this menu: choose a side for each section', 'menu' => 'Another menu (e.g. drinks)', 'cover' => 'A back cover with your own words'];
+
+    /**
+     * The sides to print: [secs, menu, side, cover, last, word, word2, subtitle]. A word of null means the
+     * design's own title; the back has its own big word and subtitle.
+     */
+    public static function pages(array $d, ?Menu $menu, Restaurant $r): array
+    {
+        $shown = fn ($m) => $m ? $m->sections->filter(fn ($s) => $s->items->filter(fn ($i) => $d['show_soldout'] || $i->available)->isNotEmpty())->values() : collect();
+        $all = $shown($menu);
+        $picked = $d['sections'] ? $all->filter(fn ($s) => in_array($s->id, array_map('intval', $d['sections']), true))->values() : $all;
+        $page = fn ($secs, $m, $side, $cover = false, $word = null, $sub = null) => ['secs' => $secs, 'menu' => $m, 'side' => $side, 'cover' => $cover, 'last' => false, 'word' => $word, 'word2' => $word === null ? null : '', 'subtitle' => $sub];
+        $back = $d['back'];
+        if ($back === 'sections') {
+            $place = fn ($s) => $d['place'][$s->id] ?? 'front';
+            $pages = [$page($all->filter(fn ($s) => $place($s) === 'front')->values(), $menu, 'front'),
+                $page($all->filter(fn ($s) => $place($s) === 'back')->values(), $menu, 'back', false, $d['back_word'], $d['back_sub'])];
+        } elseif ($back === 'menu') {
+            $other = $d['back_menu'] ? $r->menus()->with('sections.items')->find($d['back_menu']) : null;
+            $pages = [$page($picked, $menu, 'front'), $page($shown($other), $other, 'back', false, $d['back_word'] !== '' ? $d['back_word'] : ($other?->name ?? ''), $d['back_sub'])];
+        } elseif ($back === 'cover') {
+            $pages = [$page($picked, $menu, 'front'), $page(collect(), null, 'back', true, $d['back_word'], $d['back_sub'])];
+        } else {
+            $pages = [$page($picked, $menu, 'front')];
+        }
+        $pages[count($pages) - 1]['last'] = true;
+        return $pages;
+    }
+
     /** Drawings on the page. */
     public const DECOS = ['none' => 'None', 'speckle' => 'Gold speckles', 'sprig' => 'Botanical sprig in the corner', 'leaf' => 'Small sprig above the title',
         'cutlery' => 'Cutlery at the bottom', 'festive' => 'Holly, berries and stars', 'tree' => 'Christmas tree down the side', 'leaves' => 'Sage leaves in the corners'];
@@ -103,6 +133,8 @@ class MenuPrint extends Model
             'paper' => 'A4', 'landscape' => false, 'size' => 100,
             'show_desc' => true, 'show_prices' => true, 'show_currency' => true, 'show_diet' => true, 'show_allergens' => false, 'show_kcal' => false, 'show_notice' => true, 'show_soldout' => false, 'fit' => true,
             'sections' => [], // empty = all
+            // The back: nothing, more of this menu (each section placed front or back), another menu, or a cover page.
+            'back' => 'none', 'place' => [], 'back_menu' => 0, 'back_word' => '', 'back_sub' => '', 'back_text' => '',
         ] + $t;
         $d = array_merge($base, array_intersect_key($changes, $base));
         $d['columns'] = max(1, min(3, (int) $d['columns']));
@@ -119,6 +151,11 @@ class MenuPrint extends Model
             $d['deco'] = $t['deco'];
         }
         $d['dishcase'] = $d['dishcase'] === 'upper' ? 'upper' : 'normal';
+        if (! isset(self::BACKS[$d['back']])) {
+            $d['back'] = 'none';
+        }
+        $d['place'] = collect((array) $d['place'])->mapWithKeys(fn ($v, $k) => [(int) $k => in_array($v, ['front', 'back', 'off'], true) ? $v : 'front'])->all();
+        $d['back_menu'] = (int) $d['back_menu'];
         foreach (['head', 'body', 'display'] as $f) {
             if (! isset(self::FONTS[$d[$f]])) {
                 $d[$f] = $t[$f];

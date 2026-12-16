@@ -56,6 +56,36 @@
         <label class="field"><span>Headings</span><select name="case"><option value="upper" @selected($d['case'] === 'upper')>CAPITALS</option><option value="small" @selected($d['case'] === 'small')>Small capitals</option><option value="wide" @selected($d['case'] === 'wide')>S P A C E D  CAPITALS</option><option value="normal" @selected($d['case'] === 'normal')>As typed</option></select></label>
       </div>
     </details>
+    <details open data-backbox><summary>Back of the menu</summary>
+      <label class="field"><span>On the back</span><select name="back" data-back>@foreach (MenuPrint::BACKS as $k => $l)<option value="{{ $k }}" @selected($d['back'] === $k)>{{ $l }}</option>@endforeach</select></label>
+      <div data-show="sections">
+        @if ($p->menu && $p->menu->sections->isNotEmpty())
+          <div class="pe-place">
+            @foreach ($p->menu->sections as $s)
+              @php $at = $d['place'][$s->id] ?? 'front'; @endphp
+              <div class="pe-place-row"><b>{{ $s->name }}</b>
+                <span class="seg seg-sm">@foreach (['front' => 'Front', 'back' => 'Back', 'off' => 'Leave off'] as $v => $l)<label><input type="radio" name="place[{{ $s->id }}]" value="{{ $v }}" @checked($at === $v)> {{ $l }}</label>@endforeach</span>
+              </div>
+            @endforeach
+          </div>
+        @else
+          <p class="muted">This menu has no sections yet.</p>
+        @endif
+      </div>
+      <div data-show="menu">
+        <label class="field"><span>Which menu goes on the back?</span><select name="back_menu"><option value="0">Choose a menu…</option>@foreach ($menus as $m)@continue($m->id === $p->menu_id)<option value="{{ $m->id }}" @selected($d['back_menu'] === $m->id)>{{ $m->name }}</option>@endforeach</select></label>
+      </div>
+      <div data-show="sections menu cover">
+        <div class="grid-2">
+          <label class="field"><span>Big word on the back <small>(e.g. Desserts, Drinks, Welcome)</small></span><input name="back_word" value="{{ $d['back_word'] }}" maxlength="30"></label>
+          <label class="field"><span>Subtitle on the back</span><input name="back_sub" value="{{ $d['back_sub'] }}" maxlength="120"></label>
+        </div>
+      </div>
+      <div data-show="cover">
+        <label class="field"><span>Words for the back cover <small>(your story, opening times, private dining…)</small></span><textarea name="back_text" rows="5" maxlength="1200">{{ $d['back_text'] }}</textarea></label>
+      </div>
+      <p class="muted" style="font-size:13px;margin:0" data-show="sections menu cover">Both sides print together. Print on both sides, flipping on the long edge.</p>
+    </details>
     <details open><summary>What to show</summary>
       @foreach (['fit' => 'Shrink to fit on one page', 'show_prices' => 'Prices', 'show_currency' => 'Currency sign on prices (untick for 12.50 instead of ' . \App\Support\Region::money(1250) . ')', 'show_desc' => 'Descriptions', 'show_diet' => 'Dietary labels (V, VG, GF…) and key', 'show_allergens' => 'Allergens under each dish', 'show_kcal' => 'Calories', 'show_notice' => 'Allergy notice', 'show_soldout' => 'Include dishes marked sold out'] as $k => $l)
         <label class="check"><input type="hidden" name="{{ $k }}" value="0"><input type="checkbox" name="{{ $k }}" value="1" @checked($d[$k])> {{ $l }}</label>
@@ -88,6 +118,7 @@
     new FormData(f).forEach(function (v, k) {
       if (k === '_token' || k === 'name' || k === 'menu_id' || k === 'reset') { return; }
       if (k === 'sections[]') { (o.sections = o.sections || []).push(+v); return; }
+      var pm = /^place\[(\d+)\]$/.exec(k); if (pm) { (o.place = o.place || {})[pm[1]] = v; return; }
       o[k] = v; // later checkbox value overrides the hidden "0"
     });
     if (!o.sections) { o.sections = []; }
@@ -109,6 +140,9 @@
     update();
   });
   printLink.href = frame.src + '&autoprint=1';
+  var backSel = f.querySelector('[data-back]');
+  function paintBack() { var v = backSel.value; f.querySelectorAll('[data-show]').forEach(function (el) { el.hidden = el.getAttribute('data-show').split(' ').indexOf(v) < 0; }); }
+  backSel.addEventListener('change', paintBack); paintBack();
   f.querySelector('[data-menu-select]').addEventListener('change', function () { f.requestSubmit(); });
 })();
 </script>

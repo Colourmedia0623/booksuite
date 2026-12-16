@@ -63,8 +63,7 @@ class MenuPrintController extends Controller
         }
         $menu = $print->menu()->with('sections.items')->first();
         $d = MenuPrint::designFor($template, $changes, $restaurant, $menu);
-        $sections = $menu ? $menu->sections->filter(fn ($s) => (! $d['sections'] || in_array($s->id, array_map('intval', $d['sections']), true)) && $s->items->filter(fn ($i) => $d['show_soldout'] || $i->available)->isNotEmpty()) : collect();
-        return view('app.menu-print', ['p' => $print, 'menu' => $menu, 'd' => $d, 'sections' => $sections, 'r' => $restaurant, 'live' => $request->filled('live')]);
+        return view('app.menu-print', ['p' => $print, 'menu' => $menu, 'd' => $d, 'pages' => MenuPrint::pages($d, $menu, $restaurant), 'r' => $restaurant, 'live' => $request->filled('live')]);
     }
 
     /** Signed link anyone can open, e.g. to send to a print shop. */
@@ -73,8 +72,7 @@ class MenuPrintController extends Controller
         $restaurant = $print->restaurant;
         $menu = $print->menu()->with('sections.items')->first();
         $d = MenuPrint::designFor($print->template, $print->design ?? [], $restaurant, $menu);
-        $sections = $menu ? $menu->sections->filter(fn ($s) => (! $d['sections'] || in_array($s->id, array_map('intval', $d['sections']), true)) && $s->items->filter(fn ($i) => $d['show_soldout'] || $i->available)->isNotEmpty()) : collect();
-        return response()->view('app.menu-print', ['p' => $print, 'menu' => $menu, 'd' => $d, 'sections' => $sections, 'r' => $restaurant, 'live' => true, 'shared' => true])->header('X-Robots-Tag', 'noindex');
+        return response()->view('app.menu-print', ['p' => $print, 'menu' => $menu, 'd' => $d, 'pages' => MenuPrint::pages($d, $menu, $restaurant), 'r' => $restaurant, 'live' => true, 'shared' => true])->header('X-Robots-Tag', 'noindex');
     }
 
     public static function shareUrl(MenuPrint $p): string
@@ -107,17 +105,17 @@ class MenuPrintController extends Controller
     private function clean(array $in): array
     {
         $out = [];
-        foreach (['title' => 80, 'subtitle' => 120, 'intro' => 600, 'footer' => 300, 'word' => 30, 'word2' => 30] as $k => $max) {
+        foreach (['title' => 80, 'subtitle' => 120, 'intro' => 600, 'footer' => 300, 'word' => 30, 'word2' => 30, 'back_word' => 30, 'back_sub' => 120, 'back_text' => 1200] as $k => $max) {
             if (array_key_exists($k, $in)) {
                 $out[$k] = mb_substr(strip_tags((string) $in[$k]), 0, $max);
             }
         }
-        foreach (['bg', 'ink', 'accent', 'head', 'body', 'display', 'paper', 'align', 'price', 'rule', 'frame', 'case', 'title_style', 'deco', 'dishcase'] as $k) {
+        foreach (['bg', 'ink', 'accent', 'head', 'body', 'display', 'paper', 'align', 'price', 'rule', 'frame', 'case', 'title_style', 'deco', 'dishcase', 'back'] as $k) {
             if (isset($in[$k]) && is_string($in[$k]) && preg_match('/^[#\w-]{1,20}$/', $in[$k])) {
                 $out[$k] = $in[$k];
             }
         }
-        foreach (['columns', 'size'] as $k) {
+        foreach (['columns', 'size', 'back_menu'] as $k) {
             if (isset($in[$k])) {
                 $out[$k] = (int) $in[$k];
             }
@@ -126,6 +124,9 @@ class MenuPrintController extends Controller
             if (array_key_exists($k, $in)) {
                 $out[$k] = filter_var($in[$k], FILTER_VALIDATE_BOOLEAN);
             }
+        }
+        if (isset($in['place']) && is_array($in['place'])) {
+            $out['place'] = collect($in['place'])->filter(fn ($v, $k) => is_numeric($k) && in_array($v, ['front', 'back', 'off'], true))->mapWithKeys(fn ($v, $k) => [(int) $k => $v])->all();
         }
         if (isset($in['sections']) && is_array($in['sections'])) {
             $out['sections'] = array_values(array_filter(array_map('intval', $in['sections'])));
