@@ -21,9 +21,41 @@ class MenuPrint extends Model
         'typewriter' => ['Typewriter', '"American Typewriter", "Courier New", Courier, monospace'],
         'chalk' => ['Chalk (hand-drawn)', '"Chalkboard SE", Chalkduster, "Comic Sans MS", "Segoe Print", cursive'],
         'script' => ['Script (headings only)', '"Snell Roundhand", "Brush Script MT", "Segoe Script", cursive'],
+        'cormorant' => ['Cormorant (elegant serif)', '"Cormorant Garamond", Garamond, Georgia, serif'],
+        'playfair' => ['Playfair (high-contrast serif)', '"Playfair Display", Didot, Georgia, serif'],
+        'montserrat' => ['Montserrat (wide sans)', 'Montserrat, "Helvetica Neue", Arial, sans-serif'],
+        'greatvibes' => ['Great Vibes (flowing script)', '"Great Vibes", "Snell Roundhand", cursive'],
+        'pinyon' => ['Pinyon (formal script)', '"Pinyon Script", "Snell Roundhand", cursive'],
+        'kalam' => ['Kalam (handwritten)', 'Kalam, "Segoe Print", "Comic Sans MS", cursive'],
     ];
 
-    /** The 12 starting points. Every value can be changed afterwards. */
+    /** Web fonts, loaded only when a design uses them. */
+    public const WEB_FONTS = [
+        'jakarta' => 'Plus+Jakarta+Sans:wght@400;600;700;800',
+        'cormorant' => 'Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500',
+        'playfair' => 'Playfair+Display:ital,wght@0,400;0,600;0,700;1,400',
+        'montserrat' => 'Montserrat:wght@400;500;600;700',
+        'greatvibes' => 'Great+Vibes',
+        'pinyon' => 'Pinyon+Script',
+        'kalam' => 'Kalam:wght@300;400;700',
+    ];
+
+    /** How the top of the menu is set out. */
+    public const TITLE_STYLES = ['name' => 'Name and subtitle', 'script' => 'Big script word', 'stacked' => 'Small word over spaced capitals', 'spaced' => 'Spaced capitals',
+        'swash' => 'Script word with a flourish', 'festive' => 'Capitals with a script word over', 'side' => 'Script word down the side'];
+
+    /** Drawings on the page. */
+    public const DECOS = ['none' => 'None', 'speckle' => 'Gold speckles', 'sprig' => 'Botanical sprig in the corner', 'leaf' => 'Small sprig above the title',
+        'cutlery' => 'Cutlery at the bottom', 'festive' => 'Holly, berries and stars', 'tree' => 'Christmas tree down the side', 'leaves' => 'Sage leaves in the corners'];
+
+    /** The Google Fonts address for the fonts a design uses. */
+    public static function fontLink(array $keys): ?string
+    {
+        $fam = collect($keys)->unique()->map(fn ($k) => self::WEB_FONTS[$k] ?? null)->filter()->values();
+        return $fam->isEmpty() ? null : 'https://fonts.googleapis.com/css2?family=' . $fam->implode('&family=') . '&display=swap';
+    }
+
+    /** The starting points. Every value can be changed afterwards. */
     public const TEMPLATES = [
         'classic' => ['name' => 'Classic', 'blurb' => 'Centred serif, fine rules', 'head' => 'georgia', 'body' => 'georgia', 'bg' => '#ffffff', 'ink' => '#222222', 'accent' => '#7a5c3e', 'columns' => 1, 'align' => 'center', 'price' => 'right', 'rule' => 'line', 'frame' => 'none', 'case' => 'upper'],
         'bistro' => ['name' => 'Bistro', 'blurb' => 'Cream, two columns, dotted leaders', 'head' => 'didot', 'body' => 'garamond', 'bg' => '#faf4e8', 'ink' => '#2d2620', 'accent' => '#8c2f2f', 'columns' => 2, 'align' => 'left', 'price' => 'dots', 'rule' => 'line', 'frame' => 'none', 'case' => 'upper'],
@@ -36,6 +68,17 @@ class MenuPrint extends Model
         'cafe' => ['name' => 'Café', 'blurb' => 'Friendly rounded headings', 'head' => 'rounded', 'body' => 'avenir', 'bg' => '#fff8f0', 'ink' => '#3d2f2a', 'accent' => '#d4848a', 'columns' => 2, 'align' => 'left', 'price' => 'right', 'rule' => 'pill', 'frame' => 'none', 'case' => 'normal'],
         'fine' => ['name' => 'Fine dining', 'blurb' => 'Narrow, centred, prices discreet', 'head' => 'didot', 'body' => 'didot', 'bg' => '#ffffff', 'ink' => '#1c1c1c', 'accent' => '#9a8657', 'columns' => 1, 'align' => 'center', 'price' => 'after', 'rule' => 'dot', 'frame' => 'none', 'case' => 'small'],
         'cards' => ['name' => 'Cards', 'blurb' => 'Sections in boxes', 'head' => 'avenir', 'body' => 'avenir', 'bg' => '#f3efe9', 'ink' => '#2b2f27', 'accent' => '#5f6d52', 'columns' => 2, 'align' => 'left', 'price' => 'right', 'rule' => 'card', 'frame' => 'none', 'case' => 'upper'],
+        'goldspeck' => ['name' => 'Gold speckle', 'blurb' => 'Script “the” over spaced capitals, gold flecks', 'head' => 'cormorant', 'body' => 'cormorant', 'display' => 'greatvibes', 'bg' => '#fcfbf8', 'ink' => '#1f1f1f', 'accent' => '#b38f4d', 'columns' => 1, 'align' => 'center', 'price' => 'after', 'rule' => 'short', 'frame' => 'none', 'case' => 'wide', 'title_style' => 'stacked', 'word' => 'Menu', 'word2' => 'The', 'deco' => 'speckle', 'dishcase' => 'upper'],
+        'scriptmenu' => ['name' => 'Script menu', 'blurb' => 'A big handwritten “Menu”, soft grey', 'head' => 'cormorant', 'body' => 'cormorant', 'display' => 'pinyon', 'bg' => '#f3f1ee', 'ink' => '#2a2a2a', 'accent' => '#2a2a2a', 'columns' => 1, 'align' => 'center', 'price' => 'after', 'rule' => 'bullets', 'frame' => 'none', 'case' => 'wide', 'title_style' => 'script', 'word' => 'Menu', 'word2' => '', 'deco' => 'none', 'dishcase' => 'normal'],
+        'calligraphy' => ['name' => 'Calligraphy', 'blurb' => 'Flourished script, black and white', 'head' => 'montserrat', 'body' => 'cormorant', 'display' => 'greatvibes', 'bg' => '#ffffff', 'ink' => '#141414', 'accent' => '#141414', 'columns' => 1, 'align' => 'center', 'price' => 'after', 'rule' => 'none', 'frame' => 'none', 'case' => 'wide', 'title_style' => 'swash', 'word' => 'Menu', 'word2' => '', 'deco' => 'none', 'dishcase' => 'upper'],
+        'christmas' => ['name' => 'Christmas', 'blurb' => 'Holly, berries and gold stars', 'head' => 'playfair', 'body' => 'cormorant', 'display' => 'greatvibes', 'bg' => '#fbfaf7', 'ink' => '#1c1c1c', 'accent' => '#b3262b', 'columns' => 1, 'align' => 'center', 'price' => 'after', 'rule' => 'none', 'frame' => 'none', 'case' => 'wide', 'title_style' => 'festive', 'word' => 'Christmas', 'word2' => 'Menu', 'deco' => 'festive', 'dishcase' => 'normal'],
+        'creamside' => ['name' => 'Cream, script down the side', 'blurb' => 'Tall script “Menu”, prices on the right', 'head' => 'montserrat', 'body' => 'montserrat', 'display' => 'pinyon', 'bg' => '#f7f0e5', 'ink' => '#3a3a3a', 'accent' => '#3a3a3a', 'columns' => 1, 'align' => 'left', 'price' => 'right', 'rule' => 'line', 'frame' => 'none', 'case' => 'upper', 'title_style' => 'side', 'word' => 'Menu', 'word2' => '', 'deco' => 'none', 'dishcase' => 'normal'],
+        'sprig' => ['name' => 'Sprig', 'blurb' => 'Two columns, navy line-drawn branch', 'head' => 'montserrat', 'body' => 'montserrat', 'display' => 'greatvibes', 'bg' => '#efeae3', 'ink' => '#22284a', 'accent' => '#22284a', 'columns' => 2, 'align' => 'left', 'price' => 'after', 'rule' => 'short', 'frame' => 'none', 'case' => 'upper', 'title_style' => 'script', 'word' => 'Menu', 'word2' => '', 'deco' => 'sprig', 'dishcase' => 'normal'],
+        'floral' => ['name' => 'Floral classic', 'blurb' => 'Spaced capitals, a small sprig, fine rules', 'head' => 'cormorant', 'body' => 'cormorant', 'display' => 'cormorant', 'bg' => '#ffffff', 'ink' => '#3b3b3b', 'accent' => '#8c8a63', 'columns' => 1, 'align' => 'center', 'price' => 'after', 'rule' => 'line', 'frame' => 'none', 'case' => 'wide', 'title_style' => 'spaced', 'word' => 'Menu', 'word2' => '', 'deco' => 'leaf', 'dishcase' => 'upper'],
+        'bluehand' => ['name' => 'Handwritten blue', 'blurb' => 'Blue ink, handwriting, cutlery', 'head' => 'kalam', 'body' => 'kalam', 'display' => 'greatvibes', 'bg' => '#fbf7ee', 'ink' => '#26489c', 'accent' => '#26489c', 'columns' => 1, 'align' => 'center', 'price' => 'after', 'rule' => 'none', 'frame' => 'none', 'case' => 'normal', 'title_style' => 'script', 'word' => 'Menu', 'word2' => '', 'deco' => 'cutlery', 'dishcase' => 'normal'],
+        'cursive' => ['name' => 'The menu', 'blurb' => 'Script “the” over spaced capitals, left', 'head' => 'montserrat', 'body' => 'montserrat', 'display' => 'pinyon', 'bg' => '#ffffff', 'ink' => '#141414', 'accent' => '#141414', 'columns' => 1, 'align' => 'left', 'price' => 'after', 'rule' => 'none', 'frame' => 'none', 'case' => 'wide', 'title_style' => 'stacked', 'word' => 'Menu', 'word2' => 'the', 'deco' => 'none', 'dishcase' => 'normal'],
+        'redtree' => ['name' => 'Christmas tree', 'blurb' => 'Red ink, a line-drawn tree down the side', 'head' => 'cormorant', 'body' => 'cormorant', 'display' => 'greatvibes', 'bg' => '#ffffff', 'ink' => '#8e1b1b', 'accent' => '#8e1b1b', 'columns' => 1, 'align' => 'left', 'price' => 'after', 'rule' => 'line', 'frame' => 'none', 'case' => 'upper', 'title_style' => 'script', 'word' => 'Menu', 'word2' => '', 'deco' => 'tree', 'dishcase' => 'normal'],
+        'sagebar' => ['name' => 'Sage leaves', 'blurb' => 'Script “the” over spaced capitals, sage corners', 'head' => 'montserrat', 'body' => 'cormorant', 'display' => 'pinyon', 'bg' => '#ffffff', 'ink' => '#2f302c', 'accent' => '#2f302c', 'columns' => 1, 'align' => 'center', 'price' => 'after', 'rule' => 'none', 'frame' => 'none', 'case' => 'wide', 'title_style' => 'stacked', 'word' => 'Menu', 'word2' => 'the', 'deco' => 'leaves', 'dishcase' => 'normal'],
         'vintage' => ['name' => 'Vintage', 'blurb' => 'Double frame, script title', 'head' => 'script', 'body' => 'garamond', 'bg' => '#fbf6ea', 'ink' => '#3a2a1c', 'accent' => '#7d2c2c', 'columns' => 1, 'align' => 'center', 'price' => 'dots', 'rule' => 'ornament', 'frame' => 'double', 'case' => 'small'],
     ];
 
@@ -53,6 +96,8 @@ class MenuPrint extends Model
     public static function designFor(string $template, array $changes, Restaurant $r, ?Menu $menu): array
     {
         $t = self::TEMPLATES[$template] ?? self::TEMPLATES['classic'];
+        // Older templates: the plain name at the top, no drawings.
+        $t += ['display' => $t['head'], 'title_style' => 'name', 'word' => '', 'word2' => '', 'deco' => 'none', 'dishcase' => 'normal'];
         $base = [
             'title' => $r->name, 'subtitle' => $menu?->name ?? 'Menu', 'intro' => '', 'footer' => collect([$r->address, $r->town, $r->phone])->filter()->implode(' · '),
             'paper' => 'A4', 'landscape' => false, 'size' => 100,
@@ -67,7 +112,14 @@ class MenuPrint extends Model
                 $d[$c] = $t[$c];
             }
         }
-        foreach (['head', 'body'] as $f) {
+        if (! isset(self::TITLE_STYLES[$d['title_style']])) {
+            $d['title_style'] = $t['title_style'];
+        }
+        if (! isset(self::DECOS[$d['deco']])) {
+            $d['deco'] = $t['deco'];
+        }
+        $d['dishcase'] = $d['dishcase'] === 'upper' ? 'upper' : 'normal';
+        foreach (['head', 'body', 'display'] as $f) {
             if (! isset(self::FONTS[$d[$f]])) {
                 $d[$f] = $t[$f];
             }

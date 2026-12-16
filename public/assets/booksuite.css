@@ -3021,3 +3021,20 @@ body.wd-page { background: var(--wd-bg, #dde9f1); color: var(--w-text, #2b3a40);
 .fl-ico-booth { border-top-width: 5px; }
 @media (max-width: 1200px) { .floor-wrap.fl-edit { grid-template-columns: 200px minmax(0, 1fr); } .floor-wrap.fl-edit [data-panel] { grid-column: 1 / -1; } }
 @media (max-width: 760px) { .floor-wrap.fl-edit { grid-template-columns: 1fr; } .fl-palette { grid-template-columns: repeat(3, 1fr); } }
+/* Menu print templates: the big title word and a hint of the drawing */
+.tpl-page { position: relative; overflow: hidden; }
+.tpl-word { display: block; font-family: var(--df); line-height: 1; font-size: 26px; }
+.tpl-word small { display: block; font-size: 16px; line-height: .8; }
+.tpl-stacked > span, .tpl-spaced > span { font-family: inherit; font-size: 15px; letter-spacing: .24em; text-transform: uppercase; }
+.tpl-spaced > span { font-family: var(--df); }
+.tpl-festive > span { font-family: inherit; font-size: 15px; text-transform: uppercase; }
+.tpl-festive small { order: 2; color: var(--ac); font-family: var(--df); font-size: 20px; }
+.tpl-festive { display: flex; flex-direction: column; }
+.tpl-side > span { writing-mode: vertical-rl; transform: rotate(180deg); position: absolute; left: 6px; top: 20%; font-size: 30px; }
+.tpl-deco { position: absolute; pointer-events: none; }
+.tpl-deco-speckle { top: 8px; right: 10px; width: 2px; height: 2px; border-radius: 50%; background: var(--ac); box-shadow: -6px 3px 0 var(--ac), -12px 1px 0 var(--ac), -3px 9px 0 var(--ac), -9px 12px 0 var(--ac), -16px 7px 0 var(--ac), 2px 15px 0 var(--ac), -20px 2px 0 var(--ac), -104px 170px 0 var(--ac), -110px 176px 0 var(--ac), -98px 180px 0 var(--ac); }
+.tpl-deco-sprig, .tpl-deco-leaves { top: -6px; right: -6px; width: 40px; height: 40px; border-radius: 0 0 0 40px; border: 2px solid var(--ink); border-top: 0; border-right: 0; opacity: .5; }
+.tpl-deco-leaves { border-color: #8fa38a; background: #a9b8a2; opacity: .7; left: -6px; right: auto; border-radius: 0 0 40px 0; }
+.tpl-deco-tree { right: 6px; bottom: 10px; border-left: 16px solid transparent; border-right: 16px solid transparent; border-bottom: 46px solid var(--ac); opacity: .55; }
+.tpl-deco-festive { top: 4px; left: 4px; width: 14px; height: 14px; border-radius: 50%; background: #b3262b; box-shadow: 10px 2px 0 -2px #2f6b3a, 120px 160px 0 0 #b3262b; }
+.tpl-deco-leaf, .tpl-deco-cutlery { bottom: 8px; left: 50%; width: 22px; height: 6px; margin-left: -11px; border-radius: 6px; background: var(--ac); opacity: .55; }

@@ -17,6 +17,10 @@
     <details open><summary>Words</summary>
       <label class="field"><span>Title</span><input name="title" value="{{ $d['title'] }}" maxlength="80"></label>
       <label class="field"><span>Subtitle</span><input name="subtitle" value="{{ $d['subtitle'] }}" maxlength="120"></label>
+      <div class="grid-2">
+        <label class="field"><span>Big word <small>(e.g. Menu, Christmas, Bar)</small></span><input name="word" value="{{ $d['word'] }}" maxlength="30"></label>
+        <label class="field"><span>Small word <small>(e.g. The)</small></span><input name="word2" value="{{ $d['word2'] }}" maxlength="30"></label>
+      </div>
       <label class="field"><span>Introduction <small>(optional)</small></span><textarea name="intro" rows="2" maxlength="600">{{ $d['intro'] }}</textarea></label>
       <label class="field"><span>Footer</span><input name="footer" value="{{ $d['footer'] }}" maxlength="300"></label>
     </details>
@@ -30,6 +34,12 @@
     </details>
     <details open><summary>Look</summary>
       <div class="grid-2">
+        <label class="field"><span>Title style</span><select name="title_style">@foreach (MenuPrint::TITLE_STYLES as $k => $l)<option value="{{ $k }}" @selected($d['title_style'] === $k)>{{ $l }}</option>@endforeach</select></label>
+        <label class="field"><span>Title font</span><select name="display">@foreach (MenuPrint::FONTS as $k => [$l])<option value="{{ $k }}" @selected($d['display'] === $k)>{{ $l }}</option>@endforeach</select></label>
+        <label class="field"><span>Drawing</span><select name="deco">@foreach (MenuPrint::DECOS as $k => $l)<option value="{{ $k }}" @selected($d['deco'] === $k)>{{ $l }}</option>@endforeach</select></label>
+        <label class="field"><span>Dish names</span><select name="dishcase"><option value="normal" @selected($d['dishcase'] === 'normal')>As typed</option><option value="upper" @selected($d['dishcase'] === 'upper')>SPACED CAPITALS</option></select></label>
+      </div>
+      <div class="grid-2">
         <label class="field"><span>Heading font</span><select name="head">@foreach (MenuPrint::FONTS as $k => [$l])<option value="{{ $k }}" @selected($d['head'] === $k)>{{ $l }}</option>@endforeach</select></label>
         <label class="field"><span>Text font</span><select name="body">@foreach (MenuPrint::FONTS as $k => [$l])<option value="{{ $k }}" @selected($d['body'] === $k)>{{ $l }}</option>@endforeach</select></label>
       </div>
@@ -41,9 +51,9 @@
       <div class="grid-2">
         <label class="field"><span>Line up</span><select name="align"><option value="left" @selected($d['align'] === 'left')>Left</option><option value="center" @selected($d['align'] === 'center')>Centred</option></select></label>
         <label class="field"><span>Prices</span><select name="price"><option value="right" @selected($d['price'] === 'right')>On the right</option><option value="dots" @selected($d['price'] === 'dots')>Dotted line to the right</option><option value="after" @selected($d['price'] === 'after')>After the name</option></select></label>
-        <label class="field"><span>Section headings</span><select name="rule">@foreach (['none' => 'Plain', 'line' => 'Underlined', 'dash' => 'Dashed line', 'bar' => 'Side bar', 'pill' => 'Coloured label', 'card' => 'Boxes', 'ornament' => 'Ornament ❦', 'leaf' => 'Leaf ❧', 'wave' => 'Wave 〰', 'dot' => 'Dot •'] as $k => $l)<option value="{{ $k }}" @selected($d['rule'] === $k)>{{ $l }}</option>@endforeach</select></label>
+        <label class="field"><span>Section headings</span><select name="rule">@foreach (['none' => 'Plain', 'line' => 'Underlined', 'dash' => 'Dashed line', 'bar' => 'Side bar', 'pill' => 'Coloured label', 'card' => 'Boxes', 'ornament' => 'Ornament ❦', 'leaf' => 'Leaf ❧', 'wave' => 'Wave 〰', 'dot' => 'Dot •', 'short' => 'Short line between sections', 'bullets' => '• Dots either side •'] as $k => $l)<option value="{{ $k }}" @selected($d['rule'] === $k)>{{ $l }}</option>@endforeach</select></label>
         <label class="field"><span>Border</span><select name="frame"><option value="none" @selected($d['frame'] === 'none')>None</option><option value="line" @selected($d['frame'] === 'line')>Single line</option><option value="double" @selected($d['frame'] === 'double')>Double line</option></select></label>
-        <label class="field"><span>Headings</span><select name="case"><option value="upper" @selected($d['case'] === 'upper')>CAPITALS</option><option value="small" @selected($d['case'] === 'small')>Small capitals</option><option value="normal" @selected($d['case'] === 'normal')>As typed</option></select></label>
+        <label class="field"><span>Headings</span><select name="case"><option value="upper" @selected($d['case'] === 'upper')>CAPITALS</option><option value="small" @selected($d['case'] === 'small')>Small capitals</option><option value="wide" @selected($d['case'] === 'wide')>S P A C E D  CAPITALS</option><option value="normal" @selected($d['case'] === 'normal')>As typed</option></select></label>
       </div>
     </details>
     <details open><summary>What to show</summary>
@@ -94,7 +104,8 @@
   });
   f.querySelector('[data-template]').addEventListener('change', function (e) {
     var t = T[e.target.value]; if (!t) { return; }
-    ['head', 'body', 'bg', 'ink', 'accent', 'columns', 'align', 'price', 'rule', 'frame', 'case'].forEach(function (k) { var el = f.elements[k]; if (el) { el.value = t[k]; } });
+    var dflt = { display: t.head, title_style: 'name', deco: 'none', dishcase: 'normal', word: '', word2: '' };
+    ['head', 'body', 'bg', 'ink', 'accent', 'columns', 'align', 'price', 'rule', 'frame', 'case', 'display', 'title_style', 'deco', 'dishcase', 'word', 'word2'].forEach(function (k) { var el = f.elements[k]; if (el) { el.value = t[k] !== undefined ? t[k] : dflt[k]; } });
     update();
   });
   printLink.href = frame.src + '&autoprint=1';

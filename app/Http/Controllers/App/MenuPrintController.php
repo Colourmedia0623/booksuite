@@ -7,7 +7,7 @@ use App\Models\MenuPrint;
 use App\Models\Restaurant;
 use Illuminate\Http\Request;
 
-/** Printable menus: built from the dishes in a menu, styled from one of 12 templates. */
+/** Printable menus: built from the dishes in a menu, styled from one of the templates. */
 class MenuPrintController extends Controller
 {
     public function index(Restaurant $restaurant)
@@ -107,12 +107,12 @@ class MenuPrintController extends Controller
     private function clean(array $in): array
     {
         $out = [];
-        foreach (['title' => 80, 'subtitle' => 120, 'intro' => 600, 'footer' => 300] as $k => $max) {
+        foreach (['title' => 80, 'subtitle' => 120, 'intro' => 600, 'footer' => 300, 'word' => 30, 'word2' => 30] as $k => $max) {
             if (array_key_exists($k, $in)) {
                 $out[$k] = mb_substr(strip_tags((string) $in[$k]), 0, $max);
             }
         }
-        foreach (['bg', 'ink', 'accent', 'head', 'body', 'paper', 'align', 'price', 'rule', 'frame', 'case'] as $k) {
+        foreach (['bg', 'ink', 'accent', 'head', 'body', 'display', 'paper', 'align', 'price', 'rule', 'frame', 'case', 'title_style', 'deco', 'dishcase'] as $k) {
             if (isset($in[$k]) && is_string($in[$k]) && preg_match('/^[#\w-]{1,20}$/', $in[$k])) {
                 $out[$k] = $in[$k];
             }

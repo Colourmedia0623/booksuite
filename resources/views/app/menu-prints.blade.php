@@ -22,12 +22,20 @@
   @else
     <label class="field" style="max-width:360px"><span>Which menu?</span><select name="menu_id">@foreach ($menus as $m)<option value="{{ $m->id }}">{{ $m->name }}</option>@endforeach</select></label>
     <div class="field"><span>Start from a template <small>(you can change everything afterwards)</small></span></div>
+    @php $fl = MenuPrint::fontLink(array_keys(MenuPrint::WEB_FONTS)); @endphp
+    @if ($fl)<link rel="stylesheet" href="{{ $fl }}">@endif
     <div class="tpl-grid">
       @foreach (MenuPrint::TEMPLATES as $key => $t)
         <label class="tpl" style="--bg: {{ $t['bg'] }}; --ink: {{ $t['ink'] }}; --ac: {{ $t['accent'] }}">
           <input type="radio" name="template" value="{{ $key }}" @checked($loop->first)>
           <span class="tpl-page" style="font-family: {!! MenuPrint::FONTS[$t['head']][1] !!}; text-align: {{ $t['align'] }}; {{ $t['frame'] !== 'none' ? 'outline: 2px ' . ($t['frame'] === 'double' ? 'double' : 'solid') . ' ' . $t['accent'] . '; outline-offset: -6px;' : '' }}">
-            <b>{{ $r->name }}</b><i>Starters</i><em></em><em></em><i>Mains</i><em></em><em></em>
+            @php $ts = $t['title_style'] ?? 'name'; $disp = MenuPrint::FONTS[$t['display'] ?? $t['head']][1]; @endphp
+            @if ($ts === 'name')<b>{{ $r->name }}</b>
+            @else
+              <span class="tpl-word tpl-{{ $ts }}" style="--df: {{ $disp }}">@if (! empty($t['word2']))<small>{{ $t['word2'] }}</small>@endif<span>{{ $t['word'] ?: $r->name }}</span>@if ($ts === 'festive' && ! empty($t['word2']))@endif</span>
+            @endif
+            <i>Starters</i><em></em><em></em><i>Mains</i><em></em><em></em>
+            @if (($t['deco'] ?? 'none') !== 'none')<span class="tpl-deco tpl-deco-{{ $t['deco'] }}" aria-hidden="true"></span>@endif
           </span>
           <span class="tpl-name"><b>{{ $t['name'] }}</b><small>{{ $t['blurb'] }}</small></span>
         </label>
