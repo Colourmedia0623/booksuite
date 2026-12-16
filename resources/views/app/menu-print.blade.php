@@ -24,7 +24,7 @@
 @if ($fontLink)<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="{{ $fontLink }}">@endif
 <style>
   @page { size: {{ $pw }}mm {{ $ph }}mm; margin: 0; }
-  :root { --bg: {{ $d['bg'] }}; --ink: {{ $d['ink'] }}; --accent: {{ $d['accent'] }}; --head: {!! MenuPrint::FONTS[$d['head']][1] !!}; --body: {!! MenuPrint::FONTS[$d['body']][1] !!}; --display: {!! MenuPrint::FONTS[$d['display']][1] !!}; --s: {{ $scale }}; }
+  :root { --bg: {{ $d['bg'] }}; --ink: {{ $d['ink'] }}; --accent: {{ $d['accent'] }}; --head: {!! MenuPrint::FONTS[$d['head']][1] !!}; --body: {!! MenuPrint::FONTS[$d['body']][1] !!}; --display: {!! MenuPrint::FONTS[$d['display']][1] !!}; --s0: {{ $scale }}; --s: {{ $scale }}; }
   * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   html, body { margin: 0; background: #888; }
   .sheet { width: {{ $pw }}mm; min-height: {{ $ph }}mm; margin: 12px auto; background: var(--bg); color: var(--ink); font-family: var(--body); font-size: calc(10.5pt * var(--s)); line-height: 1.38; padding: {{ $pw < 150 ? 10 : 15 }}mm; position: relative; box-shadow: 0 4px 24px rgba(0,0,0,.3); }
@@ -71,18 +71,18 @@
   /* Title styles */
   .kick { font-family: var(--head); font-size: calc(9pt * var(--s)); letter-spacing: .22em; text-transform: uppercase; opacity: .8; margin-bottom: 1mm; }
   .word { font-family: var(--display); font-weight: 400; line-height: 1; color: var(--ink); }
-  .t-script .word { font-size: calc(62pt * var(--s)); }
-  .t-stacked .word2 { font-family: var(--display); font-size: calc(40pt * var(--s)); line-height: .8; display: block; margin-bottom: calc(-3mm * var(--s)); {{ $d['align'] === 'center' ? 'margin-left: -36%;' : 'margin-left: 6mm;' }} }
-  .t-stacked .word { font-family: var(--head); font-size: calc(40pt * var(--s)); letter-spacing: .22em; text-transform: uppercase; font-weight: 400; }
-  .t-spaced .word { font-family: var(--display); font-size: calc(46pt * var(--s)); letter-spacing: .38em; text-transform: uppercase; margin-right: -.38em; font-weight: 400; }
+  .t-script .word { font-size: calc(62pt * var(--s0)); }
+  .t-stacked .word2 { font-family: var(--display); font-size: calc(40pt * var(--s0)); line-height: .8; display: block; margin-bottom: calc(-3mm * var(--s0)); {{ $d['align'] === 'center' ? 'margin-left: -36%;' : 'margin-left: 6mm;' }} }
+  .t-stacked .word { font-family: var(--head); font-size: calc(40pt * var(--s0)); letter-spacing: .22em; text-transform: uppercase; font-weight: 400; }
+  .t-spaced .word { font-family: var(--display); font-size: calc(46pt * var(--s0)); letter-spacing: .38em; text-transform: uppercase; margin-right: -.38em; font-weight: 400; }
   .t-swash { position: relative; }
-  .t-swash .word { font-size: calc(78pt * var(--s)); position: relative; z-index: 1; }
-  .t-swash svg { position: absolute; left: -15mm; right: -15mm; top: calc(22mm * var(--s)); width: calc(100% + 30mm); height: calc(16mm * var(--s)); }
-  .t-festive .word { font-family: var(--head); font-size: calc(46pt * var(--s)); text-transform: uppercase; letter-spacing: .04em; font-weight: 400; }
-  .t-festive .word2 { font-family: var(--display); font-size: calc(44pt * var(--s)); color: var(--accent); display: block; line-height: .9; margin-top: calc(-6mm * var(--s)); }
+  .t-swash .word { font-size: calc(78pt * var(--s0)); position: relative; z-index: 1; }
+  .t-swash svg { position: absolute; left: -15mm; right: -15mm; top: calc(22mm * var(--s0)); width: calc(100% + 30mm); height: calc(16mm * var(--s0)); }
+  .t-festive .word { font-family: var(--head); font-size: calc(46pt * var(--s0)); text-transform: uppercase; letter-spacing: .04em; font-weight: 400; }
+  .t-festive .word2 { font-family: var(--display); font-size: calc(44pt * var(--s0)); color: var(--accent); display: block; line-height: .9; margin-top: calc(-6mm * var(--s0)); }
   .t-side header { text-align: right; }
   .side-word { position: absolute; left: 6mm; top: 0; bottom: 0; display: flex; align-items: center; justify-content: center; width: 34mm; pointer-events: none; }
-  .side-word span { font-family: var(--display); font-size: calc(110pt * var(--s)); line-height: 1; writing-mode: vertical-rl; transform: rotate(180deg); color: var(--ink); }
+  .side-word span { font-family: var(--display); font-size: calc(110pt * var(--s0)); line-height: 1; writing-mode: vertical-rl; transform: rotate(180deg); color: var(--ink); }
   .t-side .sheet-in { margin-left: 34mm; }
   .sub-x { font-family: var(--head); font-size: calc(10pt * var(--s)); letter-spacing: .2em; text-transform: uppercase; color: var(--accent); margin-top: 2mm; }
   /* Headings: short centred line, or dots either side */

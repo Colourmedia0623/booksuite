@@ -36,9 +36,9 @@
     </svg>
     @break
   @case('festive')
-    @php $holly = fn ($x, $y, $rot) => '<g transform="translate(' . $x . ' ' . $y . ') rotate(' . $rot . ')">' . '<path d="M0 0C4-3 6-1 9-4C10 0 13 1 16-1C15 3 17 5 20 6C16 7 15 9 16 12C13 10 10 11 9 14C7 11 4 11 0 12C2 8 1 4 0 0Z" fill="#2f6b3a"/><path d="M0 0C-4-3-6-1-9-4C-10 0-13 1-16-1C-15 3-17 5-20 6C-16 7-15 9-16 12C-13 10-10 11-9 14C-7 11-4 11 0 12C-2 8-1 4 0 0Z" fill="#3f7d48"/>' . '<circle cx="0" cy="13" r="3" fill="#b3262b"/><circle cx="4" cy="16" r="2.6" fill="#b3262b"/><circle cx="-4" cy="16" r="2.6" fill="#c3343a"/></g>'; @endphp
+    @php $holly = fn ($x, $y, $rot) => '<g transform="translate(' . $x . ' ' . $y . ') rotate(' . $rot . ') scale(.55)">' . '<path d="M0 0C4-3 6-1 9-4C10 0 13 1 16-1C15 3 17 5 20 6C16 7 15 9 16 12C13 10 10 11 9 14C7 11 4 11 0 12C2 8 1 4 0 0Z" fill="#2f6b3a"/><path d="M0 0C-4-3-6-1-9-4C-10 0-13 1-16-1C-15 3-17 5-20 6C-16 7-15 9-16 12C-13 10-10 11-9 14C-7 11-4 11 0 12C-2 8-1 4 0 0Z" fill="#3f7d48"/>' . '<circle cx="0" cy="13" r="3" fill="#b3262b"/><circle cx="4" cy="16" r="2.6" fill="#b3262b"/><circle cx="-4" cy="16" r="2.6" fill="#c3343a"/></g>'; @endphp
     <svg class="deco deco-full" viewBox="0 0 100 141" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-      {!! $holly(8, 6, 20) !!}{!! $holly(20, 2, -25) !!}{!! $holly(90, 130, 200) !!}{!! $holly(78, 136, 160) !!}
+      {!! $holly(7, 6, 20) !!}{!! $holly(15, 4, -25) !!}{!! $holly(93, 134, 200) !!}{!! $holly(85, 137, 160) !!}
       @foreach ([[34, 6, 1.6], [70, 9, 1.2], [90, 22, 1.8], [8, 40, 1.2], [95, 70, 1.3], [6, 96, 1.6], [20, 128, 1.2], [60, 134, 1.4], [86, 104, 1], [14, 70, .9]] as [$x, $y, $r]){!! $star($x, $y, $r, '#c9a24a') !!}@endforeach
     </svg>
     @break
