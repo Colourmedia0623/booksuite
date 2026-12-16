@@ -194,6 +194,7 @@ Route::middleware('auth')->group(function () {
 
     Route::prefix('/app/{restaurant}')->middleware('member')->name('app.')->group(function () {
         Route::get('/', [DiaryController::class, 'today'])->name('home');
+        Route::post('/demo/reset', [\App\Http\Controllers\DemoController::class, 'reset'])->middleware(['role:manager', 'throttle:6,1'])->name('demo.reset');
         Route::get('/diary', [DiaryController::class, 'diary'])->name('diary');
         Route::get('/diary/print', [DiaryController::class, 'print'])->name('diary.print');
         Route::get('/waitlist', [\App\Http\Controllers\App\WaitlistController::class, 'index'])->middleware('feature:waitlist')->name('waitlist');
@@ -631,6 +632,8 @@ Route::middleware('auth')->group(function () {
         Route::get('/businesses/new', [AdminController::class, 'newBusiness'])->name('business.new');
         Route::post('/businesses', [AdminController::class, 'createBusiness'])->name('business.store');
         Route::post('/restaurants/{restaurant}/welcome', [AdminController::class, 'welcome'])->name('welcome');
+        Route::post('/restaurants/{restaurant}/demo', [\App\Http\Controllers\DemoController::class, 'save'])->name('demo.save');
+        Route::post('/restaurants/{restaurant}/demo/stop', [\App\Http\Controllers\DemoController::class, 'forget'])->name('demo.forget');
         Route::get('/languages', [\App\Http\Controllers\Admin\LanguagesController::class, 'index'])->name('languages');
         Route::post('/languages', [\App\Http\Controllers\Admin\LanguagesController::class, 'save'])->name('languages.save');
         Route::post('/languages/live', [\App\Http\Controllers\Admin\LanguagesController::class, 'live'])->name('languages.live');

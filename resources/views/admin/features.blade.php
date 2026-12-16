@@ -12,6 +12,12 @@
   <h1 style="margin:0 0 4px">{{ $r->name }}</h1>
   <p class="muted" style="margin:0 0 18px">{{ $r->town }} · on the <b>{{ $planName }}</b> plan{{ $r->trial_ends_at?->isFuture() ? ' (free trial to ' . $r->trial_ends_at->format('j M') . ')' : '' }}{{ $r->comped ? ' · free access' : '' }}.
     “Follow plan” uses whatever the plan includes; “On” and “Off” override the plan for this business only, and stay in place if they change plan.</p>
+  @php $demoAt = \App\Support\DemoReset::savedAt($r); @endphp
+  <div class="card row" style="gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:18px">
+    <div style="flex:1;min-width:260px"><b>Demo business</b><br><small class="muted">@if ($demoAt)Starting point saved {{ $demoAt->timezone('Europe/London')->format('j M Y, H:i') }}. Its team see a “Reset demo” button that puts everything back to this point.@else Save how this business looks now as a starting point. Its team then get a “Reset demo” button, for sales demos.@endif</small></div>
+    <form method="post" action="{{ route('admin.demo.save', $r) }}" data-confirm="Save {{ $r->name }} as it is now as the demo starting point?">@csrf<button class="btn btn-sm {{ $demoAt ? 'btn-ghost' : 'btn-primary' }}">{{ $demoAt ? 'Save again from now' : 'Make it a demo' }}</button></form>
+    @if ($demoAt)<form method="post" action="{{ route('admin.demo.forget', $r) }}">@csrf<button class="btn btn-ghost btn-sm">Stop being a demo</button></form>@endif
+  </div>
   <form method="post" action="{{ route('admin.features.save', $r) }}">@csrf
     <div class="card" style="padding:8px 18px">
       <table class="dtable afeat">

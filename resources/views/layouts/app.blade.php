@@ -195,6 +195,12 @@
       @if ($r && $r->trial_ends_at && $r->trial_ends_at->isFuture() && ! $r->subscribed('default') && ! $r->comped && $own)
         <div class="notice notice-info">@include('partials.icon', ['name' => 'sparkle']) <span>Free trial: {{ now()->diffInDays($r->trial_ends_at) < 1 ? 'ends today' : (int) ceil(now()->diffInDays($r->trial_ends_at)) . ' days left' }}. <a href="{{ route('app.billing', $r) }}">Choose a plan</a></span></div>
       @endif
+      @if ($r && $mgr && \App\Support\DemoReset::has($r))
+        <form class="notice notice-info demo-bar" method="post" action="{{ route('app.demo.reset', $r) }}" data-confirm="Put the demo back to its starting point? Anything changed or added since then is removed.">@csrf
+          @include('partials.icon', ['name' => 'sparkle']) <span><b>Demo business.</b> Show anything you like, then put it back as it was.</span>
+          <button class="btn btn-sm">@include('partials.icon', ['name' => 'refresh']) Reset demo</button>
+        </form>
+      @endif
       @include('partials.flash')
       @yield('content')
     </div>

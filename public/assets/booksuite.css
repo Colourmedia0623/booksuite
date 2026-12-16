@@ -3066,3 +3066,4 @@ body.wd-page { background: var(--wd-bg, #dde9f1); color: var(--w-text, #2b3a40);
 .lang-pick a:hover { background: #f3efe9; } .lang-pick a.on { font-weight: 700; background: #f3efe9; }
 .embed-body .lang-pick { position: static; margin: 8px auto 0; text-align: center; }
 .embed-body .lang-pick details > div { bottom: auto; left: 50%; transform: translateX(-50%); }
+.demo-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; } .demo-bar span { flex: 1; min-width: 200px; }
