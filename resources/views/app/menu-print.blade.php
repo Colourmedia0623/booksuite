@@ -103,6 +103,15 @@
   .has-tree .deco-layer { transform-origin: 100% 55%; } .has-sprig .deco-layer { transform-origin: 100% 0; }
   .deco-inline { transform: translate(var(--dx), var(--dy)) scale(var(--ds)); }
   .live-edit [data-deco] svg * { pointer-events: visiblePainted; cursor: move; }
+  .live-edit [data-deco] .deco-art { pointer-events: auto; cursor: move; }
+  .deco-art { display: block; object-fit: contain; }
+  .deco-art-tr { top: 0; right: 0; width: 42%; } .deco-art-tl { top: 0; left: 0; width: 42%; }
+  .deco-art-br { bottom: 0; right: 0; width: 42%; } .deco-art-bl { bottom: 0; left: 0; width: 42%; }
+  .deco-art-side { top: 0; right: 0; height: 100%; width: 40%; object-fit: cover; object-position: left center; }
+  .deco-art-top { top: 0; left: 0; width: 100%; height: 32%; object-fit: cover; }
+  .deco-art-full { inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .16; }
+  .has-image.art-top .sheet-in { padding-top: 32%; }
+  .has-image.art-tr header, .has-image.art-tl header { min-height: 40mm; }
   .live-edit [data-deco].dragging svg * { cursor: grabbing; }
   .has-sprig header, .has-sprig .cols { margin-right: 0; }
   .has-sprig header { padding-right: 30%; min-height: 58mm; }
@@ -117,7 +126,7 @@
   .bar button, .bar a { background: #5f6d52; color: #fff; border: 0; border-radius: 8px; padding: 8px 14px; font-weight: 700; text-decoration: none; cursor: pointer; }
 </style>
 </head>
-<body class="{{ $live && empty($shared) ? 'live-edit' : '' }} frame-{{ $d['frame'] }} rule-{{ $d['rule'] }} t-{{ $ts }} {{ $d['dishcase'] === 'upper' ? 'dish-upper' : '' }} {{ $d['deco'] !== 'none' ? 'has-' . $d['deco'] : '' }}">
+<body class="{{ $live && empty($shared) ? 'live-edit' : '' }} frame-{{ $d['frame'] }} rule-{{ $d['rule'] }} t-{{ $ts }} {{ $d['dishcase'] === 'upper' ? 'dish-upper' : '' }} {{ $d['deco'] !== 'none' ? 'has-' . $d['deco'] : '' }} {{ $d['deco'] === 'image' ? 'art-' . $d['art_place'] : '' }}">
 @if (! empty($shared))
   <div class="bar noprint"><button onclick="window.print()">Print or save as PDF</button><span>{{ $r->name }}: {{ $d['paper'] }} paper, margins “None”, background graphics on.@if (count($pages) > 1) Both sides, flipping on the {{ $d['landscape'] ? 'short' : 'long' }} edge.@endif</span></div>
 @endif

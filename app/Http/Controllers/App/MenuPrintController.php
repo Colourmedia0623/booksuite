@@ -29,7 +29,7 @@ class MenuPrintController extends Controller
     {
         $this->own($restaurant, $print);
         $print->load('menu.sections');
-        return view('app.menu-print-edit', ['p' => $print, 'd' => MenuPrint::designFor($print->template, $print->design ?? [], $restaurant, $print->menu), 'menus' => $restaurant->menus()->get()]);
+        return view('app.menu-print-edit', ['p' => $print, 'd' => MenuPrint::designFor($print->template, $print->design ?? [], $restaurant, $print->menu), 'menus' => $restaurant->menus()->get(), 'art' => MenuPrint::artFor($restaurant)]);
     }
 
     public function update(Request $request, Restaurant $restaurant, MenuPrint $print)
@@ -110,7 +110,7 @@ class MenuPrintController extends Controller
                 $out[$k] = mb_substr(strip_tags((string) $in[$k]), 0, $max);
             }
         }
-        foreach (['bg', 'ink', 'accent', 'head', 'body', 'display', 'paper', 'align', 'price', 'rule', 'frame', 'case', 'title_style', 'deco', 'dishcase', 'back'] as $k) {
+        foreach (['bg', 'ink', 'accent', 'head', 'body', 'display', 'paper', 'align', 'price', 'rule', 'frame', 'case', 'title_style', 'deco', 'dishcase', 'back', 'art_place'] as $k) {
             if (isset($in[$k]) && is_string($in[$k]) && preg_match('/^[#\w-]{1,20}$/', $in[$k])) {
                 $out[$k] = $in[$k];
             }
@@ -125,6 +125,11 @@ class MenuPrintController extends Controller
                 $out[$k] = filter_var($in[$k], FILTER_VALIDATE_BOOLEAN);
             }
         }
+        if (isset($in['art']) && is_string($in['art']) && preg_match('#^menu-art/\d+/[a-f0-9]{40}\.(png|jpg|webp)$#', $in['art'])) {
+            $out['art'] = $in['art']; // checked against the business when the design is built
+        } elseif (array_key_exists('art', $in)) {
+            $out['art'] = '';
+        }
         if (isset($in['place']) && is_array($in['place'])) {
             $out['place'] = collect($in['place'])->filter(fn ($v, $k) => is_numeric($k) && in_array($v, ['front', 'back', 'off'], true))->mapWithKeys(fn ($v, $k) => [(int) $k => $v])->all();
         }
@@ -132,6 +137,31 @@ class MenuPrintController extends Controller
             $out['sections'] = array_values(array_filter(array_map('intval', $in['sections'])));
         }
         return $out;
+    }
+
+    /** Upload a picture for menus. Saved once by its content, so the same picture twice is one file. */
+    public function uploadArt(Request $request, Restaurant $restaurant)
+    {
+        $request->validate(['art' => 'required|file|mimes:png,jpg,jpeg,webp|mimetypes:image/png,image/jpeg,image/webp|max:6144|dimensions:min_width=40,min_height=40,max_width=8000,max_height=8000']);
+        $f = $request->file('art');
+        $ext = ['image/png' => 'png', 'image/jpeg' => 'jpg', 'image/webp' => 'webp'][$f->getMimeType()] ?? null;
+        abort_unless($ext, 422);
+        if (count(MenuPrint::artFor($restaurant)) >= 60) {
+            return response()->json(['message' => 'You have 60 pictures already. Remove some first.'], 422);
+        }
+        $path = 'menu-art/' . $restaurant->id . '/' . sha1_file($f->getRealPath()) . '.' . $ext;
+        if (! \Illuminate\Support\Facades\Storage::disk('public')->exists($path)) {
+            \Illuminate\Support\Facades\Storage::disk('public')->putFileAs(dirname($path), $f, basename($path));
+        }
+        return response()->json(['path' => $path, 'url' => \Illuminate\Support\Facades\Storage::disk('public')->url($path)]);
+    }
+
+    public function deleteArt(Request $request, Restaurant $restaurant)
+    {
+        $path = (string) $request->input('path');
+        abort_unless(MenuPrint::validArt($restaurant, $path), 404);
+        \Illuminate\Support\Facades\Storage::disk('public')->delete($path);
+        return response()->json(['ok' => true]);
     }
 
     private function own(Restaurant $r, MenuPrint $p): void

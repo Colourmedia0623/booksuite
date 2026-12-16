@@ -500,6 +500,8 @@ Route::middleware('auth')->group(function () {
             Route::post('/menu/sections/{section}/delete', [\App\Http\Controllers\App\MenuController::class, 'destroySection'])->name('menu.sections.destroy');
             Route::get('/menu/print', [\App\Http\Controllers\App\MenuPrintController::class, 'index'])->name('menu.prints');
             Route::post('/menu/print', [\App\Http\Controllers\App\MenuPrintController::class, 'store'])->name('menu.prints.store');
+            Route::post('/menu/print-art', [\App\Http\Controllers\App\MenuPrintController::class, 'uploadArt'])->middleware('throttle:30,10')->name('menu.prints.art');
+            Route::post('/menu/print-art/delete', [\App\Http\Controllers\App\MenuPrintController::class, 'deleteArt'])->name('menu.prints.art.delete');
             Route::get('/menu/print/{print}/edit', [\App\Http\Controllers\App\MenuPrintController::class, 'edit'])->name('menu.prints.edit');
             Route::post('/menu/print/{print}', [\App\Http\Controllers\App\MenuPrintController::class, 'update'])->name('menu.prints.update');
             Route::get('/menu/print/{print}', [\App\Http\Controllers\App\MenuPrintController::class, 'show'])->name('menu.prints.show');

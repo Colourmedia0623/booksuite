@@ -37,6 +37,16 @@
         <label class="field"><span>Title style</span><select name="title_style">@foreach (MenuPrint::TITLE_STYLES as $k => $l)<option value="{{ $k }}" @selected($d['title_style'] === $k)>{{ $l }}</option>@endforeach</select></label>
         <label class="field"><span>Title font</span><select name="display">@foreach (MenuPrint::FONTS as $k => [$l])<option value="{{ $k }}" @selected($d['display'] === $k)>{{ $l }}</option>@endforeach</select></label>
         <label class="field"><span>Drawing</span><select name="deco">@foreach (MenuPrint::DECOS as $k => $l)<option value="{{ $k }}" @selected($d['deco'] === $k)>{{ $l }}</option>@endforeach</select></label>
+        <div class="field pe-art" data-artbox style="grid-column:1 / -1">
+          <span>Your pictures <small>(PNG, JPG or WebP, up to 6 MB. Use pictures you have the right to use.)</small></span>
+          <div class="pe-art-grid" data-artgrid>
+            @foreach ($art as $a)
+              <label class="pe-art-pic"><input type="radio" name="art" value="{{ $a }}" @checked($d['art'] === $a)><img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($a) }}" alt=""><button type="button" data-art-del="{{ $a }}" title="Remove this picture">×</button></label>
+            @endforeach
+            <label class="pe-art-up"><input type="file" accept="image/png,image/jpeg,image/webp" data-art-up hidden><span>+ Upload</span></label>
+          </div>
+          <label class="field" style="margin-top:8px"><span>Start it</span><select name="art_place">@foreach (MenuPrint::ART_PLACES as $k => $l)<option value="{{ $k }}" @selected($d['art_place'] === $k)>{{ $l }}</option>@endforeach</select></label>
+        </div>
         <label class="field"><span>Drawing size <small data-dsval>{{ $d['deco_size'] }}%</small></span><input type="range" name="deco_size" min="30" max="200" step="5" value="{{ $d['deco_size'] }}"></label>
         <label class="field"><span>Space for dishes <small data-roomval>{{ $d['room'] }}%</small></span><input type="range" name="room" min="40" max="100" step="2" value="{{ $d['room'] }}"></label>
         <div class="field" style="grid-column:1 / -1;margin-top:-6px"><span class="muted" style="font-size:13px">Drag the drawing in the preview to move it. <button type="button" class="linkbtn" data-deco-reset>Reset position</button></span>
@@ -154,6 +164,37 @@
     printLink.href = f.getAttribute('data-live') + '?live=' + encodeURIComponent(JSON.stringify(values())) + '&autoprint=1';
   });
   f.querySelector('[data-deco-reset]').addEventListener('click', function () { f.elements.deco_x.value = 0; f.elements.deco_y.value = 0; f.elements.deco_size.value = 100; document.querySelector('[data-dsval]').textContent = '100%'; update(); });
+  // Your own pictures: show the library when "Your own picture" is chosen; upload and remove.
+  var artBox = f.querySelector('[data-artbox]'), decoSel = f.elements.deco;
+  function paintArt() { artBox.hidden = decoSel.value !== 'image'; }
+  decoSel.addEventListener('change', paintArt); paintArt();
+  var upUrl = @json(route('app.menu.prints.art', $r)), delUrl = @json(route('app.menu.prints.art.delete', $r)), csrf = document.querySelector('meta[name=csrf-token]').content;
+  f.querySelector('[data-art-up]').addEventListener('change', function (e) {
+    var file = e.target.files[0]; if (!file) { return; }
+    var fd = new FormData(); fd.append('art', file);
+    var lbl = e.target.nextElementSibling; lbl.textContent = 'Uploading…';
+    fetch(upUrl, { method: 'POST', body: fd, headers: { 'X-CSRF-TOKEN': csrf, Accept: 'application/json' } })
+      .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+      .then(function (res) {
+        lbl.textContent = '+ Upload'; e.target.value = '';
+        if (!res.ok) { alert(res.j.message || 'That picture couldn’t be used. Try a PNG, JPG or WebP under 6 MB.'); return; }
+        var ex = f.querySelector('input[name=art][value="' + res.j.path + '"]');
+        if (!ex) {
+          var l = document.createElement('label'); l.className = 'pe-art-pic';
+          l.innerHTML = '<input type="radio" name="art"><img alt=""><button type="button" title="Remove this picture">×</button>';
+          l.querySelector('input').value = res.j.path; l.querySelector('img').src = res.j.url; l.querySelector('button').setAttribute('data-art-del', res.j.path);
+          f.querySelector('[data-artgrid]').insertBefore(l, f.querySelector('.pe-art-up')); ex = l.querySelector('input');
+        }
+        ex.checked = true; update();
+      }).catch(function () { lbl.textContent = '+ Upload'; alert('Upload failed. Check your connection.'); });
+  });
+  f.querySelector('[data-artgrid]').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-art-del]'); if (!b) { return; }
+    e.preventDefault();
+    if (!confirm('Remove this picture? Menus using it will show no picture until you choose another.')) { return; }
+    var fd = new FormData(); fd.append('path', b.getAttribute('data-art-del'));
+    fetch(delUrl, { method: 'POST', body: fd, headers: { 'X-CSRF-TOKEN': csrf, Accept: 'application/json' } }).then(function (r) { if (r.ok) { b.closest('label').remove(); update(); } });
+  });
   var backSel = f.querySelector('[data-back]');
   function paintBack() { var v = backSel.value; f.querySelectorAll('[data-show]').forEach(function (el) { el.hidden = el.getAttribute('data-show').split(' ').indexOf(v) < 0; }); }
   backSel.addEventListener('change', paintBack); paintBack();

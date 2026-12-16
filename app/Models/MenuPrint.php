@@ -76,7 +76,22 @@ class MenuPrint extends Model
 
     /** Drawings on the page. */
     public const DECOS = ['none' => 'None', 'speckle' => 'Gold speckles', 'sprig' => 'Botanical sprig in the corner', 'leaf' => 'Small sprig above the title',
-        'cutlery' => 'Cutlery at the bottom', 'festive' => 'Holly, berries and stars', 'tree' => 'Christmas tree down the side', 'leaves' => 'Sage leaves in the corners'];
+        'cutlery' => 'Cutlery at the bottom', 'festive' => 'Holly, berries and stars', 'tree' => 'Christmas tree down the side', 'leaves' => 'Sage leaves in the corners', 'image' => 'Your own picture'];
+
+    /** Where your own picture sits to start with (then drag it anywhere). */
+    public const ART_PLACES = ['tr' => 'Top right corner', 'tl' => 'Top left corner', 'br' => 'Bottom right corner', 'bl' => 'Bottom left corner', 'side' => 'Down the right side', 'top' => 'Across the top', 'full' => 'Faint, behind the whole page'];
+
+    /** A business's own pictures for menus: menu-art/{id}/{content hash}.png|jpg|webp on the public disk. */
+    public static function artFor(Restaurant $r): array
+    {
+        return collect(\Illuminate\Support\Facades\Storage::disk('public')->files('menu-art/' . $r->id))
+            ->filter(fn ($f) => self::validArt($r, $f))->values()->all();
+    }
+
+    public static function validArt(Restaurant $r, ?string $path): bool
+    {
+        return $path !== null && (bool) preg_match('#^menu-art/' . $r->id . '/[a-f0-9]{40}\.(png|jpg|webp)$#', $path);
+    }
 
     /** The Google Fonts address for the fonts a design uses. */
     public static function fontLink(array $keys): ?string
@@ -136,7 +151,7 @@ class MenuPrint extends Model
             // The back: nothing, more of this menu (each section placed front or back), another menu, or a cover page.
             'back' => 'none', 'place' => [], 'back_menu' => 0, 'back_word' => '', 'back_sub' => '', 'back_text' => '',
             // The drawing can be moved (mm) and resized (%), and the dishes given more or less of the page width (%; 0 = the design's own).
-            'deco_x' => 0, 'deco_y' => 0, 'deco_size' => 100, 'room' => 0,
+            'deco_x' => 0, 'deco_y' => 0, 'deco_size' => 100, 'room' => 0, 'art' => '', 'art_place' => 'tr',
         ] + $t;
         $d = array_merge($base, array_intersect_key($changes, $base));
         $d['columns'] = max(1, min(3, (int) $d['columns']));
@@ -161,7 +176,13 @@ class MenuPrint extends Model
         $d['deco_x'] = max(-300, min(300, (int) $d['deco_x']));
         $d['deco_y'] = max(-400, min(400, (int) $d['deco_y']));
         $d['deco_size'] = max(30, min(200, (int) $d['deco_size']));
-        $d['room'] = (int) $d['room'] ? max(40, min(100, (int) $d['room'])) : ($d['deco'] === 'tree' ? 58 : 100);
+        if (! isset(self::ART_PLACES[$d['art_place']])) {
+            $d['art_place'] = 'tr';
+        }
+        if ($d['deco'] === 'image' && ! (self::validArt($r, $d['art']) && \Illuminate\Support\Facades\Storage::disk('public')->exists($d['art']))) {
+            $d['art'] = '';
+        }
+        $d['room'] = (int) $d['room'] ? max(40, min(100, (int) $d['room'])) : ($d['deco'] === 'tree' || ($d['deco'] === 'image' && $d['art_place'] === 'side') ? 58 : 100);
         foreach (['head', 'body', 'display'] as $f) {
             if (! isset(self::FONTS[$d[$f]])) {
                 $d[$f] = $t[$f];

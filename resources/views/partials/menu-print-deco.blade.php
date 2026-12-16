@@ -51,6 +51,9 @@
       @foreach ([[78, 10, 5], [88, 30, 3.5], [20, 14, 3]] as [$x, $y, $r])<path d="M{{ $x - $r }} {{ $y }}h{{ 2 * $r }}M{{ $x }} {{ $y - $r }}v{{ 2 * $r }}M{{ $x - $r * .7 }} {{ $y - $r * .7 }}l{{ 1.4 * $r }} {{ 1.4 * $r }}M{{ $x + $r * .7 }} {{ $y - $r * .7 }}l{{ -1.4 * $r }} {{ 1.4 * $r }}" stroke="{{ $ac }}" stroke-width=".6" stroke-linecap="round"/>@endforeach
     </svg>
     @break
+  @case('image')
+    @if ($d['art'])<img class="deco deco-art deco-art-{{ $d['art_place'] }}" src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($d['art']) }}" alt="" draggable="false">@endif
+    @break
   @case('leaves')
     @php $sage = '#a9b8a2'; $sage2 = '#8fa38a'; @endphp
     <svg class="deco deco-leaves-tl" viewBox="0 0 100 100" aria-hidden="true">
