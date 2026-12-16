@@ -140,6 +140,10 @@ class MenuController extends Controller
             'photo' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:8192',
             'remove_photo' => 'nullable|boolean',
         ]);
+        // Heat is one level at most: the Heat buttons on the form, or the first heat label sent.
+        $heatKeys = array_keys(MenuItem::HEAT);
+        $heat = $request->has('heat') ? (isset(MenuItem::HEAT[(string) $request->input('heat')]) ? (string) $request->input('heat') : null) : (array_values(array_intersect($d['dietary'] ?? [], $heatKeys))[0] ?? null);
+        $diet = array_values(array_merge(array_diff($d['dietary'] ?? [], $heatKeys), $heat ? [$heat] : []));
         $section = MenuSection::with('menu')->findOrFail($d['menu_section_id']);
         $this->own($restaurant, $section);
         $isNew = ! $item->exists;
@@ -148,7 +152,7 @@ class MenuController extends Controller
             'name' => $d['name'],
             'description' => $d['description'] ?? null,
             'price_pence' => isset($d['price']) && $d['price'] !== '' ? (int) round($d['price'] * 100) : null,
-            'dietary' => array_values($d['dietary'] ?? []),
+            'dietary' => $diet,
             'allergens' => array_values($d['allergens'] ?? []),
             'options' => MenuItem::parseOptions($d['options'] ?? ''),
             'kcal' => $d['kcal'] ?? null,

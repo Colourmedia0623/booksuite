@@ -569,6 +569,7 @@ details.mini > summary::-webkit-details-marker { display: none; }
 .chip input { accent-color: var(--violet); }
 .chip:has(input:checked) { background: #e1ede3; border-color: #4f7a5a; }
 .chip-allergen:has(input:checked) { background: #f9e1e0; border-color: #c2575b; }
+.chip-heat:has(input:checked) { background: #fbe6d4; border-color: #c8632b; }
 .qr-box { width: 200px; margin: 14px auto 10px; }
 .qr-box svg { width: 100%; height: auto; display: block; }
 

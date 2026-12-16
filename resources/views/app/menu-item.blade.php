@@ -17,7 +17,11 @@
       <label class="field"><span>Calories <small>(optional)</small></span><input type="number" name="kcal" min="0" max="9999" value="{{ old('kcal', $item->kcal) }}"></label>
     </div>
     <div class="field"><span>Labels</span>
-      <div class="chips">@foreach (\App\Models\MenuItem::DIETARY as $k => [$short, $long])<label class="chip"><input type="checkbox" name="dietary[]" value="{{ $k }}" @checked(in_array($k, old('dietary', $item->dietary ?? [])))> {{ $long }}</label>@endforeach</div>
+      <div class="chips">@foreach (array_diff_key(\App\Models\MenuItem::DIETARY, \App\Models\MenuItem::HEAT) as $k => [$short, $long])<label class="chip"><input type="checkbox" name="dietary[]" value="{{ $k }}" @checked(in_array($k, old('dietary', $item->dietary ?? [])))> {{ $long }}</label>@endforeach</div>
+    </div>
+    @php $heatNow = collect(old('dietary', $item->dietary ?? []))->first(fn ($k) => isset(\App\Models\MenuItem::HEAT[$k])); $heatNow = old('heat', $heatNow); @endphp
+    <div class="field"><span>Heat</span>
+      <div class="chips"><label class="chip"><input type="radio" name="heat" value="" @checked(! $heatNow)> Not spicy</label>@foreach (\App\Models\MenuItem::HEAT as $k => $n)<label class="chip chip-heat" title="{{ \App\Models\MenuItem::DIETARY[$k][1] }}"><input type="radio" name="heat" value="{{ $k }}" @checked($heatNow === $k)> <span aria-hidden="true">{{ str_repeat('🌶', $n) }}</span> {{ $n }}</label>@endforeach</div>
     </div>
     <div class="field"><span>Contains these allergens <small>(the 14 you must declare in the UK)</small></span>
       <div class="chips">@foreach (\App\Models\MenuItem::ALLERGENS as $k => $label)<label class="chip chip-allergen"><input type="checkbox" name="allergens[]" value="{{ $k }}" @checked(in_array($k, old('allergens', $item->allergens ?? [])))> {{ $label }}</label>@endforeach</div>

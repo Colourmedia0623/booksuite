@@ -17,8 +17,13 @@ class MenuItem extends Model
         'dairy_free' => ['DF', 'Dairy-free'],
         'nut_free' => ['NF', 'Nut-free'],
         'halal' => ['H', 'Halal'],
-        'spicy' => ['🌶', 'Spicy'],
+        'spicy' => ['🌶', 'Heat 1: mild'],
+        'spicy2' => ['🌶🌶', 'Heat 2: medium'],
+        'spicy3' => ['🌶🌶🌶', 'Heat 3: hot'],
     ];
+
+    /** The heat levels among the labels: a dish has one of them at most. */
+    public const HEAT = ['spicy' => 1, 'spicy2' => 2, 'spicy3' => 3];
 
     /** The 14 allergens UK food businesses must tell customers about. */
     public const ALLERGENS = [
