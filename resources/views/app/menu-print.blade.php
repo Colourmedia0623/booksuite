@@ -79,7 +79,7 @@
   .t-swash .word { font-size: calc(78pt * var(--s0)); position: relative; z-index: 1; }
   .t-swash svg { position: absolute; left: -15mm; right: -15mm; top: calc(22mm * var(--s0)); width: calc(100% + 30mm); height: calc(16mm * var(--s0)); }
   .t-festive .word { font-family: var(--head); font-size: calc(46pt * var(--s0)); text-transform: uppercase; letter-spacing: .04em; font-weight: 400; }
-  .t-festive .word2 { font-family: var(--display); font-size: calc(44pt * var(--s0)); color: var(--accent); display: block; line-height: .9; margin-top: calc(-6mm * var(--s0)); }
+  .t-festive .word2 { font-family: var(--display); font-size: calc(44pt * var(--s0)); color: var(--accent); display: block; line-height: .9; margin-top: calc(-1.5mm * var(--s0)); }
   .t-side header { text-align: right; }
   .side-word { position: absolute; left: 6mm; top: 0; bottom: 0; display: flex; align-items: center; justify-content: center; width: 34mm; pointer-events: none; }
   .side-word span { font-family: var(--display); font-size: calc(110pt * var(--s0)); line-height: 1; writing-mode: vertical-rl; transform: rotate(180deg); color: var(--ink); }
@@ -95,7 +95,7 @@
   .sheet-in { position: relative; z-index: 1; }
   .deco { position: absolute; pointer-events: none; z-index: 0; }
   .deco-full { inset: 0; width: 100%; height: 100%; }
-  .deco-sprig { top: 6mm; right: 6mm; width: 38%; max-width: 70mm; }
+  .deco-sprig { top: 6mm; right: 6mm; width: 30%; max-width: 64mm; }
   .deco-leaf { display: block; position: static; width: 26mm; margin: 0 auto 3mm; }
   .deco-cutlery { display: block; position: static; width: 20mm; margin: 6mm auto 2mm; }
   .deco-tree { right: 2mm; top: 10%; width: 44%; height: 82%; }
@@ -103,7 +103,7 @@
   .deco-leaves-br { bottom: 0; right: 0; width: 38%; max-width: 80mm; }
   .has-tree .sheet-in { width: 58%; }
   .has-sprig header, .has-sprig .cols { margin-right: 0; }
-  .has-sprig header { padding-right: 30%; }
+  .has-sprig header { padding-right: 30%; min-height: 58mm; }
   .has-leaves .sheet-in { padding: 18mm 8mm 22mm; }
   .bar { position: sticky; top: 0; z-index: 5; display: flex; gap: 8px; justify-content: center; align-items: center; padding: 10px; background: #2b2f27; color: #fff; font: 14px system-ui, sans-serif; }
   .bar button, .bar a { background: #5f6d52; color: #fff; border: 0; border-radius: 8px; padding: 8px 14px; font-weight: 700; text-decoration: none; cursor: pointer; }
