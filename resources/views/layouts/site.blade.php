@@ -79,7 +79,7 @@
     <div>
       <a class="s2-brand" href="{{ $site }}/"><img class="s2-wordmark" src="{{ asset('assets/booksuite-wordmark.png') }}?v={{ @filemtime(public_path('assets/booksuite-wordmark.png')) }}" alt="BookSuite" width="138" height="22"></a>
       <p>Bookings, rooms, spa, golf, events and members for independent hospitality. No booking fees.</p>
-      <p><a href="mailto:{{ $co['email'] }}">{{ $co['email'] }}</a></p>
+      <p><a href="mailto:{{ $co['email'] }}">{{ $co['email'] }}</a>@if (! empty($co['phone']))<br><a href="tel:+44{{ ltrim(preg_replace('/\D/', '', $co['phone']), '0') }}">{{ $co['phone'] }}</a>@endif</p>
     </div>
     <div><h4>Modules</h4>@foreach ($mods as $k => $m)<a href="{{ $site }}/modules/{{ $k }}">{{ $m['name'] }}</a>@endforeach</div>
     <div><h4>Who it’s for</h4>@foreach ($secs as $k => $x)<a href="{{ $site }}/for/{{ $k }}">{{ $x['short'] }}</a>@endforeach<a href="{{ $site }}/marketing">Guest marketing</a><a href="{{ $site }}/green-dining-guide">Green Dining Guide</a></div>

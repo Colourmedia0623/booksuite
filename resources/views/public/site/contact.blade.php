@@ -27,6 +27,7 @@
       <p class="muted" style="font-size:13px;margin-top:12px">We use your details only to reply. See our <a href="{{ config('booksuite.site_url') }}/privacy">privacy policy</a>.</p>
     </form>
     <div>
+      @if (! empty($co['phone']))<div class="card"><h2>Phone</h2><p style="font-size:20px;font-weight:700;margin:0 0 6px"><a href="tel:+44{{ ltrim(preg_replace('/\D/', '', $co['phone']), '0') }}">{{ $co['phone'] }}</a></p><p class="muted" style="margin:0">{{ \App\Support\SupportArticles::HOURS['standard'] }}.</p></div>@endif
       <div class="card"><h2>Email</h2><p><a href="mailto:{{ $co['email'] }}">{{ $co['email'] }}</a></p><p class="muted">For help with an account, email from the address you log in with.</p></div>
       <div class="card"><h2>Already a customer?</h2><p class="muted">Log in to check your settings, or browse <a href="{{ config('booksuite.site_url') }}/help">Help and FAQs</a>.</p><a class="btn btn-ghost" href="{{ config('booksuite.app_url') }}/login">Log in</a></div>
       <div class="card"><h2>Booked a table?</h2><p class="muted" style="margin:0">To change or cancel a booking, use the link in your confirmation email, or contact the restaurant directly. BookSuite can’t change bookings on a restaurant’s behalf.</p></div>

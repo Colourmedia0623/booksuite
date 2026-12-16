@@ -22,6 +22,7 @@ return [
         'ico' => env('BOOKSUITE_ICO_NUMBER'),            // ICO registration
         'vat' => env('BOOKSUITE_VAT_NUMBER'),
         'email' => env('BOOKSUITE_CONTACT_EMAIL', 'info@booksuite.net'),
+        'phone' => env('BOOKSUITE_PHONE', '01228 831020'),             // UK
         'privacy_email' => env('BOOKSUITE_PRIVACY_EMAIL', 'info@booksuite.net'),
     ],
     'trial_days' => (int) env('BOOKSUITE_TRIAL_DAYS', 30),

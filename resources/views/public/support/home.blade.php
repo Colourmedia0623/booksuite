@@ -16,6 +16,7 @@
   <div class="sp-notice" data-rv>
     <span class="s2-label">Support hours</span>
     <h2 class="s2-display">We’re here {{ $S::HOURS['standard'] }}.</h2>
+    @if ($ph = config('booksuite.company.phone'))<p>Call us on <a href="tel:+44{{ ltrim(preg_replace('/\D/', '', $ph), '0') }}"><b>{{ $ph }}</b></a>, or raise a request below.</p>@endif
     <p>{{ $S::HOURS['critical'] }}</p>
   </div>
 
@@ -38,7 +39,7 @@
     <div class="sp-remote-t">
       <span class="s2-label">Remote help</span>
       <h2 class="s2-display">Let us see your screen</h2>
-      <p>If it’s easier to show us, we can look at your screen with TeamViewer QuickSupport while we’re on the phone with you. It’s free, there’s nothing to install, and we can only connect when you give us the code it shows you.</p>
+      <p>If it’s easier to show us, we can look at your screen with TeamViewer QuickSupport while we’re on the phone with you (call {{ config('booksuite.company.phone') }}). It’s free, there’s nothing to install, and we can only connect when you give us the code it shows you.</p>
       <ol class="sp-steps">
         <li><b>Download QuickSupport</b> for Windows or Mac using the buttons. It downloads straight from TeamViewer.</li>
         <li><b>Open it.</b> On a Mac, allow screen sharing when it asks.</li>
