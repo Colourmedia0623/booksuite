@@ -663,7 +663,7 @@ body.s2 { background: #faf6f2; color: #2b2f27; }
 .s2-fit { --fitbg: #f2ebe2; padding: 110px 0 100px; background: var(--fitbg); }
 .s2-fit h2 { font-size: clamp(38px, 4.4vw, 64px); max-width: 860px; margin-bottom: 56px; }
 .s2-fit-stages { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 22px; position: relative; }
-.s2-fit-stages::before { content: ''; position: absolute; left: 28px; right: 28px; top: 27px; border-top: 2px dashed #cdbfb1; }
+.s2-fit-stages::before { content: ''; position: absolute; left: 28px; right: calc((100% - 66px) / 4 - 28px); top: 27px; border-top: 2px dashed #cdbfb1; }
 .s2-fit-stage { position: relative; display: flex; flex-direction: column; transition-delay: var(--d, 0ms); }
 .s2-fit-head { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
 .s2-fit-ico { position: relative; z-index: 1; width: 56px; height: 56px; border-radius: 50%; background: var(--ink); color: #fff; display: grid; place-items: center; box-shadow: 0 0 0 8px var(--fitbg); flex: none; }
