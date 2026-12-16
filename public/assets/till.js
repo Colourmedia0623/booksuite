@@ -540,7 +540,8 @@
 			function finish(v) { if (done) { return; } done = true; dlg.close(); resolve(v); }
 			$$('[data-choice]', dlgForm).forEach(function (b) { b.addEventListener('click', function () { finish({ choice: +b.getAttribute('data-choice') }); }); });
 			dlg.onclose = function () {
-				if (done) { return; }
+				// A late "closed" signal from the previous pop-up can arrive after this one has opened: ignore it.
+				if (done || dlg.open) { return; }
 				if (dlg.returnValue !== 'ok') { finish(null); return; }
 				var v = {}; new FormData(dlgForm).forEach(function (val, k) { v[k] = val; }); finish(v);
 			};
