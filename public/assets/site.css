@@ -719,3 +719,9 @@ body.s2 { background: #faf6f2; color: #2b2f27; }
 .ui-ly .ui-lycard u { position: absolute; top: 12px; right: 12px; text-decoration: none; background: #fff; color: #8f5f84; font-weight: 700; font-size: 10px; padding: 2px 8px; border-radius: 999px; letter-spacing: .05em; }
 .ui-ly p { display: flex; justify-content: space-between; margin: 0; padding: 7px 2px; border-bottom: 1px solid #f0ebe5; }
 .ui-ly p.ui-lyrw { color: #8f5f84; border-bottom: 0; }
+
+/* Photo headers are all one height on desktop (as the Fulfilment page), with the content centred. */
+@media (min-width: 901px) {
+  .s2-phero.has-bg { min-height: 752px; padding: 60px 0; display: flex; align-items: center; }
+  .s2-phero.has-bg > .s2-phero-in { width: 100%; }
+}
