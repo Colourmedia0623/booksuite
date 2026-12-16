@@ -14,7 +14,7 @@
 @if ($modern)
 <div class="bm bm-full om vm" style="{{ $vars }}">
   <div class="bm-split">
-    <div class="sh-hero bm-hero">@include('public.partials.hero-media', ['fallback' => $D['photo']])</div>
+    <div class="sh-hero bm-hero">@if ($r->setting('voucher_photo'))<img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($r->setting('voucher_photo')) }}" alt="" style="object-position:center 60%">@else @include('public.partials.hero-media', ['fallback' => $D['photo']])@endif</div>
     <div class="bm-side">
       <div class="om-brand">@if ($D['logo'])<img src="{{ $D['logo'] }}" alt="{{ $r->name }}" class="bm-logo">@else<span class="sh-name">{{ $r->name }}</span>@endif</div>
       <h1 class="bm-big">Give a gift voucher. <span>For a meal at {{ $r->name }}, sent by email.</span></h1>

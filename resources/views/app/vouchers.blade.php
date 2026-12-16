@@ -55,7 +55,7 @@
       <button class="btn btn-primary">Create voucher</button>
     </form>
     @if ($mgr)
-      <form class="card" method="post" action="{{ route('app.vouchers.settings', $r) }}">@csrf
+      <form class="card" method="post" action="{{ route('app.vouchers.settings', $r) }}" enctype="multipart/form-data">@csrf
         <h2>Sell vouchers online</h2>
         @unless ($stripeReady)<div class="notice notice-info">Connect Stripe in <a href="{{ route('app.settings.deposits', $r) }}">Deposits</a> first: voucher payments go straight to your Stripe account.</div>@endunless
         @if ($errors->has('voucher_amounts'))<div class="notice notice-warn">{{ $errors->first('voucher_amounts') }}</div>@endif
@@ -66,6 +66,15 @@
         </div>
         <label class="switch" style="margin-bottom:12px"><input type="checkbox" name="voucher_custom" value="1" @checked($s['voucher_custom'])> Let buyers choose their own amount ({{ \App\Support\Region::money(1000) }} to {{ \App\Support\Region::money(50000) }})</label>
         <label class="field"><span>Experiences <small>(one per line: name | price)</small></span><textarea name="voucher_experiences" rows="3" maxlength="2000" placeholder="Afternoon tea for two | 45&#10;Tasting menu for two | 120">{{ $s['voucher_experiences'] }}</textarea></label>
+        @php $vPhoto = $r->setting('voucher_photo') ? \Illuminate\Support\Facades\Storage::disk('public')->url($r->setting('voucher_photo')) : null; @endphp
+        <div class="field"><span>Photo on your gift voucher page <small>(optional: otherwise your booking page photo)</small></span>
+          <div class="row" style="gap:12px;align-items:center;flex-wrap:wrap">
+            @if ($vPhoto)<img src="{{ $vPhoto }}" alt="" style="width:72px;height:84px;object-fit:cover;border-radius:10px">@endif
+            <input type="file" name="voucher_photo" accept="image/jpeg,image/png,image/webp">
+            @if ($vPhoto)<label class="check" style="margin:0"><input type="checkbox" name="remove_voucher_photo" value="1"> Remove it</label>@endif
+          </div>
+          @if ($errors->has('voucher_photo'))<small style="color:#b3141f">{{ $errors->first('voucher_photo') }}</small>@endif
+        </div>
         <button class="btn btn-primary">Save</button>
         @if ($r->showsVouchers())<p class="muted" style="font-size:13px;margin:12px 0 0">Your shop: <a href="{{ route('public.vouchers', $r) }}" target="_blank" rel="noopener">{{ route('public.vouchers', $r) }}</a></p>@endif
       </form>

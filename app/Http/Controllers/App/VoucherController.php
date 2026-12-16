@@ -117,6 +117,8 @@ class VoucherController extends Controller
             'voucher_custom' => 'nullable|boolean',
             'voucher_months' => 'required|integer|min:6|max:60',
             'voucher_experiences' => 'nullable|string|max:2000',
+            'voucher_photo' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:8192',
+            'remove_voucher_photo' => 'nullable|boolean',
         ], ['voucher_amounts.regex' => 'List amounts as numbers separated by commas, e.g. 25, 50, 100.']);
         $restaurant->settings = array_merge($restaurant->settings ?? [], [
             'vouchers_on' => (bool) ($d['vouchers_on'] ?? false),
@@ -125,6 +127,14 @@ class VoucherController extends Controller
             'voucher_months' => (int) $d['voucher_months'],
             'voucher_experiences' => (string) ($d['voucher_experiences'] ?? ''),
         ]);
+        $disk = \Illuminate\Support\Facades\Storage::disk('public');
+        $old = (string) $restaurant->setting('voucher_photo');
+        if ($request->hasFile('voucher_photo') || $request->boolean('remove_voucher_photo')) {
+            $settings = $restaurant->settings;
+            $settings['voucher_photo'] = $request->hasFile('voucher_photo') ? $request->file('voucher_photo')->store('voucher-photos/' . $restaurant->id, 'public') : null;
+            $restaurant->settings = $settings;
+            if ($old && $old !== $settings['voucher_photo'] && ! \App\Support\DemoReset::has($restaurant)) { $disk->delete($old); } // a demo's reset may bring the old one back
+        }
         $restaurant->save();
         return back()->with('ok', 'Voucher settings saved.');
     }
