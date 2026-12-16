@@ -17,7 +17,7 @@ class DemoController extends Controller
 
     public function forget(Restaurant $restaurant)
     {
-        \Illuminate\Support\Facades\Storage::disk('local')->delete('demo/venue-' . $restaurant->id . '.json.gz');
+        DemoReset::forget($restaurant);
         return back()->with('ok', $restaurant->name . ' is no longer a demo business.');
     }
 

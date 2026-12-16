@@ -32,6 +32,13 @@ class DemoReset
         return self::has($r) ? \Carbon\Carbon::createFromTimestamp(Storage::disk('local')->lastModified(self::path($r))) : null;
     }
 
+    /** No longer a demo: drop the saved copy and its files. */
+    public static function forget(Restaurant $r): void
+    {
+        Storage::disk('local')->delete(self::path($r));
+        Storage::disk('local')->deleteDirectory(self::fileDir($r));
+    }
+
     /** child table => [[column, parent table, parent column], …] */
     private static function edges(): array
     {
@@ -44,6 +51,15 @@ class DemoReset
         foreach (DB::select("SELECT TABLE_NAME t FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = ? AND COLUMN_NAME = 'restaurant_id'", [$db]) as $c) {
             $has = collect($out[$c->t] ?? [])->contains(fn ($e) => $e[0] === 'restaurant_id');
             if (! $has) { $out[$c->t][] = ['restaurant_id', 'restaurants', 'id']; }
+        }
+        // Other *_id columns without a foreign key: link them by name (subscription_id → subscriptions).
+        $tables = array_flip(array_map(fn ($t) => $t->t, DB::select('SELECT TABLE_NAME t FROM information_schema.TABLES WHERE TABLE_SCHEMA = ?', [$db])));
+        foreach (DB::select("SELECT TABLE_NAME t, COLUMN_NAME c FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = ? AND COLUMN_NAME LIKE '%\\_id'", [$db]) as $c) {
+            if ($c->c === 'restaurant_id' || collect($out[$c->t] ?? [])->contains(fn ($e) => $e[0] === $c->c)) { continue; }
+            $base = substr($c->c, 0, -3);
+            foreach ([$base . 's', $base . 'es', preg_replace('/y$/', 'ies', $base)] as $cand) {
+                if (isset($tables[$cand]) && $cand !== 'users') { $out[$c->t][] = [$c->c, $cand, 'id']; break; }
+            }
         }
         foreach (self::SKIP as $s) { unset($out[$s]); }
         return $out;
@@ -83,10 +99,43 @@ class DemoReset
         return array_key_exists('id', $row) ? 'i' . $row['id'] : md5(json_encode($row));
     }
 
+    /** Uploaded files the venue's records point at (photos, videos, menu pictures…), as paths on the public disk. */
+    public static function files(array $rows): array
+    {
+        $disk = Storage::disk('public');
+        $found = [];
+        $walk = function ($v) use (&$walk, &$found, $disk) {
+            if (is_array($v)) { foreach ($v as $x) { $walk($x); } return; }
+            if (! is_string($v) || $v === '' || strlen($v) > 2000) { return; }
+            $t = ltrim($v);
+            if (($t[0] ?? '') === '{' || ($t[0] ?? '') === '[') {
+                $j = json_decode($t, true);
+                if (is_array($j)) { $walk($j); return; }
+            }
+            $path = preg_replace('#^(https?://[^/]+)?/storage/#', '', $v);
+            if (preg_match('#^[A-Za-z0-9_\-./]+\.(jpe?g|png|webp|gif|svg|avif|mp4|webm|mov|pdf)$#i', $path) && ! str_contains($path, '..') && $disk->exists($path)) {
+                $found[$path] = true;
+            }
+        };
+        foreach ($rows as $list) { foreach ($list as $row) { $walk($row); } }
+        return array_keys($found);
+    }
+
+    private static function fileDir(Restaurant $r): string
+    {
+        return 'demo/files-' . $r->id;
+    }
+
     /** Save the venue as it is now as its demo starting point. Returns the number of rows saved. */
     public static function save(Restaurant $r): int
     {
         $rows = self::collect($r);
+        // Keep a copy of every uploaded file, so a reset can bring back any picture deleted during a demo.
+        $pub = Storage::disk('public'); $loc = Storage::disk('local');
+        $loc->deleteDirectory(self::fileDir($r));
+        foreach (self::files($rows) as $f) {
+            $loc->writeStream(self::fileDir($r) . '/' . $f, $pub->readStream($f));
+        }
         Storage::disk('local')->put(self::path($r), gzencode(json_encode(['at' => now()->toIso8601String(), 'rows' => $rows], JSON_INVALID_UTF8_SUBSTITUTE), 6));
         return array_sum(array_map('count', $rows));
     }
@@ -126,6 +175,14 @@ class DemoReset
             DB::statement('SET FOREIGN_KEY_CHECKS=1');
         }
         foreach (array_keys(Langs::ALL) as $c) { Langs::forget($c, $r->id); }
+        // Put back any uploaded file that was deleted or replaced during the demo.
+        $pub = Storage::disk('public'); $loc = Storage::disk('local');
+        foreach ($loc->allFiles(self::fileDir($r)) as $copy) {
+            $f = substr($copy, strlen(self::fileDir($r)) + 1);
+            if (! $pub->exists($f) || $pub->size($f) !== $loc->size($copy)) {
+                $pub->writeStream($f, $loc->readStream($copy));
+            }
+        }
         return array_sum(array_map('count', $saved));
     }
 }
