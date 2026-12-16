@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en-GB">
+<html lang="{{ \App\Support\Langs::ALL[app()->getLocale()][2] ?? 'en-GB' }}">
 <head>
 @include('layouts.head')
 <title>@yield('title') · BookSuite</title>
@@ -7,6 +7,8 @@
 </head>
 <body class="@yield('bodyclass')">
 @yield('content')
+@if (app()->getLocale() !== 'en')<script>window.BS_T = {!! json_encode(collect(\App\Support\Langs::JS)->mapWithKeys(fn ($p) => [$p => __($p)]), JSON_HEX_TAG | JSON_UNESCAPED_UNICODE) !!};</script>@endif
+@include('partials.lang-pick')
 <script src="{{ asset('assets/app.js') }}?v={{ @filemtime(public_path('assets/app.js')) }}"></script>
 @stack('scripts')
 @if (isset($r) && $r instanceof \App\Models\Restaurant && ! ($embed ?? false) && ! request()->routeIs('app.*', 'public.wedsite*') && $r->allows('assistant') && $r->setting('chat_on'))

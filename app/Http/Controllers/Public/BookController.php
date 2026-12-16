@@ -49,7 +49,7 @@ class BookController extends Controller
     public function slots(Request $request, Restaurant $restaurant)
     {
         if (! $restaurant->isLive()) {
-            return response()->json(['slots' => [], 'message' => 'Online booking isn’t available right now. Please call us.']);
+            return response()->json(['slots' => [], 'message' => __('Online booking isn’t available right now. Please call us.')]);
         }
         $a = new Availability($restaurant);
         $party = (int) $request->query('party', 2);
@@ -78,15 +78,15 @@ class BookController extends Controller
     {
         abort_unless($restaurant->takesTables(), 404);
         if (! $restaurant->isLive()) {
-            return response()->json(['error' => 'Online booking isn’t available right now.'], 400);
+            return response()->json(['error' => __('Online booking isn’t available right now.')], 400);
         }
         if ($request->filled('website')) { // Honeypot.
-            return response()->json(['error' => 'Something went wrong.'], 400);
+            return response()->json(['error' => __('Something went wrong.')], 400);
         }
         $source = in_array($request->input('src'), ['widget', 'gdg', 'google'], true) ? $request->input('src') : 'online';
         $deposit = (new \App\Services\Availability($restaurant))->depositFor((int) $request->input('party'));
         if ($restaurant->needsPolicyAgreement($deposit) && ! $request->boolean('agree')) {
-            return response()->json(['error' => 'Please tick to agree to the booking policy.'], 422);
+            return response()->json(['error' => __('Please tick to agree to the booking policy.')], 422);
         }
         try {
             $b = $svc->create($restaurant, [
@@ -100,7 +100,7 @@ class BookController extends Controller
                 'marketing' => $request->boolean('marketing'),
             ], $source);
         } catch (BookingException $e) {
-            return response()->json(['error' => $e->getMessage(), 'taken' => $e->taken], 422);
+            return response()->json(['error' => __($e->getMessage()), 'taken' => $e->taken], 422);
         }
         if ($request->boolean('marketing') && $restaurant->setting('ask_marketing')) {
             $restaurant->recordConsent($b->guest, $b->email, true, 'booking', $request->ip());
@@ -113,16 +113,16 @@ class BookController extends Controller
                 return response()->json(['redirect' => $payments->checkout($b)]);
             } catch (\Throwable $e) {
                 $b->update(['status' => 'expired']);
-                return response()->json(['error' => 'The deposit payment couldn’t be started. Please try again or call us.'], 500);
+                return response()->json(['error' => __('The deposit payment couldn’t be started. Please try again or call us.')], 500);
             }
         }
         return response()->json([
             'ok' => true,
             'status' => $b->status,
-            'title' => $b->status === 'pending' ? 'Request sent' : 'You’re booked!',
+            'title' => $b->status === 'pending' ? __('Request sent') : __('You’re booked!'),
             'message' => $b->status === 'pending'
-                ? "{$restaurant->name} will confirm by email shortly."
-                : $b->who() . ', ' . $b->when() . '. We’ve emailed your confirmation.',
+                ? __(':name will confirm by email shortly.', ['name' => $restaurant->name])
+                : __(':who, :when. We’ve emailed your confirmation.', ['who' => $b->who(), 'when' => $b->when()]),
             'manage' => $b->manageUrl(),
         ]);
     }
@@ -159,7 +159,7 @@ class BookController extends Controller
             if ($b->status === 'expired' || ($b->hold_until && $b->hold_until->lt($b->restaurant->wallNow()))) {
                 $seat = $a->pickSeat($b->restaurant->tables()->get(), $b->restaurant->combos()->get(), $a->holding($b->starts_at->startOfDay(), $b->starts_at->startOfDay()->addDay()->addHours(8), $b->id), $b->starts_at, $b->ends_at, $b->party);
                 if (! $seat) {
-                    return redirect()->route('public.manage', $token)->with('warn', 'Sorry, that table has been taken since. Please book another time.');
+                    return redirect()->route('public.manage', $token)->with('warn', __('Sorry, that table has been taken since. Please book another time.'));
                 }
                 $b->update(['table_id' => $seat[0]->id, 'joined' => $seat[1] ?: null, 'status' => 'awaiting_payment', 'hold_until' => $b->restaurant->wallNow()->addMinutes(35)]);
             }

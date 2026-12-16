@@ -16,6 +16,12 @@ class AppServiceProvider extends ServiceProvider
     {
         // Restaurants are Cashier's customers; our own webhook route is used.
         Cashier::ignoreRoutes();
+        // Changed wording (a venue's own, then BookSuite's) comes before the language files.
+        $this->app->extend('translator', function ($t) {
+            $n = new \App\Translation\PhraseTranslator($t->getLoader(), $t->getLocale());
+            $n->setFallback($t->getFallback());
+            return $n;
+        });
     }
 
     public function boot(): void

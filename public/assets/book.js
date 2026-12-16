@@ -7,6 +7,9 @@
 	var $$ = function (s) { return Array.prototype.slice.call(root.querySelectorAll(s)); };
 	var party = parseInt(root.getAttribute('data-party-start'), 10) || 2, time = null, deposit = 0, seq = 0;
 	var minutes = 0, picked = false, autoJumps = 0;
+	// Words in the guest's language: the page sends them in window.BS_T. Fill-ins look like :name.
+	var LANG = document.documentElement.lang || 'en-GB';
+	var T = function (s, r) { var t = (window.BS_T && window.BS_T[s]) || s; if (r) { Object.keys(r).forEach(function (k) { t = t.split(':' + k).join(r[k]); }); } return t; };
 	/** Move to another day: the Modern layout redraws its week strip too. */
 	function goTo(s) {
 		if (window.bmPick) { window.bmPick(s); return; }
@@ -25,6 +28,7 @@
 
 	function nice(hm) {
 		var h = +hm.slice(0, 2), m = hm.slice(3);
+		if (LANG.slice(0, 2) !== 'en') { return hm.slice(0, 5); }
 		return ((h % 12) || 12) + (m === '00' ? '' : ':' + m) + (h < 12 ? 'am' : 'pm');
 	}
 	var CUR = (function () { try { return JSON.parse(document.querySelector('meta[name="bs-money"]').content); } catch (e) { return { s: '£', b: true, d: '.', t: ',', sp: false }; } })();
@@ -35,7 +39,7 @@
 		var n = ++seq;
 		time = null;
 		times.innerHTML = '';
-		msg.textContent = 'Finding tables…';
+		msg.textContent = T('Finding tables…');
 		fetch(root.getAttribute('data-slots') + '?date=' + encodeURIComponent(date.value) + '&party=' + party, { headers: { Accept: 'application/json' } })
 			.then(function (r) { return r.json(); })
 			.then(function (d) {
@@ -51,42 +55,42 @@
 					b.addEventListener('click', function () { choose(s.time, b); });
 					times.appendChild(b);
 				});
-				msg.textContent = d.message || (any ? '' : 'No times available.');
+				msg.textContent = d.message || (any ? '' : T('No times available.'));
 				// Nothing free: on the first look, go straight to the next day with a table; after that, offer it.
 				if (!any && d.next) {
 					if (!picked && autoJumps < 1) { autoJumps++; goTo(d.next); return; }
 					var nx = document.createElement('button'); nx.type = 'button'; nx.className = 'btn btn-ghost btn-sm bm-nextday';
-					nx.textContent = 'Next available: ' + new Date(d.next + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+					nx.textContent = T('Next available: :date', { date: new Date(d.next + 'T12:00:00').toLocaleDateString(LANG, { weekday: 'short', day: 'numeric', month: 'short' }) });
 					nx.addEventListener('click', function () { goTo(d.next); });
 					msg.appendChild(document.createTextNode(' ')); msg.appendChild(nx);
 				}
 				if (d.waitlist) {
 					var wl = document.createElement('a');
 					wl.href = d.waitlist; wl.className = 'btn btn-ghost btn-sm'; wl.style.marginLeft = any ? '0' : '8px';
-					wl.textContent = any ? 'Time you want is full? Join the waitlist' : 'Join the waitlist';
+					wl.textContent = any ? T('Time you want is full? Join the waitlist') : T('Join the waitlist');
 					if (any) { msg.textContent = ''; }
 					msg.appendChild(wl);
 				}
 				fit();
 			})
-			.catch(function () { if (n === seq) { msg.textContent = 'Couldn’t load times. Please try again.'; } });
+			.catch(function () { if (n === seq) { msg.textContent = T('Couldn’t load times. Please try again.'); } });
 	}
 
 	function choose(t, btn) {
 		time = t;
 		$$('.slot').forEach(function (b) { b.classList.toggle('on', b === btn); });
 		var d = new Date(date.value + 'T12:00:00');
-		$('[data-chosen]').textContent = party + (party === 1 ? ' person' : ' people') + ' · ' + d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }) + ' at ' + nice(t);
+		$('[data-chosen]').textContent = T(party === 1 ? '1 person · :date at :time' : ':n people · :date at :time', { n: party, date: d.toLocaleDateString(LANG, { weekday: 'long', day: 'numeric', month: 'long' }), time: nice(t) });
 		var dep = $('[data-deposit]');
 		var agree = $('[data-agree]');
 		if (agree && agree.getAttribute('data-agree-mode') === 'deposit') { agree.hidden = !deposit; }
 		if (deposit) {
 			dep.hidden = false;
-			dep.textContent = 'A deposit of ' + money(deposit) + ' secures this table. You’ll pay securely on the next page.';
-			$('[data-submit]').textContent = 'Continue to deposit';
+			dep.textContent = T('A deposit of :amount secures this table. You’ll pay securely on the next page.', { amount: money(deposit) });
+			$('[data-submit]').textContent = T('Continue to deposit');
 		} else {
 			dep.hidden = true;
-			$('[data-submit]').textContent = 'Confirm booking';
+			$('[data-submit]').textContent = T('Confirm booking');
 		}
 		// The Modern layout keeps guests on this step (to add notes) until they press Reserve.
 		var bar = root.querySelector('[data-reservebar]');
@@ -136,12 +140,12 @@
 		var ag = $('[data-agree]');
 		if (ag && !ag.hidden && !ag.querySelector('input').checked) {
 			e.preventDefault();
-			var er = $('[data-err]'); er.textContent = 'Please tick to agree to the booking policy.'; er.hidden = false;
+			var er = $('[data-err]'); er.textContent = T('Please tick to agree to the booking policy.'); er.hidden = false;
 			return;
 		}
 		e.preventDefault();
 		var err = $('[data-err]'), btn = $('[data-submit]'), label = btn.textContent;
-		err.hidden = true; btn.disabled = true; btn.textContent = 'Booking…';
+		err.hidden = true; btn.disabled = true; btn.textContent = T('Booking…');
 		var body = new FormData(form);
 		body.append('date', date.value); body.append('time', time); body.append('party', party); body.append('src', root.getAttribute('data-src'));
 		fetch(root.getAttribute('data-post'), { method: 'POST', body: body, headers: { Accept: 'application/json' } })
@@ -160,11 +164,11 @@
 					fit();
 					return;
 				}
-				err.hidden = false; err.textContent = d.error || (d.message || 'Something went wrong. Please try again.');
+				err.hidden = false; err.textContent = d.error || (d.message || T('Something went wrong. Please try again.'));
 				if (d.taken) { form.hidden = true; pick.hidden = false; load(); setTimeout(function () { msg.textContent = d.error; }, 900); }
 				btn.disabled = false; btn.textContent = label; fit();
 			})
-			.catch(function () { err.hidden = false; err.textContent = 'Couldn’t send your booking. Please check your connection and try again.'; btn.disabled = false; btn.textContent = label; });
+			.catch(function () { err.hidden = false; err.textContent = T('Couldn’t send your booking. Please check your connection and try again.'); btn.disabled = false; btn.textContent = label; });
 	});
 
 	load();

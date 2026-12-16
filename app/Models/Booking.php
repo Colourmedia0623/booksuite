@@ -77,12 +77,17 @@ class Booking extends Model
 
     public function when(): string
     {
+        $loc = app()->getLocale();
+        if ($loc !== 'en') {
+            // Other languages: their own day and month names, and the 24-hour clock.
+            return __(':date at :time', ['date' => $this->starts_at->copy()->locale($loc)->translatedFormat('l j F Y'), 'time' => $this->starts_at->format('H:i')]);
+        }
         return $this->starts_at->format(\App\Support\Region::fmt('l j F Y', $this->restaurant)) . ' at ' . $this->starts_at->format('g:ia');
     }
 
     public function who(): string
     {
-        return $this->party . ' ' . ($this->party == 1 ? 'person' : 'people');
+        return $this->party == 1 ? __('1 person') : __(':n people', ['n' => $this->party]);
     }
 
     public function manageUrl(): string

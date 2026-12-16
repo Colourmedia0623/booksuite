@@ -125,24 +125,24 @@ class Availability
             $day = null;
         }
         if (! $day || $day->format('Y-m-d') !== $date) {
-            return ['slots' => [], 'message' => 'Choose a date.'];
+            return ['slots' => [], 'message' => __('Choose a date.')];
         }
         $now = $r->wallNow();
         if ($day->lt($now->startOfDay()) || $day->gt($now->startOfDay()->addDays((int) $r->setting('days_ahead')))) {
-            return ['slots' => [], 'message' => 'Online booking is open up to ' . (int) $r->setting('days_ahead') . ' days ahead.'];
+            return ['slots' => [], 'message' => __('Online booking is open up to :n days ahead.', ['n' => (int) $r->setting('days_ahead')])];
         }
         if ($party < 1 || $party > (int) $r->setting('max_party')) {
-            return ['slots' => [], 'message' => 'For groups of more than ' . (int) $r->setting('max_party') . ', please call us to book.'];
+            return ['slots' => [], 'message' => __('For groups of more than :n, please call us to book.', ['n' => (int) $r->setting('max_party')])];
         }
         $closures = $r->closures()->whereDate('date', $date)->get();
         foreach ($closures as $c) {
             if (! $c->from_time && ! $c->until_time) {
-                return ['slots' => [], 'message' => 'Closed for bookings on this day' . ($c->note ? ': ' . $c->note : '.')];
+                return ['slots' => [], 'message' => $c->note ? __('Closed for bookings on this day: :note', ['note' => $c->note]) : __('Closed for bookings on this day.')];
             }
         }
         $periods = $r->periods()->where('weekday', $day->isoWeekday())->get();
         if ($periods->isEmpty()) {
-            return ['slots' => [], 'message' => 'We don’t take bookings on ' . $day->format('l') . 's.'];
+            return ['slots' => [], 'message' => __('We don’t take bookings on this day of the week.')];
         }
         $dur = $this->duration($party);
         $earliest = $now->addMinutes((int) $r->setting('lead'));

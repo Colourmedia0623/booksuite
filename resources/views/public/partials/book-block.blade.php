@@ -10,8 +10,8 @@
     @break
   @case('links')
     <div class="bp-links">
-      @if ($r->menus()->where('visible', true)->whereHas('sections.items')->exists())<a class="bookcard-menu" href="{{ $r->menuUrl() }}" @if ($embed) target="_blank" rel="noopener" @endif>See our menu →</a>@endif
-      @if ($r->sellsVouchers())<a class="bookcard-menu" href="{{ route('public.vouchers', $r) }}" @if ($embed) target="_blank" rel="noopener" @endif>Buy a gift voucher →</a>@endif
+      @if ($r->menus()->where('visible', true)->whereHas('sections.items')->exists())<a class="bookcard-menu" href="{{ $r->menuUrl() }}" @if ($embed) target="_blank" rel="noopener" @endif>{{ __('See our menu →') }}</a>@endif
+      @if ($r->sellsVouchers())<a class="bookcard-menu" href="{{ route('public.vouchers', $r) }}" @if ($embed) target="_blank" rel="noopener" @endif>{{ __('Buy a gift voucher →') }}</a>@endif
     </div>
     @break
   @case('photo')
@@ -23,7 +23,7 @@
     @break
   @case('info')
     @if ($r->setting('allergy_statement') || $r->accessList() || $r->setting('access_notes'))
-      <details class="infobox"><summary><b>Allergies and access</b></summary>
+      <details class="infobox"><summary><b>{{ __('Allergies and access') }}</b></summary>
         @if ($r->setting('allergy_statement'))<p style="margin:6px 0">{{ $r->setting('allergy_statement') }}</p>@endif
         @if ($r->accessList())<ul>@foreach ($r->accessList() as $a)<li>{{ $a }}</li>@endforeach</ul>@endif
         @if ($r->setting('access_notes'))<p style="margin:6px 0 0">{{ $r->setting('access_notes') }}</p>@endif

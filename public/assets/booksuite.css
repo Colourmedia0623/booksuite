@@ -3055,3 +3055,13 @@ body.wd-page { background: var(--wd-bg, #dde9f1); color: var(--w-text, #2b3a40);
 .pe-art-pic:hover button { display: block; }
 .pe-art-up { border-style: dashed; font-weight: 700; font-size: 13px; color: var(--ink-3, #6f7468); }
 [data-artbox][hidden] { display: none !important; }
+/* Guest pages: the language picker */
+.lang-pick { position: fixed; left: 12px; bottom: 12px; z-index: 60; font-size: 13px; }
+.lang-pick summary { list-style: none; cursor: pointer; display: inline-flex; gap: 6px; align-items: center; background: #fff; color: #2b2f27; border: 1px solid rgba(0, 0, 0, .12); border-radius: 999px; padding: 7px 12px; font-weight: 600; box-shadow: 0 4px 14px rgba(0, 0, 0, .08); }
+.lang-pick summary::-webkit-details-marker { display: none; }
+.lang-pick summary .icon { width: 15px; height: 15px; }
+.lang-pick details > div { position: absolute; bottom: 42px; left: 0; background: #fff; border: 1px solid rgba(0, 0, 0, .12); border-radius: 12px; padding: 6px; display: grid; min-width: 150px; box-shadow: 0 10px 30px rgba(0, 0, 0, .14); }
+.lang-pick a { padding: 7px 10px; border-radius: 8px; color: #2b2f27; text-decoration: none; }
+.lang-pick a:hover { background: #f3efe9; } .lang-pick a.on { font-weight: 700; background: #f3efe9; }
+.embed-body .lang-pick { position: static; margin: 8px auto 0; text-align: center; }
+.embed-body .lang-pick details > div { bottom: auto; left: 50%; transform: translateX(-50%); }

@@ -566,6 +566,8 @@ Route::middleware('auth')->group(function () {
         Route::middleware('role:manager')->group(function () {
             Route::get('/settings', [SettingsController::class, 'general'])->name('settings');
             Route::get('/settings/modules', [SettingsController::class, 'modules'])->name('settings.modules');
+            Route::get('/settings/languages', [\App\Http\Controllers\App\LanguageSettingsController::class, 'index'])->name('settings.languages');
+            Route::post('/settings/languages', [\App\Http\Controllers\App\LanguageSettingsController::class, 'save'])->name('settings.languages.save');
             Route::post('/settings', [SettingsController::class, 'saveGeneral']);
             Route::get('/settings/hours', [SettingsController::class, 'hours'])->name('settings.hours');
             Route::post('/settings/hours', [SettingsController::class, 'saveHours']);
@@ -629,6 +631,11 @@ Route::middleware('auth')->group(function () {
         Route::get('/businesses/new', [AdminController::class, 'newBusiness'])->name('business.new');
         Route::post('/businesses', [AdminController::class, 'createBusiness'])->name('business.store');
         Route::post('/restaurants/{restaurant}/welcome', [AdminController::class, 'welcome'])->name('welcome');
+        Route::get('/languages', [\App\Http\Controllers\Admin\LanguagesController::class, 'index'])->name('languages');
+        Route::post('/languages', [\App\Http\Controllers\Admin\LanguagesController::class, 'save'])->name('languages.save');
+        Route::post('/languages/live', [\App\Http\Controllers\Admin\LanguagesController::class, 'live'])->name('languages.live');
+        Route::get('/languages/export', [\App\Http\Controllers\Admin\LanguagesController::class, 'export'])->name('languages.export');
+        Route::post('/languages/import', [\App\Http\Controllers\Admin\LanguagesController::class, 'import'])->name('languages.import');
         Route::get('/site-images', [\App\Http\Controllers\Admin\SiteImagesController::class, 'index'])->name('site-images');
         Route::post('/site-images', [\App\Http\Controllers\Admin\SiteImagesController::class, 'store'])->name('site-images.store');
         Route::post('/site-images/remove', [\App\Http\Controllers\Admin\SiteImagesController::class, 'destroy'])->name('site-images.destroy');

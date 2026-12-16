@@ -54,55 +54,55 @@
     <div class="bookcard-body">
       @foreach ($bodyBefore as $b)@include('public.partials.book-block', ['b' => $b, 'where' => 'body'])@endforeach
       @unless ($live)
-        <p style="font-size:16px">Online booking isn’t available right now.@if ($r->phone) Please call us on <a href="tel:{{ preg_replace('/[^\d+]/', '', $r->phone) }}">{{ $r->phone }}</a>.@endif</p>
+        <p style="font-size:16px">{{ __('Online booking isn’t available right now.') }}@if ($r->phone) {{ __('Please call us on') }} <a href="tel:{{ preg_replace('/[^\d+]/', '', $r->phone) }}">{{ $r->phone }}</a>.@endif</p>
       @else
         <div data-step="pick">
-          <div class="step-title"><i>1</i> How many people?</div>
+          <div class="step-title"><i>1</i> {{ __('How many people?') }}</div>
           <div class="party" data-party>
             @for ($i = 1; $i <= min(8, $maxParty); $i++)<button type="button" data-n="{{ $i }}" class="{{ $i === $startParty ? 'on' : '' }}">{{ $i }}</button>@endfor
-            @if ($maxParty > 8)<select class="input" style="width:auto;height:46px" data-more aria-label="More people"><option value="">More…</option>@for ($i = 9; $i <= $maxParty; $i++)<option @selected($i === $startParty)>{{ $i }}</option>@endfor</select>@endif
+            @if ($maxParty > 8)<select class="input" style="width:auto;height:46px" data-more aria-label="{{ __('More people') }}"><option value="">{{ __('More…') }}</option>@for ($i = 9; $i <= $maxParty; $i++)<option @selected($i === $startParty)>{{ $i }}</option>@endfor</select>@endif
           </div>
-          <p class="muted" style="font-size:14px;margin:-4px 0 10px">More than {{ $maxParty }}, or planning a party? <a href="{{ route('public.groups', $r) }}" @if ($embed) target="_blank" rel="noopener" @endif>Send a group enquiry</a></p>
-          <div class="step-title"><i>2</i> Which day?</div>
+          <p class="muted" style="font-size:14px;margin:-4px 0 10px">{{ __('More than :maxparty, or planning a party?', ['maxparty' => $maxParty]) }} <a href="{{ route('public.groups', $r) }}" @if ($embed) target="_blank" rel="noopener" @endif>{{ __('Send a group enquiry') }}</a></p>
+          <div class="step-title"><i>2</i> {{ __('Which day?') }}</div>
           <input class="input" type="date" data-date value="{{ $startDate }}" min="{{ $minDate }}" max="{{ $maxDate }}" style="max-width:240px">
-          <div class="step-title"><i>3</i> What time?</div>
+          <div class="step-title"><i>3</i> {{ __('What time?') }}</div>
           <p class="muted" data-msg aria-live="polite"></p>
           <div class="slots" data-times></div>
         </div>
         <form data-step="details" hidden>
           <div class="notice notice-info" data-chosen style="margin-top:6px"></div>
           <div class="grid-2">
-            <label class="field"><span>Name</span><input name="name" required autocomplete="name" maxlength="120"></label>
-            <label class="field"><span>Mobile</span><input name="phone" type="tel" required autocomplete="tel" maxlength="40"></label>
+            <label class="field"><span>{{ __('Name') }}</span><input name="name" required autocomplete="name" maxlength="120"></label>
+            <label class="field"><span>{{ __('Mobile') }}</span><input name="phone" type="tel" required autocomplete="tel" maxlength="40"></label>
           </div>
-          <label class="field"><span>Email</span><input name="email" type="email" required autocomplete="email" maxlength="190"></label>
-          <label class="field"><span>Anything we should know? <small>(allergies, dietary needs, occasion, high chair)</small></span><textarea name="notes" rows="2" maxlength="1000"></textarea></label>
-          <div class="hp"><label>Leave empty <input name="website" tabindex="-1" autocomplete="off"></label></div>
+          <label class="field"><span>{{ __('Email') }}</span><input name="email" type="email" required autocomplete="email" maxlength="190"></label>
+          <label class="field"><span>{{ __('Anything we should know?') }} <small>{{ __('(allergies, dietary needs, occasion, high chair)') }}</small></span><textarea name="notes" rows="2" maxlength="1000"></textarea></label>
+          <div class="hp"><label>{{ __('Leave empty') }} <input name="website" tabindex="-1" autocomplete="off"></label></div>
           @if ($r->setting('ask_marketing'))<label class="check"><input type="checkbox" name="marketing" value="1"> <span>{{ $r->marketingWording() }}</span></label>@endif
           <div class="notice notice-warn" data-deposit hidden></div>
-          @if ($r->setting('policy'))<p class="muted" style="font-size:13px">{{ $r->setting('policy') }}@if ($r->termsUrl()) <a href="{{ $r->termsUrl() }}" target="_blank" rel="noopener">Full booking terms</a>@endif</p>@endif
+          @if ($r->setting('policy'))<p class="muted" style="font-size:13px">{{ $r->setting('policy') }}@if ($r->termsUrl()) <a href="{{ $r->termsUrl() }}" target="_blank" rel="noopener">{{ __('Full booking terms') }}</a>@endif</p>@endif
           @if (trim((string) $r->setting('policy')) && $r->setting('policy_agree') !== 'never')
-            <label class="check" data-agree data-agree-mode="{{ $r->setting('policy_agree') }}" @if ($r->setting('policy_agree') === 'deposit') hidden @endif><input type="checkbox" name="agree" value="1"> <span>I agree to the booking policy above</span></label>
+            <label class="check" data-agree data-agree-mode="{{ $r->setting('policy_agree') }}" @if ($r->setting('policy_agree') === 'deposit') hidden @endif><input type="checkbox" name="agree" value="1"> <span>{{ __('I agree to the booking policy above') }}</span></label>
           @endif
           <p class="notice notice-err" data-err hidden></p>
           <div style="display:flex;gap:10px;flex-wrap:wrap">
-            <button class="btn btn-primary btn-lg" data-submit>Confirm booking</button>
-            <button class="btn btn-ghost btn-lg" type="button" data-back>Back</button>
+            <button class="btn btn-primary btn-lg" data-submit>{{ __('Confirm booking') }}</button>
+            <button class="btn btn-ghost btn-lg" type="button" data-back>{{ __('Back') }}</button>
           </div>
-          <p class="muted" style="font-size:12px;margin-top:12px">Your details go to {{ $r->name }} to manage your booking.@if ($r->privacyUrl()) <a href="{{ $r->privacyUrl() }}" target="_blank" rel="noopener">{{ $r->name }}’s privacy notice</a>@endif · <a href="{{ route('privacy') }}" target="_blank" rel="noopener">BookSuite privacy</a></p>
+          <p class="muted" style="font-size:12px;margin-top:12px">{{ __('Your details go to :name to manage your booking.', ['name' => $r->name]) }}@if ($r->privacyUrl()) <a href="{{ $r->privacyUrl() }}" target="_blank" rel="noopener">{{ __(':name’s privacy notice', ['name' => $r->name]) }}</a>@endif · <a href="{{ route('privacy') }}" target="_blank" rel="noopener">{{ __('BookSuite privacy') }}</a></p>
         </form>
         <div data-step="done" hidden class="done-big">
           <div class="tick">@include('partials.icon', ['name' => 'check', 'class' => 'big'])</div>
           <h2 data-done-title></h2>
           <p data-done-msg></p>
-          <a class="btn btn-ghost" data-done-link href="#">View or cancel your booking</a>
+          <a class="btn btn-ghost" data-done-link href="#">{{ __('View or cancel your booking') }}</a>
         </div>
       @endunless
       @if ($after)<div class="bp-after">@foreach ($after as $b)@include('public.partials.book-block', ['b' => $b, 'where' => 'body'])@endforeach</div>@endif
     </div>
   </div>
   @include('public.partials.legal-links')
-  <p class="powered">Bookings by <a href="{{ config('booksuite.site_url') }}" target="_blank" rel="noopener">BookSuite</a></p>
+  <p class="powered">{{ __('Bookings by') }} <a href="{{ config('booksuite.site_url') }}" target="_blank" rel="noopener">BookSuite</a></p>
 </div>
 @endif
 @endsection
