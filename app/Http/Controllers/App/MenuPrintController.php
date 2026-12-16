@@ -115,7 +115,7 @@ class MenuPrintController extends Controller
                 $out[$k] = $in[$k];
             }
         }
-        foreach (['columns', 'size', 'back_menu'] as $k) {
+        foreach (['columns', 'size', 'back_menu', 'deco_x', 'deco_y', 'deco_size', 'room'] as $k) {
             if (isset($in[$k])) {
                 $out[$k] = (int) $in[$k];
             }

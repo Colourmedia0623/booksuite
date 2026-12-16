@@ -21,7 +21,7 @@
 @if ($fontLink)<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="{{ $fontLink }}">@endif
 <style>
   @page { size: {{ $pw }}mm {{ $ph }}mm; margin: 0; }
-  :root { --bg: {{ $d['bg'] }}; --ink: {{ $d['ink'] }}; --accent: {{ $d['accent'] }}; --head: {!! MenuPrint::FONTS[$d['head']][1] !!}; --body: {!! MenuPrint::FONTS[$d['body']][1] !!}; --display: {!! MenuPrint::FONTS[$d['display']][1] !!}; --s0: {{ $scale }}; --s: {{ $scale }}; }
+  :root { --bg: {{ $d['bg'] }}; --ink: {{ $d['ink'] }}; --accent: {{ $d['accent'] }}; --head: {!! MenuPrint::FONTS[$d['head']][1] !!}; --body: {!! MenuPrint::FONTS[$d['body']][1] !!}; --display: {!! MenuPrint::FONTS[$d['display']][1] !!}; --s0: {{ $scale }}; --dx: {{ $d['deco_x'] }}mm; --dy: {{ $d['deco_y'] }}mm; --ds: {{ $d['deco_size'] / 100 }}; --room: {{ $d['room'] }}%; --s: {{ $scale }}; }
   * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   html, body { margin: 0; background: #888; }
   .sheet { width: {{ $pw }}mm; min-height: {{ $ph }}mm; margin: 12px auto; background: var(--bg); color: var(--ink); font-family: var(--body); font-size: calc(10.5pt * var(--s)); line-height: 1.38; padding: {{ $pw < 150 ? 10 : 15 }}mm; position: relative; box-shadow: 0 4px 24px rgba(0,0,0,.3); }
@@ -98,7 +98,12 @@
   .deco-tree { right: 2mm; top: 10%; width: 44%; height: 82%; }
   .deco-leaves-tl { top: 0; left: 0; width: 42%; max-width: 90mm; }
   .deco-leaves-br { bottom: 0; right: 0; width: 38%; max-width: 80mm; }
-  .has-tree .sheet-in { width: 58%; }
+  .sheet-in { width: var(--room); }
+  .deco-layer { position: absolute; inset: 0; pointer-events: none; transform: translate(var(--dx), var(--dy)) scale(var(--ds)); transform-origin: 50% 50%; }
+  .has-tree .deco-layer { transform-origin: 100% 55%; } .has-sprig .deco-layer { transform-origin: 100% 0; }
+  .deco-inline { transform: translate(var(--dx), var(--dy)) scale(var(--ds)); }
+  .live-edit [data-deco] svg * { pointer-events: visiblePainted; cursor: move; }
+  .live-edit [data-deco].dragging svg * { cursor: grabbing; }
   .has-sprig header, .has-sprig .cols { margin-right: 0; }
   .has-sprig header { padding-right: 30%; min-height: 58mm; }
   .has-leaves .sheet-in { padding: 18mm 8mm 22mm; }
@@ -112,7 +117,7 @@
   .bar button, .bar a { background: #5f6d52; color: #fff; border: 0; border-radius: 8px; padding: 8px 14px; font-weight: 700; text-decoration: none; cursor: pointer; }
 </style>
 </head>
-<body class="frame-{{ $d['frame'] }} rule-{{ $d['rule'] }} t-{{ $ts }} {{ $d['dishcase'] === 'upper' ? 'dish-upper' : '' }} {{ $d['deco'] !== 'none' ? 'has-' . $d['deco'] : '' }}">
+<body class="{{ $live && empty($shared) ? 'live-edit' : '' }} frame-{{ $d['frame'] }} rule-{{ $d['rule'] }} t-{{ $ts }} {{ $d['dishcase'] === 'upper' ? 'dish-upper' : '' }} {{ $d['deco'] !== 'none' ? 'has-' . $d['deco'] : '' }}">
 @if (! empty($shared))
   <div class="bar noprint"><button onclick="window.print()">Print or save as PDF</button><span>{{ $r->name }}: {{ $d['paper'] }} paper, margins “None”, background graphics on.@if (count($pages) > 1) Both sides, flipping on the {{ $d['landscape'] ? 'short' : 'long' }} edge.@endif</span></div>
 @endif
@@ -144,6 +149,19 @@
     @if (request()->query('autoprint')) setTimeout(function () { window.print(); }, 300); @endif
   });
   window.addEventListener('beforeprint', shrink);
+  // In the editor's preview: drag the drawing to move it. The editor saves where it ends up.
+  if (document.body.classList.contains('live-edit') && window.parent !== window) {
+    var root = document.documentElement, mm = 25.4 / 96, dx = {{ $d['deco_x'] }}, dy = {{ $d['deco_y'] }};
+    document.querySelectorAll('[data-deco]').forEach(function (el) {
+      el.addEventListener('pointerdown', function (e) {
+        var sx = e.clientX, sy = e.clientY, ox = dx, oy = dy;
+        el.classList.add('dragging'); e.preventDefault();
+        function mv(ev) { dx = Math.round(ox + (ev.clientX - sx) * mm); dy = Math.round(oy + (ev.clientY - sy) * mm); root.style.setProperty('--dx', dx + 'mm'); root.style.setProperty('--dy', dy + 'mm'); }
+        function up() { el.classList.remove('dragging'); window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); window.parent.postMessage({ bsDeco: true, x: dx, y: dy }, location.origin); }
+        window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up);
+      });
+    });
+  }
 })();
 </script>
 </body>

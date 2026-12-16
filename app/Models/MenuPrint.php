@@ -135,6 +135,8 @@ class MenuPrint extends Model
             'sections' => [], // empty = all
             // The back: nothing, more of this menu (each section placed front or back), another menu, or a cover page.
             'back' => 'none', 'place' => [], 'back_menu' => 0, 'back_word' => '', 'back_sub' => '', 'back_text' => '',
+            // The drawing can be moved (mm) and resized (%), and the dishes given more or less of the page width (%; 0 = the design's own).
+            'deco_x' => 0, 'deco_y' => 0, 'deco_size' => 100, 'room' => 0,
         ] + $t;
         $d = array_merge($base, array_intersect_key($changes, $base));
         $d['columns'] = max(1, min(3, (int) $d['columns']));
@@ -156,6 +158,10 @@ class MenuPrint extends Model
         }
         $d['place'] = collect((array) $d['place'])->mapWithKeys(fn ($v, $k) => [(int) $k => in_array($v, ['front', 'back', 'off'], true) ? $v : 'front'])->all();
         $d['back_menu'] = (int) $d['back_menu'];
+        $d['deco_x'] = max(-300, min(300, (int) $d['deco_x']));
+        $d['deco_y'] = max(-400, min(400, (int) $d['deco_y']));
+        $d['deco_size'] = max(30, min(200, (int) $d['deco_size']));
+        $d['room'] = (int) $d['room'] ? max(40, min(100, (int) $d['room'])) : ($d['deco'] === 'tree' ? 58 : 100);
         foreach (['head', 'body', 'display'] as $f) {
             if (! isset(self::FONTS[$d[$f]])) {
                 $d[$f] = $t[$f];

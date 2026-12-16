@@ -37,6 +37,10 @@
         <label class="field"><span>Title style</span><select name="title_style">@foreach (MenuPrint::TITLE_STYLES as $k => $l)<option value="{{ $k }}" @selected($d['title_style'] === $k)>{{ $l }}</option>@endforeach</select></label>
         <label class="field"><span>Title font</span><select name="display">@foreach (MenuPrint::FONTS as $k => [$l])<option value="{{ $k }}" @selected($d['display'] === $k)>{{ $l }}</option>@endforeach</select></label>
         <label class="field"><span>Drawing</span><select name="deco">@foreach (MenuPrint::DECOS as $k => $l)<option value="{{ $k }}" @selected($d['deco'] === $k)>{{ $l }}</option>@endforeach</select></label>
+        <label class="field"><span>Drawing size <small data-dsval>{{ $d['deco_size'] }}%</small></span><input type="range" name="deco_size" min="30" max="200" step="5" value="{{ $d['deco_size'] }}"></label>
+        <label class="field"><span>Space for dishes <small data-roomval>{{ $d['room'] }}%</small></span><input type="range" name="room" min="40" max="100" step="2" value="{{ $d['room'] }}"></label>
+        <div class="field" style="grid-column:1 / -1;margin-top:-6px"><span class="muted" style="font-size:13px">Drag the drawing in the preview to move it. <button type="button" class="linkbtn" data-deco-reset>Reset position</button></span>
+          <input type="hidden" name="deco_x" value="{{ $d['deco_x'] }}"><input type="hidden" name="deco_y" value="{{ $d['deco_y'] }}"></div>
         <label class="field"><span>Dish names</span><select name="dishcase"><option value="normal" @selected($d['dishcase'] === 'normal')>As typed</option><option value="upper" @selected($d['dishcase'] === 'upper')>SPACED CAPITALS</option></select></label>
       </div>
       <div class="grid-2">
@@ -131,15 +135,25 @@
   }
   f.addEventListener('input', function (e) {
     if (e.target.name === 'size') { document.querySelector('[data-sizeval]').textContent = e.target.value + '%'; }
+    if (e.target.name === 'deco_size') { document.querySelector('[data-dsval]').textContent = e.target.value + '%'; }
+    if (e.target.name === 'room') { document.querySelector('[data-roomval]').textContent = e.target.value + '%'; }
     clearTimeout(timer); timer = setTimeout(update, 350);
   });
   f.querySelector('[data-template]').addEventListener('change', function (e) {
     var t = T[e.target.value]; if (!t) { return; }
-    var dflt = { display: t.head, title_style: 'name', deco: 'none', dishcase: 'normal', word: '', word2: '' };
-    ['head', 'body', 'bg', 'ink', 'accent', 'columns', 'align', 'price', 'rule', 'frame', 'case', 'display', 'title_style', 'deco', 'dishcase', 'word', 'word2'].forEach(function (k) { var el = f.elements[k]; if (el) { el.value = t[k] !== undefined ? t[k] : dflt[k]; } });
+    var dflt = { display: t.head, title_style: 'name', deco: 'none', dishcase: 'normal', word: '', word2: '', deco_x: 0, deco_y: 0, deco_size: 100, room: t.deco === 'tree' ? 58 : 100 };
+    ['head', 'body', 'bg', 'ink', 'accent', 'columns', 'align', 'price', 'rule', 'frame', 'case', 'display', 'title_style', 'deco', 'dishcase', 'word', 'word2', 'deco_x', 'deco_y', 'deco_size', 'room'].forEach(function (k) { var el = f.elements[k]; if (el) { el.value = t[k] !== undefined ? t[k] : dflt[k]; } });
+    document.querySelector('[data-dsval]').textContent = f.elements.deco_size.value + '%'; document.querySelector('[data-roomval]').textContent = f.elements.room.value + '%';
     update();
   });
   printLink.href = frame.src + '&autoprint=1';
+  // Dragged in the preview: keep where it ended up (the preview has already moved it).
+  window.addEventListener('message', function (e) {
+    if (e.origin !== location.origin || !e.data || !e.data.bsDeco) { return; }
+    f.elements.deco_x.value = e.data.x; f.elements.deco_y.value = e.data.y;
+    printLink.href = f.getAttribute('data-live') + '?live=' + encodeURIComponent(JSON.stringify(values())) + '&autoprint=1';
+  });
+  f.querySelector('[data-deco-reset]').addEventListener('click', function () { f.elements.deco_x.value = 0; f.elements.deco_y.value = 0; f.elements.deco_size.value = 100; document.querySelector('[data-dsval]').textContent = '100%'; update(); });
   var backSel = f.querySelector('[data-back]');
   function paintBack() { var v = backSel.value; f.querySelectorAll('[data-show]').forEach(function (el) { el.hidden = el.getAttribute('data-show').split(' ').indexOf(v) < 0; }); }
   backSel.addEventListener('change', paintBack); paintBack();

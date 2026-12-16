@@ -6,11 +6,11 @@
     foreach ($pg['secs'] as $sec) { $ci = array_keys($weight, min($weight))[0]; $cols[$ci][] = $sec; $weight[$ci] += 2 + $sec->items->count() * ($d['show_desc'] ? 1.6 : 1); }
 @endphp
 <div class="sheet sheet-{{ $pg['side'] }} {{ $pg['cover'] ? 'sheet-cover' : '' }}">
-  @unless (in_array($d['deco'], ['leaf', 'cutlery'], true))@include('partials.menu-print-deco')@endunless
+  @unless (in_array($d['deco'], ['leaf', 'cutlery', 'none'], true))<div class="deco-layer" data-deco>@include('partials.menu-print-deco')</div>@endunless
   @if ($ts === 'side')<div class="side-word"><span>{{ $bigP }}</span></div>@endif
   <div class="sheet-in">
   <header>
-    @if ($d['deco'] === 'leaf')@include('partials.menu-print-deco')@endif
+    @if ($d['deco'] === 'leaf')<div class="deco-inline" data-deco>@include('partials.menu-print-deco')</div>@endif
     @switch($ts)
       @case('script')
         @if ($hasWord && $d['title'])<div class="kick">{{ $d['title'] }}</div>@endif
@@ -43,6 +43,7 @@
         @break
       @default
         <h1>{{ $d['title'] }}</h1>
+        @if ($pw0)<div class="sub">{{ $pw0 }}</div>@endif
         @if ($subP)<div class="sub">{{ $subP }}</div>@endif
     @endswitch
     @if ($menuP && $menuP->is_set && $menuP->set_price_pence && $d['show_prices'])<div class="sub">{{ $money($menuP->set_price_pence) }} per person</div>@endif
@@ -87,7 +88,7 @@
     @if ($pg['last'] && $d['show_diet'] && $used->isNotEmpty())<div class="key">@foreach ($used as $k)<span><b>{{ \App\Models\MenuItem::DIETARY[$k][0] ?? '' }}</b> {{ \App\Models\MenuItem::DIETARY[$k][1] ?? '' }}</span>@endforeach</div>@endif
     @if ($pg['last'] && $d['show_notice'])<p class="notice">Please tell us about any allergies before you order. Information on the 14 major allergens in each dish is available on request.@if ($menuP && $menuP->sections->flatMap->items->contains(fn ($i) => $i->kcal)) Adults need around 2000 kcal a day.@endif</p>@endif
     @if ($d['footer'])<div>{{ $d['footer'] }}</div>@endif
-    @if ($d['deco'] === 'cutlery')@include('partials.menu-print-deco')@endif
+    @if ($d['deco'] === 'cutlery')<div class="deco-inline" data-deco>@include('partials.menu-print-deco')</div>@endif
   </footer>
   </div>
 </div>
