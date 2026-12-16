@@ -69,8 +69,11 @@ class SiteModules
                 ['Every message in one place', 'Couples message you from their planning page and it lands in your BookSuite inbox with everything else. Your reply is emailed to them, and the whole conversation stays with the wedding.'],
             ],
             'planner' => [
-                'title' => 'Everything your couple needs, <em>in your colours.</em>',
-                'lead' => 'Once they accept, the proposal link becomes their planning page. It looks like your venue, it works on any phone, and everything they do in it is in front of your team straight away.',
+                'title' => 'Every couple gets a <em>free wedding planner.</em>',
+                'free' => ['Free for every couple you book', 'No app to download', 'Works on any phone'],
+                'lead' => 'Once they accept your proposal, the link becomes their own wedding planner, in your venue’s colours. They plan the whole day in it, not just the parts at your venue, and everything they do is in front of your team straight away.',
+                'includes' => ['A countdown and dashboard', 'Guest list and replies', 'Seating plan', 'Menu choices', 'A month-by-month checklist', 'Budget and payments', 'Suppliers', 'Their own wedding website', 'Messages to your team'],
+                'phone' => 'assets/site/wedding-planner-phone.webp',
                 'cards' => [
                     ['Their dashboard', 'A countdown to the day, guests coming, what’s next on the checklist, the budget and the next payment, all on one screen.', 'weddings'],
                     ['A checklist that ticks itself', 'Over forty tasks set out month by month from their date. Mark a photographer as booked and that task ticks itself; finish the seating and so does that one.', 'wd-checklist'],

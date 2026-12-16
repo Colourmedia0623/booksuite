@@ -30,9 +30,16 @@
 @if (! empty($m['planner']))
 <section class="s2-planner" style="--c:{{ $m['colour'] }}">
   <div class="s2-wrap">
-    <span class="s2-label" data-rv>For your couples</span>
-    <h2 class="s2-display" data-rv>{!! $m['planner']['title'] !!}</h2>
-    <p class="s2-planner-lead" data-rv>{{ $m['planner']['lead'] }}</p>
+    <div class="s2-planner-top">
+      <div class="s2-planner-txt">
+        <span class="s2-label" data-rv>For your couples</span>
+        <h2 class="s2-display" data-rv>{!! $m['planner']['title'] !!}</h2>
+        @if (! empty($m['planner']['free']))<p class="s2-planner-free" data-rv>@foreach ($m['planner']['free'] as $x)<span>{{ $x }}</span>@endforeach</p>@endif
+        <p class="s2-planner-lead" data-rv>{{ $m['planner']['lead'] }}</p>
+        @if (! empty($m['planner']['includes']))<ul class="s2-planner-inc" data-rv>@foreach ($m['planner']['includes'] as $x)<li>{{ $x }}</li>@endforeach</ul>@endif
+      </div>
+      @if (! empty($m['planner']['phone']))<div class="s2-planner-phone" data-rv><img src="{{ asset($m['planner']['phone']) }}" width="760" height="1559" alt="A couple’s free wedding planner on a phone: their countdown, tabs for payments, guests and more, and their dashboard" loading="lazy"></div>@endif
+    </div>
     <div class="s2-planner-grid">
       @foreach ($m['planner']['cards'] as [$t, $d, $mock])
         <div class="s2-planner-card" data-rv><div class="s2-planner-pic">@include('public.site.ui.' . $mock)</div><h3>{{ $t }}</h3><p>{{ $d }}</p></div>
