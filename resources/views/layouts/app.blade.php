@@ -47,6 +47,7 @@
         <a class="{{ $is('app.guests*') }}" href="{{ route('app.guests', $r) }}">@include('partials.icon', ['name' => 'users']) Guests</a>
         @if ($mgr)<a class="{{ $is('app.campaigns*') }}" href="{{ route('app.campaigns', $r) }}">@include('partials.icon', ['name' => 'mail']) Guest emails</a>@endif
         <a class="{{ $is('app.vouchers*') }}" href="{{ route('app.vouchers', $r) }}">@include('partials.icon', ['name' => 'gift']) Gift vouchers</a>
+        @if ($r->allows('loyalty'))<a class="{{ $is('app.loyalty*') }}" href="{{ route('app.loyalty', $r) }}">@include('partials.icon', ['name' => 'heart']) Loyalty</a>@endif
         @if ($r->allows('members'))@php $overdue = \App\Models\Membership::where('restaurant_id', $r->id)->where('status', 'past_due')->count(); @endphp<a class="{{ $is('app.members*') }}" href="{{ route('app.members', $r) }}">@include('partials.icon', ['name' => 'users']) Memberships @if ($overdue)<span class="navcount" title="Payments overdue">{{ $overdue }}</span>@endif</a>@endif
         @if ($r->allows('lets'))
           <div class="nav-sec">Holiday lets</div>

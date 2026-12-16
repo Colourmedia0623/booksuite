@@ -19,6 +19,7 @@ class Guest extends Model
     public function restaurant() { return $this->belongsTo(Restaurant::class); }
     public function bookings() { return $this->hasMany(Booking::class)->orderByDesc('starts_at'); }
     public function stays() { return $this->hasMany(Stay::class)->orderByDesc('arrival'); }
+    public function loyaltyCards() { return $this->hasMany(LoyaltyCard::class); }
     public function memberships() { return $this->hasMany(Membership::class)->orderByDesc('id'); }
 
     /** Their current membership, if any (active, or in the grace week after a missed payment). */

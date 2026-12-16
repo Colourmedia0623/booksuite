@@ -66,6 +66,13 @@ class ModuleSetup
                     ['Put wedding enquiries on your website', 'Your wedding enquiry page, in your wedding colours.', $seen('widget_seen'), $rt('app.settings.widget') . '#weddings'],
                     ['Add your first wedding', 'Send the couple a proposal. Once they accept, it becomes their planning page.', (clone $w)->exists(), $rt('app.weddings', ['new' => 1])],
                 ];
+            case 'loyalty':
+                return [
+                    ['Choose your scheme', 'Stamps, points or both, what earns them and what the reward is.', ! empty($s['loyalty_mode']), $rt('app.loyalty.settings')],
+                    ['Choose where it’s earned', 'At the till, on online orders and on stays.', array_key_exists('loyalty_earn_till', $s), $rt('app.loyalty.settings') . '#where'],
+                    ['Print some cards', 'Cards with a number and QR code, and boxes to stamp by hand.', $r->loyaltyCards()->where('kind', 'printed')->exists(), $rt('app.loyalty') . '#print'],
+                    ['Use a card at the till', 'Open a bill, tap Loyalty, then scan the card or type its number.', \App\Models\LoyaltyMove::where('restaurant_id', $r->id)->exists(), $rt('app.till')],
+                ];
             case 'memberships':
                 return [
                     ['Create your membership plans', 'Prices, what’s included and member prices.', $r->membershipPlans()->exists(), $rt('app.members.plans')],

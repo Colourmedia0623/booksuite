@@ -34,7 +34,7 @@ class Feature
         if ($r instanceof Restaurant && ! $r->allows($feature)) {
             $name = self::NAMES[$feature] ?? (Restaurant::FEATURES[$feature][0] ?? 'This feature');
             return response()->view('app.upgrade', ['feature' => $name, 'plan' => Restaurant::planFor($feature), 'switchedOff' => ! in_array($feature, ['leisure', 'occasions'], true) && $r->featureState($feature) === 'off', 'blurb' => ($mod = \App\Support\Modules::of($feature === 'leisure' ? 'spa' : ($feature === 'occasions' ? 'functions' : $feature))) ? ($feature === 'leisure' ? 'Spa, Golf, Facilities and Activities each add their own calendar, staff, set-up and online booking page.' : \App\Support\Modules::LIST[$mod][1]) : '',
-                'bolton' => in_array($feature, ['stays', 'assistant', 'spa', 'golf', 'facilities', 'activities', 'leisure', 'members', 'functions', 'weddings', 'occasions', 'lets'], true)]);
+                'bolton' => in_array($feature, ['stays', 'assistant', 'spa', 'golf', 'facilities', 'activities', 'leisure', 'members', 'functions', 'weddings', 'occasions', 'lets', 'loyalty'], true)]);
         }
         return $next($request);
     }

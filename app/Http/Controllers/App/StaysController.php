@@ -205,6 +205,11 @@ class StaysController extends Controller
                 }
                 $stay->update(['status' => 'checked_out', 'checked_out_at' => now()]);
                 $stay->unit?->update(['housekeeping' => 'dirty']);
+                try {
+                    app(\App\Services\Loyalty::class)->stayOut($stay);
+                } catch (\Throwable $e) {
+                    report($e);
+                }
                 return back()->with('ok', $stay->name . ' is checked out. ' . ($stay->unit ? $stay->unit->name . ' is marked to clean.' : ''));
             case 'cancel':
             case 'no_show':

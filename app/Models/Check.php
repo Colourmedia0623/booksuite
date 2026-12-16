@@ -11,7 +11,7 @@ class Check extends Model
 
     protected function casts(): array
     {
-        return ['closed_at' => 'datetime'];
+        return ['closed_at' => 'datetime', 'loyalty_redeem' => 'array'];
     }
 
     public function restaurant() { return $this->belongsTo(Restaurant::class); }
@@ -19,6 +19,7 @@ class Check extends Model
     public function booking() { return $this->belongsTo(Booking::class); }
     public function items() { return $this->hasMany(CheckItem::class)->orderBy('course')->orderBy('id'); }
     public function payments() { return $this->hasMany(CheckPayment::class)->orderBy('id'); }
+    public function loyaltyCard() { return $this->belongsTo(LoyaltyCard::class); }
     public function openedBy() { return $this->belongsTo(PosStaff::class, 'opened_by'); }
 
     public function label(): string

@@ -267,6 +267,11 @@ class Payments
         $o->forceFill(['status' => 'new', 'paid' => 'paid', 'placed_at' => now(), 'stripe_pi' => is_array($pi) ? $pi['id'] : $pi])->save();
         app(Notifier::class)->orderPlaced($o);
         app(Inventory::class)->orderPlaced($o->load('items'));
+        try {
+            app(Loyalty::class)->orderPaid($o);
+        } catch (\Throwable $e) {
+            report($e);
+        }
         return $o;
     }
 

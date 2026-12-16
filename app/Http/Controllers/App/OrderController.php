@@ -43,10 +43,18 @@ class OrderController extends Controller
         if ($d['status'] === 'ready' && $was !== 'ready') {
             $order->ready_at = now();
         }
-        if (! empty($d['paid']) && ! $order->paid) {
+        $nowPaid = ! empty($d['paid']) && ! $order->paid;
+        if ($nowPaid) {
             $order->paid = 'paid';
         }
         $order->save();
+        if ($nowPaid) {
+            try {
+                app(\App\Services\Loyalty::class)->orderPaid($order);
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        }
         if ($d['status'] === 'cancelled' && $was !== 'cancelled') {
             app(\App\Services\StayDining::class)->orderCancelled($order);
         }

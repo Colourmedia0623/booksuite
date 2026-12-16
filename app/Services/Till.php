@@ -312,7 +312,7 @@ class Till
         $amount = $percent !== null ? (int) round($c->subtotal() * max(0, min(100, $percent)) / 100) : max(0, (int) $pence);
         $amount = min($amount, $c->subtotal());
         $ok = $by->isManager() || $c->restaurant->setting('pos_staff_discount') || $amount === 0 ? $by : $this->approver($c->restaurant, $by, $pin);
-        $c->update(['discount_pence' => $amount, 'discount_note' => $note ? mb_substr($note, 0, 120) : ($percent !== null ? $percent . '% off' : null)]);
+        $c->update(['discount_pence' => $amount, 'discount_note' => $note ? mb_substr($note, 0, 120) : ($percent !== null ? $percent . '% off' : null), 'loyalty_redeem' => null]);
         $this->audit($c->restaurant, $by, 'discount', $c, ['pence' => $amount, 'percent' => $percent, 'note' => $note], $ok === $by ? null : $ok);
     }
 
@@ -352,6 +352,9 @@ class Till
             \App\Models\Ticket::where('check_id', $from->id)->update(['check_id' => $into->id]);
             if ($from->covers > $into->covers) {
                 $into->update(['covers' => $from->covers]);
+            }
+            if ($from->loyalty_card_id && ! $into->loyalty_card_id) {
+                $into->update(['loyalty_card_id' => $from->loyalty_card_id]);
             }
             $from->update(['status' => 'void', 'closed_at' => now(), 'closed_by' => $by->id]);
             $this->audit($from->restaurant, $by, 'merge', $into, ['from' => $from->number, 'items' => $from->items->count()]);
@@ -398,6 +401,12 @@ class Till
             $appts = $c->items->where('status', '!=', 'void')->pluck('spa_appointment_id')->filter();
             if ($appts->isNotEmpty()) {
                 \App\Models\SpaAppointment::whereIn('id', $appts)->update(['paid' => true]);
+            }
+            // Loyalty: any reward comes off the card, and the bill earns stamps or points. Never stops a payment.
+            try {
+                app(Loyalty::class)->checkPaid($c, $by);
+            } catch (\Throwable $e) {
+                report($e);
             }
         }
         $this->audit($c->restaurant, $by, 'pay', $c, ['method' => $method, 'amount' => $amount, 'tip' => $tip]);

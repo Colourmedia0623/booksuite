@@ -58,6 +58,7 @@
         <button type="button" class="tbtn send" data-act="send">Send <span data-heldn></span></button>
         <button type="button" class="tbtn" data-act="sendcourse">Send a course</button>
         <button type="button" class="tbtn" data-act="discount">Discount</button>
+        <button type="button" class="tbtn ly" data-act="loyalty" hidden>Loyalty</button>
         <button type="button" class="tbtn" data-act="service">Service</button>
         <button type="button" class="tbtn" data-act="move">Move</button>
         <button type="button" class="tbtn" data-act="custom">Other item</button>

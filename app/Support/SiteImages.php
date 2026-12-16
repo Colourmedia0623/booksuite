@@ -51,6 +51,7 @@ class SiteImages
         'module-accommodation' => ['Module page: Accommodation', 'A hotel room or cottage interior', '1600 × 1100'],
         'module-conferencing' => ['Module page: Conferencing', 'A meeting room or conference set up', '1600 × 1100'],
         'module-weddings' => ['Module page: Weddings', 'A wedding breakfast, bouquet or reception room', '1600 × 1100'],
+        'module-loyalty' => ['Module page: Loyalty', 'A coffee and a stamp card on a café counter', '1600 × 1100'],
         'module-memberships' => ['Module page: Memberships', 'A member at the gym, pool or spa reception', '1600 × 1100'],
         'module-spa' => ['Module page: Spa', 'A treatment in progress', '1600 × 1100'],
         'module-golf' => ['Module page: Golf', 'A golfer teeing off, or a clubhouse view', '1600 × 1100'],

@@ -224,3 +224,6 @@ button { cursor: pointer; }
 
 .tbtn.alloc.room { background: #5e85a0; border-color: #5e85a0; color: #fff; }
 .tbtn[hidden] { display: none !important; }
+/* Loyalty card on the bill */
+.tbtn.ly.on { background: #fbeef0; border-color: #d4848a; color: #8c3a43; font-weight: 700; }
+.btotals .ly { margin: 4px 0; padding: 6px 10px; border-radius: 8px; background: #fbeef0; color: #8c3a43; font-size: 14px; font-weight: 600; }

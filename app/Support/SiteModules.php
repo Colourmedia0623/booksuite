@@ -82,6 +82,18 @@ class SiteModules
             ],
             'list' => ['Wedding enquiry page in your wedding colours', 'Wedding packages and per-head prices', 'Proposals accepted online', 'Your own payment schedules', 'Pay any amount, any time', 'Spread the balance monthly', 'Automatic payment reminders', 'Add-ons couples choose themselves', 'Minimum spend and minimum numbers', 'Floor plans to scale, saved per room', 'Drag and drop seating', 'Guest list with replies, menus and dietary needs', 'Guest list upload and download', 'Checklist by month', 'Budget tracker', 'Suppliers, and the ones you recommend', 'The couple’s own wedding website', 'Messages in your inbox', 'Event orders for each team', 'Team-only notes and timings', 'Wedding calendar', 'Clash and capacity checks', 'Rooms for guests on the night', 'Step-by-step set-up guide'],
         ],
+        'loyalty' => [
+            'name' => 'Loyalty', 'colour' => '#8f5f84', 'mock' => 'loyalty',
+            'kicker' => 'Stamp cards and points',
+            'title' => 'Loyalty cards that keep count for you',
+            'lead' => 'A stamp card, points, or both. Print cards to hand out and stamp, or let guests keep their card in their online account. Staff scan it at the till, and the reward is offered when it’s due.',
+            'points' => [
+                ['Stamps, points or both', 'A stamp for every coffee, one a visit, or points for every pound. You choose what earns them and what the reward is: a free item or money off.'],
+                ['Printed cards or their account', 'Print cards with a number and QR code, and stamp boxes for the counter. Guests with an online account have their card there, ready to show.'],
+                ['Counted at the till', 'Scan the card or find the guest by name, and stamps or points go on when the bill is paid. Online orders and stays can earn too, if you want them to.'],
+            ],
+            'list' => ['Stamp cards', 'Points per pound', 'Free item or money off', 'Printed cards with QR codes', 'Cards in the guest’s account', 'Scan or search at the till', 'Earn on online orders', 'Earn on stays', 'History for every card'],
+        ],
         'memberships' => [
             'name' => 'Memberships', 'colour' => '#b98580', 'mock' => 'memberships',
             'kicker' => 'Spa, golf and leisure club members',
@@ -150,7 +162,7 @@ class SiteModules
             'name' => 'Restaurants, pubs and cafés', 'short' => 'Restaurants', 'colour' => '#5f6d52', 'mock' => 'tables',
             'title' => 'Fill the tables, keep the regulars',
             'lead' => 'One system for bookings, the floor, the till and ordering, with no fee on any booking.',
-            'modules' => ['tables', 'fulfilment', 'conferencing'],
+            'modules' => ['tables', 'fulfilment', 'loyalty', 'conferencing'],
             'benefits' => [
                 ['No booking fees, ever', 'One monthly price, however many covers you take.'],
                 ['Fewer no-shows', 'Reminders guests answer with one tap, and deposits when you want them.'],
@@ -162,7 +174,7 @@ class SiteModules
             'name' => 'Cafés and coffee shops', 'short' => 'Cafés', 'colour' => '#a8804a', 'mock' => 'fulfilment',
             'title' => 'Quick service, regulars and the odd table booking',
             'lead' => 'A fast till, orders from the table or for collection, a few tables to book when you want them, and stock that keeps itself up to date.',
-            'modules' => ['tables', 'fulfilment', 'memberships'],
+            'modules' => ['tables', 'fulfilment', 'loyalty', 'memberships'],
             'benefits' => [
                 ['A till that keeps up', 'Quick tap-to-sell buttons, staff PINs, cash-up at the end of the day and VAT reports.'],
                 ['Order from the table', 'Guests scan a QR code, order and pay. Takeaway and collection orders land on the same board.'],
@@ -174,7 +186,7 @@ class SiteModules
             'name' => 'Takeaways', 'short' => 'Takeaways', 'colour' => '#b4532a', 'mock' => 'fulfilment',
             'title' => 'Your own takeaway ordering, without the commission',
             'lead' => 'Your own ordering page for collection and delivery, on your website and social media. Set your collection times, block them when you’re busy, and see every order arrive on a live orders board.',
-            'modules' => ['fulfilment', 'tables'],
+            'modules' => ['fulfilment', 'tables', 'loyalty'],
             'benefits' => [
                 ['No commission on orders', 'One monthly price, however many orders you take. Card payments go straight to your own account.'],
                 ['Collection times you control', 'Set the start, last order and the gap between times for each day. Too busy? Block a time in one tap.'],
@@ -186,7 +198,7 @@ class SiteModules
             'name' => 'Delicatessens', 'short' => 'Delis', 'colour' => '#c9727a', 'mock' => 'fulfilment',
             'title' => 'The counter, the café and click and collect',
             'lead' => 'Sell from the counter and the shelves on one till, take orders for collection, run a few tables, and sell hampers, tasting evenings and gift vouchers online.',
-            'modules' => ['fulfilment', 'tables', 'conferencing'],
+            'modules' => ['fulfilment', 'tables', 'loyalty', 'conferencing'],
             'benefits' => [
                 ['One till for everything', 'Counter, shelves and café on one till, with staff PINs and end-of-day reports.'],
                 ['Click and collect', 'Your own ordering page for platters, hampers and lunch orders, with the collection times you choose.'],
@@ -198,7 +210,7 @@ class SiteModules
             'name' => 'Farm shops', 'short' => 'Farm shops', 'colour' => '#46553c', 'mock' => 'tables',
             'title' => 'The shop, the café and the things to do',
             'lead' => 'Run the shop and café on one till, take café bookings, sell collection orders and boxes, and book activities like pick-your-own, tours and workshops.',
-            'modules' => ['tables', 'fulfilment', 'activities', 'conferencing'],
+            'modules' => ['tables', 'fulfilment', 'activities', 'loyalty', 'conferencing'],
             'benefits' => [
                 ['Shop and café together', 'One till, one stock list and one set of reports for the shop and the café.'],
                 ['Orders for collection', 'Veg boxes, meat boxes and Christmas orders, collected at the times you set.'],
@@ -277,6 +289,7 @@ class SiteModules
                 ['tables', 'Stock comes off as dishes sell.'],
             ]],
             ['They come back', [
+                ['loyalty', 'Points on every bill, and money off when they’ve collected enough.'],
                 ['marketing', 'A thank-you the next morning, with your review link and a book-again button.'],
                 ['marketing', 'Birthday and “we miss you” emails, to guests who said yes.'],
             ]],
@@ -296,7 +309,7 @@ class SiteModules
                 ['tables', 'Stock comes off as you sell.'],
             ]],
             ['They become regulars', [
-                ['memberships', 'A coffee club or subscription, with member prices.'],
+                ['loyalty', 'A stamp card: a stamp for every coffee, and the tenth one free.'],
                 ['marketing', 'Email regulars about new menus and events, with their say-so.'],
             ]],
         ]],
@@ -314,6 +327,7 @@ class SiteModules
                 ['tables', 'Phone and walk-in orders go on the same till.'],
             ]],
             ['They order again', [
+                ['loyalty', 'Stamps or points on every order, matched by their email or phone.'],
                 ['marketing', 'Your ordering link on Instagram, Facebook and your Google profile.'],
                 ['marketing', 'Offers emailed to customers who said yes.'],
             ]],
@@ -333,6 +347,7 @@ class SiteModules
                 ['tables', 'Vouchers taken at the till, and stock comes off as you sell.'],
             ]],
             ['They come back', [
+                ['loyalty', 'A loyalty card for regulars, counted at the till.'],
                 ['marketing', 'Email regulars about new stock and tasting nights, with their say-so.'],
             ]],
         ]],
@@ -351,6 +366,7 @@ class SiteModules
                 ['tables', 'One set of reports at the end of the day.'],
             ]],
             ['They come back', [
+                ['loyalty', 'Points on every shop and café bill, and on collection orders.'],
                 ['marketing', 'Email regulars about the new season, events and offers.'],
             ]],
         ]],

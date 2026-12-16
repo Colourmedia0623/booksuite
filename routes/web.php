@@ -141,6 +141,7 @@ Route::prefix('/r/{restaurant}/account')->name('public.account')->group(function
     Route::match(['get', 'post'], '/reset/{guest}', [$A, 'reset'])->whereNumber('guest')->middleware('throttle:10,10')->name('.reset');
     Route::post('/sign-out', [$A, 'logout'])->name('.logout');
     Route::match(['get', 'post'], '/details', [$A, 'details'])->name('.details');
+    Route::get('/loyalty', [$A, 'loyalty'])->name('.loyalty');
     Route::get('/membership', [$A, 'membership'])->name('.membership');
     Route::post('/membership/join/{plan}', [$A, 'join'])->middleware('throttle:10,10')->name('.join');
     Route::post('/membership/pay', [$A, 'pay'])->middleware('throttle:10,10')->name('.pay');
@@ -233,6 +234,16 @@ Route::middleware('auth')->group(function () {
             Route::get('/functions/{function}/guests.csv', [$F, 'guestsCsv'])->name('functions.guests.csv');
             Route::post('/functions/{function}/guests', [$F, 'saveGuests'])->name('functions.guests.save');
         });
+        Route::middleware('feature:loyalty')->prefix('loyalty')->name('loyalty')->group(function () {
+            $L = \App\Http\Controllers\App\LoyaltyController::class;
+            Route::get('/', [$L, 'index'])->name('');
+            Route::get('/settings', [$L, 'settings'])->middleware('role:manager')->name('.settings');
+            Route::post('/settings', [$L, 'settings'])->middleware('role:manager')->name('.settings.save');
+            Route::post('/cards', [$L, 'make'])->middleware('role:manager')->name('.make');
+            Route::get('/print', [$L, 'printSheet'])->middleware('role:manager')->name('.print');
+            Route::get('/{card}', [$L, 'show'])->whereNumber('card')->name('.show');
+            Route::post('/{card}', [$L, 'update'])->whereNumber('card')->middleware('role:manager')->name('.update');
+        });
         Route::middleware('feature:members')->group(function () {
             Route::get('/members', [\App\Http\Controllers\App\MembersController::class, 'index'])->name('members');
             Route::post('/members', [\App\Http\Controllers\App\MembersController::class, 'store'])->name('members.store');
@@ -312,6 +323,9 @@ Route::middleware('auth')->group(function () {
             Route::post('/till/items/{item}/less', [\App\Http\Controllers\App\TillController::class, 'less']);
             Route::post('/till/tiles', [\App\Http\Controllers\App\TillController::class, 'tiles']);
             Route::post('/till/checks/{check}/discount', [\App\Http\Controllers\App\TillController::class, 'discount']);
+            Route::post('/till/checks/{check}/loyalty', [\App\Http\Controllers\App\TillController::class, 'loyaltyFind'])->middleware('throttle:60,1');
+            Route::post('/till/checks/{check}/loyalty/redeem', [\App\Http\Controllers\App\TillController::class, 'loyaltyRedeem']);
+            Route::post('/till/checks/{check}/loyalty/remove', [\App\Http\Controllers\App\TillController::class, 'loyaltyRemove']);
             Route::post('/till/checks/{check}/service', [\App\Http\Controllers\App\TillController::class, 'service']);
             Route::post('/till/checks/{check}/details', [\App\Http\Controllers\App\TillController::class, 'details']);
             Route::post('/till/checks/{check}/move', [\App\Http\Controllers\App\TillController::class, 'move']);

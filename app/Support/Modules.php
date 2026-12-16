@@ -24,6 +24,8 @@ class Modules
             ['functions'], []],
         'weddings' => ['Weddings', 'Weddings from enquiry to the big day: proposals, a portal where couples pay on their own timeline, choose add-ons and keep their guest list, checklist and budget, a floor and seating planner, and event orders for each team.', 'heart',
             ['weddings'], []],
+        'loyalty' => ['Loyalty', 'Loyalty cards with stamps, points or both: printed cards staff scan or stamp, or a card in the guest’s online account. Earned at the till, on online orders and stays, and used at the till.', 'heart',
+            ['loyalty'], []],
         'memberships' => ['Memberships', 'Membership plans, card subscriptions and renewals, member prices, and a password-protected account for members and anyone who books.', 'users',
             ['members'], []],
         'spa' => ['Spa', 'Treatments and therapists, treatment rooms and the thermal suite, products used and sold, and online booking.', 'leaf',

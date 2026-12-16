@@ -52,6 +52,12 @@ class AccountController extends Controller
 
     private function on(Restaurant $r): void
     {
+        // Accounts come with Memberships, and with Loyalty (where the guest's card lives).
+        abort_unless($r->allows('members') || $r->allows('loyalty'), 404);
+    }
+
+    private function members(Restaurant $r): void
+    {
         abort_unless($r->allows('members'), 404);
     }
 
@@ -227,9 +233,20 @@ class AccountController extends Controller
         return back()->with('ok', 'Your details are saved.');
     }
 
+    /** Their loyalty card: a QR code staff scan at the till, and what they've collected. */
+    public function loyalty(Request $request, Restaurant $restaurant, \App\Services\Loyalty $loyalty)
+    {
+        $g = $this->guard($request, $restaurant);
+        abort_unless($restaurant->allows('loyalty'), 404);
+        $card = $loyalty->accountCard($restaurant, $g);
+        return view('public.account.loyalty', ['r' => $restaurant, 'g' => $g, 'tab' => 'loyalty', 'card' => $card, 'x' => $loyalty->scheme($restaurant),
+            'summary' => $loyalty->summary($restaurant), 'moves' => $card->moves()->limit(12)->get()]);
+    }
+
     public function membership(Request $request, Restaurant $restaurant, Memberships $members)
     {
         $g = $this->guard($request, $restaurant);
+        $this->members($restaurant);
         $m = $g->memberships()->whereIn('status', ['active', 'past_due', 'pending'])->with('plan', 'payments')->first();
         if ($request->query('paid') && $m && $m->stripe_session && $request->query('session_id') === $m->stripe_session && app(\App\Services\Payments::class)->enabled()) {
             // Back from paying: check with Stripe straight away rather than waiting for the webhook.
@@ -249,6 +266,7 @@ class AccountController extends Controller
     public function join(Request $request, Restaurant $restaurant, MembershipPlan $plan, Memberships $members)
     {
         $g = $this->guard($request, $restaurant);
+        $this->members($restaurant);
         abort_unless($plan->restaurant_id === $restaurant->id && $plan->active && $plan->public, 404);
         $pay = $request->input('pay') === 'link' ? 'link' : 'card';
         $m = $members->join($restaurant, $g, $plan, $pay);
@@ -259,6 +277,7 @@ class AccountController extends Controller
     public function pay(Request $request, Restaurant $restaurant, Memberships $members)
     {
         $g = $this->guard($request, $restaurant);
+        $this->members($restaurant);
         $m = $g->memberships()->whereIn('status', ['pending', 'active', 'past_due'])->firstOrFail();
         return redirect()->away($members->checkout($m, route('public.account.membership', $restaurant)));
     }
@@ -266,6 +285,7 @@ class AccountController extends Controller
     public function card(Request $request, Restaurant $restaurant, Memberships $members)
     {
         $g = $this->guard($request, $restaurant);
+        $this->members($restaurant);
         $m = $g->membership() ?? abort(404);
         return redirect()->away($members->cardPortal($m, route('public.account.membership', $restaurant)));
     }
@@ -273,6 +293,7 @@ class AccountController extends Controller
     public function cancel(Request $request, Restaurant $restaurant, Memberships $members)
     {
         $g = $this->guard($request, $restaurant);
+        $this->members($restaurant);
         $m = $g->memberships()->whereIn('status', ['pending', 'active', 'past_due'])->firstOrFail();
         $members->cancel($m);
         return back()->with('ok', $m->fresh()->status === 'cancelled' ? 'Your membership is cancelled.' : 'Your membership won’t renew. You keep your benefits until ' . $m->renews_on->format(\App\Support\Region::fmt('j F Y')) . '.');

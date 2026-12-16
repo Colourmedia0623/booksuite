@@ -721,6 +721,7 @@
 		var t = '<div><span>Subtotal</span><span>' + money(c.subtotal) + '</span></div>';
 		if (c.discount) { t += '<div><span>Discount' + (c.discount_note ? ' (' + esc(c.discount_note) + ')' : '') + '</span><span>−' + money(c.discount) + '</span></div>'; }
 		if (c.service) { t += '<div><span>Service ' + c.service_percent + '%</span><span>' + money(c.service) + '</span></div>'; }
+		if (c.loyalty) { t += '<div class="ly"><span>♥ ' + esc(c.loyalty.holder) + '</span><span>' + [c.loyalty.stamps != null ? c.loyalty.stamps + '/' + c.loyalty.needed + ' stamps' : '', c.loyalty.points != null ? c.loyalty.points + ' pts' : ''].filter(Boolean).join(' · ') + '</span></div>'; }
 		if (c.paid) { t += '<div><span>Paid</span><span>−' + money(c.paid) + '</span></div>'; }
 		t += '<div class="big"><span>' + (c.paid ? 'Left to pay' : 'Total') + '</span><span>' + money(c.paid ? c.due : c.total) + '</span></div>';
 		$('[data-btotals]').innerHTML = t;
@@ -731,6 +732,7 @@
 		var onTab = !c.table_id && c.id !== S.freshId;
 		$$('[data-act="totab"]').forEach(function (x) { x.textContent = onTab ? 'Add to tab' : 'Add to tab'; });
 		$$('[data-act="park"]').forEach(function (x) { x.hidden = !c.table_id; });
+		$$('[data-act="loyalty"]').forEach(function (x) { x.hidden = !(S.state && S.state.loyalty); x.classList.toggle('on', !!c.loyalty); x.textContent = c.loyalty ? '♥ ' + c.loyalty.holder.split(' ')[0] + (c.loyalty.rewards && c.loyalty.rewards.length && !c.loyalty.used ? ' · reward!' : '') : 'Loyalty'; });
 		// Rooms & stays switched on: the bill can go straight onto a guest's room.
 		$$('[data-act="toroom"]').forEach(function (x) { x.hidden = !(S.state && S.state.rooms) || Off.on || !(c.items || []).some(function (i) { return i.status !== 'void'; }); });
 		$('[data-act=send]').disabled = !held;
@@ -909,6 +911,33 @@
 										api('GET', p).then(function (k) { if (k.check && k.check.status === 'paid') { clearInterval(timer); finish(null); gotCheck(k); } }).catch(function () {});
 									}, 3000);
 								} }).then(function () { clearInterval(timer); return api('GET', p).then(gotCheck); });
+						});
+					});
+			},
+			loyalty: function () {
+				if (Off.on) { toast('Loyalty cards need the internet. Try again when the till is back online.', true); return Promise.resolve(); }
+				var L = c.loyalty;
+				if (L) {
+					var bal = [L.stamps != null ? L.stamps + ' of ' + L.needed + ' stamps' : '', L.points != null ? L.points + ' points' : ''].filter(Boolean).join(' · ');
+					var choices = (L.rewards || []).map(function (w) { return { label: w.label + ' (−' + money(w.pence) + ')', cls: 'primary' }; });
+					choices.push({ label: 'Take the card off this bill', cls: 'ghost' });
+					return ask({ title: L.holder + ' · ' + L.code, text: bal + (L.used ? '. On this bill: ' + L.used + '.' : (L.rewards && L.rewards.length ? '. A reward is ready.' : '. No reward ready yet. Stamps and points go on when the bill is paid.')), choices: choices })
+						.then(function (v) {
+							if (!v) { return; }
+							if (v.choice === choices.length - 1) { return net('POST', p + '/loyalty/remove', {}).then(gotCheck); }
+							return net('POST', p + '/loyalty/redeem', { key: L.rewards[v.choice].key }).then(function (j) { gotCheck(j); toast('Reward on the bill. It comes off the card when the bill is paid.'); });
+						});
+				}
+				return ask({ title: S.state.loyalty || 'Loyalty card', text: 'Scan the card or type its number. Or find the guest by name, email or phone.', fields: [{ name: 'q', label: 'Card number or guest', placeholder: 'e.g. ABCD-EFGH' }], ok: 'Find',
+					onOpen: function (form, finish) { var i = $('input[name=q]', form); i.setAttribute('autocomplete', 'off'); i.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); finish({ q: i.value }); } }); } })
+					.then(function (v) {
+						if (!v || !String(v.q || '').trim()) { return; }
+						return net('POST', p + '/loyalty', { q: v.q }).then(function (j) {
+							if (j.check) { gotCheck(j); toast('Card added: ' + j.check.loyalty.holder); return; }
+							var m = j.matches || [];
+							if (!m.length) { toast('No card found for “' + v.q + '”.', true); return; }
+							return ask({ title: 'Which card?', choices: m.map(function (x) { return { label: x.holder + ' · ' + x.code + (x.contact ? ' · ' + x.contact : '') }; }) })
+								.then(function (w) { if (!w) { return; } return net('POST', p + '/loyalty', { id: m[w.choice].id }).then(function (k) { gotCheck(k); toast('Card added: ' + k.check.loyalty.holder); }); });
 						});
 					});
 			},

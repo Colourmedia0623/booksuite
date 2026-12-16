@@ -122,6 +122,7 @@ class TillController extends Controller
                 return ['name' => $g['tax'], 'rates' => collect($g['rates'])->map(fn ($l, $k) => [(string) $k, $l])->values(), 'default' => (string) $g['rate'], 'standard' => (string) max(array_map('floatval', array_keys($g['rates'])))];
             })(),
             'rooms' => $restaurant->allows('stays') && $restaurant->stayUnits()->exists(),
+            'loyalty' => $restaurant->allows('loyalty') ? app(\App\Services\Loyalty::class)->scheme($restaurant)['name'] : null,
             'screen' => (function () {
                 $set = (array) ($this->till->onTill?->settings ?? []);
                 return ['favourites' => array_values((array) ($set['favourites'] ?? [])), 'itemImages' => (bool) ($set['item_images'] ?? false), 'layout' => in_array($set['layout'] ?? 'buttons', ['tabs', 'buttons', 'side'], true) ? ($set['layout'] ?? 'buttons') : 'buttons', 'images' => (bool) ($set['images'] ?? true), 'start' => ($set['start'] ?? 'sale') === 'tables' ? 'tables' : 'sale'];
@@ -190,6 +191,7 @@ class TillController extends Controller
             'subtotal' => $c->subtotal(), 'discount' => $c->discount(), 'discount_note' => $c->discount_note, 'service_percent' => $c->service_percent, 'service' => $c->service(),
             'total' => $c->total(), 'paid' => $c->paid(), 'due' => $c->due(), 'vat' => $c->vat(),
             'payments' => $c->payments->map(fn ($p) => ['id' => $p->id, 'method' => $p->method, 'amount' => $p->amount_pence, 'tip' => $p->tip_pence, 'status' => $p->status])->values(),
+            'loyalty' => $c->restaurant->allows('loyalty') ? app(\App\Services\Loyalty::class)->forTill($c) : null,
         ];
     }
 
@@ -432,6 +434,53 @@ class TillController extends Controller
         $this->mine($restaurant, $check);
         $d = $request->validate(['percent' => 'nullable|integer|min:0|max:100', 'amount' => 'nullable|numeric|min:0|max:100000', 'note' => 'nullable|string|max:120', 'pin' => 'nullable|string|max:6']);
         $this->till->discount($check, $staff, isset($d['percent']) ? (int) $d['percent'] : null, isset($d['amount']) ? (int) round($d['amount'] * 100) : null, $d['note'] ?? null, $d['pin'] ?? null);
+        return $this->fresh($request, $restaurant, $check);
+    }
+
+    // ---- Loyalty ----------------------------------------------------------
+
+    /**
+     * Scan or type a card number to put the card on the bill straight away, or search by name, email or
+     * phone and get a list to choose from ({id} then attaches that card).
+     */
+    public function loyaltyFind(Request $request, Restaurant $restaurant, Check $check, \App\Services\Loyalty $loyalty)
+    {
+        $this->staff($request, $restaurant);
+        $this->mine($restaurant, $check);
+        abort_unless($restaurant->allows('loyalty'), 404);
+        $d = $request->validate(['q' => 'nullable|string|max:120', 'id' => 'nullable|integer']);
+        if (! empty($d['id'])) {
+            $card = \App\Models\LoyaltyCard::where('restaurant_id', $restaurant->id)->findOrFail($d['id']);
+        } else {
+            $found = $loyalty->find($restaurant, (string) ($d['q'] ?? ''));
+            if (count($found) !== 1 || \App\Models\LoyaltyCard::clean((string) ($d['q'] ?? '')) !== $found[0]->code) {
+                return response()->json(['matches' => collect($found)->map(fn ($c) => ['id' => $c->id, 'code' => $c->shownCode(), 'holder' => $c->holder(),
+                    'contact' => $c->guest ? \Illuminate\Support\Str::mask((string) ($c->guest->email ?: $c->guest->phone), '*', 3, -4) : null])->values()]);
+            }
+            $card = $found[0];
+        }
+        $loyalty->attach($check, $card);
+        return $this->fresh($request, $restaurant, $check);
+    }
+
+    public function loyaltyRedeem(Request $request, Restaurant $restaurant, Check $check, \App\Services\Loyalty $loyalty)
+    {
+        $staff = $this->staff($request, $restaurant);
+        $this->mine($restaurant, $check);
+        abort_unless($restaurant->allows('loyalty'), 404);
+        $d = $request->validate(['key' => 'required|string|max:20']);
+        $loyalty->redeem($check, $d['key'], $staff);
+        return $this->fresh($request, $restaurant, $check);
+    }
+
+    public function loyaltyRemove(Request $request, Restaurant $restaurant, Check $check, \App\Services\Loyalty $loyalty)
+    {
+        $this->staff($request, $restaurant);
+        $this->mine($restaurant, $check);
+        if ($check->status !== 'open') {
+            throw \Illuminate\Validation\ValidationException::withMessages(['check' => 'This bill is already closed.']);
+        }
+        $loyalty->detach($check);
         return $this->fresh($request, $restaurant, $check);
     }
 
