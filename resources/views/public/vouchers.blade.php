@@ -2,9 +2,26 @@
 @section('title', 'Gift vouchers · ' . $r->name)
 @push('head')<style>:root { {!! $r->widgetVars() !!} }</style>@endpush
 @section('content')
-@php $amounts = $r->voucherAmounts(); $exp = $r->voucherExperiences(); $first = old('choice', $exp ? 'e0' : ($amounts[1] ?? $amounts[0] ?? 'custom')); @endphp
+@php
+  $amounts = $r->voucherAmounts(); $exp = $r->voucherExperiences(); $first = old('choice', $exp ? 'e0' : ($amounts[1] ?? $amounts[0] ?? 'custom'));
+  // Modern: the booking page's look, with the venue's photo filling the left.
+  $modern = $r->orderModern() || (\App\Support\DesignKit::resolve($r, 'booking')['style']['layout'] ?? '') === 'modern';
+  if ($modern) {
+    $D = \App\Support\DesignKit::resolve($r, 'booking'); $ds = $D['style'];
+    $vars = '--bp-bg:' . $ds['bg'] . ';--bp-panel:' . $ds['panel'] . ';--bp-radius:' . $ds['radius'] . 'px;--bp-head:' . $ds['headFont'] . ';--bp-body:' . $ds['bodyFont'] . ';--brand:' . $ds['accent'] . ';--brand-soft:' . $ds['accent'] . '1f;--brand-ink:' . $ds['accentInk'] . ';--w-text:' . $ds['ink'] . ';';
+  }
+@endphp
+@if ($modern)
+<div class="bm bm-full om vm" style="{{ $vars }}">
+  <div class="bm-split">
+    <div class="sh-hero bm-hero">@include('public.partials.hero-media', ['fallback' => $D['photo']])</div>
+    <div class="bm-side">
+      <div class="om-brand">@if ($D['logo'])<img src="{{ $D['logo'] }}" alt="{{ $r->name }}" class="bm-logo">@else<span class="sh-name">{{ $r->name }}</span>@endif</div>
+      <h1 class="bm-big">Give a gift voucher. <span>For a meal at {{ $r->name }}, sent by email.</span></h1>
+@else
 <div class="bookpage">
-  <div class="bookcard">
+@endif
+  <div class="bookcard {{ $modern ? 'om-card' : '' }}">
     <div class="bookcard-head"><h1>{{ $r->name }}</h1><p>Gift vouchers</p></div>
     <div class="bookcard-body">
       @if (! $on)
@@ -61,10 +78,16 @@
           })();
         </script>
       @endif
-      <p style="text-align:center;margin-top:16px"><a href="{{ $r->publicUrl() }}">Book a table instead</a></p>
+      <p style="text-align:center;margin-top:16px"><a href="{{ $r->publicUrl() }}">Book a table instead</a>@if ($r->allows('ordering')) · <a href="{{ route('public.order', $r) }}">Order food</a>@endif</p>
     </div>
   </div>
   @include('public.partials.legal-links')
   <p class="powered">Vouchers by <a href="{{ config('booksuite.site_url') }}">BookSuite</a></p>
+@if ($modern)
+    </div>
+  </div>
 </div>
+@else
+</div>
+@endif
 @endsection

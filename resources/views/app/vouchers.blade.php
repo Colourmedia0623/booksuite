@@ -3,7 +3,7 @@
 @section('heading', 'Gift vouchers')
 @php $r = $restaurant; $mgr = auth()->user()->can_($r, 'manager'); @endphp
 @section('actions')
-  @if ($r->sellsVouchers())<a class="btn btn-ghost" href="{{ route('public.vouchers', $r) }}" target="_blank" rel="noopener">@include('partials.icon', ['name' => 'globe']) Your voucher shop</a>@endif
+  @if ($r->showsVouchers())<a class="btn btn-ghost" href="{{ route('public.vouchers', $r) }}" target="_blank" rel="noopener">@include('partials.icon', ['name' => 'globe']) Gift voucher page</a>@endif
 @endsection
 @section('content')
 <form method="get" class="card vfind">
@@ -67,7 +67,7 @@
         <label class="switch" style="margin-bottom:12px"><input type="checkbox" name="voucher_custom" value="1" @checked($s['voucher_custom'])> Let buyers choose their own amount ({{ \App\Support\Region::money(1000) }} to {{ \App\Support\Region::money(50000) }})</label>
         <label class="field"><span>Experiences <small>(one per line: name | price)</small></span><textarea name="voucher_experiences" rows="3" maxlength="2000" placeholder="Afternoon tea for two | 45&#10;Tasting menu for two | 120">{{ $s['voucher_experiences'] }}</textarea></label>
         <button class="btn btn-primary">Save</button>
-        @if ($r->sellsVouchers())<p class="muted" style="font-size:13px;margin:12px 0 0">Your shop: <a href="{{ route('public.vouchers', $r) }}" target="_blank" rel="noopener">{{ route('public.vouchers', $r) }}</a></p>@endif
+        @if ($r->showsVouchers())<p class="muted" style="font-size:13px;margin:12px 0 0">Your shop: <a href="{{ route('public.vouchers', $r) }}" target="_blank" rel="noopener">{{ route('public.vouchers', $r) }}</a></p>@endif
       </form>
     @endif
   </div>
