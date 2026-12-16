@@ -66,7 +66,7 @@
           <div class="dish">
             <div class="dl">
               <span class="dn {{ $it->available ? '' : 'out' }}">{{ $it->name }}</span>
-              @if ($d['show_diet'] && $it->dietary)<span class="tags">{{ collect($it->dietary)->map(fn ($k) => MenuItem::DIETARY[$k][0] ?? '')->implode(' ') }}</span>@endif
+              @if ($d['show_diet'] && $it->dietary)<span class="tags">{{ collect($it->dietary)->map(fn ($k) => \App\Models\MenuItem::DIETARY[$k][0] ?? '')->implode(' ') }}</span>@endif
               @if ($price !== '')
                 @if ($d['price'] === 'dots')<span class="lead"></span><span class="pr">{{ $price }}</span>
                 @elseif ($d['price'] === 'right')<span class="sp"></span><span class="pr">{{ $price }}</span>
@@ -74,7 +74,7 @@
               @endif
             </div>
             @if ($d['show_desc'] && $it->description)<div class="dd">{{ $it->description }}</div>@endif
-            @if (($d['show_allergens'] && $it->allergens) || ($d['show_kcal'] && $it->kcal))<div class="alg">@if ($d['show_allergens'] && $it->allergens)Contains: {{ collect($it->allergens)->map(fn ($a) => strtolower(MenuItem::ALLERGENS[$a] ?? $a))->implode(', ') }}@endif @if ($d['show_kcal'] && $it->kcal) · {{ $it->kcal }} kcal @endif</div>@endif
+            @if (($d['show_allergens'] && $it->allergens) || ($d['show_kcal'] && $it->kcal))<div class="alg">@if ($d['show_allergens'] && $it->allergens)Contains: {{ collect($it->allergens)->map(fn ($a) => strtolower(\App\Models\MenuItem::ALLERGENS[$a] ?? $a))->implode(', ') }}@endif @if ($d['show_kcal'] && $it->kcal) · {{ $it->kcal }} kcal @endif</div>@endif
           </div>
         @endforeach
       </section>
@@ -84,7 +84,7 @@
   </div>
   @endif
   <footer>
-    @if ($pg['last'] && $d['show_diet'] && $used->isNotEmpty())<div class="key">@foreach ($used as $k)<span><b>{{ MenuItem::DIETARY[$k][0] ?? '' }}</b> {{ MenuItem::DIETARY[$k][1] ?? '' }}</span>@endforeach</div>@endif
+    @if ($pg['last'] && $d['show_diet'] && $used->isNotEmpty())<div class="key">@foreach ($used as $k)<span><b>{{ \App\Models\MenuItem::DIETARY[$k][0] ?? '' }}</b> {{ \App\Models\MenuItem::DIETARY[$k][1] ?? '' }}</span>@endforeach</div>@endif
     @if ($pg['last'] && $d['show_notice'])<p class="notice">Please tell us about any allergies before you order. Information on the 14 major allergens in each dish is available on request.@if ($menuP && $menuP->sections->flatMap->items->contains(fn ($i) => $i->kcal)) Adults need around 2000 kcal a day.@endif</p>@endif
     @if ($d['footer'])<div>{{ $d['footer'] }}</div>@endif
     @if ($d['deco'] === 'cutlery')@include('partials.menu-print-deco')@endif
