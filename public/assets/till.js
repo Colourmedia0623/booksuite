@@ -596,7 +596,7 @@
 
 	function loaded(st) {
 		if (st.locked) { showLock(); return; }
-		S.state = st;
+		S.state = st; S.anyPhotos = undefined;
 		paintTill(st);
 		if (!dlg.open) { pickTill(false); }
 		$('[data-staffname]').textContent = st.staff.name + (st.staff.manager ? ' (manager)' : '');
@@ -1100,10 +1100,11 @@
 			b.className = 'mi' + (it.available ? '' : ' out') + (it.options.length ? ' opt' : '') + (S.editTiles ? ' editing' : '') + (fav ? ' fav' : '');
 			if (it.colour && it.available) { paint(b, it.colour); }
 			b.innerHTML = '<b>' + esc(it.name) + '</b><span>' + (it.available ? money(it.price) : (it.pid ? 'Out of stock' : 'Sold out')) + '</span>' + (it.left ? '<small style="font-size:11px;color:#3c6146">' + esc(it.left) + ' left</small>' : '');
-			if (it.photo && S.state.screen && S.state.screen.itemImages) {
-				// The dish's photo on top, name and price underneath.
+			if (S.state.screen && S.state.screen.itemImages && (it.photo || anyPhotos())) {
+				// The dish's photo on top, name and price underneath. Dishes without a photo get a plain panel with their initials, so the tiles line up.
 				b.classList.add('withpic');
-				b.innerHTML = '<img src="' + esc(it.photo) + '" alt="" loading="lazy"><div class="mt">' + b.innerHTML + '</div>';
+				var ini = String(it.name || '').split(/\s+/).filter(Boolean).slice(0, 2).map(function (w) { return w.charAt(0).toUpperCase(); }).join('');
+				b.innerHTML = (it.photo ? '<img src="' + esc(it.photo) + '" alt="" loading="lazy">' : '<i class="nopic">' + esc(ini) + '</i>') + '<div class="mt">' + b.innerHTML + '</div>';
 			}
 			b.disabled = !it.available && !S.editTiles;
 			b.addEventListener('click', function () {
@@ -1111,6 +1112,11 @@
 				addItem(it);
 			});
 			return b;
+	}
+	/** Does any dish on this till have a photo? Worked out once. */
+	function anyPhotos() {
+		if (S.anyPhotos === undefined) { S.anyPhotos = ((S.state && S.state.menus) || []).some(function (m) { return (m.sections || []).some(function (sx) { return (sx.items || []).some(function (it) { return it.photo; }); }); }); }
+		return S.anyPhotos;
 	}
 	function favKeys() { return (S.state && S.state.screen && S.state.screen.favourites) || []; }
 	/** Favourites for this till, shown first on the home screen: dishes and drinks, and shortcuts to categories or menus. */

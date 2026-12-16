@@ -125,7 +125,7 @@ class TillController extends Controller
             'loyalty' => $restaurant->allows('loyalty') ? app(\App\Services\Loyalty::class)->scheme($restaurant)['name'] : null,
             'screen' => (function () {
                 $set = (array) ($this->till->onTill?->settings ?? []);
-                return ['favourites' => array_values((array) ($set['favourites'] ?? [])), 'itemImages' => (bool) ($set['item_images'] ?? false), 'layout' => in_array($set['layout'] ?? 'buttons', ['tabs', 'buttons', 'side'], true) ? ($set['layout'] ?? 'buttons') : 'buttons', 'images' => (bool) ($set['images'] ?? true), 'start' => ($set['start'] ?? 'sale') === 'tables' ? 'tables' : 'sale'];
+                return ['favourites' => array_values((array) ($set['favourites'] ?? [])), 'itemImages' => (bool) ($set['item_images'] ?? true), 'layout' => in_array($set['layout'] ?? 'buttons', ['tabs', 'buttons', 'side'], true) ? ($set['layout'] ?? 'buttons') : 'buttons', 'images' => (bool) ($set['images'] ?? true), 'start' => ($set['start'] ?? 'sale') === 'tables' ? 'tables' : 'sale'];
             })(),
             // What the till needs to keep working if the internet drops.
             'offline' => [

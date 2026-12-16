@@ -190,7 +190,8 @@ button { cursor: pointer; }
 .mi.withpic img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; display: block; }
 .mi.withpic .mt { padding: 8px 10px 10px; display: flex; flex-direction: column; gap: 2px; }
 .mi.withpic .mt span { color: #2b2f27; }
-.mi.withpic.out img { filter: grayscale(1) opacity(.5); }
+.mi.withpic .nopic { display: grid; place-items: center; width: 100%; aspect-ratio: 4 / 3; background: #e1ede3; color: #2b2f27; font-style: normal; font-weight: 800; font-size: 26px; letter-spacing: .04em; opacity: .85; }
+.mi.withpic.out img, .mi.withpic.out .nopic { filter: grayscale(1) opacity(.5); }
 .mpane .mitems:has(.withpic) { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
 .bacts [hidden] { display: none !important; }
 /* Options and extras as tiles (touch screens) */

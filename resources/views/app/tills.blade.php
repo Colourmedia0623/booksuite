@@ -48,7 +48,7 @@
             </select></label>
           </div>
           <label class="switch" style="margin-bottom:6px"><input type="checkbox" name="images" value="1" @checked($ps['images'] ?? true)> Show pictures on the category tiles (from the dishes’ photos)</label>
-          <label class="switch" style="margin-bottom:12px"><input type="checkbox" name="item_images" value="1" @checked($ps['item_images'] ?? false)> Show each dish’s photo on its tile</label>
+          <label class="switch" style="margin-bottom:12px"><input type="checkbox" name="item_images" value="1" @checked($ps['item_images'] ?? true)> Show each dish’s photo on its tile</label>
           @php $sell = $ps['sells'] ?? null; @endphp
           <p style="margin:0 0 4px;font-weight:700;font-size:13.5px">What this till sells</p>
           <p class="muted" style="font-size:12.5px;margin:0 0 8px">e.g. a spa till with just treatments and beauty products, and a bar till with just drinks.</p>
