@@ -288,7 +288,7 @@ class SiteModules
             ]],
             ['They come in', [
                 ['tables', 'Walk-ins and bookings on one calendar.'],
-                ['fulfilment', 'Guests scan the QR code on the table to order and pay.'],
+                ['tables', 'Staff take the order at the counter or the table, and it goes straight to the kitchen screen.'],
             ]],
             ['They order and pay', [
                 ['tables', 'A quick tap-to-sell till, with staff PINs.'],
