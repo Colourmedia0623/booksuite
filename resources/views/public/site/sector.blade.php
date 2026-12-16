@@ -27,6 +27,8 @@
   </div>
 </section>
 
+@include('public.site.fit')
+
 <section class="s2-secmods" id="modules">
   <div class="s2-wrap">
     <span class="s2-label" data-rv>Modules</span>

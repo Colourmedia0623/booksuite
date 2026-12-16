@@ -256,6 +256,198 @@ class SiteModules
         ],
     ];
 
+    /**
+     * "How it fits together" infographic on each sector page: one guest's journey in four steps,
+     * each line tagged with the module that does it ('marketing' is guest marketing, built in).
+     */
+    public const JOURNEYS = [
+        'restaurants' => ['title' => 'One guest, <em>from first click to next booking.</em>', 'stages' => [
+            ['They find you and book', [
+                ['tables', 'Guests book from your website, Google or Instagram, and only see times you can seat.'],
+                ['tables', 'Reminders by email and text. Guests confirm or cancel in one tap.'],
+                ['conferencing', 'Parties and private dining get a proposal they accept online.'],
+            ]],
+            ['They arrive', [
+                ['tables', 'The floor plan shows who’s in, with allergies and occasions in red.'],
+                ['tables', 'Walk-ins and the waitlist sit on the same calendar.'],
+            ]],
+            ['They order and pay', [
+                ['fulfilment', 'Orders from the table QR code go straight to the kitchen screen.'],
+                ['tables', 'The bill opens from the booking, and staff take payment with their PIN.'],
+                ['tables', 'Stock comes off as dishes sell.'],
+            ]],
+            ['They come back', [
+                ['marketing', 'A thank-you the next morning, with your review link and a book-again button.'],
+                ['marketing', 'Birthday and “we miss you” emails, to guests who said yes.'],
+            ]],
+        ]],
+        'cafes' => ['title' => 'A day at the café, <em>on one system.</em>', 'stages' => [
+            ['They book or order ahead', [
+                ['tables', 'Bookings for brunch or afternoon tea, only when you want them.'],
+                ['fulfilment', 'Collection orders from your own page, at the times you set.'],
+            ]],
+            ['They come in', [
+                ['tables', 'Walk-ins and bookings on one calendar.'],
+                ['fulfilment', 'Guests scan the QR code on the table to order and pay.'],
+            ]],
+            ['They order and pay', [
+                ['tables', 'A quick tap-to-sell till, with staff PINs.'],
+                ['fulfilment', 'Counter, table and collection orders all land on one board.'],
+                ['tables', 'Stock comes off as you sell.'],
+            ]],
+            ['They become regulars', [
+                ['memberships', 'A coffee club or subscription, with member prices.'],
+                ['marketing', 'Email regulars about new menus and events, with their say-so.'],
+            ]],
+        ]],
+        'takeaways' => ['title' => 'Every order, <em>with no commission.</em>', 'stages' => [
+            ['They order', [
+                ['fulfilment', 'Your own ordering page on your website and social media.'],
+                ['fulfilment', 'Collection times you control, and delivery areas by postcode.'],
+            ]],
+            ['You cook', [
+                ['fulfilment', 'Orders land on a live board that beeps, with notes clearly shown.'],
+                ['fulfilment', 'Move each order from new to preparing to ready.'],
+            ]],
+            ['They collect or you deliver', [
+                ['fulfilment', 'Card payments go straight to your own account.'],
+                ['tables', 'Phone and walk-in orders go on the same till.'],
+            ]],
+            ['They order again', [
+                ['marketing', 'Your ordering link on Instagram, Facebook and your Google profile.'],
+                ['marketing', 'Offers emailed to customers who said yes.'],
+            ]],
+        ]],
+        'delis' => ['title' => 'The counter, the café and online, <em>together.</em>', 'stages' => [
+            ['They order or book', [
+                ['fulfilment', 'Platters, hampers and lunch orders for collection, at the times you choose.'],
+                ['conferencing', 'Tickets for tasting evenings and private bookings.'],
+                ['tables', 'Gift vouchers sold online.'],
+            ]],
+            ['They come in', [
+                ['tables', 'A few café tables, booked or walk-in.'],
+                ['fulfilment', 'Collection orders waiting on one board.'],
+            ]],
+            ['They pay', [
+                ['tables', 'Counter, shelves and café on one till, with staff PINs.'],
+                ['tables', 'Vouchers taken at the till, and stock comes off as you sell.'],
+            ]],
+            ['They come back', [
+                ['marketing', 'Email regulars about new stock and tasting nights, with their say-so.'],
+            ]],
+        ]],
+        'farm-shops' => ['title' => 'The shop, the café and the farm, <em>on one system.</em>', 'stages' => [
+            ['They plan a visit', [
+                ['activities', 'Farm tours, workshops and pick-your-own, with places limited and paid online.'],
+                ['tables', 'Café tables booked for the busy weekends.'],
+                ['fulfilment', 'Veg boxes, meat boxes and Christmas orders for collection.'],
+            ]],
+            ['They arrive', [
+                ['activities', 'Session lists show who’s coming and how many.'],
+                ['conferencing', 'Private hire and events, with a function sheet for the team.'],
+            ]],
+            ['They shop and eat', [
+                ['tables', 'Shop and café on one till, with one stock list.'],
+                ['tables', 'One set of reports at the end of the day.'],
+            ]],
+            ['They come back', [
+                ['marketing', 'Email regulars about the new season, events and offers.'],
+            ]],
+        ]],
+        'hotels' => ['title' => 'One stay, <em>one bill.</em>', 'stages' => [
+            ['They book', [
+                ['accommodation', 'Rooms sold direct at your lowest price, with extras and packages.'],
+                ['conferencing', 'Conferences quoted with proposals accepted online.'],
+                ['weddings', 'Couples get their own planning page.'],
+            ]],
+            ['They stay', [
+                ['accommodation', 'Front desk and housekeeping lists for the day.'],
+                ['tables', 'Residents seated in your restaurants, with allergies on the booking.'],
+                ['spa', 'Treatments booked, with health notes in red.'],
+                ['golf', 'Tee times for residents and visitors.'],
+            ]],
+            ['They pay', [
+                ['accommodation', 'Dinner, drinks, treatments and rounds charged to the room.'],
+                ['accommodation', 'One bill, settled at check-out.'],
+            ]],
+            ['They come back', [
+                ['memberships', 'Spa and leisure memberships, with member prices.'],
+                ['marketing', 'A thank-you with your review link, and offers to guests who said yes.'],
+            ]],
+        ]],
+        'wedding-venues' => ['title' => 'From the show-round <em>to the last dance.</em>', 'stages' => [
+            ['They enquire and book', [
+                ['weddings', 'An enquiry page in your wedding colours, then a proposal they accept online.'],
+                ['weddings', 'Payment schedules and reminders that chase for you.'],
+            ]],
+            ['They plan', [
+                ['weddings', 'Their planning page: guests, seating, menu choices, checklist, budget and website.'],
+                ['accommodation', 'Wedding guests book rooms for the night.'],
+                ['spa', 'Treatments for the morning of the wedding.'],
+            ]],
+            ['The big day', [
+                ['weddings', 'An event order for each team: kitchen, bar, set-up and front of house.'],
+                ['weddings', 'Floor plan and seating, with allergies by table.'],
+                ['tables', 'The bar and extras on the same till.'],
+            ]],
+            ['They come back', [
+                ['tables', 'Anniversary dinners booked like any other table.'],
+                ['marketing', 'Couples and guests on your guest list, emailed only with their say-so.'],
+            ]],
+        ]],
+        'accommodation' => ['title' => 'Direct bookings, <em>less admin.</em>', 'stages' => [
+            ['They book', [
+                ['accommodation', 'Your own booking page with photos, beds, dogs and cots, and your lowest price on each date.'],
+                ['accommodation', 'Deposits taken online, and confirmation emails sent for you.'],
+            ]],
+            ['They stay', [
+                ['accommodation', 'Housekeeping lists for the day.'],
+                ['activities', 'Bike hire, tours and activities added when they book.'],
+                ['tables', 'Breakfast or dinner booked against the same guest.'],
+            ]],
+            ['They pay', [
+                ['accommodation', 'Hampers, late check-out and other extras on the same bill.'],
+                ['activities', 'Activities charged to the room.'],
+            ]],
+            ['They come back', [
+                ['marketing', 'A thank-you after the stay, with a review link and a book-again button.'],
+                ['marketing', '“We miss you” emails to guests who haven’t been back.'],
+            ]],
+        ]],
+        'leisure' => ['title' => 'Members and visitors, <em>one club.</em>', 'stages' => [
+            ['They book', [
+                ['spa', 'Spa days and treatments booked online, with health notes taken.'],
+                ['golf', 'Tee times, with booking windows for members and visitors.'],
+                ['facilities', 'Courts, classes and pool sessions, with places per session.'],
+            ]],
+            ['They arrive', [
+                ['spa', 'Day sheets for each therapist, and thermal suite capacity.'],
+                ['activities', 'Instructors and guides see who’s booked.'],
+            ]],
+            ['They pay', [
+                ['memberships', 'Member prices on every booking.'],
+                ['tables', 'The clubhouse restaurant, bar and pro shop on the same till.'],
+            ]],
+            ['They stay members', [
+                ['memberships', 'Subscriptions that renew, with renewal reminders.'],
+                ['marketing', 'Emails to members and visitors who said yes.'],
+            ]],
+        ]],
+    ];
+
+    /** What every sector shares, shown under the journey. */
+    public const SHARED = [
+        ['One guest list', 'Every booking, order and stay adds to the same profile.'],
+        ['One till', 'Every sale, with staff PINs.'],
+        ['One set of reports', 'Cash-up, VAT and takings together.'],
+        ['One monthly price', 'No fee on any booking or order.'],
+    ];
+
+    public static function journey(string $sector): ?array
+    {
+        return self::JOURNEYS[$sector] ?? null;
+    }
+
     /** Guest marketing: only what BookSuite does. */
     public const MARKETING = [
         ['Email campaigns', 'Write a campaign, choose who gets it (regulars, guests who stayed, birthdays this month, guests you have not seen for six months) and send it. See who opened and clicked.'],
