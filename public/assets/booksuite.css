@@ -2989,3 +2989,35 @@ body.wd-page { background: var(--wd-bg, #dde9f1); color: var(--w-text, #2b3a40);
 .ly-qr { width: 150px; height: 150px; background: #fff; border-radius: 12px; padding: 6px; }
 .ly-qr svg { width: 100%; height: 100%; display: block; }
 .ly-card-r code { font-size: 16px; font-weight: 700; letter-spacing: .1em; }
+
+/* Dining floor plan, in the look of the wedding planner: a drawn room, chairs round every table, a palette to add from. */
+.room { background: #f6f7f3; padding: 22px; }
+.room-canvas { background-color: #fff; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Cpath d='M40 0H0V40' fill='none' stroke='%23eceee8' stroke-width='1.2'/%3E%3C/svg%3E"); background-size: 40px 40px; outline: 4px solid #2b2f27; outline-offset: 0; margin: 4px; }
+.room .tbl { overflow: visible; background: #f4f2ea; border: 2px solid #6f7468; border-radius: 10px; box-shadow: none; }
+.room .tbl.round { border-radius: 50%; }
+.room .tbl.booth { border-radius: 10px 10px 6px 6px; border-top-width: 9px; }
+.room .tbl.offline { background: #f8f6f1; border-style: dashed; border-color: #a9a59a; }
+.tbl .chairs { position: absolute; inset: -2px; pointer-events: none; }
+.tbl .ch { position: absolute; width: 14px; height: 14px; border-radius: 50%; background: #fff; border: 2px solid #b9b4a6; box-sizing: border-box; }
+.tbl .ch.full { background: var(--st, #5f6d52); border-color: var(--st, #5f6d52); }
+.room .tbl .tn, .room .tbl > small, .room .tbl .tstate, .room .tbl .tdetail { position: relative; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.edit .tbl.sel { box-shadow: none; border-color: #d9822b; border-width: 3px; }
+/* Live states keep their colours; seated chairs take the table's colour. */
+.room .tbl.st-free { background: #fff; border-color: #8fa37f; }
+.room .tbl.st-later { background: #fff; border: 3px solid #b98a45; }
+.room .tbl.st-due { background: #b98a45; border: 3px solid #8f6a31; --st: #b98a45; }
+.room .tbl.st-arrived { background: #5e85a0; border: 3px solid #456a83; --st: #5e85a0; }
+.room .tbl.st-seated { background: #c2575b; border: 3px solid #9e3f43; --st: #c2575b; }
+.room .tbl.st-over { --st: #8f2f34; }
+/* Editor: palette on the left */
+.floor-wrap.fl-edit { grid-template-columns: 220px minmax(0, 1fr) 280px; align-items: start; }
+.fl-side h3 { margin: 0 0 6px; }
+.fl-group { margin: 12px 0 6px; font-size: 11.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3, #6f7468); }
+.fl-palette { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.fl-palette .fp-add { min-height: 74px; align-content: center; }
+.fl-palette .fp-add:hover { border-color: var(--violet, #5f6d52); }
+.fl-ico { display: block; border: 2px solid #5d6355; border-radius: 4px; margin-bottom: 4px; }
+.fl-ico-round, .fl-ico-oval { border-radius: 50%; }
+.fl-ico-booth { border-top-width: 5px; }
+@media (max-width: 1200px) { .floor-wrap.fl-edit { grid-template-columns: 200px minmax(0, 1fr); } .floor-wrap.fl-edit [data-panel] { grid-column: 1 / -1; } }
+@media (max-width: 760px) { .floor-wrap.fl-edit { grid-template-columns: 1fr; } .fl-palette { grid-template-columns: repeat(3, 1fr); } }

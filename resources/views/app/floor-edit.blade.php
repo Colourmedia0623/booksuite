@@ -23,10 +23,10 @@
   <button class="btn btn-ghost btn-sm" type="button" data-rename-area>Rename area</button>
   <button class="btn btn-ghost btn-sm" type="button" data-del-area>Remove area</button>
   <span style="flex:1"></span>
-  <select class="input" style="width:auto;height:36px;font-weight:700" data-add-preset aria-label="Add a table"><option value="">+ Add table…</option></select>
   <button class="btn btn-ghost btn-sm" type="button" data-grow>Taller area</button>
 </div>
-<div class="floor-wrap">
+<div class="floor-wrap fl-edit">
+  <div class="card fl-side"><h3>Add to the room</h3><div data-palette></div></div>
   <div class="room edit" data-room><div class="room-canvas" data-canvas></div></div>
   <div class="card" data-panel></div>
 </div>
