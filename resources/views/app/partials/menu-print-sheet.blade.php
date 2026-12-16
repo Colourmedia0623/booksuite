@@ -1,14 +1,14 @@
 {{-- One side of a printable menu. Needs $pg (the side), $d (the design) and the print page's helpers. --}}
+@php
+    $pw0 = $pg['word'] ?? null; $bigP = $pw0 !== null ? ($pw0 !== '' ? $pw0 : $d['title']) : $big; $w2 = $pg['word2'] ?? $d['word2']; $subP = $pg['subtitle'] ?? $d['subtitle'];
+    $hasWord = $pw0 !== null ? $pw0 !== '' : $d['word'] !== ''; $menuP = $pg['menu'];
+    $cols = array_fill(0, $d['columns'], []); $weight = array_fill(0, $d['columns'], 0);
+    foreach ($pg['secs'] as $sec) { $ci = array_keys($weight, min($weight))[0]; $cols[$ci][] = $sec; $weight[$ci] += 2 + $sec->items->count() * ($d['show_desc'] ? 1.6 : 1); }
+@endphp
 <div class="sheet sheet-{{ $pg['side'] }} {{ $pg['cover'] ? 'sheet-cover' : '' }}">
   @unless (in_array($d['deco'], ['leaf', 'cutlery'], true))@include('partials.menu-print-deco')@endunless
   @if ($ts === 'side')<div class="side-word"><span>{{ $bigP }}</span></div>@endif
   <div class="sheet-in">
-  @php
-    $pw0 = $pg['word'] ?? null; $bigP = $pw0 !== null ? ($pw0 !== '' ? $pw0 : $d['title']) : $big; $w2 = $pg['word2'] ?? $d['word2']; $subP = $pg['subtitle'] ?? $d['subtitle'];
-    $hasWord = $pw0 !== null ? $pw0 !== '' : $hasWord; $menuP = $pg['menu'];
-    $cols = array_fill(0, $d['columns'], []); $weight = array_fill(0, $d['columns'], 0);
-    foreach ($pg['secs'] as $sec) { $ci = array_keys($weight, min($weight))[0]; $cols[$ci][] = $sec; $weight[$ci] += 2 + $sec->items->count() * ($d['show_desc'] ? 1.6 : 1); }
-  @endphp
   <header>
     @if ($d['deco'] === 'leaf')@include('partials.menu-print-deco')@endif
     @switch($ts)
