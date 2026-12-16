@@ -567,6 +567,16 @@ class TillController extends Controller
         return $this->fresh($request, $restaurant, $into);
     }
 
+    /** Split by item: the chosen items go on a separate bill to pay now. */
+    public function split(Request $request, Restaurant $restaurant, Check $check)
+    {
+        $staff = $this->staff($request, $restaurant);
+        $this->mine($restaurant, $check);
+        $d = $request->validate(['items' => 'required|array|max:200', 'items.*' => 'integer|min:0|max:999']);
+        $new = $this->till->splitOff($check, $d['items'], $staff);
+        return $this->fresh($request, $restaurant, $new);
+    }
+
     public function move(Request $request, Restaurant $restaurant, Check $check)
     {
         $staff = $this->staff($request, $restaurant);

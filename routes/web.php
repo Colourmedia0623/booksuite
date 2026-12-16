@@ -320,6 +320,7 @@ Route::middleware('auth')->group(function () {
             Route::post('/till/checks/{check}/spa', [\App\Http\Controllers\App\TillController::class, 'addSpa']);
             Route::post('/till/checks/{check}/send', [\App\Http\Controllers\App\TillController::class, 'send']);
             Route::post('/till/checks/{check}/merge', [\App\Http\Controllers\App\TillController::class, 'merge']);
+            Route::post('/till/checks/{check}/split', [\App\Http\Controllers\App\TillController::class, 'split']);
             Route::post('/till/items/{item}/more', [\App\Http\Controllers\App\TillController::class, 'more']);
             Route::post('/till/items/{item}/less', [\App\Http\Controllers\App\TillController::class, 'less']);
             Route::post('/till/tiles', [\App\Http\Controllers\App\TillController::class, 'tiles']);

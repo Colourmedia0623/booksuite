@@ -1,7 +1,7 @@
 @extends('layouts.app')
 @section('title', 'Till log')
 @section('heading', 'Till log')
-@php $r = $restaurant; $labels = ['no_sale' => 'No sale (drawer opened)', 'drawer' => 'Drawer opened', 'unlock' => 'Unlocked', 'open' => 'Opened a bill', 'send' => 'Sent to kitchen', 'void' => 'Voided an item', 'void_check' => 'Cancelled a bill', 'discount' => 'Discount', 'service' => 'Service charge', 'move' => 'Moved a bill', 'custom_item' => 'Other item']; @endphp
+@php $r = $restaurant; $labels = ['split' => 'Split a bill', 'no_sale' => 'No sale (drawer opened)', 'drawer' => 'Drawer opened', 'unlock' => 'Unlocked', 'open' => 'Opened a bill', 'send' => 'Sent to kitchen', 'void' => 'Voided an item', 'void_check' => 'Cancelled a bill', 'discount' => 'Discount', 'service' => 'Service charge', 'move' => 'Moved a bill', 'custom_item' => 'Other item']; @endphp
 @section('actions')<a class="btn btn-ghost" href="{{ route('app.till.staff', $r) }}">← Till staff</a>@endsection
 @section('content')
 <div class="menu-tabs">

@@ -4,7 +4,7 @@
 	if (!root) { return; }
 	var base = root.getAttribute('data-base');
 	var csrf = document.querySelector('meta[name=csrf-token]').content;
-	var S = { state: null, check: null, menu: 0, section: null, pin: '', idleTimer: null, sale: null };
+	var S = { state: null, check: null, menu: 0, section: null, pin: '', idleTimer: null, sale: null, split: {}, splitBack: null };
 	var $ = function (s, el) { return (el || root).querySelector(s); };
 	var $$ = function (s, el) { return Array.prototype.slice.call((el || root).querySelectorAll(s)); };
 	var dlg = $('[data-dlg]'), dlgForm = $('[data-dlgform]');
@@ -704,7 +704,16 @@
 	function gotCheck(j) {
 		if (j.closed) { S.check = null; refresh(); if (S.sale) { showSale(); } else { show(S.view === 'tabs' ? 'tabs' : 'tables'); } return; }
 		S.check = j.check;
-		if (S.check.status === 'paid') { var done = S.check; toast('Paid in full. Bill closed.'); S.check = null; refresh(); if (S.sale) { showSale(); } else { show(S.view === 'tabs' ? 'tabs' : 'tables'); } afterPaid(done); return; }
+		if (S.check.status === 'paid') {
+			var done = S.check, back = S.splitBack; S.check = null; delete S.split[done.id];
+			if (back && back !== done.id) {
+				// A split-off bill is paid: back to the rest of the main bill.
+				S.splitBack = null; toast('Paid. Back to the rest of the bill.'); afterPaid(done);
+				api('GET', '/checks/' + back).then(function (k) { gotCheck(k); }).catch(function () { refresh(); show(S.view === 'tabs' ? 'tabs' : 'tables'); });
+				return;
+			}
+			S.splitBack = null; toast('Paid in full. Bill closed.'); refresh(); if (S.sale) { showSale(); } else { show(S.view === 'tabs' ? 'tabs' : 'tables'); } afterPaid(done); return;
+		}
 		if (S.check.status !== 'open') { toast('That bill is closed.'); S.check = null; refresh(); return; }
 		show('bill'); renderBill();
 		if (!$('[data-mitems]').children.length) { renderMenu(); }
@@ -829,6 +838,42 @@
 		var why = ['Sent back', 'Wrong order', 'Not wanted', 'Spilled or dropped', 'Waste', 'Other'];
 		return ask({ title: 'Why is ' + name + ' coming off?', choices: why.map(function (w) { return { label: w }; }) }).then(function (v) { return v && v.choice != null ? why[v.choice] : null; });
 	}
+	/** Payments that have gone through on a bill. */
+	function paidCount(c) { return (c.payments || []).filter(function (pm) { return pm.status === 'done'; }).length; }
+	/** Split the bill: equally between a number of people, or by what each person had. */
+	function splitBill(c) {
+		return ask({ title: 'Split the bill · ' + money(c.due), text: 'How do you want to split it?', choices: [{ label: 'Split equally', cls: 'primary' }, { label: 'By what each person had' }] }).then(function (v) {
+			if (!v) { return; }
+			if (v.choice === 0) {
+				return ask({ title: 'Split equally', text: money(c.due) + ' between…', fields: [{ name: 'ways', label: 'Number of people', type: 'number', inputmode: 'numeric', value: String(Math.max(2, c.covers || 2)) }], ok: 'Split' }).then(function (x) {
+					if (!x) { return; }
+					var n = Math.round(+x.ways || 0);
+					if (n < 2 || n > 30) { toast('Split between 2 and 30 people.', true); return; }
+					S.split[c.id] = { ways: n, start: paidCount(c) };
+					return act('pay');
+				});
+			}
+			if (Off.on) { toast('Splitting by item needs the internet. Split equally for now.', true); return; }
+			var lines = c.items.filter(function (i) { return i.status !== 'void' && i.qty > 0; });
+			if (lines.length < 2 && !(lines[0] && lines[0].qty > 1)) { toast('There’s only one item on this bill.', true); return; }
+			var fields = lines.map(function (i) {
+				var o = []; for (var q = 0; q <= i.qty; q++) { o.push([q, q === 0 ? '—' : q + (i.qty > 1 ? ' of ' + i.qty : '') + ' · ' + money(q * i.unit)]); }
+				return { name: 'i' + i.id, label: i.name + (i.options && i.options.length ? ' (' + i.options.join(', ') + ')' : ''), type: 'select', options: o, value: 0 };
+			});
+			return ask({ title: 'What is this person paying for?', text: 'Choose their items. They go on a separate bill to pay now; the rest stays on this one.', fields: fields, ok: 'Pay for these' }).then(function (x) {
+				if (!x) { return; }
+				var items = {}, n = 0;
+				lines.forEach(function (i) { var q = +x['i' + i.id] || 0; if (q > 0) { items[i.id] = q; n += q; } });
+				if (!n) { toast('Choose at least one item.', true); return; }
+				return net('POST', '/checks/' + c.id + '/split', { items: items }).then(function (j) {
+					S.splitBack = c.id;
+					gotCheck(j);
+					toast('Separate bill for ' + money(j.check.due) + '.');
+					setTimeout(function () { act('pay'); }, 300);
+				});
+			});
+		});
+	}
 	function act(name) {
 		var c = S.check;
 		if (!c) { if (name !== 'details') { toast('Add something to the sale first.'); } return; }
@@ -906,12 +951,34 @@
 					});
 			},
 			pay: function () {
-				var due = c.due;
-				if (due <= 0) { toast('Nothing left to pay on this bill.'); return Promise.resolve(); }
+				var full = c.due;
+				if (full <= 0) { toast('Nothing left to pay on this bill.'); return Promise.resolve(); }
 				var pence = function (v) { return Math.round((parseFloat(String(v || '0').replace(/[^0-9.]/g, '')) || 0) * 100); };
-				return ask({ title: 'Take payment · ' + money(due), text: 'How is the guest paying?', choices: [{ label: 'Card machine', cls: 'primary' }, { label: 'Cash' }, { label: 'Guest pays on their phone' }].concat(S.state.rooms && !Off.on ? [{ label: 'Charge to a room' }] : []) })
+				var sp = S.split[c.id];
+				if (sp) {
+					// Splitting equally: each share is what's left, divided by the shares still to pay.
+					var done = paidCount(c) - sp.start, left = Math.max(1, sp.ways - done), share = left <= 1 ? full : Math.round(full / left);
+					return ask({ title: 'Split ' + sp.ways + ' ways · ' + money(full) + ' left', text: 'Share ' + Math.min(sp.ways, done + 1) + ' of ' + sp.ways + '.', choices: [{ label: 'Pay share ' + Math.min(sp.ways, done + 1) + ' · ' + money(share), cls: 'primary' }, { label: 'Pay all that’s left · ' + money(full) }, { label: 'Stop splitting', cls: 'ghost' }] })
+						.then(function (v) {
+							if (!v) { return; }
+							if (v.choice === 2) { delete S.split[c.id]; toast('Not splitting any more.'); return; }
+							var before = paidCount(c);
+							return takePay(v.choice === 0 ? share : full, true).then(function () {
+								var ck = S.check;
+								if (!ck || ck.id !== c.id) { delete S.split[c.id]; return; }
+								if (ck.due > 0 && paidCount(ck) > before) { toast(money(ck.due) + ' left to pay.'); setTimeout(function () { act('pay'); }, 350); }
+							});
+						});
+				}
+				return takePay(full, false);
+				function takePay(due, isShare) {
+				var opts = isShare ? [{ label: 'Card machine', cls: 'primary' }, { label: 'Cash' }] : [{ label: 'Card machine', cls: 'primary' }, { label: 'Cash' }, { label: 'Guest pays on their phone' }].concat(S.state.rooms && !Off.on ? [{ label: 'Charge to a room' }] : []);
+				var splitAt = isShare ? -1 : opts.length;
+				if (!isShare) { opts.push({ label: 'Split the bill', cls: 'ghost' }); }
+				return ask({ title: (isShare ? 'Pay a share · ' : 'Take payment · ') + money(due), text: 'How is the guest paying?', choices: opts })
 					.then(function (v) {
 						if (!v) { return; }
+						if (v.choice === splitAt) { return splitBill(c); }
 						if (v.choice === 0 && S.state.card && !Off.on) { return cardMachine(c, due, pence); }
 						if (v.choice === 0) {
 							return ask({ title: 'Card machine · ' + money(due), text: 'Enter what went through on the card machine. Any tip the guest added there goes in Tip.', fields: [{ name: 'amount', label: 'Towards the bill (' + CUR.s + ')', type: 'number', step: '0.01', inputmode: 'decimal', value: (due / 100).toFixed(2) }, { name: 'tip', label: 'Tip (' + CUR.s + ')', type: 'number', step: '0.01', inputmode: 'decimal', value: '0' }], ok: 'Paid' })
@@ -942,6 +1009,7 @@
 								} }).then(function () { clearInterval(timer); return api('GET', p).then(gotCheck); });
 						});
 					});
+				}
 			},
 			loyalty: function () {
 				if (Off.on) { toast('Loyalty cards need the internet. Try again when the till is back online.', true); return Promise.resolve(); }

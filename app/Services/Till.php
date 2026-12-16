@@ -362,6 +362,55 @@ class Till
         return $into->fresh();
     }
 
+    /**
+     * Split a bill by item: the chosen items (some or all of a line) move to a new bill of their own, for one
+     * person to pay now. The rest stays on this bill. $qtys is item id => how many.
+     */
+    public function splitOff(Check $from, array $qtys, PosStaff $by): Check
+    {
+        $this->mustBeOpen($from);
+        $from->load('items', 'payments', 'table');
+        $pick = [];
+        foreach ($qtys as $id => $q) {
+            $q = (int) $q;
+            if ($q <= 0) { continue; }
+            $i = $from->items->firstWhere('id', (int) $id);
+            if (! $i || $i->status === 'void' || $q > $i->qty) {
+                throw ValidationException::withMessages(['items' => 'Those items aren’t on this bill any more. Try again.']);
+            }
+            $pick[$i->id] = [$i, $q];
+        }
+        if (! $pick) {
+            throw ValidationException::withMessages(['items' => 'Choose at least one item.']);
+        }
+        $live = $from->items->where('status', '!=', 'void');
+        if (count($pick) === $live->count() && collect($pick)->every(fn ($x) => $x[1] === $x[0]->qty)) {
+            throw ValidationException::withMessages(['items' => 'That’s everything on the bill. Just take the payment instead.']);
+        }
+        $moving = collect($pick)->sum(fn ($x) => $x[1] * $x[0]->unit_pence);
+        if ($from->paid() > 0 && $from->subtotal() - $moving < $from->paid()) {
+            throw ValidationException::withMessages(['items' => 'Part of this bill is already paid, so not all of that can come off it.']);
+        }
+        return DB::transaction(function () use ($from, $pick, $by) {
+            $name = trim(($from->table?->name ?? $from->name ?? ('Bill ' . $from->number)) . ' · split');
+            $new = $this->open($from->restaurant, $by, null, 1, mb_substr($name, 0, 60));
+            $new->update(['service_percent' => $from->service_percent, 'booking_id' => $from->booking_id]);
+            foreach ($pick as [$i, $q]) {
+                if ($q === $i->qty) {
+                    $i->update(['check_id' => $new->id]);
+                } else {
+                    $i->update(['qty' => $i->qty - $q]);
+                    $copy = $i->replicate();
+                    $copy->check_id = $new->id;
+                    $copy->qty = $q;
+                    $copy->save();
+                }
+            }
+            $this->audit($from->restaurant, $by, 'split', $from, ['to' => $new->number, 'items' => array_sum(array_map(fn ($x) => $x[1], $pick))]);
+            return $new->fresh();
+        });
+    }
+
     /** Close a bill with nothing on it, or void a whole bill (manager). */
     public function voidCheck(Check $c, PosStaff $by, ?string $reason, ?string $pin): void
     {
