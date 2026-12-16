@@ -3067,3 +3067,8 @@ body.wd-page { background: var(--wd-bg, #dde9f1); color: var(--w-text, #2b3a40);
 .embed-body .lang-pick { position: static; margin: 8px auto 0; text-align: center; }
 .embed-body .lang-pick details > div { bottom: auto; left: 50%; transform: translateX(-50%); }
 .demo-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; } .demo-bar span { flex: 1; min-width: 200px; }
+.order-voucher { display: flex; align-items: center; gap: 12px; margin-top: 18px; padding: 14px 16px; border: 1.5px solid var(--line); border-radius: 14px; background: #fff; color: inherit; text-decoration: none; }
+.order-voucher:hover { border-color: var(--brand, #5f6d52); }
+.order-voucher svg { width: 26px; height: 26px; flex: none; color: var(--brand, #5f6d52); }
+.order-voucher span { flex: 1; display: grid; gap: 2px; } .order-voucher small { color: var(--muted, #6b6f66); font-size: 13px; }
+.order-voucher i { font-style: normal; font-size: 20px; }

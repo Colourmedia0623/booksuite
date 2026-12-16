@@ -44,7 +44,12 @@
             <label class="field"><span>Your email</span><input type="email" name="buyer_email" value="{{ old('buyer_email') }}" required maxlength="190" autocomplete="email"></label>
           </div>
           <p class="muted" style="font-size:13px">Vouchers are valid for {{ max(6, (int) $r->setting('voucher_months')) }} months and can be used over more than one visit. You’ll pay securely with Stripe; the money goes straight to {{ $r->name }}.</p>
-          <button class="btn btn-primary btn-lg" style="width:100%">Continue to payment</button>
+          @if ($demo ?? false)
+            <div class="notice notice-info">This is a demo: card payments aren’t switched on, so nothing is charged and no voucher is sent.</div>
+            <button type="button" class="btn btn-primary btn-lg" style="width:100%" disabled>Continue to payment</button>
+          @else
+            <button class="btn btn-primary btn-lg" style="width:100%">Continue to payment</button>
+          @endif
         </form>
         <script>
           (function () {

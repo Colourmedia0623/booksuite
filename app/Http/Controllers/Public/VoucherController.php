@@ -13,7 +13,8 @@ class VoucherController extends Controller
 {
     public function form(Restaurant $restaurant)
     {
-        return view('public.vouchers', ['r' => $restaurant, 'on' => $restaurant->sellsVouchers()]);
+        $sells = $restaurant->sellsVouchers();
+        return view('public.vouchers', ['r' => $restaurant, 'on' => $sells || $restaurant->showsVouchers(), 'demo' => ! $sells && $restaurant->showsVouchers()]);
     }
 
     public function buy(Request $request, Restaurant $restaurant, Payments $payments)

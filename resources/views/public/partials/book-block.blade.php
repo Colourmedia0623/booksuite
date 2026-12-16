@@ -11,7 +11,7 @@
   @case('links')
     <div class="bp-links">
       @if ($r->menus()->where('visible', true)->whereHas('sections.items')->exists())<a class="bookcard-menu" href="{{ $r->menuUrl() }}" @if ($embed) target="_blank" rel="noopener" @endif>{{ __('See our menu →') }}</a>@endif
-      @if ($r->sellsVouchers())<a class="bookcard-menu" href="{{ route('public.vouchers', $r) }}" @if ($embed) target="_blank" rel="noopener" @endif>{{ __('Buy a gift voucher →') }}</a>@endif
+      @if ($r->showsVouchers())<a class="bookcard-menu" href="{{ route('public.vouchers', $r) }}" @if ($embed) target="_blank" rel="noopener" @endif>{{ __('Buy a gift voucher →') }}</a>@endif
     </div>
     @break
   @case('photo')

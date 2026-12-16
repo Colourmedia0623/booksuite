@@ -124,6 +124,9 @@
           </form>
         </dialog>
       @endif
+      @if ($type !== 'table' && $type !== 'room' && $r->showsVouchers())
+        <a class="order-voucher" href="{{ route('public.vouchers', $r) }}" @if ($embed) target="_blank" rel="noopener" @endif>@include('partials.icon', ['name' => 'gift']) <span><b>Buy a gift voucher</b><small>Send one by email, or straight to you to give.</small></span><i aria-hidden="true">→</i></a>
+      @endif
     </div>
   </div>
   @include('public.partials.legal-links')

@@ -486,6 +486,12 @@ class Restaurant extends Model
         return (bool) $this->setting('vouchers_on') && $this->allows('vouchers') && $this->connect_ready && app(\App\Services\Payments::class)->enabled();
     }
 
+    /** Show gift vouchers to guests: on sale, or a demo business showing what the page looks like (no payment). */
+    public function showsVouchers(): bool
+    {
+        return $this->sellsVouchers() || ((bool) $this->setting('vouchers_on') && $this->allows('vouchers') && \App\Support\DemoReset::has($this));
+    }
+
     /** Fixed amounts in pence, e.g. [2500, 5000, 10000]. */
     public function voucherAmounts(): array
     {
