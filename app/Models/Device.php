@@ -24,9 +24,9 @@ class Device extends Model
 
     public function till() { return $this->belongsTo(Till::class); }
 
-    /** What the till's browser needs to print to it. */
+    /** What the till's browser needs to print to it. (Not $this->connection: that is the model's database connection.) */
     public function forTill(): array
     {
-        return ['id' => $this->id, 'name' => $this->name, 'kind' => $this->kind, 'connection' => $this->connection, 'address' => $this->address, 'width' => $this->width, 'drawer' => $this->drawer];
+        return ['id' => $this->id, 'name' => $this->name, 'kind' => $this->kind, 'connection' => $this->getAttribute('connection'), 'address' => $this->address, 'width' => $this->width, 'drawer' => $this->drawer];
     }
 }
