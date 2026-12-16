@@ -3072,3 +3072,16 @@ body.wd-page { background: var(--wd-bg, #dde9f1); color: var(--w-text, #2b3a40);
 .order-voucher svg { width: 26px; height: 26px; flex: none; color: var(--brand, #5f6d52); }
 .order-voucher span { flex: 1; display: grid; gap: 2px; } .order-voucher small { color: var(--muted, #6b6f66); font-size: 13px; }
 .order-voucher i { font-style: normal; font-size: 20px; }
+.dev-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+details.dev-row { display: block; }
+.dev-row summary { display: flex; align-items: center; gap: 12px; list-style: none; cursor: pointer; }
+.dev-row summary::-webkit-details-marker { display: none; }
+.dev-row summary > span:nth-child(2), .dev-row > span:nth-child(2) { flex: 1; display: grid; gap: 2px; min-width: 0; }
+.dev-row small { color: var(--muted, #6b6f66); font-size: 12.5px; }
+.dev-ic { width: 38px; height: 38px; border-radius: 10px; background: #eef1ea; display: grid; place-items: center; flex: none; }
+.dev-ic svg { width: 20px; height: 20px; }
+.dev-acts { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.dev-form { margin-top: 12px; padding: 14px; background: #faf8f4; border-radius: 12px; }
+.dev-msg { margin: 10px 0 0; padding: 8px 12px; border-radius: 10px; font-size: 13.5px; }
+.dev-msg.good { background: #e1ede3; } .dev-msg.bad { background: #f9e1e0; color: #8a1f22; }
+.dev-more { margin-top: 12px; font-size: 13.5px; } .dev-more summary { cursor: pointer; font-weight: 600; } .dev-more p { color: var(--muted, #6b6f66); }

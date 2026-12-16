@@ -1,12 +1,12 @@
 @extends('layouts.app')
 @section('title', 'Till log')
 @section('heading', 'Till log')
-@php $r = $restaurant; $labels = ['unlock' => 'Unlocked', 'open' => 'Opened a bill', 'send' => 'Sent to kitchen', 'void' => 'Voided an item', 'void_check' => 'Cancelled a bill', 'discount' => 'Discount', 'service' => 'Service charge', 'move' => 'Moved a bill', 'custom_item' => 'Other item']; @endphp
+@php $r = $restaurant; $labels = ['no_sale' => 'No sale (drawer opened)', 'drawer' => 'Drawer opened', 'unlock' => 'Unlocked', 'open' => 'Opened a bill', 'send' => 'Sent to kitchen', 'void' => 'Voided an item', 'void_check' => 'Cancelled a bill', 'discount' => 'Discount', 'service' => 'Service charge', 'move' => 'Moved a bill', 'custom_item' => 'Other item']; @endphp
 @section('actions')<a class="btn btn-ghost" href="{{ route('app.till.staff', $r) }}">← Till staff</a>@endsection
 @section('content')
 <div class="menu-tabs">
   <a href="{{ route('app.till.audit', $r) }}" class="{{ request('action') ? '' : 'on' }}">Everything</a>
-  @foreach (['void' => 'Voids', 'void_check' => 'Cancelled bills', 'discount' => 'Discounts', 'custom_item' => 'Other items'] as $k => $v)<a href="{{ route('app.till.audit', [$r, 'action' => $k]) }}" class="{{ request('action') === $k ? 'on' : '' }}">{{ $v }}</a>@endforeach
+  @foreach (['void' => 'Voids', 'void_check' => 'Cancelled bills', 'discount' => 'Discounts', 'custom_item' => 'Other items', 'no_sale' => 'No sales'] as $k => $v)<a href="{{ route('app.till.audit', [$r, 'action' => $k]) }}" class="{{ request('action') === $k ? 'on' : '' }}">{{ $v }}</a>@endforeach
 </div>
 <div class="card" style="padding:8px">
   @if ($list->isEmpty())<p class="muted" style="padding:14px;margin:0">Nothing yet.</p>@else

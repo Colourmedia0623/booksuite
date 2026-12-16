@@ -324,6 +324,8 @@ Route::middleware('auth')->group(function () {
             Route::post('/till/items/{item}/less', [\App\Http\Controllers\App\TillController::class, 'less']);
             Route::post('/till/tiles', [\App\Http\Controllers\App\TillController::class, 'tiles']);
             Route::post('/till/checks/{check}/discount', [\App\Http\Controllers\App\TillController::class, 'discount']);
+            Route::post('/till/nosale', [\App\Http\Controllers\App\TillController::class, 'noSale']);
+            Route::post('/till/drawer', [\App\Http\Controllers\App\TillController::class, 'drawerOpened']);
             Route::post('/till/checks/{check}/loyalty', [\App\Http\Controllers\App\TillController::class, 'loyaltyFind'])->middleware('throttle:60,1');
             Route::post('/till/checks/{check}/loyalty/redeem', [\App\Http\Controllers\App\TillController::class, 'loyaltyRedeem']);
             Route::post('/till/checks/{check}/loyalty/remove', [\App\Http\Controllers\App\TillController::class, 'loyaltyRemove']);
@@ -568,6 +570,10 @@ Route::middleware('auth')->group(function () {
             Route::get('/settings', [SettingsController::class, 'general'])->name('settings');
             Route::get('/settings/modules', [SettingsController::class, 'modules'])->name('settings.modules');
             Route::post('/settings/modules', [SettingsController::class, 'toggleModule'])->name('settings.modules.toggle');
+            Route::get('/settings/devices', [\App\Http\Controllers\App\DevicesController::class, 'index'])->name('settings.devices');
+            Route::post('/settings/devices', [\App\Http\Controllers\App\DevicesController::class, 'store'])->name('settings.devices.store');
+            Route::post('/settings/devices/{device}', [\App\Http\Controllers\App\DevicesController::class, 'update'])->name('settings.devices.update');
+            Route::post('/settings/devices/{device}/remove', [\App\Http\Controllers\App\DevicesController::class, 'remove'])->name('settings.devices.remove');
             Route::get('/settings/languages', [\App\Http\Controllers\App\LanguageSettingsController::class, 'index'])->name('settings.languages');
             Route::post('/settings/languages', [\App\Http\Controllers\App\LanguageSettingsController::class, 'save'])->name('settings.languages.save');
             Route::post('/settings', [SettingsController::class, 'saveGeneral']);

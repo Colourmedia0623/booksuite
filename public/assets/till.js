@@ -426,15 +426,19 @@
 	function heldLines(c, course) { return (c.items || []).filter(function (i) { return i.status === 'held' && (!course || i.course === course); }).map(function (i) { return Object.assign({}, i); }); }
 
 	// ---- Printing (through the device's normal printing: any printer) -----
-	function printHtml(html) {
-		var P = (S.state && S.state.printing) || { width: 80 }, w = P.width || 80;
-		var f = document.createElement('iframe'); f.setAttribute('aria-hidden', 'true'); f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden';
-		document.body.appendChild(f);
-		var d = f.contentWindow.document;
-		d.open();
-		d.write('<!doctype html><html><head><meta charset="utf-8"><title>&nbsp;</title><style>@page{size:' + w + 'mm auto;margin:0}html,body{margin:0}body{width:' + (w - 8) + 'mm;padding:3mm 4mm;font:12px/1.35 "Courier New",Courier,monospace;color:#000}h1{font-size:16px;margin:2px 0 4px;text-align:center}.c{text-align:center}.r{display:flex;justify-content:space-between;gap:6px}.r span:last-child{white-space:nowrap}.b{font-weight:700}.big{font-size:15px}hr{border:0;border-top:1px dashed #000;margin:6px 0}.s{font-size:10.5px}.k{font-size:17px;line-height:1.45}.k small{font-size:13px}.ind{padding-left:10px}</style></head><body>' + html + '</body></html>');
-		d.close();
-		setTimeout(function () { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) {} setTimeout(function () { f.remove(); }, 60000); }, 300);
+	/** Print on this till's printer for that job (receipt, kitchen or bar): a network printer straight away, otherwise normal printing. */
+	function device(role) { var D = (S.state && S.state.printing && S.state.printing.devices) || {}; return D[role] || null; }
+	function printHtml(html, role) {
+		var P = (S.state && S.state.printing) || { width: 80 }, d = device(role || 'receipt');
+		if (!window.BSPrint) { return; }
+		if (!d || d.connection === 'browser') { BSPrint.browserPrint(html, d ? d.width : P.width); return; }
+		BSPrint.send(d, html).catch(function (e) { toast(e.message + ' Printing here instead.', true); BSPrint.browserPrint(html, d.width); });
+	}
+	/** Open the cash drawer plugged into this till's receipt printer, and note it in the audit. */
+	function drawerReady() { var d = device('receipt'); return !!(d && d.drawer && d.connection !== 'browser' && d.address && window.BSPrint); }
+	function openDrawer(why) {
+		if (!drawerReady()) { return Promise.resolve(false); }
+		return BSPrint.drawer(device('receipt')).then(function () { if (why !== 'nosale') { api('POST', '/drawer', { why: why }).catch(function () {}); } return true; }).catch(function (e) { toast(e.message, true); return false; });
 	}
 	function stamp() { var d = new Date(); return d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) + ' ' + d.toTimeString().slice(0, 5); }
 	function printReceipt(c, kind) {
@@ -465,7 +469,19 @@
 	}
 	function printKitchen(c, lines) {
 		var P = S.state && S.state.printing;
-		if (!P || !P.kitchen || !lines.length) { return; }
+		if (!P || !lines.length) { return; }
+		var kd = device('kitchen'), bd = device('bar');
+		if (!P.kitchen && !kd && !bd) { return; }
+		// Drinks go to the bar printer when there is one; everything else to the kitchen printer (or normal printing).
+		if (bd) {
+			var drinks = lines.filter(function (i) { return +i.course === 9; }), food = lines.filter(function (i) { return +i.course !== 9; });
+			if (drinks.length) { kitchenTicket(c, drinks, 'bar'); }
+			if (food.length && (kd || P.kitchen)) { kitchenTicket(c, food, 'kitchen'); }
+			return;
+		}
+		kitchenTicket(c, lines, 'kitchen');
+	}
+	function kitchenTicket(c, lines, role) {
 		var html = '<div class="k"><div class="r b"><span>' + esc(c.label) + '</span><span>' + new Date().toTimeString().slice(0, 5) + '</span></div><div class="s">' + (c.covers ? c.covers + ' covers · ' : '') + (S.state.staff ? esc(S.state.staff.name) : '') + '</div><hr>', last = null;
 		lines.forEach(function (i) {
 			if (i.course !== last) { html += '<div class="b s">' + esc((COURSES[i.course] || '').toUpperCase()) + '</div>'; last = i.course; }
@@ -474,7 +490,7 @@
 			if (i.notes) { html += '<div class="ind"><small>“' + esc(i.notes) + '”</small></div>'; }
 		});
 		html += '</div>';
-		printHtml(html);
+		printHtml(html, role);
 	}
 	function afterPaid(c) {
 		var P = S.state && S.state.printing; if (!P || P.receipt === 'off') { return; }
@@ -541,6 +557,7 @@
 		$$('[data-go]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-go') === view); });
 		$('.tbar nav').style.visibility = view === 'lock' ? 'hidden' : '';
 		$('[data-lock]').style.visibility = view === 'lock' ? 'hidden' : '';
+		if ($('[data-nosale]')) { $('[data-nosale]').style.visibility = view === 'lock' ? 'hidden' : ''; }
 	}
 	function showLock() { S.pin = ''; dots(); S.state = null; S.check = null; S.sale = null; $('[data-staffname]').textContent = ''; show('lock'); }
 	function dots() {
@@ -568,6 +585,16 @@
 		api('POST', '/unlock', { pin: pin }).then(function (st) { if (!Off.on && st && st.staff) { rememberPin(pin, st.staff); } loaded(st); }).catch(function (e) { $('[data-pinmsg]').innerHTML = '<span class="err">' + esc(e.message) + '</span>'; });
 	}
 	$('[data-lock]').addEventListener('click', function () { api('POST', '/lock').then(showLock); });
+	// "No sale": open the drawer without a sale. Needs a manager; always in the audit.
+	var ns = $('[data-nosale]');
+	if (ns) {
+		ns.addEventListener('click', function () {
+			ask({ title: 'No sale', text: 'Open the cash drawer without a sale? This is noted in the till audit.', fields: [{ name: 'reason', label: 'Why? (optional)', placeholder: 'e.g. change for the float' }], ok: 'Open drawer' }).then(function (v) {
+				if (!v) { return; }
+				return guarded('POST', '/nosale', { reason: v.reason }).then(function () { return openDrawer('nosale'); }).then(function (ok) { if (ok) { toast('Drawer open.'); } });
+			}).catch(fail);
+		});
+	}
 
 	// Lock after the restaurant's idle time on this device too.
 	function poke() {
@@ -597,6 +624,7 @@
 	function loaded(st) {
 		if (st.locked) { showLock(); return; }
 		S.state = st; S.anyPhotos = undefined;
+		var nsb = $('[data-nosale]'); if (nsb) { nsb.hidden = !drawerReady(); }
 		paintTill(st);
 		if (!dlg.open) { pickTill(false); }
 		$('[data-staffname]').textContent = st.staff.name + (st.staff.manager ? ' (manager)' : '');
@@ -894,6 +922,7 @@
 								.then(function (x) {
 									if (!x) { return; }
 									var given = pence(x.tendered), tip = pence(x.tip), amount = Math.min(due, Math.max(0, given - tip));
+									openDrawer('cash');
 									return api('POST', p + '/pay', { method: 'cash', amount: amount, tip: tip, tendered: given }).then(function (j) {
 										var change = given - tip - amount; gotCheck(j); if (change > 0) { toast('Change to give: ' + money(change)); }
 									});

@@ -39,6 +39,12 @@ class TillController extends Controller
             'name' => $r->name, 'address' => trim(implode(', ', array_filter([$r->address, $r->town, $r->postcode]))),
             'phone' => $r->phone, 'vat' => $r->setting('vat_number'), 'serviceOptional' => (bool) $r->setting('service_optional'),
             'footer' => $r->setting('receipt_footer'), 'till' => $t?->name,
+            // Printers: this till's receipt printer (or one shared by every till), and the kitchen and bar printers.
+            'devices' => (function () use ($r, $t) {
+                $all = \App\Models\Device::where('restaurant_id', $r->id)->get();
+                $receipt = ($t ? $all->where('kind', 'receipt')->firstWhere('till_id', $t->id) : null) ?? $all->where('kind', 'receipt')->firstWhere('till_id', null);
+                return ['receipt' => $receipt?->forTill(), 'kitchen' => $all->firstWhere('kind', 'kitchen')?->forTill(), 'bar' => $all->firstWhere('kind', 'bar')?->forTill()];
+            })(),
         ];
     }
 
@@ -426,6 +432,24 @@ class TillController extends Controller
         $this->mine($restaurant, $item->check);
         $this->till->void($item, $staff, $request->input('reason'), $request->input('pin'));
         return $this->fresh($request, $restaurant, $item->check);
+    }
+
+    /** "No sale": open the cash drawer without a sale. Managers, or with a manager's PIN; always written in the audit. */
+    public function noSale(Request $request, Restaurant $restaurant)
+    {
+        $staff = $this->staff($request, $restaurant);
+        $d = $request->validate(['pin' => 'nullable|string|max:6', 'reason' => 'nullable|string|max:120']);
+        $ok = $this->till->approver($restaurant, $staff, $d['pin'] ?? null);
+        $this->till->audit($restaurant, $staff, 'no_sale', null, array_filter(['reason' => $d['reason'] ?? null, 'till' => $this->till->onTill?->name]), $ok === $staff ? null : $ok);
+        return response()->json(['ok' => true]);
+    }
+
+    /** The drawer opened for a cash payment or change: written in the audit too. */
+    public function drawerOpened(Request $request, Restaurant $restaurant)
+    {
+        $staff = $this->staff($request, $restaurant);
+        $this->till->audit($restaurant, $staff, 'drawer', null, array_filter(['till' => $this->till->onTill?->name, 'why' => mb_substr((string) $request->input('why'), 0, 40)]));
+        return response()->json(['ok' => true]);
     }
 
     public function discount(Request $request, Restaurant $restaurant, Check $check)

@@ -96,9 +96,9 @@
     <button class="btn btn-ghost">Save</button>
   </form>
   <div class="card" style="margin-top:18px">
-    <h2>Card machines</h2>
-    <p class="muted" style="margin-top:-4px;font-size:13.5px">Link a Stripe, SumUp or Dojo card machine so the till sends the amount to it and records the payment by itself.</p>
-    <a class="btn btn-ghost" href="{{ route('app.cards', $r) }}">Set up card machines</a>
+    <h2>Card machines, printers and cash drawers</h2>
+    <p class="muted" style="margin-top:-4px;font-size:13.5px">Link a card machine so the till sends the amount to it, add receipt, kitchen and bar printers, and open the cash drawer from the till.</p>
+    <a class="btn btn-ghost" href="{{ route('app.settings.devices', $r) }}">Devices</a>
   </div>
 </div>
 </div>

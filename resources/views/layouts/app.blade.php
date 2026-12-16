@@ -151,6 +151,7 @@
           <a class="{{ request()->routeIs('app.settings', 'app.settings.rules', 'app.settings.deposits', 'app.settings.google', 'app.settings.hours', 'app.settings.legal', 'app.team') ? 'on' : '' }}" href="{{ route('app.settings', $r) }}">@include('partials.icon', ['name' => 'settings']) Settings</a>
           <a class="{{ $is('app.floor.edit') }}" href="{{ route('app.floor.edit', $r) }}">@include('partials.icon', ['name' => 'grid']) Tables &amp; dining areas</a>
           <a class="{{ $is('app.settings.modules') }}" href="{{ route('app.settings.modules', $r) }}">@include('partials.icon', ['name' => 'grid']) Modules</a>
+          @if ($r->allows('pos'))<a class="{{ $is('app.settings.devices') }}" href="{{ route('app.settings.devices', $r) }}">@include('partials.icon', ['name' => 'card']) Devices</a>@endif
           <a class="{{ $is('app.settings.languages') }}" href="{{ route('app.settings.languages', $r) }}">@include('partials.icon', ['name' => 'globe']) Languages &amp; words</a>
           <a class="{{ request()->routeIs('app.design*') ? 'on' : '' }}" href="{{ route('app.design', $r) }}">@include('partials.icon', ['name' => 'palette']) Design studio</a>
         @endif

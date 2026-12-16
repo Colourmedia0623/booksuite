@@ -21,6 +21,7 @@
     <nav><button type="button" data-go="quick">New sale</button><button type="button" data-go="tables" class="on">Tables</button><button type="button" data-go="tabs">Tabs <span data-tabn></span></button></nav>
     <button type="button" class="ttill" data-tillname hidden title="Change which till this is"></button>
     <span class="tstaff" data-staffname></span>
+    <button type="button" class="tlock" data-nosale hidden>No sale</button>
     <button type="button" class="tlock" data-lock>Lock</button>
     <a class="texit" href="{{ route('app.diary', $restaurant) }}">BookSuite</a>
   </header>
@@ -89,6 +90,7 @@
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js" integrity="sha384-mZT2gIty7ZDdOGkxfP6joZcYdMW1Jvj9dRlfpTmaJAKKXTqzygtB22k7FLe+KZC1" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <script src="{{ asset('assets/scan.js') }}?v={{ @filemtime(public_path('assets/scan.js')) }}"></script>
+<script src="{{ asset('assets/devices.js') }}?v={{ @filemtime(public_path('assets/devices.js')) }}"></script>
 <script src="{{ asset('assets/till.js') }}?v={{ @filemtime(public_path('assets/till.js')) }}"></script>
 </body>
 </html>
