@@ -200,12 +200,12 @@ class SiteModules
         'delis' => [
             'name' => 'Delicatessens', 'short' => 'Delis', 'colour' => '#c9727a', 'mock' => 'fulfilment',
             'title' => 'The counter, the café and click and collect',
-            'lead' => 'Sell from the counter and the shelves on one till, take orders for collection, run a few tables, and sell hampers, tasting evenings and gift vouchers online.',
-            'modules' => ['fulfilment', 'tables', 'loyalty', 'conferencing'],
+            'lead' => 'Sell from the counter and the shelves on one till, take orders for collection, run a few tables, and sell hampers and gift vouchers online.',
+            'modules' => ['fulfilment', 'tables', 'loyalty'],
             'benefits' => [
                 ['One till for everything', 'Counter, shelves and café on one till, with staff PINs and end-of-day reports.'],
                 ['Click and collect', 'Your own ordering page for platters, hampers and lunch orders, with the collection times you choose.'],
-                ['Tastings and events', 'Sell tickets for tasting evenings and take private bookings.'],
+                ['A loyalty card for regulars', 'Stamp a printed card or count it on their online account, right at the till.'],
                 ['Gift vouchers', 'Sell vouchers online and take them at the till.'],
             ],
         ],
@@ -338,7 +338,6 @@ class SiteModules
         'delis' => ['title' => 'The counter, the café and online, <em>together.</em>', 'stages' => [
             ['They order or book', [
                 ['fulfilment', 'Platters, hampers and lunch orders for collection, at the times you choose.'],
-                ['conferencing', 'Tickets for tasting evenings and private bookings.'],
                 ['tables', 'Gift vouchers sold online.'],
             ]],
             ['They come in', [
