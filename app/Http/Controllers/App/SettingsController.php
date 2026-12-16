@@ -33,6 +33,29 @@ class SettingsController extends Controller
         return view('app.settings.modules');
     }
 
+    /** Demo businesses only: switch any module on or off straight away, for sales demos. */
+    public function toggleModule(Request $request, Restaurant $restaurant)
+    {
+        abort_unless(\App\Support\DemoReset::has($restaurant), 403);
+        $d = $request->validate(['module' => 'required|in:' . implode(',', array_keys(\App\Support\Modules::LIST)), 'on' => 'required|boolean']);
+        $k = $d['module']; $on = (bool) $d['on'];
+        $f = $restaurant->features ?? [];
+        $fOn = (array) ($f['on'] ?? []); $fOff = (array) ($f['off'] ?? []);
+        if ($k === 'catering') {
+            $restaurant->settings = array_merge($restaurant->settings ?? [], ['tables_off' => ! $on]);
+            $keys = $on ? \App\Support\Modules::LIST[$k][3] : []; // switching tables off leaves the shared parts (till, vouchers…) alone
+        } else {
+            $keys = \App\Support\Modules::LIST[$k][3] ?: [];
+        }
+        foreach ($keys as $key) {
+            $fOn = array_values(array_diff($fOn, [$key])); $fOff = array_values(array_diff($fOff, [$key]));
+            if ($on) { $fOn[] = $key; } else { $fOff[] = $key; }
+        }
+        $restaurant->features = array_merge($f, ['on' => $fOn, 'off' => $fOff, 'by' => $request->user()->email, 'at' => now()->toIso8601String()]);
+        $restaurant->save();
+        return back()->with('ok', \App\Support\Modules::LIST[$k][0] . ($on ? ' is switched on.' : ' is switched off.'));
+    }
+
     public function general(Restaurant $restaurant)
     {
         return view('app.settings.general');

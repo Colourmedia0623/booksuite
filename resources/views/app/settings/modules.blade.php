@@ -6,8 +6,10 @@
     'conferencing' => $r->allows('functions') ? route('app.functions', $r) : null, 'memberships' => $r->allows('members') ? route('app.members', $r) : null, 'weddings' => $r->allows('weddings') ? route('app.weddings', $r) : null, 'loyalty' => $r->allows('loyalty') ? route('app.loyalty', $r) : null];
   foreach (['spa' => 'spa', 'golf' => 'golf', 'facilities' => 'tennis', 'activities' => 'activities'] as $mk => $area) { $links[$mk] = $r->allows($mk) ? route('app.spa.setup', [$r, 'area' => $area]) : null; }
   $guides = \App\Support\ModuleSetup::all($r);
+  $demo = \App\Support\DemoReset::has($r);
 @endphp
 @section('content')
+@if ($demo)<div class="notice notice-info">Demo business: switch any module on or off here to show it. <b>Reset demo</b> puts them back as they were.</div>@endif
 <p class="muted" style="margin-top:-6px;max-width:760px">BookSuite is made of modules. Switch on the ones that fit {{ $r->name }}: they all share one guest list, one till, one set of staff and one set of reports.</p>
 <div class="mod-grid">
   @foreach ($M::LIST as $k => [$name, $desc, $icon])
@@ -17,7 +19,12 @@
       <h2>{{ $name }}</h2>
       <p>{{ $desc }}</p>
       @if ($on && isset($guides[$k]))<p class="mod-guide">@if ($guides[$k]['done'] === $guides[$k]['total'])<b style="color:#4f7a4a">✓ Set up</b>@else<a href="{{ route('app.setup', [$r, 'm' => $k]) }}">Set-up guide: {{ $guides[$k]['done'] }} of {{ $guides[$k]['total'] }} done →</a>@endif</p>@endif
-      @if ($on && ($links[$k] ?? null))<a class="btn btn-ghost btn-sm" href="{{ $links[$k] }}">Open {{ $name }}</a>
+      @if ($demo)
+        <div class="row" style="gap:8px;flex-wrap:wrap">
+          @if ($on && ($links[$k] ?? null))<a class="btn btn-ghost btn-sm" href="{{ $links[$k] }}">Open {{ $name }}</a>@endif
+          <form method="post" action="{{ route('app.settings.modules.toggle', $r) }}">@csrf<input type="hidden" name="module" value="{{ $k }}"><input type="hidden" name="on" value="{{ $on ? 0 : 1 }}"><button class="btn btn-sm {{ $on ? 'btn-ghost' : 'btn-primary' }}">{{ $on ? 'Switch off' : 'Switch on' }}</button></form>
+        </div>
+      @elseif ($on && ($links[$k] ?? null))<a class="btn btn-ghost btn-sm" href="{{ $links[$k] }}">Open {{ $name }}</a>
       @elseif (! $on)<a class="btn btn-ghost btn-sm" href="mailto:{{ config('booksuite.company.email') }}?subject={{ rawurlencode('Add the ' . $name . ' module to ' . $r->name) }}">Ask to add it</a>@endif
     </div>
   @endforeach

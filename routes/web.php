@@ -567,6 +567,7 @@ Route::middleware('auth')->group(function () {
         Route::middleware('role:manager')->group(function () {
             Route::get('/settings', [SettingsController::class, 'general'])->name('settings');
             Route::get('/settings/modules', [SettingsController::class, 'modules'])->name('settings.modules');
+            Route::post('/settings/modules', [SettingsController::class, 'toggleModule'])->name('settings.modules.toggle');
             Route::get('/settings/languages', [\App\Http\Controllers\App\LanguageSettingsController::class, 'index'])->name('settings.languages');
             Route::post('/settings/languages', [\App\Http\Controllers\App\LanguageSettingsController::class, 'save'])->name('settings.languages.save');
             Route::post('/settings', [SettingsController::class, 'saveGeneral']);
