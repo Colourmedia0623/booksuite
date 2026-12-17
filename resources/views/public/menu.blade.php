@@ -44,7 +44,15 @@
                     </div>
                     @if ($it->description)<p>{{ $it->description }}</p>@endif
                     @if ($it->options)
-                      <p class="pm-opts">@foreach ($it->options as $g){{ $g['name'] }}: {{ collect($g['choices'])->map(fn ($c) => $c['name'] . ($c['price_pence'] ? ' (+' . \App\Models\Booking::money($c['price_pence']) . ')' : ''))->implode(', ') }}@if (! $loop->last) · @endif @endforeach</p>
+                      @foreach ($it->options as $g)
+                        @php $optText = collect($g['choices'])->map(fn ($c) => $c['name'] . ($c['price_pence'] ? ' (+' . \App\Models\Booking::money($c['price_pence']) . ')' : ''))->implode(', '); @endphp
+                        {{-- A long list (filling a hamper) folds away; a short one reads inline. --}}
+                        @if (count($g['choices']) > 6)
+                          <details class="pm-opts pm-optlist"><summary>{{ $g['name'] }}@if ($g['max']) : choose up to {{ $g['max'] }}@endif <small>({{ count($g['choices']) }} to choose from)</small></summary><ul>@foreach ($g['choices'] as $c)<li><span>{{ $c['name'] }}</span>@if ($c['price_pence'])<span>+{{ \App\Models\Booking::money($c['price_pence']) }}</span>@endif</li>@endforeach</ul></details>
+                        @else
+                          <p class="pm-opts">{{ $g['name'] }}: {{ $optText }}</p>
+                        @endif
+                      @endforeach
                     @endif
                     <details class="pm-allergens"><summary>Allergens{{ $it->kcal ? ' · ' . $it->kcal . ' kcal' : '' }}</summary>
                       <p>{{ $it->allergens ? 'Contains ' . collect($it->allergens)->map(fn ($a) => strtolower(MenuItem::ALLERGENS[$a] ?? $a))->implode(', ') . '.' : 'None of the 14 main allergens are listed for this dish.' }}</p></details>
