@@ -101,6 +101,11 @@
 				$('[data-opt-title]').textContent = (fillName ? 'Your ' + fillName.toLowerCase() : item.name) + ' · ' + money(item.price + extra);
 			};
 			g.onchange = countUp; countUp();
+			// For a hamper the note is the gift card message, not a note for the kitchen.
+			var ni = $('input[name=notes]', optDlg), nl = ni.closest('label').querySelector('span');
+			if (!nl.getAttribute('data-plain')) { nl.setAttribute('data-plain', nl.innerHTML); ni.setAttribute('data-plain', ni.placeholder); }
+			nl.innerHTML = fillName ? 'Message for the gift card <small>(optional)</small>' : nl.getAttribute('data-plain');
+			ni.placeholder = fillName ? 'e.g. Happy birthday, Jo! Love from us all' : ni.getAttribute('data-plain');
 			optDlg.showModal();
 		});
 	});
