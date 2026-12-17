@@ -116,6 +116,9 @@
 				H = { item: item, gi: fg, grp: item.options[fg], picked: [], extras: [], note: '', open: false };
 				hRender();
 				var first = $$('.pm-item.h-ok').filter(function (r) { return r.querySelector('[data-add]') !== b; })[0];
+				// Hampers can have their own tab: open the tab with the things that go in them.
+				var panel = first && first.closest('[data-menu-id]');
+				if (panel && panel.hidden) { var tb = $('[data-tab="' + panel.getAttribute('data-menu-id') + '"]'); if (tb) { tb.click(); } }
 				if (first) { var sec = first.closest('section') || first; window.scrollTo({ top: sec.getBoundingClientRect().top + window.pageYOffset - 16, behavior: 'smooth' }); }
 				return;
 			}
