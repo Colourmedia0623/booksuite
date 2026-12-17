@@ -3126,3 +3126,4 @@ body.hamper-on .pm-item.h-in { background: var(--brand-soft, #f1f4ec); }
 .hbar-chips button { font: inherit; font-size: 13px; padding: 6px 12px; border-radius: 99px; border: 1.5px solid var(--line, #e2ddd2); background: #fff; cursor: pointer; }
 .hbar-chips button.on { border-color: var(--brand, #4f5d3a); background: var(--brand-soft, #f1f4ec); } .hbar-chips button:disabled { opacity: .4; cursor: not-allowed; }
 .hbar-chips small { color: var(--muted, #6b6f66); }
+@media (min-width: 1000px) { body:has(.om) .hbar { left: auto; right: 3vw; transform: none; width: min(600px, 44vw); } }
