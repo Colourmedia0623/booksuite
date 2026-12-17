@@ -3111,9 +3111,8 @@ details.dev-row { display: block; }
 
 body.hamper-on .basket-bar { display: none !important; }
 body.hamper-on .pm-item.h-no { opacity: .4; }
-body.hamper-on .pm-item.h-ok { box-shadow: inset 3px 0 0 var(--brand, #4f5d3a); }
 body.hamper-on .pm-item.h-in { background: var(--brand-soft, #f1f4ec); }
-.hbar { position: sticky; bottom: 12px; z-index: 60; margin: 16px 0 0; max-height: 70vh; overflow: auto; background: #fff; border-radius: 18px; padding: 14px 16px; box-shadow: 0 10px 40px rgba(0, 0, 0, .22); border: 1px solid var(--line, #e2ddd2); }
+.hbar { position: fixed; bottom: 12px; z-index: 60; max-height: 70vh; overflow: auto; background: #fff; border-radius: 18px; padding: 14px 16px; box-shadow: 0 10px 40px rgba(0, 0, 0, .22); border: 1px solid var(--line, #e2ddd2); }
 .hbar-top { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .hbar-n { display: grid; place-items: center; min-width: 48px; height: 48px; border-radius: 99px; background: var(--brand, #4f5d3a); color: #fff; font-size: 24px; font-weight: 800; flex: none; }
 .hbar-n.full { background: #2f7d4f; }
@@ -3126,4 +3125,4 @@ body.hamper-on .pm-item.h-in { background: var(--brand-soft, #f1f4ec); }
 .hbar-chips button { font: inherit; font-size: 13px; padding: 6px 12px; border-radius: 99px; border: 1.5px solid var(--line, #e2ddd2); background: #fff; cursor: pointer; }
 .hbar-chips button.on { border-color: var(--brand, #4f5d3a); background: var(--brand-soft, #f1f4ec); } .hbar-chips button:disabled { opacity: .4; cursor: not-allowed; }
 .hbar-chips small { color: var(--muted, #6b6f66); }
-.hbar.hbar-float { position: fixed; left: 50%; transform: translateX(-50%); width: min(720px, calc(100vw - 20px)); }
+body.hamper-on { padding-bottom: 200px; }

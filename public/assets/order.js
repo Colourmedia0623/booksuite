@@ -55,6 +55,15 @@
 	function fillGroup(item) { var gi = -1; (item.options || []).forEach(function (g, i) { if (gi < 0 && g.max >= 3 && g.choices.length > 6) { gi = i; } }); return gi; }
 	function hChoice(name) { if (!H) { return -1; } var n = name.replace(/\s*\(.*\)\s*$/, '').toLowerCase(); return H.grp.choices.findIndex(function (c) { return c.name.replace(/\s*\(.*\)\s*$/, '').toLowerCase() === n; }); }
 	function hTotal() { var t = H.item.price; H.picked.forEach(function (ci) { t += H.grp.choices[ci].price_pence; }); H.extras.forEach(function (x) { t += H.item.options[x[0]].choices[x[1]].price_pence; }); return t; }
+	/** Line the bar up with the shop list's column, at the bottom of the screen. */
+	function hPlace() {
+		if (!hbar) { return; }
+		var vis = $$('[data-menu-id]').filter(function (m) { return !m.hidden; })[0] || $('[data-menu-id]'), box = vis ? (vis.closest('.bookcard') || vis.parentNode) : null;
+		if (!box || window.innerWidth < 640) { hbar.style.left = '10px'; hbar.style.width = 'calc(100vw - 20px)'; return; }
+		var rc = box.getBoundingClientRect();
+		hbar.style.left = Math.round(rc.left) + 'px'; hbar.style.width = Math.round(rc.width) + 'px';
+	}
+	window.addEventListener('resize', hPlace);
 	function hRender() {
 		if (!H) { if (hbar) { hbar.remove(); hbar = null; } document.body.classList.remove('hamper-on'); $$('[data-add]').forEach(function (b) { b.textContent = 'Add'; b.disabled = false; b.closest('.pm-item').classList.remove('h-ok', 'h-in', 'h-no'); }); return; }
 		document.body.classList.add('hamper-on');
@@ -67,9 +76,9 @@
 		if (!hbar) {
 			// The bar sits in the shop column itself, sticking to the bottom of the screen, so it lines up with the list.
 			hbar = document.createElement('div'); hbar.className = 'hbar';
-			var col = ($('[data-menu-id]') || {}).parentNode;
-			if (col && col.nodeType === 1) { col.appendChild(hbar); } else { hbar.classList.add('hbar-float'); document.body.appendChild(hbar); }
+			document.body.appendChild(hbar);
 		}
+		hPlace();
 		var extra = H.grp.choices.map(function (c, ci) { return [c, ci]; }).filter(function (x) { return !$$('[data-add]').some(function (b) { return hChoice(JSON.parse(b.getAttribute('data-add')).name) === x[1]; }); });
 		var touches = [];
 		H.item.options.forEach(function (g, gi) { if (gi !== H.gi) { g.choices.forEach(function (c, ci) { touches.push([gi, ci, c]); }); } });
