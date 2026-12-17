@@ -73,6 +73,20 @@
 				g.appendChild(fs);
 			});
 			$('[data-opt-form]').reset(); $('[data-opt-err]').hidden = true;
+			// A running count and total: "3 of 8 chosen", and no more ticks once a group is full (e.g. filling a hamper).
+			var countUp = function () {
+				var extra = 0;
+				item.options.forEach(function (grp, gi) {
+					var boxes = $$('input[name="g' + gi + '"]', optDlg), on = boxes.filter(function (x) { return x.checked; });
+					on.forEach(function (x) { extra += grp.choices[+x.value].price_pence; });
+					if (grp.max > 1) {
+						boxes.forEach(function (x) { x.disabled = !x.checked && on.length >= grp.max; x.parentNode.classList.toggle('off', x.disabled); });
+						var sm = $$('.optgroup', optDlg)[gi].querySelector('legend small'); sm.textContent = on.length + ' of ' + grp.max + ' chosen';
+					}
+				});
+				$('[data-opt-title]').textContent = item.name + ' · ' + money(item.price + extra);
+			};
+			g.onchange = countUp; countUp();
 			optDlg.showModal();
 		});
 	});

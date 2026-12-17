@@ -3085,3 +3085,4 @@ details.dev-row { display: block; }
 .dev-msg { margin: 10px 0 0; padding: 8px 12px; border-radius: 10px; font-size: 13.5px; }
 .dev-msg.good { background: #e1ede3; } .dev-msg.bad { background: #f9e1e0; color: #8a1f22; }
 .dev-more { margin-top: 12px; font-size: 13.5px; } .dev-more summary { cursor: pointer; font-weight: 600; } .dev-more p { color: var(--muted, #6b6f66); }
+.optgroup label.off { opacity: .45; }
