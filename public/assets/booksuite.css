@@ -3104,3 +3104,6 @@ details.dev-row { display: block; }
 .fill-tiles .tile.on { border-color: var(--brand, #4f5d3a); box-shadow: inset 0 0 0 1px var(--brand, #4f5d3a); background: var(--brand-soft, #f1f4ec); }
 .fill-tiles .tile.on::after { content: '✓'; position: absolute; top: 8px; right: 10px; font-weight: 800; color: var(--brand, #4f5d3a); }
 .fill-tiles .tile.off { opacity: .4; cursor: not-allowed; }
+.fill-count { display: flex; align-items: center; gap: 10px; font-size: 15px; color: var(--ink, #2b2f27); }
+.fill-count b { display: inline-grid; place-items: center; min-width: 40px; height: 40px; padding: 0 8px; border-radius: 99px; background: var(--brand, #4f5d3a); color: #fff; font-size: 20px; }
+.fill-count.full b { background: #2f7d4f; }

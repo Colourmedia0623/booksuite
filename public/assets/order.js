@@ -91,7 +91,12 @@
 						var fs = $$('.optgroup', optDlg)[gi];
 						if (fs.classList.contains('fill')) {
 							fs.querySelector('.fill-bar i').style.width = Math.round(on.length * 100 / grp.max) + '%';
-							fs.querySelector('.fill-count').textContent = on.length >= grp.max ? 'Full: ' + on.length + ' of ' + grp.max + '. Untick something to swap it.' : on.length + ' of ' + grp.max + ' chosen. Room for ' + (grp.max - on.length) + ' more.';
+							// Counts down as the hamper fills: 5 spaces left, 4, 3… then full.
+							var left = grp.max - on.length, fc = fs.querySelector('.fill-count');
+							fc.classList.toggle('full', left <= 0);
+							fc.innerHTML = left > 0
+								? '<b>' + left + '</b> ' + (left === 1 ? 'space' : 'spaces') + ' left in your hamper' + (on.length ? '' : '. Tap to add things.')
+								: '<b>✓</b> Your hamper is full. Tap an item to take it out and swap it.';
 							fs.querySelector('.fill-in').innerHTML = on.map(function (x) { return '<span>' + esc(grp.choices[+x.value].name) + '</span>'; }).join('');
 						} else {
 							var sm = fs.querySelector('legend small'); if (sm) { sm.textContent = on.length + ' of ' + grp.max + ' chosen'; }
