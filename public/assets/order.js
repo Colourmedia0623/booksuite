@@ -61,14 +61,21 @@
 			current = item;
 			$('[data-opt-title]').textContent = item.name + ' · ' + money(item.price);
 			var g = $('[data-opt-groups]'); g.innerHTML = '';
+			// A big choose-several list (filling a hamper or a box) becomes step 2: tiles to tap, a progress bar and what's in so far.
+			var isFill = function (grp) { return grp.max >= 3 && grp.choices.length > 6; };
+			var fillName = item.options.some(isFill) ? item.name : null;
 			item.options.forEach(function (grp, gi) {
 				var single = grp.max === 1;
-				var fs = document.createElement('fieldset'); fs.className = 'optgroup';
+				var fs = document.createElement('fieldset'); fs.className = 'optgroup' + (isFill(grp) ? ' fill' : '');
 				fs.innerHTML = '<legend>' + esc(grp.name) + ' <small>' + (grp.min && grp.min === grp.max ? 'choose ' + grp.min : (grp.max ? 'up to ' + grp.max : 'optional')) + '</small></legend>';
+				if (isFill(grp)) {
+					fs.innerHTML = '<legend>Step 2 · ' + esc(grp.name) + '</legend><div class="fill-bar"><i></i></div><p class="fill-count"></p><div class="fill-in"></div><div class="fill-tiles"></div>';
+				}
+				var into = isFill(grp) ? fs.querySelector('.fill-tiles') : fs;
 				grp.choices.forEach(function (c, ci) {
-					var l = document.createElement('label'); l.className = 'check';
+					var l = document.createElement('label'); l.className = isFill(grp) ? 'tile' : 'check';
 					l.innerHTML = '<input type="' + (single ? 'radio' : 'checkbox') + '" name="g' + gi + '" value="' + ci + '"> <span>' + esc(c.name) + (c.price_pence ? ' <small>+' + money(c.price_pence) + '</small>' : '') + '</span>';
-					fs.appendChild(l);
+					into.appendChild(l);
 				});
 				g.appendChild(fs);
 			});
@@ -80,11 +87,18 @@
 					var boxes = $$('input[name="g' + gi + '"]', optDlg), on = boxes.filter(function (x) { return x.checked; });
 					on.forEach(function (x) { extra += grp.choices[+x.value].price_pence; });
 					if (grp.max > 1) {
-						boxes.forEach(function (x) { x.disabled = !x.checked && on.length >= grp.max; x.parentNode.classList.toggle('off', x.disabled); });
-						var sm = $$('.optgroup', optDlg)[gi].querySelector('legend small'); sm.textContent = on.length + ' of ' + grp.max + ' chosen';
+						boxes.forEach(function (x) { x.disabled = !x.checked && on.length >= grp.max; x.parentNode.classList.toggle('off', x.disabled); x.parentNode.classList.toggle('on', x.checked); });
+						var fs = $$('.optgroup', optDlg)[gi];
+						if (fs.classList.contains('fill')) {
+							fs.querySelector('.fill-bar i').style.width = Math.round(on.length * 100 / grp.max) + '%';
+							fs.querySelector('.fill-count').textContent = on.length >= grp.max ? 'Full: ' + on.length + ' of ' + grp.max + '. Untick something to swap it.' : on.length + ' of ' + grp.max + ' chosen. Room for ' + (grp.max - on.length) + ' more.';
+							fs.querySelector('.fill-in').innerHTML = on.map(function (x) { return '<span>' + esc(grp.choices[+x.value].name) + '</span>'; }).join('');
+						} else {
+							var sm = fs.querySelector('legend small'); if (sm) { sm.textContent = on.length + ' of ' + grp.max + ' chosen'; }
+						}
 					}
 				});
-				$('[data-opt-title]').textContent = item.name + ' · ' + money(item.price + extra);
+				$('[data-opt-title]').textContent = (fillName ? 'Your ' + fillName.toLowerCase() : item.name) + ' · ' + money(item.price + extra);
 			};
 			g.onchange = countUp; countUp();
 			optDlg.showModal();
