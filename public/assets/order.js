@@ -64,7 +64,12 @@
 			row.classList.toggle('h-ok', ci >= 0); row.classList.toggle('h-in', isIn); row.classList.toggle('h-no', ci < 0);
 			b.textContent = ci < 0 ? 'Add' : (isIn ? 'In hamper ✓' : 'Add to hamper'); b.disabled = ci < 0 || (!isIn && left <= 0);
 		});
-		if (!hbar) { hbar = document.createElement('div'); hbar.className = 'hbar'; document.body.appendChild(hbar); }
+		if (!hbar) {
+			// The bar sits in the shop column itself, sticking to the bottom of the screen, so it lines up with the list.
+			hbar = document.createElement('div'); hbar.className = 'hbar';
+			var col = ($('[data-menu-id]') || {}).parentNode;
+			if (col && col.nodeType === 1) { col.appendChild(hbar); } else { hbar.classList.add('hbar-float'); document.body.appendChild(hbar); }
+		}
 		var extra = H.grp.choices.map(function (c, ci) { return [c, ci]; }).filter(function (x) { return !$$('[data-add]').some(function (b) { return hChoice(JSON.parse(b.getAttribute('data-add')).name) === x[1]; }); });
 		var touches = [];
 		H.item.options.forEach(function (g, gi) { if (gi !== H.gi) { g.choices.forEach(function (c, ci) { touches.push([gi, ci, c]); }); } });
