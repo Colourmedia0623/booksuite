@@ -46,6 +46,7 @@ Route::middleware('guest')->group(function () {
     Route::post('/reset', [AuthController::class, 'reset'])->name('password.update');
 });
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
+Route::post('/switch-account', [AuthController::class, 'switchAccount'])->name('switch-account');
 
 /* Diners: booking page (also shown inside the website widget), manage a booking */
 Route::get('/r/{restaurant}', [BookController::class, 'page'])->name('public.book');

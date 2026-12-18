@@ -90,6 +90,19 @@ class AuthController extends Controller
         return redirect('/');
     }
 
+    /** Sign out and straight back to the sign-in page, to come back to the same page as someone else. */
+    public function switchAccount(Request $request)
+    {
+        $next = (string) $request->input('next', '');
+        Auth::logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+        if (str_starts_with($next, '/') && ! str_starts_with($next, '//') && strlen($next) < 500) {
+            $request->session()->put('url.intended', url($next));
+        }
+        return redirect()->route('login')->with('ok', 'You’re signed out. Sign in with the other account.');
+    }
+
     public function forgotForm()
     {
         return view('auth.forgot');
