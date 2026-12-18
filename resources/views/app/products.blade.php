@@ -47,12 +47,12 @@
             <td><b>{{ $c->name }}</b>@if ($c->description)<br><small class="muted">{{ \Illuminate\Support\Str::limit($c->description, 90) }}</small>@endif</td>
             <td><a href="{{ route('app.products', [$r, 'collection' => $c->id]) }}">{{ $c->products_count }}</a></td>
             <td>{!! $c->visible ? '<span class="badge badge-confirmed">Shown</span>' : '<span class="badge">Hidden</span>' !!}</td>
-            <td class="row" style="gap:6px;justify-content:flex-end">
+            <td><div class="row" style="gap:6px;justify-content:flex-end">
               @if ($mgr)
                 <form method="post" action="{{ route('app.products.move', $r) }}">@csrf<input type="hidden" name="collection" value="{{ $c->id }}"><button class="btn btn-ghost btn-sm" name="dir" value="up" aria-label="Move {{ $c->name }} up" @disabled($loop->first)>↑</button><button class="btn btn-ghost btn-sm" name="dir" value="down" aria-label="Move {{ $c->name }} down" @disabled($loop->last)>↓</button></form>
                 <a class="btn btn-ghost btn-sm" href="{{ route('app.products.collections.edit', [$r, $c]) }}">Edit</a>
               @endif
-            </td>
+            </div></td>
           </tr>
         @endforeach
       </table>
