@@ -13,11 +13,16 @@
   <div class="row" style="margin:16px 0;justify-content:space-between;flex-wrap:wrap;gap:10px"><form method="get" class="row"><input class="input" name="q" value="{{ $q }}" placeholder="Search businesses" style="max-width:320px"><button class="btn btn-primary">Search</button></form><a class="btn btn-primary" href="{{ route('admin.business.new') }}">@include('partials.icon', ['name' => 'plus']) Add a business</a></div>
   <div class="card" style="padding:8px">
     <table class="dtable">
-      <thead><tr><th>Business</th><th>Joined</th><th>Plan</th><th>Bookings</th><th>Free access</th><th>Modules</th></tr></thead>
+      <thead><tr><th>Business</th><th>Demo / test</th><th>Joined</th><th>Plan</th><th>Bookings</th><th>Free access</th><th>Modules</th></tr></thead>
       @foreach ($restaurants as $r)
         <tr>
           <td><b><a href="{{ route('app.diary', $r) }}">{{ $r->name }}</a></b><div class="muted" style="font-size:13px">{{ $r->town }} · <a href="{{ $r->publicUrl() }}" target="_blank">booking page</a></div>
             <form method="post" action="{{ route('admin.welcome', $r) }}" style="margin-top:6px" onsubmit="return confirm('Email the owner of {{ addslashes($r->name) }} a link to choose a password and log in?')">@csrf<button class="btn btn-ghost btn-sm">Email login link</button></form></td>
+          <td>
+            @if (\App\Support\DemoReset::has($r))<span class="badge badge-confirmed">Demo</span>@endif
+            @if ($r->setting('stripe_test'))<span class="badge badge-pending">Test payments</span>@endif
+            <div><a href="{{ route('admin.features', $r) }}" style="font-size:12.5px">{{ \App\Support\DemoReset::has($r) || $r->setting('stripe_test') ? 'Change' : 'Mark as demo or test' }}</a></div>
+          </td>
           <td>{{ $r->created_at->format('j M Y') }}</td>
           <td>{{ $r->subscribed('default') ? 'Paying' : ($r->trial_ends_at?->isFuture() ? 'Trial to ' . $r->trial_ends_at->format('j M') : 'Lapsed') }}</td>
           <td>{{ $r->bookings_count }}</td>

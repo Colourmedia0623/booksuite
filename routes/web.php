@@ -663,6 +663,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/restaurants/{restaurant}/welcome', [AdminController::class, 'welcome'])->name('welcome');
         Route::post('/restaurants/{restaurant}/demo', [\App\Http\Controllers\DemoController::class, 'save'])->name('demo.save');
         Route::post('/restaurants/{restaurant}/demo/stop', [\App\Http\Controllers\DemoController::class, 'forget'])->name('demo.forget');
+        Route::post('/restaurants/{restaurant}/test-payments', [\App\Http\Controllers\DemoController::class, 'test'])->name('demo.test');
         Route::get('/languages', [\App\Http\Controllers\Admin\LanguagesController::class, 'index'])->name('languages');
         Route::post('/languages', [\App\Http\Controllers\Admin\LanguagesController::class, 'save'])->name('languages.save');
         Route::post('/languages/live', [\App\Http\Controllers\Admin\LanguagesController::class, 'live'])->name('languages.live');

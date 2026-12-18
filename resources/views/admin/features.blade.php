@@ -17,6 +17,10 @@
     <div style="flex:1;min-width:260px"><b>Demo business</b><br><small class="muted">@if ($demoAt)Starting point saved {{ $demoAt->timezone('Europe/London')->format('j M Y, H:i') }}. Its team see a “Reset demo” button that puts everything back to this point.@else Save how this business looks now as a starting point. Its team then get a “Reset demo” button, for sales demos.@endif</small></div>
     <form method="post" action="{{ route('admin.demo.save', $r) }}" data-confirm="Save {{ $r->name }} as it is now as the demo starting point?">@csrf<button class="btn btn-sm {{ $demoAt ? 'btn-ghost' : 'btn-primary' }}">{{ $demoAt ? 'Save again from now' : 'Make it a demo' }}</button></form>
     @if ($demoAt)<form method="post" action="{{ route('admin.demo.forget', $r) }}">@csrf<button class="btn btn-ghost btn-sm">Stop being a demo</button></form>@endif
+    @php $isTest = (bool) $r->setting('stripe_test'); @endphp
+    <div style="flex-basis:100%;height:1px;background:var(--line)"></div>
+    <div style="flex:1;min-width:260px"><b>Test property</b> @if ($isTest)<span class="badge badge-pending">Test payments</span>@endif<br><small class="muted">Takes test card payments only (card 4242 4242 4242 4242), through the shared demo Stripe account, even when BookSuite is live. Demos are test properties automatically.</small></div>
+    <form method="post" action="{{ route('admin.demo.test', $r) }}">@csrf<input type="hidden" name="on" value="{{ $isTest ? 0 : 1 }}"><button class="btn btn-sm {{ $isTest ? 'btn-ghost' : 'btn-primary' }}">{{ $isTest ? 'Stop test payments' : 'Make it a test property' }}</button></form>
   </div>
   <form method="post" action="{{ route('admin.features.save', $r) }}">@csrf
     <div class="card" style="padding:8px 18px">

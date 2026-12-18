@@ -40,6 +40,7 @@
       <button class="btn btn-primary">Save test keys</button>
     </form>
     @if ($demos->isNotEmpty())<p class="muted" style="font-size:13px;margin:12px 0 0">Demo businesses: {{ $demos->pluck('name')->implode(', ') }}.</p>@endif
+    @if ($demoAccount)<p class="muted" style="font-size:13px;margin:6px 0 0">Shared demo Stripe account: <code>{{ $demoAccount }}</code>. Demos and test properties use it unless they connect their own. Mark businesses as demo or test from <a href="{{ route('admin.index') }}">All businesses</a>.</p>@endif
   </div>
 
   <div class="card">

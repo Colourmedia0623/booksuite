@@ -56,6 +56,7 @@ class StripeController extends Controller
                 'live' => (bool) config('cashier.webhook.secret'), 'live_connect' => (bool) Platform::get('stripe_webhook_connect_secret'),
                 'test' => (bool) Platform::get('stripe_test_webhook_secret'), 'test_connect' => (bool) Platform::get('stripe_test_webhook_connect_secret'),
             ],
+            'demoAccount' => Platform::get('stripe_demo_account'),
             'sameTest' => $secret && $secret === Platform::get('stripe_test_secret'),
             'demos' => \App\Models\Restaurant::orderBy('name')->get()->filter(fn ($r) => \App\Support\DemoReset::has($r))->values(),
         ]);
