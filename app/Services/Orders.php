@@ -27,11 +27,15 @@ class Orders
      * The online shop, shaped like a menu so the order page shows it: one "menu" whose sections are the
      * visible collections, each with its products (a product in two collections shows in both).
      */
-    public function shop(Restaurant $r)
+    public function shop(Restaurant $r, ?\App\Models\Shop $shop = null)
     {
         $menu = $r->menus()->where('kind', 'products')->where('visible', true)->first();
         if (! $menu) { return collect(); }
-        $secs = $r->collections()->where('visible', true)->with(['products' => fn ($q) => $q->with('recipe.stockItem')])->get()->map(function ($c) {
+        // One of several shops: only its collections, in its order.
+        $only = $shop ? $shop->collectionIds() : null;
+        $cols = $r->collections()->where('visible', true)->when($only !== null, fn ($q) => $q->whereIn('id', $only ?: [0]))->with(['products' => fn ($q) => $q->with('recipe.stockItem')])->get();
+        if ($only) { $cols = $cols->sortBy(fn ($c) => array_search((int) $c->id, $only, true))->values(); }
+        $secs = $cols->map(function ($c) {
             $s = new \App\Models\MenuSection(['name' => $c->name, 'note' => $c->description, 'photo' => $c->photo]);
             $s->id = $c->id;
             $s->setRelation('items', $c->products->filter(fn ($i) => $i->price_pence !== null && $i->takeaway)->each(function ($i) {

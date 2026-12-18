@@ -1,6 +1,6 @@
 @extends('layouts.bare')
-@php $shop = $shop ?? false; $hasShop = $hasShop ?? false; $hasFood = $hasFood ?? false; @endphp
-@php $modesLabel = $shop ? 'Our shop' : ($type === 'table' ? 'Order' : (($modes ?? []) === ['delivery'] ? 'Order for delivery' : (count($modes ?? []) > 1 ? 'Order for collection or delivery' : 'Order for collection'))); @endphp
+@php $shop = $shop ?? false; $shopModel = $shopModel ?? null; @endphp
+@php $modesLabel = $shop ? ($shopModel?->name ?: 'Our shop') : ($type === 'table' ? 'Order' : (($modes ?? []) === ['delivery'] ? 'Order for delivery' : (count($modes ?? []) > 1 ? 'Order for collection or delivery' : 'Order for collection'))); @endphp
 @section('title', $modesLabel . ' · ' . $r->name)
 @push('head')<meta name="csrf-token" content="{{ csrf_token() }}"><style>:root { {!! $r->widgetVars() !!} }</style>@endpush
 @section('content')
@@ -21,11 +21,11 @@
     <div class="bm-side">
       <div class="om-brand">@if ($D['logo'])<img src="{{ $D['logo'] }}" alt="{{ $r->name }}" class="bm-logo">@else<span class="sh-name">{{ $r->name }}</span>@endif</div>
       <div class="bm-progress" aria-hidden="true"><i class="on"></i><i></i><i></i></div>
-      <h1 class="bm-big">@if ($shop)Our shop. <span>From our counter and shelves, ready to collect{{ in_array('delivery', $modes ?? [], true) ? ' or delivered' : '' }}.</span>@else{{ $modesLabel }}. <span>Choose your food, we’ll have it ready.</span>@endif</h1>
+      <h1 class="bm-big">@if ($shop){{ $shopModel?->name ?: 'Our shop' }}. <span>{{ $shopModel?->intro ?: 'From our counter and shelves, ready to collect' . (in_array('delivery', $modes ?? [], true) ? ' or delivered' : '') . '.' }}</span>@else{{ $modesLabel }}. <span>Choose your food, we’ll have it ready.</span>@endif</h1>
 @else
 <div class="bookpage">
 @endif
-  <div class="bookcard menucard ordercard {{ $modern ? 'om-card' : '' }}" data-order data-type="{{ $type }}" data-table="{{ $type === 'room' ? $stay->token : $table?->order_code }}" data-post="{{ route('public.order.place', $r) }}" data-key="bs-cart-{{ $r->id }}-{{ $shop ? 'shop' : $type }}" data-zones="{{ json_encode($zones ?? []) }}">
+  <div class="bookcard menucard ordercard {{ $modern ? 'om-card' : '' }}" data-order data-type="{{ $type }}" data-table="{{ $type === 'room' ? $stay->token : $table?->order_code }}" data-post="{{ route('public.order.place', $r) }}" data-key="bs-cart-{{ $r->id }}-{{ $shop ? 'shop' . ($shopModel ? '-' . $shopModel->id : '') : $type }}" data-zones="{{ json_encode($zones ?? []) }}">
     <div class="bookcard-head"><h1>{{ $r->name }}</h1><p>{{ $type === 'table' ? 'Order to ' . $table->name : ($type === 'room' ? 'Room service · ' . ($stay->unit?->name ?? 'your room') : $modesLabel) }}</p></div>
     <div class="bookcard-body">
       @if (! $open)

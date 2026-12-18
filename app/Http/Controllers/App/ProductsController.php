@@ -22,7 +22,7 @@ class ProductsController extends Controller
 {
     public function index(Request $request, Restaurant $restaurant)
     {
-        $tab = $request->query('tab') === 'collections' ? 'collections' : 'products';
+        $tab = in_array($request->query('tab'), ['collections', 'shops'], true) ? $request->query('tab') : 'products';
         $collections = $restaurant->collections()->withCount('products')->get();
         $q = trim((string) $request->query('q', ''));
         $in = (int) $request->query('collection');
@@ -33,7 +33,7 @@ class ProductsController extends Controller
             ->when($request->query('show') === 'low', fn ($w) => $w->whereHas('recipe.stockItem', fn ($s) => $s->where('track', true)->whereColumn('on_hand', '<=', 'par')))
             ->orderBy('name')->get();
         return view('app.products', ['restaurant' => $restaurant, 'tab' => $tab, 'collections' => $collections, 'products' => $products, 'q' => $q, 'in' => $in,
-            'total' => $this->products($restaurant)->count(), 'shop' => $restaurant->productsMenu()]);
+            'total' => $this->products($restaurant)->count(), 'shop' => $restaurant->productsMenu(), 'shops' => $restaurant->shops()->get()]);
     }
 
     // ---- Products -----------------------------------------------------------
@@ -317,6 +317,36 @@ class ProductsController extends Controller
         $i = array_search($id, $rows, true);
         $j = $dir === 'up' ? $i - 1 : $i + 1;
         if ($i !== false && isset($rows[$j])) { [$rows[$i], $rows[$j]] = [$rows[$j], $rows[$i]]; }
+    }
+
+    // ---- Shops ----------------------------------------------------------------------
+
+    /** Make or change one of the business's online shops: a name, a line under it, and its collections. */
+    public function saveShop(Request $request, Restaurant $restaurant, ?\App\Models\Shop $shop = null)
+    {
+        $shop ??= new \App\Models\Shop();
+        if ($shop->exists) { abort_unless($shop->restaurant_id === $restaurant->id, 404); }
+        $d = $request->validate(['name' => 'required|string|max:80', 'intro' => 'nullable|string|max:300', 'visible' => 'nullable|boolean',
+            'collections' => 'nullable|array', 'collections.*' => 'integer']);
+        $ids = $restaurant->collections()->whereIn('id', $d['collections'] ?? [])->pluck('id')->map(fn ($v) => (int) $v)->values()->all();
+        $shop->fill(['name' => $d['name'], 'intro' => $d['intro'] ?? null, 'visible' => (bool) ($d['visible'] ?? false), 'collections' => $ids]);
+        if (! $shop->exists) {
+            $shop->restaurant_id = $restaurant->id;
+            $shop->sort = (int) $restaurant->shops()->max('sort') + 1;
+            $base = \Illuminate\Support\Str::slug($d['name']) ?: 'shop';
+            $slug = $base; $n = 2;
+            while ($restaurant->shops()->where('slug', $slug)->exists()) { $slug = $base . '-' . $n++; }
+            $shop->slug = mb_substr($slug, 0, 60);
+        }
+        $shop->save();
+        return redirect()->route('app.products', [$restaurant, 'tab' => 'shops'])->with('ok', $shop->name . ' saved.');
+    }
+
+    public function destroyShop(Restaurant $restaurant, \App\Models\Shop $shop)
+    {
+        abort_unless($shop->restaurant_id === $restaurant->id, 404);
+        $shop->delete();
+        return redirect()->route('app.products', [$restaurant, 'tab' => 'shops'])->with('ok', $shop->name . ' deleted. Its products and collections are still there.');
     }
 
     // ---- Helpers ----------------------------------------------------------------

@@ -6,7 +6,7 @@
   $qty = fn ($n) => rtrim(rtrim(number_format((float) $n, 2), '0'), '.');
 @endphp
 @section('actions')
-  @if ($total)<a class="btn btn-ghost" href="{{ route('public.shop', $r) }}" target="_blank" rel="noopener">@include('partials.icon', ['name' => 'globe']) View your shop</a>@endif
+  @if ($total && $shops->isEmpty())<a class="btn btn-ghost" href="{{ route('public.shop', $r) }}" target="_blank" rel="noopener">@include('partials.icon', ['name' => 'globe']) View your shop</a>@endif
   @if ($mgr)
     <a class="btn btn-ghost" href="{{ route('app.products.create', [$r, 'kind' => 'hamper']) }}">@include('partials.icon', ['name' => 'gift']) Add hamper</a>
     <a class="btn btn-primary" href="{{ route('app.products.create', $r) }}">@include('partials.icon', ['name' => 'plus']) Add product</a>
@@ -19,6 +19,7 @@
   <nav class="tabs">
     <a href="{{ route('app.products', $r) }}" class="{{ $tab === 'products' ? 'on' : '' }}">Products ({{ $total }})</a>
     <a href="{{ route('app.products', [$r, 'tab' => 'collections']) }}" class="{{ $tab === 'collections' ? 'on' : '' }}">Collections ({{ $collections->count() }})</a>
+    <a href="{{ route('app.products', [$r, 'tab' => 'shops']) }}" class="{{ $tab === 'shops' ? 'on' : '' }}">Shops ({{ $shops->count() }})</a>
   </nav>
   @if ($tab === 'products' && $total)
     <form method="get" class="row prod-search" style="gap:8px;flex-wrap:wrap;align-items:center">
@@ -30,7 +31,42 @@
   @endif
 </div>
 
-@if ($tab === 'collections')
+@if ($tab === 'shops')
+  <p class="muted" style="max-width:820px;margin-top:0">Run separate online shops, apart from your takeaway: say a deli shop and a hamper shop. Each has its own page, basket and checkout, and shows the collections you tick. Without any shops, one shop shows every collection.</p>
+  @foreach ($shops as $sh)
+    <form method="post" action="{{ route('app.products.shops.update', [$r, $sh]) }}" class="card">@csrf
+      <div class="row" style="justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center">
+        <h2 style="margin:0">{{ $sh->name }} @unless ($sh->visible)<span class="badge">Hidden</span>@endunless</h2>
+        <a class="btn btn-ghost btn-sm" href="{{ $sh->url() }}" target="_blank" rel="noopener">@include('partials.icon', ['name' => 'globe']) View this shop</a>
+      </div>
+      <div class="grid-2" style="margin-top:10px">
+        <label class="field"><span>Name</span><input name="name" value="{{ $sh->name }}" required maxlength="80"></label>
+        <label class="field"><span>Line under the name</span><input name="intro" value="{{ $sh->intro }}" maxlength="300" placeholder="e.g. Hampers made up to order, ready to collect"></label>
+      </div>
+      <div class="field"><span>Collections in this shop</span>
+        <div class="chips">@foreach ($collections as $c)<label class="chip"><input type="checkbox" name="collections[]" value="{{ $c->id }}" @checked(in_array($c->id, $sh->collectionIds(), true))> {{ $c->name }}</label>@endforeach</div>
+      </div>
+      <label class="switch" style="margin:0 0 12px"><input type="checkbox" name="visible" value="1" @checked($sh->visible)> Open to customers</label>
+      <button class="btn btn-primary btn-sm">Save</button>
+      <p class="muted" style="font-size:12.5px;margin:10px 0 0">Address: <code>{{ $sh->url() }}</code></p>
+    </form>
+    <form method="post" action="{{ route('app.products.shops.destroy', [$r, $sh]) }}" data-confirm="Delete the {{ $sh->name }} shop? Its products and collections stay." style="margin:-8px 0 18px">@csrf<button class="btn btn-ghost btn-sm">Delete the {{ $sh->name }} shop</button></form>
+  @endforeach
+  @if ($mgr)
+    <form method="post" action="{{ route('app.products.shops.store', $r) }}" class="card">@csrf
+      <h2 style="margin-top:0">New shop</h2>
+      <div class="grid-2">
+        <label class="field"><span>Name</span><input name="name" required maxlength="80" placeholder="e.g. Deli shop, Hampers, Wine"></label>
+        <label class="field"><span>Line under the name</span><input name="intro" maxlength="300"></label>
+      </div>
+      <div class="field"><span>Collections in this shop</span>
+        <div class="chips">@foreach ($collections as $c)<label class="chip"><input type="checkbox" name="collections[]" value="{{ $c->id }}"> {{ $c->name }}</label>@endforeach</div>
+      </div>
+      <input type="hidden" name="visible" value="1">
+      <button class="btn btn-primary">@include('partials.icon', ['name' => 'plus']) Add shop</button>
+    </form>
+  @endif
+@elseif ($tab === 'collections')
   @if ($collections->isEmpty())
     <div class="card" style="text-align:center;padding:36px">
       <h2>Group your products into collections</h2>
