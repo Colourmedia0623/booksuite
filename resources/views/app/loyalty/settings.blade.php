@@ -69,7 +69,13 @@
     <label class="switch" style="margin-bottom:10px"><input type="checkbox" name="loyalty_earn_till" value="1" @checked($o('loyalty_earn_till', $x['earn_till']))> Bills paid at the till</label>
     @if ($r->allows('ordering'))<label class="switch" style="margin-bottom:10px"><input type="checkbox" name="loyalty_earn_orders" value="1" @checked($o('loyalty_earn_orders', $x['earn_orders']))> Online orders (matched to the guest by their email or phone)</label>@endif
     @if ($r->allows('stays'))<label class="switch" style="margin-bottom:10px"><input type="checkbox" name="loyalty_earn_stays" value="1" @checked($o('loyalty_earn_stays', $x['earn_stays']))> Stays, at check-out (the room and extras)</label>@endif
-    <p class="muted" style="margin:6px 0 0;font-size:13px">Rewards are used at the till.</p>
+    <p class="muted" style="margin:6px 0 0;font-size:13px">Rewards are used at the till, and online: customers add their card number at checkout and can spend their points there.</p>
+  </div>
+
+  <div class="card">
+    <h2>Member discount <small class="muted">(optional)</small></h2>
+    <label class="field" style="max-width:260px"><span>Card holders get this much off online orders (%)</span><input type="number" name="loyalty_member_pct" min="0" max="50" value="{{ $o('loyalty_member_pct', (int) $r->setting('loyalty_member_pct')) }}" placeholder="0"></label>
+    <p class="muted" style="margin:0;font-size:13px">Turns the card into a discount card in your shops and takeaway: they add the card number at checkout. 0 for none.</p>
   </div>
   <button class="btn btn-primary">Save scheme</button>
 </form>

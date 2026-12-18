@@ -11,6 +11,8 @@
     <a class="btn btn-ghost" href="{{ route('app.products.create', [$r, 'kind' => 'hamper']) }}">@include('partials.icon', ['name' => 'gift']) Add hamper</a>
     <a class="btn btn-primary" href="{{ route('app.products.create', $r) }}">@include('partials.icon', ['name' => 'plus']) Add product</a>
   @endif
+<script>document.querySelectorAll('[data-dkind]').forEach(function (k) { k.addEventListener('change', function () { var f = k.closest('form'), v = f.querySelector('[data-dvalue]'), amt = k.value === 'amount'; v.hidden = k.value === 'free_post'; v.querySelector('span').textContent = amt ? 'Amount off (£)' : 'Percent off'; v.querySelector('input').step = amt ? '0.01' : '1'; }); });
+document.querySelectorAll('[data-post-toggle]').forEach(function (c) { c.addEventListener('change', function () { var o = c.closest('form').querySelector('[data-post-opts]'); if (o) { o.hidden = !c.checked; } }); });</script>
 @endsection
 @section('content')
 <p class="muted" style="margin-top:-6px;max-width:820px">Your shop, apart from the menus: everything you sell as it is, grouped into collections. Each product keeps its own stock, or draws from something in Stock. Products show in your online shop, on the till (scan the barcode) and in hampers.</p>
@@ -20,6 +22,7 @@
     <a href="{{ route('app.products', $r) }}" class="{{ $tab === 'products' ? 'on' : '' }}">Products ({{ $total }})</a>
     <a href="{{ route('app.products', [$r, 'tab' => 'collections']) }}" class="{{ $tab === 'collections' ? 'on' : '' }}">Collections ({{ $collections->count() }})</a>
     <a href="{{ route('app.products', [$r, 'tab' => 'shops']) }}" class="{{ $tab === 'shops' ? 'on' : '' }}">Shops ({{ $shops->count() }})</a>
+    <a href="{{ route('app.products', [$r, 'tab' => 'discounts']) }}" class="{{ $tab === 'discounts' ? 'on' : '' }}">Discount codes ({{ $codes->where('active', true)->count() }})</a>
   </nav>
   @if ($tab === 'products' && $total)
     <form method="get" class="row prod-search" style="gap:8px;flex-wrap:wrap;align-items:center">
@@ -46,6 +49,15 @@
       <div class="field"><span>Collections in this shop</span>
         <div class="chips">@foreach ($collections as $c)<label class="chip"><input type="checkbox" name="collections[]" value="{{ $c->id }}" @checked(in_array($c->id, $sh->collectionIds(), true))> {{ $c->name }}</label>@endforeach</div>
       </div>
+      <div class="field"><span>How customers get their order</span>
+        <label class="check"><input type="checkbox" name="collect_on" value="1" @checked($sh->collect_on)> Collect from us (and local delivery, if you deliver)</label>
+        <label class="check"><input type="checkbox" name="post_on" value="1" @checked($sh->post_on) data-post-toggle> Send by post, anywhere in the UK</label>
+      </div>
+      <div class="grid-3" data-post-opts @unless ($sh->post_on) hidden @endunless>
+        <label class="field"><span>Postage (@cur)</span><input type="number" name="post_price" min="0" max="500" step="0.01" value="{{ number_format($sh->post_pence / 100, 2, '.', '') }}"></label>
+        <label class="field"><span>Free postage over (@cur) <small>(0: never)</small></span><input type="number" name="post_free_over" min="0" max="10000" step="0.01" value="{{ number_format($sh->post_free_over_pence / 100, 2, '.', '') }}"></label>
+        <label class="field"><span>Note for customers</span><input name="post_note" maxlength="160" value="{{ $sh->post_note }}" placeholder="e.g. Sent in 1–2 working days by Royal Mail"></label>
+      </div>
       <label class="switch" style="margin:0 0 12px"><input type="checkbox" name="visible" value="1" @checked($sh->visible)> Open to customers</label>
       <button class="btn btn-primary btn-sm">Save</button>
       <p class="muted" style="font-size:12.5px;margin:10px 0 0">Address: <code>{{ $sh->url() }}</code></p>
@@ -65,6 +77,25 @@
       <input type="hidden" name="visible" value="1">
       <button class="btn btn-primary">@include('partials.icon', ['name' => 'plus']) Add shop</button>
     </form>
+  @endif
+@elseif ($tab === 'discounts')
+  <p class="muted" style="max-width:820px;margin-top:0">Codes customers type at checkout, in your shops and on your takeaway. Gift vouchers work in the same box: no set-up needed.</p>
+  @foreach ($codes as $dc)
+    <details class="card" @if ($errors->any() && old('code') === $dc->code) open @endif>
+      <summary class="row" style="justify-content:space-between;gap:10px;align-items:center;cursor:pointer">
+        <span><b style="font-family:monospace;font-size:16px">{{ $dc->code }}</b> · {{ $dc->label() }}@if ($dc->min_spend_pence) on {{ \App\Models\Booking::money($dc->min_spend_pence) }} or more @endif</span>
+        <span class="row" style="gap:6px">
+          <span class="badge">{{ $dc->uses }} used{{ $dc->max_uses ? ' of ' . $dc->max_uses : '' }}</span>
+          {!! $dc->active ? '<span class="badge badge-confirmed">On</span>' : '<span class="badge">Off</span>' !!}
+          @if ($dc->ends_on)<span class="badge">Ends {{ $dc->ends_on->format('j M') }}</span>@endif
+        </span>
+      </summary>
+      @include('app.partials.discount-form', ['dc' => $dc])
+      <form method="post" action="{{ route('app.products.discounts.destroy', [$r, $dc]) }}" data-confirm="Delete code {{ $dc->code }}?" style="margin-top:8px">@csrf<button class="btn btn-ghost btn-sm">Delete this code</button></form>
+    </details>
+  @endforeach
+  @if ($mgr)
+    <div class="card"><h2 style="margin-top:0">New discount code</h2>@include('app.partials.discount-form', ['dc' => new \App\Models\DiscountCode(['kind' => 'percent', 'applies' => 'all', 'active' => true])])</div>
   @endif
 @elseif ($tab === 'collections')
   @if ($collections->isEmpty())
@@ -160,4 +191,6 @@
     </script>
   @endif
 @endif
+<script>document.querySelectorAll('[data-dkind]').forEach(function (k) { k.addEventListener('change', function () { var f = k.closest('form'), v = f.querySelector('[data-dvalue]'), amt = k.value === 'amount'; v.hidden = k.value === 'free_post'; v.querySelector('span').textContent = amt ? 'Amount off (£)' : 'Percent off'; v.querySelector('input').step = amt ? '0.01' : '1'; }); });
+document.querySelectorAll('[data-post-toggle]').forEach(function (c) { c.addEventListener('change', function () { var o = c.closest('form').querySelector('[data-post-opts]'); if (o) { o.hidden = !c.checked; } }); });</script>
 @endsection

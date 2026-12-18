@@ -3148,3 +3148,12 @@ body.hamper-on { padding-bottom: 200px; }
 .prod-search .input, .prod-bulk .input { width: auto; flex: none; margin: 0; min-width: 0; max-width: 260px; }
 .prod-search input[type=search] { width: 240px; }
 .prod-bulk .btn, .prod-search .btn { flex: none; }
+/* Basket: codes, loyalty card, money off */
+.codes { margin: 10px 0 6px; }
+.codes-row { display: flex; gap: 8px; margin-bottom: 8px; }
+.codes-row input { flex: 1; min-width: 0; font: inherit; padding: 9px 12px; border: 1.5px solid var(--line, #e2ddd2); border-radius: 10px; background: #fff; }
+.codes-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+.ctag { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; padding: 4px 6px 4px 10px; border-radius: 99px; background: var(--brand-soft, #eef0e6); }
+.ctag button { border: 0; background: none; font-size: 16px; line-height: 1; cursor: pointer; color: inherit; }
+.basket-total.adj { font-size: 14px; }
+.basket-total.adj b { font-weight: 600; }

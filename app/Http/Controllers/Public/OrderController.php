@@ -56,8 +56,10 @@ class OrderController extends Controller
         $shop = (bool) $shop;
         $modes = [];
         if (! in_array($type, ['table', 'room'], true)) {
-            if ($r->ordersOpen('collection') && $r->collectionSlots()) { $modes[] = 'collection'; }
+            if ((! $shopModel || $shopModel->collect_on) && $r->ordersOpen('collection') && $r->collectionSlots()) { $modes[] = 'collection'; }
             if ($r->ordersOpen('delivery') && $r->deliverySlots()) { $modes[] = 'delivery'; }
+            // A shop can also send orders by post, whenever it likes.
+            if ($shopModel && $shopModel->post_on) { $modes[] = 'post'; }
         }
         $open = $type === 'table' ? $r->ordersOpen('table') : ($type === 'room' ? true : (bool) $modes);
         $slots = $type === 'collection' ? $r->collectionSlots() : [];
@@ -74,10 +76,33 @@ class OrderController extends Controller
         ])->header('X-Robots-Tag', $type === 'table' ? 'noindex' : 'all');
     }
 
+    /** The basket's live total: money off, postage and gift voucher, without placing anything. */
+    public function quote(Request $request, Restaurant $restaurant, Orders $orders)
+    {
+        $d = $request->validate(['cart' => 'required|array|min:1|max:60', 'shop' => 'nullable|integer', 'type' => 'nullable|string|max:12', 'fee' => 'nullable|integer|min:0|max:100000',
+            'code' => 'nullable|string|max:40', 'voucher' => 'nullable|string|max:40', 'card' => 'nullable|string|max:40', 'use_points' => 'nullable|boolean', 'email' => 'nullable|string|max:190']);
+        $shop = ! empty($d['shop']) ? $restaurant->shops()->where('visible', true)->find((int) $d['shop']) : null;
+        try {
+            [, $items] = $orders->price($restaurant, $d['cart'], false, true, true);
+        } catch (ValidationException $e) {
+            return response()->json(['errors' => $e->errors()], 422);
+        }
+        $q = app(\App\Services\Checkout::class)->quote($restaurant, $shop, $items, $d, $d['email'] ?? null, (string) ($d['type'] ?? 'collection'), (int) ($d['fee'] ?? 0));
+        return response()->json([
+            'lines' => array_map(fn ($l) => ['label' => $l[0], 'pence' => $l[1]], $q['lines']),
+            'total' => $q['total'], 'due' => $q['due'], 'errors' => $q['errors'], 'post' => $q['post'],
+            'code' => $q['discount']['code'] ?? null, 'voucher' => $q['voucher'] ? ['code' => $q['voucher']['code'], 'left' => $q['voucher']['left']] : null,
+            'card' => $q['member'] ? ['code' => $q['member']['code'], 'points' => $q['member']['points'], 'can_spend' => $q['member']['can_spend'], 'spend_points' => $q['member']['spend_points'], 'spend_value' => $q['member']['spend_value']] : null,
+        ]);
+    }
+
     public function place(Request $request, Restaurant $restaurant, Orders $orders, Payments $payments)
     {
         $d = $request->validate([
-            'type' => 'required|in:table,collection,delivery,room',
+            'type' => 'required|in:table,collection,delivery,room,post',
+            'shop' => 'nullable|integer',
+            'code' => 'nullable|string|max:40', 'voucher' => 'nullable|string|max:40', 'card' => 'nullable|string|max:40', 'use_points' => 'nullable|boolean',
+            'town' => 'nullable|string|max:80',
             'address' => 'nullable|string|max:200',
             'postcode' => 'nullable|string|max:12',
             'table' => 'nullable|string|max:64',
@@ -94,7 +119,13 @@ class OrderController extends Controller
         if ($type === 'room') {
             return $this->placeRoom($restaurant, $d, $orders);
         }
-        abort_unless($restaurant->ordersOpen($type), 403, 'Ordering is closed just now.');
+        // From one of the online shops: its own rules for collecting and posting.
+        $shop = ! empty($d['shop']) ? $restaurant->shops()->where('visible', true)->find((int) $d['shop']) : null;
+        if ($type === 'post') {
+            abort_unless($shop && $shop->post_on, 403, 'This shop doesn’t send orders by post.');
+        } else {
+            abort_unless($restaurant->ordersOpen($type), 403, 'Ordering is closed just now.');
+        }
         $table = null;
         $guest = ['name' => $d['name'] ?? null, 'phone' => $d['phone'] ?? null, 'email' => $d['email'] ?? null, 'notes' => $d['notes'] ?? null];
         if ($type === 'table') {
@@ -121,6 +152,15 @@ class OrderController extends Controller
                 throw ValidationException::withMessages(['time' => 'Please choose a delivery time.']);
             }
             $guest += ['collect_at' => $restaurant->wallNow()->format('Y-m-d') . ' ' . $d['time'] . ':00', 'address' => trim(strip_tags($d['address'])), 'postcode' => $pc, 'zone' => $zone['name']];
+        } elseif ($type === 'post') {
+            if (empty($d['name']) || empty($d['email'])) {
+                throw ValidationException::withMessages(['name' => 'Add your name and email, so we can send your receipt and tracking.']);
+            }
+            $pc = \App\Support\Region::postcode((string) ($d['postcode'] ?? ''), $restaurant);
+            if (! $pc || trim((string) ($d['address'] ?? '')) === '' || trim((string) ($d['town'] ?? '')) === '') {
+                throw ValidationException::withMessages(['address' => 'Please add the address to send it to: street, town and postcode.']);
+            }
+            $guest += ['address' => trim(strip_tags($d['address'])), 'town' => trim(strip_tags($d['town'])), 'postcode' => $pc];
         } else {
             if (empty($d['name']) || (empty($d['phone']) && empty($d['email']))) {
                 throw ValidationException::withMessages(['name' => 'Add your name and a mobile number or email, so we can tell you when it’s ready.']);
@@ -132,13 +172,29 @@ class OrderController extends Controller
         }
         $mode = $restaurant->takesOrderPayments() ? $restaurant->setting('order_pay') : 'later';
         $payNow = $mode === 'online' || ($mode === 'either' && $d['pay'] === 'online');
-        [$lines, $total] = $orders->price($restaurant, $d['cart'], false, false, in_array($type, ['collection', 'delivery'], true));
+        [$lines, $total] = $orders->price($restaurant, $d['cart'], false, false, in_array($type, ['collection', 'delivery', 'post'], true));
+        $itemsTotal = $total;
         if ($type === 'delivery') {
             if ($total < $zone['min']) {
                 throw ValidationException::withMessages(['cart' => 'The minimum order for delivery to ' . $guest['postcode'] . ' is ' . \App\Models\Booking::money($zone['min']) . '.']);
             }
             $guest['fee'] = Restaurant::deliveryFee($zone, $total);
             $total += $guest['fee'];
+        }
+        // Money off, postage and gift voucher: worked out exactly as the basket showed them.
+        $q = app(\App\Services\Checkout::class)->quote($restaurant, $shop, $itemsTotal, $d, $d['email'] ?? null, $type, (int) ($guest['fee'] ?? 0));
+        if ($q['errors']) {
+            throw ValidationException::withMessages([array_key_first($q['errors']) => reset($q['errors'])]);
+        }
+        $total = $q['total'];
+        $guest += ['shop_id' => $shop?->id, 'discount_code_id' => $q['discount']['id'] ?? null, 'discount_pence' => (int) ($q['discount']['pence'] ?? 0),
+            'loyalty_card_id' => $q['member']['card_id'] ?? null, 'member_pence' => (int) ($q['member']['pence'] ?? 0),
+            'points_pence' => (int) ($q['points']['pence'] ?? 0), 'points_used' => (int) ($q['points']['points'] ?? 0),
+            'voucher_id' => $q['voucher']['id'] ?? null, 'voucher_pence' => (int) ($q['voucher']['pence'] ?? 0), 'post_pence' => (int) $q['post']];
+        // Paid in full by a gift voucher: nothing to pay by card.
+        if ($q['due'] <= 0) {
+            $payNow = false;
+            $guest['paid_by_voucher'] = true;
         }
         if ($payNow && $restaurant->takesTips() && ! empty($d['tip_percent'])) {
             $guest['tip'] = (int) round($total * (float) $d['tip_percent'] / 100);

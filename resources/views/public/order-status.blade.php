@@ -19,6 +19,7 @@
       <div class="om-brand">@if ($D['logo'])<img src="{{ $D['logo'] }}" alt="{{ $r->name }}" class="bm-logo">@else<span class="sh-name">{{ $r->name }}</span>@endif</div>
       <div class="bm-progress" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i></div>
       <h1 class="bm-big">@if (in_array($o->status, ['pending_payment', 'cancelled'], true))Order #{{ $o->number }}.@else Thank you. <span>Order #{{ $o->number }} is with the kitchen.</span>@endif</h1>
+      @if ($o->type === 'post' && ! in_array($o->status, ['pending_payment', 'cancelled'], true))<p class="om-when">{{ $o->dispatched_at ? 'Sent by post' . ($o->carrier ? ' with ' . $o->carrier : '') . ' on ' . $o->dispatched_at->format('j M') : 'We’ll post it to' }} <b>{{ $o->address }}, {{ $o->town }} {{ $o->postcode }}</b>@if ($o->tracking)<br>Tracking: <b>{{ $o->tracking }}</b>@endif</p>@endif
       @if ($o->collect_at && ! in_array($o->status, ['pending_payment', 'cancelled'], true))<p class="om-when">{{ $o->type === 'delivery' ? 'Delivery at about' : 'Collect at' }} <b>{{ $o->collect_at->format('g:ia') }}</b>{{ $o->collect_at->isToday() ? '' : ' on ' . $o->collect_at->format('D j M') }}</p>@endif
 @else
 <div class="bookpage">
@@ -38,6 +39,7 @@
       <div class="olist">
         @foreach ($o->items as $i)<div class="bline"><div><b>{{ $i->qty }} × {{ $i->name }}</b>@if ($i->options)<br><small>{{ implode(', ', $i->options) }}</small>@endif @if ($i->notes)<br><small>“{{ $i->notes }}”</small>@endif</div><div></div><div class="bprice">{{ \App\Models\Booking::money($i->lineTotal()) }}</div></div>@endforeach
         @if ($o->tip_pence)<div class="bline"><div>Tip for the team</div><div></div><div class="bprice">{{ \App\Models\Booking::money($o->tip_pence) }}</div></div>@endif
+        @foreach ($o->adjustments() as [$al, $ap])<div class="bline"><div>{{ $al }}</div><div></div><div class="bprice">{{ $ap < 0 ? '−' . \App\Models\Booking::money(-$ap) : \App\Models\Booking::money($ap) }}</div></div>@endforeach
         @if ($o->delivery_fee_pence)<div class="bline"><div>Delivery</div><div></div><div class="bprice">{{ \App\Models\Booking::money($o->delivery_fee_pence) }}</div></div>@endif
         <div class="basket-total"><span>Total {{ $o->paid === 'paid' ? '(paid)' : ($o->status === 'pending_payment' ? '' : '(to pay ' . (['table' => 'at the end', 'delivery' => 'on delivery'][$o->type] ?? 'when you collect') . ')') }}</span><b>{{ $o->total() }}</b></div>
       </div>

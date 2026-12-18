@@ -63,6 +63,7 @@ class LoyaltyController extends Controller
             'loyalty_points_per' => 'required|integer|min:1|max:100',
             'loyalty_points_needed' => 'required|integer|min:1|max:100000',
             'loyalty_points_value' => 'required|numeric|min:0.01|max:1000',
+            'loyalty_member_pct' => 'nullable|integer|min:0|max:50',
         ]);
         // Only this business's own dishes can earn stamps.
         $mine = \App\Models\MenuItem::whereIn('id', (array) ($d['loyalty_stamp_items'] ?? []))
@@ -86,6 +87,7 @@ class LoyaltyController extends Controller
             'loyalty_earn_till' => $request->boolean('loyalty_earn_till'),
             'loyalty_earn_orders' => $request->boolean('loyalty_earn_orders'),
             'loyalty_earn_stays' => $request->boolean('loyalty_earn_stays'),
+            'loyalty_member_pct' => (int) ($d['loyalty_member_pct'] ?? 0),
         ]);
         $restaurant->save();
         return redirect()->route('app.loyalty', $restaurant)->with('ok', 'Loyalty scheme saved.');

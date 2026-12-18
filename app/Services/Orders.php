@@ -125,7 +125,12 @@ class Orders
                 'address' => $guest['address'] ?? null, 'postcode' => $guest['postcode'] ?? null, 'zone' => $guest['zone'] ?? null, 'delivery_fee_pence' => (int) ($guest['fee'] ?? 0), 'tip_pence' => (int) ($guest['tip'] ?? 0),
                 'status' => $payNow ? 'pending_payment' : 'new', 'pay' => $payNow ? 'online' : 'later', 'total_pence' => $total,
                 'placed_at' => $payNow ? null : now(),
+                'paid' => ! empty($guest['paid_by_voucher']) ? 'paid' : null,
             ]);
+            // Shop checkout: money off, loyalty card, gift voucher and postage.
+            foreach (['shop_id', 'discount_code_id', 'discount_pence', 'loyalty_card_id', 'member_pence', 'points_pence', 'points_used', 'voucher_id', 'voucher_pence', 'post_pence', 'town'] as $k) {
+                if (array_key_exists($k, $guest)) { $o->{$k} = $guest[$k]; }
+            }
             $o->restaurant_id = $r->id;
             $o->token = Str::random(40);
             $o->number = $number >= 999 ? 1 : $number + 1;
@@ -137,8 +142,12 @@ class Orders
             DB::select('SELECT RELEASE_LOCK(?)', [$lock]);
         }
         if (! $payNow) {
+            app(Checkout::class)->settle($o);
             app(Notifier::class)->orderPlaced($o);
             app(Inventory::class)->orderPlaced($o->load('items'));
+            if ($o->paid === 'paid') {
+                try { app(Loyalty::class)->orderPaid($o); } catch (\Throwable $e) { report($e); }
+            }
         }
         return $o;
     }

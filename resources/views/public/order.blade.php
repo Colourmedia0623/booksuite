@@ -25,7 +25,7 @@
 @else
 <div class="bookpage">
 @endif
-  <div class="bookcard menucard ordercard {{ $modern ? 'om-card' : '' }}" data-order data-type="{{ $type }}" data-table="{{ $type === 'room' ? $stay->token : $table?->order_code }}" data-post="{{ route('public.order.place', $r) }}" data-key="bs-cart-{{ $r->id }}-{{ $shop ? 'shop' . ($shopModel ? '-' . $shopModel->id : '') : $type }}" data-zones="{{ json_encode($zones ?? []) }}">
+  <div class="bookcard menucard ordercard {{ $modern ? 'om-card' : '' }}" data-order data-type="{{ $type }}" data-table="{{ $type === 'room' ? $stay->token : $table?->order_code }}" data-post="{{ route('public.order.place', $r) }}" data-shop="{{ $shopModel?->id }}" data-quote="{{ route('public.order.quote', $r) }}" data-key="bs-cart-{{ $r->id }}-{{ $shop ? 'shop' . ($shopModel ? '-' . $shopModel->id : '') : $type }}" data-zones="{{ json_encode($zones ?? []) }}">
     <div class="bookcard-head"><h1>{{ $r->name }}</h1><p>{{ $type === 'table' ? 'Order to ' . $table->name : ($type === 'room' ? 'Room service · ' . ($stay->unit?->name ?? 'your room') : $modesLabel) }}</p></div>
     <div class="bookcard-body">
       @if (! $open)
@@ -82,7 +82,7 @@
               <p class="muted" style="font-size:14px;margin:4px 0 10px">We’ll bring it to {{ $stay->unit?->name ?? 'your room' }}, and it goes on your room bill to pay when you leave.</p>
             @elseif ($type !== 'table')
               @if (count($modes) > 1)
-                <div class="seg" style="margin:10px 0 12px"><label><input type="radio" name="type" value="collection" data-mode checked> Collection</label><label><input type="radio" name="type" value="delivery" data-mode> Delivery</label></div>
+                <div class="seg" style="margin:10px 0 12px">@foreach ($modes as $mi => $md)<label><input type="radio" name="type" value="{{ $md }}" data-mode @checked($mi === 0)> {{ ['collection' => 'Collection', 'delivery' => 'Delivery', 'post' => 'By post'][$md] }}</label>@endforeach</div>
               @else
                 <input type="hidden" name="type" value="{{ $modes[0] }}" data-mode-fixed>
               @endif
@@ -97,7 +97,23 @@
               <div data-collect-fields @if ($modes[0] !== 'collection') hidden @endif>
                 <label class="field"><span>Collect at</span><select name="ctime" data-ctime><option value="">Choose a time…</option>@foreach ($slots as $s)<option>{{ $s }}</option>@endforeach</select></label>
               </div>
+              <div data-post-fields @if ($modes[0] !== 'post') hidden @endif>
+                @if ($shopModel?->post_note)<p class="muted" style="margin:-2px 0 10px;font-size:13.5px">{{ $shopModel->post_note }}</p>@endif
+                <label class="field"><span>Send to</span><input name="post_address" maxlength="200" autocomplete="street-address" placeholder="House number and street" data-post-addr></label>
+                <div class="grid-2">
+                  <label class="field"><span>Town</span><input name="post_town" maxlength="80" autocomplete="address-level2"></label>
+                  <label class="field"><span>Postcode</span><input name="post_postcode" maxlength="12" autocomplete="postal-code" style="text-transform:uppercase" data-post-pc></label>
+                </div>
+              </div>
               <div class="basket-total" data-fee-row hidden><span>Delivery</span><b data-fee></b></div>
+              <div class="codes" data-codes>
+                <div class="codes-row"><input data-code-in maxlength="40" placeholder="Gift voucher or discount code" aria-label="Gift voucher or discount code" autocomplete="off" spellcheck="false"><button type="button" class="btn btn-ghost btn-sm" data-code-apply>Apply</button></div>
+                @if ($r->allows('loyalty'))<div class="codes-row"><input data-card-in maxlength="40" placeholder="{{ app(\App\Services\Loyalty::class)->scheme($r)['name'] }} number (optional)" aria-label="Loyalty card number" autocomplete="off" spellcheck="false"><button type="button" class="btn btn-ghost btn-sm" data-card-apply>Add</button></div>@endif
+                <p class="err" data-code-err hidden></p>
+                <div class="codes-tags" data-code-tags></div>
+                <label class="check" data-points hidden><input type="checkbox" data-use-points> <span data-points-label></span></label>
+              </div>
+              <div data-adjust></div>
               <div class="basket-total"><span>Total</span><b data-grand></b></div>
               <div class="grid-2">
                 <label class="field"><span>Name</span><input name="name" required maxlength="120" autocomplete="name"></label>

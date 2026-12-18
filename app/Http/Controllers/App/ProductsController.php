@@ -22,7 +22,7 @@ class ProductsController extends Controller
 {
     public function index(Request $request, Restaurant $restaurant)
     {
-        $tab = in_array($request->query('tab'), ['collections', 'shops'], true) ? $request->query('tab') : 'products';
+        $tab = in_array($request->query('tab'), ['collections', 'shops', 'discounts'], true) ? $request->query('tab') : 'products';
         $collections = $restaurant->collections()->withCount('products')->get();
         $q = trim((string) $request->query('q', ''));
         $in = (int) $request->query('collection');
@@ -33,7 +33,8 @@ class ProductsController extends Controller
             ->when($request->query('show') === 'low', fn ($w) => $w->whereHas('recipe.stockItem', fn ($s) => $s->where('track', true)->whereColumn('on_hand', '<=', 'par')))
             ->orderBy('name')->get();
         return view('app.products', ['restaurant' => $restaurant, 'tab' => $tab, 'collections' => $collections, 'products' => $products, 'q' => $q, 'in' => $in,
-            'total' => $this->products($restaurant)->count(), 'shop' => $restaurant->productsMenu(), 'shops' => $restaurant->shops()->get()]);
+            'total' => $this->products($restaurant)->count(), 'shop' => $restaurant->productsMenu(), 'shops' => $restaurant->shops()->get(),
+            'codes' => \App\Models\DiscountCode::where('restaurant_id', $restaurant->id)->orderByDesc('active')->orderBy('code')->get()]);
     }
 
     // ---- Products -----------------------------------------------------------
@@ -327,9 +328,15 @@ class ProductsController extends Controller
         $shop ??= new \App\Models\Shop();
         if ($shop->exists) { abort_unless($shop->restaurant_id === $restaurant->id, 404); }
         $d = $request->validate(['name' => 'required|string|max:80', 'intro' => 'nullable|string|max:300', 'visible' => 'nullable|boolean',
-            'collections' => 'nullable|array', 'collections.*' => 'integer']);
+            'collections' => 'nullable|array', 'collections.*' => 'integer',
+            'collect_on' => 'nullable|boolean', 'post_on' => 'nullable|boolean', 'post_price' => 'nullable|numeric|min:0|max:500',
+            'post_free_over' => 'nullable|numeric|min:0|max:10000', 'post_note' => 'nullable|string|max:160']);
         $ids = $restaurant->collections()->whereIn('id', $d['collections'] ?? [])->pluck('id')->map(fn ($v) => (int) $v)->values()->all();
-        $shop->fill(['name' => $d['name'], 'intro' => $d['intro'] ?? null, 'visible' => (bool) ($d['visible'] ?? false), 'collections' => $ids]);
+        $shop->fill(['name' => $d['name'], 'intro' => $d['intro'] ?? null, 'visible' => (bool) ($d['visible'] ?? false), 'collections' => $ids,
+            'collect_on' => $request->has('post_price') ? (bool) ($d['collect_on'] ?? false) : ($shop->collect_on ?? true),
+            'post_on' => (bool) ($d['post_on'] ?? false),
+            'post_pence' => (int) round(((float) ($d['post_price'] ?? 3.95)) * 100), 'post_free_over_pence' => (int) round(((float) ($d['post_free_over'] ?? 0)) * 100),
+            'post_note' => ($d['post_note'] ?? '') ?: null]);
         if (! $shop->exists) {
             $shop->restaurant_id = $restaurant->id;
             $shop->sort = (int) $restaurant->shops()->max('sort') + 1;
@@ -347,6 +354,44 @@ class ProductsController extends Controller
         abort_unless($shop->restaurant_id === $restaurant->id, 404);
         $shop->delete();
         return redirect()->route('app.products', [$restaurant, 'tab' => 'shops'])->with('ok', $shop->name . ' deleted. Its products and collections are still there.');
+    }
+
+    // ---- Discount codes ----------------------------------------------------------------
+
+    public function saveDiscount(Request $request, Restaurant $restaurant, ?\App\Models\DiscountCode $code = null)
+    {
+        $code ??= new \App\Models\DiscountCode();
+        if ($code->exists) { abort_unless($code->restaurant_id === $restaurant->id, 404); }
+        $d = $request->validate([
+            'code' => 'required|string|max:30', 'kind' => 'required|in:percent,amount,free_post', 'value' => 'nullable|numeric|min:0|max:10000',
+            'min_spend' => 'nullable|numeric|min:0|max:10000', 'starts_on' => 'nullable|date', 'ends_on' => 'nullable|date|after_or_equal:starts_on',
+            'max_uses' => 'nullable|integer|min:1|max:1000000', 'once_per_customer' => 'nullable|boolean', 'applies' => 'required|in:all,shops,takeaway',
+            'shop_ids' => 'nullable|array', 'shop_ids.*' => 'integer', 'active' => 'nullable|boolean', 'note' => 'nullable|string|max:200',
+        ]);
+        $clean = \App\Models\DiscountCode::clean($d['code']);
+        if (strlen($clean) < 3) { return back()->withInput()->withErrors(['code' => 'Make the code at least 3 letters or numbers, like XMAS10.']); }
+        if (\App\Models\DiscountCode::where('restaurant_id', $restaurant->id)->where('code', $clean)->where('id', '!=', $code->id ?: 0)->exists()) {
+            return back()->withInput()->withErrors(['code' => 'You already have a code ' . $clean . '.']);
+        }
+        if ($d['kind'] === 'percent' && ((float) ($d['value'] ?? 0) <= 0 || (float) $d['value'] > 100)) { return back()->withInput()->withErrors(['value' => 'A percentage between 1 and 100.']); }
+        $code->fill([
+            'code' => $clean, 'kind' => $d['kind'],
+            'value' => $d['kind'] === 'percent' ? (int) $d['value'] : ($d['kind'] === 'amount' ? (int) round(((float) ($d['value'] ?? 0)) * 100) : 0),
+            'min_spend_pence' => (int) round(((float) ($d['min_spend'] ?? 0)) * 100), 'starts_on' => $d['starts_on'] ?? null, 'ends_on' => $d['ends_on'] ?? null,
+            'max_uses' => $d['max_uses'] ?? null, 'once_per_customer' => (bool) ($d['once_per_customer'] ?? false), 'applies' => $d['applies'],
+            'shop_ids' => $d['applies'] === 'shops' ? $restaurant->shops()->whereIn('id', $d['shop_ids'] ?? [])->pluck('id')->map(fn ($v) => (int) $v)->values()->all() : null,
+            'active' => (bool) ($d['active'] ?? false), 'note' => $d['note'] ?? null,
+        ]);
+        if (! $code->exists) { $code->restaurant_id = $restaurant->id; }
+        $code->save();
+        return redirect()->route('app.products', [$restaurant, 'tab' => 'discounts'])->with('ok', 'Code ' . $code->code . ' saved.');
+    }
+
+    public function destroyDiscount(Restaurant $restaurant, \App\Models\DiscountCode $code)
+    {
+        abort_unless($code->restaurant_id === $restaurant->id, 404);
+        $code->delete();
+        return redirect()->route('app.products', [$restaurant, 'tab' => 'discounts'])->with('ok', 'Code ' . $code->code . ' deleted.');
     }
 
     // ---- Helpers ----------------------------------------------------------------

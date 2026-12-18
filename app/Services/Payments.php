@@ -291,10 +291,13 @@ class Payments
     {
         $r = $o->restaurant;
         $back ??= $o->url();
+        // With money off, postage or part paid by voucher: one line for what's left to pay.
+        $summary = $o->discount_pence || $o->member_pence || $o->points_pence || $o->voucher_pence || $o->post_pence;
         $session = $this->stripe($r)->checkout->sessions->create([
             'mode' => 'payment',
             'customer_email' => $o->email ?: null,
-            'line_items' => $o->items->map(fn ($i) => [
+            'line_items' => $summary ? [['quantity' => 1, 'price_data' => ['currency' => \App\Support\Region::stripeCurrency($r), 'unit_amount' => $o->dueOnline(),
+                'product_data' => ['name' => 'Order ' . $o->label() . ', ' . $r->name, 'description' => mb_substr($o->items->map(fn ($i) => $i->qty . ' × ' . $i->name)->implode(', ') . ' · ' . collect($o->adjustments())->map(fn ($a) => $a[0] . ' ' . Booking::money($a[1]))->implode(', '), 0, 480)]]]] : $o->items->map(fn ($i) => [
                 'quantity' => $i->qty,
                 'price_data' => ['currency' => \App\Support\Region::stripeCurrency($r), 'unit_amount' => $i->unit_pence, 'product_data' => ['name' => $i->name . ($i->options ? ' (' . implode(', ', $i->options) . ')' : '')]],
             ])->values()->when($o->delivery_fee_pence > 0, fn ($c) => $c->push(['quantity' => 1, 'price_data' => ['currency' => \App\Support\Region::stripeCurrency($r), 'unit_amount' => (int) $o->delivery_fee_pence, 'product_data' => ['name' => 'Delivery']]]))
@@ -390,6 +393,7 @@ class Payments
         }
         $pi = $session['payment_intent'] ?? null;
         $o->forceFill(['status' => 'new', 'paid' => 'paid', 'placed_at' => now(), 'stripe_pi' => is_array($pi) ? $pi['id'] : $pi])->save();
+        app(Checkout::class)->settle($o);
         app(Notifier::class)->orderPlaced($o);
         app(Inventory::class)->orderPlaced($o->load('items'));
         try {

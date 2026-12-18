@@ -279,7 +279,7 @@ class Loyalty
             || ($ck = Check::where('order_id', $o->id)->value('id')) && LoyaltyMove::where('check_id', $ck)->where('kind', 'earn')->exists()) {
             return;
         }
-        $c = $this->cardByContact($r, $o->email, $o->phone);
+        $c = ($o->loyalty_card_id ? LoyaltyCard::where('id', $o->loyalty_card_id)->where('status', 'active')->first() : null) ?? $this->cardByContact($r, $o->email, $o->phone);
         if (! $c) {
             return;
         }

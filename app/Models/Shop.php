@@ -9,7 +9,13 @@ class Shop extends Model
 {
     protected $guarded = ['id', 'restaurant_id'];
 
-    protected function casts(): array { return ['collections' => 'array', 'visible' => 'boolean']; }
+    protected function casts(): array { return ['collections' => 'array', 'visible' => 'boolean', 'collect_on' => 'boolean', 'post_on' => 'boolean']; }
+
+    /** Postage on a spend: free over the threshold, if there is one. */
+    public function postFor(int $spend): int
+    {
+        return $this->post_free_over_pence > 0 && $spend >= $this->post_free_over_pence ? 0 : (int) $this->post_pence;
+    }
 
     public function restaurant() { return $this->belongsTo(Restaurant::class); }
 

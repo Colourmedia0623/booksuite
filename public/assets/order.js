@@ -241,7 +241,8 @@
 		if (!grand) { return; }
 		var isD = mode() === 'delivery', msg = $('[data-zone-msg]');
 		$$('[data-delivery-fields]').forEach(function (el) { el.hidden = !isD; });
-		$$('[data-collect-fields]').forEach(function (el) { el.hidden = isD; });
+		$$('[data-collect-fields]').forEach(function (el) { el.hidden = isD || mode() === 'post'; });
+		$$('[data-post-fields]').forEach(function (el) { el.hidden = mode() !== 'post'; });
 		feeNow = 0;
 		if (isD) {
 			var pc = $('[data-postcode]').value, z = zoneFor(pc);
@@ -256,7 +257,56 @@
 		dRow.hidden = !isD || !feeNow;
 		$('[data-fee]').textContent = money(feeNow);
 		grand.textContent = money(sum + feeNow);
+		quoteSoon();
 	}
+
+	/* Money off, loyalty card, postage and gift voucher: the server works it out, the basket shows it. */
+	var Q = { code: '', voucher: '', card: '', use_points: false }, qTimer = null, qSeq = 0;
+	function quoteSoon() { clearTimeout(qTimer); qTimer = setTimeout(quote, 250); }
+	function hasExtras() { return Q.code || Q.voucher || Q.card || mode() === 'post'; }
+	function quote() {
+		var adj = $('[data-adjust]'), grand = $('[data-grand]');
+		if (!adj || !grand) { return; }
+		if (!cart.length || !hasExtras()) { adj.innerHTML = ''; tags(null); return; }
+		var seq = ++qSeq, em = root.querySelector('[data-checkout] input[name=email]');
+		var body = { cart: cart.map(function (l) { return { id: l.id, qty: l.qty, opts: l.opts }; }), shop: root.getAttribute('data-shop') || null, type: mode(), fee: feeNow,
+			code: Q.code, voucher: Q.voucher, card: Q.card, use_points: Q.use_points, email: em ? em.value : '' };
+		fetch(root.getAttribute('data-quote'), { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content }, body: JSON.stringify(body) })
+			.then(function (r) { return r.json(); })
+			.then(function (j) {
+				if (seq !== qSeq || !j || j.total === undefined) { return; }
+				adj.innerHTML = (j.lines || []).map(function (l) { return '<div class="basket-total adj"><span>' + esc(l.label) + '</span><b>' + (l.pence < 0 ? '−' + money(-l.pence) : (l.pence ? money(l.pence) : 'Free')) + '</b></div>'; }).join('');
+				grand.textContent = money(j.due);
+				var e = j.errors || {}, msg = e.code || e.voucher || e.card || '';
+				if (e.code) { Q.code = ''; } if (e.voucher) { Q.voucher = ''; } if (e.card) { Q.card = ''; }
+				var ce = $('[data-code-err]'); if (ce) { ce.textContent = msg; ce.hidden = !msg; }
+				Q.code = j.code || ''; if (j.voucher) { Q.voucher = j.voucher.code; }
+				tags(j);
+			}).catch(function () {});
+	}
+	function tags(j) {
+		var t = $('[data-code-tags]'), pts = $('[data-points]');
+		if (!t) { return; }
+		var html = '';
+		if (j && j.code) { html += '<span class="ctag">' + esc(j.code) + ' <button type="button" data-untag="code" aria-label="Remove code">×</button></span>'; }
+		if (j && j.voucher) { html += '<span class="ctag">Voucher ' + esc(j.voucher.code) + (j.voucher.left ? ' · ' + money(j.voucher.left) + ' left after this' : '') + ' <button type="button" data-untag="voucher" aria-label="Remove voucher">×</button></span>'; }
+		if (j && j.card) { html += '<span class="ctag">Card ' + esc(j.card.code) + ' · ' + j.card.points + ' points <button type="button" data-untag="card" aria-label="Remove card">×</button></span>'; }
+		t.innerHTML = html;
+		if (pts) {
+			pts.hidden = !(j && j.card && j.card.can_spend);
+			if (!pts.hidden) { $('[data-points-label]').textContent = 'Use ' + j.card.spend_points + ' points for ' + money(j.card.spend_value) + ' off'; }
+		}
+	}
+	root.addEventListener('click', function (e) {
+		var a = e.target.closest('[data-code-apply]'), c = e.target.closest('[data-card-apply]'), u = e.target.closest('[data-untag]');
+		if (a) { var v = $('[data-code-in]').value.trim(); if (!v) { return; } Q.code = v; $('[data-code-in]').value = ''; quote(); }
+		if (c) { var k = $('[data-card-in]').value.trim(); if (!k) { return; } Q.card = k; $('[data-card-in]').value = ''; quote(); }
+		if (u) { var w = u.getAttribute('data-untag'); Q[w] = ''; if (w === 'card') { Q.use_points = false; var up = $('[data-use-points]'); if (up) { up.checked = false; } } quote(); }
+	});
+	root.addEventListener('keydown', function (e) {
+		if (e.key === 'Enter' && e.target.matches('[data-code-in], [data-card-in]')) { e.preventDefault(); (e.target.matches('[data-code-in]') ? $('[data-code-apply]') : $('[data-card-apply]')).click(); }
+	});
+	root.addEventListener('change', function (e) { if (e.target.matches('[data-use-points]')) { Q.use_points = e.target.checked; quote(); } });
 	root.addEventListener('change', function (e) { if (e.target.matches('[data-mode]')) { render(); } });
 	root.addEventListener('input', function (e) { if (e.target.matches('[data-postcode]')) { render(); } });
 
@@ -276,6 +326,9 @@
 		delete data.tip_pick;
 		if (data.type === 'delivery') { data.time = data.dtime; } else if (data.ctime !== undefined) { data.time = data.ctime; }
 		delete data.dtime; delete data.ctime;
+		if (data.type === 'post') { data.address = data.post_address; data.town = data.post_town; data.postcode = data.post_postcode; }
+		delete data.post_address; delete data.post_town; delete data.post_postcode;
+		data.code = Q.code; data.voucher = Q.voucher; data.card = Q.card; data.use_points = Q.use_points; data.shop = root.getAttribute('data-shop') || null;
 		btn.disabled = true; err.hidden = true;
 		fetch(root.getAttribute('data-post'), { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content }, body: JSON.stringify(data) })
 			.then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
