@@ -324,8 +324,8 @@
 		var tp = f.querySelector('input[name=tip_pick]:checked');
 		data.tip_percent = tp && (data.pay === 'online' || !f.querySelector('input[name=pay][value=later]')) ? +tp.value : 0;
 		delete data.tip_pick;
-		if (data.type === 'delivery') { data.time = data.dtime; } else if (data.ctime !== undefined) { data.time = data.ctime; }
-		delete data.dtime; delete data.ctime;
+		if (data.type === 'delivery') { data.time = data.dtime; data.date = data.ddate; } else if (data.ctime !== undefined) { data.time = data.ctime; data.date = data.cdate; }
+		delete data.dtime; delete data.ctime; delete data.ddate; delete data.cdate;
 		if (data.type === 'post') { data.address = data.post_address; data.town = data.post_town; data.postcode = data.post_postcode; }
 		delete data.post_address; delete data.post_town; delete data.post_postcode;
 		data.code = Q.code; data.voucher = Q.voucher; data.card = Q.card; data.use_points = Q.use_points; data.shop = root.getAttribute('data-shop') || null;
@@ -350,11 +350,21 @@
 	/* Collection and delivery times as buttons guests can see and tap (the dropdown stays underneath, hidden, for the form). */
 	// 17:00 -> 5pm, 17:30 -> 5:30pm, like the table booking page.
 	function nice(v) { var p = v.split(':'), h = +p[0], m = p[1]; return ((h % 12) || 12) + (m === '00' ? '' : ':' + m) + (h < 12 ? 'am' : 'pm'); }
-	document.querySelectorAll('select[data-ctime], select[data-dtime]').forEach(function (sel) {
+	// A day picker refills its times when the day changes.
+	document.querySelectorAll('select[data-cdate], select[data-ddate]').forEach(function (ds) {
+		var days = JSON.parse(ds.getAttribute('data-days') || '{}'), ts = document.querySelector(ds.hasAttribute('data-ddate') ? 'select[data-dtime]' : 'select[data-ctime]');
+		ds.addEventListener('change', function () {
+			if (!ts) { return; }
+			ts.innerHTML = '<option value="">Choose a time…</option>' + (days[ds.value] || []).map(function (t) { return '<option>' + t + '</option>'; }).join('');
+			ts.value = ''; ts.dispatchEvent(new Event('change', { bubbles: true }));
+		});
+	});
+	document.querySelectorAll('select[data-cdate], select[data-ddate], select[data-ctime], select[data-dtime]').forEach(function (sel) {
+		var isDay = sel.hasAttribute('data-cdate') || sel.hasAttribute('data-ddate');
 		var box = document.createElement('div');
-		box.className = 'ot-slots';
+		box.className = 'ot-slots' + (isDay ? ' ot-days' : '');
 		box.setAttribute('role', 'group');
-		box.setAttribute('aria-label', sel.hasAttribute('data-dtime') ? 'Delivery times' : 'Collection times');
+		box.setAttribute('aria-label', isDay ? 'Days' : (sel.hasAttribute('data-dtime') ? 'Delivery times' : 'Collection times'));
 		function build() {
 			box.innerHTML = '';
 			var n = 0;
@@ -362,7 +372,7 @@
 				if (!o.value) { return; }
 				n++;
 				var b = document.createElement('button');
-				b.type = 'button'; b.className = 'slot' + (o.value === sel.value ? ' on' : ''); b.textContent = nice(o.value); b.setAttribute('data-v', o.value);
+				b.type = 'button'; b.className = 'slot' + (o.value === sel.value ? ' on' : ''); b.textContent = isDay ? o.textContent : nice(o.value); b.setAttribute('data-v', o.value);
 				b.setAttribute('aria-pressed', o.value === sel.value ? 'true' : 'false');
 				b.addEventListener('click', function () {
 					sel.value = o.value; sel.dispatchEvent(new Event('change', { bubbles: true }));
@@ -370,7 +380,7 @@
 				});
 				box.appendChild(b);
 			});
-			if (!n) { box.innerHTML = '<p class="muted" style="margin:0;font-size:14px">No times left today.</p>'; }
+			if (!n) { box.innerHTML = '<p class="muted" style="margin:0;font-size:14px">' + (document.querySelector('select[data-cdate], select[data-ddate]') ? 'Choose a day first.' : 'No times left today.') + '</p>'; }
 		}
 		build();
 		sel.classList.add('ot-hidden');

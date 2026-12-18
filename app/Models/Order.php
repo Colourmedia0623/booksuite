@@ -53,6 +53,16 @@ class Order extends Model
 
     public function shop() { return $this->belongsTo(Shop::class); }
 
+    /** When to collect or deliver, with the day unless it's today: "5:30pm", "5:30pm on Sat 20 Dec". $fmt: the time's format. */
+    public function whenLabel(string $fmt = 'g:ia'): ?string
+    {
+        if (! $this->collect_at) { return null; }
+        $today = $this->restaurant?->wallNow()->format('Y-m-d') ?? now()->format('Y-m-d');
+        $day = $this->collect_at->format('Y-m-d');
+        $tomorrow = \Carbon\CarbonImmutable::parse($today)->addDay()->format('Y-m-d');
+        return $this->collect_at->format($fmt) . ($day === $today ? '' : ($day === $tomorrow ? ' tomorrow' : ' on ' . $this->collect_at->format('D j M')));
+    }
+
     /**
      * VAT included in the order, by rate: [rate => [gross, vat]]. Empty when the business isn't registered or hides it.
      * Discounts, member savings and points lower the goods proportionally; a gift voucher is a way of paying, so it doesn't.

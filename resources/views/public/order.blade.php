@@ -11,6 +11,12 @@
   $reviews = ($shop ?? false) ? \App\Models\ProductReview::where('restaurant_id', $r->id)->where('status', 'shown')->latest()->get()->groupBy('menu_item_id')->map(fn ($g) => $g->take(3)->map(fn ($x) => ['n' => $x->name, 'r' => $x->rating, 't' => $x->text])->values()) : collect();
   // Modern: the booking page's look, with the photo filling the left. Collection and delivery only.
   $embed = $embed ?? false;
+  $cDays = $cDays ?? []; $dDays = $dDays ?? [];
+  $todayStr = $r->wallNow()->format('Y-m-d');
+  $dayLabel = function ($dt) use ($r, $todayStr) {
+      $d = \Carbon\CarbonImmutable::parse($dt);
+      return $dt === $todayStr ? 'Today' : ($dt === \Carbon\CarbonImmutable::parse($todayStr)->addDay()->format('Y-m-d') ? 'Tomorrow' : $d->format('D j M'));
+  };
   $modern = $type === 'collection' && ! $embed && ($r->orderModern() || isset($collectionPage));
   if ($modern) {
     $D = \App\Support\DesignKit::resolve($r, 'booking'); $ds = $D['style'];
@@ -122,15 +128,18 @@
                 <input type="hidden" name="type" value="{{ $modes[0] }}" data-mode-fixed>
               @endif
               <div data-delivery-fields @if ($modes[0] !== 'delivery' || count($modes) > 1) hidden @endif>
+                @if (count($dDays) > 1)<label class="field"><span>Delivery day</span><select name="ddate" data-ddate data-days="{{ json_encode($dDays) }}">@foreach ($dDays as $dt => $x)<option value="{{ $dt }}">{{ $dayLabel($dt) }}</option>@endforeach</select></label>@else<input type="hidden" name="ddate" value="{{ array_key_first($dDays) }}">@endif
                 <div class="grid-2">
                   <label class="field"><span>Postcode</span><input name="postcode" maxlength="12" autocomplete="postal-code" data-postcode placeholder="e.g. CA1 2AB" style="text-transform:uppercase"></label>
-                  <label class="field"><span>Deliver at</span><select name="dtime" data-dtime><option value="">Choose a time…</option>@foreach ($deliverySlots as $s)<option>{{ $s }}</option>@endforeach</select></label>
+                  <label class="field"><span>Deliver at</span><select name="dtime" data-dtime><option value="">Choose a time…</option>@foreach (reset($dDays) ?: [] as $s)<option>{{ $s }}</option>@endforeach</select></label>
                 </div>
                 <p class="muted" data-zone-msg style="margin:-4px 0 10px;font-size:13.5px"></p>
                 <label class="field"><span>Address</span><input name="address" maxlength="200" autocomplete="street-address" placeholder="House number, street, town"></label>
               </div>
               <div data-collect-fields @if ($modes[0] !== 'collection') hidden @endif>
-                <label class="field"><span>Collect at</span><select name="ctime" data-ctime><option value="">Choose a time…</option>@foreach ($slots as $s)<option>{{ $s }}</option>@endforeach</select></label>
+                @if (count($cDays) > 1)<label class="field"><span>Collection day</span><select name="cdate" data-cdate data-days="{{ json_encode($cDays) }}">@foreach ($cDays as $dt => $x)<option value="{{ $dt }}">{{ $dayLabel($dt) }}</option>@endforeach</select></label>@else<input type="hidden" name="cdate" value="{{ array_key_first($cDays) }}">@endif
+                <label class="field"><span>Collect at</span><select name="ctime" data-ctime><option value="">Choose a time…</option>@foreach (reset($cDays) ?: [] as $s)<option>{{ $s }}</option>@endforeach</select></label>
+                @if (count($cDays) === 1 && array_key_first($cDays) !== $r->wallNow()->format('Y-m-d'))<p class="muted" style="margin:-4px 0 10px;font-size:13.5px">For {{ $dayLabel(array_key_first($cDays)) }}.</p>@endif
               </div>
               <div data-post-fields @if ($modes[0] !== 'post') hidden @endif>
                 @if ($shopModel?->post_note)<p class="muted" style="margin:-2px 0 10px;font-size:13.5px">{{ $shopModel->post_note }}</p>@endif

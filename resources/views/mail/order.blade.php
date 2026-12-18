@@ -16,9 +16,9 @@
       $kicker = 'Order confirmation';
   }
   $how = $o->type === 'kiosk' ? 'We’ll call number ' . $o->number . ' when it’s ready' . ($o->phone ? ', and send you a text.' : '.')
-    : ($o->type === 'collection' ? 'Collect it at ' . ($o->collect_at?->format('g:ia') ?? 'the time you chose') . '.'
+    : ($o->type === 'collection' ? 'Collect it at ' . ($o->whenLabel() ?? 'the time you chose') . '.'
     : ($o->type === 'post' ? ($o->dispatched_at ? 'Sent' . ($o->carrier ? ' with ' . $o->carrier : '') . ' to ' : 'We’ll post it to ') . $o->address . ', ' . $o->town . ' ' . $o->postcode . '.' . ($o->tracking ? ' Tracking: ' . $o->tracking . '.' : '')
-    : ($o->type === 'delivery' ? 'We’ll deliver it to ' . $o->address . ', ' . $o->postcode . ' at about ' . ($o->collect_at?->format('g:ia') ?? 'the time you chose') . '.'
+    : ($o->type === 'delivery' ? 'We’ll deliver it to ' . $o->address . ', ' . $o->postcode . ' at about ' . ($o->whenLabel() ?? 'the time you chose') . '.'
     : 'We’ll bring it to ' . ($o->table?->name ?? 'your table') . '.')));
   $type = ['collection' => 'Collection', 'delivery' => 'Delivery', 'kiosk' => 'Counter', 'table' => 'At your table', 'post' => 'By post'][$o->type] ?? ucfirst((string) $o->type);
 @endphp

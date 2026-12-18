@@ -470,19 +470,55 @@ class Restaurant extends Model
         return array_values(array_diff($this->rawOrderSlots($lead), $this->blockedOrderTimes()));
     }
 
-    private function rawOrderSlots(int $lead): array
+    /**
+     * The days guests can order for, and each day's times: ['2026-12-20' => ['10:00', '10:15', …]].
+     * Today plus the days ahead the business allows (a shop can allow more), less closed dates, days
+     * with no times, and anything inside the notice (a shop can ask for more notice, e.g. 24 hours for hampers).
+     */
+    public function orderDays(string $type = 'collection', ?Shop $shop = null): array
+    {
+        $lead = (int) $this->setting($type === 'delivery' ? 'delivery_lead' : 'collection_lead');
+        if ($shop && $shop->notice_hours) { $lead = max($lead, (int) $shop->notice_hours * 60); }
+        $ahead = (int) ($shop && $shop->days_ahead !== null ? $shop->days_ahead : $this->setting('order_days_ahead'));
+        $ahead = max($ahead, intdiv($lead, 1440) + ($lead % 1440 ? 1 : 0)); // enough days to get past the notice
+        $now = $this->wallNow();
+        $cut = (string) $this->setting('order_cutoff');
+        $out = [];
+        for ($i = 0; $i <= min(90, $ahead); $i++) {
+            $date = $now->addDays($i)->format('Y-m-d');
+            if ($this->orderClosedOn($date)) { continue; }
+            if ($i === 0 && $cut !== '' && $now->format('H:i') >= $cut) { continue; }
+            $slots = $this->rawOrderSlots($lead, $date);
+            if ($i === 0) { $slots = array_values(array_diff($slots, $this->blockedOrderTimes())); }
+            if ($slots) { $out[$date] = $slots; }
+        }
+        return $out;
+    }
+
+    /** Closed for orders that day: one of the dates the business blocked out (a single day or a range). */
+    public function orderClosedOn(string $date): ?string
+    {
+        foreach ((array) $this->setting('order_closed_dates') as $c) {
+            $from = (string) ($c['from'] ?? ''); $until = (string) ($c['until'] ?? '') ?: $from;
+            if ($from !== '' && $date >= $from && $date <= $until) { return (string) ($c['note'] ?? '') ?: 'Closed'; }
+        }
+        return null;
+    }
+
+    private function rawOrderSlots(int $lead, ?string $date = null): array
     {
         $now = $this->wallNow();
-        $today = $now->format('Y-m-d');
+        $today = $date ?? $now->format('Y-m-d');
         if ($this->closures()->whereDate('date', $today)->whereNull('from_time')->whereNull('until_time')->exists()) {
             return [];
         }
+        $dow = \Carbon\CarbonImmutable::parse($today, 'UTC')->isoWeekday();
         $earliest = $now->addMinutes(max(5, $lead));
         $out = [];
         // Own collection and delivery times, if the venue has set them; otherwise the table booking hours.
         if ($this->setting('order_times') === 'own') {
             $step = max(5, (int) $this->setting('order_interval') ?: 15);
-            foreach ((array) (($this->setting('order_hours') ?? [])[$now->isoWeekday()] ?? []) as $w) {
+            foreach ((array) (($this->setting('order_hours') ?? [])[$dow] ?? []) as $w) {
                 if (empty($w['from']) || empty($w['until'])) { continue; }
                 $t = \Carbon\CarbonImmutable::parse($today . ' ' . $w['from'], 'UTC');
                 $end = \Carbon\CarbonImmutable::parse($today . ' ' . $w['until'], 'UTC');
@@ -493,7 +529,7 @@ class Restaurant extends Model
             ksort($out);
             return array_keys($out);
         }
-        foreach ($this->periods()->where('weekday', $now->isoWeekday())->orderBy('first_booking')->get() as $p) {
+        foreach ($this->periods()->where('weekday', $dow)->orderBy('first_booking')->get() as $p) {
             $t = \Carbon\CarbonImmutable::parse($today . ' ' . $p->first_booking, 'UTC');
             $end = \Carbon\CarbonImmutable::parse($today . ' ' . $p->last_booking, 'UTC')->addMinutes(60);
             for (; $t->lte($end); $t = $t->addMinutes(15)) {

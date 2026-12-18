@@ -20,12 +20,12 @@
       <div class="bm-progress" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i></div>
       <h1 class="bm-big">@if (in_array($o->status, ['pending_payment', 'cancelled'], true))Order #{{ $o->number }}.@else Thank you. <span>Order #{{ $o->number }} {{ $o->shop_id ? ($o->type === 'post' ? 'is being packed for the post.' : 'is being got ready.') : 'is with the kitchen.' }}</span>@endif</h1>
       @if ($o->type === 'post' && ! in_array($o->status, ['pending_payment', 'cancelled'], true))<p class="om-when">{{ $o->dispatched_at ? 'Sent by post' . ($o->carrier ? ' with ' . $o->carrier : '') . ' on ' . $o->dispatched_at->format('j M') : 'We’ll post it to' }} <b>{{ $o->address }}, {{ $o->town }} {{ $o->postcode }}</b>@if ($o->tracking)<br>Tracking: <b>{{ $o->tracking }}</b>@endif</p>@endif
-      @if ($o->collect_at && ! in_array($o->status, ['pending_payment', 'cancelled'], true))<p class="om-when">{{ $o->type === 'delivery' ? 'Delivery at about' : 'Collect at' }} <b>{{ $o->collect_at->format('g:ia') }}</b>{{ $o->collect_at->isToday() ? '' : ' on ' . $o->collect_at->format('D j M') }}</p>@endif
+      @if ($o->collect_at && ! in_array($o->status, ['pending_payment', 'cancelled'], true))<p class="om-when">{{ $o->type === 'delivery' ? 'Delivery at about' : 'Collect at' }} <b>{{ $o->whenLabel() }}</b></p>@endif
 @else
 <div class="bookpage">
 @endif
   <div class="bookcard {{ $modern ? 'om-card' : '' }}">
-    <div class="bookcard-head"><h1>{{ $r->name }}</h1><p>Order #{{ $o->number }}{{ $o->type === 'post' ? ' · by post' : '' }}{{ $o->type === 'post' ? '' : ($o->type === 'table' ? ' · ' . ($o->table?->name ?? '') : ($o->type === 'delivery' ? ' · delivery at about ' . $o->collect_at?->format('g:ia') : ' · collect at ' . $o->collect_at?->format('g:ia'))) }}</p></div>
+    <div class="bookcard-head"><h1>{{ $r->name }}</h1><p>Order #{{ $o->number }}{{ $o->type === 'post' ? ' · by post' : '' }}{{ $o->type === 'post' ? '' : ($o->type === 'table' ? ' · ' . ($o->table?->name ?? '') : ($o->type === 'delivery' ? ' · delivery at about ' . $o->whenLabel() : ' · collect at ' . $o->whenLabel())) }}</p></div>
     <div class="bookcard-body" data-status-url="{{ $o->url() }}" data-status="{{ $o->status }}">
       @if ($o->status === 'pending_payment')
         <div class="notice notice-warn">{{ request('cancelled') ? 'Payment cancelled, so the order hasn’t been sent.' : 'Waiting for your payment. If you’ve just paid, this page will update in a moment.' }}</div>

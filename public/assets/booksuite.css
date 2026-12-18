@@ -3194,3 +3194,7 @@ p.ok { color: #2e6b3a; }
 .shop-terms details { border-bottom: 1px solid var(--line, #e2ddd2); padding: 10px 0; }
 .shop-terms summary { font-weight: 700; cursor: pointer; }
 .shop-terms p { margin: 8px 0 0; font-size: 14px; line-height: 1.6; }
+
+/* Day buttons above the collection or delivery times: a row that scrolls sideways on small screens. */
+.ot-slots.ot-days { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: thin; }
+.ot-slots.ot-days .slot { flex: 0 0 auto; min-width: 112px; white-space: nowrap; font-size: 15px; padding: 12px 14px; }

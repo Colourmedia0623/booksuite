@@ -79,8 +79,10 @@ class OrderController extends Controller
         $shop = (bool) $shop;
         $modes = [];
         if (! in_array($type, ['table', 'room'], true)) {
-            if ((! $shopModel || $shopModel->collect_on) && $r->ordersOpen('collection') && $r->collectionSlots()) { $modes[] = 'collection'; }
-            if ($r->ordersOpen('delivery') && $r->deliverySlots()) { $modes[] = 'delivery'; }
+            $cDays = (! $shopModel || $shopModel->collect_on) && $r->ordersOpen('collection') ? $r->orderDays('collection', $shopModel) : [];
+            $dDays = $r->ordersOpen('delivery') ? $r->orderDays('delivery', $shopModel) : [];
+            if ($cDays) { $modes[] = 'collection'; }
+            if ($dDays) { $modes[] = 'delivery'; }
             // A shop can also send orders by post, whenever it likes.
             if ($shopModel && $shopModel->post_on) { $modes[] = 'post'; }
         }
@@ -96,7 +98,7 @@ class OrderController extends Controller
             'shop' => $shop, 'shopModel' => $shopModel,
             'me' => $type === 'collection' && ! $embed ? app(AccountController::class)->current(request(), $r) : null,
             'accounts' => $shop && ! $embed && AccountController::accountsOn($r),
-            'modes' => $modes, 'deliverySlots' => in_array('delivery', $modes, true) ? $r->deliverySlots() : [],
+            'modes' => $modes, 'deliverySlots' => [], 'cDays' => $cDays ?? [], 'dDays' => $dDays ?? [],
             'zones' => in_array('delivery', $modes, true) ? $r->deliveryZones() : [], 'embed' => $embed,
         ])->header('X-Robots-Tag', $type === 'table' ? 'noindex' : 'all');
     }
@@ -173,7 +175,7 @@ class OrderController extends Controller
             'name' => 'nullable|string|max:120',
             'phone' => 'nullable|string|max:40',
             'email' => 'nullable|email|max:190',
-            'time' => 'nullable|string|max:5',
+            'time' => 'nullable|string|max:5', 'date' => 'nullable|date_format:Y-m-d',
             'notes' => 'nullable|string|max:500',
             'pay' => 'required|in:online,later',
             'tip_percent' => 'nullable|numeric|min:0|max:30',
@@ -211,10 +213,11 @@ class OrderController extends Controller
             if (trim((string) ($d['address'] ?? '')) === '') {
                 throw ValidationException::withMessages(['address' => 'Please add your address.']);
             }
-            if (! in_array($d['time'] ?? '', $restaurant->deliverySlots(), true)) {
-                throw ValidationException::withMessages(['time' => 'Please choose a delivery time.']);
+            $day = $d['date'] ?? $restaurant->wallNow()->format('Y-m-d');
+            if (! in_array($d['time'] ?? '', $restaurant->orderDays('delivery', $shop)[$day] ?? [], true)) {
+                throw ValidationException::withMessages(['time' => 'Please choose a delivery day and time.']);
             }
-            $guest += ['collect_at' => $restaurant->wallNow()->format('Y-m-d') . ' ' . $d['time'] . ':00', 'address' => trim(strip_tags($d['address'])), 'postcode' => $pc, 'zone' => $zone['name']];
+            $guest += ['collect_at' => $day . ' ' . $d['time'] . ':00', 'address' => trim(strip_tags($d['address'])), 'postcode' => $pc, 'zone' => $zone['name']];
         } elseif ($type === 'post') {
             if (empty($d['name']) || empty($d['email'])) {
                 throw ValidationException::withMessages(['name' => 'Add your name and email, so we can send your receipt and tracking.']);
@@ -228,10 +231,11 @@ class OrderController extends Controller
             if (empty($d['name']) || (empty($d['phone']) && empty($d['email']))) {
                 throw ValidationException::withMessages(['name' => 'Add your name and a mobile number or email, so we can tell you when it’s ready.']);
             }
-            if (! in_array($d['time'] ?? '', $restaurant->collectionSlots(), true)) {
-                throw ValidationException::withMessages(['time' => 'Please choose a collection time.']);
+            $day = $d['date'] ?? $restaurant->wallNow()->format('Y-m-d');
+            if (! in_array($d['time'] ?? '', $restaurant->orderDays('collection', $shop)[$day] ?? [], true)) {
+                throw ValidationException::withMessages(['time' => 'Please choose a collection day and time.']);
             }
-            $guest['collect_at'] = $restaurant->wallNow()->format('Y-m-d') . ' ' . $d['time'] . ':00';
+            $guest['collect_at'] = $day . ' ' . $d['time'] . ':00';
         }
         $mode = $restaurant->takesOrderPayments() ? $restaurant->setting('order_pay') : 'later';
         $payNow = $mode === 'online' || ($mode === 'either' && $d['pay'] === 'online');

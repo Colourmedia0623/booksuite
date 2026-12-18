@@ -54,6 +54,10 @@ document.querySelectorAll('[data-post-toggle]').forEach(function (c) { c.addEven
         <label class="check"><input type="checkbox" name="collect_on" value="1" @checked($sh->collect_on)> Collect from us (and local delivery, if you deliver)</label>
         <label class="check"><input type="checkbox" name="post_on" value="1" @checked($sh->post_on) data-post-toggle> Send by post, anywhere in the UK</label>
       </div>
+      <div class="grid-2">
+        <label class="field"><span>Notice needed for collection <small>(hours, blank: same as your takeaway)</small></span><input type="number" name="notice_hours" min="0" max="720" value="{{ $sh->notice_hours }}" placeholder="e.g. 24 for hampers"></label>
+        <label class="field"><span>Customers can order up to <small>(days ahead, blank: same as your takeaway)</small></span><input type="number" name="days_ahead" min="0" max="90" value="{{ $sh->days_ahead }}" placeholder="e.g. 30"></label>
+      </div>
       <div class="grid-3" data-post-opts @unless ($sh->post_on) hidden @endunless>
         <label class="field"><span>Postage (@cur)</span><input type="number" name="post_price" min="0" max="500" step="0.01" value="{{ number_format($sh->post_pence / 100, 2, '.', '') }}"></label>
         <label class="field"><span>Free postage over (@cur) <small>(0: never)</small></span><input type="number" name="post_free_over" min="0" max="10000" step="0.01" value="{{ number_format($sh->post_free_over_pence / 100, 2, '.', '') }}"></label>

@@ -29,6 +29,33 @@
           </div>
         @endforeach
       </div>
+      @php $closed = old('order_closed', $s['order_closed_dates'] ?? []); $todayD = now(optional($restaurant ?? null)->timezone ?? config('app.timezone'))->format('Y-m-d'); $closed = array_values(array_filter($closed, fn ($c) => ($c['until'] ?? $c['from'] ?? '') >= $todayD)); @endphp
+      <h3 style="margin:18px 0 4px">Ordering ahead</h3>
+      <div class="grid-2">
+        <label class="field"><span>Guests can order up to</span><select name="order_days_ahead">@foreach ([0 => 'Today only', 1 => 'Tomorrow', 2 => '2 days ahead', 3 => '3 days ahead', 7 => 'A week ahead', 14 => '2 weeks ahead', 21 => '3 weeks ahead', 30 => '30 days ahead', 60 => '60 days ahead', 90 => '90 days ahead'] as $v => $l)<option value="{{ $v }}" @selected((int) old('order_days_ahead', $s['order_days_ahead'] ?? 0) === $v)>{{ $l }}</option>@endforeach</select></label>
+        <label class="field"><span>Same-day orders close at <small>(optional)</small></span><input type="time" step="300" name="order_cutoff" value="{{ old('order_cutoff', $s['order_cutoff'] ?? '') }}"></label>
+      </div>
+      <p class="muted" style="font-size:13px;margin:-4px 0 8px">Guests pick a day, then a time. After the same-day cut-off, the earliest day is tomorrow. Each shop can ask for more notice or allow ordering further ahead (Shop › Shops).</p>
+      <h3 style="margin:14px 0 4px">Dates closed for orders</h3>
+      <p class="muted" style="font-size:13px;margin:0 0 8px">Guests can’t choose these days, e.g. Christmas Day or a holiday. Leave “until” empty for a single day. Days you close the restaurant in Hours &amp; closures are closed for orders too.</p>
+      <div data-closed-list>
+        @foreach (array_merge($closed, [[], []]) as $i => $c)
+          <div class="grid-3" style="align-items:end;margin-bottom:6px">
+            <label class="field" style="margin:0"><span>@if ($i === 0)From @endif</span><input type="date" name="order_closed[{{ $i }}][from]" value="{{ $c['from'] ?? '' }}" min="{{ $todayD }}" aria-label="Closed from"></label>
+            <label class="field" style="margin:0"><span>@if ($i === 0)Until <small>(optional)</small>@endif</span><input type="date" name="order_closed[{{ $i }}][until]" value="{{ ($c['until'] ?? '') !== ($c['from'] ?? '') ? ($c['until'] ?? '') : '' }}" min="{{ $todayD }}" aria-label="Closed until"></label>
+            <label class="field" style="margin:0"><span>@if ($i === 0)Note for guests @endif</span><input name="order_closed[{{ $i }}][note]" maxlength="80" value="{{ $c['note'] ?? '' }}" placeholder="e.g. Christmas" aria-label="Note"></label>
+          </div>
+        @endforeach
+      </div>
+      <button type="button" class="btn btn-ghost btn-sm" data-closed-add>+ Another date</button>
+      <script>
+      document.querySelector('[data-closed-add]')?.addEventListener('click', function () {
+        var list = document.querySelector('[data-closed-list]'), rows = list.children, last = rows[rows.length - 1], n = rows.length, row = last.cloneNode(true);
+        row.querySelectorAll('input').forEach(function (i) { i.value = ''; i.name = i.name.replace(/\[\d+\]/, '[' + n + ']'); });
+        row.querySelectorAll('span').forEach(function (sp) { sp.textContent = ''; });
+        list.appendChild(row);
+      });
+      </script>
       @include('partials.hours-copy')
       <script>
       (function () {
