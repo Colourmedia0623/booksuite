@@ -52,4 +52,35 @@ class Order extends Model
     }
 
     public function shop() { return $this->belongsTo(Shop::class); }
+
+    /**
+     * VAT included in the order, by rate: [rate => [gross, vat]]. Empty when the business isn't registered or hides it.
+     * Discounts, member savings and points lower the goods proportionally; a gift voucher is a way of paying, so it doesn't.
+     * Postage and delivery take the rate set in Tax & VAT, or are split across the goods' rates.
+     */
+    public function vatLines(): array
+    {
+        $r = $this->restaurant;
+        if (! $r || ! $r->vatRegistered() || $r->setting('receipt_vat') === false) { return []; }
+        $key = fn ($x) => \App\Support\Region::rateKey((float) $x);
+        $std = \App\Support\Region::of($r)['rate'];
+        $goods = [];
+        foreach ($this->items as $i) {
+            $rate = $key($i->menuItem?->vat_rate ?? $std);
+            $goods[$rate] = ($goods[$rate] ?? 0) + $i->lineTotal();
+        }
+        $sum = array_sum($goods);
+        if (! $sum) { return []; }
+        $factor = max(0, $sum - (int) $this->discount_pence - (int) $this->member_pence - (int) $this->points_pence) / $sum;
+        $out = [];
+        foreach ($goods as $rate => $g) { $out[$rate] = $g * $factor; }
+        $carriage = (int) $this->post_pence + (int) $this->delivery_fee_pence;
+        if ($carriage) {
+            $own = $r->setting('tax_default_post');
+            if ($own !== null && $own !== '') { $out[$key($own)] = ($out[$key($own)] ?? 0) + $carriage; }
+            else { foreach ($goods as $rate => $g) { $out[$rate] = ($out[$rate] ?? 0) + $carriage * $g / $sum; } }
+        }
+        ksort($out, SORT_NUMERIC);
+        return collect($out)->map(fn ($g, $rate) => [(int) round($g), (int) round($g * (float) $rate / (100 + (float) $rate))])->filter(fn ($v) => $v[0] > 0)->all();
+    }
 }

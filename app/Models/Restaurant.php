@@ -293,6 +293,12 @@ class Restaurant extends Model
     public function collections(): HasMany { return $this->hasMany(Collection::class)->orderBy('sort')->orderBy('id'); }
     public function shops(): HasMany { return $this->hasMany(Shop::class)->orderBy('sort')->orderBy('id'); }
     public function menuItems(): HasMany { return $this->hasMany(MenuItem::class); }
+
+    /** Registered for VAT (or the local sales tax): receipts and reports show the tax in prices. Yes unless they say not. */
+    public function vatRegistered(): bool
+    {
+        return $this->setting('vat_registered') !== false;
+    }
     public function menuPrints(): HasMany { return $this->hasMany(MenuPrint::class); }
     public function stockItems(): HasMany { return $this->hasMany(StockItem::class); }
     public function suppliers(): HasMany { return $this->hasMany(Supplier::class); }
@@ -781,7 +787,7 @@ class Restaurant extends Model
             $this->setting('legal_name') ?: $this->name,
             $this->setting('registered_address') ?: collect([$this->address, $this->town, $this->postcode])->filter()->implode(', '),
             $this->setting('company_no') ? 'Company no. ' . $this->setting('company_no') : null,
-            $this->setting('vat_number') ? 'VAT no. ' . $this->setting('vat_number') : null,
+            $this->vatRegistered() && $this->setting('vat_number') ? 'VAT no. ' . $this->setting('vat_number') : null,
         ])->filter()->implode(' · ');
     }
 

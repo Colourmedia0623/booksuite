@@ -37,7 +37,7 @@ class TillController extends Controller
             'kitchen' => (bool) ($set['kitchen'] ?? false),
             'width' => (int) ($set['width'] ?? 80),
             'name' => $r->name, 'address' => trim(implode(', ', array_filter([$r->address, $r->town, $r->postcode]))),
-            'phone' => $r->phone, 'vat' => $r->setting('vat_number'), 'serviceOptional' => (bool) $r->setting('service_optional'),
+            'phone' => $r->phone, 'vat' => $r->vatRegistered() ? $r->setting('vat_number') : null, 'vatLines' => $r->vatRegistered() && $r->setting('receipt_vat') !== false, 'serviceOptional' => (bool) $r->setting('service_optional'),
             'footer' => $r->setting('receipt_footer'), 'till' => $t?->name,
             // Printers: this till's receipt printer (or one shared by every till), and the kitchen and bar printers.
             'devices' => (function () use ($r, $t) {

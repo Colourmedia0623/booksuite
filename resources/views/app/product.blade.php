@@ -5,6 +5,10 @@
   $mode = old('inventory', $hamper ? 'none' : ($item->exists ? $inv['mode'] : 'own'));
   $inIds = collect(old('collections', $item->collections->pluck('id')->all()))->map(fn ($v) => (int) $v)->all();
   $tx = \App\Support\Region::of($r);
+  // Businesses that type prices without VAT see them that way; we store them with VAT.
+  $exEntry = $r->vatRegistered() && $r->setting('tax_entry') === 'ex';
+  $rateNow = (float) ($item->vat_rate ?? 0);
+  $typed = fn ($p) => $p === null ? '' : number_format(($exEntry ? $p / (1 + $rateNow / 100) : $p) / 100, 2, '.', '');
   $qty = fn ($n) => rtrim(rtrim(number_format((float) $n, 3, '.', ''), '0'), '.');
 @endphp
 @section('title', $item->exists ? $item->name : 'New ' . $noun)
@@ -19,7 +23,7 @@
       <label class="field"><span>{{ ucfirst($noun) }} name</span><input name="name" value="{{ old('name', $item->name) }}" required maxlength="120" autofocus placeholder="{{ $hamper ? 'e.g. Medium hamper' : 'e.g. Vintage cheddar, 200g' }}"></label>
       <label class="field"><span>Description</span><textarea name="description" rows="4" maxlength="1000" placeholder="{{ $hamper ? 'The basket, and what makes it a good present' : 'What it is, where it’s from, how to enjoy it' }}">{{ old('description', $item->description) }}</textarea></label>
       <div class="grid-3">
-        <label class="field"><span>Price (@cur){{ $hamper ? ' for the basket' : '' }}@unless ($hamper) <small>(or set sizes below)</small>@endunless</span><input type="number" name="price" min="0" max="10000" step="0.01" value="{{ old('price', $item->price_pence !== null ? number_format($item->price_pence / 100, 2, '.', '') : '') }}"></label>
+        <label class="field"><span>Price (@cur{{ $exEntry ? ', without ' . $tx['tax'] : '' }}){{ $hamper ? ' for the basket' : '' }}@unless ($hamper) <small>(or set sizes below)</small>@endunless</span><input type="number" name="price" min="0" max="10000" step="0.01" value="{{ old('price', $typed($item->price_pence)) }}"></label>
         <label class="field"><span>{{ $tx['tax'] }}</span><select name="vat_rate">@foreach ($tx['rates'] as $v => $l)<option value="{{ $v }}" @selected(\App\Support\Region::rateKey((float) old('vat_rate', $item->vat_rate ?? 0)) === (string) $v)>{{ $l }}</option>@endforeach</select></label>
         <label class="field"><span>SKU <small>(optional)</small></span><input name="sku" value="{{ old('sku', $item->sku) }}" maxlength="40" placeholder="e.g. CHE-CHED-200"></label>
       </div>
@@ -40,7 +44,7 @@
       </div>
     @else
       @php
-        $vs = collect(old('variants', collect($item->variants ?? [])->map(fn ($v) => ['name' => $v['name'], 'price' => number_format($v['price_pence'] / 100, 2, '.', ''), 'sku' => $v['sku'] ?? '', 'barcode' => $v['barcode'] ?? '',
+        $vs = collect(old('variants', collect($item->variants ?? [])->map(fn ($v) => ['name' => $v['name'], 'price' => $typed($v['price_pence']), 'sku' => $v['sku'] ?? '', 'barcode' => $v['barcode'] ?? '',
           'on_hand' => ($si = \App\Models\StockItem::where('menu_item_id', $item->id)->where('variant', $v['name'])->first()) ? rtrim(rtrim(number_format((float) $si->on_hand, 3, '.', ''), '0'), '.') : ''])->all()));
       @endphp
       <details class="card" @if ($vs->isNotEmpty()) open @endif>
@@ -49,7 +53,7 @@
         <label class="field" style="max-width:240px"><span>Customers choose a</span><input name="variant_label" maxlength="30" value="{{ old('variant_label', $item->variant_label) }}" placeholder="Size, Weight, Bottle…"></label>
         @if ($errors->has('variants'))<div class="notice notice-warn">{{ $errors->first('variants') }}</div>@endif
         <table class="dtable">
-          <thead><tr><th>Name</th><th>Price (@cur)</th><th>SKU</th><th>Barcode</th><th>In stock <small>(when counted here)</small></th></tr></thead>
+          <thead><tr><th>Name</th><th>Price (@cur{{ $exEntry ? ' ex ' . $tx['tax'] : '' }})</th><th>SKU</th><th>Barcode</th><th>In stock <small>(when counted here)</small></th></tr></thead>
           @for ($i = 0; $i < max(3, $vs->count() + 1); $i++)
             @php $v = $vs[$i] ?? []; @endphp
             <tr>

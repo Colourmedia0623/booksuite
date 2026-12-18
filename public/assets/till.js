@@ -462,7 +462,7 @@
 		live.forEach(function (i) { var g = i.qty * i.unit * factor, rt = String(i.vat == null ? (S.state.tax ? S.state.tax.default : 20) : +i.vat); rates[rt] = (rates[rt] || 0) + g; });
 		if (c.service && !P.serviceOptional) { var std = S.state.tax ? S.state.tax.standard : '20'; rates[std] = (rates[std] || 0) + c.service; }
 		html += '<hr>';
-		Object.keys(rates).sort(function (a, b) { return a - b; }).forEach(function (rt) { var g = Math.round(rates[rt]), v = Math.round(g * rt / (100 + +rt)); html += '<div class="r s"><span>' + (S.state.tax ? S.state.tax.name : 'VAT') + ' ' + rt + '% on ' + money(g) + '</span><span>' + money(v) + '</span></div>'; });
+		if (P.vatLines !== false) Object.keys(rates).sort(function (a, b) { return a - b; }).forEach(function (rt) { var g = Math.round(rates[rt]), v = Math.round(g * rt / (100 + +rt)); html += '<div class="r s"><span>' + (S.state.tax ? S.state.tax.name : 'VAT') + ' ' + rt + '% on ' + money(g) + '</span><span>' + money(v) + '</span></div>'; });
 		html += '<hr><div class="c">' + esc(P.footer || 'Thank you!') + '</div>';
 		if (kind === 'bill') { html = '<div class="c b">BILL</div>' + html; }
 		printHtml(html);

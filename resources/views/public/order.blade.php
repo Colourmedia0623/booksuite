@@ -42,11 +42,11 @@
               @continue($sec->items->isEmpty())
               <section class="pm-sec">@if ($sec->photoUrl())<img class="pm-secpic" src="{{ $sec->photoUrl() }}" alt="{{ $sec->name }}" loading="lazy">@endif<h2>{{ $sec->name }}</h2>
                 @foreach ($sec->items as $it)
-                  <article class="pm-item {{ $it->available ? '' : 'soldout' }}" id="p{{ $it->id }}" @if ($shop) data-product="{{ json_encode(['id' => $it->id, 'name' => $it->name, 'desc' => $it->description, 'photos' => $it->gallery(), 'price' => ($it->hasVariants() ? 'From ' : '') . $it->price(), 'allergens' => $it->allergens ? 'Contains ' . collect($it->allergens)->map(fn ($a) => strtolower(MenuItem::ALLERGENS[$a] ?? $a))->implode(', ') . '.' : '', 'url' => $shopModel ? route('public.shop.product', [$r, $shopModel->slug, $it->id]) : null, 'stars' => $stars[$it->id] ?? null, 'reviews' => $reviews[$it->id] ?? []]) }}" @endif>
+                  <article class="pm-item {{ $it->available ? '' : 'soldout' }}" id="p{{ $it->id }}" @if ($shop) data-product="{{ json_encode(['id' => $it->id, 'name' => $it->name, 'desc' => $it->description, 'photos' => $it->gallery(), 'price' => ($it->hasVariants() ? 'From ' : '') . $it->shownPrice($r), 'allergens' => $it->allergens ? 'Contains ' . collect($it->allergens)->map(fn ($a) => strtolower(MenuItem::ALLERGENS[$a] ?? $a))->implode(', ') . '.' : '', 'url' => $shopModel ? route('public.shop.product', [$r, $shopModel->slug, $it->id]) : null, 'stars' => $stars[$it->id] ?? null, 'reviews' => $reviews[$it->id] ?? []]) }}" @endif>
                     @if ($it->photoUrl())<img src="{{ $it->photoUrl() }}" alt="" loading="lazy" @if ($shop) data-open-product role="button" tabindex="0" @endif>@endif
                     <div class="pm-body">
                       @if ($shop && isset($stars[$it->id]))<div class="pm-stars" aria-label="{{ $stars[$it->id][0] }} out of 5">{{ str_repeat('★', (int) round($stars[$it->id][0])) }}{{ str_repeat('☆', 5 - (int) round($stars[$it->id][0])) }} <small>({{ $stars[$it->id][1] }})</small></div>@endif
-                      <div class="pm-top"><h3>@if ($shop)<a href="{{ $shopModel ? route('public.shop.product', [$r, $shopModel->slug, $it->id]) : '#p' . $it->id }}" data-open-product>{{ $it->name }}</a>@else{{ $it->name }}@endif</h3><span class="pm-price">{{ $it->hasVariants() ? 'from ' : '' }}{{ $it->price() }}</span></div>
+                      <div class="pm-top"><h3>@if ($shop)<a href="{{ $shopModel ? route('public.shop.product', [$r, $shopModel->slug, $it->id]) : '#p' . $it->id }}" data-open-product>{{ $it->name }}</a>@else{{ $it->name }}@endif</h3><span class="pm-price">{{ $it->hasVariants() ? 'from ' : '' }}{{ $it->shownPrice($r) }}</span></div>
                       <div class="pm-tags">@foreach ($it->dietary ?? [] as $dk)<span class="diet" title="{{ MenuItem::DIETARY[$dk][1] ?? $dk }}">{{ MenuItem::DIETARY[$dk][0] ?? $dk }}</span>@endforeach</div>
                       @if ($it->description)<p>{{ $it->description }}</p>@endif
                       <details class="pm-allergens"><summary>Allergens</summary><p>{{ $it->allergens ? 'Contains ' . collect($it->allergens)->map(fn ($a) => strtolower(MenuItem::ALLERGENS[$a] ?? $a))->implode(', ') . '.' : 'None of the 14 main allergens listed.' }}</p></details>
@@ -148,7 +148,7 @@
                 <label class="check" data-points hidden><input type="checkbox" data-use-points> <span data-points-label></span></label>
               </div>
               <div data-adjust></div>
-              <div class="basket-total"><span>Total</span><b data-grand></b></div>
+              <div class="basket-total"><span>Total{{ $r->vatRegistered() && in_array($r->setting('tax_display'), ['ex', 'both'], true) ? ' (including ' . \App\Support\Region::of($r)['tax'] . ')' : '' }}</span><b data-grand></b></div>
               <div class="grid-2">
                 <label class="field"><span>Name</span><input name="name" required maxlength="120" autocomplete="name" value="{{ ($me ?? null)?->name }}"></label>
                 <label class="field"><span>Mobile</span><input name="phone" type="tel" maxlength="40" autocomplete="tel" value="{{ ($me ?? null)?->phone }}"></label>

@@ -14,5 +14,6 @@ class OrderItem extends Model
     }
 
     public function order() { return $this->belongsTo(Order::class); }
+    public function menuItem() { return $this->belongsTo(MenuItem::class); }
     public function lineTotal(): int { return $this->unit_pence * $this->qty; }
 }

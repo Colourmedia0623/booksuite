@@ -4,6 +4,7 @@
   <a class="{{ $is('app.settings.rules') }}" href="{{ route('app.settings.rules', $r) }}">Booking rules</a>
   <a class="{{ $is('app.settings.hours') }}" href="{{ route('app.settings.hours', $r) }}">Hours &amp; closures</a>
   <a class="{{ $is('app.settings.deposits') }}" href="{{ route('app.settings.deposits', $r) }}">Deposits</a>
+  <a class="{{ $is('app.settings.tax') }}" href="{{ route('app.settings.tax', $r) }}">Tax &amp; VAT</a>
   <a class="{{ $is('app.settings.widget') }}" href="{{ route('app.settings.widget', $r) }}">Website widget</a>
   @if ($r->allows('ordering'))<a class="{{ $is('app.settings.takeaway') }}" href="{{ route('app.settings.takeaway', $r) }}">Takeaway</a>@endif
   <a class="{{ $is('app.settings.legal') }}" href="{{ route('app.settings.legal', $r) }}">Policies &amp; info</a>

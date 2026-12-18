@@ -637,6 +637,9 @@ Route::middleware('auth')->group(function () {
             Route::get('/settings/takeaway', [SettingsController::class, 'takeaway'])->name('settings.takeaway');
             Route::post('/settings/takeaway', [SettingsController::class, 'saveTakeaway'])->name('settings.takeaway.save');
             Route::get('/settings/deposits', [SettingsController::class, 'deposits'])->name('settings.deposits');
+            Route::get('/settings/tax', [SettingsController::class, 'tax'])->name('settings.tax');
+            Route::post('/settings/tax', [SettingsController::class, 'saveTax'])->name('settings.tax.save');
+            Route::post('/settings/tax/apply', [SettingsController::class, 'applyTax'])->name('settings.tax.apply');
             Route::post('/settings/deposits/connect', [SettingsController::class, 'connect'])->name('settings.connect');
             Route::post('/settings/deposits/connect-existing', [SettingsController::class, 'connectExisting'])->name('settings.connect.existing');
             Route::post('/settings/deposits/disconnect', [SettingsController::class, 'disconnectStripe'])->name('settings.disconnect');

@@ -77,10 +77,8 @@ class SettingsController extends Controller
             'country' => 'nullable|in:' . implode(',', array_keys(\App\Support\Region::COUNTRIES)),
             'currency' => 'nullable|in:' . implode(',', array_keys(\App\Support\Region::CURRENCIES)),
             'date_order' => 'nullable|in:dmy,mdy', 'clock' => 'nullable|in:12,24', 'week_start' => 'nullable|in:1,6,7',
-            'tax_rates' => ['nullable', 'string', 'max:60', 'regex:/^[\d\s,.;]*$/'],
         ]);
         $region = array_filter(collect($d)->only(['country', 'currency', 'date_order', 'clock', 'week_start'])->all(), fn ($v) => $v !== null);
-        $region['tax_rates'] = trim((string) ($d['tax_rates'] ?? ''));
         $restaurant->settings = array_merge($restaurant->settings ?? [], $region);
         $restaurant->fill(collect($d)->except(['country', 'currency', 'date_order', 'clock', 'week_start', 'tax_rates'])->all() + ['online_enabled' => false])->save();
         if ($restaurant->online_enabled && ! $restaurant->isLive()) {
@@ -243,15 +241,14 @@ class SettingsController extends Controller
             'privacy_url' => 'nullable|url:https,http|max:300', 'privacy_text' => 'nullable|string|max:20000',
             'terms_url' => 'nullable|url:https,http|max:300', 'terms_text' => 'nullable|string|max:20000',
             'policy_agree' => 'required|in:never,deposit,always', 'marketing_wording' => 'nullable|string|max:250',
-            'legal_name' => 'nullable|string|max:150', 'company_no' => 'nullable|string|max:20', 'vat_number' => ['nullable', 'string', 'max:20', 'regex:/^[A-Za-z]{0,2}[\d\s]{9,12}$/'],
+            'legal_name' => 'nullable|string|max:150', 'company_no' => 'nullable|string|max:20',
             'registered_address' => 'nullable|string|max:250', 'allergy_statement' => 'nullable|string|max:600',
             'access' => 'array', 'access.*' => 'in:' . implode(',', array_keys(Restaurant::ACCESS)), 'access_notes' => 'nullable|string|max:300',
-        ], ['vat_number.regex' => 'That doesn’t look like a UK VAT number (e.g. GB123456789).']);
+        ]);
         $clean = [];
-        foreach (['privacy_url', 'privacy_text', 'terms_url', 'terms_text', 'marketing_wording', 'legal_name', 'company_no', 'vat_number', 'registered_address', 'allergy_statement', 'access_notes'] as $k) {
+        foreach (['privacy_url', 'privacy_text', 'terms_url', 'terms_text', 'marketing_wording', 'legal_name', 'company_no', 'registered_address', 'allergy_statement', 'access_notes'] as $k) {
             $clean[$k] = trim(strip_tags((string) ($d[$k] ?? '')));
         }
-        $clean['vat_number'] = strtoupper(str_replace(' ', '', $clean['vat_number']));
         $clean['policy_agree'] = $d['policy_agree'];
         $clean['access'] = array_values($d['access'] ?? []);
         $restaurant->settings = array_merge($restaurant->settings ?? [], $clean);
@@ -295,6 +292,54 @@ class SettingsController extends Controller
         ]);
         $restaurant->save();
         return back()->with('ok', 'Widget colours saved.');
+    }
+
+    /** Tax & VAT: registered or not, the VAT number, the rates and the rates new things start with. */
+    public function tax(Restaurant $restaurant)
+    {
+        $g = \App\Support\Region::of($restaurant);
+        return view('app.settings.tax', ['g' => $g, 's' => $restaurant->allSettings(),
+            'counts' => ['products' => $restaurant->menuItems()->whereIn('kind', ['product', 'hamper'])->count(), 'dishes' => $restaurant->menuItems()->where('kind', 'dish')->where('course', '!=', 9)->count(), 'drinks' => $restaurant->menuItems()->where('kind', 'dish')->where('course', 9)->count()],
+            'mix' => $restaurant->menuItems()->selectRaw('vat_rate, count(*) n')->groupBy('vat_rate')->pluck('n', 'vat_rate')]);
+    }
+
+    public function saveTax(Request $request, Restaurant $restaurant)
+    {
+        $d = $request->validate([
+            'vat_registered' => 'required|in:0,1',
+            'vat_number' => ['nullable', 'string', 'max:20', 'regex:/^[A-Za-z]{0,2}[\d\s]{8,12}[A-Za-z0-9]{0,3}$/'],
+            'tax_rates' => ['nullable', 'string', 'max:60', 'regex:/^[\d\s,.;]*$/'],
+            'tax_default_food' => 'nullable|numeric|min:0|max:99', 'tax_default_drink' => 'nullable|numeric|min:0|max:99',
+            'tax_default_product' => 'nullable|numeric|min:0|max:99', 'tax_default_post' => 'nullable|numeric|min:0|max:99',
+            'receipt_vat' => 'nullable|boolean',
+            'tax_display' => 'required|in:inc,ex,both', 'tax_entry' => 'required|in:inc,ex',
+        ], ['vat_number.regex' => 'That doesn’t look like a VAT number (e.g. GB123456789).']);
+        $key = fn ($v) => $v === null || $v === '' ? null : \App\Support\Region::rateKey((float) $v);
+        $restaurant->settings = array_merge($restaurant->settings ?? [], [
+            'vat_registered' => (bool) $d['vat_registered'],
+            'vat_number' => strtoupper(str_replace(' ', '', (string) ($d['vat_number'] ?? ''))),
+            'tax_rates' => trim((string) ($d['tax_rates'] ?? '')),
+            'tax_default_food' => $key($d['tax_default_food'] ?? null), 'tax_default_drink' => $key($d['tax_default_drink'] ?? null),
+            'tax_default_product' => $key($d['tax_default_product'] ?? null), 'tax_default_post' => $key($d['tax_default_post'] ?? null),
+            'receipt_vat' => $request->boolean('receipt_vat'),
+            'tax_display' => $d['tax_display'], 'tax_entry' => $d['tax_entry'],
+        ]);
+        $restaurant->save();
+        return back()->with('ok', 'Tax settings saved.');
+    }
+
+    /** Put one rate on everything of a kind: every product, every dish, or every drink. */
+    public function applyTax(Request $request, Restaurant $restaurant)
+    {
+        $d = $request->validate(['what' => 'required|in:products,dishes,drinks', 'rate' => 'required|numeric|min:0|max:99']);
+        $q = $restaurant->menuItems();
+        match ($d['what']) {
+            'products' => $q->whereIn('kind', ['product', 'hamper']),
+            'dishes' => $q->where('kind', 'dish')->where('course', '!=', 9),
+            'drinks' => $q->where('kind', 'dish')->where('course', 9),
+        };
+        $n = $q->update(['vat_rate' => (float) $d['rate']]);
+        return back()->with('ok', $n . ' ' . ['products' => 'products', 'dishes' => 'dishes', 'drinks' => 'drinks'][$d['what']] . ' now at ' . \App\Support\Region::rateKey((float) $d['rate']) . '%.');
     }
 
     public function deposits(Request $request, Restaurant $restaurant, Payments $payments)

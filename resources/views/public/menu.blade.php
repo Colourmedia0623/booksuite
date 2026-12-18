@@ -52,7 +52,7 @@
                 <article class="pm-item {{ $it->available ? '' : 'soldout' }}" data-dietary="{{ implode(' ', $it->dietary ?? []) }}" data-allergens="{{ implode(' ', $it->allergens ?? []) }}">
                   @if ($it->photoUrl())<img src="{{ $it->photoUrl() }}" alt="{{ $it->name }}" loading="lazy">@endif
                   <div class="pm-body">
-                    <div class="pm-top"><h3>{{ $it->name }}</h3><span class="pm-price">{{ $m->is_set ? ($it->price_pence ? '+' . $it->price() : '') : $it->price() }}</span></div>
+                    <div class="pm-top"><h3>{{ $it->name }}</h3><span class="pm-price">{{ $m->is_set ? ($it->price_pence ? '+' . $it->price() : '') : $it->shownPrice($r) }}</span></div>
                     <div class="pm-tags">
                       @foreach ($it->dietary ?? [] as $dk)<span class="diet" title="{{ MenuItem::DIETARY[$dk][1] ?? $dk }}">{{ MenuItem::DIETARY[$dk][0] ?? $dk }}</span>@endforeach
                       @unless ($it->available)<span class="pm-out">Sold out today</span>@endunless

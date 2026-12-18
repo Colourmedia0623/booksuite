@@ -4,6 +4,8 @@
 @php $r = $restaurant; @endphp
 @section('content')
 <form method="post" action="{{ route('app.shop.settings.save', $r) }}" style="max-width:820px">@csrf
+  @php $tg = \App\Support\Region::of($r); @endphp
+  <p class="notice" style="margin-bottom:14px">{{ $tg['tax'] }}: {{ $r->vatRegistered() ? 'registered' : 'not registered' }}{{ $r->vatRegistered() ? ' · prices shown ' . ['inc' => 'including ' . $tg['tax'], 'ex' => 'without ' . $tg['tax'], 'both' => 'with and without ' . $tg['tax']][$r->setting('tax_display') ?: 'inc'] . ' · new products at ' . ($r->setting('tax_default_product') ?? 0) . '%' : '' }}. <a href="{{ route('app.settings.tax', $r) }}">Tax &amp; VAT settings</a></p>
   <div class="card">
     <h2>Helping customers buy</h2>
     <label class="switch" style="margin:0 0 10px"><input type="checkbox" name="shop_remind" value="1" @checked($s('shop_remind'))> Remind customers who leave the checkout without paying (one email, an hour later)</label>

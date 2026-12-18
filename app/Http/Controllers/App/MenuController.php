@@ -121,7 +121,7 @@ class MenuController extends Controller
             return redirect()->route('app.products.create', [$restaurant, 'kind' => $request->query('kind')]);
         }
         $kind = $section->menu->kind === 'products' ? ($request->query('kind') === 'hamper' ? 'hamper' : 'product') : 'dish';
-        return view('app.menu-item', ['item' => new MenuItem(['menu_section_id' => $section->id, 'kind' => $kind, 'vat_rate' => $kind === 'dish' ? null : 0, 'hamper_size' => $kind === 'hamper' ? 5 : null, 'available' => true, 'on_menu_page' => true, 'takeaway' => true]), 'section' => $section, 'sections' => $this->sections($restaurant, $kind !== 'dish')]);
+        return view('app.menu-item', ['item' => new MenuItem(['menu_section_id' => $section->id, 'kind' => $kind, 'vat_rate' => $kind === 'dish' ? null : (float) ($restaurant->setting('tax_default_product') ?? 0), 'hamper_size' => $kind === 'hamper' ? 5 : null, 'available' => true, 'on_menu_page' => true, 'takeaway' => true]), 'section' => $section, 'sections' => $this->sections($restaurant, $kind !== 'dish')]);
     }
 
     public function editItem(Restaurant $restaurant, MenuItem $item)
@@ -178,7 +178,7 @@ class MenuController extends Controller
             'menu_section_id' => $section->id,
             'name' => $d['name'],
             'description' => $d['description'] ?? null,
-            'price_pence' => isset($d['price']) && $d['price'] !== '' ? (int) round($d['price'] * 100) : null,
+            'price_pence' => isset($d['price']) && $d['price'] !== '' ? MenuItem::grossFromEntry($restaurant, (float) $d['price'], (float) ($d['vat_rate'] ?? \App\Support\Region::of($restaurant)['rate'])) : null,
             'dietary' => $diet,
             'allergens' => array_values($d['allergens'] ?? []),
             'options' => MenuItem::parseOptions($d['options'] ?? ''),

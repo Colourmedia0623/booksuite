@@ -39,7 +39,7 @@
       <div class="grid-2">
         <label class="field"><span>Legal name</span><input name="legal_name" value="{{ old('legal_name', $s['legal_name']) }}" maxlength="150" placeholder="e.g. The Olive Tree Ltd"></label>
         <label class="field"><span>Company number <small>(if a company)</small></span><input name="company_no" value="{{ old('company_no', $s['company_no']) }}" maxlength="20"></label>
-        <label class="field"><span>VAT number <small>(if registered)</small></span><input name="vat_number" value="{{ old('vat_number', $s['vat_number']) }}" maxlength="20" placeholder="GB123456789"></label>
+        <div class="field"><span>VAT number</span><p class="muted" style="margin:6px 0 0">{{ $s['vat_number'] ?: 'Not set' }} · <a href="{{ route('app.settings.tax', $r) }}">Tax &amp; VAT settings</a></p></div>
         <label class="field"><span>Registered address <small>(if different)</small></span><input name="registered_address" value="{{ old('registered_address', $s['registered_address']) }}" maxlength="250"></label>
       </div>
       <p class="muted" style="font-size:13px;margin:0">Shows as: {{ $r->legalLine() }}</p>

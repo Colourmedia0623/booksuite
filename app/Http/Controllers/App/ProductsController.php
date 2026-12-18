@@ -43,7 +43,7 @@ class ProductsController extends Controller
     public function create(Request $request, Restaurant $restaurant)
     {
         $hamper = $request->query('kind') === 'hamper';
-        $item = new MenuItem(['kind' => $hamper ? 'hamper' : 'product', 'vat_rate' => 0, 'hamper_size' => $hamper ? 5 : null, 'available' => true, 'on_menu_page' => true, 'takeaway' => true]);
+        $item = new MenuItem(['kind' => $hamper ? 'hamper' : 'product', 'vat_rate' => (float) ($restaurant->setting('tax_default_product') ?? 0), 'hamper_size' => $hamper ? 5 : null, 'available' => true, 'on_menu_page' => true, 'takeaway' => true]);
         $item->setRelation('collections', $restaurant->collections()->whereIn('id', (array) $request->query('collection'))->get());
         $item->setRelation('recipe', collect());
         $item->setRelation('photos', collect());
@@ -111,11 +111,11 @@ class ProductsController extends Controller
         $own = $restaurant->collections()->whereIn('id', $d['collections'] ?? [])->pluck('id')->map(fn ($v) => (int) $v)->all();
         // Sizes or weights: two or more named, each with a price.
         $variants = collect($d['variants'] ?? [])->filter(fn ($v) => trim((string) ($v['name'] ?? '')) !== '' && isset($v['price']) && $v['price'] !== '')
-            ->map(fn ($v) => ['name' => mb_substr(trim($v['name']), 0, 60), 'price_pence' => (int) round(((float) $v['price']) * 100), 'sku' => ($v['sku'] ?? '') ?: null, 'barcode' => ($v['barcode'] ?? '') ?: null, 'on_hand' => (float) ($v['on_hand'] ?? 0)])
+            ->map(fn ($v) => ['name' => mb_substr(trim($v['name']), 0, 60), 'price_pence' => MenuItem::grossFromEntry($restaurant, (float) $v['price'], (float) ($d['vat_rate'] ?? 0)), 'sku' => ($v['sku'] ?? '') ?: null, 'barcode' => ($v['barcode'] ?? '') ?: null, 'on_hand' => (float) ($v['on_hand'] ?? 0)])
             ->unique('name')->values();
         if ($hamper || $variants->count() < 2) { $variants = collect(); }
         if ($variants->isNotEmpty()) {
-            $d['price'] = $variants->min('price_pence') / 100;
+            $d['price'] = $variants->min('price_pence') / 100; // replaced by the gross lowest size below
             $codes = $variants->pluck('barcode')->filter();
             if ($codes->count() !== $codes->unique()->count() || ($codes->isNotEmpty() && $this->products($restaurant)->where('id', '!=', $item->id ?: 0)->where(fn ($q) => $codes->each(fn ($c) => $q->orWhere('barcode', $c)->orWhere('variants', 'like', '%"' . $c . '"%')))->exists())) {
                 return back()->withInput()->withErrors(['variants' => 'Each barcode can only be on one product or size.']);
@@ -133,7 +133,7 @@ class ProductsController extends Controller
                 $isNew = ! $item->exists;
                 $item->fill([
                     'kind' => $d['kind'], 'name' => $d['name'], 'description' => $d['description'] ?? null,
-                    'price_pence' => (int) round($d['price'] * 100),
+                    'price_pence' => $variants->isNotEmpty() ? (int) $variants->min('price_pence') : MenuItem::grossFromEntry($restaurant, (float) $d['price'], (float) ($d['vat_rate'] ?? 0)),
                     'vat_rate' => (float) ($d['vat_rate'] ?? 0),
                     'sku' => ($d['sku'] ?? '') ?: null, 'barcode' => ($d['barcode'] ?? '') ?: null,
                     'dietary' => $diet, 'allergens' => array_values($d['allergens'] ?? []),

@@ -111,6 +111,26 @@ class MenuItem extends Model
         return (float) $this->recipe->filter(fn ($l) => $l->option === null || in_array($l->option, $choices ?? [], true))->sum(fn ($l) => $l->qty * ($l->stockItem?->unitCost() ?? 0));
     }
 
+    /** The price as customers see it: with VAT, without, or both (Tax & VAT settings). Customers always pay with VAT. */
+    public function shownPrice(?Restaurant $r = null): ?string
+    {
+        if ($this->price_pence === null) { return null; }
+        $r ??= $this->restaurant;
+        $mode = $r && $r->vatRegistered() ? ($r->setting('tax_display') ?: 'inc') : 'inc';
+        if ($mode === 'inc') { return $this->price(); }
+        $rate = (float) ($this->vat_rate ?? \App\Support\Region::of($r)['rate']);
+        $net = \App\Support\Region::money((int) round($this->price_pence / (1 + $rate / 100)), $r);
+        $tax = \App\Support\Region::of($r)['tax'];
+        return $mode === 'ex' ? $net . ' ex ' . $tax : $this->price() . ' (' . $net . ' ex ' . $tax . ')';
+    }
+
+    /** Price typed in the form: with VAT as it is, or without VAT (when the business types prices that way), made gross. */
+    public static function grossFromEntry(Restaurant $r, float $typed, float $rate): int
+    {
+        $p = (int) round($typed * 100);
+        return $r->vatRegistered() && $r->setting('tax_entry') === 'ex' ? (int) round($p * (1 + $rate / 100)) : $p;
+    }
+
     public function price(): ?string
     {
         return $this->price_pence === null ? null : Booking::money((int) $this->price_pence);
