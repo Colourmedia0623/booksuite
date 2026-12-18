@@ -37,7 +37,14 @@ class OrderController extends Controller
         return $request->boolean('embed') ? $resp->header('Content-Security-Policy', 'frame-ancestors *')->header('X-Frame-Options', '') : $resp;
     }
 
-    private function page(Restaurant $r, string $type, ?Table $table, Orders $orders, ?\App\Models\Stay $stay = null, bool $embed = false)
+    /** /r/{slug}/shop: the products, by collection. Same basket and checkout as ordering food. */
+    public function shop(Request $request, Restaurant $restaurant, Orders $orders)
+    {
+        abort_if($orders->shop($restaurant)->isEmpty(), 404);
+        return $this->page($restaurant, 'collection', null, $orders, null, $request->boolean('embed'), true);
+    }
+
+    private function page(Restaurant $r, string $type, ?Table $table, Orders $orders, ?\App\Models\Stay $stay = null, bool $embed = false, bool $shop = false)
     {
         $modes = [];
         if (! in_array($type, ['table', 'room'], true)) {
@@ -52,7 +59,8 @@ class OrderController extends Controller
         }
         return response()->view('public.order', [
             'r' => $r, 'type' => $type, 'table' => $table, 'stay' => $stay, 'open' => $open,
-            'menus' => $open ? $orders->menus($r, ! in_array($type, ['table', 'room'], true)) : collect(), 'slots' => $slots, 'pay' => $pay,
+            'menus' => $open ? ($shop ? $orders->shop($r) : $orders->menus($r, ! in_array($type, ['table', 'room'], true))) : collect(), 'slots' => $slots, 'pay' => $pay,
+            'shop' => $shop, 'hasShop' => ! $shop && $type === 'collection' && $orders->shop($r)->isNotEmpty(), 'hasFood' => $shop && $orders->menus($r, true)->isNotEmpty(),
             'modes' => $modes, 'deliverySlots' => in_array('delivery', $modes, true) ? $r->deliverySlots() : [],
             'zones' => in_array('delivery', $modes, true) ? $r->deliveryZones() : [], 'embed' => $embed,
         ])->header('X-Robots-Tag', $type === 'table' ? 'noindex' : 'all');

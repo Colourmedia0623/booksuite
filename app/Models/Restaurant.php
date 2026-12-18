@@ -284,6 +284,13 @@ class Restaurant extends Model
         }
         return $m;
     }
+    /** Products live in one hidden section of the products menu; collections group them for guests. */
+    public function productsSection(): MenuSection
+    {
+        $m = $this->productsMenu();
+        return $m->sections()->orderBy('sort')->first() ?? $m->sections()->create(['name' => 'All products', 'sort' => 0]);
+    }
+    public function collections(): HasMany { return $this->hasMany(Collection::class)->orderBy('sort')->orderBy('id'); }
     public function menuItems(): HasMany { return $this->hasMany(MenuItem::class); }
     public function menuPrints(): HasMany { return $this->hasMany(MenuPrint::class); }
     public function stockItems(): HasMany { return $this->hasMany(StockItem::class); }

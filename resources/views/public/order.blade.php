@@ -1,5 +1,6 @@
 @extends('layouts.bare')
-@php $modesLabel = $type === 'table' ? 'Order' : (($modes ?? []) === ['delivery'] ? 'Order for delivery' : (count($modes ?? []) > 1 ? 'Order for collection or delivery' : 'Order for collection')); @endphp
+@php $shop = $shop ?? false; $hasShop = $hasShop ?? false; $hasFood = $hasFood ?? false; @endphp
+@php $modesLabel = $shop ? 'Our shop' : ($type === 'table' ? 'Order' : (($modes ?? []) === ['delivery'] ? 'Order for delivery' : (count($modes ?? []) > 1 ? 'Order for collection or delivery' : 'Order for collection'))); @endphp
 @section('title', $modesLabel . ' · ' . $r->name)
 @push('head')<meta name="csrf-token" content="{{ csrf_token() }}"><style>:root { {!! $r->widgetVars() !!} }</style>@endpush
 @section('content')
@@ -20,7 +21,7 @@
     <div class="bm-side">
       <div class="om-brand">@if ($D['logo'])<img src="{{ $D['logo'] }}" alt="{{ $r->name }}" class="bm-logo">@else<span class="sh-name">{{ $r->name }}</span>@endif</div>
       <div class="bm-progress" aria-hidden="true"><i class="on"></i><i></i><i></i></div>
-      <h1 class="bm-big">{{ $modesLabel }}. <span>Choose your food, we’ll have it ready.</span></h1>
+      <h1 class="bm-big">@if ($shop)Our shop. <span>From our counter and shelves, ready to collect{{ in_array('delivery', $modes ?? [], true) ? ' or delivered' : '' }}.</span>@else{{ $modesLabel }}. <span>Choose your food, we’ll have it ready.</span>@endif</h1>
 @else
 <div class="bookpage">
 @endif
@@ -31,6 +32,12 @@
         <p style="font-size:16px">{{ $type === 'table' ? 'Ordering from the table isn’t available right now. Please ask a member of staff.' : 'We’re not taking orders for collection or delivery right now.' }}@if ($r->phone) You can call us on <a href="tel:{{ preg_replace('/[^\d+]/', '', $r->phone) }}">{{ $r->phone }}</a>.@endif</p>
       @else
         @if ($r->setting('order_note'))<div class="notice notice-info">{{ $r->setting('order_note') }}</div>@endif
+        @if ($hasShop || $hasFood)
+          <nav class="om-switch" aria-label="Food or shop">
+            <a href="{{ route('public.order', $r) }}" class="{{ $shop ? '' : 'on' }}" @unless ($shop) aria-current="page" @endunless>Food</a>
+            <a href="{{ route('public.shop', $r) }}" class="{{ $shop ? 'on' : '' }}" @if ($shop) aria-current="page" @endif>Shop</a>
+          </nav>
+        @endif
         @if ($menus->count() > 1)<div class="pm-tabs">@foreach ($menus as $m)<button type="button" data-tab="{{ $m->id }}" class="{{ $loop->first ? 'on' : '' }}">{{ $m->name }}</button>@endforeach</div>@endif
         @foreach ($menus as $m)
           <div class="pm-menu" data-menu-id="{{ $m->id }}" @unless ($loop->first) hidden @endunless>

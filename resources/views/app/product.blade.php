@@ -1,0 +1,138 @@
+@extends('layouts.app')
+@php
+  $r = $restaurant; $hamper = $item->kind === 'hamper'; $noun = $hamper ? 'hamper' : 'product';
+  $inv = $item->exists ? $item->inventory() : ['mode' => 'own', 'line' => null, 'item' => null];
+  $mode = old('inventory', $hamper ? 'none' : $inv['mode']);
+  $inIds = collect(old('collections', $item->collections->pluck('id')->all()))->map(fn ($v) => (int) $v)->all();
+  $tx = \App\Support\Region::of($r);
+  $qty = fn ($n) => rtrim(rtrim(number_format((float) $n, 3, '.', ''), '0'), '.');
+@endphp
+@section('title', $item->exists ? $item->name : 'New ' . $noun)
+@section('heading', $item->exists ? $item->name : 'New ' . $noun)
+@section('actions')<a class="btn btn-ghost" href="{{ route('app.products', $r) }}">← All products</a>@endsection
+@section('content')
+<form method="post" enctype="multipart/form-data" action="{{ $item->exists ? route('app.products.update', [$r, $item]) : route('app.products.store', $r) }}" class="grid-2" style="gap:18px;align-items:start">@csrf
+  <input type="hidden" name="kind" value="{{ $item->kind }}">
+  <div>
+    <div class="card">
+      @if ($errors->any())<div class="notice notice-warn">{{ $errors->first() }}</div>@endif
+      <label class="field"><span>{{ ucfirst($noun) }} name</span><input name="name" value="{{ old('name', $item->name) }}" required maxlength="120" autofocus placeholder="{{ $hamper ? 'e.g. Medium hamper' : 'e.g. Vintage cheddar, 200g' }}"></label>
+      <label class="field"><span>Description</span><textarea name="description" rows="4" maxlength="1000" placeholder="{{ $hamper ? 'The basket, and what makes it a good present' : 'What it is, where it’s from, how to enjoy it' }}">{{ old('description', $item->description) }}</textarea></label>
+      <div class="grid-3">
+        <label class="field"><span>Price (@cur){{ $hamper ? ' for the basket' : '' }}</span><input type="number" name="price" min="0" max="10000" step="0.01" required value="{{ old('price', $item->price_pence !== null ? number_format($item->price_pence / 100, 2, '.', '') : '') }}"></label>
+        <label class="field"><span>{{ $tx['tax'] }}</span><select name="vat_rate">@foreach ($tx['rates'] as $v => $l)<option value="{{ $v }}" @selected(\App\Support\Region::rateKey((float) old('vat_rate', $item->vat_rate ?? 0)) === (string) $v)>{{ $l }}</option>@endforeach</select></label>
+        <label class="field"><span>SKU <small>(optional)</small></span><input name="sku" value="{{ old('sku', $item->sku) }}" maxlength="40" placeholder="e.g. CHE-CHED-200"></label>
+      </div>
+      <label class="field" style="max-width:320px"><span>Barcode <small>(optional: scan it on the till)</small></span><input name="barcode" value="{{ old('barcode', $item->barcode) }}" maxlength="40" inputmode="numeric" placeholder="e.g. 5012345678900"></label>
+    </div>
+
+    @if ($hamper)
+      <div class="card">
+        <h2>Filling the hamper</h2>
+        <p class="muted" style="font-size:13.5px;margin-top:0">Guests choose this hamper, then fill it from your products. The price above is for the basket; each product adds its own price, and its stock comes off.</p>
+        <label class="field" style="max-width:220px"><span>How many things fit</span><input type="number" name="hamper_size" min="1" max="40" required value="{{ old('hamper_size', $item->hamper_size ?? 5) }}"></label>
+        @php $fillNow = collect(old('hamper_fill', $item->hamper_fill ?? []))->map(fn ($v) => (int) $v)->all(); @endphp
+        <div class="field"><span>Fill from these collections <small>(none ticked: every product)</small></span>
+          <div class="chips">@forelse ($collections as $c)<label class="chip"><input type="checkbox" name="hamper_fill[]" value="{{ $c->id }}" @checked(in_array($c->id, $fillNow, true))> {{ $c->name }}</label>@empty<span class="muted">Make some collections first, or leave it to fill from every product.</span>@endforelse</div>
+        </div>
+        <label class="field"><span>Finishing touches <small>(optional, one group per line)</small></span>
+          <textarea name="options" rows="2" maxlength="3000" placeholder="Finishing touches (any): Ribbon & wrap +2.50, Cheese knife +6.00, Gift card">{{ old('options', $item->optionsText()) }}</textarea></label>
+      </div>
+    @else
+      <div class="card">
+        <h2>Inventory</h2>
+        <div class="seg" style="grid-auto-columns:1fr">
+          <label><input type="radio" name="inventory" value="own" @checked($mode === 'own')> Count it here</label>
+          <label><input type="radio" name="inventory" value="link" @checked($mode === 'link')> Use a stock item</label>
+          <label><input type="radio" name="inventory" value="none" @checked($mode === 'none')> Don’t track</label>
+        </div>
+        <div data-inv="own">
+          <p class="muted" style="font-size:13.5px;margin-top:0">The product keeps its own count. Each sale (shop, till or hamper) takes one off, and it shows as sold out when there are none.</p>
+          <div class="grid-2">
+            <label class="field"><span>In stock now</span><input type="number" name="on_hand" min="0" step="1" value="{{ old('on_hand', $inv['mode'] === 'own' ? $qty($inv['item']->on_hand) : '') }}" placeholder="e.g. 24"></label>
+            <label class="field"><span>Warn me when down to</span><input type="number" name="low_at" min="0" step="1" value="{{ old('low_at', $inv['mode'] === 'own' ? $qty($inv['item']->par) : 3) }}"></label>
+          </div>
+          @if ($inv['mode'] === 'own' && $r->allows('stock'))<p style="font-size:13px;margin:0"><a href="{{ route('app.stock.item', [$r, $inv['item']]) }}">See its history in Stock</a></p>@endif
+        </div>
+        <div data-inv="link">
+          <p class="muted" style="font-size:13.5px;margin-top:0">For things cut or poured from something bigger: a wedge from a cheese truckle, a glass from a bottle. Each sale takes this much off the stock item.</p>
+          <div class="grid-2">
+            <label class="field"><span>Stock item</span><select name="stock_item_id"><option value="">Choose…</option>@foreach ($stock->whereNull('menu_item_id') as $s)<option value="{{ $s->id }}" data-unit="{{ \App\Models\StockItem::UNITS[$s->unit] ?? '' }}" @selected((int) old('stock_item_id', $inv['mode'] === 'link' ? $inv['item']->id : 0) === $s->id)>{{ $s->name }} ({{ $qty($s->on_hand) }} {{ \App\Models\StockItem::UNITS[$s->unit] ?? '' }})</option>@endforeach</select></label>
+            <label class="field"><span>Taken off per sale <small data-unit></small></span><input type="number" name="per_sale" min="0.001" step="0.001" value="{{ old('per_sale', $inv['mode'] === 'link' ? $qty($inv['line']->qty) : 1) }}"></label>
+          </div>
+          @if ($stock->whereNull('menu_item_id')->isEmpty())<p class="muted" style="font-size:13px;margin:0">Nothing in Stock yet. @if ($r->allows('stock'))<a href="{{ route('app.stock', $r) }}">Add stock items</a>@endif</p>@endif
+        </div>
+        <div data-inv="none"><p class="muted" style="font-size:13.5px;margin:0">Always available until you mark it sold out.</p></div>
+      </div>
+      <div class="card">
+        <h2>Options <small class="muted">(optional)</small></h2>
+        <label class="field" style="margin:0"><span>One group per line</span>
+          <textarea name="options" rows="2" maxlength="3000" placeholder="Size (choose 1): 200g, 500g +6.00&#10;Gift wrap (any): Wrapped +2.50">{{ old('options', $item->optionsText()) }}</textarea>
+          <small class="hint">“choose 1” means they must pick one; “any” means optional. Add a price after a + sign.</small></label>
+      </div>
+    @endif
+
+    <div class="card">
+      <h2>Labels and allergens</h2>
+      <div class="field"><span>Labels</span>
+        <div class="chips">@foreach (array_diff_key(\App\Models\MenuItem::DIETARY, \App\Models\MenuItem::HEAT) as $k => [$short, $long])<label class="chip"><input type="checkbox" name="dietary[]" value="{{ $k }}" @checked(in_array($k, old('dietary', $item->dietary ?? [])))> {{ $long }}</label>@endforeach</div>
+      </div>
+      @php $heatNow = old('heat', collect($item->dietary ?? [])->first(fn ($k) => isset(\App\Models\MenuItem::HEAT[$k]))); @endphp
+      <div class="field"><span>Heat</span>
+        <div class="chips"><label class="chip"><input type="radio" name="heat" value="" @checked(! $heatNow)> Not spicy</label>@foreach (\App\Models\MenuItem::HEAT as $k => $n)<label class="chip chip-heat"><input type="radio" name="heat" value="{{ $k }}" @checked($heatNow === $k)> {{ str_repeat('🌶', $n) }}</label>@endforeach</div>
+      </div>
+      <div class="field" style="margin:0"><span>Contains these allergens</span>
+        <div class="chips">@foreach (\App\Models\MenuItem::ALLERGENS as $k => $label)<label class="chip chip-allergen"><input type="checkbox" name="allergens[]" value="{{ $k }}" @checked(in_array($k, old('allergens', $item->allergens ?? [])))> {{ $label }}</label>@endforeach</div>
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <div class="card">
+      <h2>Status</h2>
+      <label class="switch" style="margin:0 0 8px"><input type="checkbox" name="available" value="1" @checked(old('available', $item->available))> Available (untick when sold out)</label>
+      <label class="switch" style="margin:0 0 8px"><input type="checkbox" name="takeaway" value="1" @checked(old('takeaway', $item->takeaway ?? true))> In the online shop</label>
+      <input type="hidden" name="on_menu_page" value="1">
+      <p class="muted" style="font-size:12.5px;margin:0">The till always has every product.</p>
+    </div>
+    <div class="card">
+      <h2>Collections</h2>
+      @if ($collections->isEmpty())
+        <p class="muted" style="margin:0">No collections yet. <a href="{{ route('app.products.collections.create', $r) }}">Make one</a>, like Cheese or Christmas gifts.</p>
+      @else
+        <div class="chips">@foreach ($collections as $c)<label class="chip"><input type="checkbox" name="collections[]" value="{{ $c->id }}" @checked(in_array($c->id, $inIds, true))> {{ $c->name }}</label>@endforeach</div>
+        <p class="muted" style="font-size:12.5px;margin:8px 0 0">Tick as many as fit. Each one is a tab in your shop.</p>
+      @endif
+    </div>
+    <div class="card">
+      <h2>Photo</h2>
+      @if ($item->photoUrl())
+        <img src="{{ $item->photoUrl() }}" alt="" style="width:100%;border-radius:12px;margin-bottom:10px">
+        <label class="check"><input type="checkbox" name="remove_photo" value="1"> Remove this photo</label>
+      @endif
+      <input type="file" name="photo" accept="image/jpeg,image/png,image/webp">
+      <p class="muted" style="font-size:13px;margin-top:8px">Use your own photos. JPEG, PNG or WebP up to 8 MB.</p>
+    </div>
+    <div class="row" style="gap:8px;flex-wrap:wrap">
+      <button class="btn btn-primary">Save {{ $noun }}</button>
+      @unless ($item->exists)<button class="btn btn-ghost" name="next" value="another">Save and add another</button>@endunless
+    </div>
+  </div>
+</form>
+@if ($item->exists)
+  <div class="row" style="gap:8px;margin-top:16px">
+    <form method="post" action="{{ route('app.products.copy', [$r, $item]) }}">@csrf<button class="btn btn-ghost btn-sm">@include('partials.icon', ['name' => 'copy']) Duplicate</button></form>
+    <form method="post" action="{{ route('app.products.destroy', [$r, $item]) }}" data-confirm="Delete {{ $item->name }}? This can’t be undone.">@csrf<button class="btn btn-danger btn-sm">Delete {{ $noun }}</button></form>
+  </div>
+@endif
+<script>
+(function () {
+  var radios = document.querySelectorAll('input[name=inventory]');
+  function show() { var v = (document.querySelector('input[name=inventory]:checked') || {}).value || 'none'; document.querySelectorAll('[data-inv]').forEach(function (b) { b.hidden = b.getAttribute('data-inv') !== v; }); }
+  radios.forEach(function (r) { r.addEventListener('change', show); }); show();
+  var sel = document.querySelector('select[name=stock_item_id]'), u = document.querySelector('[data-unit]');
+  function unit() { if (sel && u) { var o = sel.selectedOptions[0]; u.textContent = o && o.getAttribute('data-unit') ? '(' + o.getAttribute('data-unit') + ')' : ''; } }
+  if (sel) { sel.addEventListener('change', unit); unit(); }
+})();
+</script>
+@endsection

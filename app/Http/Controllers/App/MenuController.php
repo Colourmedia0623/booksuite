@@ -24,7 +24,7 @@ class MenuController extends Controller
             ->filter(fn ($i) => $i->section && $i->section->menu && $i->section->menu_id !== $menu->id)
             ->sortBy(fn ($i) => sprintf('%05d-%05d-%05d', $i->section->menu->sort, $i->section->sort, $i->sort))
             ->groupBy(fn ($i) => $i->section->menu->name . ' · ' . $i->section->name) : collect();
-        return view('app.menu', ['menus' => $menus, 'menu' => $menu, 'others' => $others, 'allSections' => $this->sections($restaurant)]);
+        return view('app.menu', ['menus' => $menus, 'menu' => $menu, 'others' => $others, 'allSections' => $this->sections($restaurant, false)]);
     }
 
     /** How the public menu page looks: the venue's photo beside the menu (default), or a plain card. */
@@ -117,6 +117,9 @@ class MenuController extends Controller
     {
         $section = MenuSection::with('menu')->findOrFail((int) $request->query('section'));
         $this->own($restaurant, $section);
+        if ($section->menu->kind === 'products') {
+            return redirect()->route('app.products.create', [$restaurant, 'kind' => $request->query('kind')]);
+        }
         $kind = $section->menu->kind === 'products' ? ($request->query('kind') === 'hamper' ? 'hamper' : 'product') : 'dish';
         return view('app.menu-item', ['item' => new MenuItem(['menu_section_id' => $section->id, 'kind' => $kind, 'vat_rate' => $kind === 'dish' ? null : 0, 'hamper_size' => $kind === 'hamper' ? 5 : null, 'available' => true, 'on_menu_page' => true, 'takeaway' => true]), 'section' => $section, 'sections' => $this->sections($restaurant, $kind !== 'dish')]);
     }
@@ -124,6 +127,9 @@ class MenuController extends Controller
     public function editItem(Restaurant $restaurant, MenuItem $item)
     {
         abort_unless($item->restaurant_id === $restaurant->id, 404);
+        if ($item->isProduct()) {
+            return redirect()->route('app.products.edit', [$restaurant, $item]);
+        }
         return view('app.menu-item', ['item' => $item, 'section' => $item->section()->with('menu')->first(), 'sections' => $this->sections($restaurant, $item->isProduct())]);
     }
 
@@ -317,7 +323,7 @@ class MenuController extends Controller
     }
 
     /** Resizes to at most 1400px, strips camera data, saves as JPEG. */
-    private function storePhoto(string $file, Restaurant $r): ?string
+    public function storePhoto(string $file, Restaurant $r): ?string
     {
         $info = @getimagesize($file);
         if (! $info || ! in_array($info[2], [IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_WEBP], true) || $info[0] * $info[1] > 40_000_000) {

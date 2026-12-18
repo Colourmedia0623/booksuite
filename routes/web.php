@@ -59,6 +59,7 @@ Route::post('/b/{token}/food', [\App\Http\Controllers\PreorderController::class,
 Route::get('/r/{restaurant}/waitlist', [\App\Http\Controllers\Public\WaitlistController::class, 'form'])->name('public.waitlist');
 Route::post('/r/{restaurant}/waitlist', [\App\Http\Controllers\Public\WaitlistController::class, 'store'])->middleware('throttle:10,10')->name('public.waitlist.store');
 Route::get('/r/{restaurant}/order', [\App\Http\Controllers\Public\OrderController::class, 'collection'])->name('public.order');
+Route::get('/r/{restaurant}/shop', [\App\Http\Controllers\Public\OrderController::class, 'shop'])->name('public.shop');
 Route::post('/r/{restaurant}/order', [\App\Http\Controllers\Public\OrderController::class, 'place'])->middleware('throttle:20,10')->name('public.order.place');
 Route::get('/t/{code}', [\App\Http\Controllers\Public\OrderController::class, 'table'])->name('public.order.table');
 Route::get('/o/{token}', [\App\Http\Controllers\Public\OrderController::class, 'status'])->name('public.order.status');
@@ -520,6 +521,19 @@ Route::middleware('auth')->group(function () {
             Route::get('/menu/items/{item}', [\App\Http\Controllers\App\MenuController::class, 'editItem'])->name('menu.items.edit');
             Route::post('/menu/items/{item}', [\App\Http\Controllers\App\MenuController::class, 'saveItem'])->name('menu.items.update');
             Route::post('/menu/items/{item}/delete', [\App\Http\Controllers\App\MenuController::class, 'destroyItem'])->name('menu.items.destroy');
+            Route::get('/products/new', [\App\Http\Controllers\App\ProductsController::class, 'create'])->name('products.create');
+            Route::post('/products/new', [\App\Http\Controllers\App\ProductsController::class, 'save'])->name('products.store');
+            Route::post('/products/bulk', [\App\Http\Controllers\App\ProductsController::class, 'bulk'])->name('products.bulk');
+            Route::post('/products/move', [\App\Http\Controllers\App\ProductsController::class, 'move'])->name('products.move');
+            Route::get('/products/collections/new', [\App\Http\Controllers\App\ProductsController::class, 'editCollection'])->name('products.collections.create');
+            Route::post('/products/collections/new', [\App\Http\Controllers\App\ProductsController::class, 'saveCollection'])->name('products.collections.store');
+            Route::get('/products/collections/{collection}', [\App\Http\Controllers\App\ProductsController::class, 'editCollection'])->name('products.collections.edit');
+            Route::post('/products/collections/{collection}', [\App\Http\Controllers\App\ProductsController::class, 'saveCollection'])->name('products.collections.update');
+            Route::post('/products/collections/{collection}/delete', [\App\Http\Controllers\App\ProductsController::class, 'destroyCollection'])->name('products.collections.destroy');
+            Route::get('/products/{item}', [\App\Http\Controllers\App\ProductsController::class, 'edit'])->name('products.edit');
+            Route::post('/products/{item}', [\App\Http\Controllers\App\ProductsController::class, 'save'])->name('products.update');
+            Route::post('/products/{item}/copy', [\App\Http\Controllers\App\ProductsController::class, 'duplicate'])->name('products.copy');
+            Route::post('/products/{item}/delete', [\App\Http\Controllers\App\ProductsController::class, 'destroy'])->name('products.destroy');
             Route::post('/menu/move', [\App\Http\Controllers\App\MenuController::class, 'move'])->name('menu.move');
             Route::middleware('feature:boards')->group(function () {
                 Route::get('/screens', [\App\Http\Controllers\App\BoardController::class, 'index'])->name('boards');

@@ -17,9 +17,31 @@ class Orders
     /** $takeaway: only dishes offered for collection and delivery. */
     public function menus(Restaurant $r, bool $takeaway = false)
     {
-        return $r->menus()->where('visible', true)->where('is_set', false)->with('sections.items')->get()
+        // The food menus. Products are in the shop (shop() below), not here.
+        return $r->menus()->where('visible', true)->where('is_set', false)->where('kind', '!=', 'products')->with('sections.items')->get()
             ->each(fn ($m) => $m->sections->each(fn ($s) => $s->setRelation('items', $s->items->filter(fn ($i) => $i->price_pence !== null && (! $takeaway || $i->takeaway))->values())))
             ->filter(fn ($m) => $m->sections->sum(fn ($s) => $s->items->count()) > 0)->values();
+    }
+
+    /**
+     * The online shop, shaped like a menu so the order page shows it: one "menu" whose sections are the
+     * visible collections, each with its products (a product in two collections shows in both).
+     */
+    public function shop(Restaurant $r)
+    {
+        $menu = $r->menus()->where('kind', 'products')->where('visible', true)->first();
+        if (! $menu) { return collect(); }
+        $secs = $r->collections()->where('visible', true)->with(['products' => fn ($q) => $q->with('recipe.stockItem')])->get()->map(function ($c) {
+            $s = new \App\Models\MenuSection(['name' => $c->name, 'note' => $c->description, 'photo' => $c->photo]);
+            $s->id = $c->id;
+            $s->setRelation('items', $c->products->filter(fn ($i) => $i->price_pence !== null && $i->takeaway)->each(function ($i) {
+                if ($i->kind === 'product' && $i->available && $i->outOfStock()) { $i->available = false; }
+            })->values());
+            return $s;
+        })->filter(fn ($s) => $s->items->isNotEmpty())->values();
+        if ($secs->isEmpty()) { return collect(); }
+        $menu->setRelation('sections', $secs);
+        return collect([$menu]);
     }
 
     /**

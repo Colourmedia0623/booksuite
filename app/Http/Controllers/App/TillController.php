@@ -110,6 +110,24 @@ class TillController extends Controller
         $byTable = $open->whereNotNull('table_id')->keyBy('table_id');
         $sells = ((array) ($this->till->onTill?->settings ?? []))['sells'] ?? null; // what this till sells (null: everything)
         $menus = $restaurant->menus()->where('is_set', false)->when($sells, fn ($q) => $q->whereIn('id', $sells['menus'] ?: [0]))->with('sections.items')->get();
+        // Products show on the till by collection, like the shop; anything in none goes under "Other products".
+        $menus->where('kind', 'products')->each(function ($m) use ($restaurant) {
+            $all = $m->sections->flatMap->items;
+            $secs = $restaurant->collections()->with('products')->get()->map(function ($c) use ($all) {
+                $s = new \App\Models\MenuSection(['name' => $c->name]);
+                $s->id = 900000000 + $c->id;
+                $s->setRelation('items', $all->whereIn('id', $c->products->pluck('id'))->sortBy(fn ($i) => $c->products->search(fn ($p) => $p->id === $i->id))->values());
+                return $s;
+            });
+            $placed = $secs->flatMap->items->pluck('id');
+            if ($rest = $all->whereNotIn('id', $placed)->values()) {
+                $o = new \App\Models\MenuSection(['name' => 'Other products']);
+                $o->id = $m->sections->first()?->id ?? 0;
+                $o->setRelation('items', $rest);
+                $secs->push($o);
+            }
+            $m->setRelation('sections', $secs);
+        });
         return response()->json([
             'locked' => false,
             'staff' => ['id' => $staff->id, 'name' => $staff->name, 'manager' => $staff->isManager()],

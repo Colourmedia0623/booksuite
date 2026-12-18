@@ -3,16 +3,336 @@
 namespace App\Http\Controllers\App;
 
 use App\Http\Controllers\Controller;
+use App\Models\Collection;
+use App\Models\MenuItem;
+use App\Models\RecipeLine;
 use App\Models\Restaurant;
+use App\Models\StockItem;
+use App\Services\Inventory;
+use App\Support\Hampers;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
-/** Products: goods sold as they are, in categories, apart from the dishes on the menus. */
+/**
+ * Products, run like an online store and apart from the menus: a product list, collections that group them
+ * (a product can be in several), and stock attached to each product: its own count, or a stock item it draws on.
+ */
 class ProductsController extends Controller
 {
-    public function index(Restaurant $restaurant)
+    public function index(Request $request, Restaurant $restaurant)
     {
-        $menu = $restaurant->productsMenu();
-        $menu->load(['sections' => fn ($q) => $q->orderBy('sort'), 'sections.items' => fn ($q) => $q->orderBy('sort')]);
-        $stock = \App\Models\RecipeLine::whereIn('menu_item_id', $menu->sections->flatMap->items->pluck('id'))->whereNull('option')->with('stockItem')->get()->groupBy('menu_item_id');
-        return view('app.products', ['restaurant' => $restaurant, 'menu' => $menu, 'stock' => $stock, 'allSections' => \App\Models\MenuSection::with('menu')->whereIn('menu_id', $restaurant->menus()->pluck('id'))->get()->sortBy(fn ($s) => sprintf('%05d-%05d', $s->menu->sort, $s->sort))]);
+        $tab = $request->query('tab') === 'collections' ? 'collections' : 'products';
+        $collections = $restaurant->collections()->withCount('products')->get();
+        $q = trim((string) $request->query('q', ''));
+        $in = (int) $request->query('collection');
+        $products = $this->products($restaurant)->with(['collections', 'recipe.stockItem'])
+            ->when($q !== '', fn ($w) => $w->where(fn ($x) => $x->where('name', 'like', '%' . $q . '%')->orWhere('barcode', $q)->orWhere('sku', $q)))
+            ->when($in, fn ($w) => $w->whereHas('collections', fn ($c) => $c->where('collections.id', $in)))
+            ->when($request->query('show') === 'hampers', fn ($w) => $w->where('kind', 'hamper'))
+            ->when($request->query('show') === 'low', fn ($w) => $w->whereHas('recipe.stockItem', fn ($s) => $s->where('track', true)->whereColumn('on_hand', '<=', 'par')))
+            ->orderBy('name')->get();
+        return view('app.products', ['restaurant' => $restaurant, 'tab' => $tab, 'collections' => $collections, 'products' => $products, 'q' => $q, 'in' => $in,
+            'total' => $this->products($restaurant)->count(), 'shop' => $restaurant->productsMenu()]);
+    }
+
+    // ---- Products -----------------------------------------------------------
+
+    public function create(Request $request, Restaurant $restaurant)
+    {
+        $hamper = $request->query('kind') === 'hamper';
+        $item = new MenuItem(['kind' => $hamper ? 'hamper' : 'product', 'vat_rate' => 0, 'hamper_size' => $hamper ? 5 : null, 'available' => true, 'on_menu_page' => true, 'takeaway' => true]);
+        $item->setRelation('collections', $restaurant->collections()->whereIn('id', (array) $request->query('collection'))->get());
+        $item->setRelation('recipe', collect());
+        return $this->form($restaurant, $item);
+    }
+
+    public function edit(Restaurant $restaurant, MenuItem $item)
+    {
+        $this->mine($restaurant, $item);
+        $item->load('collections', 'recipe.stockItem');
+        return $this->form($restaurant, $item);
+    }
+
+    private function form(Restaurant $r, MenuItem $item)
+    {
+        return view('app.product', ['restaurant' => $r, 'item' => $item, 'collections' => $r->collections()->get(),
+            'stock' => $r->stockItems()->where('active', true)->where(fn ($q) => $q->whereNull('menu_item_id')->orWhere('menu_item_id', $item->id ?: 0))->orderBy('name')->get()]);
+    }
+
+    public function save(Request $request, Restaurant $restaurant, Inventory $inventory, ?MenuItem $item = null)
+    {
+        $item ??= new MenuItem();
+        if ($item->exists) {
+            $this->mine($restaurant, $item);
+        }
+        $d = $request->validate([
+            'kind' => 'required|in:product,hamper',
+            'name' => 'required|string|max:120',
+            'description' => 'nullable|string|max:1000',
+            'price' => 'required|numeric|min:0|max:10000',
+            'vat_rate' => 'nullable|in:' . implode(',', array_keys(\App\Support\Region::of($restaurant)['rates'])),
+            'sku' => 'nullable|string|max:40|regex:/^[A-Za-z0-9\-_.\/]+$/',
+            'barcode' => 'nullable|string|max:40|regex:/^[A-Za-z0-9\-]+$/',
+            'collections' => 'nullable|array', 'collections.*' => 'integer',
+            'dietary' => 'array', 'dietary.*' => 'in:' . implode(',', array_keys(MenuItem::DIETARY)),
+            'allergens' => 'array', 'allergens.*' => 'in:' . implode(',', array_keys(MenuItem::ALLERGENS)),
+            'options' => 'nullable|string|max:3000',
+            'available' => 'nullable|boolean', 'takeaway' => 'nullable|boolean', 'on_menu_page' => 'nullable|boolean',
+            'hamper_size' => 'nullable|integer|min:1|max:40',
+            'hamper_fill' => 'nullable|array', 'hamper_fill.*' => 'integer',
+            'inventory' => 'nullable|in:own,link,none',
+            'on_hand' => 'nullable|numeric|min:0|max:1000000',
+            'low_at' => 'nullable|numeric|min:0|max:1000000',
+            'stock_item_id' => 'nullable|integer',
+            'per_sale' => 'nullable|numeric|min:0.001|max:100000',
+            'photo' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:8192',
+            'remove_photo' => 'nullable|boolean',
+        ], ['barcode.regex' => 'A barcode is letters and numbers only.', 'sku.regex' => 'A SKU is letters, numbers and - _ . / only.']);
+        $hamper = $d['kind'] === 'hamper';
+        if (! empty($d['barcode']) && $this->products($restaurant)->where('barcode', $d['barcode'])->where('id', '!=', $item->id ?: 0)->exists()) {
+            return back()->withInput()->withErrors(['barcode' => 'Another product already has that barcode.']);
+        }
+        $linked = null;
+        if (($d['inventory'] ?? 'none') === 'link') {
+            $linked = $restaurant->stockItems()->whereNull('menu_item_id')->find((int) ($d['stock_item_id'] ?? 0));
+            if (! $linked) {
+                return back()->withInput()->withErrors(['stock_item_id' => 'Choose the stock item this product comes out of.']);
+            }
+        }
+        $own = $restaurant->collections()->whereIn('id', $d['collections'] ?? [])->pluck('id')->map(fn ($v) => (int) $v)->all();
+        $diet = array_values(array_merge(array_diff($d['dietary'] ?? [], array_keys(MenuItem::HEAT)), isset(MenuItem::HEAT[(string) $request->input('heat')]) ? [(string) $request->input('heat')] : []));
+
+        $by = auth()->user()?->name;
+        Hampers::$busy = true;
+        try {
+            DB::transaction(function () use ($request, $restaurant, $inventory, $item, $d, $hamper, $linked, $own, $diet, $by) {
+                $isNew = ! $item->exists;
+                $item->fill([
+                    'kind' => $d['kind'], 'name' => $d['name'], 'description' => $d['description'] ?? null,
+                    'price_pence' => (int) round($d['price'] * 100),
+                    'vat_rate' => (float) ($d['vat_rate'] ?? 0),
+                    'sku' => ($d['sku'] ?? '') ?: null, 'barcode' => ($d['barcode'] ?? '') ?: null,
+                    'dietary' => $diet, 'allergens' => array_values($d['allergens'] ?? []),
+                    'options' => array_merge($hamper ? array_values(array_filter((array) ($item->options ?? []), fn ($g) => ($g['name'] ?? '') === Hampers::FILL)) : [], MenuItem::parseOptions($d['options'] ?? '')),
+                    'hamper_size' => $hamper ? (int) ($d['hamper_size'] ?? 5) : null,
+                    'hamper_fill' => $hamper ? $restaurant->collections()->whereIn('id', $d['hamper_fill'] ?? [])->pluck('id')->map(fn ($v) => (int) $v)->values()->all() : null,
+                    'available' => (bool) ($d['available'] ?? false), 'takeaway' => (bool) ($d['takeaway'] ?? false), 'on_menu_page' => (bool) ($d['on_menu_page'] ?? false),
+                    'course' => 0,
+                ]);
+                if ($isNew) {
+                    $item->restaurant_id = $restaurant->id;
+                    $item->menu_section_id = $restaurant->productsSection()->id;
+                    $item->sort = 0;
+                }
+                if (! empty($d['remove_photo']) && $item->photo) {
+                    Storage::disk('public')->delete($item->photo);
+                    $item->photo = null;
+                }
+                if ($request->hasFile('photo') && ($path = app(MenuController::class)->storePhoto($request->file('photo')->getRealPath(), $restaurant))) {
+                    if ($item->photo) { Storage::disk('public')->delete($item->photo); }
+                    $item->photo = $path;
+                }
+                $item->save();
+
+                // Collections: keep the place it had in each, new ones at the end.
+                $had = DB::table('collection_items')->where('menu_item_id', $item->id)->pluck('collection_id')->map(fn ($v) => (int) $v)->all();
+                DB::table('collection_items')->where('menu_item_id', $item->id)->whereNotIn('collection_id', $own ?: [0])->delete();
+                foreach (array_diff($own, $had) as $cid) {
+                    DB::table('collection_items')->insert(['collection_id' => $cid, 'menu_item_id' => $item->id, 'sort' => (int) DB::table('collection_items')->where('collection_id', $cid)->max('sort') + 1]);
+                }
+
+                if (! $hamper) {
+                    $this->stock($restaurant, $inventory, $item, $d['inventory'] ?? 'none', $d, $linked, $by);
+                }
+            });
+        } finally {
+            Hampers::$busy = false;
+        }
+        Hampers::rebuild($restaurant->id);
+        if ($request->input('next') === 'another') {
+            return redirect()->route('app.products.create', [$restaurant, 'kind' => $d['kind'], 'collection' => $own])->with('ok', $item->name . ' saved. Add the next one.');
+        }
+        return redirect()->route('app.products', $restaurant)->with('ok', $item->name . ' saved.');
+    }
+
+    /** Attach stock: the product's own count, a stock item it draws on, or none. */
+    private function stock(Restaurant $r, Inventory $inventory, MenuItem $item, string $mode, array $d, ?StockItem $linked, ?string $by): void
+    {
+        $ownItem = StockItem::where('menu_item_id', $item->id)->first();
+        RecipeLine::where('menu_item_id', $item->id)->whereNull('option')->delete();
+        if ($mode === 'own') {
+            if (! $ownItem) {
+                $ownItem = new StockItem(['name' => mb_substr($item->name, 0, 120), 'category' => 'retail', 'unit' => 'each', 'pack_size' => 1, 'par' => (float) ($d['low_at'] ?? 0), 'track' => true, 'sell_on_till' => false, 'active' => true]);
+                $ownItem->restaurant_id = $r->id;
+                $ownItem->menu_item_id = $item->id;
+                $ownItem->save();
+            } else {
+                $ownItem->update(['name' => mb_substr($item->name, 0, 120), 'par' => (float) ($d['low_at'] ?? 0), 'track' => true, 'active' => true]);
+            }
+            RecipeLine::create(['menu_item_id' => $item->id, 'stock_item_id' => $ownItem->id, 'qty' => 1]);
+            $want = (float) ($d['on_hand'] ?? 0);
+            $inventory->move($ownItem->fresh(), $want - (float) $ownItem->fresh()->on_hand, 'count', null, 'Set on the product', $by);
+        } elseif ($mode === 'link' && $linked) {
+            RecipeLine::create(['menu_item_id' => $item->id, 'stock_item_id' => $linked->id, 'qty' => (float) ($d['per_sale'] ?? 1)]);
+            $ownItem?->update(['active' => false]);
+        } else {
+            $ownItem?->update(['active' => false]);
+        }
+    }
+
+    public function destroy(Restaurant $restaurant, MenuItem $item)
+    {
+        $this->mine($restaurant, $item);
+        $name = $item->name;
+        StockItem::where('menu_item_id', $item->id)->update(['active' => false]);
+        if ($item->photo && ! MenuItem::where('photo', $item->photo)->where('id', '!=', $item->id)->exists()) {
+            Storage::disk('public')->delete($item->photo);
+        }
+        $item->delete();
+        return redirect()->route('app.products', $restaurant)->with('ok', $name . ' deleted.');
+    }
+
+    /** Copy a product: same details and collections, its own stock count starting at nothing. */
+    public function duplicate(Restaurant $restaurant, MenuItem $item)
+    {
+        $this->mine($restaurant, $item);
+        $copy = $item->replicate(['barcode']);
+        $copy->name = mb_substr($item->name . ' (copy)', 0, 120);
+        $copy->available = false;
+        $copy->save();
+        foreach ($item->collections as $c) {
+            DB::table('collection_items')->insert(['collection_id' => $c->id, 'menu_item_id' => $copy->id, 'sort' => (int) DB::table('collection_items')->where('collection_id', $c->id)->max('sort') + 1]);
+        }
+        foreach ($item->recipe()->with('stockItem')->get() as $l) {
+            if ($l->stockItem?->menu_item_id === $item->id) { continue; }
+            RecipeLine::create(['menu_item_id' => $copy->id, 'stock_item_id' => $l->stock_item_id, 'qty' => $l->qty, 'option' => $l->option]);
+        }
+        return redirect()->route('app.products.edit', [$restaurant, $copy])->with('ok', 'Copied. It’s hidden until you tick Available.');
+    }
+
+    /** Ticked products from the list: add to or take out of a collection, show or hide. */
+    public function bulk(Request $request, Restaurant $restaurant)
+    {
+        $d = $request->validate(['items' => 'required|array|max:500', 'items.*' => 'integer', 'action' => 'required|in:add,remove,hide,show', 'collection_id' => 'nullable|integer']);
+        $ids = $this->products($restaurant)->whereIn('id', $d['items'])->pluck('id');
+        if (in_array($d['action'], ['add', 'remove'], true)) {
+            $c = $restaurant->collections()->findOrFail((int) ($d['collection_id'] ?? 0));
+            if ($d['action'] === 'add') {
+                $n = (int) DB::table('collection_items')->where('collection_id', $c->id)->max('sort');
+                foreach ($ids as $id) {
+                    DB::table('collection_items')->insertOrIgnore(['collection_id' => $c->id, 'menu_item_id' => $id, 'sort' => ++$n]);
+                }
+            } else {
+                DB::table('collection_items')->where('collection_id', $c->id)->whereIn('menu_item_id', $ids)->delete();
+            }
+            $msg = $ids->count() . ($ids->count() === 1 ? ' product ' : ' products ') . ($d['action'] === 'add' ? 'added to ' : 'taken out of ') . $c->name . '.';
+        } else {
+            Hampers::$busy = true;
+            try { MenuItem::whereIn('id', $ids)->update(['available' => $d['action'] === 'show']); } finally { Hampers::$busy = false; }
+            $msg = $ids->count() . ($ids->count() === 1 ? ' product ' : ' products ') . ($d['action'] === 'show' ? 'available again.' : 'marked sold out.');
+        }
+        Hampers::rebuild($restaurant->id);
+        return back()->with('ok', $msg);
+    }
+
+    // ---- Collections ----------------------------------------------------------
+
+    public function editCollection(Restaurant $restaurant, ?Collection $collection = null)
+    {
+        $collection ??= new Collection(['visible' => true]);
+        if ($collection->exists) { $this->mineC($restaurant, $collection); }
+        return view('app.collection', ['restaurant' => $restaurant, 'c' => $collection,
+            'products' => $this->products($restaurant)->orderBy('name')->get(),
+            'in' => $collection->exists ? $collection->products()->pluck('menu_items.id')->map(fn ($v) => (int) $v)->all() : []]);
+    }
+
+    public function saveCollection(Request $request, Restaurant $restaurant, ?Collection $collection = null)
+    {
+        $collection ??= new Collection();
+        if ($collection->exists) { $this->mineC($restaurant, $collection); }
+        $d = $request->validate([
+            'name' => 'required|string|max:80', 'description' => 'nullable|string|max:300', 'visible' => 'nullable|boolean',
+            'items' => 'nullable|array', 'items.*' => 'integer',
+            'photo' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:8192', 'remove_photo' => 'nullable|boolean',
+        ]);
+        $collection->fill(['name' => $d['name'], 'description' => $d['description'] ?? null, 'visible' => (bool) ($d['visible'] ?? false)]);
+        if (! $collection->exists) {
+            $collection->restaurant_id = $restaurant->id;
+            $collection->sort = (int) $restaurant->collections()->max('sort') + 1;
+        }
+        if (! empty($d['remove_photo']) && $collection->photo) {
+            Storage::disk('public')->delete($collection->photo);
+            $collection->photo = null;
+        }
+        if ($request->hasFile('photo') && ($path = app(MenuController::class)->storePhoto($request->file('photo')->getRealPath(), $restaurant))) {
+            if ($collection->photo) { Storage::disk('public')->delete($collection->photo); }
+            $collection->photo = $path;
+        }
+        $collection->save();
+        if ($request->has('items_sent')) {
+            $want = $this->products($restaurant)->whereIn('id', $d['items'] ?? [])->pluck('id')->map(fn ($v) => (int) $v)->all();
+            $had = DB::table('collection_items')->where('collection_id', $collection->id)->pluck('menu_item_id')->map(fn ($v) => (int) $v)->all();
+            DB::table('collection_items')->where('collection_id', $collection->id)->whereNotIn('menu_item_id', $want ?: [0])->delete();
+            $n = (int) DB::table('collection_items')->where('collection_id', $collection->id)->max('sort');
+            foreach (array_diff($want, $had) as $id) {
+                DB::table('collection_items')->insert(['collection_id' => $collection->id, 'menu_item_id' => $id, 'sort' => ++$n]);
+            }
+        }
+        Hampers::rebuild($restaurant->id);
+        return redirect()->route('app.products', [$restaurant, 'tab' => 'collections'])->with('ok', $collection->name . ' saved.');
+    }
+
+    public function destroyCollection(Restaurant $restaurant, Collection $collection)
+    {
+        $this->mineC($restaurant, $collection);
+        $name = $collection->name;
+        if ($collection->photo) { Storage::disk('public')->delete($collection->photo); }
+        $collection->delete();
+        Hampers::rebuild($restaurant->id);
+        return redirect()->route('app.products', [$restaurant, 'tab' => 'collections'])->with('ok', $name . ' deleted. Its products are still in your product list.');
+    }
+
+    /** Move a collection up or down the shop's tabs, or a product within a collection. */
+    public function move(Request $request, Restaurant $restaurant)
+    {
+        $d = $request->validate(['collection' => 'required|integer', 'item' => 'nullable|integer', 'dir' => 'required|in:up,down']);
+        $c = $restaurant->collections()->findOrFail($d['collection']);
+        if (! empty($d['item'])) {
+            $rows = DB::table('collection_items')->join('menu_items', 'menu_items.id', '=', 'collection_items.menu_item_id')->where('collection_id', $c->id)
+                ->orderBy('collection_items.sort')->orderBy('menu_items.name')->pluck('collection_items.menu_item_id')->map(fn ($v) => (int) $v)->all();
+            $this->swap($rows, (int) $d['item'], $d['dir']);
+            foreach ($rows as $i => $id) { DB::table('collection_items')->where('collection_id', $c->id)->where('menu_item_id', $id)->update(['sort' => $i]); }
+            return redirect()->route('app.products.collections.edit', [$restaurant, $c])->with('ok', 'Moved.');
+        }
+        $rows = $restaurant->collections()->pluck('id')->map(fn ($v) => (int) $v)->all();
+        $this->swap($rows, $c->id, $d['dir']);
+        foreach ($rows as $i => $id) { Collection::where('id', $id)->update(['sort' => $i]); }
+        Hampers::rebuild($restaurant->id);
+        return redirect()->route('app.products', [$restaurant, 'tab' => 'collections']);
+    }
+
+    private function swap(array &$rows, int $id, string $dir): void
+    {
+        $i = array_search($id, $rows, true);
+        $j = $dir === 'up' ? $i - 1 : $i + 1;
+        if ($i !== false && isset($rows[$j])) { [$rows[$i], $rows[$j]] = [$rows[$j], $rows[$i]]; }
+    }
+
+    // ---- Helpers ----------------------------------------------------------------
+
+    private function products(Restaurant $r)
+    {
+        return MenuItem::where('restaurant_id', $r->id)->whereIn('kind', ['product', 'hamper']);
+    }
+
+    private function mine(Restaurant $r, MenuItem $item): void
+    {
+        abort_unless($item->restaurant_id === $r->id && $item->isProduct(), 404);
+    }
+
+    private function mineC(Restaurant $r, Collection $c): void
+    {
+        abort_unless($c->restaurant_id === $r->id, 404);
     }
 }

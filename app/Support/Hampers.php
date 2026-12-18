@@ -3,12 +3,11 @@
 namespace App\Support;
 
 use App\Models\MenuItem;
-use App\Models\MenuSection;
 use App\Models\RecipeLine;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Hampers fill from products. Each hamper has a size (how many things go in) and the product categories it
+ * Hampers fill from products. Each hamper has a size (how many things go in) and the collections it
  * fills from. Its list of things to choose is made from those products, so a new product, a price change or a
  * sold-out product shows in every hamper straight away. Stock comes off each product put in.
  */
@@ -27,12 +26,12 @@ class Hampers
                 $hampers = MenuItem::where('restaurant_id', $restaurantId)->where('kind', 'hamper')->get();
                 if ($hampers->isEmpty()) { return; }
                 $products = MenuItem::where('restaurant_id', $restaurantId)->where('kind', 'product')->where('available', true)->whereNotNull('price_pence')
-                    ->with('recipe')->get();
-                $sectionSort = MenuSection::whereIn('id', $products->pluck('menu_section_id')->unique())->pluck('sort', 'id');
-                $products = $products->sortBy(fn ($p) => sprintf('%05d-%05d-%s', $sectionSort[$p->menu_section_id] ?? 0, $p->sort, $p->name))->values();
+                    ->with('recipe', 'collections')->get();
+                // In the shop's order: by first collection, then name.
+                $products = $products->sortBy(fn ($p) => sprintf('%05d-%s', $p->collections->min('sort') ?? 9999, $p->name))->values();
                 foreach ($hampers as $h) {
                     $fill = array_map('intval', (array) ($h->hamper_fill ?? []));
-                    $pick = $products->filter(fn ($p) => ! $fill || in_array((int) $p->menu_section_id, $fill, true))->values();
+                    $pick = $products->filter(fn ($p) => ! $fill || $p->collections->pluck('id')->map(fn ($v) => (int) $v)->intersect($fill)->isNotEmpty())->values();
                     $max = max(1, (int) ($h->hamper_size ?: 5));
                     $group = ['name' => self::FILL, 'min' => 1, 'max' => $max, 'choices' => $pick->map(fn ($p) => ['name' => mb_substr($p->name, 0, 80), 'price_pence' => (int) $p->price_pence])->all()];
                     $others = array_values(array_filter((array) ($h->options ?? []), fn ($g) => ($g['name'] ?? '') !== self::FILL));

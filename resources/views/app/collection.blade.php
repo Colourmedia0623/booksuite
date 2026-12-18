@@ -1,0 +1,63 @@
+@extends('layouts.app')
+@php $r = $restaurant; $order = $c->exists ? $c->products()->get() : collect(); @endphp
+@section('title', $c->exists ? $c->name : 'New collection')
+@section('heading', $c->exists ? $c->name : 'New collection')
+@section('actions')<a class="btn btn-ghost" href="{{ route('app.products', [$r, 'tab' => 'collections']) }}">← All collections</a>@endsection
+@section('content')
+<form method="post" enctype="multipart/form-data" action="{{ $c->exists ? route('app.products.collections.update', [$r, $c]) : route('app.products.collections.store', $r) }}" class="grid-2" style="gap:18px;align-items:start">@csrf
+  <input type="hidden" name="items_sent" value="1">
+  <div>
+    <div class="card">
+      @if ($errors->any())<div class="notice notice-warn">{{ $errors->first() }}</div>@endif
+      <label class="field"><span>Collection name</span><input name="name" value="{{ old('name', $c->name) }}" required maxlength="80" autofocus placeholder="e.g. Cheese, Christmas gifts, Under £20"></label>
+      <label class="field"><span>Description <small>(shown at the top of its tab)</small></span><textarea name="description" rows="2" maxlength="300">{{ old('description', $c->description) }}</textarea></label>
+      <label class="switch" style="margin:0"><input type="checkbox" name="visible" value="1" @checked(old('visible', $c->visible))> Show it in the online shop</label>
+    </div>
+    <div class="card">
+      <div class="row" style="justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+        <h2 style="margin:0">Products in it</h2>
+        <input class="input" type="search" placeholder="Find a product" data-find style="max-width:220px">
+      </div>
+      @if ($products->isEmpty())
+        <p class="muted">No products yet. <a href="{{ route('app.products.create', $r) }}">Add one</a>.</p>
+      @else
+        <div class="coll-pick">
+          @foreach ($products as $p)
+            <label class="check" data-name="{{ mb_strtolower($p->name) }}"><input type="checkbox" name="items[]" value="{{ $p->id }}" @checked(in_array($p->id, old('items', $in)))>
+              @if ($p->photoUrl())<img src="{{ $p->photoUrl() }}" alt="" class="prod-thumb sm" loading="lazy">@else<span class="prod-thumb prod-nopic sm">{{ mb_substr($p->name, 0, 1) }}</span>@endif
+              {{ $p->name }} <small class="muted">{{ $p->price() }}</small></label>
+          @endforeach
+        </div>
+      @endif
+    </div>
+  </div>
+  <div>
+    <div class="card">
+      <h2>Photo <small class="muted">(optional)</small></h2>
+      @if ($c->photoUrl())
+        <img src="{{ $c->photoUrl() }}" alt="" style="width:100%;border-radius:12px;margin-bottom:10px">
+        <label class="check"><input type="checkbox" name="remove_photo" value="1"> Remove this photo</label>
+      @endif
+      <input type="file" name="photo" accept="image/jpeg,image/png,image/webp">
+    </div>
+    <button class="btn btn-primary">Save collection</button>
+  </div>
+</form>
+@if ($c->exists && $order->count() > 1)
+  <div class="card" style="margin-top:18px">
+    <h2>Order in the shop</h2>
+    @foreach ($order as $p)
+      <div class="row" style="justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)">
+        <span>{{ $p->name }}</span>
+        <form method="post" action="{{ route('app.products.move', $r) }}">@csrf<input type="hidden" name="collection" value="{{ $c->id }}"><input type="hidden" name="item" value="{{ $p->id }}"><button class="btn btn-ghost btn-sm" name="dir" value="up" aria-label="Move {{ $p->name }} up" @disabled($loop->first)>↑</button><button class="btn btn-ghost btn-sm" name="dir" value="down" aria-label="Move {{ $p->name }} down" @disabled($loop->last)>↓</button></form>
+      </div>
+    @endforeach
+  </div>
+@endif
+@if ($c->exists)
+  <form method="post" action="{{ route('app.products.collections.destroy', [$r, $c]) }}" data-confirm="Delete the {{ $c->name }} collection? Its products stay in your product list." style="margin-top:14px">@csrf<button class="btn btn-danger btn-sm">Delete collection</button></form>
+@endif
+<script>
+(function () { var f = document.querySelector('[data-find]'); if (!f) { return; } f.addEventListener('input', function () { var q = f.value.trim().toLowerCase(); document.querySelectorAll('.coll-pick [data-name]').forEach(function (l) { l.hidden = q && l.getAttribute('data-name').indexOf(q) < 0; }); }); })();
+</script>
+@endsection

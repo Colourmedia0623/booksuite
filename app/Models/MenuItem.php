@@ -66,6 +66,24 @@ class MenuItem extends Model
     public function restaurant() { return $this->belongsTo(Restaurant::class); }
     public function section() { return $this->belongsTo(MenuSection::class, 'menu_section_id'); }
     public function recipe() { return $this->hasMany(RecipeLine::class); }
+    public function collections() { return $this->belongsToMany(Collection::class, 'collection_items')->withPivot('sort')->orderBy('collections.sort'); }
+    /** A product's own stock count (a stock item made for it), if it keeps one. */
+    public function ownStock() { return $this->hasOne(StockItem::class); }
+
+    /** How a product's stock is kept: 'own' count, 'link' to a stock item, or 'none'. With the stock line. */
+    public function inventory(): array
+    {
+        $line = $this->recipe->whereNull('option')->first();
+        if (! $line || ! $line->stockItem) { return ['mode' => 'none', 'line' => null, 'item' => null]; }
+        return ['mode' => $line->stockItem->menu_item_id === $this->id ? 'own' : 'link', 'line' => $line, 'item' => $line->stockItem];
+    }
+
+    /** Tracked and none left: sold out in the shop and on the till. */
+    public function outOfStock(): bool
+    {
+        $inv = $this->inventory();
+        return $inv['item'] && $inv['item']->track !== false && (float) $inv['item']->on_hand < (float) $inv['line']->qty;
+    }
 
     /** What the ingredients cost, in pence, for the plain dish (no options). */
     public function cost(?array $choices = null): float
