@@ -172,9 +172,9 @@ class OrderController extends Controller
     public function status(Request $request, string $token, Payments $payments)
     {
         $o = Order::where('token', $token)->with(['restaurant', 'items', 'table'])->firstOrFail();
-        if ($request->filled('session_id') && $o->status === 'pending_payment' && $o->stripe_session === $request->query('session_id') && $payments->enabled()) {
+        if ($request->filled('session_id') && $o->status === 'pending_payment' && $o->stripe_session === $request->query('session_id') && $payments->enabled($o->restaurant)) {
             try {
-                $payments->markOrderPaid($payments->stripe()->checkout->sessions->retrieve($o->stripe_session));
+                $payments->markOrderPaid($payments->stripe($o->restaurant)->checkout->sessions->retrieve($o->stripe_session));
                 $o->refresh();
             } catch (\Throwable) {
             }

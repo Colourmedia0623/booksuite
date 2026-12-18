@@ -21,9 +21,9 @@ class BillController extends Controller
     public function show(Request $request, string $token, Payments $payments)
     {
         $c = $this->bill($token);
-        if ($request->filled('session_id') && $c->status === 'open' && $payments->enabled()) {
+        if ($request->filled('session_id') && $c->status === 'open' && $payments->enabled($c->restaurant)) {
             try {
-                $s = $payments->stripe()->checkout->sessions->retrieve($request->query('session_id'));
+                $s = $payments->stripe($c->restaurant)->checkout->sessions->retrieve($request->query('session_id'));
                 if ((int) ($s->metadata['check_id'] ?? 0) === $c->id) {
                     $payments->markBillPaid($s);
                     $c = $this->bill($token);

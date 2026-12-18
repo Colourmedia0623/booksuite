@@ -142,7 +142,7 @@ class StaysController extends Controller
         $this->mine($restaurant, $stay);
         $stay->load('type', 'unit', 'charges', 'guest', 'tableBookings', 'orders');
         $free = $restaurant->stayUnits()->where('active', true)->get()->filter(fn ($u) => $u->id === $stay->stay_unit_id || $this->engine->unitFree($u, $stay->arrival, $stay->departure, $stay->id));
-        return view('app.stays.show', ['s' => $stay, 'free' => $free, 'days' => app(\App\Services\StayDining::class)->days($stay), 'stripeReady' => $restaurant->connect_ready && app(Payments::class)->enabled(),
+        return view('app.stays.show', ['s' => $stay, 'free' => $free, 'days' => app(\App\Services\StayDining::class)->days($stay), 'stripeReady' => $restaurant->connect_ready && app(Payments::class)->enabled($stay->restaurant),
             'clash' => $stay->unit ? StayBlock::where('stay_unit_id', $stay->unit->id)->where('source', 'like', 'ical:%')->where('date_from', '<', $stay->departure->format('Y-m-d'))->where('date_to', '>', $stay->arrival->format('Y-m-d'))->first() : null]);
     }
 

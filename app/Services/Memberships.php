@@ -85,7 +85,7 @@ class Memberships
     public function checkout(Membership $m, string $back): string
     {
         $r = $m->restaurant;
-        abort_unless($r->connect_ready && $this->payments->enabled(), 422, 'Online payments aren’t set up yet.');
+        abort_unless($r->connect_ready && $this->payments->enabled($r), 422, 'Online payments aren’t set up yet.');
         $plan = $m->plan;
         $cur = Region::stripeCurrency($r);
         $first = $m->status === 'pending';
@@ -97,7 +97,7 @@ class Memberships
                 $lines[] = ['quantity' => 1, 'price_data' => ['currency' => $cur, 'unit_amount' => $plan->joining_pence, 'product_data' => ['name' => 'Joining fee']]];
             }
             $params = ['mode' => 'subscription', 'subscription_data' => [
-                'transfer_data' => ['destination' => $r->connect_id], 'on_behalf_of' => $r->connect_id,
+                ...$this->payments->route($r),
                 'description' => $name . ' (' . $m->number . ')', 'metadata' => ['kind' => 'member', 'membership_id' => $m->id],
             ]];
         } else {
@@ -106,11 +106,11 @@ class Memberships
                 $lines[] = ['quantity' => 1, 'price_data' => ['currency' => $cur, 'unit_amount' => $plan->joining_pence, 'product_data' => ['name' => 'Joining fee']]];
             }
             $params = ['mode' => 'payment', 'payment_intent_data' => [
-                'transfer_data' => ['destination' => $r->connect_id], 'on_behalf_of' => $r->connect_id,
+                ...$this->payments->route($r),
                 'description' => $name . ' (' . $m->number . ')', 'metadata' => ['kind' => 'member', 'membership_id' => $m->id],
             ]];
         }
-        $session = $this->payments->stripe()->checkout->sessions->create($params + [
+        $session = $this->payments->stripe($r)->checkout->sessions->create($params + [
             'line_items' => $lines,
             'metadata' => ['kind' => 'member', 'membership_id' => $m->id],
             'success_url' => $back . (str_contains($back, '?') ? '&' : '?') . 'paid=1&session_id={CHECKOUT_SESSION_ID}',
@@ -177,16 +177,16 @@ class Memberships
     public function cardPortal(Membership $m, string $back): string
     {
         abort_unless($m->stripe_customer, 422, 'There’s no card saved for this membership.');
-        return $this->payments->stripe()->billingPortal->sessions->create(['customer' => $m->stripe_customer, 'return_url' => $back])->url;
+        return $this->payments->stripe($m->restaurant)->billingPortal->sessions->create(['customer' => $m->stripe_customer, 'return_url' => $back])->url;
     }
 
     /** Stops the membership: now, or (for card subscriptions) when the paid-up period ends. */
     public function cancel(Membership $m, bool $now = false): void
     {
-        if ($m->stripe_subscription && $this->payments->enabled()) {
+        if ($m->stripe_subscription && $this->payments->enabled($m->restaurant)) {
             try {
-                $now ? $this->payments->stripe()->subscriptions->cancel($m->stripe_subscription)
-                    : $this->payments->stripe()->subscriptions->update($m->stripe_subscription, ['cancel_at_period_end' => true]);
+                $now ? $this->payments->stripe($m->restaurant)->subscriptions->cancel($m->stripe_subscription)
+                    : $this->payments->stripe($m->restaurant)->subscriptions->update($m->stripe_subscription, ['cancel_at_period_end' => true]);
             } catch (\Throwable $e) {
                 report($e);
             }

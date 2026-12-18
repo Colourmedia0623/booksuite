@@ -63,9 +63,9 @@ class VoucherController extends Controller
     public function show(Request $request, string $token, Payments $payments)
     {
         $v = Voucher::where('token', $token)->with('restaurant')->firstOrFail();
-        if ($request->filled('session_id') && $v->status === 'pending_payment' && $v->stripe_session === $request->query('session_id') && $payments->enabled()) {
+        if ($request->filled('session_id') && $v->status === 'pending_payment' && $v->stripe_session === $request->query('session_id') && $payments->enabled($v->restaurant)) {
             try {
-                $payments->markVoucherPaid($payments->stripe()->checkout->sessions->retrieve($v->stripe_session));
+                $payments->markVoucherPaid($payments->stripe($v->restaurant)->checkout->sessions->retrieve($v->stripe_session));
                 $v->refresh();
             } catch (\Throwable) {
             }

@@ -99,7 +99,7 @@ class FunctionsController extends Controller
         return view('app.functions.show', ['f' => $function, 'spaces' => $restaurant->functionSpaces()->get(),
             'extras' => $restaurant->functionExtras()->where('active', true)->get()->groupBy('kind'), 'packages' => $restaurant->functionPackages()->where('active', true)->get(),
             'clashes' => $this->fn->clashes($function), 'warning' => $this->fn->capacityWarning($function), 'spreadMost' => $this->fn->spreadMonths($function),
-            'online' => $restaurant->connect_ready && app(\App\Services\Payments::class)->enabled()]);
+            'online' => $restaurant->connect_ready && app(\App\Services\Payments::class)->enabled($restaurant)]);
     }
 
     /** Everything on the function page posts here, with "do" saying what. */

@@ -31,7 +31,7 @@ class FunctionReminders extends Command
                     if (! $stage || ! empty($done[$stage]) || ($stage === 'before' && ! empty($done['due']))) { continue; }
                     if ($this->option('dry')) { $this->line($r->name . ' · ' . $f->title . ' · ' . $p->label . ' · ' . $stage); continue; }
                     $notify->mail($f->email, ($stage === 'late' ? 'Payment overdue: ' : 'Payment reminder: ') . $f->title, 'mail.function-reminder',
-                        ['r' => $r, 'f' => $f, 'p' => $p, 'stage' => $stage, 'online' => $r->connect_ready && $payments->enabled()], $r->setting('notify_email') ?: $r->email);
+                        ['r' => $r, 'f' => $f, 'p' => $p, 'stage' => $stage, 'online' => $r->connect_ready && $payments->enabled($r)], $r->setting('notify_email') ?: $r->email);
                     $p->forceFill(['reminded' => $done + [$stage => now()->toIso8601String()]])->save();
                     $sent++;
                 }

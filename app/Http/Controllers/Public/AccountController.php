@@ -248,10 +248,10 @@ class AccountController extends Controller
         $g = $this->guard($request, $restaurant);
         $this->members($restaurant);
         $m = $g->memberships()->whereIn('status', ['active', 'past_due', 'pending'])->with('plan', 'payments')->first();
-        if ($request->query('paid') && $m && $m->stripe_session && $request->query('session_id') === $m->stripe_session && app(\App\Services\Payments::class)->enabled()) {
+        if ($request->query('paid') && $m && $m->stripe_session && $request->query('session_id') === $m->stripe_session && app(\App\Services\Payments::class)->enabled($restaurant)) {
             // Back from paying: check with Stripe straight away rather than waiting for the webhook.
             try {
-                $members->markPaid(app(\App\Services\Payments::class)->stripe()->checkout->sessions->retrieve($m->stripe_session));
+                $members->markPaid(app(\App\Services\Payments::class)->stripe($restaurant)->checkout->sessions->retrieve($m->stripe_session));
                 $m->refresh();
             } catch (\Throwable $e) {
                 report($e);
@@ -260,7 +260,7 @@ class AccountController extends Controller
         return view('public.account.membership', ['r' => $restaurant, 'g' => $g, 'tab' => 'membership', 'm' => $m,
             'history' => $g->memberships()->whereIn('status', ['lapsed', 'cancelled'])->with('plan')->get(),
             'plans' => $restaurant->membershipPlans()->where('active', true)->where('public', true)->get(),
-            'online' => $restaurant->connect_ready && app(\App\Services\Payments::class)->enabled()]);
+            'online' => $restaurant->connect_ready && app(\App\Services\Payments::class)->enabled($restaurant)]);
     }
 
     public function join(Request $request, Restaurant $restaurant, MembershipPlan $plan, Memberships $members)

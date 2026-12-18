@@ -54,9 +54,9 @@ class TipController extends Controller
     public function done(Request $request, Restaurant $restaurant, string $token, Payments $payments)
     {
         $tip = Tip::where('restaurant_id', $restaurant->id)->where('token', $token)->firstOrFail();
-        if ($request->filled('session_id') && $tip->status === 'pending_payment' && $tip->stripe_session === $request->query('session_id') && $payments->enabled()) {
+        if ($request->filled('session_id') && $tip->status === 'pending_payment' && $tip->stripe_session === $request->query('session_id') && $payments->enabled($restaurant)) {
             try {
-                $payments->markTipPaid($payments->stripe()->checkout->sessions->retrieve($tip->stripe_session));
+                $payments->markTipPaid($payments->stripe($restaurant)->checkout->sessions->retrieve($tip->stripe_session));
                 $tip->refresh();
             } catch (\Throwable) {
             }

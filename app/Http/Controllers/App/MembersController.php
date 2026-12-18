@@ -68,7 +68,7 @@ class MembersController extends Controller
         return view('app.members.show', ['m' => $membership, 'g' => $g, 'visits' => $visits, 'history' => $history, 'tables' => $tables, 'stays' => $stays, 'since' => $since,
             'allPayments' => \App\Models\MembershipPayment::whereIn('membership_id', $g->memberships()->where('restaurant_id', $restaurant->id)->pluck('id'))->with('membership.plan')->orderByDesc('id')->get(),
             'plans' => $restaurant->membershipPlans()->where('active', true)->get(),
-            'online' => $restaurant->connect_ready && app(\App\Services\Payments::class)->enabled()]);
+            'online' => $restaurant->connect_ready && app(\App\Services\Payments::class)->enabled($restaurant)]);
     }
 
     /** Add a member: someone who's booked before, or someone new. */

@@ -25,7 +25,7 @@
   <form method="post" action="{{ route('public.stay.book', [$r, $t]) }}" @if ($embed) target="_top" @endif id="rpform" data-stayform data-room="{{ $quote['total'] }}" data-nights="{{ $nights }}" data-guests="{{ $guests }}" data-extraguests="0" data-start="{{ $errors->any() ? 3 : 1 }}" data-step2="{{ $hasStep2 ? 1 : 0 }}"
     data-pay data-paykind="{{ ($package?->nonrefundable && $payMode !== 'arrival') ? 'full' : ($payMode === 'deposit' ? ($r->setting('stays_deposit') === 'percent' ? 'percent' : 'night') : ($payMode === 'full' ? 'full' : 'none')) }}" data-pct="{{ (int) $r->setting('stays_deposit_percent') }}" data-firstnight="{{ (int) ($quote['nights'][0]['pence'] ?? 0) }}"
     data-items="{{ json_encode(collect($basketItems)->map(fn ($i) => ['total' => $i['quote']['total'], 'due' => $i['due']])->values()) }}"
-    @if ($express) data-pk="{{ config('cashier.key') }}" data-acct="{{ $r->connect_id }}" data-currency="{{ strtolower(\App\Support\Region::stripeCurrency($r)) }}" @endif>@csrf
+    @if ($express) data-pk="{{ app(\App\Services\Payments::class)->publishable($r) }}" data-acct="{{ app(\App\Services\Payments::class)->direct($r) ? $r->connect_id : '' }}" data-currency="{{ strtolower(\App\Support\Region::stripeCurrency($r)) }}" @endif>@csrf
     <input type="hidden" name="arrival" value="{{ $arrival->format('Y-m-d') }}"><input type="hidden" name="code" value="{{ $code }}"><input type="hidden" name="package" value="{{ $package?->id }}"><input type="hidden" name="nights" value="{{ $nights }}"><input type="hidden" name="adults" value="{{ $adults }}"><input type="hidden" name="children" value="{{ $children }}">
 
     {{-- Step 1: the room and its rates --}}

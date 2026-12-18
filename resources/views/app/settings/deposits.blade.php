@@ -10,13 +10,30 @@
       <div class="card"><h2>Deposits</h2><p class="muted">Card deposits will be available soon.</p></div>
     @else
       <div class="card">
-        <div class="card-head"><h2>Your Stripe account</h2>@if ($r->connect_ready)<span class="badge badge-confirmed">Connected</span>@endif</div>
+        <div class="card-head"><h2>Your Stripe account</h2>@if ($r->connect_ready)<span class="badge badge-confirmed">Connected</span>@elseif ($r->connect_id)<span class="badge badge-pending">Not finished</span>@endif</div>
+        @if ($test)<div class="notice notice-info" style="margin-bottom:12px"><b>Demo business: test mode.</b> Payments here use Stripe’s test cards, so no real money moves. Pay with <code>4242 4242 4242 4242</code>, any future date and any 3 digits.</div>@endif
         @if ($r->connect_ready)
-          <p>Deposits go straight to your own Stripe account and are paid out to your bank.</p>
-          <form method="post" action="{{ route('app.settings.stripe', $r) }}">@csrf<button class="btn btn-ghost">Open your Stripe dashboard</button></form>
+          <p>{{ $direct ? 'Payments go straight into your own Stripe account: the money, Stripe’s fees, refunds and disputes are all yours, and Stripe pays out to your bank.' : 'Payments go to your Stripe account and are paid out to your bank.' }}</p>
+          <div class="row" style="gap:8px;flex-wrap:wrap">
+            <form method="post" action="{{ route('app.settings.stripe', $r) }}">@csrf<button class="btn btn-ghost">Open your Stripe dashboard</button></form>
+            <form method="post" action="{{ route('app.settings.disconnect', $r) }}" data-confirm="Disconnect Stripe? Guests won’t be able to pay by card online until you connect again. Your Stripe account itself isn’t changed.">@csrf<button class="btn btn-ghost">Disconnect</button></form>
+          </div>
+          @unless ($direct)<p class="muted" style="font-size:13px;margin:12px 0 0">Prefer to use a Stripe account you already have? Disconnect, then choose “I already have a Stripe account”.</p>@endunless
         @else
-          <p>Connect Stripe to take card deposits. It takes a few minutes: Stripe asks for your business and bank details, then deposits are paid to you directly.</p>
-          <form method="post" action="{{ route('app.settings.connect', $r) }}">@csrf<button class="btn btn-grad">{{ $r->connect_id ? 'Finish connecting Stripe' : 'Connect Stripe' }}</button></form>
+          <p>Take card payments into your own Stripe account: deposits, orders, your shop, gift vouchers and invoices. The money goes straight to you, and Stripe pays it out to your bank.</p>
+          <div class="grid-2" style="gap:14px">
+            <div class="card" style="box-shadow:none;background:#faf8f4;margin:0">
+              <h3 style="margin-top:0">I already have a Stripe account</h3>
+              <p class="muted" style="font-size:13.5px">Sign in to Stripe and approve BookSuite. Your account, payouts and history stay as they are.</p>
+              <form method="post" action="{{ route('app.settings.connect.existing', $r) }}">@csrf<button class="btn btn-primary" @disabled(! $canOauth)>Connect my Stripe account</button></form>
+              @unless ($canOauth)<p class="muted" style="font-size:12.5px;margin:8px 0 0">Coming soon. Make a new account for now, or ask us.</p>@endunless
+            </div>
+            <div class="card" style="box-shadow:none;background:#faf8f4;margin:0">
+              <h3 style="margin-top:0">I need a Stripe account</h3>
+              <p class="muted" style="font-size:13.5px">Stripe asks for your business and bank details. It takes a few minutes, and the account is yours.</p>
+              <form method="post" action="{{ route('app.settings.connect', $r) }}">@csrf<button class="btn btn-ghost">{{ $r->connect_id ? 'Finish setting up Stripe' : 'Make a Stripe account' }}</button></form>
+            </div>
+          </div>
         @endif
       </div>
       <form class="card" method="post" action="{{ route('app.settings.rules', $r) }}">@csrf

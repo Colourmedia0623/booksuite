@@ -23,6 +23,12 @@ class StripeController extends Controller
         'payment_method.automatically_updated',
     ];
 
+    /** What happens on venues' own Stripe accounts: payments, saved cards, memberships, account changes. */
+    public const CONNECT_EVENTS = [
+        'checkout.session.completed', 'payment_intent.succeeded', 'invoice.paid', 'invoice.payment_failed',
+        'customer.subscription.deleted', 'account.updated', 'account.application.deauthorized',
+    ];
+
     public function show()
     {
         $s = Platform::all();
@@ -41,6 +47,16 @@ class StripeController extends Controller
             'webhookUrl' => rtrim(config('booksuite.app_url'), '/') . '/stripe/webhook',
             'prices' => $prices,
             'account' => session('stripe_account'),
+            'testPk' => Platform::get('stripe_test_key'),
+            'testSkHint' => Platform::hint(Platform::get('stripe_test_secret')),
+            'clientId' => Platform::get('stripe_client_id'),
+            'testClientId' => Platform::get('stripe_test_client_id'),
+            'oauthUrl' => route('stripe.oauth'),
+            'hooks' => [
+                'live' => (bool) config('cashier.webhook.secret'), 'live_connect' => (bool) Platform::get('stripe_webhook_connect_secret'),
+                'test' => (bool) Platform::get('stripe_test_webhook_secret'), 'test_connect' => (bool) Platform::get('stripe_test_webhook_connect_secret'),
+            ],
+            'demos' => \App\Models\Restaurant::orderBy('name')->get()->filter(fn ($r) => \App\Support\DemoReset::has($r))->values(),
         ]);
     }
 
@@ -75,6 +91,46 @@ class StripeController extends Controller
         return back()->with('ok', 'Stripe keys saved.');
     }
 
+    /** Test keys for demo businesses: they take test payments while everyone else is live. */
+    public function saveTestKeys(Request $request)
+    {
+        $d = $request->validate([
+            'stripe_test_key' => ['nullable', 'regex:/^pk_test_[A-Za-z0-9]{10,}$/'],
+            'stripe_test_secret' => ['nullable', 'regex:/^(sk|rk)_test_[A-Za-z0-9]{10,}$/'],
+        ], [
+            'stripe_test_key.regex' => 'Use the test publishable key: it starts pk_test_.',
+            'stripe_test_secret.regex' => 'Use the test secret key: it starts sk_test_ or rk_test_.',
+        ]);
+        if (! empty($d['stripe_test_secret'])) {
+            try {
+                $acct = (new StripeClient($d['stripe_test_secret']))->accounts->retrieve();
+            } catch (\Throwable $e) {
+                return back()->withErrors(['stripe_test_secret' => 'Stripe didn’t accept that test key: ' . $e->getMessage()]);
+            }
+            Platform::put('stripe_test_secret', $d['stripe_test_secret']);
+            session()->flash('stripe_account', ($acct->settings->dashboard->display_name ?? $acct->business_profile->name ?? $acct->id) . ' (test)');
+        }
+        if (! empty($d['stripe_test_key'])) {
+            Platform::put('stripe_test_key', $d['stripe_test_key']);
+        }
+        return back()->with('ok', 'Test keys saved. Demo businesses now take test payments.');
+    }
+
+    /** Connect client IDs (Stripe → Settings → Connect → Onboarding options → OAuth): not secret. */
+    public function saveConnect(Request $request)
+    {
+        $d = $request->validate([
+            'stripe_client_id' => ['nullable', 'regex:/^ca_[A-Za-z0-9]{10,}$/'],
+            'stripe_test_client_id' => ['nullable', 'regex:/^ca_[A-Za-z0-9]{10,}$/'],
+        ], ['regex' => 'A Connect client ID starts ca_.']);
+        foreach (['stripe_client_id', 'stripe_test_client_id'] as $k) {
+            if (array_key_exists($k, $d)) {
+                Platform::put($k, ($d[$k] ?? '') ?: null);
+            }
+        }
+        return back()->with('ok', 'Connect settings saved.');
+    }
+
     /** Creates the three plans in Stripe (monthly and yearly prices in GBP) and saves their price IDs. */
     public function createProducts()
     {
@@ -98,19 +154,35 @@ class StripeController extends Controller
         return back()->with('ok', $made ? "Created {$made} prices in Stripe." : 'All plans already have prices.');
     }
 
-    /** Registers BookSuite's webhook in Stripe and saves its signing secret. */
+    /**
+     * Registers BookSuite's webhooks in Stripe and saves their signing secrets: one for BookSuite's own account and
+     * one for venues' accounts (Connect), with the live keys and, when saved, the test keys.
+     */
     public function createWebhook()
     {
-        $stripe = $this->client();
         $url = rtrim(config('booksuite.app_url'), '/') . '/stripe/webhook';
-        foreach ($stripe->webhookEndpoints->all(['limit' => 100])->data as $w) {
-            if ($w->url === $url) {
-                $stripe->webhookEndpoints->delete($w->id);
+        $made = [];
+        foreach (['live' => config('cashier.secret'), 'test' => Platform::get('stripe_test_secret')] as $mode => $secret) {
+            if (! $secret || ($mode === 'test' && $secret === config('cashier.secret'))) {
+                continue;
             }
+            $stripe = new StripeClient($secret);
+            foreach ($stripe->webhookEndpoints->all(['limit' => 100])->data as $w) {
+                if ($w->url === $url) {
+                    $stripe->webhookEndpoints->delete($w->id);
+                }
+            }
+            $own = $stripe->webhookEndpoints->create(['url' => $url, 'enabled_events' => array_values(array_unique(array_merge(self::EVENTS, ['payment_intent.succeeded', 'invoice.paid', 'invoice.payment_failed']))), 'description' => 'BookSuite']);
+            Platform::put($mode === 'live' ? 'stripe_webhook_secret' : 'stripe_test_webhook_secret', $own->secret);
+            try {
+                $con = $stripe->webhookEndpoints->create(['url' => $url, 'connect' => true, 'enabled_events' => self::CONNECT_EVENTS, 'description' => 'BookSuite: venues’ own accounts']);
+                Platform::put($mode === 'live' ? 'stripe_webhook_connect_secret' : 'stripe_test_webhook_connect_secret', $con->secret);
+            } catch (\Throwable $e) {
+                return back()->withErrors(['webhook' => 'The ' . $mode . ' webhook is set up, but not the one for venues’ accounts: ' . $e->getMessage() . ' (Turn on Connect in Stripe first.)']);
+            }
+            $made[] = $mode;
         }
-        $hook = $stripe->webhookEndpoints->create(['url' => $url, 'enabled_events' => self::EVENTS, 'description' => 'BookSuite']);
-        Platform::put('stripe_webhook_secret', $hook->secret);
-        return back()->with('ok', 'Webhook created in Stripe and its signing secret saved.');
+        return back()->with('ok', $made ? 'Webhooks created in Stripe (' . implode(' and ', $made) . ') and their signing secrets saved.' : 'Save your Stripe keys first.');
     }
 
     private function client(): StripeClient

@@ -33,7 +33,7 @@ class CardMachinesController extends Controller
             'tills' => $restaurant->tills()->where('active', true)->get(),
             'has' => fn ($k) => (bool) $restaurant->setting($k),
             'ready' => $provider ? $cm->driver($provider)->ready($restaurant) : false,
-            'stripeTest' => app(StripeTerminal::class)->testMode(),
+            'stripeTest' => app(StripeTerminal::class)->testMode($restaurant),
             'dojoTerminals' => $dojoTerminals, 'dojoError' => $dojoError,
         ]);
     }

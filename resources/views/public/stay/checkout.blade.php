@@ -23,7 +23,7 @@
     @if ($errors->any())<p class="err">{{ $errors->first() }}</p>@endif
     <form method="post" action="{{ route('public.stay.checkout.post', $r) }}" @if ($embed) target="_top" @endif id="checkout" data-pay data-paykind="none"
       data-items="{{ json_encode(collect($items)->map(fn ($i) => ['total' => $i['quote']['total'], 'due' => $i['due']])->values()) }}"
-      @if ($express) data-pk="{{ config('cashier.key') }}" data-acct="{{ $r->connect_id }}" data-currency="{{ strtolower(\App\Support\Region::stripeCurrency($r)) }}" @endif>@csrf
+      @if ($express) data-pk="{{ app(\App\Services\Payments::class)->publishable($r) }}" data-acct="{{ app(\App\Services\Payments::class)->direct($r) ? $r->connect_id : '' }}" data-currency="{{ strtolower(\App\Support\Region::stripeCurrency($r)) }}" @endif>@csrf
       <div class="rp-check">
         <div class="rp-checkform">
           <h2 class="rp-num" style="margin-top:0">Your basket</h2>

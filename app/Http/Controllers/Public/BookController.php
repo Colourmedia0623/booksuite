@@ -130,9 +130,9 @@ class BookController extends Controller
     public function manage(Request $request, string $token, Payments $payments)
     {
         $b = Booking::where('token', $token)->with('restaurant')->firstOrFail();
-        if ($request->filled('session_id') && $b->paid !== 'paid' && $b->stripe_session === $request->query('session_id') && $payments->enabled()) {
+        if ($request->filled('session_id') && $b->paid !== 'paid' && $b->stripe_session === $request->query('session_id') && $payments->enabled($b->restaurant)) {
             try {
-                $payments->markPaid($payments->stripe()->checkout->sessions->retrieve($b->stripe_session));
+                $payments->markPaid($payments->stripe($b->restaurant)->checkout->sessions->retrieve($b->stripe_session));
                 $b->refresh();
             } catch (\Throwable) {
             }

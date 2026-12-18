@@ -24,11 +24,11 @@ class ProposalController extends Controller
     public function show(Request $request, Restaurant $restaurant, string $token)
     {
         $f = $this->find($restaurant, $token);
-        if ($request->query('paid') && ($sid = $request->query('session_id')) && app(Payments::class)->enabled()) {
+        if ($request->query('paid') && ($sid = $request->query('session_id')) && app(Payments::class)->enabled($restaurant)) {
             $p = \App\Models\FunctionPayment::where('function_booking_id', $f->id)->where('stripe_session', $sid)->first();
             if ($p && ! $p->paid_at) {
                 try {
-                    $this->fn->markPaid(app(Payments::class)->stripe()->checkout->sessions->retrieve($sid));
+                    $this->fn->markPaid(app(Payments::class)->stripe($restaurant)->checkout->sessions->retrieve($sid));
                 } catch (\Throwable $e) {
                     report($e);
                 }
@@ -40,7 +40,7 @@ class ProposalController extends Controller
             $f->update(['site_slug' => \App\Support\WeddingPlan::freeSlug($f)]);
         }
         $thread = \App\Models\Conversation::where('restaurant_id', $restaurant->id)->where('function_booking_id', $f->id)->with('messages')->latest('id')->first();
-        return view('public.proposal', ['r' => $restaurant, 'f' => $f, 'online' => $restaurant->connect_ready && app(Payments::class)->enabled(), 'addons' => $addons,
+        return view('public.proposal', ['r' => $restaurant, 'f' => $f, 'online' => $restaurant->connect_ready && app(Payments::class)->enabled($restaurant), 'addons' => $addons,
             'thread' => $thread, 'spreadMost' => $restaurant->setting('functions_spread') !== false && $f->accepted_at ? $this->fn->spreadMonths($f) : 0,
             'tab' => in_array($request->query('tab'), ['plan', 'pay', 'guests', 'seating', 'extras', 'checklist', 'budget', 'suppliers', 'website', 'messages', 'menu'], true) ? $request->query('tab') : null]);
     }

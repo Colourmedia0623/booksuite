@@ -166,6 +166,8 @@ Route::get('/widget.js', [BookController::class, 'widgetJs'])->name('widget.js')
 
 /* Stripe */
 Route::post('/stripe/webhook', [StripeWebhookController::class, 'handleWebhook'])->name('cashier.webhook');
+// Back from Stripe's "connect your account" screen (one address for every venue, as Stripe needs).
+Route::get('/stripe/oauth', [\App\Http\Controllers\App\SettingsController::class, 'connectReturn'])->middleware('auth')->name('stripe.oauth');
 Route::post('/ses/events', \App\Http\Controllers\SesEventsController::class)->name('ses.events');
 Route::post('/hooks/sumup/{token}', \App\Http\Controllers\CardHooksController::class)->middleware('throttle:120,1')->name('hooks.sumup');
 Route::post('/sms/inbound', \App\Http\Controllers\SmsInboundController::class)->middleware('throttle:120,1')->name('sms.inbound');
@@ -612,6 +614,8 @@ Route::middleware('auth')->group(function () {
             Route::post('/settings/takeaway', [SettingsController::class, 'saveTakeaway'])->name('settings.takeaway.save');
             Route::get('/settings/deposits', [SettingsController::class, 'deposits'])->name('settings.deposits');
             Route::post('/settings/deposits/connect', [SettingsController::class, 'connect'])->name('settings.connect');
+            Route::post('/settings/deposits/connect-existing', [SettingsController::class, 'connectExisting'])->name('settings.connect.existing');
+            Route::post('/settings/deposits/disconnect', [SettingsController::class, 'disconnectStripe'])->name('settings.disconnect');
             Route::post('/settings/deposits/dashboard', [SettingsController::class, 'stripeDashboard'])->name('settings.stripe');
             Route::get('/design', [\App\Http\Controllers\App\DesignController::class, 'index'])->name('design');
             Route::get('/design/brand', [\App\Http\Controllers\App\DesignController::class, 'brand'])->name('design.brand');
@@ -676,6 +680,8 @@ Route::middleware('auth')->group(function () {
         Route::get('/stripe', [\App\Http\Controllers\Admin\StripeController::class, 'show'])->name('stripe');
         Route::post('/stripe/keys', [\App\Http\Controllers\Admin\StripeController::class, 'saveKeys'])->name('stripe.keys');
         Route::post('/stripe/products', [\App\Http\Controllers\Admin\StripeController::class, 'createProducts'])->name('stripe.products');
+        Route::post('/stripe/test-keys', [\App\Http\Controllers\Admin\StripeController::class, 'saveTestKeys'])->name('stripe.test');
+        Route::post('/stripe/connect', [\App\Http\Controllers\Admin\StripeController::class, 'saveConnect'])->name('stripe.connect');
         Route::post('/stripe/webhook', [\App\Http\Controllers\Admin\StripeController::class, 'createWebhook'])->name('stripe.webhook');
     });
 });

@@ -138,7 +138,7 @@ class TillController extends Controller
                 $cm = app(\App\Services\CardMachines\CardMachines::class);
                 $reader = $restaurant->setting('card_provider') ? $cm->readerFor($restaurant, $this->till->onTill) : null;
                 return $reader ? ['reader' => $reader->name, 'provider' => $reader->provider,
-                    'simulate' => $reader->provider === 'stripe' && app(\App\Services\CardMachines\StripeTerminal::class)->testMode()] : null;
+                    'simulate' => $reader->provider === 'stripe' && app(\App\Services\CardMachines\StripeTerminal::class)->testMode($restaurant)] : null;
             })(),
             'printing' => $this->printing($restaurant),
             'tax' => (function () use ($restaurant) {

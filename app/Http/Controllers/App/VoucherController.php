@@ -31,7 +31,7 @@ class VoucherController extends Controller
                 'active' => (clone $active)->count(),
                 'redeemed' => (int) DB::table('voucher_redemptions')->join('vouchers', 'vouchers.id', '=', 'voucher_redemptions.voucher_id')->where('vouchers.restaurant_id', $restaurant->id)->sum('amount_pence'),
             ],
-            'stripeReady' => $restaurant->connect_ready && $payments->enabled(),
+            'stripeReady' => $restaurant->connect_ready && $payments->enabled($restaurant),
         ]);
     }
 

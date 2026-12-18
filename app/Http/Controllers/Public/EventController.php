@@ -48,7 +48,7 @@ class EventController extends Controller
             return back()->withErrors(['party' => 'Booking for this event has closed.']);
         }
         $paid = $event->price_pence > 0;
-        if ($paid && (! $payments->enabled() || ! $restaurant->connect_ready)) {
+        if ($paid && (! $payments->enabled($restaurant) || ! $restaurant->connect_ready)) {
             return back()->withErrors(['party' => 'Tickets can’t be bought online just now. Please call us to book.']);
         }
         $lock = 'booksuite_event_' . $event->id;

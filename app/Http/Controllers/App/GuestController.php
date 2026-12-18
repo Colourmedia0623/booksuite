@@ -29,7 +29,7 @@ class GuestController extends Controller
             'plans' => $restaurant->allows('members') ? $restaurant->membershipPlans()->where('active', true)->get() : collect(),
             'leisure' => $restaurant->allows('leisure') ? \App\Models\SpaAppointment::where('restaurant_id', $restaurant->id)->where('guest_id', $guest->id)->with('service')->orderByDesc('starts_at')->limit(30)->get() : collect(),
             'functions' => $restaurant->allows('occasions') ? \App\Models\FunctionBooking::where('restaurant_id', $restaurant->id)->where('guest_id', $guest->id)->with('items')->orderByDesc('date')->get() : collect(),
-            'online' => $restaurant->connect_ready && app(\App\Services\Payments::class)->enabled()]);
+            'online' => $restaurant->connect_ready && app(\App\Services\Payments::class)->enabled($restaurant)]);
     }
 
     /** Folds a duplicate profile into this one. */

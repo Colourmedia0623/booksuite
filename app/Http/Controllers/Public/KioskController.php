@@ -139,9 +139,9 @@ class KioskController extends Controller
     {
         $r = $this->venue($token);
         $o = Order::where('token', $order)->where('restaurant_id', $r->id)->where('type', 'kiosk')->firstOrFail();
-        if ($request->filled('session_id') && $o->status === 'pending_payment' && $o->stripe_session === $request->query('session_id') && $payments->enabled()) {
+        if ($request->filled('session_id') && $o->status === 'pending_payment' && $o->stripe_session === $request->query('session_id') && $payments->enabled($r)) {
             try {
-                $payments->markOrderPaid($payments->stripe()->checkout->sessions->retrieve($o->stripe_session));
+                $payments->markOrderPaid($payments->stripe($r)->checkout->sessions->retrieve($o->stripe_session));
                 $o->refresh();
             } catch (\Throwable) {
             }

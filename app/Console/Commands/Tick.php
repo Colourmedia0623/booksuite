@@ -96,9 +96,9 @@ class Tick extends Command
     {
         // Apple Pay / Google Pay that went through after the guest left the page: confirm, don't let go.
         \App\Models\Stay::where('status', 'awaiting_payment')->where('hold_until', '<', now()->subMinutes(10))->where('stripe_session', 'like', 'pi\_%')
-            ->pluck('stripe_session')->unique()->each(function ($pi) {
+            ->with('restaurant')->get()->unique('stripe_session')->each(function ($s) {
                 try {
-                    app(\App\Services\Payments::class)->markIntentPaid($pi);
+                    app(\App\Services\Payments::class)->markIntentPaid($s->stripe_session, $s->restaurant);
                 } catch (\Throwable $e) {
                     report($e);
                 }

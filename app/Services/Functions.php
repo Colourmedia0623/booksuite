@@ -320,13 +320,13 @@ class Functions
     {
         $f = $p->booking;
         $r = $f->restaurant;
-        abort_unless($r->connect_ready && $this->payments->enabled() && ! $p->paid_at, 422);
+        abort_unless($r->connect_ready && $this->payments->enabled($r) && ! $p->paid_at, 422);
         $back = $f->proposalUrl();
-        $s = $this->payments->stripe()->checkout->sessions->create([
+        $s = $this->payments->stripe($r)->checkout->sessions->create([
             'mode' => 'payment', 'customer_email' => $f->email,
             'line_items' => [['quantity' => 1, 'price_data' => ['currency' => Region::stripeCurrency($r), 'unit_amount' => $p->amount_pence,
                 'product_data' => ['name' => $p->label . ': ' . $f->title . ', ' . $f->date->format(Region::fmt('j M Y'))]]]],
-            'payment_intent_data' => ['transfer_data' => ['destination' => $r->connect_id], 'on_behalf_of' => $r->connect_id,
+            'payment_intent_data' => [...$this->payments->route($r),
                 'description' => $r->name . ' ' . $f->ref . ' ' . $p->label, 'metadata' => ['kind' => 'function_payment', 'payment_id' => $p->id]],
             'metadata' => ['kind' => 'function_payment', 'payment_id' => $p->id],
             'success_url' => $back . '?paid=1&session_id={CHECKOUT_SESSION_ID}', 'cancel_url' => $back,

@@ -268,7 +268,7 @@ class StayController extends Controller
         $quote['extras'] = $this->withNotes($quote['extras'], (array) ($d['extra_notes'] ?? []));
         $mode = $this->payMode($restaurant);
         // A non-refundable rate is paid in full when booking (when online payment is set up).
-        if ($package && $package->nonrefundable && $restaurant->connect_ready && app(Payments::class)->enabled()) {
+        if ($package && $package->nonrefundable && $restaurant->connect_ready && app(Payments::class)->enabled($restaurant)) {
             $mode = 'full';
         }
         $d['cot'] = ! empty($d['cot']);
@@ -503,7 +503,7 @@ class StayController extends Controller
     /** Apple Pay and Google Pay on the checkout: needs online payments and the platform's publishable key. */
     private function expressReady(Restaurant $r): bool
     {
-        if (! ($r->connect_ready && app(Payments::class)->enabled() && config('cashier.key') && in_array($this->payMode($r), ['deposit', 'full'], true))) {
+        if (! ($r->connect_ready && app(Payments::class)->enabled($r) && app(Payments::class)->publishable($r) && in_array($this->payMode($r), ['deposit', 'full'], true))) {
             return false;
         }
         return app()->runningUnitTests() || app(Payments::class)->walletDomain($r);
@@ -516,7 +516,7 @@ class StayController extends Controller
         $pi = (string) $request->query('payment_intent');
         if (str_starts_with($pi, 'pi_') && $s->stripe_session === $pi && $s->status === 'awaiting_payment') {
             try {
-                app(Payments::class)->markIntentPaid($pi);
+                app(Payments::class)->markIntentPaid($pi, $s->restaurant);
                 $s->refresh();
             } catch (\Throwable $e) {
                 report($e);
@@ -650,13 +650,13 @@ class StayController extends Controller
     private function payMode(Restaurant $r): string
     {
         $m = $r->setting('stays_pay');
-        $stripe = $r->connect_ready && app(Payments::class)->enabled();
+        $stripe = $r->connect_ready && app(Payments::class)->enabled($r);
         return in_array($m, ['deposit', 'full', 'guarantee'], true) && ! $stripe ? 'arrival' : $m;
     }
 
     private function canPay(Stay $s): bool
     {
-        return in_array($s->status, ['confirmed', 'checked_in'], true) && $s->restaurant->connect_ready && app(Payments::class)->enabled();
+        return in_array($s->status, ['confirmed', 'checked_in'], true) && $s->restaurant->connect_ready && app(Payments::class)->enabled($s->restaurant);
     }
 
     private function bookable(Restaurant $r, CarbonImmutable $arrival): void

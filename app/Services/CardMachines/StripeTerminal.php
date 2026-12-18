@@ -18,19 +18,19 @@ class StripeTerminal implements Driver
 
     public function ready(Restaurant $r): bool
     {
-        return $this->payments->enabled() && $r->connect_id && $r->connect_ready;
+        return $this->payments->enabled($r) && $r->connect_id && $r->connect_ready;
     }
 
-    public function testMode(): bool
+    public function testMode(?Restaurant $r = null): bool
     {
-        return str_starts_with((string) config('cashier.secret'), 'sk_test_');
+        return str_starts_with((string) $this->payments->secret($r), 'sk_test_');
     }
 
     public function pair(Restaurant $r, string $code, string $name): array
     {
         $this->mustBeReady($r);
         try {
-            $reader = $this->payments->stripe()->terminal->readers->create([
+            $reader = $this->payments->stripe($r)->terminal->readers->create([
                 'registration_code' => $code, 'label' => $name, 'location' => $this->location($r),
             ]);
         } catch (ApiErrorException $e) {
@@ -43,12 +43,12 @@ class StripeTerminal implements Driver
     {
         $r = $a->restaurant;
         $this->mustBeReady($r);
-        $s = $this->payments->stripe();
+        $s = $this->payments->stripe($r);
         try {
             $pi = $s->paymentIntents->create([
                 'amount' => $a->total(), 'currency' => \App\Support\Region::stripeCurrency($a->restaurant),
                 'payment_method_types' => ['card_present'], 'capture_method' => 'automatic',
-                'on_behalf_of' => $r->connect_id, 'transfer_data' => ['destination' => $r->connect_id],
+                ...$this->payments->route($r),
                 'description' => 'Bill #' . $a->check->number . ', ' . $r->name,
                 'metadata' => ['check_id' => $a->check_id, 'card_attempt' => $a->id, 'tip' => $a->tip_pence],
             ]);
@@ -61,7 +61,7 @@ class StripeTerminal implements Driver
 
     public function check(CardAttempt $a): array
     {
-        $s = $this->payments->stripe();
+        $s = $this->payments->stripe($a->restaurant);
         try {
             $pi = $s->paymentIntents->retrieve($a->external_ref);
             if ($pi->status === 'succeeded') {
@@ -83,7 +83,7 @@ class StripeTerminal implements Driver
 
     public function cancel(CardAttempt $a): void
     {
-        $s = $this->payments->stripe();
+        $s = $this->payments->stripe($a->restaurant);
         try {
             $s->terminal->readers->cancelAction($a->reader->external_id);
         } catch (ApiErrorException) {
@@ -97,8 +97,8 @@ class StripeTerminal implements Driver
     /** Test mode only: pretend a card was tapped on a simulated reader. */
     public function simulate(CardAttempt $a): void
     {
-        abort_unless($this->testMode(), 404);
-        $this->payments->stripe()->testHelpers->terminal->readers->presentPaymentMethod($a->reader->external_id);
+        abort_unless($this->testMode($a->restaurant), 404);
+        $this->payments->stripe($a->restaurant)->testHelpers->terminal->readers->presentPaymentMethod($a->reader->external_id);
     }
 
     /** The restaurant's Terminal location: made once, from its address. */
@@ -110,7 +110,7 @@ class StripeTerminal implements Driver
         if (! $r->address || ! $r->town || ! $r->postcode) {
             throw new CardMachineException('Add the restaurant’s address, town and postcode in Settings first. Stripe needs them to set up card readers.');
         }
-        $loc = $this->payments->stripe()->terminal->locations->create([
+        $loc = $this->payments->stripe($r)->terminal->locations->create([
             'display_name' => mb_substr($r->name, 0, 100),
             'address' => ['line1' => $r->address, 'city' => $r->town, 'postal_code' => $r->postcode, 'country' => 'GB'],
             'metadata' => ['restaurant_id' => $r->id],

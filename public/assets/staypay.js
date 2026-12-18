@@ -62,7 +62,7 @@
   var express = null;
   var box = document.querySelector('[data-express]');
   if (box && f.dataset.pk && window.Stripe) {
-    var stripe = window.Stripe(f.dataset.pk), start = Math.max(50, figures().due);
+    var stripe = f.dataset.acct ? window.Stripe(f.dataset.pk, { stripeAccount: f.dataset.acct }) : window.Stripe(f.dataset.pk), start = Math.max(50, figures().due);
     var elements = stripe.elements({ mode: 'payment', amount: start, currency: f.dataset.currency, onBehalfOf: f.dataset.acct || undefined, appearance: { variables: { borderRadius: '99px' } } });
     var ece = elements.create('expressCheckout', { emailRequired: true, phoneNumberRequired: true, buttonType: { applePay: 'book', googlePay: 'book' }, buttonHeight: 48 });
     ece.mount('#bs-express');

@@ -151,7 +151,7 @@ class SettingsController extends Controller
 
     public function rules(Restaurant $restaurant)
     {
-        return view('app.settings.rules', ['s' => $restaurant->allSettings(), 'payments' => app(Payments::class)->enabled()]);
+        return view('app.settings.rules', ['s' => $restaurant->allSettings(), 'payments' => app(Payments::class)->enabled($restaurant)]);
     }
 
     public function saveRules(Request $request, Restaurant $restaurant)
@@ -302,7 +302,7 @@ class SettingsController extends Controller
         if ($request->has('connect')) {
             $payments->refreshConnect($restaurant);
         }
-        return view('app.settings.deposits', ['enabled' => $payments->enabled(), 's' => $restaurant->allSettings()]);
+        return view('app.settings.deposits', ['enabled' => $payments->enabled($restaurant), 'direct' => $payments->direct($restaurant), 'test' => $payments->testFor($restaurant), 'canOauth' => (bool) \App\Support\Platform::get($payments->testFor($restaurant) ? 'stripe_test_client_id' : 'stripe_client_id'), 's' => $restaurant->allSettings()]);
     }
 
     public function connect(Restaurant $restaurant, Payments $payments)
@@ -312,6 +312,45 @@ class SettingsController extends Controller
         } catch (\Throwable $e) {
             return back()->with('warn', 'Stripe: ' . $e->getMessage());
         }
+    }
+
+    /** A venue that already has a Stripe account: off to Stripe to sign in and approve BookSuite. */
+    public function connectExisting(Request $request, Restaurant $restaurant, Payments $payments)
+    {
+        $state = \Illuminate\Support\Str::random(40);
+        $request->session()->put('stripe_oauth', ['state' => $state, 'restaurant' => $restaurant->id]);
+        $url = $payments->oauthLink($restaurant, $state);
+        if (! $url) {
+            return back()->with('warn', 'Connecting an existing Stripe account isn’t switched on yet. You can make a new Stripe account instead, or ask BookSuite support.');
+        }
+        return redirect()->away($url);
+    }
+
+    /** /stripe/oauth: Stripe sends the venue back here with a code (or an error if they said no). */
+    public function connectReturn(Request $request, Payments $payments)
+    {
+        $want = $request->session()->pull('stripe_oauth');
+        $r = $want ? Restaurant::find($want['restaurant']) : null;
+        abort_unless($r && hash_equals((string) $want['state'], (string) $request->query('state')), 403, 'That link has expired. Please try connecting Stripe again.');
+        abort_unless(auth()->user()->can_($r, 'owner') || auth()->user()->can_($r, 'manager'), 403);
+        $back = route('app.settings.deposits', $r);
+        if ($request->filled('error')) {
+            return redirect($back)->with('warn', 'Stripe wasn’t connected: ' . mb_substr((string) $request->query('error_description', 'you chose not to connect'), 0, 200));
+        }
+        try {
+            $payments->oauthFinish($r, (string) $request->query('code'));
+        } catch (\Throwable $e) {
+            report($e);
+            return redirect($back)->with('warn', 'Stripe: ' . $e->getMessage());
+        }
+        return redirect($back)->with('ok', $r->fresh()->connect_ready ? 'Your Stripe account is connected. Payments now go straight into it.' : 'Your Stripe account is connected. Stripe still needs a few details before it can take payments: open your Stripe dashboard to finish.');
+    }
+
+    /** Stop taking card payments through this Stripe account (the account stays the venue's own). */
+    public function disconnectStripe(Restaurant $restaurant, Payments $payments)
+    {
+        $payments->disconnect($restaurant);
+        return back()->with('ok', 'Stripe is disconnected. Bookings go through without card payments until you connect again.');
     }
 
     public function stripeDashboard(Restaurant $restaurant, Payments $payments)

@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\DB;
  */
 class Platform
 {
-    public const SECRET = ['stripe_secret', 'stripe_webhook_secret'];
+    public const SECRET = ['stripe_secret', 'stripe_webhook_secret', 'stripe_webhook_connect_secret', 'stripe_test_secret', 'stripe_test_webhook_secret', 'stripe_test_webhook_connect_secret'];
 
     /** Platform setting => Laravel config key it overrides. */
     public const CONFIG = [

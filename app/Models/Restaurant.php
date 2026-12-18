@@ -356,7 +356,7 @@ class Restaurant extends Model
 
     public function takesOrderPayments(): bool
     {
-        return $this->connect_ready && app(\App\Services\Payments::class)->enabled();
+        return $this->connect_ready && app(\App\Services\Payments::class)->enabled($this);
     }
 
     public function ordersOpen(string $type): bool
@@ -502,7 +502,7 @@ class Restaurant extends Model
     /** Gift vouchers can be sold online: switched on, on a plan that has them, and paid into the restaurant's Stripe. */
     public function sellsVouchers(): bool
     {
-        return (bool) $this->setting('vouchers_on') && $this->allows('vouchers') && $this->connect_ready && app(\App\Services\Payments::class)->enabled();
+        return (bool) $this->setting('vouchers_on') && $this->allows('vouchers') && $this->connect_ready && app(\App\Services\Payments::class)->enabled($this);
     }
 
     /** Show gift vouchers to guests: on sale, or a demo business showing what the page looks like (no payment). */
