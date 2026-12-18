@@ -43,9 +43,24 @@ class MenuItem extends Model
         'sulphites' => 'Sulphur dioxide and sulphites',
     ];
 
+    /** A product sold as it is, or a hamper filled with products: not a dish. */
+    public function isProduct(): bool { return in_array($this->kind, ['product', 'hamper'], true); }
+
+    protected static function booted(): void
+    {
+        // Hampers fill from products: when a product changes, the hampers' lists change with it.
+        $sync = function (MenuItem $i) {
+            if (in_array($i->kind, ['product', 'hamper'], true) && ! \App\Support\Hampers::$busy && $i->restaurant_id) {
+                \App\Support\Hampers::rebuild($i->restaurant_id);
+            }
+        };
+        static::saved($sync);
+        static::deleted($sync);
+    }
+
     protected function casts(): array
     {
-        return ['dietary' => 'array', 'allergens' => 'array', 'options' => 'array', 'available' => 'boolean', 'on_menu_page' => 'boolean', 'takeaway' => 'boolean'];
+        return ['hamper_fill' => 'array', 'hamper_size' => 'integer', 'dietary' => 'array', 'allergens' => 'array', 'options' => 'array', 'available' => 'boolean', 'on_menu_page' => 'boolean', 'takeaway' => 'boolean'];
     }
 
     public function restaurant() { return $this->belongsTo(Restaurant::class); }
@@ -71,7 +86,8 @@ class MenuItem extends Model
     /** Options as editable text, one group per line: "Size (choose 1): Small, Large +1.50". */
     public function optionsText(): string
     {
-        return collect($this->options ?? [])->map(function ($g) {
+        // A hamper's "Fill your hamper" list is made from products, so it isn't typed here.
+        return collect($this->options ?? [])->reject(fn ($g) => $this->kind === 'hamper' && ($g['name'] ?? '') === \App\Support\Hampers::FILL)->map(function ($g) {
             $rule = $g['min'] > 0 && $g['min'] === $g['max'] ? 'choose ' . $g['max'] : ($g['max'] ? 'up to ' . $g['max'] : 'any');
             $choices = collect($g['choices'])->map(fn ($c) => $c['name'] . ($c['price_pence'] ? ' +' . number_format($c['price_pence'] / 100, 2) : ''))->implode(', ');
             return $g['name'] . ' (' . $rule . '): ' . $choices;

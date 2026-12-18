@@ -38,6 +38,7 @@
         <a class="{{ $is('app.events*') }}" href="{{ route('app.events', $r) }}">@include('partials.icon', ['name' => 'sparkle']) Events</a>
         @endif
         <a class="{{ $is('app.menu*') }}" href="{{ route('app.menu', $r) }}">@include('partials.icon', ['name' => 'utensils']) Menu</a>
+        @if ($r->allows('pos') || $r->allows('ordering'))<a class="{{ $is('app.products*') }}" href="{{ route('app.products', $r) }}">@include('partials.icon', ['name' => 'gift']) Products</a>@endif
         @if ($mgr && $r->allows('boards'))<a class="{{ $is('app.boards*') }}" href="{{ route('app.boards', $r) }}">@include('partials.icon', ['name' => 'grid']) Menu screens</a>@endif
         @if ($r->takesTables())
         <a href="{{ $r->publicUrl() }}" target="_blank" rel="noopener">@include('partials.icon', ['name' => 'globe']) Table booking page</a>

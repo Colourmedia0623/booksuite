@@ -494,6 +494,7 @@ Route::middleware('auth')->group(function () {
             Route::post('/vouchers/{voucher}/cancel', [\App\Http\Controllers\App\VoucherController::class, 'cancel'])->middleware('role:manager')->name('vouchers.cancel');
         });
         Route::get('/menu', [\App\Http\Controllers\App\MenuController::class, 'index'])->name('menu');
+        Route::get('/products', [\App\Http\Controllers\App\ProductsController::class, 'index'])->name('products');
         Route::post('/menu/items/{item}/toggle', [\App\Http\Controllers\App\MenuController::class, 'toggleItem'])->name('menu.items.toggle');
         Route::middleware('role:manager')->group(function () {
             Route::post('/menu/starter', [\App\Http\Controllers\App\MenuController::class, 'starter'])->name('menu.starter');

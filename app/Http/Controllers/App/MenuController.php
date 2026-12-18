@@ -17,7 +17,7 @@ class MenuController extends Controller
 {
     public function index(Request $request, Restaurant $restaurant)
     {
-        $menus = $restaurant->menus()->get();
+        $menus = $restaurant->menus()->where('kind', '!=', 'products')->get(); // products have their own page
         $menu = $menus->firstWhere('id', (int) $request->query('menu')) ?? $menus->first();
         $menu?->load('sections.items');
         $others = $menu ? MenuItem::where('restaurant_id', $restaurant->id)->with('section.menu')->get()
@@ -108,13 +108,14 @@ class MenuController extends Controller
     {
         $section = MenuSection::with('menu')->findOrFail((int) $request->query('section'));
         $this->own($restaurant, $section);
-        return view('app.menu-item', ['item' => new MenuItem(['menu_section_id' => $section->id, 'available' => true, 'on_menu_page' => true, 'takeaway' => true]), 'section' => $section, 'sections' => $this->sections($restaurant)]);
+        $kind = $section->menu->kind === 'products' ? ($request->query('kind') === 'hamper' ? 'hamper' : 'product') : 'dish';
+        return view('app.menu-item', ['item' => new MenuItem(['menu_section_id' => $section->id, 'kind' => $kind, 'vat_rate' => $kind === 'dish' ? null : 0, 'hamper_size' => $kind === 'hamper' ? 5 : null, 'available' => true, 'on_menu_page' => true, 'takeaway' => true]), 'section' => $section, 'sections' => $this->sections($restaurant, $kind !== 'dish')]);
     }
 
     public function editItem(Restaurant $restaurant, MenuItem $item)
     {
         abort_unless($item->restaurant_id === $restaurant->id, 404);
-        return view('app.menu-item', ['item' => $item, 'section' => $item->section()->with('menu')->first(), 'sections' => $this->sections($restaurant)]);
+        return view('app.menu-item', ['item' => $item, 'section' => $item->section()->with('menu')->first(), 'sections' => $this->sections($restaurant, $item->isProduct())]);
     }
 
     public function saveItem(Request $request, Restaurant $restaurant, ?MenuItem $item = null)
@@ -139,7 +140,11 @@ class MenuController extends Controller
             'available' => 'nullable|boolean', 'on_menu_page' => 'nullable|boolean', 'takeaway' => 'nullable|boolean',
             'photo' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:8192',
             'remove_photo' => 'nullable|boolean',
-        ]);
+            'kind' => 'nullable|in:dish,product,hamper',
+            'barcode' => 'nullable|string|max:40|regex:/^[A-Za-z0-9\-]+$/',
+            'hamper_size' => 'nullable|integer|min:1|max:40',
+            'hamper_fill' => 'nullable|array', 'hamper_fill.*' => 'integer',
+        ], ['barcode.regex' => 'A barcode is letters and numbers only.']);
         // Heat is one level at most: the Heat buttons on the form, or the first heat label sent.
         $heatKeys = array_keys(MenuItem::HEAT);
         $heat = $request->has('heat') ? (isset(MenuItem::HEAT[(string) $request->input('heat')]) ? (string) $request->input('heat') : null) : (array_values(array_intersect($d['dietary'] ?? [], $heatKeys))[0] ?? null);
@@ -147,7 +152,14 @@ class MenuController extends Controller
         $section = MenuSection::with('menu')->findOrFail($d['menu_section_id']);
         $this->own($restaurant, $section);
         $isNew = ! $item->exists;
+        // Products live in the products menu; dishes everywhere else.
+        $kind = $section->menu->kind === 'products' ? (($d['kind'] ?? $item->kind) === 'hamper' ? 'hamper' : 'product') : 'dish';
+        $fillIds = $kind === 'hamper' ? MenuSection::where('menu_id', $section->menu_id)->whereIn('id', $d['hamper_fill'] ?? [])->pluck('id')->map(fn ($v) => (int) $v)->values()->all() : null;
         $item->fill([
+            'kind' => $kind,
+            'barcode' => $kind === 'dish' ? null : (($d['barcode'] ?? '') ?: null),
+            'hamper_size' => $kind === 'hamper' ? (int) ($d['hamper_size'] ?? 5) : null,
+            'hamper_fill' => $fillIds,
             'menu_section_id' => $section->id,
             'name' => $d['name'],
             'description' => $d['description'] ?? null,
@@ -180,7 +192,7 @@ class MenuController extends Controller
             }
         }
         $item->save();
-        $back = route('app.menu', [$restaurant, 'menu' => $section->menu_id]) . '#section-' . $section->id;
+        $back = $kind === 'dish' ? route('app.menu', [$restaurant, 'menu' => $section->menu_id]) . '#section-' . $section->id : route('app.products', $restaurant) . '#cat-' . $section->id;
         if ($request->input('next') === 'another') {
             return redirect()->route('app.menu.items.create', [$restaurant, 'section' => $section->id])->with('ok', $item->name . ' saved. Add the next one.');
         }
@@ -194,7 +206,11 @@ class MenuController extends Controller
         if ($item->photo) {
             Storage::disk('public')->delete($item->photo);
         }
+        $product = $item->isProduct();
         $item->delete();
+        if ($product) {
+            return redirect()->route('app.products', $restaurant)->with('ok', 'Product deleted.');
+        }
         return redirect()->route('app.menu', [$restaurant, 'menu' => $menuId])->with('ok', 'Dish deleted.');
     }
 
@@ -257,6 +273,9 @@ class MenuController extends Controller
                 $copy->restaurant_id = $restaurant->id;
                 $copy->menu_section_id = $section->id;
                 $copy->sort = ++$sort;
+                // Copied into the product categories it's a product; into a menu, a dish.
+                $copy->kind = $section->menu->kind === 'products' ? ($src->kind === 'hamper' ? 'hamper' : 'product') : 'dish';
+                if ($copy->kind === 'dish') { $copy->barcode = null; $copy->hamper_size = null; $copy->hamper_fill = null; }
                 if ($src->photo && Storage::disk('public')->exists($src->photo)) {
                     $ext = pathinfo($src->photo, PATHINFO_EXTENSION) ?: 'jpg';
                     $path = 'menu/' . $restaurant->id . '/' . Str::random(24) . '.' . $ext;
@@ -281,9 +300,11 @@ class MenuController extends Controller
         abort_unless($section->menu && $section->menu->restaurant_id === $r->id, 404);
     }
 
-    private function sections(Restaurant $r)
+    /** Sections to choose from: dishes' menus, or the product categories. */
+    private function sections(Restaurant $r, ?bool $products = null)
     {
-        return MenuSection::with('menu')->whereIn('menu_id', $r->menus()->pluck('id'))->get()->sortBy(fn ($s) => sprintf('%05d-%05d', $s->menu->sort, $s->sort));
+        $menus = $r->menus()->when($products !== null, fn ($q) => $products ? $q->where('kind', 'products') : $q->where('kind', '!=', 'products'));
+        return MenuSection::with('menu')->whereIn('menu_id', $menus->pluck('id'))->get()->sortBy(fn ($s) => sprintf('%05d-%05d', $s->menu->sort, $s->sort));
     }
 
     /** Resizes to at most 1400px, strips camera data, saves as JPEG. */

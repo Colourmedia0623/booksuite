@@ -272,6 +272,18 @@ class Restaurant extends Model
     public function guests(): HasMany { return $this->hasMany(Guest::class); }
     public function bookings(): HasMany { return $this->hasMany(Booking::class); }
     public function menus(): HasMany { return $this->hasMany(Menu::class)->orderBy('sort')->orderBy('id'); }
+
+    /** The products "menu": goods sold as they are, in categories. Made the first time it's needed. */
+    public function productsMenu(): Menu
+    {
+        $m = $this->menus()->where('kind', 'products')->first();
+        if (! $m) {
+            $m = new Menu(['name' => 'Shop', 'kind' => 'products', 'visible' => true, 'sort' => (int) $this->menus()->max('sort') + 1]);
+            $m->restaurant_id = $this->id;
+            $m->save();
+        }
+        return $m;
+    }
     public function menuItems(): HasMany { return $this->hasMany(MenuItem::class); }
     public function menuPrints(): HasMany { return $this->hasMany(MenuPrint::class); }
     public function stockItems(): HasMany { return $this->hasMany(StockItem::class); }

@@ -1291,6 +1291,16 @@
 			e.preventDefault();
 			var code = s.value.trim(); if (!code || !S.state) { return; }
 			var hit = (S.state.products || []).filter(function (p) { return p.code && String(p.code).toLowerCase() === code.toLowerCase(); })[0];
+			// A product with that barcode: add it straight away (or ask its options).
+			var prod = null;
+			if (!hit) { (S.state.menus || []).forEach(function (mm) { mm.sections.forEach(function (ss) { ss.items.forEach(function (x) { if (!prod && x.code && String(x.code).toLowerCase() === code.toLowerCase()) { prod = x; } }); }); }); }
+			if (prod) {
+				if (!S.check && !S.sale) { toast('Open a bill first.'); return; }
+				if (!prod.available) { toast(prod.name + ' is sold out.', true); }
+				else { addItem(prod); }
+				s.value = ''; S.q = ''; renderMenu();
+				return;
+			}
 			if (hit) {
 				if (!S.check && !S.sale) { toast('Open a bill first.'); return; }
 				if (hit.out) { toast(hit.name + ' is out of stock.', true); }

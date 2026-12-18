@@ -92,8 +92,8 @@ class Till
         $new = $c->items()->create([
             'menu_item_id' => $item->id, 'name' => $item->name, 'qty' => $l['qty'], 'unit_pence' => $l['unit_pence'], 'vat_rate' => (float) $item->vat_rate,
             'course' => $crs = (in_array($course, [1, 2, 3, 9], true) ? $course : CheckItem::courseFor($item)), 'options' => $l['options'], 'notes' => $l['notes'],
-            // Drinks are poured at the bar, so they never wait to be sent to the kitchen.
-            'seat' => $seat ?: null, 'status' => $crs === 9 ? 'sent' : 'held', 'sent_at' => $crs === 9 ? now() : null, 'added_by' => $by->id,
+            // Drinks are poured at the bar, and products (cheese, wine, hampers) are handed over, so neither waits for the kitchen.
+            'seat' => $seat ?: null, 'status' => ($now = $crs === 9 || $item->isProduct()) ? 'sent' : 'held', 'sent_at' => $now ? now() : null, 'added_by' => $by->id,
         ]);
         if ($new->status === 'sent') {
             app(Inventory::class)->checkItemsSold($c, [$new], $by->name); // a drink, poured now

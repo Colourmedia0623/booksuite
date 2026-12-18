@@ -1,19 +1,22 @@
 @extends('layouts.app')
-@section('title', $item->exists ? $item->name : 'New dish')
-@section('heading', $item->exists ? $item->name : 'New dish')
-@php $r = $restaurant; @endphp
-@section('actions')<a class="btn btn-ghost" href="{{ route('app.menu', [$r, 'menu' => $section->menu_id]) }}#section-{{ $section->id }}">← Back to {{ $section->menu->name }}</a>@endsection
+@php $r = $restaurant; $prod = in_array($item->kind, ['product', 'hamper'], true); $hamper = $item->kind === 'hamper'; $noun = $hamper ? 'hamper' : ($prod ? 'product' : 'dish'); @endphp
+@section('title', $item->exists ? $item->name : 'New ' . $noun)
+@section('heading', $item->exists ? $item->name : 'New ' . $noun)
+@section('actions')@if ($prod)<a class="btn btn-ghost" href="{{ route('app.products', $r) }}#cat-{{ $section->id }}">← Back to products</a>@else<a class="btn btn-ghost" href="{{ route('app.menu', [$r, 'menu' => $section->menu_id]) }}#section-{{ $section->id }}">← Back to {{ $section->menu->name }}</a>@endif @endsection
 @section('content')
 <form method="post" enctype="multipart/form-data" action="{{ $item->exists ? route('app.menu.items.update', [$r, $item]) : route('app.menu.items.store', $r) }}" class="grid-2" style="gap:18px;align-items:start">@csrf
   <div class="card">
     @if ($errors->any())<div class="notice notice-warn">{{ $errors->first() }}</div>@endif
-    <label class="field"><span>Dish name</span><input name="name" value="{{ old('name', $item->name) }}" required maxlength="120" autofocus placeholder="e.g. Wild mushroom risotto"></label>
-    <label class="field"><span>Description</span><textarea name="description" rows="3" maxlength="1000" placeholder="What’s in it, how it’s cooked">{{ old('description', $item->description) }}</textarea></label>
+    <input type="hidden" name="kind" value="{{ $item->kind ?? 'dish' }}">
+    <label class="field"><span>{{ ucfirst($noun) }} name</span><input name="name" value="{{ old('name', $item->name) }}" required maxlength="120" autofocus placeholder="{{ $hamper ? 'e.g. Medium hamper' : ($prod ? 'e.g. Vintage cheddar, 200g' : 'e.g. Wild mushroom risotto') }}"></label>
+    <label class="field"><span>Description</span><textarea name="description" rows="3" maxlength="1000" placeholder="{{ $prod ? 'What it is, where it’s from, how to enjoy it' : 'What’s in it, how it’s cooked' }}">{{ old('description', $item->description) }}</textarea></label>
     <div class="grid-3">
       <label class="field"><span>Price (@cur, including {{ \App\Support\Region::of($restaurant)['tax'] }})</span><input type="number" name="price" min="0" max="10000" step="0.01" value="{{ old('price', $item->price_pence !== null ? number_format($item->price_pence / 100, 2, '.', '') : '') }}" placeholder="12.50"></label>
-      <label class="field"><span>Section</span><select name="menu_section_id">@foreach ($sections as $s)<option value="{{ $s->id }}" @selected(old('menu_section_id', $item->menu_section_id) == $s->id)>{{ $s->menu->name }}: {{ $s->name }}</option>@endforeach</select></label>
+      <label class="field"><span>{{ $prod ? 'Category' : 'Section' }}</span><select name="menu_section_id">@foreach ($sections as $s)<option value="{{ $s->id }}" @selected(old('menu_section_id', $item->menu_section_id) == $s->id)>{{ $prod ? $s->name : $s->menu->name . ': ' . $s->name }}</option>@endforeach</select></label>
       @php $tx = \App\Support\Region::of($restaurant); @endphp<label class="field"><span>{{ $tx['tax'] }}</span><select name="vat_rate">@foreach ($tx['rates'] as $v => $l)<option value="{{ $v }}" @selected(\App\Support\Region::rateKey((float) old('vat_rate', $item->vat_rate ?? $tx['rate'])) === (string) $v)>{{ $l }}</option>@endforeach</select></label>
+      @if ($prod)<input type="hidden" name="course" value="0"><label class="field"><span>Barcode <small>(optional: scan it into the till)</small></span><input name="barcode" value="{{ old('barcode', $item->barcode) }}" maxlength="40" inputmode="numeric" placeholder="e.g. 5012345678900"></label>@else
       <label class="field"><span>Course on the till</span><select name="course">@foreach ([0 => 'From the section', 1 => 'Starter', 2 => 'Main', 3 => 'Dessert', 9 => 'Drink (goes to the bar)'] as $v => $l)<option value="{{ $v }}" @selected((int) old('course', $item->course ?? 0) === $v)>{{ $l }}</option>@endforeach</select></label>
+      @endif
       <label class="field"><span>Calories <small>(optional)</small></span><input type="number" name="kcal" min="0" max="9999" value="{{ old('kcal', $item->kcal) }}"></label>
     </div>
     <div class="field"><span>Labels</span>
@@ -26,8 +29,19 @@
     <div class="field"><span>Contains these allergens <small>(the 14 you must declare in the UK)</small></span>
       <div class="chips">@foreach (\App\Models\MenuItem::ALLERGENS as $k => $label)<label class="chip chip-allergen"><input type="checkbox" name="allergens[]" value="{{ $k }}" @checked(in_array($k, old('allergens', $item->allergens ?? [])))> {{ $label }}</label>@endforeach</div>
     </div>
-    <label class="field"><span>Options and extras <small>(one group per line)</small></span>
-      <textarea name="options" rows="3" maxlength="3000" placeholder="Size (choose 1): Small, Large +2.00&#10;Extras (up to 3): Halloumi +2.50, Avocado +1.50, Chilli">{{ old('options', $item->optionsText()) }}</textarea>
+    @if ($hamper)
+      @php $cats = \App\Models\MenuSection::where('menu_id', $section->menu_id)->orderBy('sort')->get(); $fillNow = old('hamper_fill', $item->hamper_fill ?? []); @endphp
+      <div class="card" style="background:#faf8f4;box-shadow:none;margin:0 0 14px">
+        <h3 style="margin:0 0 4px">Filling the hamper</h3>
+        <p class="muted" style="font-size:13px;margin:0 0 10px">Guests choose this hamper, then fill it from your products. The price above is the basket; each product adds its own price.</p>
+        <label class="field" style="max-width:220px"><span>How many things fit</span><input type="number" name="hamper_size" min="1" max="40" value="{{ old('hamper_size', $item->hamper_size ?? 5) }}" required></label>
+        <div class="field"><span>Fill from these categories <small>(none ticked: every category)</small></span>
+          <div class="chips">@foreach ($cats as $c)@if ($c->id !== $item->menu_section_id)<label class="chip"><input type="checkbox" name="hamper_fill[]" value="{{ $c->id }}" @checked(in_array($c->id, $fillNow))> {{ $c->name }}</label>@endif @endforeach</div>
+        </div>
+      </div>
+    @endif
+    <label class="field"><span>{{ $hamper ? 'Finishing touches' : 'Options and extras' }} <small>(one group per line)</small></span>
+      <textarea name="options" rows="3" maxlength="3000" placeholder="{{ $hamper ? 'Finishing touches (any): Ribbon & wrap +2.50, Cheese knife +6.00, Gift card' : 'Size (choose 1): Small, Large +2.00&#10;Extras (up to 3): Halloumi +2.50, Avocado +1.50, Chilli' }}">{{ old('options', $item->optionsText()) }}</textarea>
       <small class="hint">“choose 1” means they must pick one; “up to 3” means optional. Add a price after a + sign.</small></label>
     <label class="switch" style="margin:6px 0 10px"><input type="checkbox" name="available" value="1" @checked(old('available', $item->available))> Available (untick when sold out)</label>
     <p class="lbl" style="margin:4px 0 6px">Where it shows</p>
@@ -35,7 +49,7 @@
     @if ($r->allows('ordering'))<label class="switch" style="margin:0 0 16px"><input type="checkbox" name="takeaway" value="1" @checked(old('takeaway', $item->takeaway ?? true))> Available for takeaway (collection and delivery)</label>@else<input type="hidden" name="takeaway" value="{{ ($item->takeaway ?? true) ? 1 : 0 }}">@endif
     <p class="muted" style="font-size:12.5px;margin:-8px 0 16px">Table ordering, the kiosk and the till always have the full menu.</p>
     <div class="row">
-      <button class="btn btn-primary">Save dish</button>
+      <button class="btn btn-primary">Save {{ $noun }}</button>
       @unless ($item->exists)<button class="btn btn-ghost" name="next" value="another">Save and add another</button>@endunless
     </div>
   </div>
@@ -89,10 +103,10 @@
   @if ($item->exists && $sections->count() > 1)
     <form method="post" action="{{ route('app.menu.items.copy', $r) }}" class="row" style="gap:8px;margin-top:14px;align-items:end;flex-wrap:wrap">@csrf
       <input type="hidden" name="items[]" value="{{ $item->id }}">
-      <label class="field" style="margin:0"><span>Also put this dish on</span><select name="section_id">@foreach ($sections as $sx)@if ($sx->id !== $item->menu_section_id)<option value="{{ $sx->id }}">{{ $sx->menu->name }} › {{ $sx->name }}</option>@endif @endforeach</select></label>
+      <label class="field" style="margin:0"><span>Also put this {{ $noun }} on</span><select name="section_id">@foreach ($sections as $sx)@if ($sx->id !== $item->menu_section_id)<option value="{{ $sx->id }}">{{ $sx->menu->name }} › {{ $sx->name }}</option>@endif @endforeach</select></label>
       <button class="btn btn-ghost btn-sm">Copy to that menu</button>
     </form>
   @endif
-  <form method="post" action="{{ route('app.menu.items.destroy', [$r, $item]) }}" data-confirm="Delete {{ $item->name }}?" style="margin-top:12px">@csrf<button class="btn btn-danger btn-sm">Delete dish</button></form>
+  <form method="post" action="{{ route('app.menu.items.destroy', [$r, $item]) }}" data-confirm="Delete {{ $item->name }}?" style="margin-top:12px">@csrf<button class="btn btn-danger btn-sm">Delete {{ $noun }}</button></form>
 @endif
 @endsection
