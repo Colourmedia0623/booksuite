@@ -129,6 +129,7 @@
                 <form method="post" action="{{ route('app.menu.items.toggle', [$r, $it]) }}">@csrf<button class="btn btn-sm {{ $it->available ? 'btn-ghost' : 'btn-primary' }}">{{ $it->available ? 'Sold out' : 'Back on' }}</button></form>
                 @if ($mgr)
                   <a class="btn btn-ghost btn-sm" href="{{ route('app.menu.items.edit', [$r, $it]) }}">Edit</a>
+                  <form method="post" action="{{ route('app.menu.items.destroy', [$r, $it]) }}" data-confirm="Delete {{ $it->name }}? This can’t be undone.">@csrf<button class="btn btn-ghost btn-sm dish-del" aria-label="Delete {{ $it->name }}" title="Delete">@include('partials.icon', ['name' => 'trash'])</button></form>
                   @if ($allSections->count() > 1)
                     <details class="mini"><summary class="btn btn-ghost btn-sm">Copy to…</summary>
                       <div class="mini-pop">
