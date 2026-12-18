@@ -80,6 +80,8 @@ class OrderController extends Controller
             'r' => $r, 'type' => $type, 'table' => $table, 'stay' => $stay, 'open' => $open,
             'menus' => $open ? ($shop ? $orders->shop($r, $shopModel) : $orders->menus($r, ! in_array($type, ['table', 'room'], true))) : collect(), 'slots' => $slots, 'pay' => $pay,
             'shop' => $shop, 'shopModel' => $shopModel,
+            'me' => $type === 'collection' && ! $embed ? app(AccountController::class)->current(request(), $r) : null,
+            'accounts' => $shop && ! $embed && AccountController::accountsOn($r),
             'modes' => $modes, 'deliverySlots' => in_array('delivery', $modes, true) ? $r->deliverySlots() : [],
             'zones' => in_array('delivery', $modes, true) ? $r->deliveryZones() : [], 'embed' => $embed,
         ])->header('X-Robots-Tag', $type === 'table' ? 'noindex' : 'all');

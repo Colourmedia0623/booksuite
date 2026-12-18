@@ -146,6 +146,8 @@ Route::prefix('/r/{restaurant}/account')->name('public.account')->group(function
     Route::post('/sign-out', [$A, 'logout'])->name('.logout');
     Route::match(['get', 'post'], '/details', [$A, 'details'])->name('.details');
     Route::get('/loyalty', [$A, 'loyalty'])->name('.loyalty');
+    Route::get('/orders', [$A, 'orders'])->name('.orders');
+    Route::get('/orders/{order}/again', [$A, 'again'])->whereNumber('order')->name('.again');
     Route::get('/membership', [$A, 'membership'])->name('.membership');
     Route::post('/membership/join/{plan}', [$A, 'join'])->middleware('throttle:10,10')->name('.join');
     Route::post('/membership/pay', [$A, 'pay'])->middleware('throttle:10,10')->name('.pay');

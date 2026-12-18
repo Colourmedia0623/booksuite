@@ -111,10 +111,10 @@
               </div>
               <div data-post-fields @if ($modes[0] !== 'post') hidden @endif>
                 @if ($shopModel?->post_note)<p class="muted" style="margin:-2px 0 10px;font-size:13.5px">{{ $shopModel->post_note }}</p>@endif
-                <label class="field"><span>Send to</span><input name="post_address" maxlength="200" autocomplete="street-address" placeholder="House number and street" data-post-addr></label>
+                <label class="field"><span>Send to</span><input name="post_address" maxlength="200" autocomplete="street-address" placeholder="House number and street" data-post-addr value="{{ ($me ?? null)?->address }}"></label>
                 <div class="grid-2">
-                  <label class="field"><span>Town</span><input name="post_town" maxlength="80" autocomplete="address-level2"></label>
-                  <label class="field"><span>Postcode</span><input name="post_postcode" maxlength="12" autocomplete="postal-code" style="text-transform:uppercase" data-post-pc></label>
+                  <label class="field"><span>Town</span><input name="post_town" maxlength="80" autocomplete="address-level2" value="{{ ($me ?? null)?->town }}"></label>
+                  <label class="field"><span>Postcode</span><input name="post_postcode" maxlength="12" autocomplete="postal-code" style="text-transform:uppercase" data-post-pc value="{{ ($me ?? null)?->postcode }}"></label>
                 </div>
               </div>
               <div class="basket-total" data-fee-row hidden><span>Delivery</span><b data-fee></b></div>
@@ -128,10 +128,11 @@
               <div data-adjust></div>
               <div class="basket-total"><span>Total</span><b data-grand></b></div>
               <div class="grid-2">
-                <label class="field"><span>Name</span><input name="name" required maxlength="120" autocomplete="name"></label>
-                <label class="field"><span>Mobile</span><input name="phone" type="tel" maxlength="40" autocomplete="tel"></label>
+                <label class="field"><span>Name</span><input name="name" required maxlength="120" autocomplete="name" value="{{ ($me ?? null)?->name }}"></label>
+                <label class="field"><span>Mobile</span><input name="phone" type="tel" maxlength="40" autocomplete="tel" value="{{ ($me ?? null)?->phone }}"></label>
               </div>
-              <label class="field"><span>Email <small>(for your receipt)</small></span><input name="email" type="email" maxlength="190" autocomplete="email"></label>
+              <label class="field"><span>Email <small>(for your receipt)</small></span><input name="email" type="email" maxlength="190" autocomplete="email" value="{{ ($me ?? null)?->email }}"></label>
+              @if (($accounts ?? false) && ! ($me ?? null))<p class="muted" style="font-size:13px;margin:-6px 0 10px"><a href="{{ route('public.account.login', $r) }}">Sign in</a> to fill this in for you, see your orders and order again.</p>@endif
             @else
               <div class="basket-total"><span>Total</span><b data-sum></b></div>
               <label class="field"><span>Your name <small>(optional)</small></span><input name="name" maxlength="120" autocomplete="given-name"></label>

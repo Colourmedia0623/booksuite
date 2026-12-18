@@ -1,0 +1,15 @@
+@extends('layouts.bare')
+@section('title', 'Order again · ' . $r->name)
+@section('content')
+<div class="bookpage"><div class="bookcard"><div class="bookcard-body">
+  <p>Putting your order back in the basket…</p>
+  @if ($missing)<p class="muted">No longer available: {{ implode(', ', $missing) }}.</p>@endif
+  <p><a class="btn btn-primary" href="{{ $to }}" data-go>Go to the basket</a></p>
+</div></div></div>
+<script>
+(function () {
+  try { sessionStorage.setItem(@json($key), @json(json_encode($cart))); } catch (e) {}
+  @if (! $missing) location.replace(@json($to)); @endif
+})();
+</script>
+@endsection

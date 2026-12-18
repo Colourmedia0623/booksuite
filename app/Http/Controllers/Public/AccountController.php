@@ -30,6 +30,53 @@ class AccountController extends Controller
         return 'guest_account_' . $r->id;
     }
 
+    public static function accountsOn(Restaurant $r): bool
+    {
+        return $r->allows('members') || $r->allows('loyalty') || \App\Models\Shop::where('restaurant_id', $r->id)->where('visible', true)->exists();
+    }
+
+    /** The guest signed in to this business's account, if any (for filling in the checkout). */
+    public function current(Request $request, Restaurant $r): ?Guest
+    {
+        return self::accountsOn($r) ? $this->me($request, $r) : null;
+    }
+
+    /** Their online orders: shop and takeaway, newest first, with "order again". */
+    public function orders(Request $request, Restaurant $restaurant)
+    {
+        $g = $this->guard($request, $restaurant);
+        $orders = \App\Models\Order::where('restaurant_id', $restaurant->id)->whereRaw('LOWER(email) = ?', [strtolower((string) $g->email)])
+            ->whereNotIn('status', ['pending_payment'])->with('items', 'shop')->orderByDesc('id')->limit(60)->get();
+        return view('public.account.orders', ['r' => $restaurant, 'g' => $g, 'tab' => 'orders', 'orders' => $orders]);
+    }
+
+    /** Order again: the same things (at today's prices, what's still on sale) back in the basket. */
+    public function again(Request $request, Restaurant $restaurant, int $order)
+    {
+        $g = $this->guard($request, $restaurant);
+        $o = \App\Models\Order::where('restaurant_id', $restaurant->id)->whereRaw('LOWER(email) = ?', [strtolower((string) $g->email)])->with('items', 'shop')->findOrFail($order);
+        $cart = [];
+        $missing = [];
+        foreach ($o->items as $i) {
+            $m = $i->menu_item_id ? \App\Models\MenuItem::find($i->menu_item_id) : null;
+            if (! $m || ! $m->available || $m->price_pence === null) { $missing[] = $i->name; continue; }
+            // Find the same choices by name; anything no longer offered is left out.
+            $opts = []; $labels = []; $extra = 0;
+            foreach ((array) ($i->options ?? []) as $name) {
+                foreach ((array) $m->options as $gi => $grp) {
+                    foreach ($grp['choices'] ?? [] as $ci => $c) {
+                        if (($c['name'] ?? '') === $name && ! in_array([$gi, $ci], $opts, true)) { $opts[] = [$gi, $ci]; $labels[] = $name; $extra += (int) ($c['price_pence'] ?? 0); continue 3; }
+                    }
+                }
+            }
+            $cart[] = ['id' => $m->id, 'name' => $m->name, 'unit' => (int) $m->price_pence + $extra, 'qty' => (int) $i->qty, 'opts' => $opts, 'labels' => $labels, 'notes' => (string) ($i->notes ?? '')];
+        }
+        $shop = $o->shop && $o->shop->visible ? $o->shop : null;
+        $key = 'bs-cart-' . $restaurant->id . '-' . ($o->shop_id ? 'shop' . ($shop ? '-' . $shop->id : '') : 'collection');
+        $to = $shop ? $shop->url() : ($o->shop_id ? route('public.shop', $restaurant) : route('public.order', $restaurant));
+        return response()->view('public.account.again', ['r' => $restaurant, 'cart' => $cart, 'key' => $key, 'to' => $to, 'missing' => $missing]);
+    }
+
     private function me(Request $request, Restaurant $r): ?Guest
     {
         $id = $request->session()->get($this->key($r));
@@ -52,8 +99,8 @@ class AccountController extends Controller
 
     private function on(Restaurant $r): void
     {
-        // Accounts come with Memberships, and with Loyalty (where the guest's card lives).
-        abort_unless($r->allows('members') || $r->allows('loyalty'), 404);
+        // Accounts come with Memberships, with Loyalty (where the guest's card lives), and with online shops.
+        abort_unless(self::accountsOn($r), 404);
     }
 
     private function members(Restaurant $r): void
