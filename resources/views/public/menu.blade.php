@@ -5,9 +5,24 @@
 @php
   use App\Models\MenuItem;
   $usedDiet = $menus->flatMap(fn ($m) => $m->sections->flatMap(fn ($s) => $s->items->flatMap(fn ($i) => $i->dietary ?? [])))->unique()->values();
+  // The shop's look by default: the venue's photo filling the left, the menu on the right. A venue can pick the plain card instead.
+  $modern = $r->setting('menu_layout') !== 'classic';
+  if ($modern) {
+    $D = \App\Support\DesignKit::resolve($r, 'booking'); $ds = $D['style'];
+    $vars = '--bp-bg:' . $ds['bg'] . ';--bp-panel:' . $ds['panel'] . ';--bp-radius:' . $ds['radius'] . 'px;--bp-head:' . $ds['headFont'] . ';--bp-body:' . $ds['bodyFont'] . ';--brand:' . $ds['accent'] . ';--brand-soft:' . $ds['accent'] . '1f;--brand-ink:' . $ds['accentInk'] . ';--w-text:' . $ds['ink'] . ';';
+  }
 @endphp
+@if ($modern)
+<div class="bm bm-full om" style="{{ $vars }}">
+  <div class="bm-split">
+    <div class="sh-hero bm-hero">@include('public.partials.hero-media', ['fallback' => $D['photo']])</div>
+    <div class="bm-side">
+      <div class="om-brand">@if ($D['logo'])<img src="{{ $D['logo'] }}" alt="{{ $r->name }}" class="bm-logo">@else<span class="sh-name">{{ $r->name }}</span>@endif</div>
+      <h1 class="bm-big">Our menu. <span>Vegan, vegetarian and gluten-free marked, with every allergen.</span></h1>
+@else
 <div class="bookpage">
-  <div class="bookcard menucard" data-menu>
+@endif
+  <div class="bookcard menucard {{ $modern ? 'om-card' : '' }}" data-menu>
     <div class="bookcard-head">
       <h1>{{ $r->name }}</h1>
       <p>Menu</p>
@@ -79,7 +94,14 @@
   </div>
   @include('public.partials.legal-links')
   <p class="powered">Menu by <a href="{{ config('booksuite.site_url') }}">BookSuite</a></p>
+@if ($modern)
+    </div>
+  </div>
 </div>
+@else
+</div>
+@endif
+<script src="{{ asset('assets/category-tabs.js') }}?v={{ @filemtime(public_path('assets/category-tabs.js')) }}"></script>
 <script>
 (function () {
   var root = document.querySelector('[data-menu]');
@@ -87,6 +109,7 @@
   tabs.forEach(function (t) { t.addEventListener('click', function () {
     tabs.forEach(function (x) { x.classList.toggle('on', x === t); });
     menus.forEach(function (m) { m.hidden = m.getAttribute('data-menu-id') !== t.getAttribute('data-tab'); });
+    if (window.BSCats) { BSCats.reset(); }
     filter();
   }); });
   var diets = root.querySelectorAll('[data-diet]'), avoid = root.querySelector('[data-avoid]');
@@ -100,7 +123,7 @@
         var ok = need.every(function (n) { return d.indexOf(n) > -1 || (n === 'vegetarian' && d.indexOf('vegan') > -1); }) && (!bad || a.indexOf(bad) === -1);
         it.hidden = !ok; if (ok) { any++; }
       });
-      sec.hidden = !any; shown += any;
+      sec.hidden = !any || sec.hasAttribute('data-cat-off'); if (!sec.hidden) { shown += any; }
     });
     root.querySelector('.pm-empty').hidden = shown > 0;
   }

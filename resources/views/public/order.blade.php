@@ -139,5 +139,5 @@
 </div>
 @endif
 @if ($embed)<style>body { background: transparent; } .bookpage { padding-top: 0; }</style><script>(function () { function h() { if (window.parent !== window) { window.parent.postMessage({ booksuite: 'height', h: document.documentElement.scrollHeight }, '*'); } } addEventListener('load', h); new ResizeObserver(h).observe(document.body); })();</script>@endif
-@if ($open)<script src="{{ asset('assets/order.js') }}?v={{ @filemtime(public_path('assets/order.js')) }}"></script>@endif
+@if ($open)<script src="{{ asset('assets/category-tabs.js') }}?v={{ @filemtime(public_path('assets/category-tabs.js')) }}"></script><script src="{{ asset('assets/order.js') }}?v={{ @filemtime(public_path('assets/order.js')) }}"></script>@endif
 @endsection

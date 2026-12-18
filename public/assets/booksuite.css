@@ -3127,3 +3127,7 @@ body.hamper-on .pm-item.h-in { background: var(--brand-soft, #f1f4ec); }
 .hbar-chips small { color: var(--muted, #6b6f66); }
 body.hamper-on { padding-bottom: 200px; }
 .dish-del svg { width: 16px; height: 16px; } .dish-del:hover { color: #b3141f; border-color: #e8b4b4; }
+/* A tab for each category */
+.pm-cats { display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 10px; margin-bottom: 6px; scrollbar-width: thin; position: sticky; top: 0; z-index: 5; background: var(--bp-panel, #fff); }
+.pm-cats button { flex: none; font: inherit; font-size: 13.5px; font-weight: 600; padding: 7px 14px; border-radius: 99px; border: 1.5px solid var(--line, #e2ddd2); background: #fff; color: inherit; cursor: pointer; white-space: nowrap; }
+.pm-cats button.on { background: var(--brand, #4f5d3a); border-color: var(--brand, #4f5d3a); color: var(--brand-ink, #fff); }

@@ -16,6 +16,7 @@
 		t.addEventListener('click', function () {
 			$$('[data-tab]').forEach(function (x) { x.classList.toggle('on', x === t); });
 			$$('[data-menu-id]').forEach(function (m) { m.hidden = m.getAttribute('data-menu-id') !== t.getAttribute('data-tab'); });
+			if (window.BSCats) { BSCats.reset(); }
 		});
 	});
 
@@ -128,6 +129,7 @@
 			if (fg >= 0) {
 				// Step 1 done: this hamper. Step 2 happens on the page.
 				H = { item: item, gi: fg, grp: item.options[fg], picked: [], extras: [], note: '', open: false };
+				if (window.BSCats) { BSCats.reset(); } // every category showing while the hamper is filled
 				hRender();
 				var first = $$('.pm-item.h-ok').filter(function (r) { return r.querySelector('[data-add]') !== b; })[0];
 				// Hampers can have their own tab: open the tab with the things that go in them.

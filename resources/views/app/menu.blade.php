@@ -5,6 +5,18 @@
 @section('actions')
   <a class="btn btn-ghost" href="{{ route('app.menu.prints', $r) }}">@include('partials.icon', ['name' => 'list']) Printable menus</a>
   @if ($r->menuItems()->exists())<a class="btn btn-ghost" href="{{ $r->menuUrl() }}" target="_blank" rel="noopener">@include('partials.icon', ['name' => 'globe']) View public menu</a>@endif
+  @if ($mgr)
+    <details class="mini"><summary class="btn btn-ghost">Page layout</summary>
+      <div class="mini-pop" style="right:0;left:auto">
+        <form method="post" action="{{ route('app.menu.layout', $r) }}">@csrf
+          <p class="lbl" style="margin:0 0 6px">Your public menu page</p>
+          <label class="check"><input type="radio" name="menu_layout" value="modern" @checked($r->setting('menu_layout') !== 'classic')> Photo beside the menu, like your shop (default)</label>
+          <label class="check"><input type="radio" name="menu_layout" value="classic" @checked($r->setting('menu_layout') === 'classic')> Plain card</label>
+          <button class="btn btn-primary btn-sm" style="margin-top:8px">Save</button>
+        </form>
+      </div>
+    </details>
+  @endif
 @endsection
 @section('content')
 @if ($menus->isEmpty())
