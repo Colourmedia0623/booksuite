@@ -44,6 +44,22 @@
         @if ($o->delivery_fee_pence)<div class="bline"><div>Delivery</div><div></div><div class="bprice">{{ \App\Models\Booking::money($o->delivery_fee_pence) }}</div></div>@endif
         <div class="basket-total"><span>Total {{ $o->paid === 'paid' ? '(paid)' : ($o->status === 'pending_payment' ? '' : '(to pay ' . (['table' => 'at the end', 'delivery' => 'on delivery'][$o->type] ?? 'when you collect') . ')') }}</span><b>{{ $o->total() }}</b></div>
       </div>
+      @if ($o->shop_id && $o->paid === 'paid' && $o->status !== 'cancelled')
+        @php $done = \App\Models\ProductReview::where('order_id', $o->id)->pluck('menu_item_id')->all(); $toRate = $o->items->filter(fn ($i) => $i->menu_item_id && ! in_array($i->menu_item_id, $done))->unique('menu_item_id'); @endphp
+        @if (session('ok'))<div class="notice notice-ok" style="margin-top:12px">{{ session('ok') }}</div>@endif
+        @if ($toRate->isNotEmpty())
+          <details class="rate" style="margin-top:14px"><summary><b>Rate what you bought</b> <small class="muted">· helps other customers</small></summary>
+            @foreach ($toRate as $i)
+              <form method="post" action="{{ route('public.order.review', $o->token) }}" class="rate-one">@csrf<input type="hidden" name="product" value="{{ $i->menu_item_id }}">
+                <p style="margin:10px 0 4px"><b>{{ $i->name }}</b></p>
+                <div class="rate-stars">@for ($s = 5; $s >= 1; $s--)<input type="radio" name="rating" value="{{ $s }}" id="r{{ $i->id }}-{{ $s }}" required><label for="r{{ $i->id }}-{{ $s }}" title="{{ $s }} out of 5">★</label>@endfor</div>
+                <textarea name="text" rows="2" maxlength="1000" placeholder="What did you think? (optional)" style="width:100%;margin:6px 0"></textarea>
+                <button class="btn btn-ghost btn-sm">Send review</button>
+              </form>
+            @endforeach
+          </details>
+        @endif
+      @endif
       @if ($o->type === 'table' && $o->table && in_array($o->status, ['new', 'preparing', 'ready', 'done']))<p style="text-align:center"><a href="{{ $o->table->orderUrl() }}">Order something else</a></p>@endif
       @if ($o->restaurant->takesTips() && ! $o->tip_pence && $o->status !== 'pending_payment')<p style="text-align:center"><a href="{{ route('public.tip', [$o->restaurant, 'src' => 'order', 'o' => $o->token]) }}">Leave a tip for the team</a></p>@endif
     </div>

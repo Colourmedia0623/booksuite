@@ -53,6 +53,14 @@ class Tick extends Command
                 }
             });
         $this->stays();
+        // Shop: reminders for unpaid checkouts, and "it's back in stock" emails.
+        try {
+            $mk = app(\App\Services\ShopMarketing::class);
+            $mk->remindUnfinished();
+            $mk->backInStock();
+        } catch (\Throwable $e) {
+            report($e);
+        }
         $this->emails();
         // Once a day, in the 9 o’clock hour: tell managers what's running low.
         if (now()->hour === 9 && \Illuminate\Support\Facades\Cache::add('lowstock-' . now()->toDateString(), 1, 7200)) {

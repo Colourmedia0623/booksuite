@@ -60,6 +60,26 @@ class Notifier
         }
     }
 
+    /** A shop checkout left unpaid: their basket, a link back, once. */
+    public function shopReminder(\App\Models\Order $o): void
+    {
+        $r = $o->restaurant;
+        $this->mail($o->email, 'Your basket at ' . $r->name . ' is still waiting', 'mail.shop-note', ['r' => $r, 'o' => $o, 'kind' => 'basket',
+            'heading' => 'You left something in your basket', 'text' => 'Your order from ' . ($o->shop?->name ?? $r->name) . ' isn’t paid for yet, so it hasn’t been sent to us. Everything’s still here if you’d like it.',
+            'button' => ['Finish my order', route('public.shop.resume', [$r, $o->token])]], $r->setting('notify_email') ?: $r->email);
+    }
+
+    /** "It's back": a sold-out product they asked about can be bought again. */
+    public function backInStock(\App\Models\StockAlert $a, \App\Models\MenuItem $p): void
+    {
+        $r = $p->restaurant;
+        $shop = \App\Models\Shop::where('restaurant_id', $r->id)->where('visible', true)->get()->first(fn ($s) => $p->collections()->whereIn('collections.id', $s->collectionIds())->exists());
+        $url = $shop ? route('public.shop.product', [$r, $shop->slug, $p->id]) : route('public.shop', $r);
+        $this->mail($a->email, $p->name . ' is back at ' . $r->name, 'mail.shop-note', ['r' => $r, 'o' => null, 'kind' => 'back',
+            'heading' => $p->name . ' is back in stock', 'text' => 'You asked us to tell you. It’s back in our shop now, while it lasts.', 'button' => ['See it in the shop', $url], 'photo' => $p->photoUrl()],
+            $r->setting('notify_email') ?: $r->email);
+    }
+
     public function orderRefunded(\App\Models\Order $o): void
     {
         if ($o->email) {

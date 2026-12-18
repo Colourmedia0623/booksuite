@@ -87,6 +87,44 @@ class OrderController extends Controller
         ])->header('X-Robots-Tag', $type === 'table' ? 'noindex' : 'all');
     }
 
+    /** From the reminder email: their unpaid shop order, back in the basket to finish. */
+    public function resume(Restaurant $restaurant, string $token)
+    {
+        $o = Order::where('restaurant_id', $restaurant->id)->where('token', $token)->where('status', 'pending_payment')->with('items', 'shop')->first();
+        if (! $o) { return redirect()->route('public.shop', $restaurant); }
+        $cart = $o->items->map(fn ($i) => ['id' => $i->menu_item_id, 'name' => $i->name, 'unit' => (int) $i->unit_pence, 'qty' => (int) $i->qty, 'opts' => [], 'labels' => (array) ($i->options ?? []), 'notes' => (string) ($i->notes ?? '')])->all();
+        // Choices are matched by name again by the basket's server-side pricing; keep the indexes when we can.
+        foreach ($o->items as $k => $i) {
+            $m = \App\Models\MenuItem::find($i->menu_item_id);
+            foreach ((array) ($i->options ?? []) as $name) {
+                foreach ((array) ($m?->options ?? []) as $gi => $grp) { foreach ($grp['choices'] ?? [] as $ci => $c) { if (($c['name'] ?? '') === $name) { $cart[$k]['opts'][] = [$gi, $ci]; continue 3; } } }
+            }
+        }
+        $shop = $o->shop && $o->shop->visible ? $o->shop : null;
+        return response()->view('public.account.again', ['r' => $restaurant, 'cart' => $cart, 'key' => 'bs-cart-' . $restaurant->id . '-shop' . ($shop ? '-' . $shop->id : ''), 'to' => $shop ? $shop->url() : route('public.shop', $restaurant), 'missing' => []]);
+    }
+
+    /** "Email me when it's back" on a sold-out product. */
+    public function stockAlert(Request $request, Restaurant $restaurant)
+    {
+        $d = $request->validate(['product' => 'required|integer', 'email' => 'required|email|max:190']);
+        $p = \App\Models\MenuItem::where('restaurant_id', $restaurant->id)->whereIn('kind', ['product', 'hamper'])->findOrFail($d['product']);
+        \App\Models\StockAlert::updateOrCreate(['menu_item_id' => $p->id, 'email' => strtolower($d['email'])], ['restaurant_id' => $restaurant->id, 'sent_at' => null]);
+        return response()->json(['ok' => true, 'message' => 'Thanks. We’ll email you when ' . $p->name . ' is back.']);
+    }
+
+    /** Stars and a few words for something they bought, from their order page. Shown once the business approves it. */
+    public function review(Request $request, string $token)
+    {
+        $o = Order::where('token', $token)->where('paid', 'paid')->with('items', 'restaurant')->firstOrFail();
+        $d = $request->validate(['product' => 'required|integer', 'rating' => 'required|integer|min:1|max:5', 'text' => 'nullable|string|max:1000', 'name' => 'nullable|string|max:80']);
+        abort_unless($o->items->contains('menu_item_id', (int) $d['product']), 404);
+        \App\Models\ProductReview::updateOrCreate(['order_id' => $o->id, 'menu_item_id' => (int) $d['product']], [
+            'restaurant_id' => $o->restaurant_id, 'name' => mb_substr(trim((string) ($d['name'] ?? '')) ?: \Illuminate\Support\Str::before((string) $o->name, ' ') ?: 'A customer', 0, 80),
+            'rating' => (int) $d['rating'], 'text' => ($d['text'] ?? '') ?: null, 'status' => 'pending']);
+        return back()->with('ok', 'Thank you for your review. It’ll show once it’s been checked.');
+    }
+
     /** The basket's live total: money off, postage and gift voucher, without placing anything. */
     public function quote(Request $request, Restaurant $restaurant, Orders $orders)
     {

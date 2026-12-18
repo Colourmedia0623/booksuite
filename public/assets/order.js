@@ -398,6 +398,12 @@
 		var main = dlg.querySelector('[data-p-main]'), th = dlg.querySelector('[data-p-thumbs]');
 		main.hidden = !p.photos.length; if (p.photos.length) { main.src = p.photos[0]; main.alt = p.name; }
 		th.innerHTML = p.photos.length > 1 ? p.photos.map(function (u, i) { return '<button type="button" data-p-thumb="' + esc(u) + '" class="' + (i ? '' : 'on') + '" aria-label="Photo ' + (i + 1) + '"><img src="' + esc(u) + '" alt=""></button>'; }).join('') : '';
+		// Reviews, and other things from the same shelf.
+		var rv = dlg.querySelector('[data-p-reviews]');
+		rv.innerHTML = (p.stars ? '<p class="psheet-stars">' + '★★★★★'.slice(0, Math.round(p.stars[0])) + '☆☆☆☆☆'.slice(0, 5 - Math.round(p.stars[0])) + ' <small>' + p.stars[0] + ' from ' + p.stars[1] + (p.stars[1] === 1 ? ' review' : ' reviews') + '</small></p>' : '')
+			+ (p.reviews || []).map(function (x) { return '<blockquote><b>' + '★★★★★'.slice(0, x.r) + '</b> ' + esc(x.t || '') + '<cite>' + esc(x.n) + '</cite></blockquote>'; }).join('');
+		var sec = article.closest('.pm-sec'), rel = sec ? Array.prototype.filter.call(sec.querySelectorAll('[data-product]'), function (x) { return x !== article; }).slice(0, 4) : [];
+		dlg.querySelector('[data-p-related]').innerHTML = rel.length ? '<p class="lbl">You may also like</p><div class="psheet-rel">' + rel.map(function (x) { var q = JSON.parse(x.getAttribute('data-product')); return '<button type="button" data-p-rel="' + q.id + '">' + (q.photos[0] ? '<img src="' + esc(q.photos[0]) + '" alt="">' : '') + '<span>' + esc(q.name) + '</span><small>' + esc(q.price) + '</small></button>'; }).join('') + '</div>' : '';
 		var add = article.querySelector('[data-add]'), btn = dlg.querySelector('[data-p-add]');
 		btn.hidden = !add; btn.textContent = add && JSON.parse(add.getAttribute('data-add')).options.length ? 'Choose and add' : 'Add to basket';
 		if (push && p.url && history.pushState) { history.pushState({ p: p.id }, '', p.url); }
@@ -410,6 +416,16 @@
 		var t = e.target.closest('[data-p-thumb]');
 		if (t) { dlg.querySelector('[data-p-main]').src = t.getAttribute('data-p-thumb'); dlg.querySelectorAll('[data-p-thumb]').forEach(function (b) { b.classList.toggle('on', b === t); }); }
 		if (e.target.closest('[data-p-add]') && cur) { var a = cur.querySelector('[data-add]'); dlg.close(); if (a) { a.click(); } }
+		var rl = e.target.closest('[data-p-rel]');
+		if (rl) { var art = document.getElementById('p' + rl.getAttribute('data-p-rel')); if (art) { dlg.close(); open(art, true); } }
+		var al = e.target.closest('[data-alert]');
+		if (al) {
+			var ad = document.querySelector('[data-alert-dialog]'), art2 = al.closest('[data-product]');
+			ad.setAttribute('data-for', al.getAttribute('data-alert'));
+			ad.querySelector('[data-alert-name]').textContent = art2 ? JSON.parse(art2.getAttribute('data-product')).name : '';
+			ad.querySelector('[data-alert-msg]').hidden = true; ad.showModal();
+		}
+		if (e.target.closest('[data-alert-close]')) { document.querySelector('[data-alert-dialog]').close(); }
 	});
 	document.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.matches('img[data-open-product]')) { open(e.target.closest('[data-product]'), true); } });
 	dlg.addEventListener('close', function () { if (/\/p\/\d+\/?$/.test(location.pathname) && history.replaceState) { history.replaceState({}, '', listUrl); } });
@@ -417,4 +433,19 @@
 	// Arrived on a product's own link.
 	var m = location.pathname.match(/\/p\/(\d+)\/?$/);
 	if (m) { var a = document.getElementById('p' + m[1]); if (a) { a.scrollIntoView({ block: 'center' }); open(a, false); } }
+})();
+
+/* "Email me when it's back" */
+(function () {
+	var f = document.querySelector('[data-alert-form]'); if (!f) { return; }
+	var root = document.querySelector('[data-order]'), dlg = f.closest('dialog'), msg = f.querySelector('[data-alert-msg]');
+	f.addEventListener('submit', function (e) {
+		e.preventDefault();
+		fetch(root.getAttribute('data-alert-url'), { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content },
+			body: JSON.stringify({ product: +dlg.getAttribute('data-for'), email: f.email.value }) })
+			.then(function (r) { return r.json(); }).then(function (j) {
+				msg.textContent = j.message || (j.errors ? Object.values(j.errors)[0][0] : 'Something went wrong.'); msg.hidden = false; msg.className = j.ok ? 'ok' : 'err';
+				if (j.ok) { setTimeout(function () { dlg.close(); }, 1600); var b = document.querySelector('[data-alert="' + dlg.getAttribute('data-for') + '"]'); if (b) { b.textContent = 'We’ll email you'; b.disabled = true; } }
+			}).catch(function () { msg.textContent = 'No connection. Please try again.'; msg.hidden = false; });
+	});
 })();

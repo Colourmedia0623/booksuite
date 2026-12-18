@@ -23,6 +23,7 @@ document.querySelectorAll('[data-post-toggle]').forEach(function (c) { c.addEven
     <a href="{{ route('app.products', [$r, 'tab' => 'collections']) }}" class="{{ $tab === 'collections' ? 'on' : '' }}">Collections ({{ $collections->count() }})</a>
     <a href="{{ route('app.products', [$r, 'tab' => 'shops']) }}" class="{{ $tab === 'shops' ? 'on' : '' }}">Shops ({{ $shops->count() }})</a>
     <a href="{{ route('app.products', [$r, 'tab' => 'discounts']) }}" class="{{ $tab === 'discounts' ? 'on' : '' }}">Discount codes ({{ $codes->where('active', true)->count() }})</a>
+    <a href="{{ route('app.products', [$r, 'tab' => 'reviews']) }}" class="{{ $tab === 'reviews' ? 'on' : '' }}">Reviews @if ($n = $reviews->where('status', 'pending')->count())<span class="navcount">{{ $n }}</span>@endif</a>
   </nav>
   @if ($tab === 'products' && $total)
     <form method="get" class="row prod-search" style="gap:8px;flex-wrap:wrap;align-items:center">
@@ -78,6 +79,24 @@ document.querySelectorAll('[data-post-toggle]').forEach(function (c) { c.addEven
       <button class="btn btn-primary">@include('partials.icon', ['name' => 'plus']) Add shop</button>
     </form>
   @endif
+@elseif ($tab === 'reviews')
+  <p class="muted" style="max-width:820px;margin-top:0">Customers can rate what they bought from their order page. New reviews wait here until you show them in your shop.</p>
+  @forelse ($reviews as $rv)
+    <div class="card row" style="justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start">
+      <div style="flex:1;min-width:260px">
+        <b style="color:#c08a1e;letter-spacing:1px">{{ str_repeat('★', $rv->rating) }}{{ str_repeat('☆', 5 - $rv->rating) }}</b> · <b>{{ $rv->product?->name }}</b>
+        @if ($rv->text)<p style="margin:6px 0">“{{ $rv->text }}”</p>@endif
+        <small class="muted">{{ $rv->name }} · {{ $rv->created_at->format('j M Y') }}</small>
+      </div>
+      <div class="row" style="gap:6px;align-items:center">
+        {!! ['pending' => '<span class="badge badge-pending">Waiting</span>', 'shown' => '<span class="badge badge-confirmed">Shown</span>', 'hidden' => '<span class="badge">Hidden</span>'][$rv->status] ?? '' !!}
+        @if ($rv->status !== 'shown')<form method="post" action="{{ route('app.products.reviews.update', [$r, $rv]) }}">@csrf<input type="hidden" name="status" value="shown"><button class="btn btn-primary btn-sm">Show it</button></form>@endif
+        @if ($rv->status !== 'hidden')<form method="post" action="{{ route('app.products.reviews.update', [$r, $rv]) }}">@csrf<input type="hidden" name="status" value="hidden"><button class="btn btn-ghost btn-sm">Hide</button></form>@endif
+      </div>
+    </div>
+  @empty
+    <div class="card" style="text-align:center;padding:30px"><p class="muted" style="margin:0">No reviews yet.</p></div>
+  @endforelse
 @elseif ($tab === 'discounts')
   <p class="muted" style="max-width:820px;margin-top:0">Codes customers type at checkout, in your shops and on your takeaway. Gift vouchers work in the same box: no set-up needed.</p>
   @foreach ($codes as $dc)

@@ -6,6 +6,9 @@
 @section('content')
 @php
   use App\Models\MenuItem;
+  // Shop pages: stars and the latest approved reviews for each product.
+  $stars = ($shop ?? false) ? \App\Services\ShopMarketing::stars($r) : [];
+  $reviews = ($shop ?? false) ? \App\Models\ProductReview::where('restaurant_id', $r->id)->where('status', 'shown')->latest()->get()->groupBy('menu_item_id')->map(fn ($g) => $g->take(3)->map(fn ($x) => ['n' => $x->name, 'r' => $x->rating, 't' => $x->text])->values()) : collect();
   // Modern: the booking page's look, with the photo filling the left. Collection and delivery only.
   $embed = $embed ?? false;
   $modern = $type === 'collection' && ! $embed && $r->orderModern();
@@ -25,7 +28,7 @@
 @else
 <div class="bookpage">
 @endif
-  <div class="bookcard menucard ordercard {{ $modern ? 'om-card' : '' }}" data-order data-type="{{ $type }}" data-table="{{ $type === 'room' ? $stay->token : $table?->order_code }}" data-post="{{ route('public.order.place', $r) }}" data-shop="{{ $shopModel?->id }}" data-quote="{{ route('public.order.quote', $r) }}" data-key="bs-cart-{{ $r->id }}-{{ $shop ? 'shop' . ($shopModel ? '-' . $shopModel->id : '') : $type }}" data-zones="{{ json_encode($zones ?? []) }}">
+  <div class="bookcard menucard ordercard {{ $modern ? 'om-card' : '' }}" data-order data-type="{{ $type }}" data-table="{{ $type === 'room' ? $stay->token : $table?->order_code }}" data-post="{{ route('public.order.place', $r) }}" data-shop="{{ $shopModel?->id }}" data-alert-url="{{ route('public.shop.alert', $r) }}" data-quote="{{ route('public.order.quote', $r) }}" data-key="bs-cart-{{ $r->id }}-{{ $shop ? 'shop' . ($shopModel ? '-' . $shopModel->id : '') : $type }}" data-zones="{{ json_encode($zones ?? []) }}">
     <div class="bookcard-head"><h1>{{ $r->name }}</h1><p>{{ $type === 'table' ? 'Order to ' . $table->name : ($type === 'room' ? 'Room service · ' . ($stay->unit?->name ?? 'your room') : $modesLabel) }}</p></div>
     <div class="bookcard-body">
       @if (! $open)
@@ -39,9 +42,10 @@
               @continue($sec->items->isEmpty())
               <section class="pm-sec">@if ($sec->photoUrl())<img class="pm-secpic" src="{{ $sec->photoUrl() }}" alt="{{ $sec->name }}" loading="lazy">@endif<h2>{{ $sec->name }}</h2>
                 @foreach ($sec->items as $it)
-                  <article class="pm-item {{ $it->available ? '' : 'soldout' }}" id="p{{ $it->id }}" @if ($shop) data-product="{{ json_encode(['id' => $it->id, 'name' => $it->name, 'desc' => $it->description, 'photos' => $it->gallery(), 'price' => ($it->hasVariants() ? 'From ' : '') . $it->price(), 'allergens' => $it->allergens ? 'Contains ' . collect($it->allergens)->map(fn ($a) => strtolower(MenuItem::ALLERGENS[$a] ?? $a))->implode(', ') . '.' : '', 'url' => $shopModel ? route('public.shop.product', [$r, $shopModel->slug, $it->id]) : null]) }}" @endif>
+                  <article class="pm-item {{ $it->available ? '' : 'soldout' }}" id="p{{ $it->id }}" @if ($shop) data-product="{{ json_encode(['id' => $it->id, 'name' => $it->name, 'desc' => $it->description, 'photos' => $it->gallery(), 'price' => ($it->hasVariants() ? 'From ' : '') . $it->price(), 'allergens' => $it->allergens ? 'Contains ' . collect($it->allergens)->map(fn ($a) => strtolower(MenuItem::ALLERGENS[$a] ?? $a))->implode(', ') . '.' : '', 'url' => $shopModel ? route('public.shop.product', [$r, $shopModel->slug, $it->id]) : null, 'stars' => $stars[$it->id] ?? null, 'reviews' => $reviews[$it->id] ?? []]) }}" @endif>
                     @if ($it->photoUrl())<img src="{{ $it->photoUrl() }}" alt="" loading="lazy" @if ($shop) data-open-product role="button" tabindex="0" @endif>@endif
                     <div class="pm-body">
+                      @if ($shop && isset($stars[$it->id]))<div class="pm-stars" aria-label="{{ $stars[$it->id][0] }} out of 5">{{ str_repeat('★', (int) round($stars[$it->id][0])) }}{{ str_repeat('☆', 5 - (int) round($stars[$it->id][0])) }} <small>({{ $stars[$it->id][1] }})</small></div>@endif
                       <div class="pm-top"><h3>@if ($shop)<a href="{{ $shopModel ? route('public.shop.product', [$r, $shopModel->slug, $it->id]) : '#p' . $it->id }}" data-open-product>{{ $it->name }}</a>@else{{ $it->name }}@endif</h3><span class="pm-price">{{ $it->hasVariants() ? 'from ' : '' }}{{ $it->price() }}</span></div>
                       <div class="pm-tags">@foreach ($it->dietary ?? [] as $dk)<span class="diet" title="{{ MenuItem::DIETARY[$dk][1] ?? $dk }}">{{ MenuItem::DIETARY[$dk][0] ?? $dk }}</span>@endforeach</div>
                       @if ($it->description)<p>{{ $it->description }}</p>@endif
@@ -50,6 +54,7 @@
                     <div class="pm-add">
                       @if ($it->available)
                         <button type="button" class="btn btn-primary btn-sm" data-add="{{ json_encode(['id' => $it->id, 'name' => $it->name, 'price' => (int) $it->price_pence, 'options' => $it->options ?? []]) }}">Add</button>
+                      @elseif ($shop)<span class="pm-out">Sold out</span><button type="button" class="btn btn-ghost btn-sm pm-alert" data-alert="{{ $it->id }}">Email me when it’s back</button>
                       @else<span class="pm-out">Sold out</span>@endif
                     </div>
                   </article>
@@ -70,7 +75,18 @@
             <p class="psheet-price" data-p-price></p>
             <div class="psheet-desc" data-p-desc></div>
             <p class="muted" style="font-size:13px" data-p-allergens></p>
+            <div class="psheet-reviews" data-p-reviews></div>
+            <div class="psheet-related" data-p-related></div>
             <div class="row" style="gap:8px;margin-top:12px"><button class="btn btn-ghost" value="cancel">Back to the shop</button><button type="button" class="btn btn-primary" style="flex:1" data-p-add>Add to basket</button></div>
+          </form>
+        </dialog>
+        <dialog class="sheet" data-alert-dialog>
+          <form data-alert-form>
+            <h2 style="margin-top:0">Email me when it’s back</h2>
+            <p class="muted" data-alert-name></p>
+            <label class="field"><span>Your email</span><input type="email" name="email" required maxlength="190" autocomplete="email" value="{{ ($me ?? null)?->email }}"></label>
+            <p class="err" data-alert-msg hidden></p>
+            <div class="row" style="gap:8px"><button type="button" class="btn btn-ghost" data-alert-close>Cancel</button><button class="btn btn-primary" style="flex:1">Tell me</button></div>
           </form>
         </dialog>
         @endif

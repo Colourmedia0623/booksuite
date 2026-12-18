@@ -22,7 +22,7 @@ class ProductsController extends Controller
 {
     public function index(Request $request, Restaurant $restaurant)
     {
-        $tab = in_array($request->query('tab'), ['collections', 'shops', 'discounts'], true) ? $request->query('tab') : 'products';
+        $tab = in_array($request->query('tab'), ['collections', 'shops', 'discounts', 'reviews'], true) ? $request->query('tab') : 'products';
         $collections = $restaurant->collections()->withCount('products')->get();
         $q = trim((string) $request->query('q', ''));
         $in = (int) $request->query('collection');
@@ -34,7 +34,8 @@ class ProductsController extends Controller
             ->orderBy('name')->get();
         return view('app.products', ['restaurant' => $restaurant, 'tab' => $tab, 'collections' => $collections, 'products' => $products, 'q' => $q, 'in' => $in,
             'total' => $this->products($restaurant)->count(), 'shop' => $restaurant->productsMenu(), 'shops' => $restaurant->shops()->get(),
-            'codes' => \App\Models\DiscountCode::where('restaurant_id', $restaurant->id)->orderByDesc('active')->orderBy('code')->get()]);
+            'codes' => \App\Models\DiscountCode::where('restaurant_id', $restaurant->id)->orderByDesc('active')->orderBy('code')->get(),
+            'reviews' => \App\Models\ProductReview::where('restaurant_id', $restaurant->id)->with('product')->orderByRaw("status = 'pending' desc")->latest()->limit(100)->get()]);
     }
 
     // ---- Products -----------------------------------------------------------
@@ -449,6 +450,15 @@ class ProductsController extends Controller
         abort_unless($code->restaurant_id === $restaurant->id, 404);
         $code->delete();
         return redirect()->route('app.products', [$restaurant, 'tab' => 'discounts'])->with('ok', 'Code ' . $code->code . ' deleted.');
+    }
+
+    /** Show or hide a customer's review. */
+    public function review(Request $request, Restaurant $restaurant, \App\Models\ProductReview $review)
+    {
+        abort_unless($review->restaurant_id === $restaurant->id, 404);
+        $d = $request->validate(['status' => 'required|in:shown,hidden']);
+        $review->update(['status' => $d['status']]);
+        return back()->with('ok', $d['status'] === 'shown' ? 'Review shown in your shop.' : 'Review hidden.');
     }
 
     // ---- Helpers ----------------------------------------------------------------
