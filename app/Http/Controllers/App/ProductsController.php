@@ -129,7 +129,7 @@ class ProductsController extends Controller
         $by = auth()->user()?->name;
         Hampers::$busy = true;
         try {
-            DB::transaction(function () use ($request, $restaurant, $inventory, $item, $d, $hamper, $linked, $own, $diet, $by) {
+            DB::transaction(function () use ($request, $restaurant, $inventory, $item, $d, $hamper, $linked, $own, $diet, $by, $variants) {
                 $isNew = ! $item->exists;
                 $item->fill([
                     'kind' => $d['kind'], 'name' => $d['name'], 'description' => $d['description'] ?? null,
