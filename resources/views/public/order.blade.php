@@ -11,7 +11,7 @@
   $reviews = ($shop ?? false) ? \App\Models\ProductReview::where('restaurant_id', $r->id)->where('status', 'shown')->latest()->get()->groupBy('menu_item_id')->map(fn ($g) => $g->take(3)->map(fn ($x) => ['n' => $x->name, 'r' => $x->rating, 't' => $x->text])->values()) : collect();
   // Modern: the booking page's look, with the photo filling the left. Collection and delivery only.
   $embed = $embed ?? false;
-  $modern = $type === 'collection' && ! $embed && $r->orderModern();
+  $modern = $type === 'collection' && ! $embed && ($r->orderModern() || isset($collectionPage));
   if ($modern) {
     $D = \App\Support\DesignKit::resolve($r, 'booking'); $ds = $D['style'];
     $vars = '--bp-bg:' . $ds['bg'] . ';--bp-panel:' . $ds['panel'] . ';--bp-radius:' . $ds['radius'] . 'px;--bp-head:' . $ds['headFont'] . ';--bp-body:' . $ds['bodyFont'] . ';--brand:' . $ds['accent'] . ';--brand-soft:' . $ds['accent'] . '1f;--brand-ink:' . $ds['accentInk'] . ';--w-text:' . $ds['ink'] . ';';
@@ -20,11 +20,12 @@
 @if ($modern)
 <div class="bm bm-full om" style="{{ $vars }}">
   <div class="bm-split">
-    <div class="sh-hero bm-hero">@include('public.partials.hero-media', ['fallback' => $D['photo']])</div>
+    <div class="sh-hero bm-hero">@include('public.partials.hero-media', ['fallback' => $D['photo'], 'only' => isset($collectionPage) ? $collectionPage->photoUrl() : null])</div>
     <div class="bm-side">
       <div class="om-brand">@if ($D['logo'])<img src="{{ $D['logo'] }}" alt="{{ $r->name }}" class="bm-logo">@else<span class="sh-name">{{ $r->name }}</span>@endif</div>
       <div class="bm-progress" aria-hidden="true"><i class="on"></i><i></i><i></i></div>
-      <h1 class="bm-big">@if ($shop){{ $shopModel?->name ?: 'Our shop' }}. <span>{{ $shopModel?->intro ?: 'From our counter and shelves, ready to collect' . (in_array('delivery', $modes ?? [], true) ? ' or delivered' : '') . '.' }}</span>@else{{ $modesLabel }}. <span>Choose your food, we’ll have it ready.</span>@endif</h1>
+      <h1 class="bm-big">@if (isset($collectionPage)){{ $collectionPage->name }}. <span>{{ $collectionPage->description ?: ($shopModel?->name ?: 'Our shop') . '.' }}</span>@elseif ($shop){{ $shopModel?->name ?: 'Our shop' }}. <span>{{ $shopModel?->intro ?: 'From our counter and shelves, ready to collect' . (in_array('delivery', $modes ?? [], true) ? ' or delivered' : '') . '.' }}</span>@else{{ $modesLabel }}. <span>Choose your food, we’ll have it ready.</span>@endif</h1>
+      @isset($collectionPage)@if ($shopModel)<p style="margin:-6px 0 14px"><a href="{{ $shopModel->url() }}">← See everything in {{ $shopModel->name }}</a></p>@endif @endisset
 @else
 <div class="bookpage">
 @endif
@@ -40,7 +41,7 @@
           <div class="pm-menu" data-menu-id="{{ $m->id }}" @unless ($loop->first) hidden @endunless>
             @foreach ($m->sections as $sec)
               @continue($sec->items->isEmpty())
-              <section class="pm-sec">@if ($sec->photoUrl())<img class="pm-secpic" src="{{ $sec->photoUrl() }}" alt="{{ $sec->name }}" loading="lazy">@endif<h2>{{ $sec->name }}</h2>
+              <section class="pm-sec">@if ($sec->photoUrl() && ! isset($collectionPage))<img class="pm-secpic" src="{{ $sec->photoUrl() }}" alt="{{ $sec->name }}" loading="lazy">@endif<h2>{{ $sec->name }}</h2>
                 @foreach ($sec->items as $it)
                   <article class="pm-item {{ $it->available ? '' : 'soldout' }}" id="p{{ $it->id }}" @if ($shop) data-product="{{ json_encode(['id' => $it->id, 'name' => $it->name, 'desc' => $it->description, 'photos' => $it->gallery(), 'price' => ($it->hasVariants() ? 'From ' : '') . $it->shownPrice($r), 'allergens' => $it->allergens ? 'Contains ' . collect($it->allergens)->map(fn ($a) => strtolower(MenuItem::ALLERGENS[$a] ?? $a))->implode(', ') . '.' : '', 'url' => $shopModel ? route('public.shop.product', [$r, $shopModel->slug, $it->id]) : null, 'stars' => $stars[$it->id] ?? null, 'reviews' => $reviews[$it->id] ?? []]) }}" @endif>
                     @if ($it->photoUrl())<img src="{{ $it->photoUrl() }}" alt="" loading="lazy" @if ($shop) data-open-product role="button" tabindex="0" @endif>@endif

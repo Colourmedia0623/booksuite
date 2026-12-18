@@ -18,5 +18,15 @@ class Collection extends Model
         return $this->belongsToMany(MenuItem::class, 'collection_items')->withPivot('sort')->orderByPivot('sort')->orderBy('menu_items.name');
     }
 
+    /** Its own page in the shop: the shop that shows it (or the first shop), opened on just this collection. */
+    public function shopUrl(): ?string
+    {
+        $r = $this->restaurant ?? Restaurant::find($this->restaurant_id);
+        if (! $r) { return null; }
+        $shops = $r->shops()->where('visible', true)->get();
+        $s = $shops->first(fn ($s) => ! $s->collectionIds() || in_array((int) $this->id, $s->collectionIds(), true)) ?? $shops->first();
+        return $s ? route('public.shop.collection', [$r, $s->slug, $this->id]) : null;
+    }
+
     public function photoUrl(): ?string { return $this->photo ? \Illuminate\Support\Facades\Storage::disk('public')->url($this->photo) : null; }
 }

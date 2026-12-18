@@ -2,7 +2,7 @@
 @php $r = $restaurant; $order = $c->exists ? $c->products()->get() : collect(); @endphp
 @section('title', $c->exists ? $c->name : 'New collection')
 @section('heading', $c->exists ? $c->name : 'New collection')
-@section('actions')<a class="btn btn-ghost" href="{{ route('app.products', [$r, 'tab' => 'collections']) }}">← All collections</a>@endsection
+@section('actions')@if ($c->exists && $c->visible && $r->allows('shop') && ($u = $c->shopUrl()))<a class="btn btn-ghost" href="{{ $u }}" target="_blank" rel="noopener">View in your shop ↗</a>@endif <a class="btn btn-ghost" href="{{ route('app.products', [$r, 'tab' => 'collections']) }}">← All collections</a>@endsection
 @section('content')
 <form method="post" enctype="multipart/form-data" action="{{ $c->exists ? route('app.products.collections.update', [$r, $c]) : route('app.products.collections.store', $r) }}" class="grid-2" style="gap:18px;align-items:start">@csrf
   <input type="hidden" name="items_sent" value="1">
@@ -34,6 +34,7 @@
   <div>
     <div class="card">
       <h2>Photo <small class="muted">(optional)</small></h2>
+      <p class="muted" style="font-size:13px;margin-top:0">Shown on the left of the collection’s own shop page, and as a banner above it in the shop. A tall or square photo works best.</p>
       @if ($c->photoUrl())
         <img src="{{ $c->photoUrl() }}" alt="" style="width:100%;border-radius:12px;margin-bottom:10px">
         <label class="check"><input type="checkbox" name="remove_photo" value="1"> Remove this photo</label>

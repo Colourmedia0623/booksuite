@@ -27,13 +27,13 @@ class Orders
      * The online shop, shaped like a menu so the order page shows it: one "menu" whose sections are the
      * visible collections, each with its products (a product in two collections shows in both).
      */
-    public function shop(Restaurant $r, ?\App\Models\Shop $shop = null)
+    public function shop(Restaurant $r, ?\App\Models\Shop $shop = null, ?int $collection = null)
     {
         $menu = $r->menus()->where('kind', 'products')->where('visible', true)->first();
         if (! $menu) { return collect(); }
         // One of several shops: only its collections, in its order.
         $only = $shop ? $shop->collectionIds() : null;
-        $cols = $r->collections()->where('visible', true)->when($only !== null, fn ($q) => $q->whereIn('id', $only ?: [0]))->with(['products' => fn ($q) => $q->with('recipe.stockItem', 'photos')])->get();
+        $cols = $r->collections()->where('visible', true)->when($only !== null && ! $collection, fn ($q) => $q->whereIn('id', $only ?: [0]))->when($collection, fn ($q) => $q->whereKey($collection))->with(['products' => fn ($q) => $q->with('recipe.stockItem', 'photos')])->get();
         if ($only) { $cols = $cols->sortBy(fn ($c) => array_search((int) $c->id, $only, true))->values(); }
         $secs = $cols->map(function ($c) {
             $s = new \App\Models\MenuSection(['name' => $c->name, 'note' => $c->description, 'photo' => $c->photo]);

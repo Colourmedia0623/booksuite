@@ -137,6 +137,7 @@ document.querySelectorAll('[data-post-toggle]').forEach(function (c) { c.addEven
               @if ($mgr)
                 <form method="post" action="{{ route('app.products.move', $r) }}">@csrf<input type="hidden" name="collection" value="{{ $c->id }}"><button class="btn btn-ghost btn-sm" name="dir" value="up" aria-label="Move {{ $c->name }} up" @disabled($loop->first)>↑</button><button class="btn btn-ghost btn-sm" name="dir" value="down" aria-label="Move {{ $c->name }} down" @disabled($loop->last)>↓</button></form>
                 <a class="btn btn-ghost btn-sm" href="{{ route('app.products.collections.edit', [$r, $c]) }}">Edit</a>
+                @if ($c->visible && $r->allows('shop') && ($u = $c->shopUrl()))<a class="btn btn-ghost btn-sm" href="{{ $u }}" target="_blank" rel="noopener" aria-label="View {{ $c->name }} in your shop">View ↗</a>@endif
               @endif
             </div></td>
           </tr>

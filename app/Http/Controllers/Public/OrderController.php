@@ -51,6 +51,19 @@ class OrderController extends Controller
         return $this->page($restaurant, 'collection', null, $orders, null, $request->boolean('embed'), $s ?: true);
     }
 
+    /** A collection's own page: the shop showing just that collection, with its photo filling the left. */
+    public function shopCollection(Request $request, Restaurant $restaurant, Orders $orders, string $shop, int $collection)
+    {
+        abort_unless($restaurant->allows('shop'), 404);
+        $s = $restaurant->shops()->where('visible', true)->where('slug', $shop)->firstOrFail();
+        $c = $restaurant->collections()->where('visible', true)->findOrFail($collection);
+        $request->attributes->set('only_collection', (int) $c->id);
+        view()->share('collectionPage', $c);
+        view()->share('productMeta', ['title' => $c->name . ' · ' . $s->name . ' · ' . $restaurant->name, 'description' => mb_substr((string) $c->description, 0, 160), 'image' => $c->photoUrl()]);
+        abort_if($orders->shop($restaurant, $s, (int) $c->id)->isEmpty(), 404);
+        return $this->page($restaurant, 'collection', null, $orders, null, $request->boolean('embed'), $s);
+    }
+
     /** A product's own link: the shop, opened on that product (the page's title and description are the product's). */
     public function shopProduct(Request $request, Restaurant $restaurant, Orders $orders, string $shop, int $product)
     {
@@ -79,7 +92,7 @@ class OrderController extends Controller
         }
         return response()->view('public.order', [
             'r' => $r, 'type' => $type, 'table' => $table, 'stay' => $stay, 'open' => $open,
-            'menus' => $open ? ($shop ? $orders->shop($r, $shopModel) : $orders->menus($r, ! in_array($type, ['table', 'room'], true))) : collect(), 'slots' => $slots, 'pay' => $pay,
+            'menus' => $open ? ($shop ? $orders->shop($r, $shopModel, request()->attributes->get('only_collection')) : $orders->menus($r, ! in_array($type, ['table', 'room'], true))) : collect(), 'slots' => $slots, 'pay' => $pay,
             'shop' => $shop, 'shopModel' => $shopModel,
             'me' => $type === 'collection' && ! $embed ? app(AccountController::class)->current(request(), $r) : null,
             'accounts' => $shop && ! $embed && AccountController::accountsOn($r),
