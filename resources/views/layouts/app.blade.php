@@ -130,8 +130,11 @@
         <div class="nav-sec">Food &amp; orders</div>
         @if ($r->allows('pos'))<a class="{{ request()->routeIs('app.tills*') ? '' : $is('app.till*') }}" href="{{ auth()->user()->can_($r, 'manager') && ! $r->posStaff()->exists() ? route('app.till.staff', $r) : route('app.till', $r) }}">@include('partials.icon', ['name' => 'register']) Till</a>@endif
         @if ($r->allows('pos'))<a class="{{ $is('app.kds*') }}" href="{{ route('app.kds', $r) }}">@include('partials.icon', ['name' => 'grid']) Kitchen screen</a>@endif
-        @if ($r->allows('ordering'))@php $liveOrders = $r->orders()->where('status', 'new')->count(); @endphp
-        <a class="{{ $is('app.orders*') }}" href="{{ route('app.orders', $r) }}">@include('partials.icon', ['name' => 'bag']) Orders @if ($liveOrders)<span class="navcount">{{ $liveOrders }}</span>@endif</a>@endif
+        @if ($r->allows('ordering'))@php $liveOrders = $r->orders()->where('status', 'new')->whereNull('shop_id')->where('type', '!=', 'post')->count(); @endphp
+        <a class="{{ $is('app.orders*') }}" href="{{ route('app.orders', $r) }}">@include('partials.icon', ['name' => 'bag']) Orders @if ($liveOrders)<span class="navcount">{{ $liveOrders }}</span>@endif</a>
+        @php $toPack = \App\Models\Shop::where('restaurant_id', $r->id)->exists() ? \App\Models\Order::where('restaurant_id', $r->id)->where(fn ($q) => $q->whereNotNull('shop_id')->orWhere('type', 'post'))->whereIn('status', ['new', 'preparing'])->whereNull('packed_at')->count() : null; @endphp
+        @if ($toPack !== null)<a class="{{ $is('app.shop-orders*') }}" href="{{ route('app.shop-orders', $r) }}">@include('partials.icon', ['name' => 'gift']) Shop orders @if ($toPack)<span class="navcount">{{ $toPack }}</span>@endif</a>@endif
+        @endif
         @if ($mgr && $r->allows('stock'))@php $lowStock = $r->stockItems()->where('active', true)->where('track', true)->whereNotNull('par')->whereColumn('on_hand', '<', 'par')->count(); @endphp
         <a class="{{ $is('app.stock*') }}" href="{{ route('app.stock', $r) }}">@include('partials.icon', ['name' => 'box']) Stock @if ($lowStock)<span class="navcount" title="Running low">{{ $lowStock }}</span>@endif</a>@endif
         @if ($r->allows('pos') && auth()->user()->can_($r, 'manager'))<a class="{{ $is('app.tills*') }}{{ $is('app.zreport') }}" href="{{ route('app.tills', $r) }}">@include('partials.icon', ['name' => 'pound']) Tills &amp; cash-up</a>@endif

@@ -50,6 +50,25 @@ class Notifier
         }
     }
 
+    /** A shop order sent by post: an email with the tracking. */
+    public function orderSent(\App\Models\Order $o): void
+    {
+        if ($o->email) {
+            $r = $o->restaurant;
+            $w = \App\Support\Wording::email($r, 'order_sent', ['number' => $o->number, 'restaurant' => $r->name]);
+            $this->mail($o->email, $w['subject'], 'mail.order', ['o' => $o->load('items'), 'r' => $r, 'kind' => 'sent', 'w' => $w], $r->setting('notify_email') ?: $r->email);
+        }
+    }
+
+    public function orderRefunded(\App\Models\Order $o): void
+    {
+        if ($o->email) {
+            $r = $o->restaurant;
+            $w = \App\Support\Wording::email($r, 'order_refunded', ['number' => $o->number, 'restaurant' => $r->name]);
+            $this->mail($o->email, $w['subject'], 'mail.order', ['o' => $o->load('items'), 'r' => $r, 'kind' => 'refunded', 'w' => $w], $r->setting('notify_email') ?: $r->email);
+        }
+    }
+
     /** Collection order ready: text if we can, otherwise email. */
     public function orderReady(\App\Models\Order $o): void
     {

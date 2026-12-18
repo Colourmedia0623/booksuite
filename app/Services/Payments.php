@@ -721,6 +721,17 @@ class Payments
         }
     }
 
+    /** Refunds a card-paid order, in full or part (pence). False when there's no card payment to refund. */
+    public function refundOrder(\App\Models\Order $o, int $amount): bool
+    {
+        $r = $o->restaurant;
+        if (! $o->stripe_pi || ! $this->enabled($r) || $amount <= 0) {
+            return false;
+        }
+        $this->stripe($r)->refunds->create([...$this->refundExtra($r), 'payment_intent' => $o->stripe_pi, 'amount' => $amount, 'metadata' => ['order_id' => $o->id]]);
+        return true;
+    }
+
     public function refund(Booking $b): bool
     {
         if (! $b->stripe_pi || ! $this->enabled($b->restaurant)) {

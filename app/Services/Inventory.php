@@ -95,6 +95,20 @@ class Inventory
         $this->apply($i->check->restaurant_id, $use, 1, 'return', 'Bill #' . $i->check->number . ' void', $by);
     }
 
+    /** A cancelled or returned online order: its stock goes back. */
+    public function orderReturned(Order $o): void
+    {
+        $use = [];
+        foreach ($o->items as $i) {
+            if ($i->menu_item_id && ($m = MenuItem::with('recipe')->find($i->menu_item_id))) {
+                foreach ($this->usage($m, $i->options ?? []) as $sid => $q) {
+                    $use[$sid] = ($use[$sid] ?? 0) + $q * $i->qty;
+                }
+            }
+        }
+        $this->apply($o->restaurant_id, $use, 1, 'return', 'Order #' . $o->number . ' refunded', null);
+    }
+
     /** An online order has gone to the kitchen. */
     public function orderPlaced(Order $o): void
     {

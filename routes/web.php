@@ -380,6 +380,12 @@ Route::middleware('auth')->group(function () {
             Route::post('/orders/settings', [\App\Http\Controllers\App\OrderController::class, 'settings'])->middleware('role:manager')->name('orders.settings');
             Route::post('/orders/block-times', [\App\Http\Controllers\App\OrderController::class, 'blockTimes'])->name('orders.block');
             Route::post('/orders/{order}/status', [\App\Http\Controllers\App\OrderController::class, 'status'])->name('orders.status');
+            Route::get('/shop-orders', [\App\Http\Controllers\App\ShopOrdersController::class, 'index'])->name('shop-orders');
+            Route::get('/shop-orders/pick', [\App\Http\Controllers\App\ShopOrdersController::class, 'pick'])->name('shop-orders.pick');
+            Route::post('/shop-orders/{order}/packed', [\App\Http\Controllers\App\ShopOrdersController::class, 'packed'])->name('shop-orders.packed');
+            Route::post('/shop-orders/{order}/sent', [\App\Http\Controllers\App\ShopOrdersController::class, 'sent'])->name('shop-orders.sent');
+            Route::post('/shop-orders/{order}/done', [\App\Http\Controllers\App\ShopOrdersController::class, 'done'])->name('shop-orders.done');
+            Route::post('/shop-orders/{order}/refund', [\App\Http\Controllers\App\ShopOrdersController::class, 'refund'])->middleware('role:manager')->name('shop-orders.refund');
         });
         Route::get('/groups', [\App\Http\Controllers\App\GroupController::class, 'index'])->name('groups');
         Route::get('/groups/{enquiry}', [\App\Http\Controllers\App\GroupController::class, 'show'])->name('groups.show');

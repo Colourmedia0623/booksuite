@@ -18,7 +18,7 @@ class OrderController extends Controller
 
     public function feed(Restaurant $restaurant)
     {
-        $orders = $restaurant->orders()->with(['items', 'table'])
+        $orders = $restaurant->orders()->with(['items', 'table'])->whereNull('shop_id')->where('type', '!=', 'post')
             ->where(fn ($q) => $q->whereIn('status', ['new', 'preparing', 'ready'])->orWhere(fn ($q2) => $q2->whereIn('status', ['done', 'cancelled'])->where('updated_at', '>=', now()->subMinutes(45))))
             ->orderBy('placed_at')->limit(200)->get();
         return response()->json([

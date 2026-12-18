@@ -5,15 +5,22 @@
   if ($kind === 'ready') {
       $w ??= \App\Support\Wording::email($r, 'order_ready', ['number' => $o->number, 'restaurant' => $r->name]);
       $kicker = 'Order ready';
+  } elseif ($kind === 'sent') {
+      $w ??= \App\Support\Wording::email($r, 'order_sent', ['number' => $o->number, 'restaurant' => $r->name]);
+      $kicker = 'On its way';
+  } elseif ($kind === 'refunded') {
+      $w ??= \App\Support\Wording::email($r, 'order_refunded', ['number' => $o->number, 'restaurant' => $r->name]);
+      $kicker = 'Refund';
   } else {
       $w ??= \App\Support\Wording::email($r, 'order_placed', ['name' => $o->name, 'number' => $o->number, 'restaurant' => $r->name]);
       $kicker = 'Order confirmation';
   }
   $how = $o->type === 'kiosk' ? 'We’ll call number ' . $o->number . ' when it’s ready' . ($o->phone ? ', and send you a text.' : '.')
     : ($o->type === 'collection' ? 'Collect it at ' . ($o->collect_at?->format('g:ia') ?? 'the time you chose') . '.'
+    : ($o->type === 'post' ? ($o->dispatched_at ? 'Sent' . ($o->carrier ? ' with ' . $o->carrier : '') . ' to ' : 'We’ll post it to ') . $o->address . ', ' . $o->town . ' ' . $o->postcode . '.' . ($o->tracking ? ' Tracking: ' . $o->tracking . '.' : '')
     : ($o->type === 'delivery' ? 'We’ll deliver it to ' . $o->address . ', ' . $o->postcode . ' at about ' . ($o->collect_at?->format('g:ia') ?? 'the time you chose') . '.'
-    : 'We’ll bring it to ' . ($o->table?->name ?? 'your table') . '.'));
-  $type = ['collection' => 'Collection', 'delivery' => 'Delivery', 'kiosk' => 'Counter', 'table' => 'At your table'][$o->type] ?? ucfirst((string) $o->type);
+    : 'We’ll bring it to ' . ($o->table?->name ?? 'your table') . '.')));
+  $type = ['collection' => 'Collection', 'delivery' => 'Delivery', 'kiosk' => 'Counter', 'table' => 'At your table', 'post' => 'By post'][$o->type] ?? ucfirst((string) $o->type);
 @endphp
 @extends('mail.pro', ['r' => $r, 'kicker' => $kicker, 'title' => $w['heading'], 'preheader' => $w['heading'] . ' · order ' . $o->number])
 @section('body')

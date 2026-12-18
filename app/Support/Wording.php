@@ -40,6 +40,10 @@ class Wording
             'subject' => 'Your order #{number} is ready', 'heading' => 'Order #{number} is ready to collect.', 'text' => ''],
         'order_out' => ['label' => 'Delivery on its way', 'when' => 'Delivery orders, if there’s no mobile number', 'fills' => ['number' => 'Order number', 'restaurant' => 'Your restaurant'],
             'subject' => 'Your order #{number} is on its way', 'heading' => 'Order #{number} is on its way.', 'text' => ''],
+        'order_sent' => ['label' => 'Shop order sent', 'when' => 'Shop orders sent by post', 'fills' => ['number' => 'Order number', 'restaurant' => 'Your restaurant'],
+            'subject' => 'Your order #{number} from {restaurant} is on its way', 'heading' => 'Order #{number} is on its way.', 'text' => 'It’s packed and with the courier. Here’s how to track it.'],
+        'order_refunded' => ['label' => 'Order refunded', 'when' => 'When you refund a shop order', 'fills' => ['number' => 'Order number', 'restaurant' => 'Your restaurant'],
+            'subject' => 'Refund for order #{number}, {restaurant}', 'heading' => 'We’ve refunded order #{number}.', 'text' => 'Card refunds take a few days to reach your account. Anything paid by gift voucher is back on the voucher.'],
         'enquiry_ack' => ['label' => 'Group enquiry received', 'when' => 'When someone sends a group enquiry', 'fills' => ['name' => 'Their name', 'party' => 'Number of people', 'date' => 'Date', 'restaurant' => 'Your restaurant'],
             'subject' => 'We’ve got your enquiry, {restaurant}', 'heading' => 'Thanks for your enquiry for {party} on {date}.', 'text' => 'We’ll check what we can do and email you back soon. If anything changes, just reply to this email.'],
     ];
