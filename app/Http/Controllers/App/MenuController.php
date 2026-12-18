@@ -21,7 +21,7 @@ class MenuController extends Controller
         $menu = $menus->firstWhere('id', (int) $request->query('menu')) ?? $menus->first();
         $menu?->load('sections.items');
         $others = $menu ? MenuItem::where('restaurant_id', $restaurant->id)->with('section.menu')->get()
-            ->filter(fn ($i) => $i->section && $i->section->menu && $i->section->menu_id !== $menu->id)
+            ->filter(fn ($i) => $i->section && $i->section->menu && $i->section->menu_id !== $menu->id && ! $i->isProduct())
             ->sortBy(fn ($i) => sprintf('%05d-%05d-%05d', $i->section->menu->sort, $i->section->sort, $i->sort))
             ->groupBy(fn ($i) => $i->section->menu->name . ' · ' . $i->section->name) : collect();
         return view('app.menu', ['menus' => $menus, 'menu' => $menu, 'others' => $others, 'allSections' => $this->sections($restaurant, false)]);

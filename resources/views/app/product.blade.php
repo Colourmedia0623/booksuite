@@ -1,8 +1,8 @@
 @extends('layouts.app')
 @php
   $r = $restaurant; $hamper = $item->kind === 'hamper'; $noun = $hamper ? 'hamper' : 'product';
-  $inv = $item->exists ? $item->inventory() : ['mode' => 'own', 'line' => null, 'item' => null];
-  $mode = old('inventory', $hamper ? 'none' : $inv['mode']);
+  $inv = $item->exists ? $item->inventory() : ['mode' => 'new', 'line' => null, 'item' => null];
+  $mode = old('inventory', $hamper ? 'none' : ($item->exists ? $inv['mode'] : 'own'));
   $inIds = collect(old('collections', $item->collections->pluck('id')->all()))->map(fn ($v) => (int) $v)->all();
   $tx = \App\Support\Region::of($r);
   $qty = fn ($n) => rtrim(rtrim(number_format((float) $n, 3, '.', ''), '0'), '.');
