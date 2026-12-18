@@ -41,7 +41,7 @@
     @else
       @php
         $vs = collect(old('variants', collect($item->variants ?? [])->map(fn ($v) => ['name' => $v['name'], 'price' => number_format($v['price_pence'] / 100, 2, '.', ''), 'sku' => $v['sku'] ?? '', 'barcode' => $v['barcode'] ?? '',
-          'on_hand' => ($si = \App\Models\StockItem::where('menu_item_id', $item->id)->where('variant', $v['name'])->first()) ? rtrim(rtrim(number_format((float) $si->on_hand, 3, '.', ''), '0'), '.') : ''])->all())));
+          'on_hand' => ($si = \App\Models\StockItem::where('menu_item_id', $item->id)->where('variant', $v['name'])->first()) ? rtrim(rtrim(number_format((float) $si->on_hand, 3, '.', ''), '0'), '.') : ''])->all()));
       @endphp
       <details class="card" @if ($vs->isNotEmpty()) open @endif>
         <summary><h2 style="display:inline">Sizes or weights</h2> <small class="muted">(optional: 200g and 500g, small and large…)</small></summary>
