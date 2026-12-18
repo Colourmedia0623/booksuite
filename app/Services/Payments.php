@@ -42,10 +42,10 @@ class Payments
         return (bool) $this->secret($r);
     }
 
-    /** Demo businesses run on the test keys, when they're saved. */
+    /** Demo businesses, and venues marked as test properties, run on the test keys when they're saved. */
     public function testFor(?Restaurant $r): bool
     {
-        return $r && \App\Support\Platform::get('stripe_test_secret') && \App\Support\DemoReset::has($r);
+        return $r && \App\Support\Platform::get('stripe_test_secret') && ($r->setting('stripe_test') || \App\Support\DemoReset::has($r));
     }
 
     public function secret(?Restaurant $r = null): ?string
