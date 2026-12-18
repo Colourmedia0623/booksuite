@@ -98,27 +98,40 @@ class Payments
         $this->useAccount($r, (string) $t->stripe_user_id);
     }
 
-    /** A new Stripe account for a venue that hasn't got one: the venue's own, with its own Stripe dashboard. */
+    /**
+     * A new Stripe account for a venue that hasn't got one (Accounts v2): the venue's own, with the full Stripe
+     * dashboard. Stripe collects its fees from the venue and covers losses; the venue takes card payments directly.
+     */
     public function connectLink(Restaurant $r, string $returnUrl): string
     {
         $s = $this->platform($r);
-        if (! $r->connect_id) {
-            $acct = $s->accounts->create([
-                'country' => \App\Support\Region::of($r)['code'],
-                'email' => $r->stripeEmail(),
-                // The venue pays Stripe's fees, Stripe covers losses, and the venue has the full Stripe dashboard.
-                'controller' => ['fees' => ['payer' => 'account'], 'losses' => ['payments' => 'stripe'], 'stripe_dashboard' => ['type' => 'full'], 'requirement_collection' => 'stripe'],
-                'capabilities' => ['card_payments' => ['requested' => true], 'transfers' => ['requested' => true]],
-                'business_profile' => ['name' => $r->name, 'mcc' => '5812', 'url' => $r->website ?: $r->publicUrl()],
-                'metadata' => ['restaurant_id' => $r->id],
+        if (! $r->connect_id || ! $this->direct($r)) {
+            $acct = $s->v2->core->accounts->create([
+                'contact_email' => $r->stripeEmail(),
+                'display_name' => mb_substr($r->name, 0, 100),
+                'dashboard' => 'full',
+                'identity' => ['country' => strtolower(\App\Support\Region::of($r)['code']), 'entity_type' => 'company',
+                    'business_details' => ['registered_name' => mb_substr($r->name, 0, 100)]],
+                'configuration' => ['merchant' => [
+                    'capabilities' => ['card_payments' => ['requested' => true]],
+                    'mcc' => '5812',
+                ]],
+                'defaults' => [
+                    'currency' => \App\Support\Region::stripeCurrency($r),
+                    'responsibilities' => ['fees_collector' => 'stripe', 'losses_collector' => 'stripe'],
+                    'profile' => array_filter(['business_url' => $r->website ?: $r->publicUrl(), 'product_description' => 'Bookings, deposits, food orders, gift vouchers and shop sales for ' . $r->name]),
+                ],
+                'metadata' => ['restaurant_id' => (string) $r->id],
             ]);
             $this->useAccount($r, $acct->id, false);
         }
-        return $s->accountLinks->create([
+        return $s->v2->core->accountLinks->create([
             'account' => $r->connect_id,
-            'refresh_url' => $returnUrl . '?connect=again',
-            'return_url' => $returnUrl . '?connect=back',
-            'type' => 'account_onboarding',
+            'use_case' => ['type' => 'account_onboarding', 'account_onboarding' => [
+                'configurations' => ['merchant'],
+                'refresh_url' => $returnUrl . '?connect=again',
+                'return_url' => $returnUrl . '?connect=back',
+            ]],
         ])->url;
     }
 
@@ -157,10 +170,17 @@ class Payments
             return false;
         }
         try {
-            $a = $this->platform($r)->accounts->retrieve($r->connect_id);
-            $r->connect_ready = (bool) $a->charges_enabled;
+            // Accounts v2: ready when card payments are active.
+            $a = $this->platform($r)->v2->core->accounts->retrieve($r->connect_id, ['include' => ['configuration.merchant']]);
+            $r->connect_ready = ($a->configuration->merchant->capabilities->card_payments->status ?? null) === 'active';
             $r->save();
         } catch (\Throwable) {
+            try {
+                $a = $this->platform($r)->accounts->retrieve($r->connect_id);
+                $r->connect_ready = (bool) $a->charges_enabled;
+                $r->save();
+            } catch (\Throwable) {
+            }
         }
         return $r->connect_ready;
     }
