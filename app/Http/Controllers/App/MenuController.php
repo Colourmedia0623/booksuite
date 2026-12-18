@@ -24,7 +24,7 @@ class MenuController extends Controller
             ->filter(fn ($i) => $i->section && $i->section->menu && $i->section->menu_id !== $menu->id)
             ->sortBy(fn ($i) => sprintf('%05d-%05d-%05d', $i->section->menu->sort, $i->section->sort, $i->sort))
             ->groupBy(fn ($i) => $i->section->menu->name . ' · ' . $i->section->name) : collect();
-        return view('app.menu', ['menus' => $menus, 'menu' => $menu, 'others' => $others]);
+        return view('app.menu', ['menus' => $menus, 'menu' => $menu, 'others' => $others, 'allSections' => $this->sections($restaurant)]);
     }
 
     /** First menu, with the usual sections to start from. */

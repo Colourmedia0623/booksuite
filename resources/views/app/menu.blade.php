@@ -74,6 +74,21 @@
               </div>
             @endif
           </div>
+          @if ($mgr && $sec->items->isNotEmpty() && $allSections->count() > 1)
+            <details class="add-from">
+              <summary class="btn btn-ghost btn-sm">@include('partials.icon', ['name' => 'copy']) Copy dishes to another menu</summary>
+              <form method="post" action="{{ route('app.menu.items.copy', $r) }}" class="add-from-box">@csrf
+                <label class="field"><span>Copy to</span><select name="section_id">@foreach ($allSections as $sx)@if ($sx->id !== $sec->id)<option value="{{ $sx->id }}">{{ $sx->menu->name }} › {{ $sx->name }}</option>@endif @endforeach</select></label>
+                <div class="row" style="gap:10px;margin:4px 0 6px"><button type="button" class="btn btn-ghost btn-sm" onclick="this.closest('form').querySelectorAll('input[type=checkbox]').forEach(function (c) { c.checked = true; })">Tick all</button></div>
+                <div class="add-from-list">
+                  @foreach ($sec->items as $o)
+                    <label class="add-from-row"><input type="checkbox" name="items[]" value="{{ $o->id }}"> <span><b>{{ $o->name }}</b> <small class="muted">{{ $o->price() }}</small></span></label>
+                  @endforeach
+                </div>
+                <div class="row" style="gap:8px;margin-top:10px;align-items:center"><button class="btn btn-primary btn-sm">Copy ticked dishes</button><small class="muted">Copies keep price, options, allergens, photo and stock recipe.</small></div>
+              </form>
+            </details>
+          @endif
           @if ($mgr && $others->isNotEmpty())
             <details class="add-from">
               <summary class="btn btn-ghost btn-sm">@include('partials.icon', ['name' => 'plus']) Add dishes from your other menus</summary>
@@ -114,6 +129,17 @@
                 <form method="post" action="{{ route('app.menu.items.toggle', [$r, $it]) }}">@csrf<button class="btn btn-sm {{ $it->available ? 'btn-ghost' : 'btn-primary' }}">{{ $it->available ? 'Sold out' : 'Back on' }}</button></form>
                 @if ($mgr)
                   <a class="btn btn-ghost btn-sm" href="{{ route('app.menu.items.edit', [$r, $it]) }}">Edit</a>
+                  @if ($allSections->count() > 1)
+                    <details class="mini"><summary class="btn btn-ghost btn-sm">Copy to…</summary>
+                      <div class="mini-pop">
+                        <form method="post" action="{{ route('app.menu.items.copy', $r) }}">@csrf<input type="hidden" name="items[]" value="{{ $it->id }}">
+                          <label class="field"><span>Also put {{ $it->name }} on</span><select name="section_id">@foreach ($allSections as $sx)@if ($sx->id !== $it->menu_section_id)<option value="{{ $sx->id }}">{{ $sx->menu->name }} › {{ $sx->name }}</option>@endif @endforeach</select></label>
+                          <button class="btn btn-primary btn-sm">Copy</button>
+                          <p class="muted" style="font-size:12.5px;margin:8px 0 0">The copy keeps the price, options, allergens, photo and stock. Change either one without touching the other.</p>
+                        </form>
+                      </div>
+                    </details>
+                  @endif
                   <form method="post" action="{{ route('app.menu.move', $r) }}">@csrf<input type="hidden" name="type" value="item"><input type="hidden" name="id" value="{{ $it->id }}"><button class="btn btn-ghost btn-sm" name="dir" value="up" aria-label="Move up">↑</button><button class="btn btn-ghost btn-sm" name="dir" value="down" aria-label="Move down">↓</button></form>
                 @endif
               </div>
