@@ -159,7 +159,7 @@
 				var into = isFill(grp) ? fs.querySelector('.fill-tiles') : fs;
 				grp.choices.forEach(function (c, ci) {
 					var l = document.createElement('label'); l.className = isFill(grp) ? 'tile' : 'check';
-					l.innerHTML = '<input type="' + (single ? 'radio' : 'checkbox') + '" name="g' + gi + '" value="' + ci + '"> <span>' + esc(c.name) + (c.price_pence ? ' <small>+' + money(c.price_pence) + '</small>' : '') + '</span>';
+					l.innerHTML = '<input type="' + (single ? 'radio' : 'checkbox') + '" name="g' + gi + '" value="' + ci + '"' + (c.out ? ' disabled' : '') + '> <span>' + esc(c.name) + (grp.variants ? ' <small>' + money(item.price + (c.price_pence || 0)) + (c.out ? ' · sold out' : '') + '</small>' : (c.price_pence ? ' <small>+' + money(c.price_pence) + '</small>' : '')) + '</span>';
 					into.appendChild(l);
 				});
 				g.appendChild(fs);
@@ -379,4 +379,42 @@
 		new MutationObserver(build).observe(sel, { childList: true });
 		sel.addEventListener('change', function () { box.querySelectorAll('.slot').forEach(function (x) { var on = x.getAttribute('data-v') === sel.value; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on ? 'true' : 'false'); }); });
 	});
+})();
+
+/* Product pages in the shop: a sheet with every photo, the full description and the sizes, opened from the
+   product's name or photo, or straight away from its own link (/shop/deli/p/123). */
+(function () {
+	var dlg = document.querySelector('[data-product-dialog]');
+	if (!dlg) { return; }
+	var cur = null, listUrl = location.pathname.replace(/\/p\/\d+\/?$/, '');
+	function esc(s) { var d = document.createElement('div'); d.textContent = s == null ? '' : String(s); return d.innerHTML; }
+	function open(article, push) {
+		var p; try { p = JSON.parse(article.getAttribute('data-product')); } catch (e) { return; }
+		cur = article;
+		dlg.querySelector('[data-p-name]').textContent = p.name;
+		dlg.querySelector('[data-p-price]').textContent = p.price;
+		dlg.querySelector('[data-p-desc]').innerHTML = esc(p.desc || '').replace(/\n/g, '<br>');
+		dlg.querySelector('[data-p-allergens]').textContent = p.allergens || '';
+		var main = dlg.querySelector('[data-p-main]'), th = dlg.querySelector('[data-p-thumbs]');
+		main.hidden = !p.photos.length; if (p.photos.length) { main.src = p.photos[0]; main.alt = p.name; }
+		th.innerHTML = p.photos.length > 1 ? p.photos.map(function (u, i) { return '<button type="button" data-p-thumb="' + esc(u) + '" class="' + (i ? '' : 'on') + '" aria-label="Photo ' + (i + 1) + '"><img src="' + esc(u) + '" alt=""></button>'; }).join('') : '';
+		var add = article.querySelector('[data-add]'), btn = dlg.querySelector('[data-p-add]');
+		btn.hidden = !add; btn.textContent = add && JSON.parse(add.getAttribute('data-add')).options.length ? 'Choose and add' : 'Add to basket';
+		if (push && p.url && history.pushState) { history.pushState({ p: p.id }, '', p.url); }
+		document.title = p.name + ' · ' + document.title.split(' · ').slice(-2).join(' · ');
+		dlg.showModal();
+	}
+	document.addEventListener('click', function (e) {
+		var o = e.target.closest('[data-open-product]');
+		if (o) { e.preventDefault(); open(o.closest('[data-product]'), true); return; }
+		var t = e.target.closest('[data-p-thumb]');
+		if (t) { dlg.querySelector('[data-p-main]').src = t.getAttribute('data-p-thumb'); dlg.querySelectorAll('[data-p-thumb]').forEach(function (b) { b.classList.toggle('on', b === t); }); }
+		if (e.target.closest('[data-p-add]') && cur) { var a = cur.querySelector('[data-add]'); dlg.close(); if (a) { a.click(); } }
+	});
+	document.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.matches('img[data-open-product]')) { open(e.target.closest('[data-product]'), true); } });
+	dlg.addEventListener('close', function () { if (/\/p\/\d+\/?$/.test(location.pathname) && history.replaceState) { history.replaceState({}, '', listUrl); } });
+	window.addEventListener('popstate', function () { if (dlg.open && !/\/p\/\d+/.test(location.pathname)) { dlg.close(); } });
+	// Arrived on a product's own link.
+	var m = location.pathname.match(/\/p\/(\d+)\/?$/);
+	if (m) { var a = document.getElementById('p' + m[1]); if (a) { a.scrollIntoView({ block: 'center' }); open(a, false); } }
 })();

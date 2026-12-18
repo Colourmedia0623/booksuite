@@ -1,8 +1,8 @@
 @extends('layouts.bare')
 @php $shop = $shop ?? false; $shopModel = $shopModel ?? null; @endphp
 @php $modesLabel = $shop ? ($shopModel?->name ?: 'Our shop') : ($type === 'table' ? 'Order' : (($modes ?? []) === ['delivery'] ? 'Order for delivery' : (count($modes ?? []) > 1 ? 'Order for collection or delivery' : 'Order for collection'))); @endphp
-@section('title', $modesLabel . ' · ' . $r->name)
-@push('head')<meta name="csrf-token" content="{{ csrf_token() }}"><style>:root { {!! $r->widgetVars() !!} }</style>@endpush
+@section('title', isset($productMeta) ? $productMeta['title'] : ($modesLabel . ' · ' . $r->name))
+@push('head')@isset($productMeta)<meta name="description" content="{{ $productMeta['description'] }}"><meta property="og:title" content="{{ $productMeta['title'] }}">@if ($productMeta['image'])<meta property="og:image" content="{{ $productMeta['image'] }}">@endif @endisset<meta name="csrf-token" content="{{ csrf_token() }}"><style>:root { {!! $r->widgetVars() !!} }</style>@endpush
 @section('content')
 @php
   use App\Models\MenuItem;
@@ -39,10 +39,10 @@
               @continue($sec->items->isEmpty())
               <section class="pm-sec">@if ($sec->photoUrl())<img class="pm-secpic" src="{{ $sec->photoUrl() }}" alt="{{ $sec->name }}" loading="lazy">@endif<h2>{{ $sec->name }}</h2>
                 @foreach ($sec->items as $it)
-                  <article class="pm-item {{ $it->available ? '' : 'soldout' }}">
-                    @if ($it->photoUrl())<img src="{{ $it->photoUrl() }}" alt="" loading="lazy">@endif
+                  <article class="pm-item {{ $it->available ? '' : 'soldout' }}" id="p{{ $it->id }}" @if ($shop) data-product="{{ json_encode(['id' => $it->id, 'name' => $it->name, 'desc' => $it->description, 'photos' => $it->gallery(), 'price' => ($it->hasVariants() ? 'From ' : '') . $it->price(), 'allergens' => $it->allergens ? 'Contains ' . collect($it->allergens)->map(fn ($a) => strtolower(MenuItem::ALLERGENS[$a] ?? $a))->implode(', ') . '.' : '', 'url' => $shopModel ? route('public.shop.product', [$r, $shopModel->slug, $it->id]) : null]) }}" @endif>
+                    @if ($it->photoUrl())<img src="{{ $it->photoUrl() }}" alt="" loading="lazy" @if ($shop) data-open-product role="button" tabindex="0" @endif>@endif
                     <div class="pm-body">
-                      <div class="pm-top"><h3>{{ $it->name }}</h3><span class="pm-price">{{ $it->price() }}</span></div>
+                      <div class="pm-top"><h3>@if ($shop)<a href="{{ $shopModel ? route('public.shop.product', [$r, $shopModel->slug, $it->id]) : '#p' . $it->id }}" data-open-product>{{ $it->name }}</a>@else{{ $it->name }}@endif</h3><span class="pm-price">{{ $it->hasVariants() ? 'from ' : '' }}{{ $it->price() }}</span></div>
                       <div class="pm-tags">@foreach ($it->dietary ?? [] as $dk)<span class="diet" title="{{ MenuItem::DIETARY[$dk][1] ?? $dk }}">{{ MenuItem::DIETARY[$dk][0] ?? $dk }}</span>@endforeach</div>
                       @if ($it->description)<p>{{ $it->description }}</p>@endif
                       <details class="pm-allergens"><summary>Allergens</summary><p>{{ $it->allergens ? 'Contains ' . collect($it->allergens)->map(fn ($a) => strtolower(MenuItem::ALLERGENS[$a] ?? $a))->implode(', ') . '.' : 'None of the 14 main allergens listed.' }}</p></details>
@@ -62,11 +62,23 @@
 
         <div class="basket-bar" data-bar hidden><button type="button" class="btn btn-primary btn-lg" data-open-basket><span data-count></span> · View order · <span data-sum></span></button></div>
 
+        @if ($shop)
+        <dialog class="sheet psheet" data-product-dialog aria-labelledby="psheet-name">
+          <form method="dialog">
+            <div class="psheet-gallery"><img data-p-main alt=""><div class="psheet-thumbs" data-p-thumbs></div></div>
+            <h2 id="psheet-name" data-p-name></h2>
+            <p class="psheet-price" data-p-price></p>
+            <div class="psheet-desc" data-p-desc></div>
+            <p class="muted" style="font-size:13px" data-p-allergens></p>
+            <div class="row" style="gap:8px;margin-top:12px"><button class="btn btn-ghost" value="cancel">Back to the shop</button><button type="button" class="btn btn-primary" style="flex:1" data-p-add>Add to basket</button></div>
+          </form>
+        </dialog>
+        @endif
         <dialog class="sheet" data-opt-dialog>
           <form method="dialog" data-opt-form>
             <h2 data-opt-title></h2>
             <div data-opt-groups></div>
-            <label class="field"><span>Notes for the kitchen <small>(optional)</small></span><input name="notes" maxlength="200" placeholder="e.g. no onions"></label>
+            <label class="field"><span>{{ $shop ? 'Notes' : 'Notes for the kitchen' }} <small>(optional)</small></span><input name="notes" maxlength="200" placeholder="e.g. no onions"></label>
             <p class="err" data-opt-err hidden></p>
             <div class="row" style="gap:8px"><button class="btn btn-ghost" value="cancel" formnovalidate>Cancel</button><button class="btn btn-primary" value="ok" data-opt-ok>Add to order</button></div>
           </form>

@@ -19,7 +19,7 @@
       <label class="field"><span>{{ ucfirst($noun) }} name</span><input name="name" value="{{ old('name', $item->name) }}" required maxlength="120" autofocus placeholder="{{ $hamper ? 'e.g. Medium hamper' : 'e.g. Vintage cheddar, 200g' }}"></label>
       <label class="field"><span>Description</span><textarea name="description" rows="4" maxlength="1000" placeholder="{{ $hamper ? 'The basket, and what makes it a good present' : 'What it is, where it’s from, how to enjoy it' }}">{{ old('description', $item->description) }}</textarea></label>
       <div class="grid-3">
-        <label class="field"><span>Price (@cur){{ $hamper ? ' for the basket' : '' }}</span><input type="number" name="price" min="0" max="10000" step="0.01" required value="{{ old('price', $item->price_pence !== null ? number_format($item->price_pence / 100, 2, '.', '') : '') }}"></label>
+        <label class="field"><span>Price (@cur){{ $hamper ? ' for the basket' : '' }}@unless ($hamper) <small>(or set sizes below)</small>@endunless</span><input type="number" name="price" min="0" max="10000" step="0.01" value="{{ old('price', $item->price_pence !== null ? number_format($item->price_pence / 100, 2, '.', '') : '') }}"></label>
         <label class="field"><span>{{ $tx['tax'] }}</span><select name="vat_rate">@foreach ($tx['rates'] as $v => $l)<option value="{{ $v }}" @selected(\App\Support\Region::rateKey((float) old('vat_rate', $item->vat_rate ?? 0)) === (string) $v)>{{ $l }}</option>@endforeach</select></label>
         <label class="field"><span>SKU <small>(optional)</small></span><input name="sku" value="{{ old('sku', $item->sku) }}" maxlength="40" placeholder="e.g. CHE-CHED-200"></label>
       </div>
@@ -39,6 +39,30 @@
           <textarea name="options" rows="2" maxlength="3000" placeholder="Finishing touches (any): Ribbon & wrap +2.50, Cheese knife +6.00, Gift card">{{ old('options', $item->optionsText()) }}</textarea></label>
       </div>
     @else
+      @php
+        $vs = collect(old('variants', collect($item->variants ?? [])->map(fn ($v) => ['name' => $v['name'], 'price' => number_format($v['price_pence'] / 100, 2, '.', ''), 'sku' => $v['sku'] ?? '', 'barcode' => $v['barcode'] ?? '',
+          'on_hand' => ($si = \App\Models\StockItem::where('menu_item_id', $item->id)->where('variant', $v['name'])->first()) ? rtrim(rtrim(number_format((float) $si->on_hand, 3, '.', ''), '0'), '.') : ''])->all())));
+      @endphp
+      <details class="card" @if ($vs->isNotEmpty()) open @endif>
+        <summary><h2 style="display:inline">Sizes or weights</h2> <small class="muted">(optional: 200g and 500g, small and large…)</small></summary>
+        <p class="muted" style="font-size:13.5px">Each has its own price, codes and stock. Customers pick one; the price above becomes “from” the lowest.</p>
+        <label class="field" style="max-width:240px"><span>Customers choose a</span><input name="variant_label" maxlength="30" value="{{ old('variant_label', $item->variant_label) }}" placeholder="Size, Weight, Bottle…"></label>
+        @if ($errors->has('variants'))<div class="notice notice-warn">{{ $errors->first('variants') }}</div>@endif
+        <table class="dtable">
+          <thead><tr><th>Name</th><th>Price (@cur)</th><th>SKU</th><th>Barcode</th><th>In stock <small>(when counted here)</small></th></tr></thead>
+          @for ($i = 0; $i < max(3, $vs->count() + 1); $i++)
+            @php $v = $vs[$i] ?? []; @endphp
+            <tr>
+              <td><input class="input" name="variants[{{ $i }}][name]" value="{{ $v['name'] ?? '' }}" maxlength="60" placeholder="{{ ['200g', '500g', '1kg'][$i] ?? '' }}"></td>
+              <td><input class="input" type="number" step="0.01" min="0" name="variants[{{ $i }}][price]" value="{{ $v['price'] ?? '' }}" style="max-width:110px"></td>
+              <td><input class="input" name="variants[{{ $i }}][sku]" value="{{ $v['sku'] ?? '' }}" maxlength="40" style="max-width:140px"></td>
+              <td><input class="input" name="variants[{{ $i }}][barcode]" value="{{ $v['barcode'] ?? '' }}" maxlength="40" inputmode="numeric" style="max-width:160px"></td>
+              <td><input class="input" type="number" step="1" min="0" name="variants[{{ $i }}][on_hand]" value="{{ $v['on_hand'] ?? '' }}" style="max-width:100px"></td>
+            </tr>
+          @endfor
+        </table>
+        <p class="muted" style="font-size:12.5px;margin:8px 0 0">Leave a row blank to skip it. Save to get another empty row.</p>
+      </details>
       <div class="card">
         <h2>Inventory</h2>
         <div class="seg" style="grid-auto-columns:1fr">
@@ -52,7 +76,7 @@
             <label class="field"><span>In stock now</span><input type="number" name="on_hand" min="0" step="1" value="{{ old('on_hand', $inv['mode'] === 'own' ? $qty($inv['item']->on_hand) : '') }}" placeholder="e.g. 24"></label>
             <label class="field"><span>Warn me when down to</span><input type="number" name="low_at" min="0" step="1" value="{{ old('low_at', $inv['mode'] === 'own' ? $qty($inv['item']->par) : 3) }}"></label>
           </div>
-          @if ($inv['mode'] === 'own' && $r->allows('stock'))<p style="font-size:13px;margin:0"><a href="{{ route('app.stock.item', [$r, $inv['item']]) }}">See its history in Stock</a></p>@endif
+          @if ($inv['mode'] === 'own' && $inv['item']?->exists && $r->allows('stock'))<p style="font-size:13px;margin:0"><a href="{{ route('app.stock.item', [$r, $inv['item']]) }}">See its history in Stock</a></p>@endif
         </div>
         <div data-inv="link">
           <p class="muted" style="font-size:13.5px;margin-top:0">For things cut or poured from something bigger: a wedge from a cheese truckle, a glass from a bottle. Each sale takes this much off the stock item.</p>
@@ -112,6 +136,11 @@
       @endif
       <input type="file" name="photo" accept="image/jpeg,image/png,image/webp">
       <p class="muted" style="font-size:13px;margin-top:8px">Use your own photos. JPEG, PNG or WebP up to 8 MB.</p>
+      <p class="lbl" style="margin:14px 0 6px">More photos <small class="muted">(shown on the product’s page)</small></p>
+      @if ($item->exists && $item->photos->isNotEmpty())
+        <div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:8px">@foreach ($item->photos as $ph)<label style="text-align:center;font-size:12px"><img src="{{ $ph->url() }}" alt="" class="prod-thumb" style="width:72px;height:72px"><br><input type="checkbox" name="remove_photos[]" value="{{ $ph->id }}"> Remove</label>@endforeach</div>
+      @endif
+      <input type="file" name="photos[]" accept="image/jpeg,image/png,image/webp" multiple>
     </div>
     <div class="row" style="gap:8px;flex-wrap:wrap">
       <button class="btn btn-primary">Save {{ $noun }}</button>

@@ -1293,11 +1293,16 @@
 			var hit = (S.state.products || []).filter(function (p) { return p.code && String(p.code).toLowerCase() === code.toLowerCase(); })[0];
 			// A product with that barcode: add it straight away (or ask its options).
 			var prod = null;
-			if (!hit) { (S.state.menus || []).forEach(function (mm) { mm.sections.forEach(function (ss) { ss.items.forEach(function (x) { if (!prod && x.code && String(x.code).toLowerCase() === code.toLowerCase()) { prod = x; } }); }); }); }
+			var vpick = null;
+			if (!hit) { (S.state.menus || []).forEach(function (mm) { mm.sections.forEach(function (ss) { ss.items.forEach(function (x) {
+				if (!prod && x.code && String(x.code).toLowerCase() === code.toLowerCase()) { prod = x; }
+				// A size's own barcode: that product, with that size already chosen.
+				if (!prod && x.vcodes && x.vcodes[code.toLowerCase()] !== undefined) { prod = x; vpick = [[x.options.findIndex(function (g) { return g.variants; }), x.vcodes[code.toLowerCase()]]]; }
+			}); }); }); }
 			if (prod) {
 				if (!S.check && !S.sale) { toast('Open a bill first.'); return; }
 				if (!prod.available) { toast(prod.name + ' is sold out.', true); }
-				else { addItem(prod); }
+				else { addItem(prod, vpick); }
 				s.value = ''; S.q = ''; renderMenu();
 				return;
 			}
@@ -1309,10 +1314,10 @@
 			}
 		});
 	})();
-	function addItem(it) {
+	function addItem(it, preset) {
 		if (!S.check) {
 			if (!S.sale) { return; }
-			ensureCheck().then(function () { addItem(it); }).catch(fail);
+			ensureCheck().then(function () { addItem(it, preset); }).catch(fail);
 			return;
 		}
 		if (it.spa) {
@@ -1330,6 +1335,8 @@
 				.then(function (j) { gotCheck(j); toast(it.name + ' added'); });
 		}
 		if (!it.options.length) { send([], null).catch(fail); return; }
+		// Scanned a size's barcode: add that size, no questions (unless there are other choices to make).
+		if (preset && preset[0][0] > -1 && it.options.filter(function (g) { return !g.variants && g.min; }).length === 0) { send(preset, null).catch(fail); return; }
 		// Options and extras as big tiles to tap. "Choose 1" groups pick one; others toggle, up to their limit.
 		var pick = it.options.map(function () { return []; });
 		var oneTap = it.options.length === 1 && it.options[0].min === 1 && it.options[0].max === 1;

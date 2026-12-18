@@ -45,13 +45,14 @@ class ProductsController extends Controller
         $item = new MenuItem(['kind' => $hamper ? 'hamper' : 'product', 'vat_rate' => 0, 'hamper_size' => $hamper ? 5 : null, 'available' => true, 'on_menu_page' => true, 'takeaway' => true]);
         $item->setRelation('collections', $restaurant->collections()->whereIn('id', (array) $request->query('collection'))->get());
         $item->setRelation('recipe', collect());
+        $item->setRelation('photos', collect());
         return $this->form($restaurant, $item);
     }
 
     public function edit(Restaurant $restaurant, MenuItem $item)
     {
         $this->mine($restaurant, $item);
-        $item->load('collections', 'recipe.stockItem');
+        $item->load('collections', 'recipe.stockItem', 'photos');
         return $this->form($restaurant, $item);
     }
 
@@ -71,7 +72,7 @@ class ProductsController extends Controller
             'kind' => 'required|in:product,hamper',
             'name' => 'required|string|max:120',
             'description' => 'nullable|string|max:1000',
-            'price' => 'required|numeric|min:0|max:10000',
+            'price' => 'nullable|numeric|min:0|max:10000',
             'vat_rate' => 'nullable|in:' . implode(',', array_keys(\App\Support\Region::of($restaurant)['rates'])),
             'sku' => 'nullable|string|max:40|regex:/^[A-Za-z0-9\-_.\/]+$/',
             'barcode' => 'nullable|string|max:40|regex:/^[A-Za-z0-9\-]+$/',
@@ -89,6 +90,11 @@ class ProductsController extends Controller
             'per_sale' => 'nullable|numeric|min:0.001|max:100000',
             'photo' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:8192',
             'remove_photo' => 'nullable|boolean',
+            'photos' => 'nullable|array|max:12', 'photos.*' => 'image|mimes:jpg,jpeg,png,webp|max:8192',
+            'remove_photos' => 'nullable|array', 'remove_photos.*' => 'integer',
+            'variant_label' => 'nullable|string|max:30',
+            'variants' => 'nullable|array|max:20', 'variants.*.name' => 'nullable|string|max:60', 'variants.*.price' => 'nullable|numeric|min:0|max:10000',
+            'variants.*.sku' => 'nullable|string|max:40', 'variants.*.barcode' => 'nullable|string|max:40|regex:/^[A-Za-z0-9\-]*$/', 'variants.*.on_hand' => 'nullable|numeric|min:0|max:1000000',
         ], ['barcode.regex' => 'A barcode is letters and numbers only.', 'sku.regex' => 'A SKU is letters, numbers and - _ . / only.']);
         $hamper = $d['kind'] === 'hamper';
         if (! empty($d['barcode']) && $this->products($restaurant)->where('barcode', $d['barcode'])->where('id', '!=', $item->id ?: 0)->exists()) {
@@ -102,6 +108,21 @@ class ProductsController extends Controller
             }
         }
         $own = $restaurant->collections()->whereIn('id', $d['collections'] ?? [])->pluck('id')->map(fn ($v) => (int) $v)->all();
+        // Sizes or weights: two or more named, each with a price.
+        $variants = collect($d['variants'] ?? [])->filter(fn ($v) => trim((string) ($v['name'] ?? '')) !== '' && isset($v['price']) && $v['price'] !== '')
+            ->map(fn ($v) => ['name' => mb_substr(trim($v['name']), 0, 60), 'price_pence' => (int) round(((float) $v['price']) * 100), 'sku' => ($v['sku'] ?? '') ?: null, 'barcode' => ($v['barcode'] ?? '') ?: null, 'on_hand' => (float) ($v['on_hand'] ?? 0)])
+            ->unique('name')->values();
+        if ($hamper || $variants->count() < 2) { $variants = collect(); }
+        if ($variants->isNotEmpty()) {
+            $d['price'] = $variants->min('price_pence') / 100;
+            $codes = $variants->pluck('barcode')->filter();
+            if ($codes->count() !== $codes->unique()->count() || ($codes->isNotEmpty() && $this->products($restaurant)->where('id', '!=', $item->id ?: 0)->where(fn ($q) => $codes->each(fn ($c) => $q->orWhere('barcode', $c)->orWhere('variants', 'like', '%"' . $c . '"%')))->exists())) {
+                return back()->withInput()->withErrors(['variants' => 'Each barcode can only be on one product or size.']);
+            }
+        }
+        if (! isset($d['price']) || $d['price'] === '') {
+            return back()->withInput()->withErrors(['price' => 'Add a price, or two or more sizes with their prices.']);
+        }
         $diet = array_values(array_merge(array_diff($d['dietary'] ?? [], array_keys(MenuItem::HEAT)), isset(MenuItem::HEAT[(string) $request->input('heat')]) ? [(string) $request->input('heat')] : []));
 
         $by = auth()->user()?->name;
@@ -115,7 +136,13 @@ class ProductsController extends Controller
                     'vat_rate' => (float) ($d['vat_rate'] ?? 0),
                     'sku' => ($d['sku'] ?? '') ?: null, 'barcode' => ($d['barcode'] ?? '') ?: null,
                     'dietary' => $diet, 'allergens' => array_values($d['allergens'] ?? []),
-                    'options' => array_merge($hamper ? array_values(array_filter((array) ($item->options ?? []), fn ($g) => ($g['name'] ?? '') === Hampers::FILL)) : [], MenuItem::parseOptions($d['options'] ?? '')),
+                    'options' => array_merge(
+                        $hamper ? array_values(array_filter((array) ($item->options ?? []), fn ($g) => ($g['name'] ?? '') === Hampers::FILL)) : [],
+                        $variants->isNotEmpty() ? [['name' => trim((string) ($d['variant_label'] ?? '')) ?: 'Size', 'min' => 1, 'max' => 1, 'variants' => true,
+                            'choices' => $variants->map(fn ($v) => ['name' => $v['name'], 'price_pence' => $v['price_pence'] - (int) $variants->min('price_pence')])->all()]] : [],
+                        MenuItem::parseOptions($d['options'] ?? '')),
+                    'variant_label' => $variants->isNotEmpty() ? (trim((string) ($d['variant_label'] ?? '')) ?: 'Size') : null,
+                    'variants' => $variants->isNotEmpty() ? $variants->map(fn ($v) => \Illuminate\Support\Arr::except($v, ['on_hand']))->all() : null,
                     'hamper_size' => $hamper ? (int) ($d['hamper_size'] ?? 5) : null,
                     'hamper_fill' => $hamper ? $restaurant->collections()->whereIn('id', $d['hamper_fill'] ?? [])->pluck('id')->map(fn ($v) => (int) $v)->values()->all() : null,
                     'available' => (bool) ($d['available'] ?? false), 'takeaway' => (bool) ($d['takeaway'] ?? false), 'on_menu_page' => (bool) ($d['on_menu_page'] ?? false),
@@ -136,6 +163,16 @@ class ProductsController extends Controller
                 }
                 $item->save();
 
+                // More photos for the product page.
+                if (! empty($d['remove_photos'])) {
+                    foreach ($item->photos()->whereIn('id', $d['remove_photos'])->get() as $ph) { Storage::disk('public')->delete($ph->path); $ph->delete(); }
+                }
+                foreach ((array) $request->file('photos', []) as $i => $file) {
+                    if ($path = app(MenuController::class)->storePhoto($file->getRealPath(), $restaurant)) {
+                        $item->photos()->create(['path' => $path, 'sort' => (int) $item->photos()->max('sort') + 1 + $i]);
+                    }
+                }
+
                 // Collections: keep the place it had in each, new ones at the end.
                 $had = DB::table('collection_items')->where('menu_item_id', $item->id)->pluck('collection_id')->map(fn ($v) => (int) $v)->all();
                 DB::table('collection_items')->where('menu_item_id', $item->id)->whereNotIn('collection_id', $own ?: [0])->delete();
@@ -144,7 +181,7 @@ class ProductsController extends Controller
                 }
 
                 if (! $hamper) {
-                    $this->stock($restaurant, $inventory, $item, $d['inventory'] ?? 'none', $d, $linked, $by);
+                    $this->stock($restaurant, $inventory, $item, $d['inventory'] ?? 'none', $d, $linked, $by, $variants->all());
                 }
             });
         } finally {
@@ -158,10 +195,30 @@ class ProductsController extends Controller
     }
 
     /** Attach stock: the product's own count, a stock item it draws on, or none. */
-    private function stock(Restaurant $r, Inventory $inventory, MenuItem $item, string $mode, array $d, ?StockItem $linked, ?string $by): void
+    private function stock(Restaurant $r, Inventory $inventory, MenuItem $item, string $mode, array $d, ?StockItem $linked, ?string $by, array $variants = []): void
     {
-        $ownItem = StockItem::where('menu_item_id', $item->id)->first();
+        $ownItem = StockItem::where('menu_item_id', $item->id)->whereNull('variant')->first();
         RecipeLine::where('menu_item_id', $item->id)->whereNull('option')->delete();
+        // Variants with their own counts: one stock item each, taken off when that size is chosen.
+        $names = array_column($variants, 'name');
+        RecipeLine::where('menu_item_id', $item->id)->whereNotNull('option')->whereIn('stock_item_id', StockItem::where('menu_item_id', $item->id)->whereNotNull('variant')->pluck('id'))->delete();
+        StockItem::where('menu_item_id', $item->id)->whereNotNull('variant')->when($mode === 'own' && $names, fn ($q) => $q->whereNotIn('variant', $names))->update(['active' => false]);
+        if ($mode === 'own' && $variants) {
+            $ownItem?->update(['active' => false]);
+            foreach ($variants as $v) {
+                $si = StockItem::where('menu_item_id', $item->id)->where('variant', $v['name'])->first();
+                if (! $si) {
+                    $si = new StockItem(['name' => mb_substr($item->name . ', ' . $v['name'], 0, 120), 'category' => 'retail', 'unit' => 'each', 'pack_size' => 1, 'par' => (float) ($d['low_at'] ?? 0), 'track' => true, 'sell_on_till' => false, 'active' => true, 'code' => $v['barcode']]);
+                    $si->restaurant_id = $r->id; $si->menu_item_id = $item->id; $si->variant = $v['name'];
+                    $si->save();
+                } else {
+                    $si->update(['name' => mb_substr($item->name . ', ' . $v['name'], 0, 120), 'par' => (float) ($d['low_at'] ?? 0), 'active' => true]);
+                }
+                RecipeLine::create(['menu_item_id' => $item->id, 'option' => $v['name'], 'stock_item_id' => $si->id, 'qty' => 1]);
+                $inventory->move($si->fresh(), $v['on_hand'] - (float) $si->fresh()->on_hand, 'count', null, 'Set on the product', $by);
+            }
+            return;
+        }
         if ($mode === 'own') {
             if (! $ownItem) {
                 $ownItem = new StockItem(['name' => mb_substr($item->name, 0, 120), 'category' => 'retail', 'unit' => 'each', 'pack_size' => 1, 'par' => (float) ($d['low_at'] ?? 0), 'track' => true, 'sell_on_till' => false, 'active' => true]);

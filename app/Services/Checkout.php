@@ -20,7 +20,7 @@ class Checkout
 {
     public function quote(Restaurant $r, ?Shop $shop, int $items, array $in, ?string $email, string $mode, int $fee = 0): array
     {
-        $out = ['items' => $items, 'discount' => null, 'member' => null, 'points' => null, 'voucher' => null, 'post' => 0, 'fee' => $fee, 'errors' => []];
+        $out = ['by_post' => $mode === 'post' && $shop, 'items' => $items, 'discount' => null, 'member' => null, 'points' => null, 'voucher' => null, 'post' => 0, 'fee' => $fee, 'errors' => []];
         $spend = $items;
 
         // Discount code (a voucher code typed in the same box is tried as a voucher below).
@@ -98,7 +98,7 @@ class Checkout
         if ($q['discount'] && $q['discount']['pence']) { $l[] = ['Code ' . $q['discount']['code'] . ' (' . $q['discount']['label'] . ')', -$q['discount']['pence']]; }
         if ($q['member'] && $q['member']['pence']) { $l[] = ['Card member discount (' . $q['member']['pct'] . '%)', -$q['member']['pence']]; }
         if ($q['points']) { $l[] = [$q['points']['points'] . ' points', -$q['points']['pence']]; }
-        if ($q['post'] || ($q['discount']['free_post'] ?? false)) { $l[] = ['Postage', $q['post']]; }
+        if ($q['by_post']) { $l[] = ['Postage', $q['post']]; }
         if ($q['voucher']) { $l[] = ['Gift voucher ' . $q['voucher']['code'], -$q['voucher']['pence']]; }
         return $l;
     }

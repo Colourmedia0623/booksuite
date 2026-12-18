@@ -60,6 +60,7 @@ Route::get('/r/{restaurant}/waitlist', [\App\Http\Controllers\Public\WaitlistCon
 Route::post('/r/{restaurant}/waitlist', [\App\Http\Controllers\Public\WaitlistController::class, 'store'])->middleware('throttle:10,10')->name('public.waitlist.store');
 Route::get('/r/{restaurant}/order', [\App\Http\Controllers\Public\OrderController::class, 'collection'])->name('public.order');
 Route::get('/r/{restaurant}/shop/{shop?}', [\App\Http\Controllers\Public\OrderController::class, 'shop'])->where('shop', '[a-z0-9-]+')->name('public.shop');
+Route::get('/r/{restaurant}/shop/{shop}/p/{product}', [\App\Http\Controllers\Public\OrderController::class, 'shopProduct'])->where(['shop' => '[a-z0-9-]+', 'product' => '[0-9]+'])->name('public.shop.product');
 Route::post('/r/{restaurant}/order', [\App\Http\Controllers\Public\OrderController::class, 'place'])->middleware('throttle:20,10')->name('public.order.place');
 Route::post('/r/{restaurant}/order/quote', [\App\Http\Controllers\Public\OrderController::class, 'quote'])->middleware('throttle:60,1')->name('public.order.quote');
 Route::get('/t/{code}', [\App\Http\Controllers\Public\OrderController::class, 'table'])->name('public.order.table');

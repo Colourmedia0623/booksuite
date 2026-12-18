@@ -50,6 +50,15 @@ class OrderController extends Controller
         return $this->page($restaurant, 'collection', null, $orders, null, $request->boolean('embed'), $s ?: true);
     }
 
+    /** A product's own link: the shop, opened on that product (the page's title and description are the product's). */
+    public function shopProduct(Request $request, Restaurant $restaurant, Orders $orders, string $shop, int $product)
+    {
+        $s = $restaurant->shops()->where('visible', true)->where('slug', $shop)->firstOrFail();
+        $item = \App\Models\MenuItem::where('restaurant_id', $restaurant->id)->whereIn('kind', ['product', 'hamper'])->findOrFail($product);
+        view()->share('productMeta', ['title' => $item->name . ' · ' . $s->name . ' · ' . $restaurant->name, 'description' => mb_substr((string) $item->description, 0, 160), 'image' => $item->photoUrl()]);
+        return $this->shop($request, $restaurant, $orders, $shop);
+    }
+
     private function page(Restaurant $r, string $type, ?Table $table, Orders $orders, ?\App\Models\Stay $stay = null, bool $embed = false, \App\Models\Shop|bool $shop = false)
     {
         $shopModel = $shop instanceof \App\Models\Shop ? $shop : null;

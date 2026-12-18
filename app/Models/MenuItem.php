@@ -60,12 +60,23 @@ class MenuItem extends Model
 
     protected function casts(): array
     {
-        return ['hamper_fill' => 'array', 'hamper_size' => 'integer', 'dietary' => 'array', 'allergens' => 'array', 'options' => 'array', 'available' => 'boolean', 'on_menu_page' => 'boolean', 'takeaway' => 'boolean'];
+        return ['variants' => 'array', 'hamper_fill' => 'array', 'hamper_size' => 'integer', 'dietary' => 'array', 'allergens' => 'array', 'options' => 'array', 'available' => 'boolean', 'on_menu_page' => 'boolean', 'takeaway' => 'boolean'];
     }
 
     public function restaurant() { return $this->belongsTo(Restaurant::class); }
     public function section() { return $this->belongsTo(MenuSection::class, 'menu_section_id'); }
     public function recipe() { return $this->hasMany(RecipeLine::class); }
+    public function photos() { return $this->hasMany(ProductPhoto::class)->orderBy('sort')->orderBy('id'); }
+
+    /** Every photo, main one first: for the product page. */
+    public function gallery(): array
+    {
+        return array_values(array_filter(array_merge([$this->photoUrl()], $this->photos->map(fn ($p) => $p->url())->all())));
+    }
+
+    /** Has sizes or weights to choose from. */
+    public function hasVariants(): bool { return count((array) ($this->variants ?? [])) > 1; }
+
     public function collections() { return $this->belongsToMany(Collection::class, 'collection_items')->withPivot('sort')->orderBy('collections.sort'); }
     /** A product's own stock count (a stock item made for it), if it keeps one. */
     public function ownStock() { return $this->hasOne(StockItem::class); }
@@ -74,6 +85,15 @@ class MenuItem extends Model
     public function inventory(): array
     {
         $line = $this->recipe->whereNull('option')->first();
+        if (! $line && $this->hasVariants()) {
+            // Sizes with their own counts: report the total across them.
+            $lines = $this->recipe->whereNotNull('option')->filter(fn ($l) => $l->stockItem && $l->stockItem->menu_item_id === $this->id);
+            if ($lines->isNotEmpty()) {
+                $sum = new StockItem(['name' => $this->name, 'unit' => 'each', 'track' => true, 'par' => (float) $lines->first()->stockItem->par]);
+                $sum->setRawAttributes(array_merge($sum->getAttributes(), ['on_hand' => $lines->sum(fn ($l) => (float) $l->stockItem->on_hand), 'menu_item_id' => $this->id]));
+                return ['mode' => 'own', 'line' => new RecipeLine(['qty' => 1]), 'item' => $sum];
+            }
+        }
         if (! $line || ! $line->stockItem) { return ['mode' => 'none', 'line' => null, 'item' => null]; }
         return ['mode' => $line->stockItem->menu_item_id === $this->id ? 'own' : 'link', 'line' => $line, 'item' => $line->stockItem];
     }
@@ -105,7 +125,7 @@ class MenuItem extends Model
     public function optionsText(): string
     {
         // A hamper's "Fill your hamper" list is made from products, so it isn't typed here.
-        return collect($this->options ?? [])->reject(fn ($g) => $this->kind === 'hamper' && ($g['name'] ?? '') === \App\Support\Hampers::FILL)->map(function ($g) {
+        return collect($this->options ?? [])->reject(fn ($g) => ($this->kind === 'hamper' && ($g['name'] ?? '') === \App\Support\Hampers::FILL) || ! empty($g['variants']))->map(function ($g) {
             $rule = $g['min'] > 0 && $g['min'] === $g['max'] ? 'choose ' . $g['max'] : ($g['max'] ? 'up to ' . $g['max'] : 'any');
             $choices = collect($g['choices'])->map(fn ($c) => $c['name'] . ($c['price_pence'] ? ' +' . number_format($c['price_pence'] / 100, 2) : ''))->implode(', ');
             return $g['name'] . ' (' . $rule . '): ' . $choices;

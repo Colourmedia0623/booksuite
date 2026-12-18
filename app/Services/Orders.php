@@ -33,13 +33,25 @@ class Orders
         if (! $menu) { return collect(); }
         // One of several shops: only its collections, in its order.
         $only = $shop ? $shop->collectionIds() : null;
-        $cols = $r->collections()->where('visible', true)->when($only !== null, fn ($q) => $q->whereIn('id', $only ?: [0]))->with(['products' => fn ($q) => $q->with('recipe.stockItem')])->get();
+        $cols = $r->collections()->where('visible', true)->when($only !== null, fn ($q) => $q->whereIn('id', $only ?: [0]))->with(['products' => fn ($q) => $q->with('recipe.stockItem', 'photos')])->get();
         if ($only) { $cols = $cols->sortBy(fn ($c) => array_search((int) $c->id, $only, true))->values(); }
         $secs = $cols->map(function ($c) {
             $s = new \App\Models\MenuSection(['name' => $c->name, 'note' => $c->description, 'photo' => $c->photo]);
             $s->id = $c->id;
             $s->setRelation('items', $c->products->filter(fn ($i) => $i->price_pence !== null && $i->takeaway)->each(function ($i) {
-                if ($i->kind === 'product' && $i->available && $i->outOfStock()) { $i->available = false; }
+                if ($i->hasVariants()) {
+                    // Each size sold out on its own; the product only when every size is.
+                    $opts = (array) $i->options;
+                    foreach ($opts as $gi => $g) {
+                        if (empty($g['variants'])) { continue; }
+                        foreach ($g['choices'] as $ci => $ch) {
+                            $line = $i->recipe->firstWhere('option', $ch['name']);
+                            $opts[$gi]['choices'][$ci]['out'] = $line && $line->stockItem && $line->stockItem->track !== false && (float) $line->stockItem->on_hand < (float) $line->qty;
+                        }
+                        if (collect($opts[$gi]['choices'])->every(fn ($ch) => ! empty($ch['out']))) { $i->available = false; }
+                    }
+                    $i->options = $opts;
+                } elseif ($i->kind === 'product' && $i->available && $i->outOfStock()) { $i->available = false; }
             })->values());
             return $s;
         })->filter(fn ($s) => $s->items->isNotEmpty())->values();
