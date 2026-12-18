@@ -63,11 +63,17 @@
   <div class="card">
     <h2>5. Webhooks</h2>
     <p>Stripe tells BookSuite when a subscription starts, renews or ends, and when a payment goes through on a business’s account, by calling <code>{{ $webhookUrl }}</code>. One button sets up all of them, for live and (when saved) test.</p>
+    @if ($sameTest)<div class="notice notice-info">Section 1 has your <b>test</b> keys too, so every business is in test mode for now and one set of webhooks covers them all. When you put live keys in section 1, press the button again to add the live webhooks.</div>@endif
     <table class="dtable" style="margin-bottom:12px">
+      @if ($sameTest)
+      <tr><td>BookSuite’s own account (test)</td><td>{!! $hooks['live'] ? '<span class="badge badge-seated">Set up</span>' : '<span class="badge badge-cancelled">Not set up</span>' !!}</td></tr>
+      <tr><td>Businesses’ accounts (test)</td><td>{!! $hooks['live_connect'] ? '<span class="badge badge-seated">Set up</span>' : '<span class="badge badge-cancelled">Not set up</span>' !!}</td></tr>
+      @else
       <tr><td>BookSuite’s own account (live)</td><td>{!! $hooks['live'] ? '<span class="badge badge-seated">Set up</span>' : '<span class="badge badge-cancelled">Not set up</span>' !!}</td></tr>
       <tr><td>Businesses’ accounts (live)</td><td>{!! $hooks['live_connect'] ? '<span class="badge badge-seated">Set up</span>' : '<span class="badge badge-cancelled">Not set up</span>' !!}</td></tr>
       <tr><td>BookSuite’s own account (test)</td><td>{!! $hooks['test'] ? '<span class="badge badge-seated">Set up</span>' : '<span class="badge badge-cancelled">Not set up</span>' !!}</td></tr>
       <tr><td>Businesses’ accounts (test)</td><td>{!! $hooks['test_connect'] ? '<span class="badge badge-seated">Set up</span>' : '<span class="badge badge-cancelled">Not set up</span>' !!}</td></tr>
+      @endif
     </table>
     <form method="post" action="{{ route('admin.stripe.webhook') }}">@csrf<button class="btn btn-primary" @disabled(! $mode && ! $testSkHint)>Set up webhooks in Stripe</button></form>
   </div>
