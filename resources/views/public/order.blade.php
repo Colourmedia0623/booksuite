@@ -25,19 +25,13 @@
 @else
 <div class="bookpage">
 @endif
-  <div class="bookcard menucard ordercard {{ $modern ? 'om-card' : '' }}" data-order data-type="{{ $type }}" data-table="{{ $type === 'room' ? $stay->token : $table?->order_code }}" data-post="{{ route('public.order.place', $r) }}" data-key="bs-cart-{{ $r->id }}-{{ $type }}" data-zones="{{ json_encode($zones ?? []) }}">
+  <div class="bookcard menucard ordercard {{ $modern ? 'om-card' : '' }}" data-order data-type="{{ $type }}" data-table="{{ $type === 'room' ? $stay->token : $table?->order_code }}" data-post="{{ route('public.order.place', $r) }}" data-key="bs-cart-{{ $r->id }}-{{ $shop ? 'shop' : $type }}" data-zones="{{ json_encode($zones ?? []) }}">
     <div class="bookcard-head"><h1>{{ $r->name }}</h1><p>{{ $type === 'table' ? 'Order to ' . $table->name : ($type === 'room' ? 'Room service · ' . ($stay->unit?->name ?? 'your room') : $modesLabel) }}</p></div>
     <div class="bookcard-body">
       @if (! $open)
         <p style="font-size:16px">{{ $type === 'table' ? 'Ordering from the table isn’t available right now. Please ask a member of staff.' : 'We’re not taking orders for collection or delivery right now.' }}@if ($r->phone) You can call us on <a href="tel:{{ preg_replace('/[^\d+]/', '', $r->phone) }}">{{ $r->phone }}</a>.@endif</p>
       @else
         @if ($r->setting('order_note'))<div class="notice notice-info">{{ $r->setting('order_note') }}</div>@endif
-        @if ($hasShop || $hasFood)
-          <nav class="om-switch" aria-label="Food or shop">
-            <a href="{{ route('public.order', $r) }}" class="{{ $shop ? '' : 'on' }}" @unless ($shop) aria-current="page" @endunless>Food</a>
-            <a href="{{ route('public.shop', $r) }}" class="{{ $shop ? 'on' : '' }}" @if ($shop) aria-current="page" @endif>Shop</a>
-          </nav>
-        @endif
         @if ($menus->count() > 1)<div class="pm-tabs">@foreach ($menus as $m)<button type="button" data-tab="{{ $m->id }}" class="{{ $loop->first ? 'on' : '' }}">{{ $m->name }}</button>@endforeach</div>@endif
         @foreach ($menus as $m)
           <div class="pm-menu" data-menu-id="{{ $m->id }}" @unless ($loop->first) hidden @endunless>
