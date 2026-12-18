@@ -17,9 +17,9 @@
 		if (secs.length < 2) { return; }
 		var bar = document.createElement('div');
 		bar.className = 'pm-cats'; bar.setAttribute('role', 'tablist'); bar.setAttribute('aria-label', 'Categories');
-		var html = '<button type="button" role="tab" data-cat="all" class="on">All</button>';
-		secs.forEach(function (s, i) { var h = s.querySelector('h2'); html += '<button type="button" role="tab" data-cat="' + i + '">' + (h ? h.textContent.replace(/[<&]/g, '') : 'More') + '</button>'; });
-		bar.innerHTML = html;
+		function tab(id, label) { var b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'tab'); b.setAttribute('data-cat', id); b.textContent = label; bar.appendChild(b); return b; }
+		tab('all', 'All').className = 'on';
+		secs.forEach(function (s, i) { var h = s.querySelector('h2'); tab(String(i), h ? h.textContent.trim() : 'More'); });
 		menu.insertBefore(bar, menu.firstChild);
 		bar.addEventListener('click', function (e) {
 			var b = e.target.closest('[data-cat]'); if (!b) { return; }

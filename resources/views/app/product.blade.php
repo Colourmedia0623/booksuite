@@ -58,7 +58,7 @@
           <p class="muted" style="font-size:13.5px;margin-top:0">For things cut or poured from something bigger: a wedge from a cheese truckle, a glass from a bottle. Each sale takes this much off the stock item.</p>
           <div class="grid-2">
             <label class="field"><span>Stock item</span><select name="stock_item_id"><option value="">Choose…</option>@foreach ($stock->whereNull('menu_item_id') as $s)<option value="{{ $s->id }}" data-unit="{{ \App\Models\StockItem::UNITS[$s->unit] ?? '' }}" @selected((int) old('stock_item_id', $inv['mode'] === 'link' ? $inv['item']->id : 0) === $s->id)>{{ $s->name }} ({{ $qty($s->on_hand) }} {{ \App\Models\StockItem::UNITS[$s->unit] ?? '' }})</option>@endforeach</select></label>
-            <label class="field"><span>Taken off per sale <small data-unit></small></span><input type="number" name="per_sale" min="0.001" step="0.001" value="{{ old('per_sale', $inv['mode'] === 'link' ? $qty($inv['line']->qty) : 1) }}"></label>
+            <label class="field"><span>Taken off per sale <small data-unit-label></small></span><input type="number" name="per_sale" min="0.001" step="0.001" value="{{ old('per_sale', $inv['mode'] === 'link' ? $qty($inv['line']->qty) : 1) }}"></label>
           </div>
           @if ($stock->whereNull('menu_item_id')->isEmpty())<p class="muted" style="font-size:13px;margin:0">Nothing in Stock yet. @if ($r->allows('stock'))<a href="{{ route('app.stock', $r) }}">Add stock items</a>@endif</p>@endif
         </div>
@@ -130,7 +130,7 @@
   var radios = document.querySelectorAll('input[name=inventory]');
   function show() { var v = (document.querySelector('input[name=inventory]:checked') || {}).value || 'none'; document.querySelectorAll('[data-inv]').forEach(function (b) { b.hidden = b.getAttribute('data-inv') !== v; }); }
   radios.forEach(function (r) { r.addEventListener('change', show); }); show();
-  var sel = document.querySelector('select[name=stock_item_id]'), u = document.querySelector('[data-unit]');
+  var sel = document.querySelector('select[name=stock_item_id]'), u = document.querySelector("[data-unit-label]");
   function unit() { if (sel && u) { var o = sel.selectedOptions[0]; u.textContent = o && o.getAttribute('data-unit') ? '(' + o.getAttribute('data-unit') + ')' : ''; } }
   if (sel) { sel.addEventListener('change', unit); unit(); }
 })();

@@ -21,7 +21,7 @@
     <a href="{{ route('app.products', [$r, 'tab' => 'collections']) }}" class="{{ $tab === 'collections' ? 'on' : '' }}">Collections ({{ $collections->count() }})</a>
   </nav>
   @if ($tab === 'products' && $total)
-    <form method="get" class="row" style="gap:8px;flex-wrap:wrap">
+    <form method="get" class="row prod-search" style="gap:8px;flex-wrap:wrap;align-items:center">
       <input class="input" type="search" name="q" value="{{ $q }}" placeholder="Search name, SKU or barcode" style="min-width:220px">
       <select class="input" name="collection" onchange="this.form.submit()"><option value="">All collections</option>@foreach ($collections as $c)<option value="{{ $c->id }}" @selected($in === $c->id)>{{ $c->name }}</option>@endforeach</select>
       <select class="input" name="show" onchange="this.form.submit()"><option value="">Everything</option><option value="low" @selected(request('show') === 'low')>Low on stock</option><option value="hampers" @selected(request('show') === 'hampers')>Hampers</option></select>
