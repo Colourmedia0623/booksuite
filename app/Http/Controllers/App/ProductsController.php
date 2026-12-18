@@ -461,6 +461,59 @@ class ProductsController extends Controller
         return back()->with('ok', $d['status'] === 'shown' ? 'Review shown in your shop.' : 'Review hidden.');
     }
 
+    // ---- Inventory and settings ---------------------------------------------------------
+
+    /** Stock for everything in the shop: each product (and each size) with its count, to count or receive. */
+    public function inventory(Request $request, Restaurant $restaurant)
+    {
+        $rows = collect();
+        foreach ($this->products($restaurant)->where('kind', 'product')->with('recipe.stockItem', 'collections')->orderBy('name')->get() as $p) {
+            $lines = $p->recipe->filter(fn ($l) => $l->stockItem);
+            if ($lines->isEmpty()) {
+                $rows->push(['p' => $p, 'size' => null, 'item' => null, 'mode' => 'none', 'per' => null]);
+                continue;
+            }
+            foreach ($lines->unique('stock_item_id') as $l) {
+                $own = $l->stockItem->menu_item_id === $p->id;
+                $rows->push(['p' => $p, 'size' => $l->option, 'item' => $l->stockItem, 'mode' => $own ? 'own' : 'link', 'per' => (float) $l->qty]);
+            }
+        }
+        if ($request->query('show') === 'low') {
+            $rows = $rows->filter(fn ($x) => $x['item'] && $x['item']->track !== false && (float) $x['item']->on_hand <= (float) $x['item']->par)->values();
+        }
+        $value = $rows->filter(fn ($x) => $x['mode'] === 'own')->sum(fn ($x) => max(0, (float) $x['item']->on_hand) * (int) ($x['p']->price_pence ?? 0));
+        return view('app.shop-inventory', ['restaurant' => $restaurant, 'rows' => $rows, 'value' => (int) $value]);
+    }
+
+    /** Count, receive or write off stock for one shop stock item. */
+    public function adjust(Request $request, Restaurant $restaurant, StockItem $item, Inventory $inventory)
+    {
+        abort_unless($item->restaurant_id === $restaurant->id, 404);
+        $d = $request->validate(['how' => 'required|in:count,delivery,waste', 'qty' => 'required|numeric|min:0|max:1000000']);
+        $q = (float) $d['qty'];
+        $change = match ($d['how']) { 'count' => $q - (float) $item->on_hand, 'delivery' => $q, 'waste' => -$q };
+        $inventory->move($item, $change, $d['how'], null, null, auth()->user()?->name);
+        \App\Support\Hampers::rebuild($restaurant->id);
+        return back()->with('ok', $item->name . ': ' . rtrim(rtrim(number_format((float) $item->fresh()->on_hand, 2), '0'), '.') . ' in stock now.');
+    }
+
+    public function settings(Restaurant $restaurant)
+    {
+        return view('app.shop-settings', ['restaurant' => $restaurant, 's' => fn ($k, $def = true) => $restaurant->setting($k) ?? $def]);
+    }
+
+    public function saveSettings(Request $request, Restaurant $restaurant)
+    {
+        $d = $request->validate(['shop_notify_email' => 'nullable|email|max:190', 'shop_terms' => 'nullable|string|max:3000', 'shop_returns' => 'nullable|string|max:3000']);
+        $restaurant->settings = array_merge($restaurant->settings ?? [], [
+            'shop_remind' => $request->boolean('shop_remind'), 'shop_alerts' => $request->boolean('shop_alerts'), 'shop_reviews' => $request->boolean('shop_reviews'),
+            'shop_related' => $request->boolean('shop_related'), 'shop_notify_email' => ($d['shop_notify_email'] ?? '') ?: null,
+            'shop_terms' => ($d['shop_terms'] ?? '') ?: null, 'shop_returns' => ($d['shop_returns'] ?? '') ?: null,
+        ]);
+        $restaurant->save();
+        return back()->with('ok', 'Shop settings saved.');
+    }
+
     // ---- Helpers ----------------------------------------------------------------
 
     private function products(Restaurant $r)

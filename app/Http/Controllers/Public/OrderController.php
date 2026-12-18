@@ -43,6 +43,7 @@ class OrderController extends Controller
      */
     public function shop(Request $request, Restaurant $restaurant, Orders $orders, ?string $shop = null)
     {
+        abort_unless($restaurant->allows('shop'), 404);
         $shops = $restaurant->shops()->where('visible', true)->get();
         $s = $shop ? $shops->firstWhere('slug', $shop) : $shops->first();
         abort_if($shop && ! $s, 404);

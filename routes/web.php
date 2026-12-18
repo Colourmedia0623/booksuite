@@ -385,6 +385,8 @@ Route::middleware('auth')->group(function () {
             Route::post('/orders/settings', [\App\Http\Controllers\App\OrderController::class, 'settings'])->middleware('role:manager')->name('orders.settings');
             Route::post('/orders/block-times', [\App\Http\Controllers\App\OrderController::class, 'blockTimes'])->name('orders.block');
             Route::post('/orders/{order}/status', [\App\Http\Controllers\App\OrderController::class, 'status'])->name('orders.status');
+            Route::get('/shop/inventory', [\App\Http\Controllers\App\ProductsController::class, 'inventory'])->name('shop.inventory');
+            Route::post('/shop/inventory/{item}', [\App\Http\Controllers\App\ProductsController::class, 'adjust'])->name('shop.inventory.adjust');
             Route::get('/shop-orders', [\App\Http\Controllers\App\ShopOrdersController::class, 'index'])->name('shop-orders');
             Route::get('/shop-orders/pick', [\App\Http\Controllers\App\ShopOrdersController::class, 'pick'])->name('shop-orders.pick');
             Route::post('/shop-orders/{order}/packed', [\App\Http\Controllers\App\ShopOrdersController::class, 'packed'])->name('shop-orders.packed');
@@ -547,6 +549,8 @@ Route::middleware('auth')->group(function () {
             Route::post('/products/collections/{collection}/delete', [\App\Http\Controllers\App\ProductsController::class, 'destroyCollection'])->name('products.collections.destroy');
             Route::post('/products/shops/new', [\App\Http\Controllers\App\ProductsController::class, 'saveShop'])->name('products.shops.store');
             Route::post('/products/discounts/new', [\App\Http\Controllers\App\ProductsController::class, 'saveDiscount'])->name('products.discounts.store');
+            Route::get('/shop/settings', [\App\Http\Controllers\App\ProductsController::class, 'settings'])->name('shop.settings');
+            Route::post('/shop/settings', [\App\Http\Controllers\App\ProductsController::class, 'saveSettings'])->name('shop.settings.save');
             Route::post('/products/reviews/{review}', [\App\Http\Controllers\App\ProductsController::class, 'review'])->name('products.reviews.update');
             Route::post('/products/discounts/{code}', [\App\Http\Controllers\App\ProductsController::class, 'saveDiscount'])->name('products.discounts.update');
             Route::post('/products/discounts/{code}/delete', [\App\Http\Controllers\App\ProductsController::class, 'destroyDiscount'])->name('products.discounts.destroy');

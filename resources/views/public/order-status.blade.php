@@ -44,7 +44,7 @@
         @if ($o->delivery_fee_pence)<div class="bline"><div>Delivery</div><div></div><div class="bprice">{{ \App\Models\Booking::money($o->delivery_fee_pence) }}</div></div>@endif
         <div class="basket-total"><span>Total {{ $o->paid === 'paid' ? '(paid)' : ($o->status === 'pending_payment' ? '' : '(to pay ' . (['table' => 'at the end', 'delivery' => 'on delivery'][$o->type] ?? 'when you collect') . ')') }}</span><b>{{ $o->total() }}</b></div>
       </div>
-      @if ($o->shop_id && $o->paid === 'paid' && $o->status !== 'cancelled')
+      @if ($o->shop_id && $o->paid === 'paid' && $o->status !== 'cancelled' && $r->setting('shop_reviews') !== false)
         @php $done = \App\Models\ProductReview::where('order_id', $o->id)->pluck('menu_item_id')->all(); $toRate = $o->items->filter(fn ($i) => $i->menu_item_id && ! in_array($i->menu_item_id, $done))->unique('menu_item_id'); @endphp
         @if (session('ok'))<div class="notice notice-ok" style="margin-top:12px">{{ session('ok') }}</div>@endif
         @if ($toRate->isNotEmpty())

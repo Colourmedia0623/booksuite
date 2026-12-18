@@ -1,6 +1,6 @@
 @extends('layouts.app')
-@section('title', 'Products')
-@section('heading', 'Products')
+@section('title', ['products' => 'Products', 'collections' => 'Collections', 'shops' => 'Shops', 'discounts' => 'Discount codes', 'reviews' => 'Reviews'][$tab] ?? 'Products')
+@section('heading', ['products' => 'Products', 'collections' => 'Collections', 'shops' => 'Shops', 'discounts' => 'Discount codes', 'reviews' => 'Reviews'][$tab] ?? 'Products')
 @php
   $r = $restaurant; $mgr = auth()->user()->can_($r, 'manager');
   $qty = fn ($n) => rtrim(rtrim(number_format((float) $n, 2), '0'), '.');

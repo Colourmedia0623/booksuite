@@ -402,7 +402,7 @@
 		var rv = dlg.querySelector('[data-p-reviews]');
 		rv.innerHTML = (p.stars ? '<p class="psheet-stars">' + '★★★★★'.slice(0, Math.round(p.stars[0])) + '☆☆☆☆☆'.slice(0, 5 - Math.round(p.stars[0])) + ' <small>' + p.stars[0] + ' from ' + p.stars[1] + (p.stars[1] === 1 ? ' review' : ' reviews') + '</small></p>' : '')
 			+ (p.reviews || []).map(function (x) { return '<blockquote><b>' + '★★★★★'.slice(0, x.r) + '</b> ' + esc(x.t || '') + '<cite>' + esc(x.n) + '</cite></blockquote>'; }).join('');
-		var sec = article.closest('.pm-sec'), rel = sec ? Array.prototype.filter.call(sec.querySelectorAll('[data-product]'), function (x) { return x !== article; }).slice(0, 4) : [];
+		var sec = document.querySelector('[data-order]').getAttribute('data-related') === '0' ? null : article.closest('.pm-sec'), rel = sec ? Array.prototype.filter.call(sec.querySelectorAll('[data-product]'), function (x) { return x !== article; }).slice(0, 4) : [];
 		dlg.querySelector('[data-p-related]').innerHTML = rel.length ? '<p class="lbl">You may also like</p><div class="psheet-rel">' + rel.map(function (x) { var q = JSON.parse(x.getAttribute('data-product')); return '<button type="button" data-p-rel="' + q.id + '">' + (q.photos[0] ? '<img src="' + esc(q.photos[0]) + '" alt="">' : '') + '<span>' + esc(q.name) + '</span><small>' + esc(q.price) + '</small></button>'; }).join('') + '</div>' : '';
 		var add = article.querySelector('[data-add]'), btn = dlg.querySelector('[data-p-add]');
 		btn.hidden = !add; btn.textContent = add && JSON.parse(add.getAttribute('data-add')).options.length ? 'Choose and add' : 'Add to basket';

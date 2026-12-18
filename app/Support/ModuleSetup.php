@@ -66,6 +66,14 @@ class ModuleSetup
                     ['Put wedding enquiries on your website', 'Your wedding enquiry page, in your wedding colours.', $seen('widget_seen'), $rt('app.settings.widget') . '#weddings'],
                     ['Add your first wedding', 'Send the couple a proposal. Once they accept, it becomes their planning page.', (clone $w)->exists(), $rt('app.weddings', ['new' => 1])],
                 ];
+            case 'shop':
+                return [
+                    ['Add your products', 'Prices, photos, sizes, barcodes and how much you have.', \App\Models\MenuItem::where('restaurant_id', $r->id)->where('kind', 'product')->exists(), $rt('app.products')],
+                    ['Group them into collections', 'The tabs in your shop, like Cheese, Wine or Christmas gifts.', \App\Models\Collection::where('restaurant_id', $r->id)->exists(), $rt('app.products') . '?tab=collections'],
+                    ['Open a shop', 'Choose its collections, and whether customers collect or you post.', \App\Models\Shop::where('restaurant_id', $r->id)->exists(), $rt('app.products') . '?tab=shops'],
+                    ['Take card payments', 'Connect Stripe so orders are paid as they’re placed.', (bool) $r->connect_ready, $rt('app.settings.deposits')],
+                    ['Set delivery and returns', 'What customers see about delivery and returns.', (bool) ($s['shop_terms'] ?? null), $rt('app.shop.settings')],
+                ];
             case 'loyalty':
                 return [
                     ['Choose your scheme', 'Stamps, points or both, what earns them and what the reward is.', ! empty($s['loyalty_mode']), $rt('app.loyalty.settings')],

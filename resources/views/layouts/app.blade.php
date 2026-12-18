@@ -38,7 +38,7 @@
         <a class="{{ $is('app.events*') }}" href="{{ route('app.events', $r) }}">@include('partials.icon', ['name' => 'sparkle']) Events</a>
         @endif
         <a class="{{ $is('app.menu*') }}" href="{{ route('app.menu', $r) }}">@include('partials.icon', ['name' => 'utensils']) Menu</a>
-        @if ($r->allows('pos') || $r->allows('ordering'))<a class="{{ $is('app.products*') }}" href="{{ route('app.products', $r) }}">@include('partials.icon', ['name' => 'gift']) Products</a>@endif
+        @if (! $r->allows('shop') && $r->allows('pos'))<a class="{{ $is('app.products*') }}" href="{{ route('app.products', $r) }}">@include('partials.icon', ['name' => 'gift']) Products</a>@endif
         @if ($mgr && $r->allows('boards'))<a class="{{ $is('app.boards*') }}" href="{{ route('app.boards', $r) }}">@include('partials.icon', ['name' => 'grid']) Menu screens</a>@endif
         @if ($r->takesTables())
         <a href="{{ $r->publicUrl() }}" target="_blank" rel="noopener">@include('partials.icon', ['name' => 'globe']) Table booking page</a>
@@ -132,13 +132,28 @@
         @if ($r->allows('pos'))<a class="{{ $is('app.kds*') }}" href="{{ route('app.kds', $r) }}">@include('partials.icon', ['name' => 'grid']) Kitchen screen</a>@endif
         @if ($r->allows('ordering'))@php $liveOrders = $r->orders()->where('status', 'new')->whereNull('shop_id')->where('type', '!=', 'post')->count(); @endphp
         <a class="{{ $is('app.orders*') }}" href="{{ route('app.orders', $r) }}">@include('partials.icon', ['name' => 'bag']) Orders @if ($liveOrders)<span class="navcount">{{ $liveOrders }}</span>@endif</a>
-        @php $toPack = \App\Models\Shop::where('restaurant_id', $r->id)->exists() ? \App\Models\Order::where('restaurant_id', $r->id)->where(fn ($q) => $q->whereNotNull('shop_id')->orWhere('type', 'post'))->whereIn('status', ['new', 'preparing'])->whereNull('packed_at')->count() : null; @endphp
-        @if ($toPack !== null)<a class="{{ $is('app.shop-orders*') }}" href="{{ route('app.shop-orders', $r) }}">@include('partials.icon', ['name' => 'gift']) Shop orders @if ($toPack)<span class="navcount">{{ $toPack }}</span>@endif</a>@endif
         @endif
         @if ($mgr && $r->allows('stock'))@php $lowStock = $r->stockItems()->where('active', true)->where('track', true)->whereNotNull('par')->whereColumn('on_hand', '<', 'par')->count(); @endphp
         <a class="{{ $is('app.stock*') }}" href="{{ route('app.stock', $r) }}">@include('partials.icon', ['name' => 'box']) Stock @if ($lowStock)<span class="navcount" title="Running low">{{ $lowStock }}</span>@endif</a>@endif
         @if ($r->allows('pos') && auth()->user()->can_($r, 'manager'))<a class="{{ $is('app.tills*') }}{{ $is('app.zreport') }}" href="{{ route('app.tills', $r) }}">@include('partials.icon', ['name' => 'pound']) Tills &amp; cash-up</a>@endif
         @if ($r->allows('ordering'))<a href="{{ route('public.order', $r) }}" target="_blank" rel="noopener">@include('partials.icon', ['name' => 'globe']) Takeaway page</a>@if ($mgr)<a class="{{ request()->routeIs('app.settings.takeaway') ? 'on' : '' }}" href="{{ route('app.settings.takeaway', $r) }}">@include('partials.icon', ['name' => 'code']) On your website</a>@endif @endif
+        @if ($r->allows('shop'))
+          @php
+            $toPack = \App\Models\Order::where('restaurant_id', $r->id)->where(fn ($q) => $q->whereNotNull('shop_id')->orWhere('type', 'post'))->whereIn('status', ['new', 'preparing'])->whereNull('packed_at')->count();
+            $ptab = request()->routeIs('app.products') ? (request('tab') ?: 'products') : null;
+            $newReviews = \App\Models\ProductReview::where('restaurant_id', $r->id)->where('status', 'pending')->count();
+            $lowShop = \App\Models\StockItem::where('restaurant_id', $r->id)->whereNotNull('menu_item_id')->where('active', true)->where('track', true)->whereColumn('on_hand', '<=', 'par')->count();
+          @endphp
+          <div class="nav-sec">Shop</div>
+          <a class="{{ $is('app.shop-orders*') }}" href="{{ route('app.shop-orders', $r) }}">@include('partials.icon', ['name' => 'bag']) Shop orders @if ($toPack)<span class="navcount">{{ $toPack }}</span>@endif</a>
+          <a class="{{ $ptab === 'products' || request()->routeIs('app.products.edit', 'app.products.create') ? 'on' : '' }}" href="{{ route('app.products', $r) }}">@include('partials.icon', ['name' => 'gift']) Products</a>
+          <a class="{{ $ptab === 'collections' || request()->routeIs('app.products.collections*') ? 'on' : '' }}" href="{{ route('app.products', [$r, 'tab' => 'collections']) }}">@include('partials.icon', ['name' => 'grid']) Collections</a>
+          @if ($mgr)<a class="{{ $ptab === 'shops' ? 'on' : '' }}" href="{{ route('app.products', [$r, 'tab' => 'shops']) }}">@include('partials.icon', ['name' => 'globe']) Shops</a>
+          <a class="{{ $ptab === 'discounts' ? 'on' : '' }}" href="{{ route('app.products', [$r, 'tab' => 'discounts']) }}">@include('partials.icon', ['name' => 'pound']) Discount codes</a>@endif
+          <a class="{{ $ptab === 'reviews' ? 'on' : '' }}" href="{{ route('app.products', [$r, 'tab' => 'reviews']) }}">@include('partials.icon', ['name' => 'msg']) Reviews @if ($newReviews)<span class="navcount">{{ $newReviews }}</span>@endif</a>
+          <a class="{{ $is('app.shop.inventory*') }}" href="{{ route('app.shop.inventory', $r) }}">@include('partials.icon', ['name' => 'box']) Inventory @if ($lowShop)<span class="navcount" title="Running low">{{ $lowShop }}</span>@endif</a>
+          @if ($mgr)<a class="{{ $is('app.shop.settings*') }}" href="{{ route('app.shop.settings', $r) }}">@include('partials.icon', ['name' => 'settings']) Shop settings</a>@endif
+        @endif
         @if ($mgr && $r->allows('tips'))
         <div class="nav-sec">Team</div>
         <a class="{{ $is('app.rota*') }}" href="{{ route('app.rota', $r) }}">@include('partials.icon', ['name' => 'calendar']) Rota</a><a class="{{ $is('app.staff*') }}" href="{{ route('app.staff', $r) }}">@include('partials.icon', ['name' => 'team']) Staff</a><a class="{{ $is('app.tips*') }}" href="{{ route('app.tips', $r) }}">@include('partials.icon', ['name' => 'pound']) Tips &amp; service</a>

@@ -28,7 +28,7 @@
 @else
 <div class="bookpage">
 @endif
-  <div class="bookcard menucard ordercard {{ $modern ? 'om-card' : '' }}" data-order data-type="{{ $type }}" data-table="{{ $type === 'room' ? $stay->token : $table?->order_code }}" data-post="{{ route('public.order.place', $r) }}" data-shop="{{ $shopModel?->id }}" data-alert-url="{{ route('public.shop.alert', $r) }}" data-quote="{{ route('public.order.quote', $r) }}" data-key="bs-cart-{{ $r->id }}-{{ $shop ? 'shop' . ($shopModel ? '-' . $shopModel->id : '') : $type }}" data-zones="{{ json_encode($zones ?? []) }}">
+  <div class="bookcard menucard ordercard {{ $modern ? 'om-card' : '' }}" data-order data-type="{{ $type }}" data-table="{{ $type === 'room' ? $stay->token : $table?->order_code }}" data-post="{{ route('public.order.place', $r) }}" data-shop="{{ $shopModel?->id }}" data-alert-url="{{ route('public.shop.alert', $r) }}" data-related="{{ $r->setting('shop_related') === false ? 0 : 1 }}" data-quote="{{ route('public.order.quote', $r) }}" data-key="bs-cart-{{ $r->id }}-{{ $shop ? 'shop' . ($shopModel ? '-' . $shopModel->id : '') : $type }}" data-zones="{{ json_encode($zones ?? []) }}">
     <div class="bookcard-head"><h1>{{ $r->name }}</h1><p>{{ $type === 'table' ? 'Order to ' . $table->name : ($type === 'room' ? 'Room service · ' . ($stay->unit?->name ?? 'your room') : $modesLabel) }}</p></div>
     <div class="bookcard-body">
       @if (! $open)
@@ -54,7 +54,7 @@
                     <div class="pm-add">
                       @if ($it->available)
                         <button type="button" class="btn btn-primary btn-sm" data-add="{{ json_encode(['id' => $it->id, 'name' => $it->name, 'price' => (int) $it->price_pence, 'options' => $it->options ?? []]) }}">Add</button>
-                      @elseif ($shop)<span class="pm-out">Sold out</span><button type="button" class="btn btn-ghost btn-sm pm-alert" data-alert="{{ $it->id }}">Email me when it’s back</button>
+                      @elseif ($shop && $r->setting('shop_alerts') !== false)<span class="pm-out">Sold out</span><button type="button" class="btn btn-ghost btn-sm pm-alert" data-alert="{{ $it->id }}">Email me when it’s back</button>
                       @else<span class="pm-out">Sold out</span>@endif
                     </div>
                   </article>
@@ -63,6 +63,12 @@
             @endforeach
           </div>
         @endforeach
+        @if ($shop && ($r->setting('shop_terms') || $r->setting('shop_returns')))
+          <div class="shop-terms">
+            @if ($r->setting('shop_terms'))<details><summary>Delivery</summary><p>{!! nl2br(e($r->setting('shop_terms'))) !!}</p></details>@endif
+            @if ($r->setting('shop_returns'))<details><summary>Returns and refunds</summary><p>{!! nl2br(e($r->setting('shop_returns'))) !!}</p></details>@endif
+          </div>
+        @endif
         <p class="muted" style="font-size:13px;margin-top:16px"><b>Allergies:</b> please tell us before you order. Our kitchen handles all 14 major allergens.</p>
 
         <div class="basket-bar" data-bar hidden><button type="button" class="btn btn-primary btn-lg" data-open-basket><span data-count></span> · View order · <span data-sum></span></button></div>

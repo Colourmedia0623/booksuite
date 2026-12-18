@@ -3190,3 +3190,7 @@ p.ok { color: #2e6b3a; }
 .rate-stars label { font-size: 26px; color: #d8d2c6; cursor: pointer; line-height: 1; }
 .rate-stars input:checked ~ label, .rate-stars label:hover, .rate-stars label:hover ~ label { color: #c08a1e; }
 .rate-stars input:focus-visible + label { outline: 2px solid var(--brand, #4f5d3a); border-radius: 4px; }
+.shop-terms { margin-top: 18px; border-top: 1px solid var(--line, #e2ddd2); }
+.shop-terms details { border-bottom: 1px solid var(--line, #e2ddd2); padding: 10px 0; }
+.shop-terms summary { font-weight: 700; cursor: pointer; }
+.shop-terms p { margin: 8px 0 0; font-size: 14px; line-height: 1.6; }
