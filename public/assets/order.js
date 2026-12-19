@@ -101,7 +101,7 @@
 		return '<div class="grid-2">' + f(FIELDS[0]) + f(FIELDS[1]) + '</div>' + f(FIELDS[2]) + f(FIELDS[3]) + '<div class="grid-2">' + f(FIELDS[4]) + f(FIELDS[5]) + '</div><div class="grid-2">' + f(FIELDS[6]) + '<span></span></div>';
 	}
 	function fromBook(b) { return joinDrop({ first: b.first || '', last: b.last || '', line1: b.line1 || '', line2: b.line2 || '', town: b.town || '', county: b.county || '', postcode: b.postcode || '' }); }
-	var drops = [blankDrop()], multi = false;
+	var drops = [], multi = false;
 	function multiOn() { return multi && mode() === 'post'; }
 	// A signed-in customer's address book: pick one instead of typing it.
 	var book = []; try { book = JSON.parse(root.getAttribute('data-book') || '[]'); } catch (e) { book = []; }
