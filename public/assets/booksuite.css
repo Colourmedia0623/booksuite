@@ -3213,3 +3213,13 @@ p.ok { color: #2e6b3a; }
 .bline { align-items: start; }
 .hadded { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 12px; }
 .hadded .btn { margin-left: auto; }
+
+/* Hampers in the basket: gift message, where it goes, and a copy for someone else. */
+.bl-gift, .bl-to { display: flex; flex-direction: column; gap: 3px; margin: 8px 0 0; font-size: 13px; color: var(--ink-3); }
+.bl-gift input, .bl-to select { font: inherit; font-size: 14px; padding: 7px 9px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: inherit; max-width: 420px; }
+.bl-dup { display: inline-block; margin-top: 6px; font-size: 13px; }
+.linkish { background: none; border: 0; padding: 0; color: var(--accent, #4f5d3a); text-decoration: underline; cursor: pointer; font: inherit; }
+.multi-pick { margin: 0 0 12px; }
+.drop { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px 2px; margin: 0 0 10px; }
+.drop legend { font-weight: 700; padding: 0 4px; font-size: 14px; }
+.drop legend small { font-weight: 400; color: var(--ink-3); margin-left: 6px; }

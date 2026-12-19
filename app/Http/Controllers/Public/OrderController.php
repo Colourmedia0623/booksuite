@@ -145,10 +145,12 @@ class OrderController extends Controller
     public function quote(Request $request, Restaurant $restaurant, Orders $orders)
     {
         $d = $request->validate(['cart' => 'required|array|min:1|max:60', 'shop' => 'nullable|integer', 'type' => 'nullable|string|max:12', 'fee' => 'nullable|integer|min:0|max:100000',
-            'code' => 'nullable|string|max:40', 'voucher' => 'nullable|string|max:40', 'card' => 'nullable|string|max:40', 'use_points' => 'nullable|boolean', 'email' => 'nullable|string|max:190']);
+            'code' => 'nullable|string|max:40', 'voucher' => 'nullable|string|max:40', 'card' => 'nullable|string|max:40', 'use_points' => 'nullable|boolean', 'email' => 'nullable|string|max:190',
+            'multi' => 'nullable|boolean']);
         $shop = ! empty($d['shop']) ? $restaurant->shops()->where('visible', true)->find((int) $d['shop']) : null;
         try {
-            [, $items] = $orders->price($restaurant, $d['cart'], false, true, true);
+            [$qLines, $items] = $orders->price($restaurant, $d['cart'], false, true, true);
+            $d['drop_spends'] = self::dropSpends($d, $qLines);
         } catch (ValidationException $e) {
             return response()->json(['errors' => $e->errors()], 422);
         }
@@ -161,6 +163,20 @@ class OrderController extends Controller
         ]);
     }
 
+    /** An order going to several addresses: what's going to each one (for its postage). Index = address number. */
+    private static function dropSpends(array $d, array $lines): array
+    {
+        if (empty($d['multi']) || ($d['type'] ?? '') !== 'post') { return []; }
+        $out = [];
+        foreach (array_values($d['cart']) as $i => $row) {
+            if (! isset($lines[$i])) { continue; }
+            $to = max(0, min(19, (int) ($row['to'] ?? 0)));
+            $out[$to] = ($out[$to] ?? 0) + $lines[$i]['unit_pence'] * $lines[$i]['qty'];
+        }
+        ksort($out);
+        return $out;
+    }
+
     public function place(Request $request, Restaurant $restaurant, Orders $orders, Payments $payments)
     {
         $d = $request->validate([
@@ -171,6 +187,8 @@ class OrderController extends Controller
             'address' => 'nullable|string|max:200',
             'postcode' => 'nullable|string|max:12',
             'table' => 'nullable|string|max:64',
+            'multi' => 'nullable|boolean', 'addresses' => 'nullable|array|max:20',
+            'addresses.*.name' => 'nullable|string|max:120', 'addresses.*.address' => 'nullable|string|max:200', 'addresses.*.town' => 'nullable|string|max:80', 'addresses.*.postcode' => 'nullable|string|max:12',
             'cart' => 'required|array|min:1|max:60',
             'name' => 'nullable|string|max:120',
             'phone' => 'nullable|string|max:40',
@@ -234,6 +252,20 @@ class OrderController extends Controller
                 throw ValidationException::withMessages(['address' => 'Please add the address to send it to: street, town and postcode.']);
             }
             $guest += ['address' => trim(strip_tags($d['address'])), 'town' => trim(strip_tags($d['town'])), 'postcode' => $pc];
+            // Gifts to several people: every address in use needs a name, street, town and postcode.
+            if (! empty($d['multi'])) {
+                $drops = [];
+                foreach (array_values($d['cart']) as $row) {
+                    $to = max(0, min(19, (int) ($row['to'] ?? 0)));
+                    if (isset($drops[$to])) { continue; }
+                    $a = $d['addresses'][$to] ?? null; $apc = $a ? \App\Support\Region::postcode((string) ($a['postcode'] ?? ''), $restaurant) : null;
+                    if (! $a || ! $apc || trim((string) ($a['address'] ?? '')) === '' || trim((string) ($a['town'] ?? '')) === '' || trim((string) ($a['name'] ?? '')) === '') {
+                        throw ValidationException::withMessages(['address' => 'Please fill in address ' . ($to + 1) . ': who it’s for, street, town and postcode.']);
+                    }
+                    $drops[$to] = ['name' => trim(strip_tags($a['name'])), 'address' => trim(strip_tags($a['address'])), 'town' => trim(strip_tags($a['town'])), 'postcode' => $apc];
+                }
+                $multiDrops = count($drops) > 1 ? $drops : null;
+            }
         } else {
             if (empty($d['name']) || (empty($d['phone']) && empty($d['email']))) {
                 throw ValidationException::withMessages(['name' => 'Add your name and a mobile number or email, so we can tell you when it’s ready.']);
@@ -248,6 +280,12 @@ class OrderController extends Controller
         $payNow = $mode === 'online' || ($mode === 'either' && $d['pay'] === 'online');
         [$lines, $total] = $orders->price($restaurant, $d['cart'], false, false, in_array($type, ['collection', 'delivery', 'post'], true));
         $itemsTotal = $total;
+        $d['drop_spends'] = self::dropSpends($d, $lines);
+        if (! empty($multiDrops)) {
+            foreach (array_values($d['cart']) as $i => $row) {
+                if (isset($lines[$i])) { $lines[$i]['ship_to'] = $multiDrops[max(0, min(19, (int) ($row['to'] ?? 0)))] ?? null; }
+            }
+        } else { $d['drop_spends'] = []; }
         if ($type === 'delivery') {
             if ($total < $zone['min']) {
                 throw ValidationException::withMessages(['cart' => 'The minimum order for delivery to ' . $guest['postcode'] . ' is ' . \App\Models\Booking::money($zone['min']) . '.']);

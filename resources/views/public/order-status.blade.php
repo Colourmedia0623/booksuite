@@ -38,7 +38,7 @@
         <ol class="osteps">@foreach ($steps as $k => $label)<li class="{{ $at !== false && array_search($k, $keys, true) <= $at ? 'on' : '' }}">{{ $label }}</li>@endforeach</ol>
       @endif
       <div class="olist">
-        @foreach ($o->items as $i)<div class="bline"><div><b>{{ $i->qty }} × {{ $i->name }}</b>@if ($i->options)<br><small>{{ implode(', ', $i->options) }}</small>@endif @if ($i->notes)<br><small>“{{ $i->notes }}”</small>@endif</div><div></div><div class="bprice">{{ \App\Models\Booking::money($i->lineTotal()) }}</div></div>@endforeach
+        @foreach ($o->items as $i)<div class="bline"><div><b>{{ $i->qty }} × {{ $i->name }}</b>@if ($i->options)<br><small>{{ implode(', ', $i->options) }}</small>@endif @if ($i->notes)<br><small>“{{ $i->notes }}”</small>@endif @if ($i->shipLine())<br><small>Sending to: {{ $i->shipLine() }}</small>@endif</div><div></div><div class="bprice">{{ \App\Models\Booking::money($i->lineTotal()) }}</div></div>@endforeach
         @if ($o->tip_pence)<div class="bline"><div>Tip for the team</div><div></div><div class="bprice">{{ \App\Models\Booking::money($o->tip_pence) }}</div></div>@endif
         @foreach ($o->adjustments() as [$al, $ap])<div class="bline"><div>{{ $al }}</div><div></div><div class="bprice">{{ $ap < 0 ? '−' . \App\Models\Booking::money(-$ap) : \App\Models\Booking::money($ap) }}</div></div>@endforeach
         @if ($o->delivery_fee_pence)<div class="bline"><div>Delivery</div><div></div><div class="bprice">{{ \App\Models\Booking::money($o->delivery_fee_pence) }}</div></div>@endif

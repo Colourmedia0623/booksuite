@@ -69,12 +69,72 @@
 			// A hamper lists what's inside it, one thing per line; other things keep their choices on one line.
 			var isHamper = l.hamper || $$('[data-add]').some(function (b) { var it = JSON.parse(b.getAttribute('data-add')); return it.id === l.id && fillGroup(it) >= 0; });
 			var inside = isHamper && l.labels.length ? '<ul class="bl-contents" aria-label="In this hamper">' + l.labels.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : (l.labels.length ? '<br><small>' + esc(l.labels.join(', ')) + '</small>' : '');
-			row.innerHTML = '<div><b>' + esc(l.name) + '</b>' + inside + (l.notes ? '<small class="bl-note">' + (isHamper ? 'Gift card: ' : '') + '“' + esc(l.notes) + '”</small>' : '') + '</div>' +
+			var extras = '';
+			if (isHamper) {
+				extras += '<label class="bl-gift"><span>Gift message</span><input data-gift="' + i + '" maxlength="200" value="' + esc(l.notes || '') + '" placeholder="e.g. Happy Christmas, love from us all"></label>';
+				if (multiOn()) {
+					extras += '<label class="bl-to"><span>Send to</span><select data-to="' + i + '">' + drops.map(function (d, k) { return '<option value="' + k + '"' + ((l.to || 0) === k ? ' selected' : '') + '>' + esc(dropLabel(k)) + '</option>'; }).join('') + '</select></label>';
+				}
+				extras += '<button type="button" class="linkish bl-dup" data-dup="' + i + '">Duplicate this hamper</button>';
+			} else if (multiOn()) {
+				extras += '<label class="bl-to"><span>Send to</span><select data-to="' + i + '">' + drops.map(function (d, k) { return '<option value="' + k + '"' + ((l.to || 0) === k ? ' selected' : '') + '>' + esc(dropLabel(k)) + '</option>'; }).join('') + '</select></label>';
+			}
+			row.innerHTML = '<div><b>' + esc(l.name) + '</b>' + inside + (!isHamper && l.notes ? '<small class="bl-note">“' + esc(l.notes) + '”</small>' : '') + extras + '</div>' +
 				'<div class="qty"><button type="button" aria-label="One fewer" data-dec="' + i + '">−</button><span>' + l.qty + '</span><button type="button" aria-label="One more" data-inc="' + i + '">+</button></div><div class="bprice">' + money(lineTotal(l)) + '</div>';
 			box.appendChild(row);
 		});
 		save();
 	}
+	// Several addresses: the people the order is going to. drops[0] is the first address.
+	var drops = [{ name: '', address: '', town: '', postcode: '' }], multi = false;
+	function multiOn() { return multi && mode() === 'post'; }
+	function dropLabel(k) { var d = drops[k] || {}; return 'Address ' + (k + 1) + (d.name ? ' · ' + d.name : '') + (d.postcode ? ', ' + d.postcode.toUpperCase() : ''); }
+	function multiUI() {
+		var wrap = $('[data-multi-wrap]'), box = $('[data-drops]'), single = $('[data-single-addr]');
+		if (!wrap || !box) { return; }
+		var n = cart.reduce(function (a, l) { return a + l.qty; }, 0);
+		wrap.hidden = mode() !== 'post' || n < 2;
+		if (wrap.hidden) { multi = false; }
+		var on = multiOn();
+		box.hidden = !on; if (single) { single.hidden = on; }
+		var used = {}; cart.forEach(function (l) { used[l.to || 0] = (used[l.to || 0] || 0) + l.qty; });
+		if (!on) { return; }
+		if (box.getAttribute('data-n') === String(drops.length) && box.getAttribute('data-used') === JSON.stringify(used)) { return; }
+		box.setAttribute('data-n', String(drops.length)); box.setAttribute('data-used', JSON.stringify(used));
+		box.innerHTML = drops.map(function (d, k) {
+			return '<fieldset class="drop"><legend>Address ' + (k + 1) + ' <small>' + (used[k] ? used[k] + (used[k] === 1 ? ' item' : ' items') + ' going here' : 'nothing going here yet') + '</small>' + (k ? ' <button type="button" class="linkish" data-drop-del="' + k + '">Remove</button>' : '') + '</legend>'
+				+ '<label class="field"><span>Who it’s for</span><input data-drop="' + k + '" data-f="name" maxlength="120" value="' + esc(d.name) + '" autocomplete="off"></label>'
+				+ '<label class="field"><span>Address</span><input data-drop="' + k + '" data-f="address" maxlength="200" value="' + esc(d.address) + '" placeholder="House number and street" autocomplete="off"></label>'
+				+ '<div class="grid-2"><label class="field"><span>Town</span><input data-drop="' + k + '" data-f="town" maxlength="80" value="' + esc(d.town) + '" autocomplete="off"></label>'
+				+ '<label class="field"><span>Postcode</span><input data-drop="' + k + '" data-f="postcode" maxlength="12" value="' + esc(d.postcode) + '" style="text-transform:uppercase" autocomplete="off"></label></div></fieldset>';
+		}).join('') + (drops.length < 20 ? '<button type="button" class="btn btn-ghost btn-sm" data-drop-add>+ Add another address</button>' : '')
+			+ '<p class="muted" style="font-size:13px;margin:8px 0 0">Choose where each item goes in your order above. Postage is charged for each address.</p>';
+	}
+	root.addEventListener('change', function (e) {
+		if (e.target.matches('[data-multi]')) {
+			multi = e.target.value === '1';
+			if (multi && !drops[0].address) {
+				var f = function (n) { var el = root.querySelector('[name=' + n + ']'); return el ? el.value : ''; };
+				drops[0] = { name: f('name'), address: f('post_address'), town: f('post_town'), postcode: f('post_postcode') };
+			}
+			if (multi && drops.length < 2) { drops.push({ name: '', address: '', town: '', postcode: '' }); }
+			render(); quoteSoon();
+		}
+		if (e.target.matches('[data-to]')) { cart[+e.target.getAttribute('data-to')].to = +e.target.value; save(); multiUI(); quoteSoon(); }
+	});
+	root.addEventListener('input', function (e) {
+		if (e.target.matches('[data-gift]')) { cart[+e.target.getAttribute('data-gift')].notes = e.target.value.slice(0, 200); save(); }
+		if (e.target.matches('[data-drop]')) {
+			drops[+e.target.getAttribute('data-drop')][e.target.getAttribute('data-f')] = e.target.value;
+			$$('[data-to]').forEach(function (s) { Array.prototype.forEach.call(s.options, function (o) { o.textContent = dropLabel(+o.value); }); });
+		}
+	});
+	root.addEventListener('click', function (e) {
+		var dup = e.target.closest('[data-dup]'), dadd = e.target.closest('[data-drop-add]'), ddel = e.target.closest('[data-drop-del]');
+		if (dup) { var src = cart[+dup.getAttribute('data-dup')], copy = JSON.parse(JSON.stringify(src)); copy.qty = 1; copy.notes = ''; cart.splice(+dup.getAttribute('data-dup') + 1, 0, copy); render(); quoteSoon(); return; }
+		if (dadd) { drops.push({ name: '', address: '', town: '', postcode: '' }); render(); return; }
+		if (ddel) { var k = +ddel.getAttribute('data-drop-del'); drops.splice(k, 1); cart.forEach(function (l) { if ((l.to || 0) === k) { l.to = 0; } else if ((l.to || 0) > k) { l.to--; } }); render(); quoteSoon(); return; }
+	});
 	root.addEventListener('click', function (e) {
 		var inc = e.target.closest('[data-inc]'), dec = e.target.closest('[data-dec]');
 		if (inc) { cart[+inc.getAttribute('data-inc')].qty = Math.min(30, cart[+inc.getAttribute('data-inc')].qty + 1); render(); }
@@ -85,6 +145,7 @@
 	var optDlg = $('[data-opt-dialog]'), current = null;
 	function add(item, opts, labels, notes, extra, isHamper) {
 		var same = cart.find(function (l) { return l.id === item.id && JSON.stringify(l.opts) === JSON.stringify(opts) && l.notes === notes; });
+		if (isHamper) { same = null; } // each hamper is its own: its own message, maybe its own address
 		if (same) { same.qty++; } else { cart.push({ id: item.id, name: item.name, unit: item.price + extra, qty: 1, opts: opts, labels: labels, notes: notes, hamper: !!isHamper }); }
 		render();
 	}
@@ -299,6 +360,7 @@
 		$$('[data-delivery-fields]').forEach(function (el) { el.hidden = !isD; });
 		$$('[data-collect-fields]').forEach(function (el) { el.hidden = isD || mode() === 'post'; });
 		$$('[data-post-fields]').forEach(function (el) { el.hidden = mode() !== 'post'; });
+		multiUI();
 		feeNow = 0;
 		if (isD) {
 			var pc = $('[data-postcode]').value, z = zoneFor(pc);
@@ -325,7 +387,7 @@
 		if (!adj || !grand) { return; }
 		if (!cart.length || !hasExtras()) { adj.innerHTML = ''; tags(null); return; }
 		var seq = ++qSeq, em = root.querySelector('[data-checkout] input[name=email]');
-		var body = { cart: cart.map(function (l) { return { id: l.id, qty: l.qty, opts: l.opts }; }), shop: root.getAttribute('data-shop') || null, type: mode(), fee: feeNow,
+		var body = { cart: cart.map(function (l) { return { id: l.id, qty: l.qty, opts: l.opts, to: multiOn() ? (l.to || 0) : 0 }; }), multi: multiOn(), shop: root.getAttribute('data-shop') || null, type: mode(), fee: feeNow,
 			code: Q.code, voucher: Q.voucher, card: Q.card, use_points: Q.use_points, email: em ? em.value : '' };
 		fetch(root.getAttribute('data-quote'), { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content }, body: JSON.stringify(body) })
 			.then(function (r) { return r.json(); })
@@ -374,7 +436,7 @@
 		e.preventDefault();
 		if (!cart.length) { return; }
 		var f = e.target, btn = $('[data-submit]'), err = $('[data-err]');
-		var data = { type: root.getAttribute('data-type'), table: root.getAttribute('data-table'), cart: cart.map(function (l) { return { id: l.id, qty: l.qty, opts: l.opts, notes: l.notes }; }) };
+		var data = { type: root.getAttribute('data-type'), table: root.getAttribute('data-table'), cart: cart.map(function (l) { return { id: l.id, qty: l.qty, opts: l.opts, notes: l.notes, to: multiOn() ? (l.to || 0) : 0 }; }) };
 		new FormData(f).forEach(function (v, k) { data[k] = v; });
 		// A tip only goes with a card payment; the server works out the real amount.
 		var tp = f.querySelector('input[name=tip_pick]:checked');
@@ -383,7 +445,13 @@
 		if (data.type === 'delivery') { data.time = data.dtime; data.date = data.ddate; } else if (data.ctime !== undefined) { data.time = data.ctime; data.date = data.cdate; }
 		delete data.dtime; delete data.ctime; delete data.ddate; delete data.cdate;
 		if (data.type === 'post') { data.address = data.post_address; data.town = data.post_town; data.postcode = data.post_postcode; }
-		delete data.post_address; delete data.post_town; delete data.post_postcode;
+		// Several addresses: each one goes with the order; the first one in use stands as the order's own address.
+		if (data.type === 'post' && multiOn()) {
+			data.multi = true; data.addresses = drops;
+			var first = drops[(cart[0] && cart[0].to) || 0] || drops[0];
+			data.address = first.address; data.town = first.town; data.postcode = first.postcode;
+		}
+		delete data.post_address; delete data.post_town; delete data.post_postcode; delete data.multi_pick;
 		data.code = Q.code; data.voucher = Q.voucher; data.card = Q.card; data.use_points = Q.use_points; data.shop = root.getAttribute('data-shop') || null;
 		btn.disabled = true; err.hidden = true;
 		fetch(root.getAttribute('data-post'), { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content }, body: JSON.stringify(data) })

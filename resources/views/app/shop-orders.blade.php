@@ -41,7 +41,7 @@
       <div style="text-align:right"><b style="font-size:17px">{{ $money($o->total_pence) }}</b>@if ($o->refunded_pence)<div class="neg" style="font-size:13px">{{ $money($o->refunded_pence) }} refunded</div>@endif</div>
     </div>
     <table class="dtable" style="margin:10px 0">
-      @foreach ($o->items as $i)<tr><td style="width:60px"><b>{{ $i->qty }} ×</b></td><td>{{ $i->name }}@if ($i->options)<br><small class="muted">{{ implode(', ', $i->options) }}</small>@endif @if ($i->notes)<br><small>“{{ $i->notes }}”</small>@endif</td><td style="text-align:right">{{ $money($i->unit_pence * $i->qty) }}</td></tr>@endforeach
+      @foreach ($o->items as $i)<tr><td style="width:60px"><b>{{ $i->qty }} ×</b></td><td>{{ $i->name }}@if ($i->options)<br><small class="muted">{{ implode(', ', $i->options) }}</small>@endif @if ($i->notes)<br><small>“{{ $i->notes }}”</small>@endif @if ($i->shipLine())<br><small><b>Send to:</b> {{ $i->shipLine() }}</small>@endif</td><td style="text-align:right">{{ $money($i->unit_pence * $i->qty) }}</td></tr>@endforeach
       @foreach ($o->adjustments() as [$al, $ap])<tr><td></td><td class="muted">{{ $al }}</td><td style="text-align:right" class="muted">{{ $ap < 0 ? '−' . $money(-$ap) : $money($ap) }}</td></tr>@endforeach
     </table>
     @if ($o->notes)<p style="margin:0 0 10px"><b>Note:</b> {{ $o->notes }}</p>@endif

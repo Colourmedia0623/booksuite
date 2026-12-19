@@ -68,7 +68,14 @@ class Checkout
 
         // Postage, for orders sent by post.
         if ($mode === 'post' && $shop) {
-            $out['post'] = ! empty($out['discount']['free_post']) ? 0 : $shop->postFor(max(0, $spend));
+            // Sent to several addresses: postage for each parcel, each with its own free-postage threshold.
+            $drops = array_values(array_filter((array) ($in['drop_spends'] ?? []), fn ($v) => $v > 0));
+            if (count($drops) > 1) {
+                $out['post'] = ! empty($out['discount']['free_post']) ? 0 : array_sum(array_map(fn ($v) => $shop->postFor((int) $v), $drops));
+                $out['drops'] = count($drops);
+            } else {
+                $out['post'] = ! empty($out['discount']['free_post']) ? 0 : $shop->postFor(max(0, $spend));
+            }
         }
 
         $total = max(0, $spend) + $out['post'] + $fee;
@@ -98,7 +105,7 @@ class Checkout
         if ($q['discount'] && $q['discount']['pence']) { $l[] = ['Code ' . $q['discount']['code'] . ' (' . $q['discount']['label'] . ')', -$q['discount']['pence']]; }
         if ($q['member'] && $q['member']['pence']) { $l[] = ['Card member discount (' . $q['member']['pct'] . '%)', -$q['member']['pence']]; }
         if ($q['points']) { $l[] = [$q['points']['points'] . ' points', -$q['points']['pence']]; }
-        if ($q['by_post']) { $l[] = ['Postage', $q['post']]; }
+        if ($q['by_post']) { $l[] = [! empty($q['drops']) ? 'Postage to ' . $q['drops'] . ' addresses' : 'Postage', $q['post']]; }
         if ($q['voucher']) { $l[] = ['Gift voucher ' . $q['voucher']['code'], -$q['voucher']['pence']]; }
         return $l;
     }

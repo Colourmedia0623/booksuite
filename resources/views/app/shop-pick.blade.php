@@ -28,7 +28,7 @@
         <div class="to">@if ($o->type === 'post')<b>{{ $o->name }}</b><br>{{ $o->address }}<br>{{ $o->town }}<br>{{ $o->postcode }}@else<b>{{ $o->name }}</b><br>{{ $o->phone }}@endif</div>
       </div>
       <table>
-        @foreach ($o->items as $i)<tr><td style="width:40px"><span class="tick"></span></td><td style="width:60px"><b>{{ $i->qty }} ×</b></td><td>{{ $i->name }}@if ($i->options)<br><small>{{ implode(', ', $i->options) }}</small>@endif @if ($i->notes)<br><small>“{{ $i->notes }}”</small>@endif</td></tr>@endforeach
+        @foreach ($o->items as $i)<tr><td style="width:40px"><span class="tick"></span></td><td style="width:60px"><b>{{ $i->qty }} ×</b></td><td>{{ $i->name }}@if ($i->options)<br><small>{{ implode(', ', $i->options) }}</small>@endif @if ($i->notes)<br><small>“{{ $i->notes }}”</small>@endif @if ($i->shipLine())<br><small><b>Send to:</b> {{ $i->shipLine() }}</small>@endif</td></tr>@endforeach
       </table>
       @if ($o->notes)<p style="margin:0"><b>Note:</b> {{ $o->notes }}</p>@endif
       <p style="margin:8px 0 0;color:#666">Thank you for your order. {{ $r->name }} · {{ $r->phone }}</p>

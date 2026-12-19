@@ -143,10 +143,17 @@
               </div>
               <div data-post-fields @if ($modes[0] !== 'post') hidden @endif>
                 @if ($shopModel?->post_note)<p class="muted" style="margin:-2px 0 10px;font-size:13.5px">{{ $shopModel->post_note }}</p>@endif
+                <div class="chips multi-pick" data-multi-wrap hidden role="radiogroup" aria-label="Where it goes">
+                  <label class="chip"><input type="radio" name="multi_pick" value="0" checked data-multi> Send everything to one address</label>
+                  <label class="chip"><input type="radio" name="multi_pick" value="1" data-multi> Send to different addresses</label>
+                </div>
+                <div data-drops hidden></div>
+                <div data-single-addr>
                 <label class="field"><span>Send to</span><input name="post_address" maxlength="200" autocomplete="street-address" placeholder="House number and street" data-post-addr value="{{ ($me ?? null)?->address }}"></label>
                 <div class="grid-2">
                   <label class="field"><span>Town</span><input name="post_town" maxlength="80" autocomplete="address-level2" value="{{ ($me ?? null)?->town }}"></label>
                   <label class="field"><span>Postcode</span><input name="post_postcode" maxlength="12" autocomplete="postal-code" style="text-transform:uppercase" data-post-pc value="{{ ($me ?? null)?->postcode }}"></label>
+                </div>
                 </div>
               </div>
               <div class="basket-total" data-fee-row hidden><span>Delivery</span><b data-fee></b></div>
