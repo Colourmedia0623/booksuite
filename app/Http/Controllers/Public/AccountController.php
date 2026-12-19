@@ -52,15 +52,21 @@ class AccountController extends Controller
     public function saveAddress(Request $request, Restaurant $restaurant, ?int $address = null)
     {
         $g = $this->guard($request, $restaurant);
-        $d = $request->validate(['label' => 'nullable|string|max:40', 'name' => 'required|string|max:120', 'address' => 'required|string|max:200',
-            'town' => 'required|string|max:80', 'postcode' => 'required|string|max:12', 'phone' => 'nullable|string|max:40', 'is_default' => 'nullable|boolean'],
-            ['name.required' => 'Who is it for?', 'address.required' => 'Add the street address.', 'town.required' => 'Add the town.', 'postcode.required' => 'Add the postcode.']);
+        $d = $request->validate(['label' => 'nullable|string|max:40', 'first_name' => 'required|string|max:60', 'last_name' => 'required|string|max:60',
+            'line1' => 'required|string|max:100', 'line2' => 'required|string|max:100', 'town' => 'required|string|max:80', 'county' => 'nullable|string|max:60',
+            'postcode' => 'required|string|max:12', 'phone' => 'nullable|string|max:40', 'is_default' => 'nullable|boolean'],
+            ['first_name.required' => 'Add their first name.', 'last_name.required' => 'Add their surname.', 'line1.required' => 'Add the house number or name.',
+             'line2.required' => 'Add the street.', 'town.required' => 'Add the town or city.', 'postcode.required' => 'Add the postcode.']);
+        $clean = fn ($k) => trim(strip_tags((string) ($d[$k] ?? '')));
+        $d['name'] = $clean('first_name') . ' ' . $clean('last_name');
+        $d['address'] = \App\Models\GuestAddress::street($clean('line1'), $clean('line2'));
         $pc = \App\Support\Region::postcode($d['postcode'], $restaurant);
         if (! $pc) { throw ValidationException::withMessages(['postcode' => 'Please check the postcode.']); }
         $a = $address ? $g->addresses()->findOrFail($address) : new \App\Models\GuestAddress();
         if ($g->addresses()->count() >= 50 && ! $a->exists) { return back()->with('ok', 'Your address book is full (50 addresses).'); }
-        $a->fill(['label' => trim(strip_tags((string) ($d['label'] ?? ''))) ?: null, 'name' => trim(strip_tags($d['name'])), 'address' => trim(strip_tags($d['address'])),
-            'town' => trim(strip_tags($d['town'])), 'postcode' => $pc, 'phone' => ($d['phone'] ?? '') ?: null]);
+        $a->fill(['label' => $clean('label') ?: null, 'name' => $d['name'], 'address' => $d['address'], 'first_name' => $clean('first_name'), 'last_name' => $clean('last_name'),
+            'line1' => $clean('line1'), 'line2' => $clean('line2'), 'county' => $clean('county') ?: null,
+            'town' => $clean('town'), 'postcode' => $pc, 'phone' => ($d['phone'] ?? '') ?: null]);
         $a->guest_id = $g->id;
         $first = ! $g->addresses()->exists();
         $a->is_default = $request->boolean('is_default') || $first || ($a->exists && $a->is_default);

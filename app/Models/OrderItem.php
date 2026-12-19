@@ -21,6 +21,6 @@ class OrderItem extends Model
     public function shipLine(): ?string
     {
         $s = (array) ($this->ship_to ?? []);
-        return $s ? implode(', ', array_filter([$s['name'] ?? '', $s['address'] ?? '', $s['town'] ?? '', $s['postcode'] ?? ''])) : null;
+        return $s ? implode(', ', array_filter([$s['name'] ?? '', $s['address'] ?? '', $s['town'] ?? '', $s['county'] ?? '', $s['postcode'] ?? ''])) : null;
     }
 }

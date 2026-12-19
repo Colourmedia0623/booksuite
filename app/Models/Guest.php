@@ -24,6 +24,9 @@ class Guest extends Model
         foreach ($this->addresses()->get() as $x) { if (GuestAddress::key($x->address, $x->postcode) === $k) { return $x; } }
         if ($this->addresses()->count() >= 50) { return null; }
         $g = new GuestAddress(['name' => mb_substr((string) ($a['name'] ?? '') ?: (string) $this->name, 0, 120), 'address' => mb_substr((string) $a['address'], 0, 200),
+            'first_name' => isset($a['first']) ? mb_substr((string) $a['first'], 0, 60) : null, 'last_name' => isset($a['last']) ? mb_substr((string) $a['last'], 0, 60) : null,
+            'line1' => isset($a['line1']) ? mb_substr((string) $a['line1'], 0, 100) : null, 'line2' => isset($a['line2']) ? mb_substr((string) $a['line2'], 0, 100) : null,
+            'county' => ($a['county'] ?? '') !== '' ? mb_substr((string) $a['county'], 0, 60) : null,
             'town' => mb_substr((string) ($a['town'] ?? ''), 0, 80), 'postcode' => mb_substr((string) $a['postcode'], 0, 12), 'is_default' => ! $this->addresses()->exists()]);
         $g->guest_id = $this->id;
         $g->save();

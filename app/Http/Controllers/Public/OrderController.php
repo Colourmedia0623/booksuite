@@ -189,6 +189,7 @@ class OrderController extends Controller
             'table' => 'nullable|string|max:64',
             'multi' => 'nullable|boolean', 'addresses' => 'nullable|array|max:20', 'save_addresses' => 'nullable|boolean',
             'addresses.*.name' => 'nullable|string|max:120', 'addresses.*.address' => 'nullable|string|max:200', 'addresses.*.town' => 'nullable|string|max:80', 'addresses.*.postcode' => 'nullable|string|max:12',
+            'addresses.*.county' => 'nullable|string|max:60', 'addresses.*.first' => 'nullable|string|max:60', 'addresses.*.last' => 'nullable|string|max:60', 'addresses.*.line1' => 'nullable|string|max:100', 'addresses.*.line2' => 'nullable|string|max:100',
             'cart' => 'required|array|min:1|max:60',
             'name' => 'nullable|string|max:120',
             'phone' => 'nullable|string|max:40',
@@ -264,9 +265,11 @@ class OrderController extends Controller
                     if (isset($drops[$to])) { continue; }
                     $a = $d['addresses'][$to] ?? null; $apc = $a ? \App\Support\Region::postcode((string) ($a['postcode'] ?? ''), $restaurant) : null;
                     if (! $a || ! $apc || trim((string) ($a['address'] ?? '')) === '' || trim((string) ($a['town'] ?? '')) === '' || trim((string) ($a['name'] ?? '')) === '') {
-                        throw ValidationException::withMessages(['address' => 'Please fill in address ' . ($to + 1) . ': who it’s for, street, town and postcode.']);
+                        throw ValidationException::withMessages(['address' => 'Please fill in address ' . ($to + 1) . ': first name, surname, house number or name, street, town and postcode.']);
                     }
-                    $drops[$to] = ['name' => trim(strip_tags($a['name'])), 'address' => trim(strip_tags($a['address'])), 'town' => trim(strip_tags($a['town'])), 'postcode' => $apc];
+                    $drops[$to] = ['name' => trim(strip_tags($a['name'])), 'address' => trim(strip_tags($a['address'])), 'town' => trim(strip_tags($a['town'])),
+                        'county' => trim(strip_tags((string) ($a['county'] ?? ''))), 'postcode' => $apc];
+                    foreach (['first', 'last', 'line1', 'line2'] as $part) { if (isset($a[$part])) { $drops[$to][$part] = trim(strip_tags((string) $a[$part])); } }
                 }
                 $multiDrops = count($drops) > 1 ? $drops : null;
             }

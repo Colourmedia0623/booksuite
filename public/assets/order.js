@@ -86,7 +86,22 @@
 		save();
 	}
 	// Several addresses: the people the order is going to. drops[0] is the first address.
-	var drops = [{ name: '', address: '', town: '', postcode: '' }], multi = false;
+	// An address in its parts; name and address are the joined-up lines the order keeps.
+	function blankDrop() { return { first: '', last: '', line1: '', line2: '', town: '', county: '', postcode: '', name: '', address: '' }; }
+	function joinDrop(d) {
+		d.name = ((d.first || '') + ' ' + (d.last || '')).trim();
+		var a = (d.line1 || '').trim(), b = (d.line2 || '').trim();
+		d.address = a && b ? (/^\d+[a-z]?$/i.test(a) ? a + ' ' + b : a + ', ' + b) : (a || b);
+		return d;
+	}
+	function emptyDrop(d) { return !d.first && !d.last && !d.line1 && !d.line2 && !d.postcode; }
+	var FIELDS = [['first', 'First name', 60, ''], ['last', 'Surname', 60, ''], ['line1', 'House number or name', 100, 'e.g. 22 or Rose Cottage'], ['line2', 'Street', 100, 'e.g. Mill Lane'], ['town', 'Town or city', 80, ''], ['county', 'County (optional)', 60, ''], ['postcode', 'Postcode', 12, '']];
+	function fieldsHtml(attr) {
+		var f = function (x) { return '<label class="field"><span>' + x[1] + '</span><input ' + attr(x[0]) + ' maxlength="' + x[2] + '"' + (x[3] ? ' placeholder="' + x[3] + '"' : '') + (x[0] === 'postcode' ? ' style="text-transform:uppercase"' : '') + ' autocomplete="off"></label>'; };
+		return '<div class="grid-2">' + f(FIELDS[0]) + f(FIELDS[1]) + '</div>' + f(FIELDS[2]) + f(FIELDS[3]) + '<div class="grid-2">' + f(FIELDS[4]) + f(FIELDS[5]) + '</div><div class="grid-2">' + f(FIELDS[6]) + '<span></span></div>';
+	}
+	function fromBook(b) { return joinDrop({ first: b.first || '', last: b.last || '', line1: b.line1 || '', line2: b.line2 || '', town: b.town || '', county: b.county || '', postcode: b.postcode || '' }); }
+	var drops = [blankDrop()], multi = false;
 	function multiOn() { return multi && mode() === 'post'; }
 	// A signed-in customer's address book: pick one instead of typing it.
 	var book = []; try { book = JSON.parse(root.getAttribute('data-book') || '[]'); } catch (e) { book = []; }
@@ -118,26 +133,24 @@
 		box.innerHTML = drops.map(function (d, k) {
 			return '<fieldset class="drop"><legend>Address ' + (k + 1) + ' <small>' + (used[k] ? used[k] + (used[k] === 1 ? ' item' : ' items') + ' going here' : 'nothing going here yet') + '</small>' + (k ? ' <button type="button" class="linkish" data-drop-del="' + k + '">Remove</button>' : '') + '</legend>'
 				+ (book.length ? '<label class="field"><span>From your addresses</span><select data-drop-book="' + k + '">' + bookOptions() + '</select></label>' : '')
-				+ '<label class="field"><span>Who it’s for</span><input data-drop="' + k + '" data-f="name" maxlength="120" value="' + esc(d.name) + '" autocomplete="off"></label>'
-				+ '<label class="field"><span>Address</span><input data-drop="' + k + '" data-f="address" maxlength="200" value="' + esc(d.address) + '" placeholder="House number and street" autocomplete="off"></label>'
-				+ '<div class="grid-2"><label class="field"><span>Town</span><input data-drop="' + k + '" data-f="town" maxlength="80" value="' + esc(d.town) + '" autocomplete="off"></label>'
-				+ '<label class="field"><span>Postcode</span><input data-drop="' + k + '" data-f="postcode" maxlength="12" value="' + esc(d.postcode) + '" style="text-transform:uppercase" autocomplete="off"></label></div></fieldset>';
+				+ fieldsHtml(function (f) { return 'data-drop="' + k + '" data-f="' + f + '" value="' + esc(d[f] || '') + '"'; }) + '</fieldset>';
 		}).join('') + (drops.length < 20 ? '<button type="button" class="btn btn-ghost btn-sm" data-drop-add>+ Add another address</button>' : '')
 			+ '<p class="muted" style="font-size:13px;margin:8px 0 0">Choose where each item goes in your order above. Postage is charged for each address.</p>';
 	}
 	root.addEventListener('change', function (e) {
 		if (e.target.matches('[data-multi]')) {
 			multi = e.target.value === '1';
-			if (multi && !drops[0].address) {
-				var f = function (n) { var el = root.querySelector('[name=' + n + ']'); return el ? el.value : ''; };
-				drops[0] = { name: f('name'), address: f('post_address'), town: f('post_town'), postcode: f('post_postcode') };
+			if (multi && emptyDrop(drops[0])) {
+				var f = function (n) { var el = root.querySelector('[name=' + n + ']'); return el ? el.value.trim() : ''; };
+				var nm = f('name'), pa = f('post_address'), m2 = pa.match(/^(\d+[a-z]?)\s+(.+)$/i);
+				drops[0] = joinDrop({ first: nm.split(' ')[0] || '', last: nm.split(' ').slice(1).join(' '), line1: m2 ? m2[1] : pa, line2: m2 ? m2[2] : '', town: f('post_town'), county: '', postcode: f('post_postcode') });
 			}
-			if (multi && drops.length < 2) { drops.push({ name: '', address: '', town: '', postcode: '' }); }
+			if (multi && drops.length < 2) { drops.push(blankDrop()); }
 			render(); quoteSoon();
 		}
 		if (e.target.matches('[data-drop-book]')) {
 			var bk2 = book[+e.target.value], dk = +e.target.getAttribute('data-drop-book');
-			if (bk2) { drops[dk] = { name: bk2.name, address: bk2.address, town: bk2.town, postcode: bk2.postcode }; var bx = $('[data-drops]'); if (bx) { bx.removeAttribute('data-n'); } render(); }
+			if (bk2) { drops[dk] = fromBook(bk2); var bx = $('[data-drops]'); if (bx) { bx.removeAttribute('data-n'); } render(); }
 		}
 		if (e.target.matches('[data-to]')) { cart[+e.target.getAttribute('data-to')].to = +e.target.value; save(); multiUI(); quoteSoon(); }
 	});
@@ -145,6 +158,7 @@
 		if (e.target.matches('[data-gift]')) { cart[+e.target.getAttribute('data-gift')].notes = e.target.value.slice(0, 200); save(); }
 		if (e.target.matches('[data-drop]')) {
 			drops[+e.target.getAttribute('data-drop')][e.target.getAttribute('data-f')] = e.target.value;
+			joinDrop(drops[+e.target.getAttribute('data-drop')]);
 			$$('[data-to]').forEach(function (s) { Array.prototype.forEach.call(s.options, function (o) { o.textContent = dropLabel(+o.value); }); });
 		}
 	});
@@ -155,29 +169,27 @@
 			addrDlg = document.createElement('dialog'); addrDlg.className = 'sheet addr-sheet'; addrDlg.setAttribute('aria-labelledby', 'addr-h');
 			addrDlg.innerHTML = '<form method="dialog" data-addr-form><h2 id="addr-h" style="margin:0 0 4px">New address</h2><p class="muted" style="margin:0 0 12px;font-size:14px" data-addr-for></p>'
 				+ (book.length ? '<label class="field"><span>From your addresses</span><select data-addr-book>' + bookOptions() + '</select></label>' : '')
-				+ '<label class="field"><span>Who it’s for</span><input data-af="name" maxlength="120" required autocomplete="off"></label>'
-				+ '<label class="field"><span>Address</span><input data-af="address" maxlength="200" required placeholder="House number and street" autocomplete="off"></label>'
-				+ '<div class="grid-2"><label class="field"><span>Town</span><input data-af="town" maxlength="80" required autocomplete="off"></label><label class="field"><span>Postcode</span><input data-af="postcode" maxlength="12" required style="text-transform:uppercase" autocomplete="off"></label></div>'
+				+ fieldsHtml(function (f) { return 'data-af="' + f + '"'; })
 				+ '<p class="err" data-addr-err hidden></p><div class="row" style="gap:8px;justify-content:flex-end"><button type="button" class="btn btn-ghost" data-addr-cancel>Cancel</button><button class="btn btn-primary" data-addr-save>Add address</button></div></form>';
 			root.appendChild(addrDlg);
 			addrDlg.querySelector('[data-addr-cancel]').addEventListener('click', function () { addrDlg.close(); });
 			var pick = addrDlg.querySelector('[data-addr-book]');
-			if (pick) { pick.addEventListener('change', function () { var b = book[+pick.value]; if (!b) { return; } ['name', 'address', 'town', 'postcode'].forEach(function (f) { addrDlg.querySelector('[data-af=' + f + ']').value = b[f] || ''; }); }); }
+			if (pick) { pick.addEventListener('change', function () { var b = book[+pick.value]; if (!b) { return; } var x = fromBook(b); FIELDS.forEach(function (f) { addrDlg.querySelector('[data-af=' + f[0] + ']').value = x[f[0]] || ''; }); }); }
 			addrDlg.querySelector('[data-addr-form]').addEventListener('submit', function (ev) {
 				ev.preventDefault();
-				var a = {}; ['name', 'address', 'town', 'postcode'].forEach(function (f) { a[f] = addrDlg.querySelector('[data-af=' + f + ']').value.trim(); });
+				var a = blankDrop(); FIELDS.forEach(function (f) { a[f[0]] = addrDlg.querySelector('[data-af=' + f[0] + ']').value.trim(); }); joinDrop(a);
 				var er = addrDlg.querySelector('[data-addr-err]');
-				if (!a.name || !a.address || !a.town || !a.postcode) { er.textContent = 'Please fill in who it’s for, the street, town and postcode.'; er.hidden = false; return; }
+				if (!a.first || !a.last || !a.line1 || !a.line2 || !a.town || !a.postcode) { er.textContent = 'Please fill in the first name, surname, house number or name, street, town and postcode.'; er.hidden = false; return; }
 				if (drops.length >= 20) { er.textContent = 'That’s the most addresses one order can go to.'; er.hidden = false; return; }
 				// Fill a blank address card no other item is using (e.g. the empty Address 2); otherwise add a new one.
 				var ln = +addrDlg.getAttribute('data-line');
-				var k = drops.findIndex(function (d, di) { return !d.name && !d.address && !d.postcode && !cart.some(function (c, ci) { return ci !== ln && (c.to || 0) === di; }); });
+				var k = drops.findIndex(function (d, di) { return emptyDrop(d) && !cart.some(function (c, ci) { return ci !== ln && (c.to || 0) === di; }); });
 				if (k < 0) { drops.push(a); k = drops.length - 1; } else { drops[k] = a; }
 				if (cart[ln]) { cart[ln].to = k; }
 				// Tidy away address cards that are empty and have nothing going to them.
 				for (var di = drops.length - 1; di >= 0 && drops.length > 1; di--) {
 					var dd = drops[di];
-					if (!dd.name && !dd.address && !dd.postcode && !cart.some(function (c) { return (c.to || 0) === di; })) {
+					if (emptyDrop(dd) && !cart.some(function (c) { return (c.to || 0) === di; })) {
 						drops.splice(di, 1);
 						cart.forEach(function (c) { if ((c.to || 0) > di) { c.to--; } });
 					}
@@ -192,14 +204,14 @@
 		addrDlg.querySelector('[data-addr-err]').hidden = true;
 		addrDlg.querySelector('[data-addr-for]').textContent = cart[line] ? 'For: ' + cart[line].name + (cart[line].notes ? ' · “' + cart[line].notes + '”' : '') : '';
 		addrDlg.showModal();
-		var first = addrDlg.querySelector('[data-af=name]'); if (first) { first.focus(); }
+		var first = addrDlg.querySelector('[data-af=first]'); if (first) { first.focus(); }
 	}
 	root.addEventListener('click', function (e) {
 		var tn = e.target.closest('[data-to-new]');
 		if (tn) { newAddress(+tn.getAttribute('data-to-new')); return; }
 		var dup = e.target.closest('[data-dup]'), dadd = e.target.closest('[data-drop-add]'), ddel = e.target.closest('[data-drop-del]');
 		if (dup) { var src = cart[+dup.getAttribute('data-dup')], copy = JSON.parse(JSON.stringify(src)); copy.qty = 1; copy.notes = ''; cart.splice(+dup.getAttribute('data-dup') + 1, 0, copy); render(); quoteSoon(); return; }
-		if (dadd) { drops.push({ name: '', address: '', town: '', postcode: '' }); render(); return; }
+		if (dadd) { drops.push(blankDrop()); render(); return; }
 		if (ddel) { var k = +ddel.getAttribute('data-drop-del'); drops.splice(k, 1); cart.forEach(function (l) { if ((l.to || 0) === k) { l.to = 0; } else if ((l.to || 0) > k) { l.to--; } }); render(); quoteSoon(); return; }
 	});
 	root.addEventListener('click', function (e) {
