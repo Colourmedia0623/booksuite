@@ -17,9 +17,10 @@
   }
   $how = $o->type === 'kiosk' ? 'We’ll call number ' . $o->number . ' when it’s ready' . ($o->phone ? ', and send you a text.' : '.')
     : ($o->type === 'collection' ? 'Collect it at ' . ($o->whenLabel() ?? 'the time you chose') . '.'
+    : (isset($parcel) ? 'Part of your order (' . $parcel->number() . ') has been sent' . ($parcel->carrier ? ' with ' . $parcel->carrier : '') . ' to ' . $parcel->addressLine() . '.' . ($parcel->tracking ? ' Tracking: ' . $parcel->tracking . '.' : '')
     : ($o->type === 'post' ? ($o->dispatched_at ? 'Sent' . ($o->carrier ? ' with ' . $o->carrier : '') . ' to ' : 'We’ll post it to ') . $o->address . ', ' . $o->town . ' ' . $o->postcode . '.' . ($o->tracking ? ' Tracking: ' . $o->tracking . '.' : '')
     : ($o->type === 'delivery' ? 'We’ll deliver it to ' . $o->address . ', ' . $o->postcode . ' at about ' . ($o->whenLabel() ?? 'the time you chose') . '.'
-    : 'We’ll bring it to ' . ($o->table?->name ?? 'your table') . '.')));
+    : 'We’ll bring it to ' . ($o->table?->name ?? 'your table') . '.'))));
   $type = ['collection' => 'Collection', 'delivery' => 'Delivery', 'kiosk' => 'Counter', 'table' => 'At your table', 'post' => 'By post'][$o->type] ?? ucfirst((string) $o->type);
 @endphp
 @extends('mail.pro', ['r' => $r, 'kicker' => $kicker, 'title' => $w['heading'], 'preheader' => $w['heading'] . ' · order ' . $o->number])
@@ -39,9 +40,10 @@
   <tr><td style="padding:22px 40px 4px">
     <div style="font-size:16px;font-weight:700;margin-bottom:10px;color:{{ $S['ink'] }}">Your order</div>
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:14px;color:{{ $S['ink'] }}">
-      @foreach ($o->items as $i)
+      @foreach (isset($parcel) ? $parcel->items() : $o->items as $i)
         <tr><td style="padding:8px 0;border-bottom:1px solid {{ $S['line'] }}">{{ $i->qty }} × {{ $i->name }}@if ($i->options)<br><span style="font-size:12.5px;color:{{ $S['muted'] }}">{{ implode(', ', $i->options) }}</span>@endif @if ($i->notes)<br><span style="font-size:12.5px;color:{{ $S['muted'] }}">Gift message: “{{ $i->notes }}”</span>@endif @if ($i->shipLine())<br><span style="font-size:12.5px;color:{{ $S['muted'] }}">Sending to: {{ $i->shipLine() }}</span>@endif</td><td align="right" valign="top" style="padding:8px 0;border-bottom:1px solid {{ $S['line'] }}">{{ $m($i->lineTotal()) }}</td></tr>
       @endforeach
+      @unless (isset($parcel))
       @foreach ($o->adjustments() as [$al, $ap])<tr><td style="padding:8px 0;border-bottom:1px solid {{ $S['line'] }}">{{ $al }}</td><td align="right" style="padding:8px 0;border-bottom:1px solid {{ $S['line'] }}">{{ $ap < 0 ? '−' . \App\Models\Booking::money(-$ap) : \App\Models\Booking::money($ap) }}</td></tr>@endforeach
       @if ($o->delivery_fee_pence)<tr><td style="padding:8px 0;border-bottom:1px solid {{ $S['line'] }}">Delivery</td><td align="right" style="padding:8px 0;border-bottom:1px solid {{ $S['line'] }}">{{ $m($o->delivery_fee_pence) }}</td></tr>@endif
       <tr><td style="padding:12px 0 4px;font-size:16px;font-weight:700">Total</td><td align="right" style="padding:12px 0 4px;font-size:16px;font-weight:700">{{ $o->total() }}</td></tr>
@@ -51,6 +53,7 @@
       @if ($o->billingLine())<tr><td colspan="2" style="padding:8px 0 2px;font-size:12.5px;color:{{ $S['muted'] }}">Billing address: {{ $o->billingLine() }}</td></tr>@endif
       @if ($vl && $o->restaurant->setting('vat_number'))<tr><td colspan="2" style="padding:2px 0;font-size:12.5px;color:{{ $S['muted'] }}">{{ $tn }} no. {{ $o->restaurant->setting('vat_number') }}</td></tr>@endif
       <tr><td colspan="2" style="padding:2px 0;color:{{ $S['muted'] }}">{{ $o->paid === 'paid' ? 'Paid, thank you.' : 'To pay ' . (['collection' => 'when you collect', 'kiosk' => 'at the counter', 'delivery' => 'on delivery'][$o->type] ?? 'at the table') . '.' }}</td></tr>
+      @endunless
     </table>
   </td></tr>
   <tr><td align="center" style="padding:28px 40px 8px"><a href="{{ $o->url() }}" style="{{ $S['btn'] }}">Track your order</a></td></tr>

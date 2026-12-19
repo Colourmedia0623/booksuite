@@ -41,18 +41,43 @@
       <div style="text-align:right"><b style="font-size:17px">{{ $money($o->total_pence) }}</b>@if ($o->refunded_pence)<div class="neg" style="font-size:13px">{{ $money($o->refunded_pence) }} refunded</div>@endif</div>
     </div>
     <table class="dtable" style="margin:10px 0">
-      @foreach ($o->items as $i)<tr><td style="width:60px"><b>{{ $i->qty }} ×</b></td><td>{{ $i->name }}@if ($i->options)<br><small class="muted">{{ implode(', ', $i->options) }}</small>@endif @if ($i->notes)<br><small>“{{ $i->notes }}”</small>@endif @if ($i->shipLine())<br><small><b>Send to:</b> {{ $i->shipLine() }}</small>@endif</td><td style="text-align:right">{{ $money($i->unit_pence * $i->qty) }}</td></tr>@endforeach
+      @foreach ($o->parcels->count() ? [] : $o->items as $i)<tr><td style="width:60px"><b>{{ $i->qty }} ×</b></td><td>{{ $i->name }}@if ($i->options)<br><small class="muted">{{ implode(', ', $i->options) }}</small>@endif @if ($i->notes)<br><small>“{{ $i->notes }}”</small>@endif @if ($i->shipLine())<br><small><b>Send to:</b> {{ $i->shipLine() }}</small>@endif</td><td style="text-align:right">{{ $money($i->unit_pence * $i->qty) }}</td></tr>@endforeach
       @foreach ($o->adjustments() as [$al, $ap])<tr><td></td><td class="muted">{{ $al }}</td><td style="text-align:right" class="muted">{{ $ap < 0 ? '−' . $money(-$ap) : $money($ap) }}</td></tr>@endforeach
     </table>
     @if ($o->notes)<p style="margin:0 0 10px"><b>Note:</b> {{ $o->notes }}</p>@endif
     @if (count((array) ($o->shipping ?? [])) === 1)<p style="margin:0 0 10px;font-size:14px"><b>Shipping:</b> {{ $o->shipping[0]['name'] }}</p>@endif
     @if ($o->billingLine())<p style="margin:0 0 10px;font-size:14px"><b>Billing address:</b> {{ $o->billingLine() }}</p>@endif
+    @if ($o->parcels->count())
+      <p style="margin:0 0 6px;font-size:14px"><b>Split into {{ $o->parcels->count() }} sub-orders</b> · {{ $o->parcels->whereNotNull('dispatched_at')->count() }} sent</p>
+      @foreach ($o->parcels as $p)
+        <div class="subord {{ $p->dispatched_at ? 'is-sent' : '' }}">
+          <div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap">
+            <b>Sub-order #{{ $p->number() }}</b>
+            <span>@if ($p->dispatched_at)<span class="badge badge-confirmed">Sent {{ $p->dispatched_at->format('j M') }}</span>@elseif ($p->packed_at)<span class="badge">Packed</span>@else<span class="badge badge-pending">To pack</span>@endif</span>
+          </div>
+          <div style="font-size:14px;margin:4px 0">📦 {{ $p->addressLine() }}@if ($p->service) · <b>{{ $p->service }}</b>@endif</div>
+          @if ($p->message)<div style="font-size:14px;margin:0 0 4px">Gift message: “{{ $p->message }}”</div>@endif
+          <ul style="margin:4px 0 8px 18px;padding:0;font-size:14px">@foreach ($p->items() as $i)<li>{{ $i->qty }} × {{ $i->name }}@if ($i->options) <small class="muted">({{ implode(', ', $i->options) }})</small>@endif</li>@endforeach</ul>
+          @if ($p->dispatched_at)<p class="muted" style="margin:0;font-size:13px">{{ $p->carrier ? 'With ' . $p->carrier : 'Sent' }}{{ $p->tracking ? ' · tracking ' . $p->tracking : '' }}</p>
+          @elseif ($o->status !== 'cancelled' && $o->paid !== 'refunded')
+            <div class="row" style="gap:8px;flex-wrap:wrap;align-items:flex-end">
+              @unless ($p->packed_at)<form method="post" action="{{ route('app.shop-orders.parcel.packed', [$r, $o, $p->id]) }}">@csrf<button class="btn btn-ghost btn-sm">Packed</button></form>@endunless
+              <form method="post" action="{{ route('app.shop-orders.parcel.sent', [$r, $o, $p->id]) }}" class="row" style="gap:6px;align-items:flex-end">@csrf
+                <label class="field" style="margin:0"><span>Courier</span><input class="input" name="carrier" maxlength="40" list="carriers" placeholder="{{ $p->service ?: 'Royal Mail' }}" style="width:140px"></label>
+                <label class="field" style="margin:0"><span>Tracking number</span><input class="input" name="tracking" maxlength="80" style="width:170px"></label>
+                <button class="btn {{ $p->packed_at ? 'btn-primary' : 'btn-ghost' }} btn-sm">Sent: email the tracking</button>
+              </form>
+            </div>
+          @endif
+        </div>
+      @endforeach
+    @endif
     @if ($o->dispatched_at)<p class="muted" style="margin:0 0 10px">Sent {{ $o->dispatched_at->format('j M, H:i') }}{{ $o->carrier ? ' with ' . $o->carrier : '' }}{{ $o->tracking ? ' · tracking ' . $o->tracking : '' }}</p>@endif
     <div class="row" style="gap:8px;flex-wrap:wrap;align-items:flex-end">
-      @if (in_array($o->status, ['new', 'preparing'], true) && ! $o->packed_at)
+      @if (in_array($o->status, ['new', 'preparing'], true) && ! $o->packed_at && ! $o->parcels->count())
         <form method="post" action="{{ route('app.shop-orders.packed', [$r, $o]) }}">@csrf<button class="btn btn-primary btn-sm">{{ $o->type === 'post' ? 'Packed' : 'Packed: tell them it’s ready' }}</button></form>
       @endif
-      @if ($o->type === 'post' && ! $o->dispatched_at && $o->status !== 'cancelled')
+      @if ($o->type === 'post' && ! $o->dispatched_at && $o->status !== 'cancelled' && ! $o->parcels->count())
         <form method="post" action="{{ route('app.shop-orders.sent', [$r, $o]) }}" class="row" style="gap:6px;align-items:flex-end">@csrf
           <label class="field" style="margin:0"><span>Courier</span><input class="input" name="carrier" maxlength="40" list="carriers" placeholder="Royal Mail" style="width:140px"></label>
           <label class="field" style="margin:0"><span>Tracking number</span><input class="input" name="tracking" maxlength="80" style="width:180px"></label>

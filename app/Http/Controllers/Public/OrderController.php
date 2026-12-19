@@ -409,6 +409,8 @@ class OrderController extends Controller
             }
         }
         $o = $orders->place($restaurant, $type, $table, $guest, $lines, $total, $payNow);
+        // Several addresses or gift messages: sub-orders, each packed and sent on its own.
+        \App\Models\OrderParcel::split($o);
         // Signed in: the addresses they sent to go into their address book (each only once).
         if (in_array($type, ['post', 'delivery'], true) && $request->boolean('save_addresses') && ($me = app(AccountController::class)->current($request, $restaurant))) {
             $send = ! empty($multiDrops) ? array_values($multiDrops) : [! empty($oneDrop) ? $oneDrop : ['name' => $guest['name'] ?? $me->name, 'address' => $guest['address'] ?? '', 'town' => $guest['town'] ?? '', 'postcode' => $guest['postcode'] ?? '']];

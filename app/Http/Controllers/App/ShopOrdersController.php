@@ -22,7 +22,7 @@ class ShopOrdersController extends Controller
     {
         $tab = array_key_exists($request->query('tab'), self::TABS) ? $request->query('tab') : 'pack';
         $base = fn () => $this->orders($restaurant)->when($request->query('shop'), fn ($q, $s) => $q->where('shop_id', (int) $s));
-        $q = $base()->with(['items', 'shop']);
+        $q = $base()->with(['items', 'shop', 'parcels']);
         match ($tab) {
             'pack' => $q->whereIn('status', ['new', 'preparing'])->whereNull('packed_at'),
             'packed' => $q->where(fn ($w) => $w->where(fn ($x) => $x->whereNotNull('packed_at')->whereIn('status', ['new', 'preparing']))->orWhere(fn ($x) => $x->where('status', 'ready')->where('type', '!=', 'post'))),
@@ -75,6 +75,30 @@ class ShopOrdersController extends Controller
     }
 
     /** Collected, or delivered. */
+    /** A sub-order packed: when they all are, so is the order. */
+    public function parcelPacked(Restaurant $restaurant, Order $order, int $parcel)
+    {
+        $this->mine($restaurant, $order);
+        $p = $order->parcels()->findOrFail($parcel);
+        $p->update(['packed_at' => $p->packed_at ?? now()]);
+        if (! $order->parcels()->whereNull('packed_at')->exists()) { $order->forceFill(['packed_at' => $order->packed_at ?? now(), 'status' => $order->status === 'new' ? 'preparing' : $order->status])->save(); }
+        return back()->with('ok', 'Sub-order ' . $p->number() . ' packed.');
+    }
+
+    /** A sub-order sent, with its own tracking: the customer hears about that parcel; when all are sent, so is the order. */
+    public function parcelSent(Request $request, Restaurant $restaurant, Order $order, int $parcel, Notifier $notify)
+    {
+        $this->mine($restaurant, $order);
+        $d = $request->validate(['carrier' => 'nullable|string|max:40', 'tracking' => 'nullable|string|max:80']);
+        $p = $order->parcels()->findOrFail($parcel);
+        $p->update(['packed_at' => $p->packed_at ?? now(), 'dispatched_at' => now(), 'carrier' => ($d['carrier'] ?? '') ?: null, 'tracking' => ($d['tracking'] ?? '') ?: null]);
+        $notify->parcelSent($order, $p);
+        if (! $order->parcels()->whereNull('dispatched_at')->exists()) {
+            $order->forceFill(['packed_at' => $order->packed_at ?? now(), 'dispatched_at' => now(), 'status' => 'ready', 'ready_at' => now()])->save();
+        }
+        return back()->with('ok', 'Sub-order ' . $p->number() . ' sent.');
+    }
+
     public function done(Restaurant $restaurant, Order $order)
     {
         $this->mine($restaurant, $order);

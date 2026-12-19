@@ -60,6 +60,16 @@ class Notifier
         }
     }
 
+    /** One sub-order of a split order sent: which items, where to and the tracking. */
+    public function parcelSent(\App\Models\Order $o, \App\Models\OrderParcel $p): void
+    {
+        if ($o->email) {
+            $r = $o->restaurant;
+            $w = \App\Support\Wording::email($r, 'order_sent', ['number' => $p->number(), 'restaurant' => $r->name]);
+            $this->mail($o->email, $w['subject'], 'mail.order', ['o' => $o->load('items'), 'r' => $r, 'kind' => 'sent', 'w' => $w, 'parcel' => $p], $r->setting('notify_email') ?: $r->email);
+        }
+    }
+
     /** A shop checkout left unpaid: their basket, a link back, once. */
     public function shopReminder(\App\Models\Order $o): void
     {

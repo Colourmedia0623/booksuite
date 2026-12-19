@@ -396,6 +396,8 @@ Route::middleware('auth')->group(function () {
             Route::get('/shop-orders/pick', [\App\Http\Controllers\App\ShopOrdersController::class, 'pick'])->name('shop-orders.pick');
             Route::post('/shop-orders/{order}/packed', [\App\Http\Controllers\App\ShopOrdersController::class, 'packed'])->name('shop-orders.packed');
             Route::post('/shop-orders/{order}/sent', [\App\Http\Controllers\App\ShopOrdersController::class, 'sent'])->name('shop-orders.sent');
+            Route::post('/shop-orders/{order}/parcels/{parcel}/packed', [\App\Http\Controllers\App\ShopOrdersController::class, 'parcelPacked'])->whereNumber('parcel')->name('shop-orders.parcel.packed');
+            Route::post('/shop-orders/{order}/parcels/{parcel}/sent', [\App\Http\Controllers\App\ShopOrdersController::class, 'parcelSent'])->whereNumber('parcel')->name('shop-orders.parcel.sent');
             Route::post('/shop-orders/{order}/done', [\App\Http\Controllers\App\ShopOrdersController::class, 'done'])->name('shop-orders.done');
             Route::post('/shop-orders/{order}/refund', [\App\Http\Controllers\App\ShopOrdersController::class, 'refund'])->middleware('role:manager')->name('shop-orders.refund');
         });

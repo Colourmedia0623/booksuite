@@ -3256,3 +3256,7 @@ p.ok { color: #2e6b3a; }
 .order-no span { font-size: 13px; color: var(--ink-3); }
 .order-no b { font-size: 22px; letter-spacing: .02em; }
 .order-no small { grid-column: 1 / -1; color: var(--ink-3); font-size: 12.5px; }
+
+/* Sub-orders of a split order, on Shop orders. */
+.subord { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin: 0 0 8px; background: #fff; }
+.subord.is-sent { background: #f6f8f3; }

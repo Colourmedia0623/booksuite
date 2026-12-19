@@ -53,6 +53,9 @@ class Order extends Model
 
     public function shop() { return $this->belongsTo(Shop::class); }
 
+    /** Sub-orders (parcels), when it's split by address or gift message. */
+    public function parcels() { return $this->hasMany(OrderParcel::class)->orderBy('seq'); }
+
     /** The billing address on one line, if the customer gave one. */
     public function billingLine(): ?string
     {
