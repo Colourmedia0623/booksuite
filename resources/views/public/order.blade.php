@@ -35,7 +35,7 @@
 @else
 <div class="bookpage">
 @endif
-  <div class="bookcard menucard ordercard {{ $modern ? 'om-card' : '' }}" data-order data-type="{{ $type }}" data-table="{{ $type === 'room' ? $stay->token : $table?->order_code }}" data-post="{{ route('public.order.place', $r) }}" data-shop="{{ $shopModel?->id }}" data-alert-url="{{ route('public.shop.alert', $r) }}" data-related="{{ $r->setting('shop_related') === false ? 0 : 1 }}" data-quote="{{ route('public.order.quote', $r) }}" data-key="bs-cart-{{ $r->id }}-{{ $shop ? 'shop' . ($shopModel ? '-' . $shopModel->id : '') : $type }}" data-zones="{{ json_encode($zones ?? []) }}">
+  <div class="bookcard menucard ordercard {{ $modern ? 'om-card' : '' }}" data-order data-type="{{ $type }}" data-table="{{ $type === 'room' ? $stay->token : $table?->order_code }}" data-post="{{ route('public.order.place', $r) }}" @if ($shopModel?->basket_first) data-basket-first @endif data-shop="{{ $shopModel?->id }}" data-alert-url="{{ route('public.shop.alert', $r) }}" data-related="{{ $r->setting('shop_related') === false ? 0 : 1 }}" data-quote="{{ route('public.order.quote', $r) }}" data-key="bs-cart-{{ $r->id }}-{{ $shop ? 'shop' . ($shopModel ? '-' . $shopModel->id : '') : $type }}" data-zones="{{ json_encode($zones ?? []) }}">
     <div class="bookcard-head"><h1>{{ $r->name }}</h1><p>{{ $type === 'table' ? 'Order to ' . $table->name : ($type === 'room' ? 'Room service · ' . ($stay->unit?->name ?? 'your room') : $modesLabel) }}</p></div>
     <div class="bookcard-body">
       @if (! $open)

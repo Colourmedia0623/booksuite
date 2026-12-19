@@ -21,7 +21,35 @@
 	});
 
 	function lineTotal(l) { return l.unit * l.qty; }
+	/**
+	 * A shop that sells hampers basket-first: until a basket is chosen (or one is in the basket already),
+	 * only the baskets can be added; everything else waits, greyed, with a note saying why.
+	 */
+	function bfLock() {
+		var card = $('[data-order]');
+		if (!card || !card.hasAttribute('data-basket-first') || (typeof H !== 'undefined' && H)) { return; }
+		var adds = $$('[data-add]'), hamperIds = adds.map(function (b) { return JSON.parse(b.getAttribute('data-add')); }).filter(function (it) { return fillGroup(it) >= 0; }).map(function (it) { return it.id; });
+		if (!hamperIds.length) { return; }
+		var locked = !cart.some(function (l) { return hamperIds.indexOf(l.id) >= 0; });
+		adds.forEach(function (b) {
+			var it = JSON.parse(b.getAttribute('data-add')), isH = hamperIds.indexOf(it.id) >= 0, row = b.closest('.pm-item');
+			if (row) { row.classList.toggle('h-no', locked && !isH); row.classList.toggle('h-ok', locked && isH); }
+			b.disabled = locked && !isH;
+			b.title = locked && !isH ? 'Choose your basket first' : '';
+		});
+		var note = $('[data-bf-note]');
+		if (locked && !note) {
+			var first = $$('.pm-sec')[0];
+			if (first) {
+				note = document.createElement('div'); note.className = 'notice bf-note'; note.setAttribute('data-bf-note', '');
+				note.innerHTML = '<b>Step 1: choose your basket.</b> Then fill it with your favourites from the shelves below. <button type="button" class="btn btn-ghost btn-sm">Show the baskets</button>';
+				note.querySelector('button').addEventListener('click', function () { var hb = adds.filter(function (b) { return hamperIds.indexOf(JSON.parse(b.getAttribute('data-add')).id) >= 0; })[0]; if (hb) { hb.closest('.pm-item').scrollIntoView({ behavior: 'smooth', block: 'center' }); hb.focus({ preventScroll: true }); } });
+				first.parentNode.insertBefore(note, first);
+			}
+		} else if (!locked && note) { note.remove(); }
+	}
 	function render() {
+		bfLock();
 		var n = cart.reduce(function (a, l) { return a + l.qty; }, 0), sum = cart.reduce(function (a, l) { return a + lineTotal(l); }, 0);
 		$('[data-bar]').hidden = n === 0;
 		$('[data-count]').textContent = n + (n === 1 ? ' item' : ' items');
@@ -66,8 +94,9 @@
 	}
 	window.addEventListener('resize', hPlace);
 	function hRender() {
-		if (!H) { if (hbar) { hbar.remove(); hbar = null; } document.body.classList.remove('hamper-on'); $$('[data-add]').forEach(function (b) { b.textContent = 'Add'; b.disabled = false; b.closest('.pm-item').classList.remove('h-ok', 'h-in', 'h-no'); }); return; }
+		if (!H) { if (hbar) { hbar.remove(); hbar = null; } document.body.classList.remove('hamper-on'); $$('[data-add]').forEach(function (b) { b.textContent = 'Add'; b.disabled = false; b.closest('.pm-item').classList.remove('h-ok', 'h-in', 'h-no'); }); bfLock(); return; }
 		document.body.classList.add('hamper-on');
+		var bfn = $('[data-bf-note]'); if (bfn) { bfn.remove(); }
 		var left = H.grp.max - H.picked.length;
 		$$('[data-add]').forEach(function (b) {
 			var it = JSON.parse(b.getAttribute('data-add')), ci = hChoice(it.name), row = b.closest('.pm-item'), isIn = ci >= 0 && H.picked.indexOf(ci) >= 0;

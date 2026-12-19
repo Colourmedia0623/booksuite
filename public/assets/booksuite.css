@@ -3198,3 +3198,7 @@ p.ok { color: #2e6b3a; }
 /* Day buttons above the collection or delivery times: a row that scrolls sideways on small screens. */
 .ot-slots.ot-days { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: thin; }
 .ot-slots.ot-days .slot { flex: 0 0 auto; min-width: 112px; white-space: nowrap; font-size: 15px; padding: 12px 14px; }
+
+/* Basket-first shops: what to do first, above the list. */
+.bf-note { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 14px; }
+.bf-note .btn { margin-left: auto; }
