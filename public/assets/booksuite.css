@@ -3204,4 +3204,4 @@ p.ok { color: #2e6b3a; }
 .bf-note .btn { margin-left: auto; }
 
 /* "Show only the baskets": products, sections without a basket and the category tabs wait until a basket is chosen. */
-.bf-hide .pm-item.h-no, .bf-hide .pm-sec.bf-empty, .bf-hide .pm-cats { display: none !important; }
+.bf-hide .pm-item.h-no, .bf-hide .pm-item.bf-dup, .bf-hide .pm-sec.bf-empty, .bf-hide .pm-cats { display: none !important; }

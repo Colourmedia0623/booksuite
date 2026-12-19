@@ -33,7 +33,10 @@
 		var locked = !cart.some(function (l) { return hamperIds.indexOf(l.id) >= 0; }), hide = card.getAttribute('data-basket-first') === 'hide';
 		// "Show only the baskets": the rest stays out of sight (sections with no basket, and the category tabs) until one is chosen.
 		card.classList.toggle('bf-hide', locked && hide);
-		$$('.pm-sec').forEach(function (sec) { sec.classList.toggle('bf-empty', !$$('[data-add]', sec).some(function (b) { return hamperIds.indexOf(JSON.parse(b.getAttribute('data-add')).id) >= 0; })); });
+		// Each basket once: a basket that's also in a later collection (e.g. Christmas gifts) isn't shown twice.
+		var seen = {};
+		adds.forEach(function (b) { var id = JSON.parse(b.getAttribute('data-add')).id, row = b.closest('.pm-item'); if (hamperIds.indexOf(id) < 0 || !row) { return; } row.classList.toggle('bf-dup', !!seen[id]); seen[id] = 1; });
+		$$('.pm-sec').forEach(function (sec) { sec.classList.toggle('bf-empty', !$$('[data-add]', sec).some(function (b) { var row = b.closest('.pm-item'); return hamperIds.indexOf(JSON.parse(b.getAttribute('data-add')).id) >= 0 && !(row && row.classList.contains('bf-dup')); })); });
 		adds.forEach(function (b) {
 			var it = JSON.parse(b.getAttribute('data-add')), isH = hamperIds.indexOf(it.id) >= 0, row = b.closest('.pm-item');
 			if (row) { row.classList.toggle('h-no', locked && !isH); row.classList.toggle('h-ok', locked && isH); }
