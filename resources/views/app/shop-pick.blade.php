@@ -10,30 +10,65 @@
   .pick .tick { width: 22px; height: 22px; border: 1.5px solid #333; border-radius: 4px; display: inline-block; }
   .slip { border: 1.5px solid #333; border-radius: 8px; padding: 16px 18px; margin: 0 0 18px; break-inside: avoid; page-break-inside: avoid; }
   .slip .to { font-size: 15.5px; line-height: 1.45; }
-  @media print { .noprint { display: none; } .slip { page-break-after: always; } .pick { margin: 0; } }
+  /* Packing slip: gift message at the top (to fold or tear off as the card), then the slip. */
+  .ps { padding: 28px 30px; margin: 0 0 24px; border: 1px solid #ddd; border-radius: 6px; break-inside: avoid; page-break-inside: avoid; font-size: 14.5px; color: #222; }
+  .ps-gift { min-height: 150px; display: flex; align-items: center; justify-content: center; text-align: center; padding: 10px 40px 30px; margin: 0 0 22px; border-bottom: 1px dashed #bbb; font-size: 15px; line-height: 2; white-space: pre-line; }
+  .ps-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin: 0 0 20px; }
+  .ps-logo img { max-height: 54px; max-width: 220px; } .ps-logo b { font-size: 22px; font-family: Georgia, serif; font-style: italic; font-weight: 400; }
+  .ps-ref { text-align: right; line-height: 1.5; }
+  .ps-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin: 0 0 22px; line-height: 1.5; }
+  .ps-cols h4 { margin: 0 0 6px; font-size: 13px; letter-spacing: .03em; text-transform: uppercase; }
+  .ps-items { width: 100%; border-collapse: collapse; }
+  .ps-items th { font-size: 11.5px; text-transform: uppercase; letter-spacing: .04em; text-align: left; padding: 6px 0; border-bottom: 1px solid #ccc; color: #555; }
+  .ps-items td { padding: 10px 0; border-bottom: 1px solid #eee; vertical-align: middle; }
+  .ps-items .th { width: 52px; } .ps-items .th img { width: 42px; height: 42px; object-fit: cover; border-radius: 4px; }
+  .ps-items small { display: block; color: #777; font-size: 12px; }
+  .ps-items .q { text-align: right; width: 60px; font-size: 15px; }
+  .ps-note { margin: 14px 0 0; font-size: 13.5px; }
+  @media print { .noprint { display: none; } .slip, .ps { page-break-after: always; border: 0; margin: 0; } .pick { margin: 0; max-width: none; } .pick-list { page-break-after: always; } }
 </style>
 <div class="pick">
   <p class="noprint"><button class="btn btn-primary" onclick="window.print()">Print</button></p>
+  <div class="pick-list">
   <h1>Picking list · {{ $r->name }}</h1>
   <p style="color:#666;margin:0 0 10px">{{ $slips->count() }} {{ $slips->count() === 1 ? 'parcel' : 'parcels' }} from {{ $orders->count() }} {{ $orders->count() === 1 ? 'order' : 'orders' }} · {{ now()->timezone(config('app.timezone'))->format('D j M Y, H:i') }}</p>
   <table>
     <thead><tr><th style="width:40px"></th><th style="width:70px">Qty</th><th>Product</th><th style="width:90px">Parcels</th></tr></thead>
     @foreach ($lines as $l)<tr><td><span class="tick"></span></td><td><b>{{ $l['qty'] }}</b></td><td>{{ $l['name'] }}</td><td>{{ $l['orders'] }}</td></tr>@endforeach
   </table>
-  <h2 style="margin-top:22px">Packing slips</h2>
+  </div>
+  <h2 style="margin-top:22px" class="noprint">Packing slips</h2>
+  @php
+    $D = \App\Support\DesignKit::resolve($r, 'booking');
+    $pics = \App\Models\MenuItem::whereIn('id', $slips->flatMap(fn ($x) => $x['items']->pluck('menu_item_id'))->filter()->unique())->get()->keyBy('id');
+  @endphp
   @foreach ($slips as $sl)
-    @php $o = $sl['order']; @endphp
-    <div class="slip">
-      <div style="display:flex;justify-content:space-between;gap:12px">
-        <div><b style="font-size:18px">Order #{{ $sl['number'] }}</b> · {{ $o->shop?->name }}<br><span style="color:#666">{{ ($o->placed_at ?? $o->created_at)->format('j M Y') }} · {{ ['post' => 'By post', 'collection' => 'To collect', 'delivery' => 'Local delivery'][$o->type] ?? ucfirst($o->type) }}@if ($sl['service']) · {{ $sl['service'] }}@endif</span></div>
-        <div class="to">{!! implode('<br>', array_map('e', array_values($sl['to']))) !!}</div>
+    @php
+      $o = $sl['order'];
+      $ship = collect((array) $o->shipping)->firstWhere('name', $sl['service']) ?? ((array) $o->shipping)[0] ?? null;
+    @endphp
+    <div class="ps">
+      <div class="ps-gift">{{ $sl['message'] ?: ($o->type === 'post' && count($slips) && $sl['items']->contains(fn ($i) => $i->notes) ? $sl['items']->pluck('notes')->filter()->first() : '') }}</div>
+      <div class="ps-head">
+        <div class="ps-logo">@if ($D['logo'])<img src="{{ $D['logo'] }}" alt="{{ $r->name }}">@else<b>{{ $r->name }}</b>@endif</div>
+        <div class="ps-ref">Order #{{ $sl['number'] }}<br>{{ ($o->placed_at ?? $o->created_at)->timezone($r->timezone ?: config('app.timezone'))->format('j M Y') }}</div>
       </div>
-      <table>
-        @foreach ($sl['items'] as $i)<tr><td style="width:40px"><span class="tick"></span></td><td style="width:60px"><b>{{ $i->qty }} ×</b></td><td>{{ $i->name }}@if ($i->options)<br><small>{{ implode(', ', $i->options) }}</small>@endif</td></tr>@endforeach
+      <div class="ps-cols">
+        <div><h4>{{ $o->type === 'post' || $o->type === 'delivery' ? 'Ship to' : 'For' }}</h4>{!! implode('<br>', array_map('e', array_values($sl['to']))) !!}@if ($o->type === 'post')<br>United Kingdom @endif</div>
+        <div><h4>{{ $o->type === 'post' ? 'Dispatch date' : ($o->type === 'delivery' ? 'Delivery' : 'Collection') }}</h4>
+          @if ($o->type === 'post'){{ now()->timezone($r->timezone ?: config('app.timezone'))->format('d/m/Y') }}<br>{{ $sl['service'] ?: 'By post' }}@if ($ship) ({{ (int) $ship['price'] ? \App\Models\Booking::money($ship['price']) : 'Free' }})@endif
+          @else{{ $o->collect_at?->format('D j M Y, g:ia') }}@endif</div>
+      </div>
+      <table class="ps-items">
+        <thead><tr><th colspan="2">Item</th><th class="q">Qty</th></tr></thead>
+        @foreach ($sl['items'] as $i)
+          @php $mi = $pics[$i->menu_item_id] ?? null; @endphp
+          <tr><td class="th">@if ($mi?->photoUrl())<img src="{{ $mi->photoUrl() }}" alt="">@endif</td>
+            <td><b>{{ $i->name }}</b>@if ($mi?->sku)<small>SKU {{ $mi->sku }}</small>@endif @if ($i->options)<small>{{ implode(', ', $i->options) }}</small>@endif</td>
+            <td class="q">{{ $i->qty }}</td></tr>
+        @endforeach
       </table>
-      @if ($sl['message'])<p style="margin:0 0 6px;font-size:16px"><b>Gift message for the card:</b> “{{ $sl['message'] }}”</p>@endif
-      @if ($o->notes)<p style="margin:0"><b>Note:</b> {{ $o->notes }}</p>@endif
-      <p style="margin:8px 0 0;color:#666">Thank you for your order. {{ $r->name }} · {{ $r->phone }}</p>
+      @if ($o->notes)<p class="ps-note"><b>Note:</b> {{ $o->notes }}</p>@endif
     </div>
   @endforeach
 </div>
