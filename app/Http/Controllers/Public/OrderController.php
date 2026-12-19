@@ -80,7 +80,7 @@ class OrderController extends Controller
         $modes = [];
         if (! in_array($type, ['table', 'room'], true)) {
             $cDays = (! $shopModel || $shopModel->collect_on) && $r->ordersOpen('collection') ? $r->orderDays('collection', $shopModel) : [];
-            $dDays = $r->ordersOpen('delivery') ? $r->orderDays('delivery', $shopModel) : [];
+            $dDays = (! $shopModel || $shopModel->delivery_on) && $r->ordersOpen('delivery') ? $r->orderDays('delivery', $shopModel) : [];
             if ($cDays) { $modes[] = 'collection'; }
             if ($dDays) { $modes[] = 'delivery'; }
             // A shop can also send orders by post, whenever it likes.
@@ -215,6 +215,10 @@ class OrderController extends Controller
             abort_unless($shop && $shop->post_on, 403, 'This shop doesn’t send orders by post.');
         } else {
             abort_unless($restaurant->ordersOpen($type), 403, 'Ordering is closed just now.');
+            // The shop's own switches: it may not offer collection or local delivery.
+            if ($shop && (($type === 'collection' && ! $shop->collect_on) || ($type === 'delivery' && ! $shop->delivery_on))) {
+                abort(403, 'This shop doesn’t offer ' . ($type === 'delivery' ? 'delivery' : 'collection') . '.');
+            }
         }
         $table = null;
         $guest = ['name' => $d['name'] ?? null, 'phone' => $d['phone'] ?? null, 'email' => $d['email'] ?? null, 'notes' => $d['notes'] ?? null];

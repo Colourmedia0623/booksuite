@@ -387,12 +387,16 @@ class ProductsController extends Controller
         if ($shop->exists) { abort_unless($shop->restaurant_id === $restaurant->id, 404); }
         $d = $request->validate(['name' => 'required|string|max:80', 'intro' => 'nullable|string|max:300', 'visible' => 'nullable|boolean',
             'collections' => 'nullable|array', 'collections.*' => 'integer',
-            'collect_on' => 'nullable|boolean', 'post_on' => 'nullable|boolean', 'post_price' => 'nullable|numeric|min:0|max:500',
+            'collect_on' => 'nullable|boolean', 'delivery_on' => 'nullable|boolean', 'post_on' => 'nullable|boolean', 'post_price' => 'nullable|numeric|min:0|max:500',
             'post_free_over' => 'nullable|numeric|min:0|max:10000', 'post_note' => 'nullable|string|max:160',
             'notice_hours' => 'nullable|integer|min:0|max:720', 'days_ahead' => 'nullable|integer|min:0|max:90', 'basket_first' => 'nullable|integer|in:0,1,2']);
+        if ($request->has('post_price') && empty($d['collect_on']) && empty($d['delivery_on']) && empty($d['post_on'])) {
+            return back()->withInput()->withErrors(['collect_on' => 'Leave at least one of collection, delivery or post on, so customers can get their order.']);
+        }
         $ids = $restaurant->collections()->whereIn('id', $d['collections'] ?? [])->pluck('id')->map(fn ($v) => (int) $v)->values()->all();
         $shop->fill(['name' => $d['name'], 'intro' => $d['intro'] ?? null, 'visible' => (bool) ($d['visible'] ?? false), 'collections' => $ids,
             'collect_on' => $request->has('post_price') ? (bool) ($d['collect_on'] ?? false) : ($shop->collect_on ?? true),
+            'delivery_on' => $request->has('post_price') ? (bool) ($d['delivery_on'] ?? false) : ($shop->delivery_on ?? true),
             'post_on' => (bool) ($d['post_on'] ?? false),
             'post_pence' => (int) round(((float) ($d['post_price'] ?? 3.95)) * 100), 'post_free_over_pence' => (int) round(((float) ($d['post_free_over'] ?? 0)) * 100),
             'post_note' => ($d['post_note'] ?? '') ?: null,

@@ -51,8 +51,10 @@ document.querySelectorAll('[data-post-toggle]').forEach(function (c) { c.addEven
         <div class="chips">@foreach ($collections as $c)<label class="chip"><input type="checkbox" name="collections[]" value="{{ $c->id }}" @checked(in_array($c->id, $sh->collectionIds(), true))> {{ $c->name }}</label>@endforeach</div>
       </div>
       <div class="field"><span>How customers get their order</span>
-        <label class="check"><input type="checkbox" name="collect_on" value="1" @checked($sh->collect_on)> Collect from us (and local delivery, if you deliver)</label>
-        <label class="check"><input type="checkbox" name="post_on" value="1" @checked($sh->post_on) data-post-toggle> Send by post, anywhere in the UK</label>
+        @php $rc = $r->ordersOpen('collection'); $rd = $r->ordersOpen('delivery'); @endphp
+        <label class="check"><input type="checkbox" name="collect_on" value="1" @checked($sh->collect_on)> Collection: customers collect from us @unless ($rc)<small class="muted">(collection is switched off for the whole business in <a href="{{ route('app.settings.takeaway', $r) }}">Takeaway settings</a>)</small>@endunless</label>
+        <label class="check"><input type="checkbox" name="delivery_on" value="1" @checked($sh->delivery_on)> Delivery: we deliver locally @unless ($rd)<small class="muted">(delivery is switched off for the whole business in <a href="{{ route('app.settings.takeaway', $r) }}">Takeaway settings</a>)</small>@endunless</label>
+        <label class="check"><input type="checkbox" name="post_on" value="1" @checked($sh->post_on) data-post-toggle> By post: we send it anywhere in the UK</label>
       </div>
       <div class="grid-2">
         <label class="field"><span>Notice needed for collection <small>(hours, blank: same as your takeaway)</small></span><input type="number" name="notice_hours" min="0" max="720" value="{{ $sh->notice_hours }}" placeholder="e.g. 24 for hampers"></label>

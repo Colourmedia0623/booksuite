@@ -9,7 +9,7 @@ class Shop extends Model
 {
     protected $guarded = ['id', 'restaurant_id'];
 
-    protected function casts(): array { return ['collections' => 'array', 'visible' => 'boolean', 'collect_on' => 'boolean', 'post_on' => 'boolean', 'basket_first' => 'integer']; }
+    protected function casts(): array { return ['collections' => 'array', 'visible' => 'boolean', 'collect_on' => 'boolean', 'delivery_on' => 'boolean', 'post_on' => 'boolean', 'basket_first' => 'integer']; }
 
     /** Hamper shops: 0 = no, 1 = other products greyed until a basket is chosen, 2 = hidden until then. */
     public const BASKET_GREY = 1, BASKET_HIDE = 2;
