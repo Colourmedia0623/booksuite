@@ -301,7 +301,7 @@
 				done.hidden = false;
 				done.innerHTML = '<span><b>✓ ' + esc(nm) + ' added.</b> Check out below, or make up another one.</span><button type="button" class="btn btn-ghost btn-sm" data-hagain>+ Add another hamper</button>';
 			}
-			if (bk && bk.showModal) { bk.showModal(); bk.scrollTop = 0; }
+			if (bk && bk.showModal) { step(1); bk.showModal(); bk.scrollTop = 0; }
 			return;
 		}
 		hRender();
@@ -435,7 +435,7 @@
 		$$('[data-collect-fields]').forEach(function (el) { el.hidden = isD || mode() === 'post'; });
 		$$('[data-post-fields]').forEach(function (el) { el.hidden = mode() !== 'post'; });
 		$$('[data-book-save]').forEach(function (el) { el.hidden = mode() !== 'post' && mode() !== 'delivery'; });
-		multiUI();
+		multiUI(); billingUI();
 		feeNow = 0;
 		if (isD) {
 			var pc = $('[data-postcode]').value, z = zoneFor(pc);
@@ -505,8 +505,43 @@
 
 	// Basket and checkout
 	var basket = $('[data-basket]');
-	$('[data-open-basket]').addEventListener('click', function () { var hd = $('[data-hadded]'); if (hd) { hd.hidden = true; } render(); basket.showModal(); });
-	$('[data-close]').addEventListener('click', function () { basket.close(); });
+	$('[data-open-basket]').addEventListener('click', function () { var hd = $('[data-hadded]'); if (hd) { hd.hidden = true; } render(); step(1); basket.showModal(); });
+	$$('[data-close]').forEach(function (b) { b.addEventListener('click', function () { basket.close(); }); });
+	// Two steps: the order and how it's coming (step 1), then who's ordering and the billing address (step 2).
+	function step(n) {
+		var s1 = $('[data-step1]'), s2 = $('[data-step2]');
+		if (!s2) { return; }
+		s1.hidden = n !== 1; s2.hidden = n !== 2;
+		billingUI();
+		var sc = basket; if (sc) { sc.scrollTop = 0; }
+	}
+	function billingUI() {
+		var box = $('[data-billing]'); if (!box) { return; }
+		var m = mode(); box.hidden = m !== 'post' && m !== 'delivery';
+		var wrap = $('[data-bill-same-wrap]'), same = $('[data-bill-same]'), fields = $('[data-bill-fields]');
+		if (multiOn()) { wrap.hidden = true; same.checked = false; } else { wrap.hidden = false; }
+		fields.hidden = same.checked;
+	}
+	function step1Problem() {
+		var m = mode(), v = function (n) { var el = root.querySelector('[name=' + n + ']'); return el ? el.value.trim() : ''; };
+		if (!cart.length) { return 'Your basket is empty.'; }
+		if (m === 'collection' && !v('ctime')) { return 'Please choose a collection time.'; }
+		if (m === 'delivery' && (!v('postcode') || !v('dtime') || !v('address'))) { return 'Please add your postcode, address and a delivery time.'; }
+		if (m === 'post') {
+			if (multiOn()) { if (!drops.length || cart.some(function (l) { return !hasTo(l); })) { return 'Choose where each item is going: pick an address, or use “+ New address”.'; } }
+			else if (!v('post_first') || !v('post_last') || !v('post_line1') || !v('post_line2') || !v('post_town') || !v('post_postcode')) { return 'Please fill in who it’s going to and the address: first name, surname, house number or name, street, town and postcode.'; }
+		}
+		return '';
+	}
+	root.addEventListener('click', function (e) {
+		if (e.target.closest('[data-step-next]')) {
+			var pr = step1Problem(), er = $('[data-step1-err]');
+			if (pr) { er.textContent = pr; er.hidden = false; return; }
+			er.hidden = true; step(2);
+		}
+		if (e.target.closest('[data-step-back]')) { step(1); }
+	});
+	root.addEventListener('change', function (e) { if (e.target.matches('[data-bill-same]')) { billingUI(); } });
 	$('[data-checkout]').addEventListener('submit', function (e) {
 		e.preventDefault();
 		if (!cart.length) { return; }
@@ -536,7 +571,17 @@
 			var first = drops[(cart[0] && cart[0].to) || 0] || drops[0];
 			data.address = first.address; data.town = first.town; data.postcode = first.postcode;
 		}
-		['first', 'last', 'line1', 'line2', 'town', 'county', 'postcode'].forEach(function (k) { delete data['post_' + k]; }); delete data.multi_pick;
+		// Billing address: the same as where it's going, or its own.
+		var bb = $('[data-billing]');
+		if (bb && !bb.hidden) {
+			if (data.bill_same && !multiOn()) { data.billing = 'same'; }
+			else {
+				var bill = joinDrop({ first: (data.bill_first || '').trim(), last: (data.bill_last || '').trim(), line1: (data.bill_line1 || '').trim(), line2: (data.bill_line2 || '').trim(), town: (data.bill_town || '').trim(), county: (data.bill_county || '').trim(), postcode: (data.bill_postcode || '').trim() });
+				if (!bill.first || !bill.last || !bill.line1 || !bill.line2 || !bill.town || !bill.postcode) { err.textContent = 'Please fill in the billing address: first name, surname, house number or name, street, town and postcode.'; err.hidden = false; btn.disabled = false; return; }
+				data.billing = bill;
+			}
+		}
+		['first', 'last', 'line1', 'line2', 'town', 'county', 'postcode'].forEach(function (k) { delete data['post_' + k]; delete data['bill_' + k]; }); delete data.multi_pick; delete data.bill_same;
 		data.code = Q.code; data.voucher = Q.voucher; data.card = Q.card; data.use_points = Q.use_points; data.shop = root.getAttribute('data-shop') || null;
 		btn.disabled = true; err.hidden = true;
 		fetch(root.getAttribute('data-post'), { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content }, body: JSON.stringify(data) })

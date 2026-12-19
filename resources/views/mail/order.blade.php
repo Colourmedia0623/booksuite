@@ -47,6 +47,7 @@
       <tr><td style="padding:12px 0 4px;font-size:16px;font-weight:700">Total</td><td align="right" style="padding:12px 0 4px;font-size:16px;font-weight:700">{{ $o->total() }}</td></tr>
       @php $vl = $o->vatLines(); $tn = \App\Support\Region::of($o->restaurant)['tax']; @endphp
       @foreach ($vl as $rt => [$vg, $vv])<tr><td style="padding:2px 0;font-size:12.5px;color:{{ $S['muted'] }}">{{ $tn }} {{ $rt }}% included on {{ $m($vg) }}</td><td align="right" style="padding:2px 0;font-size:12.5px;color:{{ $S['muted'] }}">{{ $m($vv) }}</td></tr>@endforeach
+      @if ($o->billingLine())<tr><td colspan="2" style="padding:8px 0 2px;font-size:12.5px;color:{{ $S['muted'] }}">Billing address: {{ $o->billingLine() }}</td></tr>@endif
       @if ($vl && $o->restaurant->setting('vat_number'))<tr><td colspan="2" style="padding:2px 0;font-size:12.5px;color:{{ $S['muted'] }}">{{ $tn }} no. {{ $o->restaurant->setting('vat_number') }}</td></tr>@endif
       <tr><td colspan="2" style="padding:2px 0;color:{{ $S['muted'] }}">{{ $o->paid === 'paid' ? 'Paid, thank you.' : 'To pay ' . (['collection' => 'when you collect', 'kiosk' => 'at the counter', 'delivery' => 'on delivery'][$o->type] ?? 'at the table') . '.' }}</td></tr>
     </table>

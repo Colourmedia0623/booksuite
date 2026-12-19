@@ -45,6 +45,7 @@
       @foreach ($o->adjustments() as [$al, $ap])<tr><td></td><td class="muted">{{ $al }}</td><td style="text-align:right" class="muted">{{ $ap < 0 ? '−' . $money(-$ap) : $money($ap) }}</td></tr>@endforeach
     </table>
     @if ($o->notes)<p style="margin:0 0 10px"><b>Note:</b> {{ $o->notes }}</p>@endif
+    @if ($o->billingLine())<p style="margin:0 0 10px;font-size:14px"><b>Billing address:</b> {{ $o->billingLine() }}</p>@endif
     @if ($o->dispatched_at)<p class="muted" style="margin:0 0 10px">Sent {{ $o->dispatched_at->format('j M, H:i') }}{{ $o->carrier ? ' with ' . $o->carrier : '' }}{{ $o->tracking ? ' · tracking ' . $o->tracking : '' }}</p>@endif
     <div class="row" style="gap:8px;flex-wrap:wrap;align-items:flex-end">
       @if (in_array($o->status, ['new', 'preparing'], true) && ! $o->packed_at)

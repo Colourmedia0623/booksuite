@@ -188,6 +188,8 @@ class OrderController extends Controller
             'postcode' => 'nullable|string|max:12',
             'table' => 'nullable|string|max:64',
             'multi' => 'nullable|boolean', 'addresses' => 'nullable|array|max:20', 'save_addresses' => 'nullable|boolean',
+            'billing' => 'nullable', 'billing.first' => 'nullable|string|max:60', 'billing.last' => 'nullable|string|max:60', 'billing.line1' => 'nullable|string|max:100',
+            'billing.line2' => 'nullable|string|max:100', 'billing.town' => 'nullable|string|max:80', 'billing.county' => 'nullable|string|max:60', 'billing.postcode' => 'nullable|string|max:12',
             'recipient' => 'nullable|array', 'recipient.first' => 'nullable|string|max:60', 'recipient.last' => 'nullable|string|max:60', 'recipient.line1' => 'nullable|string|max:100',
             'recipient.line2' => 'nullable|string|max:100', 'recipient.county' => 'nullable|string|max:60',
             'addresses.*.name' => 'nullable|string|max:120', 'addresses.*.address' => 'nullable|string|max:200', 'addresses.*.town' => 'nullable|string|max:80', 'addresses.*.postcode' => 'nullable|string|max:12',
@@ -332,6 +334,21 @@ class OrderController extends Controller
         }
         if ($payNow && $restaurant->takesTips() && ! empty($d['tip_percent'])) {
             $guest['tip'] = (int) round($total * (float) $d['tip_percent'] / 100);
+        }
+        // Billing address: where it's going (one address), or the one they typed.
+        if (in_array($type, ['post', 'delivery'], true) && ! empty($d['billing'])) {
+            if ($d['billing'] === 'same' && empty($multiDrops)) {
+                $guest['billing'] = ! empty($oneDrop) ? array_intersect_key($oneDrop, array_flip(['name', 'address', 'town', 'county', 'postcode', 'first', 'last', 'line1', 'line2']))
+                    : ['name' => (string) ($d['name'] ?? ''), 'address' => (string) ($guest['address'] ?? ''), 'town' => (string) ($guest['town'] ?? ''), 'postcode' => (string) ($guest['postcode'] ?? '')];
+            } elseif (is_array($d['billing'])) {
+                $b = array_map(fn ($v) => trim(strip_tags((string) $v)), $d['billing']);
+                $bpc = \App\Support\Region::postcode((string) ($b['postcode'] ?? ''), $restaurant);
+                if (($b['first'] ?? '') === '' || ($b['last'] ?? '') === '' || ($b['line1'] ?? '') === '' || ($b['line2'] ?? '') === '' || ($b['town'] ?? '') === '' || ! $bpc) {
+                    throw ValidationException::withMessages(['billing' => 'Please fill in the billing address: first name, surname, house number or name, street, town and postcode.']);
+                }
+                $guest['billing'] = ['name' => $b['first'] . ' ' . $b['last'], 'address' => \App\Models\GuestAddress::street($b['line1'], $b['line2']), 'town' => $b['town'], 'county' => $b['county'] ?? '', 'postcode' => $bpc,
+                    'first' => $b['first'], 'last' => $b['last'], 'line1' => $b['line1'], 'line2' => $b['line2']];
+            }
         }
         $o = $orders->place($restaurant, $type, $table, $guest, $lines, $total, $payNow);
         // Signed in: the addresses they sent to go into their address book (each only once).

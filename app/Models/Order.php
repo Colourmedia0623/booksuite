@@ -13,7 +13,7 @@ class Order extends Model
 
     protected function casts(): array
     {
-        return ['collect_at' => 'immutable_datetime', 'placed_at' => 'datetime', 'ready_at' => 'datetime', 'packed_at' => 'datetime', 'dispatched_at' => 'datetime'];
+        return ['collect_at' => 'immutable_datetime', 'placed_at' => 'datetime', 'ready_at' => 'datetime', 'packed_at' => 'datetime', 'dispatched_at' => 'datetime', 'billing' => 'array'];
     }
 
     public function restaurant() { return $this->belongsTo(Restaurant::class); }
@@ -52,6 +52,13 @@ class Order extends Model
     }
 
     public function shop() { return $this->belongsTo(Shop::class); }
+
+    /** The billing address on one line, if the customer gave one. */
+    public function billingLine(): ?string
+    {
+        $b = (array) ($this->billing ?? []);
+        return $b ? implode(', ', array_filter([$b['name'] ?? '', $b['address'] ?? '', $b['town'] ?? '', $b['county'] ?? '', $b['postcode'] ?? ''])) : null;
+    }
 
     /** When to collect or deliver, with the day unless it's today: "5:30pm", "5:30pm on Sat 20 Dec". $fmt: the time's format. */
     public function whenLabel(string $fmt = 'g:ia'): ?string

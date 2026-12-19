@@ -115,6 +115,8 @@
 
         <dialog class="sheet {{ $modern ? 'om-sheet' : '' }}" data-basket>
           <form data-checkout>
+            @php $twoStep = ! in_array($type, ['table', 'room'], true); @endphp
+            <div data-step1>
             @if ($modern)<div class="bm-progress" aria-hidden="true"><i class="on"></i><i class="on"></i><i></i></div><p class="bm-big om-step">Nearly there. <span>Check your order and tell us when.</span></p>@endif
             <h2>Your order{{ $type === 'table' ? ' · ' . $table->name : ($type === 'room' ? ' · ' . ($stay->unit?->name ?? 'your room') : '') }}</h2>
             <div data-lines></div>
@@ -182,12 +184,35 @@
               </div>
               <div data-adjust></div>
               <div class="basket-total"><span>Total{{ $r->vatRegistered() && in_array($r->setting('tax_display'), ['ex', 'both'], true) ? ' (including ' . \App\Support\Region::of($r)['tax'] . ')' : '' }}</span><b data-grand></b></div>
+              <p class="err" data-step1-err hidden></p>
+              <div class="row" style="gap:8px"><button type="button" class="btn btn-ghost" data-close>Keep browsing</button><button type="button" class="btn btn-primary btn-lg" style="flex:1" data-step-next>Continue</button></div>
+            </div>
+            <div data-step2 hidden>
+              @if ($modern)<div class="bm-progress" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i></div><p class="bm-big om-step">Your details. <span>Who’s ordering, and the billing address.</span></p>@endif
+              <h2>Your details</h2>
               <div class="grid-2">
                 <label class="field"><span>Name</span><input name="name" required maxlength="120" autocomplete="name" value="{{ ($me ?? null)?->name }}"></label>
                 <label class="field"><span>Mobile</span><input name="phone" type="tel" maxlength="40" autocomplete="tel" value="{{ ($me ?? null)?->phone }}"></label>
               </div>
               <label class="field"><span>Email <small>(for your receipt)</small></span><input name="email" type="email" maxlength="190" autocomplete="email" value="{{ ($me ?? null)?->email }}"></label>
               @if (($accounts ?? false) && ! ($me ?? null))<p class="muted" style="font-size:13px;margin:-6px 0 10px"><a href="{{ route('public.account.login', $r) }}">Sign in</a> to fill this in for you, see your orders and order again.</p>@endif
+              <div data-billing hidden>
+                <h3 style="margin:14px 0 6px;font-size:16px">Billing address</h3>
+                <label class="check" data-bill-same-wrap><input type="checkbox" name="bill_same" value="1" checked data-bill-same> Same as the delivery address</label>
+                <div data-bill-fields hidden>
+                  <div class="grid-2">
+                    <label class="field"><span>First name</span><input name="bill_first" maxlength="60" autocomplete="billing given-name"></label>
+                    <label class="field"><span>Surname</span><input name="bill_last" maxlength="60" autocomplete="billing family-name"></label>
+                  </div>
+                  <label class="field"><span>House number or name</span><input name="bill_line1" maxlength="100" autocomplete="billing address-line1" placeholder="e.g. 22 or Rose Cottage"></label>
+                  <label class="field"><span>Street</span><input name="bill_line2" maxlength="100" autocomplete="billing address-line2" placeholder="e.g. Mill Lane"></label>
+                  <div class="grid-2">
+                    <label class="field"><span>Town or city</span><input name="bill_town" maxlength="80" autocomplete="billing address-level2"></label>
+                    <label class="field"><span>County <small>(optional)</small></span><input name="bill_county" maxlength="60" autocomplete="billing address-level1"></label>
+                  </div>
+                  <div class="grid-2"><label class="field"><span>Postcode</span><input name="bill_postcode" maxlength="12" autocomplete="billing postal-code" style="text-transform:uppercase"></label><span></span></div>
+                </div>
+              </div>
             @else
               <div class="basket-total"><span>Total</span><b data-sum></b></div>
               <label class="field"><span>Your name <small>(optional)</small></span><input name="name" maxlength="120" autocomplete="given-name"></label>
@@ -205,7 +230,8 @@
               <input type="hidden" name="pay" value="{{ $pay === 'online' ? 'online' : 'later' }}">
             @endif
             <p class="err" data-err hidden></p>
-            <div class="row" style="gap:8px"><button type="button" class="btn btn-ghost" data-close>Keep browsing</button><button class="btn btn-primary btn-lg" style="flex:1" data-submit>{{ $type === 'room' ? 'Order to my room' : ($pay === 'later' ? 'Send order' : 'Pay and send order') }}</button></div>
+            <div class="row" style="gap:8px">@if ($twoStep)<button type="button" class="btn btn-ghost" data-step-back>← Back</button>@else<button type="button" class="btn btn-ghost" data-close>Keep browsing</button>@endif<button class="btn btn-primary btn-lg" style="flex:1" data-submit>{{ $type === 'room' ? 'Order to my room' : ($pay === 'later' ? 'Send order' : 'Pay and send order') }}</button></div>
+            </div>
           </form>
         </dialog>
       @endif
