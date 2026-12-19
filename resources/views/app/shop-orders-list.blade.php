@@ -68,10 +68,9 @@
       $ship = $o->type === 'post' ? (count((array) $o->shipping) > 1 ? count($o->shipping) . ' addresses' : ($o->shipping[0]['name'] ?? 'By post')) : ($o->type === 'delivery' ? 'Local delivery' . ($o->collect_at ? ', ' . $o->collect_at->format('D j M H:i') : '') : 'Collect' . ($o->collect_at ? ', ' . $o->collect_at->format('D j M H:i') : ''));
       $n = (int) $o->items_sum_qty;
     @endphp
-    @if (! $o->parcels->count())
-    <tr data-href="{{ route('app.shop-orders.show', [$r, $o]) }}">
+    <tr data-href="{{ route('app.shop-orders.show', [$r, $o]) }}" class="{{ $o->parcels->count() ? 'olist-main' : '' }}">
       <td><input type="checkbox" name="o[]" value="{{ $o->id }}" aria-label="Tick order {{ $o->number }}"></td>
-      <td><a href="{{ route('app.shop-orders.show', [$r, $o]) }}"><b>#{{ $o->number }}</b></a> @if ($o->notes)<span title="{{ $o->notes }}" aria-label="Has a note">📝</span>@endif</td>
+      <td><a href="{{ route('app.shop-orders.show', [$r, $o]) }}"><b>#{{ $o->number }}</b></a>@if ($o->parcels->count())<small class="muted"> · order, {{ $o->parcels->count() }} parts</small>@endif @if ($o->notes)<span title="{{ $o->notes }}" aria-label="Has a note">📝</span>@endif</td>
       <td>{{ $dateLabel($o->created_at) }}</td>
       <td>{{ $o->name }}</td>
       <td>{{ $o->shop?->name ?? '–' }}</td>
@@ -79,9 +78,8 @@
       <td><span class="badge {{ $pay[1] }}">{{ $pay[0] }}</span></td>
       <td><span class="badge {{ $state[1] }}">{{ $state[0] }}</span></td>
       <td>{{ $n }} {{ $n === 1 ? 'item' : 'items' }}</td>
-      <td class="olist-ship">{{ $ship }}</td>
+      <td class="olist-ship">{{ $o->parcels->count() ? $o->parcels->count() . ' parcels' . (count((array) $o->shipping) > 1 ? ' to ' . count($o->shipping) . ' addresses' : '') : $ship }}</td>
     </tr>
-    @endif
     {{-- An order split by address or gift message: each part on its own line, to tick and print like any order. --}}
     @foreach ($o->parcels as $p)
       @php
