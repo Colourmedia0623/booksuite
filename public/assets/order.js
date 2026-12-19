@@ -169,10 +169,11 @@
 				var er = addrDlg.querySelector('[data-addr-err]');
 				if (!a.name || !a.address || !a.town || !a.postcode) { er.textContent = 'Please fill in who it’s for, the street, town and postcode.'; er.hidden = false; return; }
 				if (drops.length >= 20) { er.textContent = 'That’s the most addresses one order can go to.'; er.hidden = false; return; }
-				// Fill an empty address card first (e.g. the blank Address 2), otherwise add one.
-				var k = drops.findIndex(function (d) { return !d.name && !d.address && !d.postcode; });
+				// Fill a blank address card no other item is using (e.g. the empty Address 2); otherwise add a new one.
+				var ln = +addrDlg.getAttribute('data-line');
+				var k = drops.findIndex(function (d, di) { return !d.name && !d.address && !d.postcode && !cart.some(function (c, ci) { return ci !== ln && (c.to || 0) === di; }); });
 				if (k < 0) { drops.push(a); k = drops.length - 1; } else { drops[k] = a; }
-				var ln = +addrDlg.getAttribute('data-line'); if (cart[ln]) { cart[ln].to = k; }
+				if (cart[ln]) { cart[ln].to = k; }
 				var bx = $('[data-drops]'); if (bx) { bx.removeAttribute('data-n'); }
 				addrDlg.close(); save(); render(); quoteSoon();
 			});
