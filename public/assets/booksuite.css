@@ -3238,3 +3238,6 @@ p.ok { color: #2e6b3a; }
 .drop-list { list-style: none; margin: 0; padding: 0; }
 .drop-list li { display: flex; gap: 10px; justify-content: space-between; align-items: baseline; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
 .drop-acts { display: flex; gap: 12px; flex: 0 0 auto; }
+
+/* The full address an item is going to, under its Send to. */
+.bl-addr { font-style: normal; font-size: 13.5px; line-height: 1.45; color: var(--ink-2, #444); margin: 6px 0 0; padding: 6px 10px; border-left: 2px solid var(--line); }

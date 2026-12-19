@@ -73,11 +73,11 @@
 			if (isHamper) {
 				extras += '<label class="bl-gift"><span>Gift message</span><input data-gift="' + i + '" maxlength="200" value="' + esc(l.notes || '') + '" placeholder="e.g. Happy Christmas, love from us all"></label>';
 				if (multiOn()) {
-					extras += '<div class="bl-to"><span>Send to</span><div class="bl-to-row"><select data-to="' + i + '" aria-label="Send to">' + '<option value="">Choose an address…</option>' + drops.map(function (d, k) { return '<option value="' + k + '"' + (l.to === k ? ' selected' : '') + '>' + esc(dropLabel(k)) + '</option>'; }).join('') + '</select><button type="button" class="btn btn-ghost btn-sm" data-to-new="' + i + '">+ New address</button></div></div>';
+					extras += '<div class="bl-to"><span>Send to</span><div class="bl-to-row"><select data-to="' + i + '" aria-label="Send to">' + '<option value="">Choose an address…</option>' + drops.map(function (d, k) { return '<option value="' + k + '"' + (l.to === k ? ' selected' : '') + '>' + esc(dropLabel(k)) + '</option>'; }).join('') + '</select><button type="button" class="btn btn-ghost btn-sm" data-to-new="' + i + '">+ New address</button></div>' + (hasTo(l) ? dropBlock(l.to) : '') + '</div>';
 				}
 				extras += '<button type="button" class="linkish bl-dup" data-dup="' + i + '">Duplicate this hamper</button>';
 			} else if (multiOn()) {
-				extras += '<div class="bl-to"><span>Send to</span><div class="bl-to-row"><select data-to="' + i + '" aria-label="Send to">' + '<option value="">Choose an address…</option>' + drops.map(function (d, k) { return '<option value="' + k + '"' + (l.to === k ? ' selected' : '') + '>' + esc(dropLabel(k)) + '</option>'; }).join('') + '</select><button type="button" class="btn btn-ghost btn-sm" data-to-new="' + i + '">+ New address</button></div></div>';
+				extras += '<div class="bl-to"><span>Send to</span><div class="bl-to-row"><select data-to="' + i + '" aria-label="Send to">' + '<option value="">Choose an address…</option>' + drops.map(function (d, k) { return '<option value="' + k + '"' + (l.to === k ? ' selected' : '') + '>' + esc(dropLabel(k)) + '</option>'; }).join('') + '</select><button type="button" class="btn btn-ghost btn-sm" data-to-new="' + i + '">+ New address</button></div>' + (hasTo(l) ? dropBlock(l.to) : '') + '</div>';
 			}
 			row.innerHTML = '<div><b>' + esc(l.name) + '</b>' + inside + (!isHamper && l.notes ? '<small class="bl-note">“' + esc(l.notes) + '”</small>' : '') + extras + '</div>' +
 				'<div class="qty"><button type="button" aria-label="One fewer" data-dec="' + i + '">−</button><span>' + l.qty + '</span><button type="button" aria-label="One more" data-inc="' + i + '">+</button></div><div class="bprice">' + money(lineTotal(l)) + '</div>';
@@ -117,7 +117,9 @@
 			else { set('address', b.address + ', ' + b.town); set('postcode', b.postcode); }
 		});
 	});
-	function dropLabel(k) { var d = drops[k] || {}; return (d.name || 'Address ' + (k + 1)) + (d.address ? ', ' + d.address : '') + (d.postcode ? ', ' + d.postcode.toUpperCase() : ''); }
+	function dropLabel(k) { var d = drops[k] || {}; return [d.name || 'Address ' + (k + 1), d.address, d.town, d.county, (d.postcode || '').toUpperCase()].filter(Boolean).join(', '); }
+	/** The chosen address written out in full, the way it goes on the label. */
+	function dropBlock(k) { var d = drops[k]; if (!d) { return ''; } return '<address class="bl-addr">' + [d.name, d.address, d.town, d.county, (d.postcode || '').toUpperCase()].filter(Boolean).map(esc).join('<br>') + '</address>'; }
 	function hasTo(l) { return typeof l.to === 'number' && l.to >= 0 && l.to < drops.length; }
 	function multiUI() {
 		var wrap = $('[data-multi-wrap]'), box = $('[data-drops]'), single = $('[data-single-addr]');
@@ -152,7 +154,7 @@
 			var bk2 = book[+e.target.value], dk = +e.target.getAttribute('data-drop-book');
 			if (bk2) { drops[dk] = fromBook(bk2); var bx = $('[data-drops]'); if (bx) { bx.removeAttribute('data-n'); } render(); }
 		}
-		if (e.target.matches('[data-to]')) { cart[+e.target.getAttribute('data-to')].to = e.target.value === '' ? -1 : +e.target.value; save(); multiUI(); quoteSoon(); }
+		if (e.target.matches('[data-to]')) { cart[+e.target.getAttribute('data-to')].to = e.target.value === '' ? -1 : +e.target.value; save(); render(); quoteSoon(); }
 	});
 	root.addEventListener('input', function (e) {
 		if (e.target.matches('[data-gift]')) { cart[+e.target.getAttribute('data-gift')].notes = e.target.value.slice(0, 200); save(); }
