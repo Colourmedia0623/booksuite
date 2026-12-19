@@ -14,8 +14,10 @@
   .ps { padding: 28px 30px; margin: 0 0 24px; border: 1px solid #ddd; border-radius: 6px; break-inside: avoid; page-break-inside: avoid; font-size: 14.5px; color: #222; }
   /* The gift message sits where the peel-off label is on the slip paper: top right, label-sized. */
   .ps-top { display: flex; justify-content: flex-end; margin: 0 0 18px; }
-  .ps-gift { width: 99mm; height: 67mm; box-sizing: border-box; display: flex; align-items: center; justify-content: center; text-align: center; padding: 8mm; font-size: 15px; line-height: 1.9; white-space: pre-line; overflow: hidden; outline: 1px dashed #ccc; outline-offset: -1px; }
-  .ps-gift:empty { outline-color: transparent; }
+  .ps-gift { width: 99mm; height: 67mm; box-sizing: border-box; display: flex; align-items: center; justify-content: center; text-align: center; padding: 8mm; font-size: 14px; line-height: 1.4; flex-direction: column; gap: 4.5mm; overflow: hidden; outline: 1px dashed #ccc; outline-offset: -1px; }
+  .ps-gift p { margin: 0; }
+  .ps-gift.none { outline-color: transparent; }
+  @page { size: A4; margin: 10mm 12mm; }
   .ps-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin: 0 0 20px; }
   .ps-logo img { max-height: 54px; max-width: 220px; } .ps-logo b { font-size: 22px; font-family: Georgia, serif; font-style: italic; font-weight: 400; }
   .ps-ref { text-align: right; line-height: 1.5; }
@@ -51,7 +53,7 @@
       $ship = collect((array) $o->shipping)->firstWhere('name', $sl['service']) ?? ((array) $o->shipping)[0] ?? null;
     @endphp
     <div class="ps">
-      <div class="ps-top"><div class="ps-gift">{{ $sl['message'] ?: ($o->type === 'post' && count($slips) && $sl['items']->contains(fn ($i) => $i->notes) ? $sl['items']->pluck('notes')->filter()->first() : '') }}</div></div>
+      <div class="ps-top">@php $gm = trim((string) ($sl['message'] ?: ($o->type === 'post' && count($slips) && $sl['items']->contains(fn ($i) => $i->notes) ? $sl['items']->pluck('notes')->filter()->first() : ''))); @endphp<div class="ps-gift {{ $gm === '' ? 'none' : '' }}">@foreach (preg_split('/\R+/', $gm, -1, PREG_SPLIT_NO_EMPTY) as $gl)<p>{{ $gl }}</p>@endforeach</div></div>
       <div class="ps-head">
         <div class="ps-logo">@if ($D['logo'])<img src="{{ $D['logo'] }}" alt="{{ $r->name }}">@else<b>{{ $r->name }}</b>@endif</div>
         <div class="ps-ref">Order #{{ $sl['number'] }}<br>{{ ($o->placed_at ?? $o->created_at)->timezone($r->timezone ?: config('app.timezone'))->format('j M Y') }}</div>
