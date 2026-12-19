@@ -88,6 +88,20 @@
 	// Several addresses: the people the order is going to. drops[0] is the first address.
 	var drops = [{ name: '', address: '', town: '', postcode: '' }], multi = false;
 	function multiOn() { return multi && mode() === 'post'; }
+	// A signed-in customer's address book: pick one instead of typing it.
+	var book = []; try { book = JSON.parse(root.getAttribute('data-book') || '[]'); } catch (e) { book = []; }
+	function bookOptions(sel) { return '<option value="">Choose a saved address…</option>' + book.map(function (b, k) { return '<option value="' + k + '">' + esc(b.label) + '</option>'; }).join(''); }
+	$$('[data-book-pick]').forEach(function (lab) {
+		if (!book.length) { return; }
+		lab.hidden = false;
+		var sel = lab.querySelector('select'); sel.innerHTML = bookOptions();
+		sel.addEventListener('change', function () {
+			var b = book[+sel.value]; if (!b) { return; }
+			var set = function (n, v) { var el = root.querySelector('[name=' + n + ']'); if (el) { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); } };
+			if (lab.getAttribute('data-book-pick') === 'post') { set('post_address', b.address); set('post_town', b.town); set('post_postcode', b.postcode); }
+			else { set('address', b.address + ', ' + b.town); set('postcode', b.postcode); }
+		});
+	});
 	function dropLabel(k) { var d = drops[k] || {}; return 'Address ' + (k + 1) + (d.name ? ' · ' + d.name : '') + (d.postcode ? ', ' + d.postcode.toUpperCase() : ''); }
 	function multiUI() {
 		var wrap = $('[data-multi-wrap]'), box = $('[data-drops]'), single = $('[data-single-addr]');
@@ -103,6 +117,7 @@
 		box.setAttribute('data-n', String(drops.length)); box.setAttribute('data-used', JSON.stringify(used));
 		box.innerHTML = drops.map(function (d, k) {
 			return '<fieldset class="drop"><legend>Address ' + (k + 1) + ' <small>' + (used[k] ? used[k] + (used[k] === 1 ? ' item' : ' items') + ' going here' : 'nothing going here yet') + '</small>' + (k ? ' <button type="button" class="linkish" data-drop-del="' + k + '">Remove</button>' : '') + '</legend>'
+				+ (book.length ? '<label class="field"><span>From your addresses</span><select data-drop-book="' + k + '">' + bookOptions() + '</select></label>' : '')
 				+ '<label class="field"><span>Who it’s for</span><input data-drop="' + k + '" data-f="name" maxlength="120" value="' + esc(d.name) + '" autocomplete="off"></label>'
 				+ '<label class="field"><span>Address</span><input data-drop="' + k + '" data-f="address" maxlength="200" value="' + esc(d.address) + '" placeholder="House number and street" autocomplete="off"></label>'
 				+ '<div class="grid-2"><label class="field"><span>Town</span><input data-drop="' + k + '" data-f="town" maxlength="80" value="' + esc(d.town) + '" autocomplete="off"></label>'
@@ -119,6 +134,10 @@
 			}
 			if (multi && drops.length < 2) { drops.push({ name: '', address: '', town: '', postcode: '' }); }
 			render(); quoteSoon();
+		}
+		if (e.target.matches('[data-drop-book]')) {
+			var bk2 = book[+e.target.value], dk = +e.target.getAttribute('data-drop-book');
+			if (bk2) { drops[dk] = { name: bk2.name, address: bk2.address, town: bk2.town, postcode: bk2.postcode }; var bx = $('[data-drops]'); if (bx) { bx.removeAttribute('data-n'); } render(); }
 		}
 		if (e.target.matches('[data-to]')) { cart[+e.target.getAttribute('data-to')].to = +e.target.value; save(); multiUI(); quoteSoon(); }
 	});
@@ -360,6 +379,7 @@
 		$$('[data-delivery-fields]').forEach(function (el) { el.hidden = !isD; });
 		$$('[data-collect-fields]').forEach(function (el) { el.hidden = isD || mode() === 'post'; });
 		$$('[data-post-fields]').forEach(function (el) { el.hidden = mode() !== 'post'; });
+		$$('[data-book-save]').forEach(function (el) { el.hidden = mode() !== 'post' && mode() !== 'delivery'; });
 		multiUI();
 		feeNow = 0;
 		if (isD) {

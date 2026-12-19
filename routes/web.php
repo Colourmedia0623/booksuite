@@ -151,6 +151,10 @@ Route::prefix('/r/{restaurant}/account')->name('public.account')->group(function
     Route::match(['get', 'post'], '/details', [$A, 'details'])->name('.details');
     Route::get('/loyalty', [$A, 'loyalty'])->name('.loyalty');
     Route::get('/orders', [$A, 'orders'])->name('.orders');
+    Route::get('/addresses', [$A, 'addresses'])->name('.addresses');
+    Route::post('/addresses', [$A, 'saveAddress'])->name('.addresses.save');
+    Route::post('/addresses/{address}', [$A, 'saveAddress'])->whereNumber('address')->name('.addresses.update');
+    Route::post('/addresses/{address}/delete', [$A, 'deleteAddress'])->whereNumber('address')->name('.addresses.delete');
     Route::get('/orders/{order}/again', [$A, 'again'])->whereNumber('order')->name('.again');
     Route::get('/membership', [$A, 'membership'])->name('.membership');
     Route::post('/membership/join/{plan}', [$A, 'join'])->middleware('throttle:10,10')->name('.join');

@@ -9,6 +9,12 @@
       <b>{{ $money($o->total_pence) }}</b>
     </div>
     <p style="margin:8px 0;font-size:14px">{{ $o->items->map(fn ($i) => $i->qty . ' × ' . $i->name)->implode(', ') }}</p>
+    @php $to = $o->items->filter(fn ($i) => $i->shipLine())->groupBy(fn ($i) => $i->shipLine()); @endphp
+    @if ($to->count())
+      @foreach ($to as $where => $its)<p class="acc-muted" style="margin:2px 0;font-size:13.5px">Sent to {{ $where }}: {{ $its->map(fn ($i) => $i->qty . ' × ' . $i->name)->implode(', ') }}</p>@endforeach
+    @elseif ($o->type === 'post' || $o->type === 'delivery')
+      <p class="acc-muted" style="margin:2px 0;font-size:13.5px">{{ $o->type === 'post' ? 'Sent to' : 'Delivered to' }} {{ implode(', ', array_filter([$o->address, $o->town, $o->postcode])) }}</p>
+    @endif
     <div style="display:flex;gap:8px;flex-wrap:wrap">
       <a class="btn btn-ghost btn-sm" href="{{ $o->url() }}">See the order</a>
       @if ($o->status !== 'cancelled')<a class="btn btn-primary btn-sm" href="{{ route('public.account.again', [$r, $o->id]) }}">Order again</a>@endif

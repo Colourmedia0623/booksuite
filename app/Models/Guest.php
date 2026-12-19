@@ -11,6 +11,25 @@ class Guest extends Model
 
     public const TAGS = ['VIP', 'Regular', 'Vegan', 'Vegetarian', 'Allergy', 'Wheelchair', 'High chair', 'Birthday', 'Anniversary', 'Press', 'Staff'];
 
+    /** Their address book, the usual one first. */
+    public function addresses() { return $this->hasMany(GuestAddress::class)->orderByDesc('is_default')->orderBy('label')->orderBy('name'); }
+
+    /**
+     * Keep an address they've just sent to: added once (matched by street and postcode), the first one becoming the usual one.
+     */
+    public function rememberAddress(array $a): ?GuestAddress
+    {
+        if (empty($a['address']) || empty($a['postcode'])) { return null; }
+        $k = GuestAddress::key((string) $a['address'], (string) $a['postcode']);
+        foreach ($this->addresses()->get() as $x) { if (GuestAddress::key($x->address, $x->postcode) === $k) { return $x; } }
+        if ($this->addresses()->count() >= 50) { return null; }
+        $g = new GuestAddress(['name' => mb_substr((string) ($a['name'] ?? '') ?: (string) $this->name, 0, 120), 'address' => mb_substr((string) $a['address'], 0, 200),
+            'town' => mb_substr((string) ($a['town'] ?? ''), 0, 80), 'postcode' => mb_substr((string) $a['postcode'], 0, 12), 'is_default' => ! $this->addresses()->exists()]);
+        $g->guest_id = $this->id;
+        $g->save();
+        return $g;
+    }
+
     protected function casts(): array
     {
         return ['tags' => 'array', 'last_visit_at' => 'datetime', 'marketing_opt_in' => 'boolean', 'birthday' => 'date', 'anniversary' => 'date', 'email_verified_at' => 'datetime', 'last_login_at' => 'datetime'];

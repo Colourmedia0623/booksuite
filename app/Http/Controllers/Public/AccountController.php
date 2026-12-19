@@ -41,6 +41,43 @@ class AccountController extends Controller
         return self::accountsOn($r) ? $this->me($request, $r) : null;
     }
 
+    /** Their address book: where they send orders and gifts, to pick at checkout. */
+    public function addresses(Request $request, Restaurant $restaurant)
+    {
+        $g = $this->guard($request, $restaurant);
+        $edit = $request->filled('edit') ? $g->addresses()->find((int) $request->query('edit')) : null;
+        return view('public.account.addresses', ['r' => $restaurant, 'g' => $g, 'tab' => 'addresses', 'list' => $g->addresses()->get(), 'edit' => $edit]);
+    }
+
+    public function saveAddress(Request $request, Restaurant $restaurant, ?int $address = null)
+    {
+        $g = $this->guard($request, $restaurant);
+        $d = $request->validate(['label' => 'nullable|string|max:40', 'name' => 'required|string|max:120', 'address' => 'required|string|max:200',
+            'town' => 'required|string|max:80', 'postcode' => 'required|string|max:12', 'phone' => 'nullable|string|max:40', 'is_default' => 'nullable|boolean'],
+            ['name.required' => 'Who is it for?', 'address.required' => 'Add the street address.', 'town.required' => 'Add the town.', 'postcode.required' => 'Add the postcode.']);
+        $pc = \App\Support\Region::postcode($d['postcode'], $restaurant);
+        if (! $pc) { throw ValidationException::withMessages(['postcode' => 'Please check the postcode.']); }
+        $a = $address ? $g->addresses()->findOrFail($address) : new \App\Models\GuestAddress();
+        if ($g->addresses()->count() >= 50 && ! $a->exists) { return back()->with('ok', 'Your address book is full (50 addresses).'); }
+        $a->fill(['label' => trim(strip_tags((string) ($d['label'] ?? ''))) ?: null, 'name' => trim(strip_tags($d['name'])), 'address' => trim(strip_tags($d['address'])),
+            'town' => trim(strip_tags($d['town'])), 'postcode' => $pc, 'phone' => ($d['phone'] ?? '') ?: null]);
+        $a->guest_id = $g->id;
+        $first = ! $g->addresses()->exists();
+        $a->is_default = $request->boolean('is_default') || $first || ($a->exists && $a->is_default);
+        $a->save();
+        if ($a->is_default) { $g->addresses()->where('id', '!=', $a->id)->update(['is_default' => false]); }
+        return redirect()->route('public.account.addresses', $restaurant)->with('ok', 'Address saved.');
+    }
+
+    public function deleteAddress(Request $request, Restaurant $restaurant, int $address)
+    {
+        $g = $this->guard($request, $restaurant);
+        $a = $g->addresses()->findOrFail($address);
+        $was = $a->is_default; $a->delete();
+        if ($was && ($n = $g->addresses()->first())) { $n->update(['is_default' => true]); }
+        return redirect()->route('public.account.addresses', $restaurant)->with('ok', 'Address removed.');
+    }
+
     /** Their online orders: shop and takeaway, newest first, with "order again". */
     public function orders(Request $request, Restaurant $restaurant)
     {

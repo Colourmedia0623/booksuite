@@ -187,7 +187,7 @@ class OrderController extends Controller
             'address' => 'nullable|string|max:200',
             'postcode' => 'nullable|string|max:12',
             'table' => 'nullable|string|max:64',
-            'multi' => 'nullable|boolean', 'addresses' => 'nullable|array|max:20',
+            'multi' => 'nullable|boolean', 'addresses' => 'nullable|array|max:20', 'save_addresses' => 'nullable|boolean',
             'addresses.*.name' => 'nullable|string|max:120', 'addresses.*.address' => 'nullable|string|max:200', 'addresses.*.town' => 'nullable|string|max:80', 'addresses.*.postcode' => 'nullable|string|max:12',
             'cart' => 'required|array|min:1|max:60',
             'name' => 'nullable|string|max:120',
@@ -316,6 +316,11 @@ class OrderController extends Controller
             $guest['tip'] = (int) round($total * (float) $d['tip_percent'] / 100);
         }
         $o = $orders->place($restaurant, $type, $table, $guest, $lines, $total, $payNow);
+        // Signed in: the addresses they sent to go into their address book (each only once).
+        if (in_array($type, ['post', 'delivery'], true) && $request->boolean('save_addresses') && ($me = app(AccountController::class)->current($request, $restaurant))) {
+            $send = ! empty($multiDrops) ? array_values($multiDrops) : [['name' => $guest['name'] ?? $me->name, 'address' => $guest['address'] ?? '', 'town' => $guest['town'] ?? '', 'postcode' => $guest['postcode'] ?? '']];
+            foreach ($send as $a) { $me->rememberAddress($a); }
+        }
         if ($payNow) {
             try {
                 return response()->json(['redirect' => $payments->orderCheckout($o->load('items', 'restaurant', 'table'))]);

@@ -3223,3 +3223,7 @@ p.ok { color: #2e6b3a; }
 .drop { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px 2px; margin: 0 0 10px; }
 .drop legend { font-weight: 700; padding: 0 4px; font-size: 14px; }
 .drop legend small { font-weight: 400; color: var(--ink-3); margin-left: 6px; }
+
+/* Customer account: address book. */
+.acc-btn-ghost { background: #fff !important; color: inherit !important; border: 1px solid #dedad2 !important; }
+.acc-pill { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: #eef0e8; margin-left: 6px; vertical-align: 1px; }

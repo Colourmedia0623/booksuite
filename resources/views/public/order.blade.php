@@ -35,7 +35,7 @@
 @else
 <div class="bookpage">
 @endif
-  <div class="bookcard menucard ordercard {{ $modern ? 'om-card' : '' }}" data-order data-type="{{ $type }}" data-table="{{ $type === 'room' ? $stay->token : $table?->order_code }}" data-post="{{ route('public.order.place', $r) }}" @if ($shopModel?->basket_first) data-basket-first="{{ (int) $shopModel->basket_first === \App\Models\Shop::BASKET_HIDE ? 'hide' : 'grey' }}" @endif data-shop="{{ $shopModel?->id }}" data-alert-url="{{ route('public.shop.alert', $r) }}" data-related="{{ $r->setting('shop_related') === false ? 0 : 1 }}" data-quote="{{ route('public.order.quote', $r) }}" data-key="bs-cart-{{ $r->id }}-{{ $shop ? 'shop' . ($shopModel ? '-' . $shopModel->id : '') : $type }}" data-zones="{{ json_encode($zones ?? []) }}">
+  <div class="bookcard menucard ordercard {{ $modern ? 'om-card' : '' }}" data-order @if (($me ?? null) && ($bk = $me->addresses()->get())->count()) data-book="{{ json_encode($bk->map->forCheckout()->values()) }}" @endif data-type="{{ $type }}" data-table="{{ $type === 'room' ? $stay->token : $table?->order_code }}" data-post="{{ route('public.order.place', $r) }}" @if ($shopModel?->basket_first) data-basket-first="{{ (int) $shopModel->basket_first === \App\Models\Shop::BASKET_HIDE ? 'hide' : 'grey' }}" @endif data-shop="{{ $shopModel?->id }}" data-alert-url="{{ route('public.shop.alert', $r) }}" data-related="{{ $r->setting('shop_related') === false ? 0 : 1 }}" data-quote="{{ route('public.order.quote', $r) }}" data-key="bs-cart-{{ $r->id }}-{{ $shop ? 'shop' . ($shopModel ? '-' . $shopModel->id : '') : $type }}" data-zones="{{ json_encode($zones ?? []) }}">
     <div class="bookcard-head"><h1>{{ $r->name }}</h1><p>{{ $type === 'table' ? 'Order to ' . $table->name : ($type === 'room' ? 'Room service · ' . ($stay->unit?->name ?? 'your room') : $modesLabel) }}</p></div>
     <div class="bookcard-body">
       @if (! $open)
@@ -134,6 +134,7 @@
                   <label class="field"><span>Deliver at</span><select name="dtime" data-dtime><option value="">Choose a time…</option>@foreach (reset($dDays) ?: [] as $s)<option>{{ $s }}</option>@endforeach</select></label>
                 </div>
                 <p class="muted" data-zone-msg style="margin:-4px 0 10px;font-size:13.5px"></p>
+                <label class="field" data-book-pick="delivery" hidden><span>Your addresses</span><select><option value="">Choose a saved address…</option></select></label>
                 <label class="field"><span>Address</span><input name="address" maxlength="200" autocomplete="street-address" placeholder="House number, street, town"></label>
               </div>
               <div data-collect-fields @if ($modes[0] !== 'collection') hidden @endif>
@@ -149,6 +150,7 @@
                 </div>
                 <div data-drops hidden></div>
                 <div data-single-addr>
+                <label class="field" data-book-pick="post" hidden><span>Your addresses</span><select><option value="">Choose a saved address…</option></select></label>
                 <label class="field"><span>Send to</span><input name="post_address" maxlength="200" autocomplete="street-address" placeholder="House number and street" data-post-addr value="{{ ($me ?? null)?->address }}"></label>
                 <div class="grid-2">
                   <label class="field"><span>Town</span><input name="post_town" maxlength="80" autocomplete="address-level2" value="{{ ($me ?? null)?->town }}"></label>
@@ -156,6 +158,7 @@
                 </div>
                 </div>
               </div>
+              @if ($me ?? null)<label class="check" data-book-save hidden style="margin:-4px 0 12px;font-size:14px"><input type="checkbox" name="save_addresses" value="1" checked> Save new addresses to my address book</label>@endif
               <div class="basket-total" data-fee-row hidden><span>Delivery</span><b data-fee></b></div>
               <div class="codes" data-codes>
                 <div class="codes-row"><input data-code-in maxlength="40" placeholder="Gift voucher or discount code" aria-label="Gift voucher or discount code" autocomplete="off" spellcheck="false"><button type="button" class="btn btn-ghost btn-sm" data-code-apply>Apply</button></div>
