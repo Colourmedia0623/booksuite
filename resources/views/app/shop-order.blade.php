@@ -41,7 +41,7 @@
     </div>
 
     @foreach ($boxes as $b)
-      <section class="od-block">
+      <section class="od-block" @if ($b['p']) id="sub-{{ $b['p']->seq }}" @endif>
         <div class="od-block-head">
           <b>@if ($b['sent'])✓ {{ $o->type === 'post' ? 'Sent' : 'Done' }}@elseif ($b['packed']) Packed @else To pack @endif @if ($b['title'])· {{ $b['title'] }}@endif</b>
           <div class="row" style="gap:6px;flex-wrap:wrap">

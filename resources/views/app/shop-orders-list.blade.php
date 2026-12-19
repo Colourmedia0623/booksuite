@@ -80,6 +80,24 @@
       <td>{{ $n }} {{ $n === 1 ? 'item' : 'items' }}</td>
       <td class="olist-ship">{{ $ship }}</td>
     </tr>
+    @foreach ($o->parcels as $p)
+      @php
+        $pItems = $p->items(); $pn = (int) $pItems->sum('qty');
+        $ps = $o->status === 'cancelled' ? ['Cancelled', 'badge-cancelled'] : ($p->dispatched_at ? ['Sent', 'badge-confirmed'] : ($p->packed_at ? ['Packed', ''] : ['To pack', 'badge-pending']));
+      @endphp
+      <tr class="olist-sub" data-href="{{ route('app.shop-orders.show', [$r, $o]) }}#sub-{{ $p->seq }}">
+        <td></td>
+        <td><a href="{{ route('app.shop-orders.show', [$r, $o]) }}#sub-{{ $p->seq }}">↳ #{{ $p->number() }}</a>@if ($p->message) <span title="{{ $p->message }}" aria-label="Gift message">🎁</span>@endif</td>
+        <td></td>
+        <td>{{ $p->ship_to['name'] ?? '' }}</td>
+        <td></td>
+        <td style="text-align:right" class="muted">{{ $money($pItems->sum(fn ($i) => $i->lineTotal())) }}</td>
+        <td></td>
+        <td><span class="badge {{ $ps[1] }}">{{ $ps[0] }}</span></td>
+        <td>{{ $pn }} {{ $pn === 1 ? 'item' : 'items' }}</td>
+        <td class="olist-ship">{{ $p->service ?: 'By post' }}@if (! empty($p->ship_to['postcode'])) · {{ $p->ship_to['postcode'] }}@endif</td>
+      </tr>
+    @endforeach
   @empty
     <tr><td colspan="10" class="muted" style="text-align:center;padding:30px">No orders match. New shop orders arrive here.</td></tr>
   @endforelse
