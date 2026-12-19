@@ -73,11 +73,11 @@
 			if (isHamper) {
 				extras += '<label class="bl-gift"><span>Gift message</span><input data-gift="' + i + '" maxlength="200" value="' + esc(l.notes || '') + '" placeholder="e.g. Happy Christmas, love from us all"></label>';
 				if (multiOn()) {
-					extras += '<label class="bl-to"><span>Send to</span><select data-to="' + i + '">' + drops.map(function (d, k) { return '<option value="' + k + '"' + ((l.to || 0) === k ? ' selected' : '') + '>' + esc(dropLabel(k)) + '</option>'; }).join('') + '</select></label>';
+					extras += '<div class="bl-to"><span>Send to</span><div class="bl-to-row"><select data-to="' + i + '" aria-label="Send to">' + drops.map(function (d, k) { return '<option value="' + k + '"' + ((l.to || 0) === k ? ' selected' : '') + '>' + esc(dropLabel(k)) + '</option>'; }).join('') + '</select><button type="button" class="btn btn-ghost btn-sm" data-to-new="' + i + '">+ New address</button></div></div>';
 				}
 				extras += '<button type="button" class="linkish bl-dup" data-dup="' + i + '">Duplicate this hamper</button>';
 			} else if (multiOn()) {
-				extras += '<label class="bl-to"><span>Send to</span><select data-to="' + i + '">' + drops.map(function (d, k) { return '<option value="' + k + '"' + ((l.to || 0) === k ? ' selected' : '') + '>' + esc(dropLabel(k)) + '</option>'; }).join('') + '</select></label>';
+				extras += '<div class="bl-to"><span>Send to</span><div class="bl-to-row"><select data-to="' + i + '" aria-label="Send to">' + drops.map(function (d, k) { return '<option value="' + k + '"' + ((l.to || 0) === k ? ' selected' : '') + '>' + esc(dropLabel(k)) + '</option>'; }).join('') + '</select><button type="button" class="btn btn-ghost btn-sm" data-to-new="' + i + '">+ New address</button></div></div>';
 			}
 			row.innerHTML = '<div><b>' + esc(l.name) + '</b>' + inside + (!isHamper && l.notes ? '<small class="bl-note">“' + esc(l.notes) + '”</small>' : '') + extras + '</div>' +
 				'<div class="qty"><button type="button" aria-label="One fewer" data-dec="' + i + '">−</button><span>' + l.qty + '</span><button type="button" aria-label="One more" data-inc="' + i + '">+</button></div><div class="bprice">' + money(lineTotal(l)) + '</div>';
@@ -148,7 +148,46 @@
 			$$('[data-to]').forEach(function (s) { Array.prototype.forEach.call(s.options, function (o) { o.textContent = dropLabel(+o.value); }); });
 		}
 	});
+	// "+ New address" beside Send to: a popup for who it's for and where, then this item goes there.
+	var addrDlg = null;
+	function newAddress(line) {
+		if (!addrDlg) {
+			addrDlg = document.createElement('dialog'); addrDlg.className = 'sheet addr-sheet'; addrDlg.setAttribute('aria-labelledby', 'addr-h');
+			addrDlg.innerHTML = '<form method="dialog" data-addr-form><h2 id="addr-h" style="margin:0 0 4px">New address</h2><p class="muted" style="margin:0 0 12px;font-size:14px" data-addr-for></p>'
+				+ (book.length ? '<label class="field"><span>From your addresses</span><select data-addr-book>' + bookOptions() + '</select></label>' : '')
+				+ '<label class="field"><span>Who it’s for</span><input data-af="name" maxlength="120" required autocomplete="off"></label>'
+				+ '<label class="field"><span>Address</span><input data-af="address" maxlength="200" required placeholder="House number and street" autocomplete="off"></label>'
+				+ '<div class="grid-2"><label class="field"><span>Town</span><input data-af="town" maxlength="80" required autocomplete="off"></label><label class="field"><span>Postcode</span><input data-af="postcode" maxlength="12" required style="text-transform:uppercase" autocomplete="off"></label></div>'
+				+ '<p class="err" data-addr-err hidden></p><div class="row" style="gap:8px;justify-content:flex-end"><button type="button" class="btn btn-ghost" data-addr-cancel>Cancel</button><button class="btn btn-primary" data-addr-save>Add address</button></div></form>';
+			root.appendChild(addrDlg);
+			addrDlg.querySelector('[data-addr-cancel]').addEventListener('click', function () { addrDlg.close(); });
+			var pick = addrDlg.querySelector('[data-addr-book]');
+			if (pick) { pick.addEventListener('change', function () { var b = book[+pick.value]; if (!b) { return; } ['name', 'address', 'town', 'postcode'].forEach(function (f) { addrDlg.querySelector('[data-af=' + f + ']').value = b[f] || ''; }); }); }
+			addrDlg.querySelector('[data-addr-form]').addEventListener('submit', function (ev) {
+				ev.preventDefault();
+				var a = {}; ['name', 'address', 'town', 'postcode'].forEach(function (f) { a[f] = addrDlg.querySelector('[data-af=' + f + ']').value.trim(); });
+				var er = addrDlg.querySelector('[data-addr-err]');
+				if (!a.name || !a.address || !a.town || !a.postcode) { er.textContent = 'Please fill in who it’s for, the street, town and postcode.'; er.hidden = false; return; }
+				if (drops.length >= 20) { er.textContent = 'That’s the most addresses one order can go to.'; er.hidden = false; return; }
+				// Fill an empty address card first (e.g. the blank Address 2), otherwise add one.
+				var k = drops.findIndex(function (d) { return !d.name && !d.address && !d.postcode; });
+				if (k < 0) { drops.push(a); k = drops.length - 1; } else { drops[k] = a; }
+				var ln = +addrDlg.getAttribute('data-line'); if (cart[ln]) { cart[ln].to = k; }
+				var bx = $('[data-drops]'); if (bx) { bx.removeAttribute('data-n'); }
+				addrDlg.close(); save(); render(); quoteSoon();
+			});
+		}
+		addrDlg.setAttribute('data-line', String(line));
+		addrDlg.querySelectorAll('input').forEach(function (inp) { inp.value = ''; });
+		var pk = addrDlg.querySelector('[data-addr-book]'); if (pk) { pk.value = ''; }
+		addrDlg.querySelector('[data-addr-err]').hidden = true;
+		addrDlg.querySelector('[data-addr-for]').textContent = cart[line] ? 'For: ' + cart[line].name + (cart[line].notes ? ' · “' + cart[line].notes + '”' : '') : '';
+		addrDlg.showModal();
+		var first = addrDlg.querySelector('[data-af=name]'); if (first) { first.focus(); }
+	}
 	root.addEventListener('click', function (e) {
+		var tn = e.target.closest('[data-to-new]');
+		if (tn) { newAddress(+tn.getAttribute('data-to-new')); return; }
 		var dup = e.target.closest('[data-dup]'), dadd = e.target.closest('[data-drop-add]'), ddel = e.target.closest('[data-drop-del]');
 		if (dup) { var src = cart[+dup.getAttribute('data-dup')], copy = JSON.parse(JSON.stringify(src)); copy.qty = 1; copy.notes = ''; cart.splice(+dup.getAttribute('data-dup') + 1, 0, copy); render(); quoteSoon(); return; }
 		if (dadd) { drops.push({ name: '', address: '', town: '', postcode: '' }); render(); return; }
