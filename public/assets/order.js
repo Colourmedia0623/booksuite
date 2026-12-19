@@ -599,6 +599,9 @@
 		if (btn && root.getAttribute('data-type') !== 'room') { btn.textContent = payNow ? 'Continue to payment' : 'Send order'; }
 	}
 	root.addEventListener('change', function (e) { if (e.target.name === 'pay') { payUI(); } });
+	root.addEventListener('change', function (e) {
+		if (e.target.matches('[data-make-account]')) { var af = $('[data-account-fields]'); if (af) { af.hidden = !e.target.checked; if (e.target.checked) { af.querySelector('input').focus(); } } }
+	});
 	function billingUI() {
 		var box = $('[data-billing]'); if (!box) { return; }
 		var m = mode(); box.hidden = m !== 'post' && m !== 'delivery';

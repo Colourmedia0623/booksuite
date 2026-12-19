@@ -226,6 +226,7 @@ class OrderController extends Controller
             'postcode' => 'nullable|string|max:12',
             'table' => 'nullable|string|max:64',
             'multi' => 'nullable|boolean', 'addresses' => 'nullable|array|max:20', 'save_addresses' => 'nullable|boolean',
+            'create_account' => 'nullable|boolean', 'account_password' => 'nullable|string|max:200',
             'billing' => 'nullable', 'billing.first' => 'nullable|string|max:60', 'billing.last' => 'nullable|string|max:60', 'billing.line1' => 'nullable|string|max:100',
             'billing.line2' => 'nullable|string|max:100', 'billing.town' => 'nullable|string|max:80', 'billing.county' => 'nullable|string|max:60', 'billing.postcode' => 'nullable|string|max:12',
             'ship' => 'nullable|array', 'ship.*' => 'nullable|integer',
@@ -263,6 +264,16 @@ class OrderController extends Controller
             if ($shop && (($type === 'collection' && ! $shop->collect_on) || ($type === 'delivery' && ! $shop->delivery_on))) {
                 abort(403, 'This shop doesn’t offer ' . ($type === 'delivery' ? 'delivery' : 'collection') . '.');
             }
+        }
+        // An account made at checkout: checked before the order is taken, made once it is.
+        $makeAccount = $request->boolean('create_account') && ! app(AccountController::class)->current($request, $restaurant) && AccountController::accountsOn($restaurant);
+        if ($makeAccount) {
+            if (empty($d['email'])) { throw ValidationException::withMessages(['email' => 'Add your email to create an account.']); }
+            if (AccountController::taken($restaurant, (string) $d['email'])) {
+                throw ValidationException::withMessages(['email' => 'There’s already an account with this email. Sign in to use it, or untick “Create an account”.']);
+            }
+            \Illuminate\Support\Facades\Validator::make(['password' => (string) ($d['account_password'] ?? '')], ['password' => ['required', \Illuminate\Validation\Rules\Password::min(8)->letters()->numbers()]],
+                ['password.required' => 'Choose a password for your account.'])->validate();
         }
         $table = null;
         $guest = ['name' => $d['name'] ?? null, 'phone' => $d['phone'] ?? null, 'email' => $d['email'] ?? null, 'notes' => $d['notes'] ?? null];
@@ -411,8 +422,11 @@ class OrderController extends Controller
         $o = $orders->place($restaurant, $type, $table, $guest, $lines, $total, $payNow);
         // Several addresses or gift messages: sub-orders, each packed and sent on its own.
         \App\Models\OrderParcel::split($o);
-        // Signed in: the addresses they sent to go into their address book (each only once).
-        if (in_array($type, ['post', 'delivery'], true) && $request->boolean('save_addresses') && ($me = app(AccountController::class)->current($request, $restaurant))) {
+        if ($makeAccount) {
+            $newAccount = app(AccountController::class)->fromCheckout($restaurant, (string) ($d['name'] ?? ''), (string) $d['email'], $d['phone'] ?? null, (string) $d['account_password'], $request->boolean('marketing'));
+        }
+        // Signed in (or just made an account): the addresses they sent to go into their address book (each only once).
+        if (in_array($type, ['post', 'delivery'], true) && ($request->boolean('save_addresses') || ! empty($newAccount)) && ($me = ($newAccount ?? null) ?: app(AccountController::class)->current($request, $restaurant))) {
             $send = ! empty($multiDrops) ? array_values($multiDrops) : [! empty($oneDrop) ? $oneDrop : ['name' => $guest['name'] ?? $me->name, 'address' => $guest['address'] ?? '', 'town' => $guest['town'] ?? '', 'postcode' => $guest['postcode'] ?? '']];
             foreach ($send as $a) { $me->rememberAddress($a); }
         }

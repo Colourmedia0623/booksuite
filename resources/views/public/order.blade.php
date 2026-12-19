@@ -197,6 +197,16 @@
               </div>
               <label class="field"><span>Email <small>(for your receipt)</small></span><input name="email" type="email" maxlength="190" autocomplete="email" value="{{ ($me ?? null)?->email }}"></label>
               @if (($accounts ?? false) && ! ($me ?? null))<p class="muted" style="font-size:13px;margin:-6px 0 10px"><a href="{{ route('public.account.login', $r) }}">Sign in</a> to fill this in for you, see your orders and order again.</p>@endif
+              @if (($accounts ?? false) && ! ($me ?? null))
+                <div class="acct-box">
+                  <label class="check"><input type="checkbox" name="create_account" value="1" data-make-account> Create an account: save your addresses, see your orders and check out faster next time</label>
+                  <div data-account-fields hidden>
+                    <label class="field" style="margin:8px 0 4px"><span>Choose a password</span><input type="password" name="account_password" autocomplete="new-password" minlength="8" maxlength="200"></label>
+                    <small class="muted">At least 8 characters, with letters and numbers. We’ll email you a link to confirm your email and open your account.</small>
+                    <label class="check" style="margin-top:8px"><input type="checkbox" name="marketing" value="1"> Send me news and offers</label>
+                  </div>
+                </div>
+              @endif
               <div data-billing hidden>
                 <h3 style="margin:14px 0 6px;font-size:16px">Billing address</h3>
                 <label class="check" data-bill-same-wrap><input type="checkbox" name="bill_same" value="1" checked data-bill-same> Same as the delivery address</label>

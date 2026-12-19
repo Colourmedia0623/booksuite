@@ -201,6 +201,31 @@ class AccountController extends Controller
         return redirect()->route('public.account.login', $restaurant)->with('ok', 'Nearly done: we’ve emailed a link to ' . $g->email . '. Click it to confirm your email and open your account.');
     }
 
+    /**
+     * An account made at checkout: the same as joining (password kept as a hash, the account opens once they confirm
+     * their email). Null when there's nothing to make; a ValidationException when the email already has an account.
+     */
+    public function fromCheckout(Restaurant $r, string $name, string $email, ?string $phone, string $password, bool $marketing): ?Guest
+    {
+        if (! self::accountsOn($r) || $email === '') { return null; }
+        $g = Guest::where('restaurant_id', $r->id)->whereRaw('LOWER(email) = ?', [strtolower($email)])->first();
+        if ($g && $g->hasAccount()) {
+            throw ValidationException::withMessages(['email' => 'There’s already an account with this email. Sign in to use it, or untick “Create an account”.']);
+        }
+        $g ??= Guest::match($r, $name, $email, $phone);
+        $g->forceFill(['password' => Hash::make($password), 'email_verified_at' => null, 'marketing_opt_in' => $marketing || $g->marketing_opt_in])->save();
+        if (! $g->name || $g->name === 'Guest') { $g->update(['name' => $name]); }
+        $this->sendVerify($r, $g);
+        return $g;
+    }
+
+    /** Is there already an account for this email? (For checking before an order is taken.) */
+    public static function taken(Restaurant $r, string $email): bool
+    {
+        $g = Guest::where('restaurant_id', $r->id)->whereRaw('LOWER(email) = ?', [strtolower($email)])->first();
+        return (bool) ($g && $g->hasAccount());
+    }
+
     private function sendVerify(Restaurant $r, Guest $g): void
     {
         $url = URL::temporarySignedRoute('public.account.verify', now()->addDay(), ['restaurant' => $r, 'guest' => $g->id, 'h' => substr(sha1((string) $g->password), 0, 16)]);

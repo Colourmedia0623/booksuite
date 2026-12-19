@@ -62,6 +62,23 @@
     </div>
   </div>
   <div class="grid-2" style="gap:18px;align-items:start">
+    @php
+      $book = $g->addresses()->get();
+      $shopOrders = $g->email ? \App\Models\Order::where('restaurant_id', $g->restaurant_id)->whereRaw('LOWER(email) = ?', [strtolower($g->email)])->where(fn ($q) => $q->whereNotNull('shop_id')->orWhere('type', 'post'))->where('status', '!=', 'pending_payment')->withCount('parcels')->latest('id')->limit(10)->get() : collect();
+    @endphp
+    @if ($g->hasAccount() || $book->count() || $shopOrders->count())
+    <div class="card"><h2>Online account and addresses</h2>
+      <div class="kv"><span>Account</span><b>{{ $g->hasAccount() ? ($g->email_verified_at ? 'Open, email confirmed' : 'Waiting for them to confirm their email') : 'Not set up' }}</b></div>
+      @if ($book->count())
+        <p class="lbl" style="margin:10px 0 4px">Address book ({{ $book->count() }})</p>
+        <ul style="margin:0 0 6px 18px;padding:0;font-size:14px">@foreach ($book as $a)<li>{{ $a->label ? $a->label . ': ' : '' }}{{ implode(', ', array_filter([$a->name, $a->address, $a->town, $a->county, $a->postcode])) }}@if ($a->is_default) <span class="badge">Usual</span>@endif</li>@endforeach</ul>
+      @endif
+      @if ($shopOrders->count())
+        <p class="lbl" style="margin:10px 0 4px">Shop orders</p>
+        <ul style="margin:0 0 0 18px;padding:0;font-size:14px">@foreach ($shopOrders as $so)<li><a href="{{ route('app.shop-orders', [$restaurant, 'tab' => $so->status === 'cancelled' ? 'cancelled' : ($so->dispatched_at || $so->status === 'done' ? 'sent' : ($so->packed_at ? 'packed' : 'pack'))]) }}#order-{{ $so->id }}">Order #{{ $so->number }}</a> · {{ $so->created_at->format('j M Y') }} · {{ \App\Models\Booking::money($so->total_pence) }}@if ($so->parcels_count) · {{ $so->parcels_count }} sub-orders @endif</li>@endforeach</ul>
+      @endif
+    </div>
+    @endif
     <div class="card"><h2>Where the money goes</h2>
       <table class="dtable" style="width:100%"><tr><td>Restaurant and bar (paid bills)</td><td align="right">{{ $mo($ins['dining']) }}</td></tr>@if ($ins['rooms'] || $r->allows('stays'))<tr><td>Rooms</td><td align="right">{{ $mo($ins['rooms']) }}</td></tr>@endif<tr><td>Online orders</td><td align="right">{{ $mo($ins['orders']) }}</td></tr><tr><td>Average bill</td><td align="right">{{ $mo($ins['avg_bill']) }}</td></tr></table></div>
     <div class="card"><h2>How they book</h2>

@@ -26,7 +26,7 @@
 @endif
 
 @forelse ($orders as $o)
-  <div class="card shoporder">
+  <div class="card shoporder" id="order-{{ $o->id }}">
     <div class="row" style="justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:flex-start">
       <div>
         @if ($tab === 'pack')<input type="checkbox" form="" data-pick value="{{ $o->id }}" aria-label="Tick order {{ $o->number }}" style="margin-right:6px">@endif
@@ -34,7 +34,8 @@
         <span class="badge">{{ $o->shop?->name ?? 'Shop' }}</span>
         <span class="badge {{ $o->type === 'post' ? 'badge-pending' : '' }}">{{ ['post' => 'By post', 'collection' => 'Collect', 'delivery' => 'Local delivery'][$o->type] ?? ucfirst($o->type) }}</span>
         @if ($o->paid === 'paid')<span class="badge badge-confirmed">Paid</span>@elseif ($o->paid === 'refunded')<span class="badge badge-cancelled">Refunded</span>@else<span class="badge badge-pending">To pay {{ $o->type === 'post' ? '' : 'on collection' }}</span>@endif
-        <div class="muted" style="font-size:13.5px;margin-top:4px">{{ $o->name }} · {{ $o->email }}{{ $o->phone ? ' · ' . $o->phone : '' }} · placed {{ ($o->placed_at ?? $o->created_at)->timezone(config('app.timezone'))->format('j M, H:i') }}</div>
+        @php $cust = $o->email ? \App\Models\Guest::where('restaurant_id', $o->restaurant_id)->whereRaw('LOWER(email) = ?', [strtolower($o->email)])->first() : null; @endphp
+        <div class="muted" style="font-size:13.5px;margin-top:4px">@if ($cust)<a href="{{ route('app.guests.show', [$r, $cust]) }}">{{ $o->name }}</a>@if ($cust->hasAccount()) <span class="badge">Account</span>@endif @else{{ $o->name }}@endif · {{ $o->email }}{{ $o->phone ? ' · ' . $o->phone : '' }} · placed {{ ($o->placed_at ?? $o->created_at)->timezone(config('app.timezone'))->format('j M, H:i') }}</div>
         @if ($o->type === 'post')<div style="font-size:14px;margin-top:4px">📦 {{ $o->address }}, {{ $o->town }} {{ $o->postcode }}</div>
         @elseif ($o->collect_at)<div style="font-size:14px;margin-top:4px">{{ $o->type === 'delivery' ? 'Deliver' : 'Collect' }} {{ $o->collect_at->format('D j M, g:ia') }}{{ $o->type === 'delivery' ? ' · ' . $o->address . ', ' . $o->postcode : '' }}</div>@endif
       </div>

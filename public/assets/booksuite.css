@@ -3260,3 +3260,10 @@ p.ok { color: #2e6b3a; }
 /* Sub-orders of a split order, on Shop orders. */
 .subord { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin: 0 0 8px; background: #fff; }
 .subord.is-sent { background: #f6f8f3; }
+
+/* Create an account at checkout. */
+.acct-box { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin: 0 0 12px; background: #faf9f6; }
+.acct-box small { display: block; font-size: 12.5px; }
+
+.staff-link { margin: 0 0 10px; font-size: 13.5px; }
+.staff-link a { display: inline-block; padding: 6px 10px; border-radius: 8px; background: #eef0e8; font-weight: 600; text-decoration: none; }
