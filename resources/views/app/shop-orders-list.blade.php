@@ -68,9 +68,10 @@
       $ship = $o->type === 'post' ? (count((array) $o->shipping) > 1 ? count($o->shipping) . ' addresses' : ($o->shipping[0]['name'] ?? 'By post')) : ($o->type === 'delivery' ? 'Local delivery' . ($o->collect_at ? ', ' . $o->collect_at->format('D j M H:i') : '') : 'Collect' . ($o->collect_at ? ', ' . $o->collect_at->format('D j M H:i') : ''));
       $n = (int) $o->items_sum_qty;
     @endphp
+    @if (! $o->parcels->count())
     <tr data-href="{{ route('app.shop-orders.show', [$r, $o]) }}">
       <td><input type="checkbox" name="o[]" value="{{ $o->id }}" aria-label="Tick order {{ $o->number }}"></td>
-      <td><a href="{{ route('app.shop-orders.show', [$r, $o]) }}"><b>#{{ $o->number }}</b></a>@if ($o->parcels->count())<small class="muted"> · {{ $o->parcels->count() }} sub-orders</small>@endif @if ($o->notes)<span title="{{ $o->notes }}" aria-label="Has a note">📝</span>@endif</td>
+      <td><a href="{{ route('app.shop-orders.show', [$r, $o]) }}"><b>#{{ $o->number }}</b></a> @if ($o->notes)<span title="{{ $o->notes }}" aria-label="Has a note">📝</span>@endif</td>
       <td>{{ $dateLabel($o->created_at) }}</td>
       <td>{{ $o->name }}</td>
       <td>{{ $o->shop?->name ?? '–' }}</td>
@@ -80,19 +81,21 @@
       <td>{{ $n }} {{ $n === 1 ? 'item' : 'items' }}</td>
       <td class="olist-ship">{{ $ship }}</td>
     </tr>
+    @endif
+    {{-- An order split by address or gift message: each part on its own line, to tick and print like any order. --}}
     @foreach ($o->parcels as $p)
       @php
         $pItems = $p->items(); $pn = (int) $pItems->sum('qty');
         $ps = $o->status === 'cancelled' ? ['Cancelled', 'badge-cancelled'] : ($p->dispatched_at ? ['Sent', 'badge-confirmed'] : ($p->packed_at ? ['Packed', ''] : ['To pack', 'badge-pending']));
       @endphp
-      <tr class="olist-sub" data-href="{{ route('app.shop-orders.show', [$r, $o]) }}#sub-{{ $p->seq }}">
-        <td></td>
-        <td><a href="{{ route('app.shop-orders.show', [$r, $o]) }}#sub-{{ $p->seq }}">↳ #{{ $p->number() }}</a>@if ($p->message) <span title="{{ $p->message }}" aria-label="Gift message">🎁</span>@endif</td>
-        <td></td>
-        <td>{{ $p->ship_to['name'] ?? '' }}</td>
-        <td></td>
-        <td style="text-align:right" class="muted">{{ $money($pItems->sum(fn ($i) => $i->lineTotal())) }}</td>
-        <td></td>
+      <tr data-href="{{ route('app.shop-orders.show', [$r, $o]) }}#sub-{{ $p->seq }}">
+        <td><input type="checkbox" name="p[]" value="{{ $p->id }}" aria-label="Tick order {{ $p->number() }}"></td>
+        <td><a href="{{ route('app.shop-orders.show', [$r, $o]) }}#sub-{{ $p->seq }}"><b>#{{ $p->number() }}</b></a>@if ($p->message) <span title="{{ $p->message }}" aria-label="Gift message">🎁</span>@endif @if ($o->notes)<span title="{{ $o->notes }}" aria-label="Has a note">📝</span>@endif</td>
+        <td>{{ $dateLabel($o->created_at) }}</td>
+        <td>{{ $p->ship_to['name'] ?? $o->name }}@if (($p->ship_to['name'] ?? $o->name) !== $o->name)<small class="muted"> · from {{ $o->name }}</small>@endif</td>
+        <td>{{ $o->shop?->name ?? '–' }}</td>
+        <td style="text-align:right">{{ $money($pItems->sum(fn ($i) => $i->lineTotal())) }}</td>
+        <td><span class="badge {{ $pay[1] }}">{{ $pay[0] }}</span></td>
         <td><span class="badge {{ $ps[1] }}">{{ $ps[0] }}</span></td>
         <td>{{ $pn }} {{ $pn === 1 ? 'item' : 'items' }}</td>
         <td class="olist-ship">{{ $p->service ?: 'By post' }}@if (! empty($p->ship_to['postcode'])) · {{ $p->ship_to['postcode'] }}@endif</td>
@@ -104,7 +107,7 @@
   </tbody>
 </table>
 </div>
-<div class="row" style="gap:8px;margin-top:10px;align-items:center" data-bulk hidden><button class="btn btn-ghost btn-sm">@include('partials.icon', ['name' => 'print']) Picking list for ticked</button><span class="muted" data-bulk-n style="font-size:13.5px"></span></div>
+<div class="row" style="gap:8px;margin-top:10px;align-items:center" data-bulk hidden><button class="btn btn-ghost btn-sm">@include('partials.icon', ['name' => 'print']) Print picking list and packing slips for ticked</button><span class="muted" data-bulk-n style="font-size:13.5px"></span></div>
 </form>
 {{ $orders->links('partials.pager') }}
 <p class="muted" style="font-size:13px;margin-top:14px"><a href="{{ route('app.shop-orders.board', $r) }}">Packing board</a>: orders as cards by stage, to pack and send several in a row.</p>
@@ -114,8 +117,8 @@
     tr.addEventListener('click', function (e) { if (e.target.closest('a, input, button, label')) { return; } location.href = tr.getAttribute('data-href'); });
   });
   var f = document.querySelector('[data-picked]'), all = f.querySelector('[data-all]'), bulk = f.querySelector('[data-bulk]');
-  function upd() { var n = f.querySelectorAll('input[name="o[]"]:checked').length; bulk.hidden = !n; f.querySelector('[data-bulk-n]').textContent = n + (n === 1 ? ' order ticked' : ' orders ticked'); }
-  all.addEventListener('change', function () { f.querySelectorAll('input[name="o[]"]').forEach(function (c) { c.checked = all.checked; }); upd(); });
+  function upd() { var n = f.querySelectorAll('input[name="o[]"]:checked, input[name="p[]"]:checked').length; bulk.hidden = !n; f.querySelector('[data-bulk-n]').textContent = n + (n === 1 ? ' order ticked' : ' orders ticked'); }
+  all.addEventListener('change', function () { f.querySelectorAll('input[name="o[]"], input[name="p[]"]').forEach(function (c) { c.checked = all.checked; }); upd(); });
   f.addEventListener('change', upd);
 })();
 </script>

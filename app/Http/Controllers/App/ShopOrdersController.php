@@ -103,10 +103,33 @@ class ShopOrdersController extends Controller
     /** Picking list for ticked orders (or everything to pack): each product once with how many, then a slip per order. */
     public function pick(Request $request, Restaurant $restaurant)
     {
+        // Ticked orders (o[]) and sub-orders (p[]); nothing ticked: everything still to pack.
         $ids = array_map('intval', (array) $request->query('o', []));
-        $orders = $this->orders($restaurant)->with('items', 'shop')->when($ids, fn ($q) => $q->whereIn('id', $ids), fn ($q) => $q->whereIn('status', ['new', 'preparing'])->whereNull('packed_at'))->orderBy('placed_at')->get();
-        $lines = $orders->flatMap->items->groupBy(fn ($i) => $i->name . ($i->options ? ' (' . implode(', ', $i->options) . ')' : ''))->map(fn ($g, $k) => ['name' => $k, 'qty' => $g->sum('qty'), 'orders' => $g->pluck('order_id')->unique()->count()])->sortBy('name')->values();
-        return view('app.shop-pick', ['restaurant' => $restaurant, 'orders' => $orders, 'lines' => $lines]);
+        $pids = array_map('intval', (array) $request->query('p', []));
+        $orders = $this->orders($restaurant)->with('items', 'shop', 'parcels')
+            ->when($ids || $pids, fn ($q) => $q->where(fn ($w) => $w->whereIn('id', $ids ?: [0])->orWhereHas('parcels', fn ($x) => $x->whereIn('id', $pids ?: [0]))),
+                fn ($q) => $q->whereIn('status', ['new', 'preparing'])->whereNull('packed_at'))->orderBy('placed_at')->get();
+        // A packing slip per parcel: each sub-order on its own (to its own address, with its gift message), or the whole order.
+        $slips = collect();
+        foreach ($orders as $o) {
+            if ($o->parcels->count()) {
+                foreach ($o->parcels as $p) {
+                    $wanted = in_array($p->id, $pids, true) || in_array($o->id, $ids, true) || (! $ids && ! $pids && ! $p->packed_at);
+                    if (! $wanted) { continue; }
+                    $st = (array) $p->ship_to;
+                    $slips->push(['number' => $p->number(), 'order' => $o, 'items' => $p->items(), 'message' => $p->message, 'service' => $p->service,
+                        'to' => array_filter([$st['name'] ?? '', $st['address'] ?? '', $st['town'] ?? '', $st['county'] ?? '', $st['postcode'] ?? ''])]);
+                }
+            } else {
+                $st = (array) ($o->items->first()?->ship_to ?? []);
+                $slips->push(['number' => (string) $o->number, 'order' => $o, 'items' => $o->items, 'message' => null, 'service' => $o->shipping[0]['name'] ?? null,
+                    'to' => $o->type === 'post' ? array_filter([$st['name'] ?? $o->name, $o->address, $o->town, $st['county'] ?? '', $o->postcode]) : array_filter([$o->name, $o->phone])]);
+            }
+        }
+        $lines = $slips->flatMap(fn ($s) => $s['items']->map(fn ($i) => ['i' => $i, 'slip' => $s['number']]))
+            ->groupBy(fn ($x) => $x['i']->name . ($x['i']->options ? ' (' . implode(', ', $x['i']->options) . ')' : ''))
+            ->map(fn ($g, $k) => ['name' => $k, 'qty' => $g->sum(fn ($x) => $x['i']->qty), 'orders' => $g->pluck('slip')->unique()->count()])->sortBy('name')->values();
+        return view('app.shop-pick', ['restaurant' => $restaurant, 'orders' => $orders, 'slips' => $slips, 'lines' => $lines]);
     }
 
     /** Packed: ready to collect (they're told) or ready to send. */

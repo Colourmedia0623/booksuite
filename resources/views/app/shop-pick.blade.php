@@ -15,21 +15,23 @@
 <div class="pick">
   <p class="noprint"><button class="btn btn-primary" onclick="window.print()">Print</button></p>
   <h1>Picking list · {{ $r->name }}</h1>
-  <p style="color:#666;margin:0 0 10px">{{ $orders->count() }} {{ $orders->count() === 1 ? 'order' : 'orders' }} · {{ now()->timezone(config('app.timezone'))->format('D j M Y, H:i') }}</p>
+  <p style="color:#666;margin:0 0 10px">{{ $slips->count() }} {{ $slips->count() === 1 ? 'parcel' : 'parcels' }} from {{ $orders->count() }} {{ $orders->count() === 1 ? 'order' : 'orders' }} · {{ now()->timezone(config('app.timezone'))->format('D j M Y, H:i') }}</p>
   <table>
-    <thead><tr><th style="width:40px"></th><th style="width:70px">Qty</th><th>Product</th><th style="width:90px">Orders</th></tr></thead>
+    <thead><tr><th style="width:40px"></th><th style="width:70px">Qty</th><th>Product</th><th style="width:90px">Parcels</th></tr></thead>
     @foreach ($lines as $l)<tr><td><span class="tick"></span></td><td><b>{{ $l['qty'] }}</b></td><td>{{ $l['name'] }}</td><td>{{ $l['orders'] }}</td></tr>@endforeach
   </table>
   <h2 style="margin-top:22px">Packing slips</h2>
-  @foreach ($orders as $o)
+  @foreach ($slips as $sl)
+    @php $o = $sl['order']; @endphp
     <div class="slip">
       <div style="display:flex;justify-content:space-between;gap:12px">
-        <div><b style="font-size:18px">Order #{{ $o->number }}</b> · {{ $o->shop?->name }}<br><span style="color:#666">{{ ($o->placed_at ?? $o->created_at)->format('j M Y') }} · {{ ['post' => 'By post', 'collection' => 'To collect', 'delivery' => 'Local delivery'][$o->type] ?? $o->type }}</span></div>
-        <div class="to">@if ($o->type === 'post')<b>{{ $o->name }}</b><br>{{ $o->address }}<br>{{ $o->town }}<br>{{ $o->postcode }}@else<b>{{ $o->name }}</b><br>{{ $o->phone }}@endif</div>
+        <div><b style="font-size:18px">Order #{{ $sl['number'] }}</b> · {{ $o->shop?->name }}<br><span style="color:#666">{{ ($o->placed_at ?? $o->created_at)->format('j M Y') }} · {{ ['post' => 'By post', 'collection' => 'To collect', 'delivery' => 'Local delivery'][$o->type] ?? ucfirst($o->type) }}@if ($sl['service']) · {{ $sl['service'] }}@endif</span></div>
+        <div class="to">{!! implode('<br>', array_map('e', array_values($sl['to']))) !!}</div>
       </div>
       <table>
-        @foreach ($o->items as $i)<tr><td style="width:40px"><span class="tick"></span></td><td style="width:60px"><b>{{ $i->qty }} ×</b></td><td>{{ $i->name }}@if ($i->options)<br><small>{{ implode(', ', $i->options) }}</small>@endif @if ($i->notes)<br><small>“{{ $i->notes }}”</small>@endif @if ($i->shipLine())<br><small><b>Send to:</b> {{ $i->shipLine() }}</small>@endif</td></tr>@endforeach
+        @foreach ($sl['items'] as $i)<tr><td style="width:40px"><span class="tick"></span></td><td style="width:60px"><b>{{ $i->qty }} ×</b></td><td>{{ $i->name }}@if ($i->options)<br><small>{{ implode(', ', $i->options) }}</small>@endif</td></tr>@endforeach
       </table>
+      @if ($sl['message'])<p style="margin:0 0 6px;font-size:16px"><b>Gift message for the card:</b> “{{ $sl['message'] }}”</p>@endif
       @if ($o->notes)<p style="margin:0"><b>Note:</b> {{ $o->notes }}</p>@endif
       <p style="margin:8px 0 0;color:#666">Thank you for your order. {{ $r->name }} · {{ $r->phone }}</p>
     </div>
