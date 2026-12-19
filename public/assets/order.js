@@ -86,6 +86,7 @@
 			}
 		} else if (!locked && note) { note.remove(); }
 	}
+	function isHamperLine(l) { return !!l.hamper || $$('[data-add]').some(function (b) { var it = JSON.parse(b.getAttribute('data-add')); return it.id === l.id && fillGroup(it) >= 0; }); }
 	function render() {
 		bfLock();
 		var n = cart.reduce(function (a, l) { return a + l.qty; }, 0), sum = cart.reduce(function (a, l) { return a + lineTotal(l); }, 0);
@@ -97,10 +98,22 @@
 		var box = $('[data-lines]');
 		box.innerHTML = cart.length ? '' : '<p class="muted">Nothing here yet.</p>';
 		syncMulti();
+		// Several addresses: two of the same hamper become two hampers, each with its own address and message.
+		if (multiOn()) {
+			for (var ci = cart.length - 1; ci >= 0; ci--) {
+				var cl = cart[ci];
+				if (cl.qty > 1 && isHamperLine(cl)) {
+					var extra = [];
+					for (var q = 1; q < cl.qty; q++) { var cp = JSON.parse(JSON.stringify(cl)); cp.qty = 1; cp.notes = ''; cp.to = -1; extra.push(cp); }
+					cl.qty = 1;
+					Array.prototype.splice.apply(cart, [ci + 1, 0].concat(extra));
+				}
+			}
+		}
 		cart.forEach(function (l, i) {
 			var row = document.createElement('div'); row.className = 'bline';
 			// A hamper lists what's inside it, one thing per line; other things keep their choices on one line.
-			var isHamper = l.hamper || $$('[data-add]').some(function (b) { var it = JSON.parse(b.getAttribute('data-add')); return it.id === l.id && fillGroup(it) >= 0; });
+			var isHamper = isHamperLine(l);
 			var inside = isHamper && l.labels.length ? '<ul class="bl-contents" aria-label="In this hamper">' + l.labels.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : (l.labels.length ? '<br><small>' + esc(l.labels.join(', ')) + '</small>' : '');
 			var extras = '';
 			// Sent by post: when to send it (so a gift arrives on time). Different dates make separate parcels.
