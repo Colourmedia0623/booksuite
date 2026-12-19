@@ -174,6 +174,14 @@
 				var k = drops.findIndex(function (d, di) { return !d.name && !d.address && !d.postcode && !cart.some(function (c, ci) { return ci !== ln && (c.to || 0) === di; }); });
 				if (k < 0) { drops.push(a); k = drops.length - 1; } else { drops[k] = a; }
 				if (cart[ln]) { cart[ln].to = k; }
+				// Tidy away address cards that are empty and have nothing going to them.
+				for (var di = drops.length - 1; di >= 0 && drops.length > 1; di--) {
+					var dd = drops[di];
+					if (!dd.name && !dd.address && !dd.postcode && !cart.some(function (c) { return (c.to || 0) === di; })) {
+						drops.splice(di, 1);
+						cart.forEach(function (c) { if ((c.to || 0) > di) { c.to--; } });
+					}
+				}
 				var bx = $('[data-drops]'); if (bx) { bx.removeAttribute('data-n'); }
 				addrDlg.close(); save(); render(); quoteSoon();
 			});
