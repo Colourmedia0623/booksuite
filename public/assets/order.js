@@ -4,7 +4,39 @@
 	if (!root) { return; }
 	var key = root.getAttribute('data-key'), cart = [];
 	try { cart = JSON.parse(sessionStorage.getItem(key) || '[]') || []; } catch (e) { cart = []; }
-	function save() { try { sessionStorage.setItem(key, JSON.stringify(cart)); } catch (e) {} }
+	function save() { try { sessionStorage.setItem(key, JSON.stringify(cart)); } catch (e) {} keep(); }
+	/**
+	 * Checkout kept for the tab, so a refresh or going back and forth loses nothing: how it's coming, the addresses,
+	 * where each item goes, shipping picked, and what was typed (name, contact, address, billing).
+	 */
+	var KEEP = /^(type|multi_pick|post_|bill_|name$|phone$|email$|notes$|address$|postcode$)/;
+	function keep() {
+		try {
+			var form = {};
+			root.querySelectorAll('[data-checkout] input[name], [data-checkout] select[name]').forEach(function (el) {
+				if (!KEEP.test(el.name)) { return; }
+				if (el.type === 'radio') { if (el.checked) { form[el.name] = el.value; } }
+				else if (el.type === 'checkbox') { form[el.name] = el.checked; }
+				else { form[el.name] = el.value; }
+			});
+			sessionStorage.setItem(key + '-checkout', JSON.stringify({ form: form, drops: typeof drops !== 'undefined' ? drops : [], multi: !!(typeof multi !== 'undefined' && multi), ship: typeof shipChoice !== 'undefined' ? shipChoice : {} }));
+		} catch (e) {}
+	}
+	function restore() {
+		var st = null; try { st = JSON.parse(sessionStorage.getItem(key + '-checkout') || 'null'); } catch (e) { st = null; }
+		if (!st) { return; }
+		Object.keys(st.form || {}).forEach(function (n) {
+			var v = st.form[n];
+			root.querySelectorAll('[data-checkout] [name="' + n + '"]').forEach(function (el) {
+				if (el.type === 'radio') { el.checked = el.value === v; }
+				else if (el.type === 'checkbox') { el.checked = !!v; }
+				else if (v !== '' && v != null) { el.value = v; }
+			});
+		});
+		drops = Array.isArray(st.drops) ? st.drops : [];
+		multi = !!st.multi;
+		shipChoice = st.ship || {};
+	}
 	var CUR = (function () { try { return JSON.parse(document.querySelector('meta[name="bs-money"]').content); } catch (e) { return { s: '£', b: true, d: '.', t: ',', sp: false }; } })();
 	function fmtMoney(p, keep2) { var neg = p < 0; p = Math.abs(p || 0); var whole = Math.floor(p / 100), cents = p % 100; var n = String(whole).replace(/\B(?=(\d{3})+(?!\d))/g, CUR.t) + (keep2 || cents ? CUR.d + (cents < 10 ? '0' : '') + cents : ''); return (neg ? '−' : '') + (CUR.b ? CUR.s + (CUR.sp || /^[A-Za-z]{2,}$/.test(CUR.s) ? ' ' : '') + n : n + ' ' + CUR.s); }
 	function money(p) { return fmtMoney(p, false); }
@@ -622,6 +654,7 @@
 			.then(function (res) {
 				if (res.ok && res.j.redirect) {
 					cart = []; save();
+					try { sessionStorage.removeItem(key + '-checkout'); } catch (e2) {}
 					// Inside a venue's website, card payment can't open in the frame: take the whole window there (or a new tab if the browser won't allow it).
 					var away = res.j.redirect.indexOf(location.origin + '/') !== 0;
 					if (away && window.top !== window) { try { window.top.location.href = res.j.redirect; } catch (e) { window.open(res.j.redirect, '_blank'); } return; }
@@ -632,7 +665,12 @@
 			})
 			.catch(function () { err.textContent = 'No connection. Please try again.'; err.hidden = false; btn.disabled = false; });
 	});
+	restore();
 	render();
+	if (mode() === 'post') { quoteSoon(); }
+	// What they type is kept as they go.
+	root.addEventListener('input', function (e) { if (e.target.name && KEEP.test(e.target.name)) { keep(); } });
+	root.addEventListener('change', function () { keep(); });
 
 	/* Collection and delivery times as buttons guests can see and tap (the dropdown stays underneath, hidden, for the form). */
 	// 17:00 -> 5pm, 17:30 -> 5:30pm, like the table booking page.
