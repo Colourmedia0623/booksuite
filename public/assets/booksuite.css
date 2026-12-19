@@ -3110,7 +3110,7 @@ details.dev-row { display: block; }
 /* Filling a hamper on the shop page */
 
 body.hamper-on .basket-bar { display: none !important; }
-body.hamper-on .pm-item.h-no { opacity: .4; }
+body.hamper-on .pm-item.h-no, [data-basket-first] .pm-item.h-no { opacity: .4; }
 body.hamper-on .pm-item.h-in { background: var(--brand-soft, #f1f4ec); }
 .hbar { position: fixed; bottom: 12px; z-index: 60; max-height: 70vh; overflow: auto; background: #fff; border-radius: 18px; padding: 14px 16px; box-shadow: 0 10px 40px rgba(0, 0, 0, .22); border: 1px solid var(--line, #e2ddd2); }
 .hbar-top { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
