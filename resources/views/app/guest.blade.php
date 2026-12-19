@@ -66,9 +66,9 @@
       $book = $g->addresses()->get();
       $shopOrders = $g->email ? \App\Models\Order::where('restaurant_id', $g->restaurant_id)->whereRaw('LOWER(email) = ?', [strtolower($g->email)])->where(fn ($q) => $q->whereNotNull('shop_id')->orWhere('type', 'post'))->where('status', '!=', 'pending_payment')->withCount('parcels')->latest('id')->limit(10)->get() : collect();
     @endphp
-    @if ($g->hasAccount() || $book->count() || $shopOrders->count())
+    @if ($g->password || $book->count() || $shopOrders->count())
     <div class="card"><h2>Online account and addresses</h2>
-      <div class="kv"><span>Account</span><b>{{ $g->hasAccount() ? ($g->email_verified_at ? 'Open, email confirmed' : 'Waiting for them to confirm their email') : 'Not set up' }}</b></div>
+      <div class="kv"><span>Account</span><b>{{ $g->password ? ($g->email_verified_at ? 'Open, email confirmed' : 'Made at checkout, waiting for them to confirm their email') : 'Not set up' }}</b></div>
       @if ($book->count())
         <p class="lbl" style="margin:10px 0 4px">Address book ({{ $book->count() }})</p>
         <ul style="margin:0 0 6px 18px;padding:0;font-size:14px">@foreach ($book as $a)<li>{{ $a->label ? $a->label . ': ' : '' }}{{ implode(', ', array_filter([$a->name, $a->address, $a->town, $a->county, $a->postcode])) }}@if ($a->is_default) <span class="badge">Usual</span>@endif</li>@endforeach</ul>
