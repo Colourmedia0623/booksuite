@@ -37,12 +37,13 @@
         @if (! $modern && $o->type === 'post')<p style="margin:0 0 10px">{{ $o->dispatched_at ? 'Sent by post' . ($o->carrier ? ' with ' . $o->carrier : '') : 'We’ll post it to' }} <b>{{ $o->address }}, {{ $o->town }} {{ $o->postcode }}</b>@if ($o->tracking) · tracking <b>{{ $o->tracking }}</b>@endif</p>@endif
         <ol class="osteps">@foreach ($steps as $k => $label)<li class="{{ $at !== false && array_search($k, $keys, true) <= $at ? 'on' : '' }}">{{ $label }}</li>@endforeach</ol>
       @endif
+      <div class="order-no"><span>Order number</span><b>{{ $o->number }}</b><small>Placed {{ $o->created_at?->timezone($r->timezone)->format('j M Y, g:ia') }}. Quote this if you need to get in touch.</small></div>
       <div class="olist">
         @foreach ($o->items as $i)<div class="bline"><div><b>{{ $i->qty }} × {{ $i->name }}</b>@if ($i->options)<br><small>{{ implode(', ', $i->options) }}</small>@endif @if ($i->notes)<br><small>“{{ $i->notes }}”</small>@endif @if ($i->shipLine())<br><small>Sending to: {{ $i->shipLine() }}</small>@endif</div><div></div><div class="bprice">{{ \App\Models\Booking::money($i->lineTotal()) }}</div></div>@endforeach
         @if ($o->tip_pence)<div class="bline"><div>Tip for the team</div><div></div><div class="bprice">{{ \App\Models\Booking::money($o->tip_pence) }}</div></div>@endif
         @foreach ($o->adjustments() as [$al, $ap])<div class="bline"><div>{{ $al }}</div><div></div><div class="bprice">{{ $ap < 0 ? '−' . \App\Models\Booking::money(-$ap) : \App\Models\Booking::money($ap) }}</div></div>@endforeach
         @if ($o->delivery_fee_pence)<div class="bline"><div>Delivery</div><div></div><div class="bprice">{{ \App\Models\Booking::money($o->delivery_fee_pence) }}</div></div>@endif
-        <div class="basket-total"><span>Total {{ $o->paid === 'paid' ? '(paid)' : ($o->status === 'pending_payment' ? '' : '(to pay ' . (['table' => 'at the end', 'delivery' => 'on delivery'][$o->type] ?? 'when you collect') . ')') }}</span><b>{{ $o->total() }}</b></div>
+        <div class="basket-total"><span>Total {{ $o->paid === 'paid' ? '(paid)' : ($o->status === 'pending_payment' ? '' : '(to pay ' . (['table' => 'at the end', 'delivery' => 'on delivery', 'post' => 'before we send it'][$o->type] ?? 'when you collect') . ')') }}</span><b>{{ $o->total() }}</b></div>
       </div>
       @if ($o->shop_id && $o->paid === 'paid' && $o->status !== 'cancelled' && $r->setting('shop_reviews') !== false)
         @php $done = \App\Models\ProductReview::where('order_id', $o->id)->pluck('menu_item_id')->all(); $toRate = $o->items->filter(fn ($i) => $i->menu_item_id && ! in_array($i->menu_item_id, $done))->unique('menu_item_id'); @endphp

@@ -489,7 +489,7 @@
 		$$('[data-collect-fields]').forEach(function (el) { el.hidden = isD || mode() === 'post'; });
 		$$('[data-post-fields]').forEach(function (el) { el.hidden = mode() !== 'post'; });
 		$$('[data-book-save]').forEach(function (el) { el.hidden = mode() !== 'post' && mode() !== 'delivery'; });
-		multiUI(); billingUI();
+		multiUI(); billingUI(); payUI();
 		feeNow = 0;
 		if (isD) {
 			var pc = $('[data-postcode]').value, z = zoneFor(pc);
@@ -572,9 +572,33 @@
 		var s1 = $('[data-step1]'), s2 = $('[data-step2]');
 		if (!s2) { return; }
 		s1.hidden = n !== 1; s2.hidden = n !== 2;
-		billingUI();
+		billingUI(); payUI();
 		var sc = basket; if (sc) { sc.scrollTop = 0; }
 	}
+	/**
+	 * How they'll pay: sent by post means paying now by card (on the secure payment page: card, Apple Pay, Google Pay);
+	 * collection can be paid now or when collecting, if the business allows; the button says what happens next.
+	 */
+	function payUI() {
+		var box = $('[data-pay-box]'); if (!box) { return; }
+		var m = mode(), cardOk = box.getAttribute('data-card-ok') === '1', setting = box.getAttribute('data-pay-mode');
+		var on = root.querySelector('input[name=pay][value=online]'), later = root.querySelector('input[name=pay][value=later]'), hidden = root.querySelector('input[type=hidden][name=pay]');
+		var lw = $('[data-pay-later]'), ow = $('[data-pay-online]');
+		var mustCard = cardOk && m === 'post';
+		var canLater = !mustCard && setting !== 'online';
+		var canCard = cardOk && (setting !== 'later' || m === 'post');
+		if (lw) { lw.hidden = !canLater; } if (ow) { ow.hidden = !canCard; }
+		if (on && later) { if (!canLater) { on.checked = true; } else if (!canCard) { later.checked = true; } }
+		var payNow = hidden ? hidden.value === 'online' : !!(on && on.checked);
+		var note = $('[data-pay-note]');
+		if (note) {
+			note.textContent = payNow ? 'You’ll pay securely on the next page, by card, Apple Pay or Google Pay.'
+				: (m === 'delivery' ? 'Pay when it’s delivered.' : (m === 'post' ? 'We’ll be in touch about paying before we send it.' : 'Pay when you collect.'));
+		}
+		var btn = $('[data-submit]');
+		if (btn && root.getAttribute('data-type') !== 'room') { btn.textContent = payNow ? 'Continue to payment' : 'Send order'; }
+	}
+	root.addEventListener('change', function (e) { if (e.target.name === 'pay') { payUI(); } });
 	function billingUI() {
 		var box = $('[data-billing]'); if (!box) { return; }
 		var m = mode(); box.hidden = m !== 'post' && m !== 'delivery';

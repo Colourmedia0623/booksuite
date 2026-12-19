@@ -3250,3 +3250,9 @@ p.ok { color: #2e6b3a; }
 .ship-note { font-size: 13px; margin: 6px 0 8px; }
 .drop-list li { flex-wrap: wrap; }
 .drop-list .ship-opts { flex: 1 0 100%; }
+
+/* The order number, easy to find on the order page. */
+.order-no { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; align-items: baseline; padding: 12px 14px; margin: 0 0 14px; border: 1px solid var(--line); border-radius: 12px; background: #faf9f6; }
+.order-no span { font-size: 13px; color: var(--ink-3); }
+.order-no b { font-size: 22px; letter-spacing: .02em; }
+.order-no small { grid-column: 1 / -1; color: var(--ink-3); font-size: 12.5px; }

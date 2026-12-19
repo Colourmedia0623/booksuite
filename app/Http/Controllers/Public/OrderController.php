@@ -335,6 +335,8 @@ class OrderController extends Controller
         }
         $mode = $restaurant->takesOrderPayments() ? $restaurant->setting('order_pay') : 'later';
         $payNow = $mode === 'online' || ($mode === 'either' && $d['pay'] === 'online');
+        // Sent by post: paid now by card, whatever the takeaway's own setting (nobody's coming in to pay).
+        if ($type === 'post' && $restaurant->takesOrderPayments()) { $payNow = true; }
         [$lines, $total] = $orders->price($restaurant, $d['cart'], false, false, in_array($type, ['collection', 'delivery', 'post'], true));
         $itemsTotal = $total;
         $d['drop_spends'] = self::dropSpends($d, $lines);

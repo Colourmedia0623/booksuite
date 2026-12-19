@@ -225,11 +225,16 @@
                 <div class="tipgrid"><label class="tipopt"><input type="radio" name="tip_pick" value="0" checked><span>No tip</span></label>@foreach ($r->tipList('tips_presets') ?: [10, 12.5, 15] as $pc)<label class="tipopt"><input type="radio" name="tip_pick" value="{{ $pc }}"><span>{{ rtrim(rtrim(number_format($pc, 2), '0'), '.') }}%<small data-tipamt="{{ $pc }}"></small></span></label>@endforeach</div>
               </div>
             @endif
-            @if ($pay === 'either')
-              <div class="seg" style="margin-bottom:12px"><label><input type="radio" name="pay" value="online" checked> Pay now by card</label><label><input type="radio" name="pay" value="later"> Pay {{ $type === 'table' ? 'at the end' : 'on collection or delivery' }}</label></div>
-            @else
-              <input type="hidden" name="pay" value="{{ $pay === 'online' ? 'online' : 'later' }}">
-            @endif
+            @php $cardOk = $r->takesOrderPayments() && $type !== 'room'; @endphp
+            <div class="pay-box" data-pay-box data-card-ok="{{ $cardOk ? 1 : 0 }}" data-pay-mode="{{ $pay }}">
+              @if ($twoStep)<p class="lbl" style="margin:8px 0 6px">Payment</p>@endif
+              @if ($pay === 'either' || ($cardOk && in_array('post', $modes ?? [], true)))
+                <div class="seg" style="margin-bottom:8px"><label data-pay-online><input type="radio" name="pay" value="online" @checked($pay !== 'later')> Pay now by card</label><label data-pay-later><input type="radio" name="pay" value="later" @checked($pay === 'later')> Pay {{ $type === 'table' ? 'at the end' : 'when you collect' }}</label></div>
+              @else
+                <input type="hidden" name="pay" value="{{ $pay === 'online' ? 'online' : 'later' }}">
+              @endif
+              <p class="muted" data-pay-note style="font-size:13.5px;margin:0 0 12px"></p>
+            </div>
             <p class="err" data-err hidden></p>
             <div class="row" style="gap:8px">@if ($twoStep)<button type="button" class="btn btn-ghost" data-step-back>← Back</button>@else<button type="button" class="btn btn-ghost" data-close>Keep browsing</button>@endif<button class="btn btn-primary btn-lg" style="flex:1" data-submit>{{ $type === 'room' ? 'Order to my room' : ($pay === 'later' ? 'Send order' : 'Pay and send order') }}</button></div>
             </div>
