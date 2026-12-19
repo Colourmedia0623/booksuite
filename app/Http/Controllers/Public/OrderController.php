@@ -98,7 +98,7 @@ class OrderController extends Controller
             'shop' => $shop, 'shopModel' => $shopModel,
             'me' => $type === 'collection' && ! $embed ? app(AccountController::class)->current(request(), $r) : null,
             'accounts' => $shop && ! $embed && AccountController::accountsOn($r),
-            'modes' => $modes, 'deliverySlots' => [], 'cDays' => $cDays ?? [], 'dDays' => $dDays ?? [],
+            'modes' => $modes, 'deliverySlots' => [], 'cDays' => $cDays ?? [], 'dDays' => $dDays ?? [], 'shipDays' => in_array('post', $modes, true) ? $r->dispatchDays() : [],
             'zones' => in_array('delivery', $modes, true) ? $r->deliveryZones() : [], 'embed' => $embed,
         ])->header('X-Robots-Tag', $type === 'table' ? 'noindex' : 'all');
     }
@@ -350,6 +350,17 @@ class OrderController extends Controller
         if ($type === 'post' && $restaurant->takesOrderPayments()) { $payNow = true; }
         [$lines, $total] = $orders->price($restaurant, $d['cart'], false, false, in_array($type, ['collection', 'delivery', 'post'], true));
         $itemsTotal = $total;
+        // Dispatch dates (sent by post): each one a day we send on; not by post, none.
+        $okDays = $type === 'post' ? $restaurant->dispatchDays() : [];
+        foreach ($lines as $li => $ln) {
+            if (empty($ln['dispatch_on'])) { continue; }
+            if (! in_array($ln['dispatch_on'], $okDays, true)) {
+                if ($type !== 'post') { $lines[$li]['dispatch_on'] = null; continue; }
+                throw ValidationException::withMessages(['cart' => 'We can’t send on ' . \Carbon\Carbon::parse($ln['dispatch_on'])->format('D j M') . '. Please choose another dispatch date.']);
+            }
+        }
+        $dates = collect($lines)->pluck('dispatch_on')->filter();
+        if ($dates->count()) { $guest['dispatch_on'] = $dates->min(); }
         $d['drop_spends'] = self::dropSpends($d, $lines);
         // The shop's shipping options: one chosen for each address.
         $shipPlan = self::shippingPlan($restaurant, $shop, $d, $lines);

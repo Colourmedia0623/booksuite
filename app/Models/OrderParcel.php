@@ -11,7 +11,7 @@ class OrderParcel extends Model
 
     protected function casts(): array
     {
-        return ['ship_to' => 'array', 'item_ids' => 'array', 'packed_at' => 'datetime', 'dispatched_at' => 'datetime'];
+        return ['ship_to' => 'array', 'item_ids' => 'array', 'packed_at' => 'datetime', 'dispatched_at' => 'datetime', 'dispatch_on' => 'date'];
     }
 
     public function order() { return $this->belongsTo(Order::class); }
@@ -40,13 +40,14 @@ class OrderParcel extends Model
             $to = (array) ($i->ship_to ?: ['name' => $o->name, 'address' => $o->address, 'town' => $o->town, 'postcode' => $o->postcode]);
             $key = strtolower(preg_replace('/\s+/', '', ($to['address'] ?? '') . '|' . ($to['postcode'] ?? '') . '|' . ($to['name'] ?? '')));
             if (trim((string) $i->notes) !== '') { $key .= '|msg' . $i->id; }
-            $groups[$key] ??= ['ship_to' => $to, 'message' => trim((string) $i->notes) ?: null, 'items' => [], 'service' => $to['service'] ?? null];
+            $key .= '|on' . ($i->dispatch_on?->format('Y-m-d') ?? '');
+            $groups[$key] ??= ['ship_to' => $to, 'message' => trim((string) $i->notes) ?: null, 'items' => [], 'service' => $to['service'] ?? null, 'on' => $i->dispatch_on?->format('Y-m-d')];
             $groups[$key]['items'][] = $i->id;
         }
         if (count($groups) < 2) { return; }
         $seq = 0;
         foreach ($groups as $g) {
-            $o->parcels()->create(['seq' => ++$seq, 'ship_to' => $g['ship_to'], 'message' => $g['message'], 'item_ids' => $g['items'], 'service' => $g['service']]);
+            $o->parcels()->create(['seq' => ++$seq, 'ship_to' => $g['ship_to'], 'message' => $g['message'], 'item_ids' => $g['items'], 'service' => $g['service'], 'dispatch_on' => $g['on']]);
         }
     }
 }

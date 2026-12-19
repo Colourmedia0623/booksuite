@@ -10,7 +10,7 @@ class OrderItem extends Model
 
     protected function casts(): array
     {
-        return ['options' => 'array', 'ship_to' => 'array'];
+        return ['options' => 'array', 'ship_to' => 'array', 'dispatch_on' => 'date'];
     }
 
     public function order() { return $this->belongsTo(Order::class); }

@@ -107,6 +107,7 @@ class Orders
             $lines[] = [
                 'menu_item_id' => $item->id, 'name' => $item->name, 'section' => $item->section?->name, 'qty' => $qty, 'unit_pence' => $unit,
                 'options' => $chosen ?: null, 'notes' => Str::limit(strip_tags((string) ($row['notes'] ?? '')), 200, '') ?: null,
+                'dispatch_on' => ! empty($row['ship_on']) && preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $row['ship_on']) ? $row['ship_on'] : null,
             ];
             $total += $unit * $qty;
         }
@@ -140,7 +141,7 @@ class Orders
                 'paid' => ! empty($guest['paid_by_voucher']) ? 'paid' : null,
             ]);
             // Shop checkout: money off, loyalty card, gift voucher and postage.
-            foreach (['shop_id', 'discount_code_id', 'discount_pence', 'loyalty_card_id', 'member_pence', 'points_pence', 'points_used', 'voucher_id', 'voucher_pence', 'post_pence', 'town', 'billing', 'shipping'] as $k) {
+            foreach (['shop_id', 'discount_code_id', 'discount_pence', 'loyalty_card_id', 'member_pence', 'points_pence', 'points_used', 'voucher_id', 'voucher_pence', 'post_pence', 'town', 'billing', 'shipping', 'dispatch_on'] as $k) {
                 if (array_key_exists($k, $guest)) { $o->{$k} = $guest[$k]; }
             }
             $o->restaurant_id = $r->id;

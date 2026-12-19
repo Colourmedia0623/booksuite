@@ -102,6 +102,10 @@
 			var isHamper = l.hamper || $$('[data-add]').some(function (b) { var it = JSON.parse(b.getAttribute('data-add')); return it.id === l.id && fillGroup(it) >= 0; });
 			var inside = isHamper && l.labels.length ? '<ul class="bl-contents" aria-label="In this hamper">' + l.labels.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : (l.labels.length ? '<br><small>' + esc(l.labels.join(', ')) + '</small>' : '');
 			var extras = '';
+			// Sent by post: when to send it (so a gift arrives on time). Different dates make separate parcels.
+			if (mode() === 'post' && shipDays && shipDays.length) {
+				extras += '<label class="bl-to"><span>Dispatch on</span><select data-ship-on="' + i + '"><option value="">As soon as possible</option>' + shipDays.map(function (d) { return '<option value="' + d[0] + '"' + (l.ship_on === d[0] ? ' selected' : '') + '>' + esc(d[1]) + '</option>'; }).join('') + '</select></label>';
+			}
 			if (isHamper) {
 				extras += '<label class="bl-gift"><span>Gift message</span><input data-gift="' + i + '" maxlength="200" value="' + esc(l.notes || '') + '" placeholder="e.g. Happy Christmas, love from us all"></label>';
 				if (multiOn()) {
@@ -134,6 +138,7 @@
 	}
 	function fromBook(b) { return joinDrop({ first: b.first || '', last: b.last || '', line1: b.line1 || '', line2: b.line2 || '', town: b.town || '', county: b.county || '', postcode: b.postcode || '' }); }
 	var drops = [], multi = false;
+	var shipDays = []; try { shipDays = JSON.parse(root.getAttribute('data-ship-days') || '[]'); } catch (e) { shipDays = []; }
 	function multiOn() { return multi && mode() === 'post'; }
 	// A signed-in customer's address book: pick one instead of typing it.
 	var book = []; try { book = JSON.parse(root.getAttribute('data-book') || '[]'); } catch (e) { book = []; }
@@ -206,6 +211,7 @@
 			var bk2 = book[+e.target.value], dk = +e.target.getAttribute('data-drop-book');
 			if (bk2) { drops[dk] = fromBook(bk2); var bx = $('[data-drops]'); if (bx) { bx.removeAttribute('data-n'); } render(); }
 		}
+		if (e.target.matches('[data-ship-on]')) { cart[+e.target.getAttribute('data-ship-on')].ship_on = e.target.value || null; save(); }
 		if (e.target.matches('[data-to]')) { cart[+e.target.getAttribute('data-to')].to = e.target.value === '' ? -1 : +e.target.value; save(); render(); quoteSoon(); }
 	});
 	root.addEventListener('input', function (e) {
@@ -637,7 +643,7 @@
 		e.preventDefault();
 		if (!cart.length) { return; }
 		var f = e.target, btn = $('[data-submit]'), err = $('[data-err]');
-		var data = { type: root.getAttribute('data-type'), table: root.getAttribute('data-table'), cart: cart.map(function (l) { return { id: l.id, qty: l.qty, opts: l.opts, notes: l.notes, to: multiOn() && hasTo(l) ? l.to : 0 }; }) };
+		var data = { type: root.getAttribute('data-type'), table: root.getAttribute('data-table'), cart: cart.map(function (l) { return { id: l.id, qty: l.qty, opts: l.opts, notes: l.notes, to: multiOn() && hasTo(l) ? l.to : 0, ship_on: mode() === 'post' ? (l.ship_on || null) : null }; }) };
 		new FormData(f).forEach(function (v, k) { data[k] = v; });
 		// A tip only goes with a card payment; the server works out the real amount.
 		var tp = f.querySelector('input[name=tip_pick]:checked');

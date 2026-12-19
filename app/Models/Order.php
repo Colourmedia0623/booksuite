@@ -13,7 +13,7 @@ class Order extends Model
 
     protected function casts(): array
     {
-        return ['collect_at' => 'immutable_datetime', 'placed_at' => 'datetime', 'ready_at' => 'datetime', 'packed_at' => 'datetime', 'dispatched_at' => 'datetime', 'billing' => 'array', 'shipping' => 'array'];
+        return ['collect_at' => 'immutable_datetime', 'placed_at' => 'datetime', 'ready_at' => 'datetime', 'packed_at' => 'datetime', 'dispatched_at' => 'datetime', 'billing' => 'array', 'shipping' => 'array', 'dispatch_on' => 'date'];
     }
 
     public function restaurant() { return $this->belongsTo(Restaurant::class); }

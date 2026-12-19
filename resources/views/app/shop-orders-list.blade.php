@@ -47,6 +47,7 @@
   <input type="search" name="q" class="input" value="{{ request('q') }}" placeholder="Search order number, customer, email or postcode" style="flex:1;min-width:220px">
   @if ($shops->count() > 1)<select name="shop" class="input" onchange="this.form.submit()" aria-label="Shop"><option value="">Every shop</option>@foreach ($shops as $s)<option value="{{ $s->id }}" @selected((int) request('shop') === $s->id)>{{ $s->name }}</option>@endforeach</select>@endif
   <select name="type" class="input" onchange="this.form.submit()" aria-label="How it goes"><option value="">Any delivery</option>@foreach (['post' => 'By post', 'delivery' => 'Local delivery', 'collection' => 'Collection'] as $k => $l)<option value="{{ $k }}" @selected(request('type') === $k)>{{ $l }}</option>@endforeach</select>
+  <label class="olist-dl">Dispatch <input type="date" name="dispatch" class="input" value="{{ request('dispatch') }}" aria-label="Dispatch date"></label>
   <input type="date" name="from" class="input" value="{{ request('from') }}" aria-label="From"><input type="date" name="to" class="input" value="{{ request('to') }}" aria-label="To">
   <button class="btn btn-ghost">Filter</button>
 </form>
@@ -56,7 +57,7 @@
 <table class="olist-table">
   <thead><tr>
     <th style="width:34px"><input type="checkbox" data-all aria-label="Tick every order"></th>
-    <th>Order</th><th>Date</th><th>Customer</th><th>Shop</th><th style="text-align:right">Total</th><th>Payment</th><th>Sending</th><th>Items</th><th>Delivery</th>
+    <th>Order</th><th>Date</th><th>Customer</th><th>Shop</th><th style="text-align:right">Total</th><th>Payment</th><th>Sending</th><th>Items</th><th>Dispatch</th><th>Delivery</th>
   </tr></thead>
   <tbody>
   @forelse ($orders as $o)
@@ -78,6 +79,7 @@
       <td><span class="badge {{ $pay[1] }}">{{ $pay[0] }}</span></td>
       <td><span class="badge {{ $state[1] }}">{{ $state[0] }}</span></td>
       <td>{{ $n }} {{ $n === 1 ? 'item' : 'items' }}</td>
+      <td>{{ $o->type === 'post' ? ($o->parcels->count() && $o->parcels->pluck('dispatch_on')->filter()->unique()->count() > 1 ? $o->parcels->pluck('dispatch_on')->filter()->count() . ' dates' : ($o->dispatch_on ? $o->dispatch_on->format('D j M') : 'Soonest')) : '' }}</td>
       <td class="olist-ship">{{ $o->parcels->count() ? $o->parcels->count() . ' parcels' . (count((array) $o->shipping) > 1 ? ' to ' . count($o->shipping) . ' addresses' : '') : $ship }}</td>
     </tr>
     {{-- An order split by address or gift message: each part on its own line, to tick and print like any order. --}}
@@ -96,11 +98,12 @@
         <td><span class="badge {{ $pay[1] }}">{{ $pay[0] }}</span></td>
         <td><span class="badge {{ $ps[1] }}">{{ $ps[0] }}</span></td>
         <td>{{ $pn }} {{ $pn === 1 ? 'item' : 'items' }}</td>
+        <td>{{ $p->dispatch_on ? $p->dispatch_on->format('D j M') : 'Soonest' }}</td>
         <td class="olist-ship">{{ $p->service ?: 'By post' }}@if (! empty($p->ship_to['postcode'])) · {{ $p->ship_to['postcode'] }}@endif</td>
       </tr>
     @endforeach
   @empty
-    <tr><td colspan="10" class="muted" style="text-align:center;padding:30px">No orders match. New shop orders arrive here.</td></tr>
+    <tr><td colspan="11" class="muted" style="text-align:center;padding:30px">No orders match. New shop orders arrive here.</td></tr>
   @endforelse
   </tbody>
 </table>

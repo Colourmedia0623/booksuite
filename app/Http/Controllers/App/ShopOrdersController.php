@@ -63,6 +63,10 @@ class ShopOrdersController extends Controller
         };
         if ($request->query('shop')) { $q->where('shop_id', (int) $request->query('shop')); }
         if ($request->query('type')) { $q->where('type', (string) $request->query('type')); }
+        if ($request->query('dispatch')) {
+            $dd = (string) $request->query('dispatch');
+            $q->where(fn ($w) => $w->whereDate('dispatch_on', $dd)->orWhereHas('parcels', fn ($x) => $x->whereDate('dispatch_on', $dd)));
+        }
         if ($request->query('from')) { $q->whereDate('created_at', '>=', $request->query('from')); }
         if ($request->query('to')) { $q->whereDate('created_at', '<=', $request->query('to')); }
         $orders = $q->orderByDesc('id')->paginate(50)->withQueryString();
@@ -119,12 +123,12 @@ class ShopOrdersController extends Controller
                     $wanted = in_array($p->id, $pids, true) || in_array($o->id, $ids, true) || (! $ids && ! $pids && ! $p->packed_at);
                     if (! $wanted) { continue; }
                     $st = (array) $p->ship_to;
-                    $slips->push(['number' => $p->number(), 'order' => $o, 'items' => $p->items(), 'message' => $p->message, 'service' => $p->service,
+                    $slips->push(['number' => $p->number(), 'order' => $o, 'items' => $p->items(), 'message' => $p->message, 'service' => $p->service, 'on' => $p->dispatch_on,
                         'to' => array_filter([$st['name'] ?? '', $st['address'] ?? '', $st['town'] ?? '', $st['county'] ?? '', $st['postcode'] ?? ''])]);
                 }
             } else {
                 $st = (array) ($o->items->first()?->ship_to ?? []);
-                $slips->push(['number' => (string) $o->number, 'order' => $o, 'items' => $o->items, 'message' => null, 'service' => $o->shipping[0]['name'] ?? null,
+                $slips->push(['number' => (string) $o->number, 'order' => $o, 'items' => $o->items, 'message' => null, 'service' => $o->shipping[0]['name'] ?? null, 'on' => $o->dispatch_on,
                     'to' => $o->type === 'post' ? array_filter([$st['name'] ?? $o->name, $o->address, $o->town, $st['county'] ?? '', $o->postcode]) : array_filter([$o->name, $o->phone])]);
             }
         }

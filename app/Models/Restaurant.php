@@ -495,6 +495,18 @@ class Restaurant extends Model
         return $out;
     }
 
+    /** Days a parcel can be sent on: weekdays from the next working day, up to 60 days ahead, not on closed dates. */
+    public function dispatchDays(int $ahead = 60): array
+    {
+        $out = [];
+        $d = $this->wallNow()->addDay();
+        for ($i = 0; $i < $ahead; $i++, $d = $d->addDay()) {
+            if ($d->isWeekend() || $this->orderClosedOn($d->format('Y-m-d'))) { continue; }
+            $out[] = $d->format('Y-m-d');
+        }
+        return $out;
+    }
+
     /** Closed for orders that day: one of the dates the business blocked out (a single day or a range). */
     public function orderClosedOn(string $date): ?string
     {

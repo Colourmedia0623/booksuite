@@ -16,8 +16,8 @@
   $custOrders = $o->email ? \App\Models\Order::where('restaurant_id', $r->id)->whereRaw('LOWER(email) = ?', [strtolower($o->email)])->where('status', '!=', 'pending_payment')->count() : 1;
   // What goes in each box: the sub-orders, or the whole order as one.
   $boxes = $parcels->count() ? $parcels->map(fn ($p) => ['p' => $p, 'items' => $p->items(), 'title' => 'Sub-order #' . $p->number(), 'service' => $p->service, 'to' => $p->addressLine(), 'msg' => $p->message,
-      'sent' => $p->dispatched_at, 'packed' => $p->packed_at, 'carrier' => $p->carrier, 'tracking' => $p->tracking])
-    : collect([['p' => null, 'items' => $o->items, 'title' => null, 'service' => $o->shipping[0]['name'] ?? null, 'to' => null, 'msg' => null, 'sent' => $o->dispatched_at, 'packed' => $o->packed_at, 'carrier' => $o->carrier, 'tracking' => $o->tracking]]);
+      'sent' => $p->dispatched_at, 'packed' => $p->packed_at, 'carrier' => $p->carrier, 'tracking' => $p->tracking, 'on' => $p->dispatch_on])
+    : collect([['p' => null, 'items' => $o->items, 'title' => null, 'service' => $o->shipping[0]['name'] ?? null, 'to' => null, 'msg' => null, 'sent' => $o->dispatched_at, 'packed' => $o->packed_at, 'carrier' => $o->carrier, 'tracking' => $o->tracking, 'on' => $o->dispatch_on]]);
   $events = collect([[$o->created_at, 'Order placed' . ($o->shop ? ' in ' . $o->shop->name : '')]]);
   if ($o->paid === 'paid') { $events->push([$o->placed_at ?? $o->created_at, 'Paid ' . $money($o->dueOnline()) . ($o->stripe_pi ? ' by card' : '')]); }
   foreach ($parcels as $p) { if ($p->packed_at) { $events->push([$p->packed_at, 'Sub-order ' . $p->number() . ' packed']); } if ($p->dispatched_at) { $events->push([$p->dispatched_at, 'Sub-order ' . $p->number() . ' sent' . ($p->carrier ? ' with ' . $p->carrier : '') . ($p->tracking ? ' (' . $p->tracking . ')' : '')]); } }
@@ -61,6 +61,7 @@
         </div>
         <div class="od-card">
           @if ($b['service'] || $b['to'])<p class="od-ship">🚚 {{ $b['service'] ?: 'By post' }}@if ($b['to']) · {{ $b['to'] }}@endif</p>@endif
+          @if ($o->type === 'post' && ! $b['sent'])<p class="od-msg">📅 Dispatch {{ $b['on'] ? 'on ' . $b['on']->format('l j F') : 'as soon as possible' }}</p>@endif
           @if ($b['msg'])<p class="od-msg">Gift message: “{{ $b['msg'] }}”</p>@endif
           @foreach ($b['items'] as $i)
             @php $mi = $photos[$i->menu_item_id] ?? null; $ph = $mi?->photoUrl(); @endphp

@@ -12,7 +12,10 @@
   .slip .to { font-size: 15.5px; line-height: 1.45; }
   /* Packing slip: gift message at the top (to fold or tear off as the card), then the slip. */
   .ps { padding: 28px 30px; margin: 0 0 24px; border: 1px solid #ddd; border-radius: 6px; break-inside: avoid; page-break-inside: avoid; font-size: 14.5px; color: #222; }
-  .ps-gift { min-height: 150px; display: flex; align-items: center; justify-content: center; text-align: center; padding: 10px 40px 30px; margin: 0 0 22px; border-bottom: 1px dashed #bbb; font-size: 15px; line-height: 2; white-space: pre-line; }
+  /* The gift message sits where the peel-off label is on the slip paper: top right, label-sized. */
+  .ps-top { display: flex; justify-content: flex-end; margin: 0 0 18px; }
+  .ps-gift { width: 99mm; height: 67mm; box-sizing: border-box; display: flex; align-items: center; justify-content: center; text-align: center; padding: 8mm; font-size: 15px; line-height: 1.9; white-space: pre-line; overflow: hidden; outline: 1px dashed #ccc; outline-offset: -1px; }
+  .ps-gift:empty { outline-color: transparent; }
   .ps-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin: 0 0 20px; }
   .ps-logo img { max-height: 54px; max-width: 220px; } .ps-logo b { font-size: 22px; font-family: Georgia, serif; font-style: italic; font-weight: 400; }
   .ps-ref { text-align: right; line-height: 1.5; }
@@ -25,7 +28,7 @@
   .ps-items small { display: block; color: #777; font-size: 12px; }
   .ps-items .q { text-align: right; width: 60px; font-size: 15px; }
   .ps-note { margin: 14px 0 0; font-size: 13.5px; }
-  @media print { .noprint { display: none; } .slip, .ps { page-break-after: always; border: 0; margin: 0; } .pick { margin: 0; max-width: none; } .pick-list { page-break-after: always; } }
+  @media print { .ps-gift { outline: 0; } .noprint { display: none; } .slip, .ps { page-break-after: always; border: 0; margin: 0; } .pick { margin: 0; max-width: none; } .pick-list { page-break-after: always; } }
 </style>
 <div class="pick">
   <p class="noprint"><button class="btn btn-primary" onclick="window.print()">Print</button></p>
@@ -48,7 +51,7 @@
       $ship = collect((array) $o->shipping)->firstWhere('name', $sl['service']) ?? ((array) $o->shipping)[0] ?? null;
     @endphp
     <div class="ps">
-      <div class="ps-gift">{{ $sl['message'] ?: ($o->type === 'post' && count($slips) && $sl['items']->contains(fn ($i) => $i->notes) ? $sl['items']->pluck('notes')->filter()->first() : '') }}</div>
+      <div class="ps-top"><div class="ps-gift">{{ $sl['message'] ?: ($o->type === 'post' && count($slips) && $sl['items']->contains(fn ($i) => $i->notes) ? $sl['items']->pluck('notes')->filter()->first() : '') }}</div></div>
       <div class="ps-head">
         <div class="ps-logo">@if ($D['logo'])<img src="{{ $D['logo'] }}" alt="{{ $r->name }}">@else<b>{{ $r->name }}</b>@endif</div>
         <div class="ps-ref">Order #{{ $sl['number'] }}<br>{{ ($o->placed_at ?? $o->created_at)->timezone($r->timezone ?: config('app.timezone'))->format('j M Y') }}</div>
@@ -56,7 +59,7 @@
       <div class="ps-cols">
         <div><h4>{{ $o->type === 'post' || $o->type === 'delivery' ? 'Ship to' : 'For' }}</h4>{!! implode('<br>', array_map('e', array_values($sl['to']))) !!}@if ($o->type === 'post')<br>United Kingdom @endif</div>
         <div><h4>{{ $o->type === 'post' ? 'Dispatch date' : ($o->type === 'delivery' ? 'Delivery' : 'Collection') }}</h4>
-          @if ($o->type === 'post'){{ now()->timezone($r->timezone ?: config('app.timezone'))->format('d/m/Y') }}<br>{{ $sl['service'] ?: 'By post' }}@if ($ship) ({{ (int) $ship['price'] ? \App\Models\Booking::money($ship['price']) : 'Free' }})@endif
+          @if ($o->type === 'post'){{ ($sl['on'] ?? null) ? $sl['on']->format('d/m/Y') : now()->timezone($r->timezone ?: config('app.timezone'))->format('d/m/Y') }}<br>{{ $sl['service'] ?: 'By post' }}@if ($ship) ({{ (int) $ship['price'] ? \App\Models\Booking::money($ship['price']) : 'Free' }})@endif
           @else{{ $o->collect_at?->format('D j M Y, g:ia') }}@endif</div>
       </div>
       <table class="ps-items">
