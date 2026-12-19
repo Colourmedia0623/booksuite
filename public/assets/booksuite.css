@@ -3205,3 +3205,11 @@ p.ok { color: #2e6b3a; }
 
 /* "Show only the baskets": products, sections without a basket and the category tabs wait until a basket is chosen. */
 .bf-hide .pm-item.h-no, .bf-hide .pm-item.bf-dup, .bf-hide .pm-sec.bf-empty, .bf-hide .pm-cats { display: none !important; }
+
+/* A hamper in the basket: what's inside, one per line. */
+.bl-contents { list-style: none; margin: 6px 0 2px; padding: 0 0 0 12px; border-left: 2px solid var(--line); font-size: 13.5px; color: var(--ink-2, #555); }
+.bl-contents li { padding: 2px 0; }
+.bl-note { display: block; margin-top: 4px; color: var(--ink-3); font-size: 13px; }
+.bline { align-items: start; }
+.hadded { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 12px; }
+.hadded .btn { margin-left: auto; }

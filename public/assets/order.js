@@ -66,7 +66,10 @@
 		box.innerHTML = cart.length ? '' : '<p class="muted">Nothing here yet.</p>';
 		cart.forEach(function (l, i) {
 			var row = document.createElement('div'); row.className = 'bline';
-			row.innerHTML = '<div><b>' + esc(l.name) + '</b>' + (l.labels.length ? '<br><small>' + esc(l.labels.join(', ')) + '</small>' : '') + (l.notes ? '<br><small>“' + esc(l.notes) + '”</small>' : '') + '</div>' +
+			// A hamper lists what's inside it, one thing per line; other things keep their choices on one line.
+			var isHamper = l.hamper || $$('[data-add]').some(function (b) { var it = JSON.parse(b.getAttribute('data-add')); return it.id === l.id && fillGroup(it) >= 0; });
+			var inside = isHamper && l.labels.length ? '<ul class="bl-contents" aria-label="In this hamper">' + l.labels.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : (l.labels.length ? '<br><small>' + esc(l.labels.join(', ')) + '</small>' : '');
+			row.innerHTML = '<div><b>' + esc(l.name) + '</b>' + inside + (l.notes ? '<small class="bl-note">' + (isHamper ? 'Gift card: ' : '') + '“' + esc(l.notes) + '”</small>' : '') + '</div>' +
 				'<div class="qty"><button type="button" aria-label="One fewer" data-dec="' + i + '">−</button><span>' + l.qty + '</span><button type="button" aria-label="One more" data-inc="' + i + '">+</button></div><div class="bprice">' + money(lineTotal(l)) + '</div>';
 			box.appendChild(row);
 		});
@@ -80,9 +83,9 @@
 
 	// Add, with options when the dish has them
 	var optDlg = $('[data-opt-dialog]'), current = null;
-	function add(item, opts, labels, notes, extra) {
+	function add(item, opts, labels, notes, extra, isHamper) {
 		var same = cart.find(function (l) { return l.id === item.id && JSON.stringify(l.opts) === JSON.stringify(opts) && l.notes === notes; });
-		if (same) { same.qty++; } else { cart.push({ id: item.id, name: item.name, unit: item.price + extra, qty: 1, opts: opts, labels: labels, notes: notes }); }
+		if (same) { same.qty++; } else { cart.push({ id: item.id, name: item.name, unit: item.price + extra, qty: 1, opts: opts, labels: labels, notes: notes, hamper: !!isHamper }); }
 		render();
 	}
 	// ---- Filling a hamper on the page: pick a hamper, then press "Add to hamper" on things in the shop. A bar counts down the spaces left.
@@ -144,9 +147,26 @@
 			H = null;
 		} else if (t.getAttribute('data-h') === 'done') {
 			var opts = H.picked.slice().sort(function (x, y) { return x - y; }).map(function (ci) { return [H.gi, ci]; }).concat(H.extras), labels = opts.map(function (o) { return H.item.options[o[0]].choices[o[1]].name; });
-			add(H.item, opts, labels, H.note.trim(), hTotal() - H.item.price);
+			add(H.item, opts, labels, H.note.trim(), hTotal() - H.item.price, true);
 			var nm = H.item.name; H = null; hRender();
-			var cb = $('[data-cart]') || $('.cart'); if (cb && cb.scrollIntoView) { cb.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+			// Straight to the basket: check out, or go back and make up another hamper.
+			render();
+			var bk = $('[data-basket]'), lines = $('[data-lines]', bk), done = $('[data-hadded]', bk);
+			if (!done && lines) {
+				done = document.createElement('div'); done.className = 'notice hadded'; done.setAttribute('data-hadded', '');
+				lines.parentNode.insertBefore(done, lines);
+				done.addEventListener('click', function (ev) {
+					if (!ev.target.closest('[data-hagain]')) { return; }
+					bk.close(); done.hidden = true;
+					var hb = $$('[data-add]').filter(function (b) { return fillGroup(JSON.parse(b.getAttribute('data-add'))) >= 0; })[0];
+					if (hb) { if (window.BSCats) { BSCats.reset(); } hb.closest('.pm-item').scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+				});
+			}
+			if (done) {
+				done.hidden = false;
+				done.innerHTML = '<span><b>✓ ' + esc(nm) + ' added.</b> Check out below, or make up another one.</span><button type="button" class="btn btn-ghost btn-sm" data-hagain>+ Add another hamper</button>';
+			}
+			if (bk && bk.showModal) { bk.showModal(); bk.scrollTop = 0; }
 			return;
 		}
 		hRender();
@@ -348,7 +368,7 @@
 
 	// Basket and checkout
 	var basket = $('[data-basket]');
-	$('[data-open-basket]').addEventListener('click', function () { render(); basket.showModal(); });
+	$('[data-open-basket]').addEventListener('click', function () { var hd = $('[data-hadded]'); if (hd) { hd.hidden = true; } render(); basket.showModal(); });
 	$('[data-close]').addEventListener('click', function () { basket.close(); });
 	$('[data-checkout]').addEventListener('submit', function (e) {
 		e.preventDefault();
