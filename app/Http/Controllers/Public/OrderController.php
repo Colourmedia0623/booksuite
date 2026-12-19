@@ -146,11 +146,15 @@ class OrderController extends Controller
     {
         $d = $request->validate(['cart' => 'required|array|min:1|max:60', 'shop' => 'nullable|integer', 'type' => 'nullable|string|max:12', 'fee' => 'nullable|integer|min:0|max:100000',
             'code' => 'nullable|string|max:40', 'voucher' => 'nullable|string|max:40', 'card' => 'nullable|string|max:40', 'use_points' => 'nullable|boolean', 'email' => 'nullable|string|max:190',
-            'multi' => 'nullable|boolean']);
+            'multi' => 'nullable|boolean', 'postcode' => 'nullable|string|max:12', 'addresses' => 'nullable|array|max:20', 'addresses.*.postcode' => 'nullable|string|max:12',
+            'addresses.*.county' => 'nullable|string|max:60', 'county' => 'nullable|string|max:60',
+            'ship' => 'nullable|array', 'ship.*' => 'nullable|integer']);
         $shop = ! empty($d['shop']) ? $restaurant->shops()->where('visible', true)->find((int) $d['shop']) : null;
         try {
             [$qLines, $items] = $orders->price($restaurant, $d['cart'], false, true, true);
             $d['drop_spends'] = self::dropSpends($d, $qLines);
+            $plan = self::shippingPlan($restaurant, $shop, $d, $qLines);
+            if ($plan) { $d['shipping_total'] = $plan['total']; }
         } catch (ValidationException $e) {
             return response()->json(['errors' => $e->errors()], 422);
         }
@@ -158,9 +162,43 @@ class OrderController extends Controller
         return response()->json([
             'lines' => array_map(fn ($l) => ['label' => $l[0], 'pence' => $l[1]], $q['lines']),
             'total' => $q['total'], 'due' => $q['due'], 'errors' => $q['errors'], 'post' => $q['post'],
+            'shipping' => $plan ? array_map(fn ($g) => ['postcode' => $g['postcode'], 'zone' => $g['zone'], 'chosen' => $g['chosen']['id'] ?? null,
+                'options' => array_map(fn ($o) => $o + ['label' => \App\Models\Booking::money($o['price'])], $g['options'])], $plan['groups']) : null,
             'code' => $q['discount']['code'] ?? null, 'voucher' => $q['voucher'] ? ['code' => $q['voucher']['code'], 'left' => $q['voucher']['left']] : null,
             'card' => $q['member'] ? ['code' => $q['member']['code'], 'points' => $q['member']['points'], 'can_spend' => $q['member']['can_spend'], 'spend_points' => $q['member']['spend_points'], 'spend_value' => $q['member']['spend_value']] : null,
         ]);
+    }
+
+    /**
+     * The shop's shipping options, for each address the order goes to: what's on offer there, what they chose (or the
+     * cheapest), and the total. Null when the shop doesn't use shipping options (then its single postage price applies).
+     */
+    private static function shippingPlan(Restaurant $r, ?\App\Models\Shop $shop, array $d, array $lines): ?array
+    {
+        $svc = app(\App\Services\Shipping::class);
+        if (($d['type'] ?? '') !== 'post' || ! $svc->uses($r, $shop)) { return null; }
+        $multi = ! empty($d['multi']);
+        $groups = [];
+        foreach (array_values($d['cart']) as $i => $row) {
+            if (! isset($lines[$i])) { continue; }
+            $k = $multi ? max(0, min(19, (int) ($row['to'] ?? 0))) : 0;
+            $groups[$k][] = $lines[$i];
+        }
+        $plan = ['groups' => [], 'total' => 0, 'error' => null];
+        foreach ($groups as $k => $ls) {
+            $pc = (string) ($multi ? ($d['addresses'][$k]['postcode'] ?? '') : ($d['postcode'] ?? ''));
+            $norm = \App\Support\Region::postcode($pc, $r);
+            if (! $norm) { $plan['groups'][$k] = ['postcode' => $pc, 'options' => [], 'chosen' => null, 'zone' => null]; continue; }
+            $county = (string) ($multi ? ($d['addresses'][$k]['county'] ?? '') : ($d['recipient']['county'] ?? ($d['county'] ?? '')));
+            $opts = $svc->options($r, $shop, $norm, $ls, $county);
+            $want = (int) (($d['ship'][$k] ?? 0));
+            $chosen = collect($opts)->firstWhere('id', $want) ?? ($opts[0] ?? null);
+            $zone = \App\Services\Shipping::zone($norm);
+            if (! $opts && ! $plan['error']) { $plan['error'] = 'Sorry, we can’t send this to ' . $norm . ' (' . \App\Services\Shipping::zoneName($zone) . '). Please choose another address.'; }
+            $plan['groups'][$k] = ['postcode' => $norm, 'options' => $opts, 'chosen' => $chosen, 'zone' => \App\Services\Shipping::zoneName($zone)];
+            $plan['total'] += (int) ($chosen['price'] ?? 0);
+        }
+        return $plan;
     }
 
     /** An order going to several addresses: what's going to each one (for its postage). Index = address number. */
@@ -190,6 +228,7 @@ class OrderController extends Controller
             'multi' => 'nullable|boolean', 'addresses' => 'nullable|array|max:20', 'save_addresses' => 'nullable|boolean',
             'billing' => 'nullable', 'billing.first' => 'nullable|string|max:60', 'billing.last' => 'nullable|string|max:60', 'billing.line1' => 'nullable|string|max:100',
             'billing.line2' => 'nullable|string|max:100', 'billing.town' => 'nullable|string|max:80', 'billing.county' => 'nullable|string|max:60', 'billing.postcode' => 'nullable|string|max:12',
+            'ship' => 'nullable|array', 'ship.*' => 'nullable|integer',
             'recipient' => 'nullable|array', 'recipient.first' => 'nullable|string|max:60', 'recipient.last' => 'nullable|string|max:60', 'recipient.line1' => 'nullable|string|max:100',
             'recipient.line2' => 'nullable|string|max:100', 'recipient.county' => 'nullable|string|max:60',
             'addresses.*.name' => 'nullable|string|max:120', 'addresses.*.address' => 'nullable|string|max:200', 'addresses.*.town' => 'nullable|string|max:80', 'addresses.*.postcode' => 'nullable|string|max:12',
@@ -299,6 +338,15 @@ class OrderController extends Controller
         [$lines, $total] = $orders->price($restaurant, $d['cart'], false, false, in_array($type, ['collection', 'delivery', 'post'], true));
         $itemsTotal = $total;
         $d['drop_spends'] = self::dropSpends($d, $lines);
+        // The shop's shipping options: one chosen for each address.
+        $shipPlan = self::shippingPlan($restaurant, $shop, $d, $lines);
+        if ($shipPlan) {
+            if ($shipPlan['error']) { throw ValidationException::withMessages(['address' => $shipPlan['error']]); }
+            foreach ($shipPlan['groups'] as $k => $g) {
+                if (! $g['chosen']) { throw ValidationException::withMessages(['address' => 'Please check the postcode for each address, so we can work out shipping.']); }
+            }
+            $d['shipping_total'] = $shipPlan['total'];
+        }
         if (! empty($multiDrops)) {
             foreach (array_values($d['cart']) as $i => $row) {
                 if (isset($lines[$i])) { $lines[$i]['ship_to'] = $multiDrops[max(0, min(19, (int) ($row['to'] ?? 0)))] ?? null; }
@@ -334,6 +382,14 @@ class OrderController extends Controller
         }
         if ($payNow && $restaurant->takesTips() && ! empty($d['tip_percent'])) {
             $guest['tip'] = (int) round($total * (float) $d['tip_percent'] / 100);
+        }
+        if ($shipPlan) {
+            $guest['shipping'] = array_values(array_map(fn ($k, $g) => ['to' => $k, 'id' => $g['chosen']['id'], 'name' => $g['chosen']['name'], 'eta' => $g['chosen']['eta'], 'price' => $g['chosen']['price'], 'postcode' => $g['postcode']],
+                array_keys($shipPlan['groups']), $shipPlan['groups']));
+            foreach (array_values($d['cart']) as $i => $row) {
+                $k = ! empty($d['multi']) ? max(0, min(19, (int) ($row['to'] ?? 0))) : 0;
+                if (isset($lines[$i], $shipPlan['groups'][$k]['chosen']) && ! empty($lines[$i]['ship_to'])) { $lines[$i]['ship_to']['service'] = $shipPlan['groups'][$k]['chosen']['name']; }
+            }
         }
         // Billing address: where it's going (one address), or the one they typed.
         if (in_array($type, ['post', 'delivery'], true) && ! empty($d['billing'])) {

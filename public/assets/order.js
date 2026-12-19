@@ -134,10 +134,30 @@
 		// Just a list of where things are going; addresses are added with "+ New address" beside each item.
 		box.innerHTML = (drops.length ? '<ul class="drop-list">' + drops.map(function (d, k) {
 			return '<li><span><b>' + esc(d.name) + '</b>, ' + esc([d.address, d.town, d.county, (d.postcode || '').toUpperCase()].filter(Boolean).join(', ')) + ' <small class="muted">' + (used[k] ? used[k] + (used[k] === 1 ? ' item' : ' items') : 'nothing going here yet') + '</small></span>'
-				+ '<span class="drop-acts"><button type="button" class="linkish" data-drop-edit="' + k + '">Edit</button><button type="button" class="linkish" data-drop-del="' + k + '">Remove</button></span></li>';
+				+ '<span class="drop-acts"><button type="button" class="linkish" data-drop-edit="' + k + '">Edit</button><button type="button" class="linkish" data-drop-del="' + k + '">Remove</button></span>'
+				+ (used[k] ? '<div class="ship-opts" data-ship-for="' + k + '"></div>' : '') + '</li>';
 		}).join('') + '</ul>' : '')
 			+ '<p class="muted" style="font-size:13px;margin:6px 0 0">Use “+ New address” beside each item above to choose where it goes. Postage is charged for each address.</p>';
+		shipUI();
 	}
+	// Shipping options for each address, priced for its parcel by the server (with the quote).
+	var shipInfo = null, shipChoice = {};
+	function shipBox(k) {
+		var g = shipInfo && shipInfo[k];
+		if (!g) { return '<p class="muted ship-note">Shipping options appear once the postcode is in.</p>'; }
+		if (!g.options.length) { return '<p class="err ship-note">' + (g.postcode ? 'Sorry, we can’t send to ' + esc(g.postcode) + ' (' + esc(g.zone || '') + ').' : 'Shipping options appear once the postcode is in.') + '</p>'; }
+		var cur = shipChoice[k] || g.chosen;
+		return '<div class="ship-list" role="radiogroup" aria-label="Shipping">' + g.options.map(function (o) {
+			return '<label class="ship-opt"><input type="radio" name="ship_pick_' + k + '" data-ship="' + k + '" value="' + o.id + '"' + (+cur === +o.id ? ' checked' : '') + '><span><b>' + esc(o.name) + '</b>' + (o.eta ? ' <small>' + esc(o.eta) + '</small>' : '') + '</span><b>' + (o.price ? esc(o.label) : 'Free') + '</b></label>';
+		}).join('') + '</div>';
+	}
+	function shipUI() {
+		var single = $('[data-ship-single]');
+		if (single) { single.innerHTML = shipInfo && !multiOn() && mode() === 'post' ? '<p class="lbl" style="margin:4px 0 6px">Shipping</p>' + shipBox(0) : ''; }
+		$$('[data-ship-for]').forEach(function (el) { el.innerHTML = shipInfo ? shipBox(+el.getAttribute('data-ship-for')) : ''; });
+	}
+	root.addEventListener('change', function (e) { if (e.target.matches('[data-ship]')) { shipChoice[+e.target.getAttribute('data-ship')] = +e.target.value; quoteSoon(); } });
+	root.addEventListener('input', function (e) { if (e.target.matches('[name=post_postcode], [name=post_county]')) { quoteSoon(); } });
 	root.addEventListener('change', function (e) {
 		if (e.target.matches('[data-multi]')) {
 			multi = e.target.value === '1';
@@ -466,12 +486,18 @@
 		var seq = ++qSeq, em = root.querySelector('[data-checkout] input[name=email]');
 		var body = { cart: cart.map(function (l) { return { id: l.id, qty: l.qty, opts: l.opts, to: multiOn() && hasTo(l) ? l.to : 0 }; }), multi: multiOn(), shop: root.getAttribute('data-shop') || null, type: mode(), fee: feeNow,
 			code: Q.code, voucher: Q.voucher, card: Q.card, use_points: Q.use_points, email: em ? em.value : '' };
+		if (mode() === 'post') {
+			var pv = function (n) { var el = root.querySelector('[name=' + n + ']'); return el ? el.value.trim() : ''; };
+			body.postcode = pv('post_postcode'); body.county = pv('post_county'); body.ship = shipChoice;
+			if (multiOn()) { body.addresses = drops.map(function (d) { return { postcode: d.postcode, county: d.county }; }); }
+		}
 		fetch(root.getAttribute('data-quote'), { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content }, body: JSON.stringify(body) })
 			.then(function (r) { return r.json(); })
 			.then(function (j) {
 				if (seq !== qSeq || !j || j.total === undefined) { return; }
 				adj.innerHTML = (j.lines || []).map(function (l) { return '<div class="basket-total adj"><span>' + esc(l.label) + '</span><b>' + (l.pence < 0 ? '−' + money(-l.pence) : (l.pence ? money(l.pence) : 'Free')) + '</b></div>'; }).join('');
 				grand.textContent = money(j.due);
+				shipInfo = j.shipping || null; shipUI();
 				var e = j.errors || {}, msg = e.code || e.voucher || e.card || '';
 				if (e.code) { Q.code = ''; } if (e.voucher) { Q.voucher = ''; } if (e.card) { Q.card = ''; }
 				var ce = $('[data-code-err]'); if (ce) { ce.textContent = msg; ce.hidden = !msg; }
@@ -529,6 +555,10 @@
 		if (!cart.length) { return 'Your basket is empty.'; }
 		if (m === 'collection' && !v('ctime')) { return 'Please choose a collection time.'; }
 		if (m === 'delivery' && (!v('postcode') || !v('dtime') || !v('address'))) { return 'Please add your postcode, address and a delivery time.'; }
+		if (m === 'post' && shipInfo) {
+			var bad = Object.keys(shipInfo).filter(function (k) { return !shipInfo[k].options.length; });
+			if (bad.length) { return 'We can’t send to one of the addresses: please check the postcode or choose another address.'; }
+		}
 		if (m === 'post') {
 			if (multiOn()) { if (!drops.length || cart.some(function (l) { return !hasTo(l); })) { return 'Choose where each item is going: pick an address, or use “+ New address”.'; } }
 			else if (!v('post_first') || !v('post_last') || !v('post_line1') || !v('post_line2') || !v('post_town') || !v('post_postcode')) { return 'Please fill in who it’s going to and the address: first name, surname, house number or name, street, town and postcode.'; }
@@ -562,14 +592,14 @@
 			if (!multiOn() && (!one.first || !one.last || !one.line1 || !one.line2 || !one.town || !one.postcode)) {
 				err.textContent = 'Please fill in who it’s going to and the address: first name, surname, house number or name, street, town and postcode.'; err.hidden = false; btn.disabled = false; return;
 			}
-			data.address = one.address; data.town = one.town; data.postcode = one.postcode; data.recipient = one;
+			data.address = one.address; data.town = one.town; data.postcode = one.postcode; data.recipient = one; data.ship = shipChoice;
 		}
 		// Several addresses: each one goes with the order; the first one in use stands as the order's own address.
 		if (data.type === 'post' && multiOn()) {
 			if (!drops.length || cart.some(function (l) { return !hasTo(l); })) {
 				err.textContent = 'Choose where each item is going: pick an address, or use “+ New address”.'; err.hidden = false; btn.disabled = false; return;
 			}
-			data.multi = true; data.addresses = drops;
+			data.multi = true; data.addresses = drops; data.ship = shipChoice;
 			var first = drops[(cart[0] && cart[0].to) || 0] || drops[0];
 			data.address = first.address; data.town = first.town; data.postcode = first.postcode;
 		}
@@ -583,7 +613,8 @@
 				data.billing = bill;
 			}
 		}
-		['first', 'last', 'line1', 'line2', 'town', 'county', 'postcode'].forEach(function (k) { delete data['post_' + k]; delete data['bill_' + k]; }); delete data.multi_pick; delete data.bill_same;
+		['first', 'last', 'line1', 'line2', 'town', 'county', 'postcode'].forEach(function (k) { delete data['post_' + k]; delete data['bill_' + k]; });
+		Object.keys(data).forEach(function (k) { if (k.indexOf('ship_pick_') === 0) { delete data[k]; } }); delete data.multi_pick; delete data.bill_same;
 		data.code = Q.code; data.voucher = Q.voucher; data.card = Q.card; data.use_points = Q.use_points; data.shop = root.getAttribute('data-shop') || null;
 		btn.disabled = true; err.hidden = true;
 		fetch(root.getAttribute('data-post'), { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content }, body: JSON.stringify(data) })

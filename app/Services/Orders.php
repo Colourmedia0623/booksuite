@@ -140,7 +140,7 @@ class Orders
                 'paid' => ! empty($guest['paid_by_voucher']) ? 'paid' : null,
             ]);
             // Shop checkout: money off, loyalty card, gift voucher and postage.
-            foreach (['shop_id', 'discount_code_id', 'discount_pence', 'loyalty_card_id', 'member_pence', 'points_pence', 'points_used', 'voucher_id', 'voucher_pence', 'post_pence', 'town', 'billing'] as $k) {
+            foreach (['shop_id', 'discount_code_id', 'discount_pence', 'loyalty_card_id', 'member_pence', 'points_pence', 'points_used', 'voucher_id', 'voucher_pence', 'post_pence', 'town', 'billing', 'shipping'] as $k) {
                 if (array_key_exists($k, $guest)) { $o->{$k} = $guest[$k]; }
             }
             $o->restaurant_id = $r->id;

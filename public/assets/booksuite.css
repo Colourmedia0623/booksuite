@@ -3241,3 +3241,12 @@ p.ok { color: #2e6b3a; }
 
 /* The full address an item is going to, under its Send to. */
 .bl-addr { font-style: normal; font-size: 13.5px; line-height: 1.45; color: var(--ink-2, #444); margin: 6px 0 0; padding: 6px 10px; border-left: 2px solid var(--line); }
+
+/* Shipping options under an address. */
+.ship-list { display: grid; gap: 6px; margin: 6px 0 10px; }
+.ship-opt { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; cursor: pointer; font-size: 14px; }
+.ship-opt small { color: var(--ink-3); margin-left: 4px; }
+.ship-opt:has(input:checked) { border-color: var(--accent, #4f5d3a); box-shadow: 0 0 0 1px var(--accent, #4f5d3a) inset; }
+.ship-note { font-size: 13px; margin: 6px 0 8px; }
+.drop-list li { flex-wrap: wrap; }
+.drop-list .ship-opts { flex: 1 0 100%; }

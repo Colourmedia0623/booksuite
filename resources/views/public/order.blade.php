@@ -171,6 +171,7 @@
                 <div class="grid-2">
                   <label class="field"><span>Postcode</span><input name="post_postcode" maxlength="12" autocomplete="postal-code" style="text-transform:uppercase" data-post-pc value="{{ $pf['postcode'] ?? '' }}"></label><span></span>
                 </div>
+                <div data-ship-single></div>
                 </div>
               </div>
               @if ($me ?? null)<label class="check" data-book-save hidden style="margin:-4px 0 12px;font-size:14px"><input type="checkbox" name="save_addresses" value="1" checked> Save new addresses to my address book</label>@endif

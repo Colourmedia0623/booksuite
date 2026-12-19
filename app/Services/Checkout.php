@@ -70,7 +70,11 @@ class Checkout
         if ($mode === 'post' && $shop) {
             // Sent to several addresses: postage for each parcel, each with its own free-postage threshold.
             $drops = array_values(array_filter((array) ($in['drop_spends'] ?? []), fn ($v) => $v > 0));
-            if (count($drops) > 1) {
+            if (isset($in['shipping_total'])) {
+                // The shop's own shipping options, chosen for each address.
+                $out['post'] = ! empty($out['discount']['free_post']) ? 0 : (int) $in['shipping_total'];
+                if (count($drops) > 1) { $out['drops'] = count($drops); }
+            } elseif (count($drops) > 1) {
                 $out['post'] = ! empty($out['discount']['free_post']) ? 0 : array_sum(array_map(fn ($v) => $shop->postFor((int) $v), $drops));
                 $out['drops'] = count($drops);
             } else {

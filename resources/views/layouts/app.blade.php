@@ -152,6 +152,7 @@
           <a class="{{ $ptab === 'discounts' ? 'on' : '' }}" href="{{ route('app.products', [$r, 'tab' => 'discounts']) }}">@include('partials.icon', ['name' => 'pound']) Discount codes</a>@endif
           <a class="{{ $ptab === 'reviews' ? 'on' : '' }}" href="{{ route('app.products', [$r, 'tab' => 'reviews']) }}">@include('partials.icon', ['name' => 'msg']) Reviews @if ($newReviews)<span class="navcount">{{ $newReviews }}</span>@endif</a>
           <a class="{{ $is('app.shop.inventory*') }}" href="{{ route('app.shop.inventory', $r) }}">@include('partials.icon', ['name' => 'box']) Inventory @if ($lowShop)<span class="navcount" title="Running low">{{ $lowShop }}</span>@endif</a>
+          @if ($mgr)<a class="{{ $is('app.shop.shipping*') }}" href="{{ route('app.shop.shipping', $r) }}">@include('partials.icon', ['name' => 'truck']) Shipping</a>@endif
           @if ($mgr)<a class="{{ $is('app.shop.settings*') }}" href="{{ route('app.shop.settings', $r) }}">@include('partials.icon', ['name' => 'settings']) Shop settings</a>@endif
         @endif
         @if ($mgr && $r->allows('tips'))

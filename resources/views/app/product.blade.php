@@ -26,6 +26,7 @@
         <label class="field"><span>Price (@cur{{ $exEntry ? ', without ' . $tx['tax'] : '' }}){{ $hamper ? ' for the basket' : '' }}@unless ($hamper) <small>(or set sizes below)</small>@endunless</span><input type="number" name="price" min="0" max="10000" step="0.01" value="{{ old('price', $typed($item->price_pence)) }}"></label>
         <label class="field"><span>{{ $tx['tax'] }}</span><select name="vat_rate">@foreach ($tx['rates'] as $v => $l)<option value="{{ $v }}" @selected(\App\Support\Region::rateKey((float) old('vat_rate', $item->vat_rate ?? 0)) === (string) $v)>{{ $l }}</option>@endforeach</select></label>
         <label class="field"><span>SKU <small>(optional)</small></span><input name="sku" value="{{ old('sku', $item->sku) }}" maxlength="40" placeholder="e.g. CHE-CHED-200"></label>
+        <label class="field"><span>Weight for shipping <small>(grams, packed)</small></span><input type="number" name="weight_grams" min="0" max="100000" step="1" value="{{ old('weight_grams', $item->weight_grams) }}" placeholder="e.g. 250"></label>
       </div>
       <label class="field" style="max-width:320px"><span>Barcode <small>(optional: scan it on the till)</small></span><input name="barcode" value="{{ old('barcode', $item->barcode) }}" maxlength="40" inputmode="numeric" placeholder="e.g. 5012345678900"></label>
     </div>

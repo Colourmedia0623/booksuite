@@ -555,6 +555,10 @@ Route::middleware('auth')->group(function () {
             Route::post('/products/shops/new', [\App\Http\Controllers\App\ProductsController::class, 'saveShop'])->name('products.shops.store');
             Route::post('/products/discounts/new', [\App\Http\Controllers\App\ProductsController::class, 'saveDiscount'])->name('products.discounts.store');
             Route::get('/shop/settings', [\App\Http\Controllers\App\ProductsController::class, 'settings'])->name('shop.settings');
+            Route::get('/shop/shipping', [\App\Http\Controllers\App\ShippingController::class, 'index'])->name('shop.shipping');
+            Route::post('/shop/shipping', [\App\Http\Controllers\App\ShippingController::class, 'save'])->name('shop.shipping.save');
+            Route::post('/shop/shipping/{method}', [\App\Http\Controllers\App\ShippingController::class, 'save'])->whereNumber('method')->name('shop.shipping.update');
+            Route::post('/shop/shipping/{method}/delete', [\App\Http\Controllers\App\ShippingController::class, 'destroy'])->whereNumber('method')->name('shop.shipping.delete');
             Route::post('/shop/settings', [\App\Http\Controllers\App\ProductsController::class, 'saveSettings'])->name('shop.settings.save');
             Route::post('/products/reviews/{review}', [\App\Http\Controllers\App\ProductsController::class, 'review'])->name('products.reviews.update');
             Route::post('/products/discounts/{code}', [\App\Http\Controllers\App\ProductsController::class, 'saveDiscount'])->name('products.discounts.update');
