@@ -3322,3 +3322,5 @@ p.ok { color: #2e6b3a; }
 /* Sub-order lines under their order. */
 .olist-table tr.olist-sub td { background: #fcfbf8; font-size: 13.5px; padding-top: 7px; padding-bottom: 7px; }
 .olist-table tr.olist-sub td:nth-child(2) { padding-left: 22px; color: var(--ink-2, #444); }
+
+.od-partof { margin: 4px 0 0; font-size: 13.5px; }

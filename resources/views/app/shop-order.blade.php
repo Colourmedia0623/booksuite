@@ -1,11 +1,12 @@
 @extends('layouts.app')
-@section('title', 'Order #' . $o->number)
+@section('title', 'Order #' . (($part ?? null) ? $part->number() : $o->number))
 @section('heading', 'Shop orders')
 @php
   $r = $restaurant; $mgr = auth()->user()->can_($r, 'manager'); $money = fn ($p) => \App\Models\Booking::money((int) $p);
   $tz = $r->timezone ?: config('app.timezone');
   $when = fn ($t) => $t ? \Carbon\Carbon::parse($t)->timezone($tz)->format('j F Y \a\t H:i') : '';
-  $parcels = $o->parcels;
+  $part = $part ?? null;
+  $parcels = $part ? $o->parcels->where('id', $part->id)->values() : $o->parcels;
   $state = $o->status === 'cancelled' ? ['Cancelled', 'badge-cancelled'] : ($o->dispatched_at || $o->status === 'done' ? [$o->type === 'post' ? 'Sent' : ($o->type === 'delivery' ? 'Delivered' : 'Collected'), 'badge-confirmed']
     : ($parcels->whereNotNull('dispatched_at')->count() ? ['Partly sent', 'badge-pending'] : ($o->packed_at ? ['Packed', ''] : ['To pack', 'badge-pending'])));
   $pay = $o->paid === 'paid' ? ($o->refunded_pence ? ['Part refunded', 'badge-pending'] : ['Paid', 'badge-confirmed']) : ($o->paid === 'refunded' ? ['Refunded', 'badge-cancelled'] : ['To pay', 'badge-pending']);
@@ -27,7 +28,7 @@
   $events = $events->sortByDesc(fn ($e) => \Carbon\Carbon::parse($e[0])->timestamp)->values();
 @endphp
 @section('actions')
-  <a class="btn btn-ghost" href="{{ route('app.shop-orders.pick', [$r, 'o' => [$o->id]]) }}" target="_blank" rel="noopener">@include('partials.icon', ['name' => 'print']) Packing slip</a>
+  <a class="btn btn-ghost" href="{{ ($part ? route('app.shop-orders.pick', [$r, 'p' => [$part->id]]) : route('app.shop-orders.pick', [$r, 'o' => [$o->id]])) }}" target="_blank" rel="noopener">@include('partials.icon', ['name' => 'print']) Packing slip</a>
 @endsection
 @section('content')
 <p style="margin:0 0 12px"><a href="{{ route('app.shop-orders', $r) }}">← Shop orders</a></p>
@@ -35,8 +36,9 @@
 <div class="od">
   <div class="od-main">
     <div class="od-head">
-      <h1>#{{ $o->number }}</h1>
+      <h1>#{{ $part ? $part->number() : $o->number }}</h1>
       <span class="badge {{ $pay[1] }}">{{ $pay[0] }}</span> <span class="badge {{ $state[1] }}">{{ $state[0] }}</span>
+      @if ($part)<p class="od-partof">Part {{ $part->seq }} of {{ $o->parcels->count() }} of order #{{ $o->number }} · <a href="{{ route('app.shop-orders.show', [$r, $o]) }}">See the whole order</a>@foreach ($o->parcels->where('id', '!=', $part->id) as $op) · <a href="{{ route('app.shop-orders.show', [$r, $o, 'part' => $op->seq]) }}">#{{ $op->number() }}</a>@endforeach</p>@endif
       <p class="muted">{{ $when($o->created_at) }}{{ $o->shop ? ' from ' . $o->shop->name : '' }} · {{ ['post' => 'By post', 'collection' => 'Collection', 'delivery' => 'Local delivery'][$o->type] ?? ucfirst($o->type) }}@if ($o->collect_at && $o->type !== 'post') · {{ $o->type === 'delivery' ? 'deliver' : 'collect' }} {{ $o->collect_at->format('D j M, g:ia') }}@endif</p>
     </div>
 
@@ -84,6 +86,17 @@
       </section>
     @endforeach
 
+    @if ($part)
+      @php $pv = $part->items()->sum(fn ($i) => $i->lineTotal()); $pShip = collect((array) $o->shipping)->firstWhere('name', $part->service); @endphp
+      <section class="od-block">
+        <div class="od-block-head"><b>{{ $pay[0] }}</b></div>
+        <div class="od-card od-sums">
+          <div><span>This part</span><span>{{ (int) $part->items()->sum('qty') }} {{ (int) $part->items()->sum('qty') === 1 ? 'item' : 'items' }}</span><b>{{ $money($pv) }}</b></div>
+          @if ($pShip)<div><span>Shipping</span><span>{{ $pShip['name'] }}</span><b>{{ $money($pShip['price']) }}</b></div>@endif
+          <div class="od-paid"><span>Order #{{ $o->number }}</span><span>{{ $o->paid === 'paid' ? 'Paid' : 'To pay' }} for the whole order</span><b>{{ $money($o->total_pence) }}</b></div>
+        </div>
+      </section>
+    @else
     <section class="od-block">
       <div class="od-block-head"><b>{{ $pay[0] }}</b>
         @if ($mgr && $o->status !== 'cancelled')
@@ -114,6 +127,7 @@
       </div>
     </section>
 
+    @endif
     <section class="od-block">
       <div class="od-block-head"><b>Timeline</b></div>
       <ol class="od-timeline">@foreach ($events as [$t, $what])<li><span>{{ $what }}</span><small class="muted">{{ $when($t) }}</small></li>@endforeach</ol>
@@ -129,7 +143,7 @@
     </div>
     <div class="od-side-card"><h3>Notes</h3><p class="{{ $o->notes ? '' : 'muted' }}">{{ $o->notes ?: 'No notes from the customer.' }}</p></div>
     @if (in_array($o->type, ['post', 'delivery'], true))
-      <div class="od-side-card"><h3>{{ $parcels->count() > 1 ? 'Shipping addresses' : 'Shipping address' }}</h3>
+      <div class="od-side-card"><h3>{{ $parcels->count() > 1 ? 'Shipping addresses' : 'Shipping address' }}</h3>@if ($part && $part->message)<p class="muted" style="font-size:13px">Gift message: “{{ $part->message }}”</p>@endif
         @if ($parcels->count())
           @foreach ($parcels->unique(fn ($p) => $p->addressLine()) as $p)<p class="od-addr">{!! nl2br(e(implode("\n", array_filter([$p->ship_to['name'] ?? '', $p->ship_to['address'] ?? '', $p->ship_to['town'] ?? '', $p->ship_to['county'] ?? '', $p->ship_to['postcode'] ?? '', 'United Kingdom'])))) !!}</p>@endforeach
         @else

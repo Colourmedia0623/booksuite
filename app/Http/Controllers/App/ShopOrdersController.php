@@ -72,12 +72,14 @@ class ShopOrdersController extends Controller
     }
 
     /** One order: everything to pick, pack and send it (and its sub-orders). */
-    public function show(Restaurant $restaurant, Order $order)
+    public function show(Request $request, Restaurant $restaurant, Order $order)
     {
         $this->mine($restaurant, $order);
         $order->load(['items', 'shop', 'parcels']);
+        // One sub-order on its own (from its line in the list).
+        $part = $request->filled('part') ? $order->parcels->firstWhere('seq', (int) $request->query('part')) : null;
         $tab = $order->status === 'cancelled' ? 'cancelled' : ($order->dispatched_at || $order->status === 'done' ? 'sent' : ($order->packed_at ? 'packed' : 'pack'));
-        return view('app.shop-order', ['restaurant' => $restaurant, 'o' => $order]);
+        return view('app.shop-order', ['restaurant' => $restaurant, 'o' => $order, 'part' => $part]);
     }
 
     /** The old board by stage (kept for picking a batch). */

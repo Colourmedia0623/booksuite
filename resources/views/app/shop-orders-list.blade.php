@@ -88,9 +88,9 @@
         $pItems = $p->items(); $pn = (int) $pItems->sum('qty');
         $ps = $o->status === 'cancelled' ? ['Cancelled', 'badge-cancelled'] : ($p->dispatched_at ? ['Sent', 'badge-confirmed'] : ($p->packed_at ? ['Packed', ''] : ['To pack', 'badge-pending']));
       @endphp
-      <tr data-href="{{ route('app.shop-orders.show', [$r, $o]) }}#sub-{{ $p->seq }}">
+      <tr data-href="{{ route('app.shop-orders.show', [$r, $o, 'part' => $p->seq]) }}">
         <td><input type="checkbox" name="p[]" value="{{ $p->id }}" aria-label="Tick order {{ $p->number() }}"></td>
-        <td><a href="{{ route('app.shop-orders.show', [$r, $o]) }}#sub-{{ $p->seq }}"><b>#{{ $p->number() }}</b></a>@if ($p->message) <span title="{{ $p->message }}" aria-label="Gift message">🎁</span>@endif @if ($o->notes)<span title="{{ $o->notes }}" aria-label="Has a note">📝</span>@endif</td>
+        <td><a href="{{ route('app.shop-orders.show', [$r, $o, 'part' => $p->seq]) }}"><b>#{{ $p->number() }}</b></a>@if ($p->message) <span title="{{ $p->message }}" aria-label="Gift message">🎁</span>@endif @if ($o->notes)<span title="{{ $o->notes }}" aria-label="Has a note">📝</span>@endif</td>
         <td>{{ $dateLabel($o->created_at) }}</td>
         <td>{{ $p->ship_to['name'] ?? $o->name }}@if (($p->ship_to['name'] ?? $o->name) !== $o->name)<small class="muted"> · from {{ $o->name }}</small>@endif</td>
         <td>{{ $o->shop?->name ?? '–' }}</td>
