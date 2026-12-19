@@ -151,10 +151,23 @@
                 <div data-drops hidden></div>
                 <div data-single-addr>
                 <label class="field" data-book-pick="post" hidden><span>Your addresses</span><select><option value="">Choose a saved address…</option></select></label>
-                <label class="field"><span>Send to</span><input name="post_address" maxlength="200" autocomplete="street-address" placeholder="House number and street" data-post-addr value="{{ ($me ?? null)?->address }}"></label>
+                @php
+                  // Filled in for a signed-in customer: their usual address, or what's on their account.
+                  $pf = ($me ?? null) ? (($ua = $me->addresses()->first()) ? $ua->forCheckout() : null) : null;
+                  if (! $pf && ($me ?? null)) { $pf = (new \App\Models\GuestAddress(['name' => $me->name, 'address' => (string) $me->address, 'town' => (string) $me->town, 'postcode' => (string) $me->postcode]))->forCheckout(); }
+                @endphp
                 <div class="grid-2">
-                  <label class="field"><span>Town</span><input name="post_town" maxlength="80" autocomplete="address-level2" value="{{ ($me ?? null)?->town }}"></label>
-                  <label class="field"><span>Postcode</span><input name="post_postcode" maxlength="12" autocomplete="postal-code" style="text-transform:uppercase" data-post-pc value="{{ ($me ?? null)?->postcode }}"></label>
+                  <label class="field"><span>First name</span><input name="post_first" maxlength="60" autocomplete="given-name" value="{{ $pf['first'] ?? '' }}"></label>
+                  <label class="field"><span>Surname</span><input name="post_last" maxlength="60" autocomplete="family-name" value="{{ $pf['last'] ?? '' }}"></label>
+                </div>
+                <label class="field"><span>House number or name</span><input name="post_line1" maxlength="100" autocomplete="address-line1" placeholder="e.g. 22 or Rose Cottage" value="{{ $pf['line1'] ?? '' }}"></label>
+                <label class="field"><span>Street</span><input name="post_line2" maxlength="100" autocomplete="address-line2" placeholder="e.g. Mill Lane" value="{{ $pf['line2'] ?? '' }}"></label>
+                <div class="grid-2">
+                  <label class="field"><span>Town or city</span><input name="post_town" maxlength="80" autocomplete="address-level2" value="{{ $pf['town'] ?? '' }}"></label>
+                  <label class="field"><span>County <small>(optional)</small></span><input name="post_county" maxlength="60" autocomplete="address-level1" value="{{ $pf['county'] ?? '' }}"></label>
+                </div>
+                <div class="grid-2">
+                  <label class="field"><span>Postcode</span><input name="post_postcode" maxlength="12" autocomplete="postal-code" style="text-transform:uppercase" data-post-pc value="{{ $pf['postcode'] ?? '' }}"></label><span></span>
                 </div>
                 </div>
               </div>

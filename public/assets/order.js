@@ -73,11 +73,11 @@
 			if (isHamper) {
 				extras += '<label class="bl-gift"><span>Gift message</span><input data-gift="' + i + '" maxlength="200" value="' + esc(l.notes || '') + '" placeholder="e.g. Happy Christmas, love from us all"></label>';
 				if (multiOn()) {
-					extras += '<div class="bl-to"><span>Send to</span><div class="bl-to-row"><select data-to="' + i + '" aria-label="Send to">' + drops.map(function (d, k) { return '<option value="' + k + '"' + ((l.to || 0) === k ? ' selected' : '') + '>' + esc(dropLabel(k)) + '</option>'; }).join('') + '</select><button type="button" class="btn btn-ghost btn-sm" data-to-new="' + i + '">+ New address</button></div></div>';
+					extras += '<div class="bl-to"><span>Send to</span><div class="bl-to-row"><select data-to="' + i + '" aria-label="Send to">' + '<option value="">Choose an address…</option>' + drops.map(function (d, k) { return '<option value="' + k + '"' + (l.to === k ? ' selected' : '') + '>' + esc(dropLabel(k)) + '</option>'; }).join('') + '</select><button type="button" class="btn btn-ghost btn-sm" data-to-new="' + i + '">+ New address</button></div></div>';
 				}
 				extras += '<button type="button" class="linkish bl-dup" data-dup="' + i + '">Duplicate this hamper</button>';
 			} else if (multiOn()) {
-				extras += '<div class="bl-to"><span>Send to</span><div class="bl-to-row"><select data-to="' + i + '" aria-label="Send to">' + drops.map(function (d, k) { return '<option value="' + k + '"' + ((l.to || 0) === k ? ' selected' : '') + '>' + esc(dropLabel(k)) + '</option>'; }).join('') + '</select><button type="button" class="btn btn-ghost btn-sm" data-to-new="' + i + '">+ New address</button></div></div>';
+				extras += '<div class="bl-to"><span>Send to</span><div class="bl-to-row"><select data-to="' + i + '" aria-label="Send to">' + '<option value="">Choose an address…</option>' + drops.map(function (d, k) { return '<option value="' + k + '"' + (l.to === k ? ' selected' : '') + '>' + esc(dropLabel(k)) + '</option>'; }).join('') + '</select><button type="button" class="btn btn-ghost btn-sm" data-to-new="' + i + '">+ New address</button></div></div>';
 			}
 			row.innerHTML = '<div><b>' + esc(l.name) + '</b>' + inside + (!isHamper && l.notes ? '<small class="bl-note">“' + esc(l.notes) + '”</small>' : '') + extras + '</div>' +
 				'<div class="qty"><button type="button" aria-label="One fewer" data-dec="' + i + '">−</button><span>' + l.qty + '</span><button type="button" aria-label="One more" data-inc="' + i + '">+</button></div><div class="bprice">' + money(lineTotal(l)) + '</div>';
@@ -113,11 +113,12 @@
 		sel.addEventListener('change', function () {
 			var b = book[+sel.value]; if (!b) { return; }
 			var set = function (n, v) { var el = root.querySelector('[name=' + n + ']'); if (el) { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); } };
-			if (lab.getAttribute('data-book-pick') === 'post') { set('post_address', b.address); set('post_town', b.town); set('post_postcode', b.postcode); }
+			if (lab.getAttribute('data-book-pick') === 'post') { var x = fromBook(b); ['first', 'last', 'line1', 'line2', 'town', 'county', 'postcode'].forEach(function (k) { set('post_' + k, x[k]); }); }
 			else { set('address', b.address + ', ' + b.town); set('postcode', b.postcode); }
 		});
 	});
-	function dropLabel(k) { var d = drops[k] || {}; return 'Address ' + (k + 1) + (d.name ? ' · ' + d.name : '') + (d.postcode ? ', ' + d.postcode.toUpperCase() : ''); }
+	function dropLabel(k) { var d = drops[k] || {}; return (d.name || 'Address ' + (k + 1)) + (d.address ? ', ' + d.address : '') + (d.postcode ? ', ' + d.postcode.toUpperCase() : ''); }
+	function hasTo(l) { return typeof l.to === 'number' && l.to >= 0 && l.to < drops.length; }
 	function multiUI() {
 		var wrap = $('[data-multi-wrap]'), box = $('[data-drops]'), single = $('[data-single-addr]');
 		if (!wrap || !box) { return; }
@@ -126,33 +127,32 @@
 		if (wrap.hidden) { multi = false; }
 		var on = multiOn();
 		box.hidden = !on; if (single) { single.hidden = on; }
-		var used = {}; cart.forEach(function (l) { used[l.to || 0] = (used[l.to || 0] || 0) + l.qty; });
+		var used = {}; cart.forEach(function (l) { if (hasTo(l)) { used[l.to] = (used[l.to] || 0) + l.qty; } });
 		if (!on) { return; }
-		if (box.getAttribute('data-n') === String(drops.length) && box.getAttribute('data-used') === JSON.stringify(used)) { return; }
-		box.setAttribute('data-n', String(drops.length)); box.setAttribute('data-used', JSON.stringify(used));
-		box.innerHTML = drops.map(function (d, k) {
-			return '<fieldset class="drop"><legend>Address ' + (k + 1) + ' <small>' + (used[k] ? used[k] + (used[k] === 1 ? ' item' : ' items') + ' going here' : 'nothing going here yet') + '</small>' + (k ? ' <button type="button" class="linkish" data-drop-del="' + k + '">Remove</button>' : '') + '</legend>'
-				+ (book.length ? '<label class="field"><span>From your addresses</span><select data-drop-book="' + k + '">' + bookOptions() + '</select></label>' : '')
-				+ fieldsHtml(function (f) { return 'data-drop="' + k + '" data-f="' + f + '" value="' + esc(d[f] || '') + '"'; }) + '</fieldset>';
-		}).join('') + (drops.length < 20 ? '<button type="button" class="btn btn-ghost btn-sm" data-drop-add>+ Add another address</button>' : '')
-			+ '<p class="muted" style="font-size:13px;margin:8px 0 0">Choose where each item goes in your order above. Postage is charged for each address.</p>';
+		// Just a list of where things are going; addresses are added with "+ New address" beside each item.
+		box.innerHTML = (drops.length ? '<ul class="drop-list">' + drops.map(function (d, k) {
+			return '<li><span><b>' + esc(d.name) + '</b>, ' + esc([d.address, d.town, d.county, (d.postcode || '').toUpperCase()].filter(Boolean).join(', ')) + ' <small class="muted">' + (used[k] ? used[k] + (used[k] === 1 ? ' item' : ' items') : 'nothing going here yet') + '</small></span>'
+				+ '<span class="drop-acts"><button type="button" class="linkish" data-drop-edit="' + k + '">Edit</button><button type="button" class="linkish" data-drop-del="' + k + '">Remove</button></span></li>';
+		}).join('') + '</ul>' : '')
+			+ '<p class="muted" style="font-size:13px;margin:6px 0 0">Use “+ New address” beside each item above to choose where it goes. Postage is charged for each address.</p>';
 	}
 	root.addEventListener('change', function (e) {
 		if (e.target.matches('[data-multi]')) {
 			multi = e.target.value === '1';
-			if (multi && emptyDrop(drops[0])) {
+			if (multi && !drops.length) {
+				// What they'd typed for one address becomes the first address, if it's complete.
 				var f = function (n) { var el = root.querySelector('[name=' + n + ']'); return el ? el.value.trim() : ''; };
-				var nm = f('name'), pa = f('post_address'), m2 = pa.match(/^(\d+[a-z]?)\s+(.+)$/i);
-				drops[0] = joinDrop({ first: nm.split(' ')[0] || '', last: nm.split(' ').slice(1).join(' '), line1: m2 ? m2[1] : pa, line2: m2 ? m2[2] : '', town: f('post_town'), county: '', postcode: f('post_postcode') });
+				var one = joinDrop({ first: f('post_first'), last: f('post_last'), line1: f('post_line1'), line2: f('post_line2'), town: f('post_town'), county: f('post_county'), postcode: f('post_postcode') });
+				if (one.first && one.line1 && one.town && one.postcode) { drops.push(one); }
 			}
-			if (multi && drops.length < 2) { drops.push(blankDrop()); }
+			if (multi) { cart.forEach(function (l) { if (!hasTo(l)) { l.to = drops.length ? 0 : -1; } }); }
 			render(); quoteSoon();
 		}
 		if (e.target.matches('[data-drop-book]')) {
 			var bk2 = book[+e.target.value], dk = +e.target.getAttribute('data-drop-book');
 			if (bk2) { drops[dk] = fromBook(bk2); var bx = $('[data-drops]'); if (bx) { bx.removeAttribute('data-n'); } render(); }
 		}
-		if (e.target.matches('[data-to]')) { cart[+e.target.getAttribute('data-to')].to = +e.target.value; save(); multiUI(); quoteSoon(); }
+		if (e.target.matches('[data-to]')) { cart[+e.target.getAttribute('data-to')].to = e.target.value === '' ? -1 : +e.target.value; save(); multiUI(); quoteSoon(); }
 	});
 	root.addEventListener('input', function (e) {
 		if (e.target.matches('[data-gift]')) { cart[+e.target.getAttribute('data-gift')].notes = e.target.value.slice(0, 200); save(); }
@@ -164,7 +164,7 @@
 	});
 	// "+ New address" beside Send to: a popup for who it's for and where, then this item goes there.
 	var addrDlg = null;
-	function newAddress(line) {
+	function newAddress(line, editK) {
 		if (!addrDlg) {
 			addrDlg = document.createElement('dialog'); addrDlg.className = 'sheet addr-sheet'; addrDlg.setAttribute('aria-labelledby', 'addr-h');
 			addrDlg.innerHTML = '<form method="dialog" data-addr-form><h2 id="addr-h" style="margin:0 0 4px">New address</h2><p class="muted" style="margin:0 0 12px;font-size:14px" data-addr-for></p>'
@@ -180,39 +180,34 @@
 				var a = blankDrop(); FIELDS.forEach(function (f) { a[f[0]] = addrDlg.querySelector('[data-af=' + f[0] + ']').value.trim(); }); joinDrop(a);
 				var er = addrDlg.querySelector('[data-addr-err]');
 				if (!a.first || !a.last || !a.line1 || !a.line2 || !a.town || !a.postcode) { er.textContent = 'Please fill in the first name, surname, house number or name, street, town and postcode.'; er.hidden = false; return; }
-				if (drops.length >= 20) { er.textContent = 'That’s the most addresses one order can go to.'; er.hidden = false; return; }
-				// Fill a blank address card no other item is using (e.g. the empty Address 2); otherwise add a new one.
-				var ln = +addrDlg.getAttribute('data-line');
-				var k = drops.findIndex(function (d, di) { return emptyDrop(d) && !cart.some(function (c, ci) { return ci !== ln && (c.to || 0) === di; }); });
-				if (k < 0) { drops.push(a); k = drops.length - 1; } else { drops[k] = a; }
-				if (cart[ln]) { cart[ln].to = k; }
-				// Tidy away address cards that are empty and have nothing going to them.
-				for (var di = drops.length - 1; di >= 0 && drops.length > 1; di--) {
-					var dd = drops[di];
-					if (emptyDrop(dd) && !cart.some(function (c) { return (c.to || 0) === di; })) {
-						drops.splice(di, 1);
-						cart.forEach(function (c) { if ((c.to || 0) > di) { c.to--; } });
-					}
-				}
+				if (+addrDlg.getAttribute('data-edit') < 0 && drops.length >= 20) { er.textContent = 'That’s the most addresses one order can go to.'; er.hidden = false; return; }
+				var ln = +addrDlg.getAttribute('data-line'), ek = +addrDlg.getAttribute('data-edit');
+				if (ek >= 0 && drops[ek]) { drops[ek] = a; }
+				else { drops.push(a); if (cart[ln]) { cart[ln].to = drops.length - 1; } }
 				var bx = $('[data-drops]'); if (bx) { bx.removeAttribute('data-n'); }
 				addrDlg.close(); save(); render(); quoteSoon();
 			});
 		}
 		addrDlg.setAttribute('data-line', String(line));
-		addrDlg.querySelectorAll('input').forEach(function (inp) { inp.value = ''; });
+		addrDlg.setAttribute('data-edit', String(editK >= 0 ? editK : -1));
+		addrDlg.querySelectorAll('input').forEach(function (inp) { inp.value = editK >= 0 && drops[editK] ? (drops[editK][inp.getAttribute('data-af')] || '') : ''; });
+		addrDlg.querySelector('#addr-h').textContent = editK >= 0 ? 'Edit address' : 'New address';
+		addrDlg.querySelector('[data-addr-save]').textContent = editK >= 0 ? 'Save' : 'Add address';
 		var pk = addrDlg.querySelector('[data-addr-book]'); if (pk) { pk.value = ''; }
 		addrDlg.querySelector('[data-addr-err]').hidden = true;
-		addrDlg.querySelector('[data-addr-for]').textContent = cart[line] ? 'For: ' + cart[line].name + (cart[line].notes ? ' · “' + cart[line].notes + '”' : '') : '';
+		addrDlg.querySelector('[data-addr-for]').textContent = editK < 0 && cart[line] ? 'For: ' + cart[line].name + (cart[line].notes ? ' · “' + cart[line].notes + '”' : '') : '';
 		addrDlg.showModal();
 		var first = addrDlg.querySelector('[data-af=first]'); if (first) { first.focus(); }
 	}
 	root.addEventListener('click', function (e) {
 		var tn = e.target.closest('[data-to-new]');
-		if (tn) { newAddress(+tn.getAttribute('data-to-new')); return; }
+		if (tn) { newAddress(+tn.getAttribute('data-to-new'), -1); return; }
 		var dup = e.target.closest('[data-dup]'), dadd = e.target.closest('[data-drop-add]'), ddel = e.target.closest('[data-drop-del]');
 		if (dup) { var src = cart[+dup.getAttribute('data-dup')], copy = JSON.parse(JSON.stringify(src)); copy.qty = 1; copy.notes = ''; cart.splice(+dup.getAttribute('data-dup') + 1, 0, copy); render(); quoteSoon(); return; }
 		if (dadd) { drops.push(blankDrop()); render(); return; }
-		if (ddel) { var k = +ddel.getAttribute('data-drop-del'); drops.splice(k, 1); cart.forEach(function (l) { if ((l.to || 0) === k) { l.to = 0; } else if ((l.to || 0) > k) { l.to--; } }); render(); quoteSoon(); return; }
+		if (ddel) { var k = +ddel.getAttribute('data-drop-del'); drops.splice(k, 1); cart.forEach(function (l) { if (l.to === k) { l.to = -1; } else if (l.to > k) { l.to--; } }); save(); render(); quoteSoon(); return; }
+		var ded = e.target.closest('[data-drop-edit]');
+		if (ded) { newAddress(-1, +ded.getAttribute('data-drop-edit')); return; }
 	});
 	root.addEventListener('click', function (e) {
 		var inc = e.target.closest('[data-inc]'), dec = e.target.closest('[data-dec]');
@@ -467,7 +462,7 @@
 		if (!adj || !grand) { return; }
 		if (!cart.length || !hasExtras()) { adj.innerHTML = ''; tags(null); return; }
 		var seq = ++qSeq, em = root.querySelector('[data-checkout] input[name=email]');
-		var body = { cart: cart.map(function (l) { return { id: l.id, qty: l.qty, opts: l.opts, to: multiOn() ? (l.to || 0) : 0 }; }), multi: multiOn(), shop: root.getAttribute('data-shop') || null, type: mode(), fee: feeNow,
+		var body = { cart: cart.map(function (l) { return { id: l.id, qty: l.qty, opts: l.opts, to: multiOn() && hasTo(l) ? l.to : 0 }; }), multi: multiOn(), shop: root.getAttribute('data-shop') || null, type: mode(), fee: feeNow,
 			code: Q.code, voucher: Q.voucher, card: Q.card, use_points: Q.use_points, email: em ? em.value : '' };
 		fetch(root.getAttribute('data-quote'), { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content }, body: JSON.stringify(body) })
 			.then(function (r) { return r.json(); })
@@ -516,7 +511,7 @@
 		e.preventDefault();
 		if (!cart.length) { return; }
 		var f = e.target, btn = $('[data-submit]'), err = $('[data-err]');
-		var data = { type: root.getAttribute('data-type'), table: root.getAttribute('data-table'), cart: cart.map(function (l) { return { id: l.id, qty: l.qty, opts: l.opts, notes: l.notes, to: multiOn() ? (l.to || 0) : 0 }; }) };
+		var data = { type: root.getAttribute('data-type'), table: root.getAttribute('data-table'), cart: cart.map(function (l) { return { id: l.id, qty: l.qty, opts: l.opts, notes: l.notes, to: multiOn() && hasTo(l) ? l.to : 0 }; }) };
 		new FormData(f).forEach(function (v, k) { data[k] = v; });
 		// A tip only goes with a card payment; the server works out the real amount.
 		var tp = f.querySelector('input[name=tip_pick]:checked');
@@ -524,14 +519,24 @@
 		delete data.tip_pick;
 		if (data.type === 'delivery') { data.time = data.dtime; data.date = data.ddate; } else if (data.ctime !== undefined) { data.time = data.ctime; data.date = data.cdate; }
 		delete data.dtime; delete data.ctime; delete data.ddate; delete data.cdate;
-		if (data.type === 'post') { data.address = data.post_address; data.town = data.post_town; data.postcode = data.post_postcode; }
+		if (data.type === 'post') {
+			// One address: in its parts, like the address popup; who it's for may not be the person ordering.
+			var one = joinDrop({ first: (data.post_first || '').trim(), last: (data.post_last || '').trim(), line1: (data.post_line1 || '').trim(), line2: (data.post_line2 || '').trim(), town: (data.post_town || '').trim(), county: (data.post_county || '').trim(), postcode: (data.post_postcode || '').trim() });
+			if (!multiOn() && (!one.first || !one.last || !one.line1 || !one.line2 || !one.town || !one.postcode)) {
+				err.textContent = 'Please fill in who it’s going to and the address: first name, surname, house number or name, street, town and postcode.'; err.hidden = false; btn.disabled = false; return;
+			}
+			data.address = one.address; data.town = one.town; data.postcode = one.postcode; data.recipient = one;
+		}
 		// Several addresses: each one goes with the order; the first one in use stands as the order's own address.
 		if (data.type === 'post' && multiOn()) {
+			if (!drops.length || cart.some(function (l) { return !hasTo(l); })) {
+				err.textContent = 'Choose where each item is going: pick an address, or use “+ New address”.'; err.hidden = false; btn.disabled = false; return;
+			}
 			data.multi = true; data.addresses = drops;
 			var first = drops[(cart[0] && cart[0].to) || 0] || drops[0];
 			data.address = first.address; data.town = first.town; data.postcode = first.postcode;
 		}
-		delete data.post_address; delete data.post_town; delete data.post_postcode; delete data.multi_pick;
+		['first', 'last', 'line1', 'line2', 'town', 'county', 'postcode'].forEach(function (k) { delete data['post_' + k]; }); delete data.multi_pick;
 		data.code = Q.code; data.voucher = Q.voucher; data.card = Q.card; data.use_points = Q.use_points; data.shop = root.getAttribute('data-shop') || null;
 		btn.disabled = true; err.hidden = true;
 		fetch(root.getAttribute('data-post'), { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content }, body: JSON.stringify(data) })

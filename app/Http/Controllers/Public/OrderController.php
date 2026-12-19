@@ -188,6 +188,8 @@ class OrderController extends Controller
             'postcode' => 'nullable|string|max:12',
             'table' => 'nullable|string|max:64',
             'multi' => 'nullable|boolean', 'addresses' => 'nullable|array|max:20', 'save_addresses' => 'nullable|boolean',
+            'recipient' => 'nullable|array', 'recipient.first' => 'nullable|string|max:60', 'recipient.last' => 'nullable|string|max:60', 'recipient.line1' => 'nullable|string|max:100',
+            'recipient.line2' => 'nullable|string|max:100', 'recipient.county' => 'nullable|string|max:60',
             'addresses.*.name' => 'nullable|string|max:120', 'addresses.*.address' => 'nullable|string|max:200', 'addresses.*.town' => 'nullable|string|max:80', 'addresses.*.postcode' => 'nullable|string|max:12',
             'addresses.*.county' => 'nullable|string|max:60', 'addresses.*.first' => 'nullable|string|max:60', 'addresses.*.last' => 'nullable|string|max:60', 'addresses.*.line1' => 'nullable|string|max:100', 'addresses.*.line2' => 'nullable|string|max:100',
             'cart' => 'required|array|min:1|max:60',
@@ -272,6 +274,13 @@ class OrderController extends Controller
                     foreach (['first', 'last', 'line1', 'line2'] as $part) { if (isset($a[$part])) { $drops[$to][$part] = trim(strip_tags((string) $a[$part])); } }
                 }
                 $multiDrops = count($drops) > 1 ? $drops : null;
+                if (count($drops) === 1) { $oneDrop = reset($drops); }
+            }
+            // One address: who it's for, and the county, go with the items (the person ordering may be sending a gift).
+            if (empty($multiDrops) && empty($oneDrop) && ! empty($d['recipient'])) {
+                $rc = array_map(fn ($v) => trim(strip_tags((string) $v)), (array) $d['recipient']);
+                $oneDrop = ['name' => trim(($rc['first'] ?? '') . ' ' . ($rc['last'] ?? '')), 'address' => $guest['address'], 'town' => $guest['town'], 'county' => $rc['county'] ?? '', 'postcode' => $pc]
+                    + array_intersect_key($rc, array_flip(['first', 'last', 'line1', 'line2']));
             }
         } else {
             if (empty($d['name']) || (empty($d['phone']) && empty($d['email']))) {
@@ -292,7 +301,13 @@ class OrderController extends Controller
             foreach (array_values($d['cart']) as $i => $row) {
                 if (isset($lines[$i])) { $lines[$i]['ship_to'] = $multiDrops[max(0, min(19, (int) ($row['to'] ?? 0)))] ?? null; }
             }
-        } else { $d['drop_spends'] = []; }
+        } else {
+            $d['drop_spends'] = [];
+            // Sent to someone else: each item says who it's for.
+            if (! empty($oneDrop) && $oneDrop['name'] !== '' && strcasecmp($oneDrop['name'], (string) ($d['name'] ?? '')) !== 0) {
+                foreach ($lines as $i => $l) { $lines[$i]['ship_to'] = $oneDrop; }
+            }
+        }
         if ($type === 'delivery') {
             if ($total < $zone['min']) {
                 throw ValidationException::withMessages(['cart' => 'The minimum order for delivery to ' . $guest['postcode'] . ' is ' . \App\Models\Booking::money($zone['min']) . '.']);
@@ -321,7 +336,7 @@ class OrderController extends Controller
         $o = $orders->place($restaurant, $type, $table, $guest, $lines, $total, $payNow);
         // Signed in: the addresses they sent to go into their address book (each only once).
         if (in_array($type, ['post', 'delivery'], true) && $request->boolean('save_addresses') && ($me = app(AccountController::class)->current($request, $restaurant))) {
-            $send = ! empty($multiDrops) ? array_values($multiDrops) : [['name' => $guest['name'] ?? $me->name, 'address' => $guest['address'] ?? '', 'town' => $guest['town'] ?? '', 'postcode' => $guest['postcode'] ?? '']];
+            $send = ! empty($multiDrops) ? array_values($multiDrops) : [! empty($oneDrop) ? $oneDrop : ['name' => $guest['name'] ?? $me->name, 'address' => $guest['address'] ?? '', 'town' => $guest['town'] ?? '', 'postcode' => $guest['postcode'] ?? '']];
             foreach ($send as $a) { $me->rememberAddress($a); }
         }
         if ($payNow) {
