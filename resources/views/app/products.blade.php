@@ -58,7 +58,11 @@ document.querySelectorAll('[data-post-toggle]').forEach(function (c) { c.addEven
         <label class="field"><span>Notice needed for collection <small>(hours, blank: same as your takeaway)</small></span><input type="number" name="notice_hours" min="0" max="720" value="{{ $sh->notice_hours }}" placeholder="e.g. 24 for hampers"></label>
         <label class="field"><span>Customers can order up to <small>(days ahead, blank: same as your takeaway)</small></span><input type="number" name="days_ahead" min="0" max="90" value="{{ $sh->days_ahead }}" placeholder="e.g. 30"></label>
       </div>
-      <label class="check" style="margin:0 0 12px"><input type="checkbox" name="basket_first" value="1" @checked($sh->basket_first)> Hamper shop: customers choose a basket before anything else <small class="muted">(other products stay greyed until a basket is picked)</small></label>
+      <fieldset class="field" style="border:0;padding:0;margin:0 0 12px"><span>Hamper shop: choosing a basket first</span>
+        @foreach ([0 => 'No: customers can add anything in any order', 1 => 'Show everything, greyed out until a basket is chosen', 2 => 'Show only the baskets; the products appear once a basket is chosen'] as $v => $l)
+          <label class="check"><input type="radio" name="basket_first" value="{{ $v }}" @checked((int) $sh->basket_first === $v)> {{ $l }}</label>
+        @endforeach
+      </fieldset>
       <div class="grid-3" data-post-opts @unless ($sh->post_on) hidden @endunless>
         <label class="field"><span>Postage (@cur)</span><input type="number" name="post_price" min="0" max="500" step="0.01" value="{{ number_format($sh->post_pence / 100, 2, '.', '') }}"></label>
         <label class="field"><span>Free postage over (@cur) <small>(0: never)</small></span><input type="number" name="post_free_over" min="0" max="10000" step="0.01" value="{{ number_format($sh->post_free_over_pence / 100, 2, '.', '') }}"></label>

@@ -30,7 +30,10 @@
 		if (!card || !card.hasAttribute('data-basket-first') || (typeof H !== 'undefined' && H)) { return; }
 		var adds = $$('[data-add]'), hamperIds = adds.map(function (b) { return JSON.parse(b.getAttribute('data-add')); }).filter(function (it) { return fillGroup(it) >= 0; }).map(function (it) { return it.id; });
 		if (!hamperIds.length) { return; }
-		var locked = !cart.some(function (l) { return hamperIds.indexOf(l.id) >= 0; });
+		var locked = !cart.some(function (l) { return hamperIds.indexOf(l.id) >= 0; }), hide = card.getAttribute('data-basket-first') === 'hide';
+		// "Show only the baskets": the rest stays out of sight (sections with no basket, and the category tabs) until one is chosen.
+		card.classList.toggle('bf-hide', locked && hide);
+		$$('.pm-sec').forEach(function (sec) { sec.classList.toggle('bf-empty', !$$('[data-add]', sec).some(function (b) { return hamperIds.indexOf(JSON.parse(b.getAttribute('data-add')).id) >= 0; })); });
 		adds.forEach(function (b) {
 			var it = JSON.parse(b.getAttribute('data-add')), isH = hamperIds.indexOf(it.id) >= 0, row = b.closest('.pm-item');
 			if (row) { row.classList.toggle('h-no', locked && !isH); row.classList.toggle('h-ok', locked && isH); }
@@ -42,8 +45,8 @@
 			var first = $$('.pm-sec')[0];
 			if (first) {
 				note = document.createElement('div'); note.className = 'notice bf-note'; note.setAttribute('data-bf-note', '');
-				note.innerHTML = '<b>Step 1: choose your basket.</b> Then fill it with your favourites from the shelves below. <button type="button" class="btn btn-ghost btn-sm">Show the baskets</button>';
-				note.querySelector('button').addEventListener('click', function () { var hb = adds.filter(function (b) { return hamperIds.indexOf(JSON.parse(b.getAttribute('data-add')).id) >= 0; })[0]; if (hb) { hb.closest('.pm-item').scrollIntoView({ behavior: 'smooth', block: 'center' }); hb.focus({ preventScroll: true }); } });
+				note.innerHTML = hide ? '<b>Step 1: choose your basket.</b> Then everything you can fill it with appears.' : '<b>Step 1: choose your basket.</b> Then fill it with your favourites from the shelves below. <button type="button" class="btn btn-ghost btn-sm">Show the baskets</button>';
+				if (note.querySelector('button')) note.querySelector('button').addEventListener('click', function () { var hb = adds.filter(function (b) { return hamperIds.indexOf(JSON.parse(b.getAttribute('data-add')).id) >= 0; })[0]; if (hb) { hb.closest('.pm-item').scrollIntoView({ behavior: 'smooth', block: 'center' }); hb.focus({ preventScroll: true }); } });
 				first.parentNode.insertBefore(note, first);
 			}
 		} else if (!locked && note) { note.remove(); }
@@ -97,6 +100,7 @@
 		if (!H) { if (hbar) { hbar.remove(); hbar = null; } document.body.classList.remove('hamper-on'); $$('[data-add]').forEach(function (b) { b.textContent = 'Add'; b.disabled = false; b.closest('.pm-item').classList.remove('h-ok', 'h-in', 'h-no'); }); bfLock(); return; }
 		document.body.classList.add('hamper-on');
 		var bfn = $('[data-bf-note]'); if (bfn) { bfn.remove(); }
+		root.classList.remove('bf-hide');
 		var left = H.grp.max - H.picked.length;
 		$$('[data-add]').forEach(function (b) {
 			var it = JSON.parse(b.getAttribute('data-add')), ci = hChoice(it.name), row = b.closest('.pm-item'), isIn = ci >= 0 && H.picked.indexOf(ci) >= 0;

@@ -3202,3 +3202,6 @@ p.ok { color: #2e6b3a; }
 /* Basket-first shops: what to do first, above the list. */
 .bf-note { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 14px; }
 .bf-note .btn { margin-left: auto; }
+
+/* "Show only the baskets": products, sections without a basket and the category tabs wait until a basket is chosen. */
+.bf-hide .pm-item.h-no, .bf-hide .pm-sec.bf-empty, .bf-hide .pm-cats { display: none !important; }
