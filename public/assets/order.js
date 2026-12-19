@@ -26,7 +26,7 @@
 	 * only the baskets can be added; everything else waits, greyed, with a note saying why.
 	 */
 	function bfLock() {
-		var card = $('[data-order]');
+		var card = document.querySelector('[data-order]');
 		if (!card || !card.hasAttribute('data-basket-first') || (typeof H !== 'undefined' && H)) { return; }
 		var adds = $$('[data-add]'), hamperIds = adds.map(function (b) { return JSON.parse(b.getAttribute('data-add')); }).filter(function (it) { return fillGroup(it) >= 0; }).map(function (it) { return it.id; });
 		if (!hamperIds.length) { return; }
