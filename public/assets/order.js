@@ -96,6 +96,7 @@
 		delivery(sum);
 		var box = $('[data-lines]');
 		box.innerHTML = cart.length ? '' : '<p class="muted">Nothing here yet.</p>';
+		syncMulti();
 		cart.forEach(function (l, i) {
 			var row = document.createElement('div'); row.className = 'bline';
 			// A hamper lists what's inside it, one thing per line; other things keep their choices on one line.
@@ -158,12 +159,19 @@
 	/** The chosen address written out in full, the way it goes on the label. */
 	function dropBlock(k) { var d = drops[k]; if (!d) { return ''; } return '<address class="bl-addr">' + [d.name, d.address, d.town, d.county, (d.postcode || '').toUpperCase()].filter(Boolean).map(esc).join('<br>') + '</address>'; }
 	function hasTo(l) { return typeof l.to === 'number' && l.to >= 0 && l.to < drops.length; }
-	function multiUI() {
-		var wrap = $('[data-multi-wrap]'), box = $('[data-drops]'), single = $('[data-single-addr]');
-		if (!wrap || !box) { return; }
+	/** One address or several: shown once there are two or more things going by post; the ticked choice and the basket always agree. */
+	function syncMulti() {
+		var wrap = $('[data-multi-wrap]');
+		if (!wrap) { return; }
 		var n = cart.reduce(function (a, l) { return a + l.qty; }, 0);
 		wrap.hidden = mode() !== 'post' || n < 2;
 		if (wrap.hidden) { multi = false; }
+		$$('[data-multi]').forEach(function (r) { r.checked = (r.value === '1') === multi; });
+	}
+	function multiUI() {
+		var wrap = $('[data-multi-wrap]'), box = $('[data-drops]'), single = $('[data-single-addr]');
+		if (!wrap || !box) { return; }
+		syncMulti();
 		var on = multiOn();
 		box.hidden = !on; if (single) { single.hidden = on; }
 		var used = {}; cart.forEach(function (l) { if (hasTo(l)) { used[l.to] = (used[l.to] || 0) + l.qty; } });
