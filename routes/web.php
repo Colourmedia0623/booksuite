@@ -394,6 +394,8 @@ Route::middleware('auth')->group(function () {
             Route::post('/shop/inventory/{item}', [\App\Http\Controllers\App\ProductsController::class, 'adjust'])->name('shop.inventory.adjust');
             Route::get('/shop-orders', [\App\Http\Controllers\App\ShopOrdersController::class, 'index'])->name('shop-orders');
             Route::get('/shop-orders/pick', [\App\Http\Controllers\App\ShopOrdersController::class, 'pick'])->name('shop-orders.pick');
+            Route::get('/shop-orders/board', [\App\Http\Controllers\App\ShopOrdersController::class, 'board'])->name('shop-orders.board');
+            Route::get('/shop-orders/{order}', [\App\Http\Controllers\App\ShopOrdersController::class, 'show'])->whereNumber('order')->name('shop-orders.show');
             Route::post('/shop-orders/{order}/packed', [\App\Http\Controllers\App\ShopOrdersController::class, 'packed'])->name('shop-orders.packed');
             Route::post('/shop-orders/{order}/sent', [\App\Http\Controllers\App\ShopOrdersController::class, 'sent'])->name('shop-orders.sent');
             Route::post('/shop-orders/{order}/parcels/{parcel}/packed', [\App\Http\Controllers\App\ShopOrdersController::class, 'parcelPacked'])->whereNumber('parcel')->name('shop-orders.parcel.packed');

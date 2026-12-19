@@ -18,7 +18,70 @@ class ShopOrdersController extends Controller
 {
     public const TABS = ['pack' => 'To pack', 'packed' => 'Packed', 'sent' => 'Sent or collected', 'cancelled' => 'Cancelled and refunded'];
 
+    /**
+     * All shop orders as a table: a summary of the period at the top (with the period before to compare), then
+     * search and filters, then one row per order. Opening a row shows the order to pack and send.
+     */
     public function index(Request $request, Restaurant $restaurant)
+    {
+        $days = in_array((int) $request->query('days'), [1, 7, 30, 90, 365], true) ? (int) $request->query('days') : 7;
+        $tz = $restaurant->timezone ?: config('app.timezone');
+        $to = now(); $from = now()->subDays($days); $prevFrom = now()->subDays($days * 2);
+        $period = fn ($a, $b) => $this->orders($restaurant)->whereBetween('created_at', [$a, $b]);
+        $stats = function ($a, $b) use ($period) {
+            $os = $period($a, $b)->withSum('items', 'qty')->get();
+            $sent = $os->filter(fn ($o) => $o->dispatched_at || $o->status === 'done');
+            $hrs = $sent->filter(fn ($o) => $o->dispatched_at)->map(fn ($o) => $o->created_at->diffInMinutes($o->dispatched_at) / 60);
+            return ['orders' => $os->count(), 'sales' => (int) $os->where('status', '!=', 'cancelled')->sum('total_pence'), 'items' => (int) $os->sum('items_sum_qty'),
+                'refunds' => (int) $os->sum('refunded_pence'), 'sent' => $sent->count(), 'hours' => $hrs->count() ? round($hrs->avg(), 1) : null];
+        };
+        $now = $stats($from, $to); $before = $stats($prevFrom, $from);
+        // A tiny line per figure: day by day over the period.
+        $spark = [];
+        $byDay = $period($from, $to)->withSum('items', 'qty')->get()->groupBy(fn ($o) => $o->created_at->timezone($tz)->format('Y-m-d'));
+        for ($i = min($days, 90) - 1; $i >= 0; $i--) {
+            $dkey = now()->timezone($tz)->subDays($i)->format('Y-m-d'); $g = $byDay[$dkey] ?? collect();
+            $spark['orders'][] = $g->count(); $spark['sales'][] = (int) $g->where('status', '!=', 'cancelled')->sum('total_pence');
+            $spark['items'][] = (int) $g->sum('items_sum_qty'); $spark['refunds'][] = (int) $g->sum('refunded_pence');
+            $spark['sent'][] = $g->filter(fn ($o) => $o->dispatched_at || $o->status === 'done')->count();
+        }
+        // The list: search, status, shop and dates.
+        $status = (string) $request->query('status', 'all');
+        $q = $this->orders($restaurant)->with(['shop', 'parcels'])->withSum('items', 'qty');
+        if ($s = trim((string) $request->query('q'))) {
+            $q->where(fn ($w) => $w->where('number', ltrim($s, '#'))->orWhere('name', 'like', '%' . $s . '%')->orWhere('email', 'like', '%' . $s . '%')
+                ->orWhere('postcode', 'like', '%' . str_replace(' ', '', $s) . '%')->orWhere('phone', 'like', '%' . $s . '%'));
+        }
+        match ($status) {
+            'pack' => $q->whereIn('status', ['new', 'preparing'])->whereNull('packed_at'),
+            'packed' => $q->whereNotNull('packed_at')->whereNull('dispatched_at')->whereIn('status', ['new', 'preparing', 'ready'])->where(fn ($w) => $w->where('type', 'post')->orWhere('status', '!=', 'ready')),
+            'ready' => $q->where('status', 'ready')->where('type', '!=', 'post'),
+            'sent' => $q->where(fn ($w) => $w->where('status', 'done')->orWhereNotNull('dispatched_at')),
+            'cancelled' => $q->where(fn ($w) => $w->where('status', 'cancelled')->orWhere('refunded_pence', '>', 0)),
+            'unpaid' => $q->where('paid', '!=', 'paid')->where('status', '!=', 'cancelled'),
+            default => null,
+        };
+        if ($request->query('shop')) { $q->where('shop_id', (int) $request->query('shop')); }
+        if ($request->query('type')) { $q->where('type', (string) $request->query('type')); }
+        if ($request->query('from')) { $q->whereDate('created_at', '>=', $request->query('from')); }
+        if ($request->query('to')) { $q->whereDate('created_at', '<=', $request->query('to')); }
+        $orders = $q->orderByDesc('id')->paginate(50)->withQueryString();
+        $toPack = $this->orders($restaurant)->whereIn('status', ['new', 'preparing'])->whereNull('packed_at')->count();
+        return view('app.shop-orders-list', ['restaurant' => $restaurant, 'orders' => $orders, 'days' => $days, 'now' => $now, 'before' => $before, 'spark' => $spark,
+            'status' => $status, 'shops' => $restaurant->shops()->get(), 'toPack' => $toPack, 'tz' => $tz]);
+    }
+
+    /** One order: everything to pick, pack and send it (and its sub-orders). */
+    public function show(Restaurant $restaurant, Order $order)
+    {
+        $this->mine($restaurant, $order);
+        $order->load(['items', 'shop', 'parcels']);
+        $tab = $order->status === 'cancelled' ? 'cancelled' : ($order->dispatched_at || $order->status === 'done' ? 'sent' : ($order->packed_at ? 'packed' : 'pack'));
+        return view('app.shop-order', ['restaurant' => $restaurant, 'o' => $order]);
+    }
+
+    /** The old board by stage (kept for picking a batch). */
+    public function board(Request $request, Restaurant $restaurant)
     {
         $tab = array_key_exists($request->query('tab'), self::TABS) ? $request->query('tab') : 'pack';
         $base = fn () => $this->orders($restaurant)->when($request->query('shop'), fn ($q, $s) => $q->where('shop_id', (int) $s));

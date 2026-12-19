@@ -3267,3 +3267,54 @@ p.ok { color: #2e6b3a; }
 
 .staff-link { margin: 0 0 10px; font-size: 13.5px; }
 .staff-link a { display: inline-block; padding: 6px 10px; border-radius: 8px; background: #eef0e8; font-weight: 600; text-decoration: none; }
+
+/* Shop orders: summary strip, filters and the table. */
+.kpis { display: flex; gap: 0; align-items: stretch; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 12px 6px; margin: 0 0 14px; overflow-x: auto; }
+.kpi-days { display: flex; align-items: center; padding: 0 10px; border-right: 1px solid var(--line); }
+.kpi-days select { border: 0; background: transparent; font: inherit; font-weight: 600; }
+.kpi { flex: 1 0 150px; padding: 2px 14px; display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto auto; column-gap: 8px; align-items: end; border-right: 1px solid var(--line); }
+.kpi:last-child { border-right: 0; }
+.kpi span { grid-column: 1 / -1; font-size: 13px; color: var(--ink-3); }
+.kpi b { font-size: 16px; white-space: nowrap; }
+.kpi b small { font-size: 12px; font-weight: 600; margin-left: 4px; }
+.kpi-up { color: #2f7a4b; } .kpi-down { color: #a3483d; }
+.kpi-line { width: 76px; height: 24px; }
+.kpi-line polyline { fill: none; stroke: #4c8fd6; stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
+.olist-filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 10px; }
+.olist-filters .input { width: auto; }
+.olist-wrap { background: #fff; border: 1px solid var(--line); border-radius: 14px; overflow-x: auto; }
+.olist-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.olist-table th { text-align: left; font-weight: 600; font-size: 13px; color: var(--ink-3); padding: 10px 10px; border-bottom: 1px solid var(--line); background: #faf9f6; white-space: nowrap; }
+.olist-table td { padding: 9px 10px; border-bottom: 1px solid #f0ede6; white-space: nowrap; }
+.olist-table tr[data-href] { cursor: pointer; }
+.olist-table tr[data-href]:hover td { background: #fbfaf7; }
+.olist-table td a { color: inherit; text-decoration: none; }
+.olist-ship { max-width: 240px; overflow: hidden; text-overflow: ellipsis; }
+/* One shop order. */
+.od { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 22px; align-items: start; max-width: 1180px; }
+@media (max-width: 900px) { .od { grid-template-columns: 1fr; } }
+.od-head h1 { display: inline; font-size: 28px; margin: 0 8px 0 0; vertical-align: middle; }
+.od-head p { margin: 6px 0 16px; }
+.od-block { margin: 0 0 18px; }
+.od-block-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin: 0 0 8px; flex-wrap: wrap; }
+.od-block-head b { font-size: 16px; }
+.od-card { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 12px 16px; }
+.od-ship { margin: 0 0 8px; font-size: 14px; padding-bottom: 8px; border-bottom: 1px solid #f0ede6; }
+.od-msg { margin: 0 0 8px; font-size: 14px; }
+.od-item { display: grid; grid-template-columns: 44px 1fr auto auto; gap: 12px; align-items: center; padding: 8px 0; }
+.od-thumb { width: 44px; height: 44px; border-radius: 8px; border: 1px solid var(--line); overflow: hidden; background: #f5f3ee; }
+.od-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.od-item-main small { display: block; color: var(--ink-3); font-size: 12.5px; }
+.od-qty { font-size: 14px; color: var(--ink-3); }
+.od-send { display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; margin-top: 10px; padding-top: 10px; border-top: 1px solid #f0ede6; }
+.od-foot { margin: 8px 0 0; font-size: 13px; }
+.od-sums > div { display: grid; grid-template-columns: 110px 1fr auto; gap: 10px; padding: 5px 0; font-size: 14px; }
+.od-sums .od-total { font-weight: 700; border-top: 1px solid #f0ede6; padding-top: 8px; }
+.od-sums .od-paid { border-top: 1px solid #f0ede6; padding-top: 8px; }
+.od-timeline { list-style: none; margin: 0; padding: 0 0 0 14px; border-left: 2px solid var(--line); }
+.od-timeline li { position: relative; padding: 4px 0 10px 10px; font-size: 14px; display: flex; flex-direction: column; }
+.od-timeline li::before { content: ''; position: absolute; left: -20px; top: 9px; width: 10px; height: 10px; border-radius: 50%; background: #fff; border: 2px solid #b9b3a5; }
+.od-side-card { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 12px 16px; margin: 0 0 12px; }
+.od-side-card h2 { font-size: 17px; margin: 0 0 8px; } .od-side-card h3 { font-size: 14px; margin: 0 0 6px; }
+.od-side-card p { margin: 0 0 6px; font-size: 14px; }
+.od-addr { line-height: 1.5; }

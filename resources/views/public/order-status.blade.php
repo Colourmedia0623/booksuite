@@ -42,7 +42,7 @@
         $staff = auth()->user() && auth()->user()->roleAt($r);
         $adminTab = $o->status === 'cancelled' ? 'cancelled' : ($o->dispatched_at || $o->status === 'done' ? 'sent' : ($o->packed_at ? 'packed' : 'pack'));
       @endphp
-      @if ($staff)<p class="staff-link"><a href="{{ ($o->shop_id || $o->type === 'post') ? route('app.shop-orders', [$r, 'tab' => $adminTab]) . '#order-' . $o->id : route('app.orders', $r) }}">Staff: open this order in the admin →</a></p>@endif
+      @if ($staff)<p class="staff-link"><a href="{{ ($o->shop_id || $o->type === 'post') ? route('app.shop-orders.show', [$r, $o->id]) : route('app.orders', $r) }}">Staff: open this order in the admin →</a></p>@endif
       <div class="order-no"><span>Order number</span><b>{{ $o->number }}</b><small>Placed {{ $o->created_at?->timezone($r->timezone)->format('j M Y, g:ia') }}. Quote this if you need to get in touch.</small></div>
       <div class="olist">
         @foreach ($o->items as $i)<div class="bline"><div><b>{{ $i->qty }} × {{ $i->name }}</b>@if ($i->options)<br><small>{{ implode(', ', $i->options) }}</small>@endif @if ($i->notes)<br><small>“{{ $i->notes }}”</small>@endif @if ($i->shipLine())<br><small>Sending to: {{ $i->shipLine() }}</small>@endif</div><div></div><div class="bprice">{{ \App\Models\Booking::money($i->lineTotal()) }}</div></div>@endforeach

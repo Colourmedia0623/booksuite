@@ -75,7 +75,7 @@
       @endif
       @if ($shopOrders->count())
         <p class="lbl" style="margin:10px 0 4px">Shop orders</p>
-        <ul style="margin:0 0 0 18px;padding:0;font-size:14px">@foreach ($shopOrders as $so)<li><a href="{{ route('app.shop-orders', [$restaurant, 'tab' => $so->status === 'cancelled' ? 'cancelled' : ($so->dispatched_at || $so->status === 'done' ? 'sent' : ($so->packed_at ? 'packed' : 'pack'))]) }}#order-{{ $so->id }}">Order #{{ $so->number }}</a> · {{ $so->created_at->format('j M Y') }} · {{ \App\Models\Booking::money($so->total_pence) }}@if ($so->parcels_count) · {{ $so->parcels_count }} sub-orders @endif</li>@endforeach</ul>
+        <ul style="margin:0 0 0 18px;padding:0;font-size:14px">@foreach ($shopOrders as $so)<li><a href="{{ route('app.shop-orders.show', [$restaurant, $so->id]) }}">Order #{{ $so->number }}</a> · {{ $so->created_at->format('j M Y') }} · {{ \App\Models\Booking::money($so->total_pence) }}@if ($so->parcels_count) · {{ $so->parcels_count }} sub-orders @endif</li>@endforeach</ul>
       @endif
     </div>
     @endif

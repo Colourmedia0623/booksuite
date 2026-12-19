@@ -1,0 +1,104 @@
+@extends('layouts.app')
+@section('title', 'Shop orders')
+@section('heading', 'Shop orders')
+@php
+  $r = $restaurant; $money = fn ($p) => \App\Models\Booking::money((int) $p);
+  $chg = function ($a, $b, $lowerIsBetter = false) {
+      if (! $b) { return $a ? ['new', 'up'] : ['', '']; }
+      $p = round(($a - $b) / $b * 100);
+      return [($p >= 0 ? '↗ ' : '↘ ') . abs($p) . '%', ($p >= 0) !== $lowerIsBetter ? 'up' : 'down'];
+  };
+  $line = function (array $vals) {
+      if (count($vals) < 2) { return ''; }
+      $max = max(max($vals), 1); $n = count($vals) - 1;
+      $pts = collect($vals)->map(fn ($v, $i) => round($i * 76 / $n, 1) . ',' . round(22 - $v / $max * 20, 1))->implode(' ');
+      return '<svg class="kpi-line" viewBox="0 0 76 24" aria-hidden="true"><polyline points="' . $pts . '"/></svg>';
+  };
+  $kpis = [
+    ['Orders', $now['orders'], $before['orders'], 'orders', false, fn ($v) => number_format($v)],
+    ['Sales', $now['sales'], $before['sales'], 'sales', false, $money],
+    ['Items ordered', $now['items'], $before['items'], 'items', false, fn ($v) => number_format($v)],
+    ['Refunds', $now['refunds'], $before['refunds'], 'refunds', true, fn ($v) => $v ? '−' . \App\Models\Booking::money($v) : '£0'],
+    ['Sent or collected', $now['sent'], $before['sent'], 'sent', false, fn ($v) => number_format($v)],
+    ['Order to sent', $now['hours'], $before['hours'], null, true, fn ($v) => $v === null ? '–' : ($v >= 48 ? round($v / 24, 1) . ' days' : $v . ' hours')],
+  ];
+  $statusOpts = ['all' => 'All', 'pack' => 'To pack', 'packed' => 'Packed', 'ready' => 'Ready to collect', 'sent' => 'Sent or collected', 'unpaid' => 'Not paid', 'cancelled' => 'Cancelled or refunded'];
+  $tz = $tz ?? config('app.timezone');
+  $dateLabel = function ($t) use ($tz) {
+      $d = $t->copy()->timezone($tz); $today = now()->timezone($tz);
+      return ($d->isSameDay($today) ? 'Today' : ($d->isSameDay($today->copy()->subDay()) ? 'Yesterday' : $d->format('j M'))) . ' at ' . $d->format('H:i');
+  };
+@endphp
+@section('actions')
+  <a class="btn btn-ghost" href="{{ route('app.shop-orders.pick', $r) }}" target="_blank" rel="noopener">@include('partials.icon', ['name' => 'print']) Picking list{{ $toPack ? ' (' . $toPack . ' to pack)' : '' }}</a>
+@endsection
+@section('content')
+<div class="kpis">
+  <form method="get" class="kpi-days"><select name="days" onchange="this.form.submit()" aria-label="Period">@foreach ([1 => 'Today', 7 => '7 days', 30 => '30 days', 90 => '90 days', 365 => '12 months'] as $v => $l)<option value="{{ $v }}" @selected($days === $v)>{{ $l }}</option>@endforeach</select></form>
+  @foreach ($kpis as [$label, $v, $b, $sp, $lower, $fmt])
+    @php [$txt, $dir] = $v === null ? ['', ''] : $chg((float) $v, (float) $b, $lower); @endphp
+    <div class="kpi"><span>{{ $label }}</span><b>{{ $fmt($v) }} @if ($txt)<small class="kpi-{{ $dir }}">{{ $txt }}</small>@endif</b>@if ($sp){!! $line($spark[$sp] ?? []) !!}@endif</div>
+  @endforeach
+</div>
+
+<form method="get" class="olist-filters">
+  <input type="hidden" name="days" value="{{ $days }}">
+  <select name="status" class="input" onchange="this.form.submit()" aria-label="Status">@foreach ($statusOpts as $k => $l)<option value="{{ $k }}" @selected($status === $k)>{{ $l }}</option>@endforeach</select>
+  <input type="search" name="q" class="input" value="{{ request('q') }}" placeholder="Search order number, customer, email or postcode" style="flex:1;min-width:220px">
+  @if ($shops->count() > 1)<select name="shop" class="input" onchange="this.form.submit()" aria-label="Shop"><option value="">Every shop</option>@foreach ($shops as $s)<option value="{{ $s->id }}" @selected((int) request('shop') === $s->id)>{{ $s->name }}</option>@endforeach</select>@endif
+  <select name="type" class="input" onchange="this.form.submit()" aria-label="How it goes"><option value="">Any delivery</option>@foreach (['post' => 'By post', 'delivery' => 'Local delivery', 'collection' => 'Collection'] as $k => $l)<option value="{{ $k }}" @selected(request('type') === $k)>{{ $l }}</option>@endforeach</select>
+  <input type="date" name="from" class="input" value="{{ request('from') }}" aria-label="From"><input type="date" name="to" class="input" value="{{ request('to') }}" aria-label="To">
+  <button class="btn btn-ghost">Filter</button>
+</form>
+
+<form method="get" action="{{ route('app.shop-orders.pick', $r) }}" target="_blank" data-picked>
+<div class="olist-wrap">
+<table class="olist-table">
+  <thead><tr>
+    <th style="width:34px"><input type="checkbox" data-all aria-label="Tick every order"></th>
+    <th>Order</th><th>Date</th><th>Customer</th><th>Shop</th><th style="text-align:right">Total</th><th>Payment</th><th>Sending</th><th>Items</th><th>Delivery</th>
+  </tr></thead>
+  <tbody>
+  @forelse ($orders as $o)
+    @php
+      $sent = $o->parcels->whereNotNull('dispatched_at')->count();
+      $state = $o->status === 'cancelled' ? ['Cancelled', 'badge-cancelled'] : ($o->dispatched_at || $o->status === 'done' ? [$o->type === 'post' ? 'Sent' : ($o->type === 'delivery' ? 'Delivered' : 'Collected'), 'badge-confirmed']
+        : ($sent ? ['Partly sent ' . $sent . '/' . $o->parcels->count(), 'badge-pending'] : ($o->status === 'ready' ? ['Ready', ''] : ($o->packed_at ? ['Packed', ''] : ['To pack', 'badge-pending']))));
+      $pay = $o->paid === 'paid' ? ($o->refunded_pence ? ['Part refunded', 'badge-pending'] : ['Paid', 'badge-confirmed']) : ($o->paid === 'refunded' ? ['Refunded', 'badge-cancelled'] : ['To pay', 'badge-pending']);
+      $ship = $o->type === 'post' ? (count((array) $o->shipping) > 1 ? count($o->shipping) . ' addresses' : ($o->shipping[0]['name'] ?? 'By post')) : ($o->type === 'delivery' ? 'Local delivery' . ($o->collect_at ? ', ' . $o->collect_at->format('D j M H:i') : '') : 'Collect' . ($o->collect_at ? ', ' . $o->collect_at->format('D j M H:i') : ''));
+      $n = (int) $o->items_sum_qty;
+    @endphp
+    <tr data-href="{{ route('app.shop-orders.show', [$r, $o]) }}">
+      <td><input type="checkbox" name="o[]" value="{{ $o->id }}" aria-label="Tick order {{ $o->number }}"></td>
+      <td><a href="{{ route('app.shop-orders.show', [$r, $o]) }}"><b>#{{ $o->number }}</b></a>@if ($o->parcels->count())<small class="muted"> · {{ $o->parcels->count() }} sub-orders</small>@endif @if ($o->notes)<span title="{{ $o->notes }}" aria-label="Has a note">📝</span>@endif</td>
+      <td>{{ $dateLabel($o->created_at) }}</td>
+      <td>{{ $o->name }}</td>
+      <td>{{ $o->shop?->name ?? '–' }}</td>
+      <td style="text-align:right">{{ $money($o->total_pence) }}</td>
+      <td><span class="badge {{ $pay[1] }}">{{ $pay[0] }}</span></td>
+      <td><span class="badge {{ $state[1] }}">{{ $state[0] }}</span></td>
+      <td>{{ $n }} {{ $n === 1 ? 'item' : 'items' }}</td>
+      <td class="olist-ship">{{ $ship }}</td>
+    </tr>
+  @empty
+    <tr><td colspan="10" class="muted" style="text-align:center;padding:30px">No orders match. New shop orders arrive here.</td></tr>
+  @endforelse
+  </tbody>
+</table>
+</div>
+<div class="row" style="gap:8px;margin-top:10px;align-items:center" data-bulk hidden><button class="btn btn-ghost btn-sm">@include('partials.icon', ['name' => 'print']) Picking list for ticked</button><span class="muted" data-bulk-n style="font-size:13.5px"></span></div>
+</form>
+{{ $orders->links('partials.pager') }}
+<p class="muted" style="font-size:13px;margin-top:14px"><a href="{{ route('app.shop-orders.board', $r) }}">Packing board</a>: orders as cards by stage, to pack and send several in a row.</p>
+<script>
+(function () {
+  document.querySelectorAll('tr[data-href]').forEach(function (tr) {
+    tr.addEventListener('click', function (e) { if (e.target.closest('a, input, button, label')) { return; } location.href = tr.getAttribute('data-href'); });
+  });
+  var f = document.querySelector('[data-picked]'), all = f.querySelector('[data-all]'), bulk = f.querySelector('[data-bulk]');
+  function upd() { var n = f.querySelectorAll('input[name="o[]"]:checked').length; bulk.hidden = !n; f.querySelector('[data-bulk-n]').textContent = n + (n === 1 ? ' order ticked' : ' orders ticked'); }
+  all.addEventListener('change', function () { f.querySelectorAll('input[name="o[]"]').forEach(function (c) { c.checked = all.checked; }); upd(); });
+  f.addEventListener('change', upd);
+})();
+</script>
+@endsection

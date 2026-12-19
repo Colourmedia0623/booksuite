@@ -6,19 +6,23 @@
   <a class="btn btn-ghost" href="{{ route('app.shop-orders.pick', $r) }}" target="_blank" rel="noopener">@include('partials.icon', ['name' => 'print']) Picking list</a>
 @endsection
 @section('content')
+@if (isset($single))
+  <p style="margin:0 0 12px"><a href="{{ route('app.shop-orders', $r) }}">← All shop orders</a></p>
+@else
 <div class="row" style="justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px">
   <nav class="tabs">
     @foreach (\App\Http\Controllers\App\ShopOrdersController::TABS as $k => $label)
-      <a href="{{ route('app.shop-orders', [$r, 'tab' => $k, 'shop' => request('shop')]) }}" class="{{ $tab === $k ? 'on' : '' }}">{{ $label }}@if (isset($counts[$k]) && $counts[$k]) ({{ $counts[$k] }})@endif</a>
+      <a href="{{ route('app.shop-orders.board', [$r, 'tab' => $k, 'shop' => request('shop')]) }}" class="{{ $tab === $k ? 'on' : '' }}">{{ $label }}@if (isset($counts[$k]) && $counts[$k]) ({{ $counts[$k] }})@endif</a>
     @endforeach
   </nav>
   @if ($shops->count() > 1)
     <form method="get" class="row prod-search"><input type="hidden" name="tab" value="{{ $tab }}"><select class="input" name="shop" onchange="this.form.submit()"><option value="">Every shop</option>@foreach ($shops as $s)<option value="{{ $s->id }}" @selected((int) request('shop') === $s->id)>{{ $s->name }}</option>@endforeach</select></form>
   @endif
 </div>
+@endif
 @if ($errors->any())<div class="notice notice-warn">{{ $errors->first() }}</div>@endif
 
-@if ($tab === 'pack' && $orders->count())
+@if ($tab === 'pack' && $orders->count() && ! isset($single))
   <form method="get" action="{{ route('app.shop-orders.pick', $r) }}" target="_blank" class="row" style="gap:8px;align-items:center;margin-bottom:10px" data-pickform>
     <span class="muted" style="font-size:13.5px">Tick orders for a picking list of just those, or print the list for everything to pack.</span>
     <button class="btn btn-ghost btn-sm">@include('partials.icon', ['name' => 'print']) Picking list for ticked</button>
