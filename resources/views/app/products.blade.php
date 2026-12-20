@@ -57,6 +57,7 @@ document.querySelectorAll('[data-post-toggle]').forEach(function (c) { c.addEven
         <label class="check"><input type="checkbox" name="post_on" value="1" @checked($sh->post_on) data-post-toggle> By post: we send it anywhere in the UK</label>
       </div>
       <div class="grid-2">
+        <label class="field"><span>Dispatch cut-off, by post <small>(e.g. 14:00: ordered before it goes out today, after it the next working day. Blank: next working day)</small></span><input type="time" name="dispatch_cutoff" value="{{ old('dispatch_cutoff', $sh->dispatch_cutoff) }}" style="max-width:160px"></label>
         <label class="field"><span>Notice needed for collection <small>(hours, blank: same as your takeaway)</small></span><input type="number" name="notice_hours" min="0" max="720" value="{{ $sh->notice_hours }}" placeholder="e.g. 24 for hampers"></label>
         <label class="field"><span>Customers can order up to <small>(days ahead, blank: same as your takeaway)</small></span><input type="number" name="days_ahead" min="0" max="90" value="{{ $sh->days_ahead }}" placeholder="e.g. 30"></label>
       </div>

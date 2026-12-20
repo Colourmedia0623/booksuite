@@ -181,11 +181,13 @@
 			// A hamper lists what's inside it, one thing per line; other things keep their choices on one line.
 			var isHamper = isHamperLine(l);
 			var list = l.labels.length ? l.labels : (l.inside || []);
+			// The same thing twice in a hamper reads "Cheddar ×2".
+			list = list.reduce(function (acc, x) { var f = acc.filter(function (y) { return y[0] === x; })[0]; if (f) { f[1]++; } else { acc.push([x, 1]); } return acc; }, []).map(function (y) { return y[1] > 1 ? y[0] + ' ×' + y[1] : y[0]; });
 			var inside = isHamper && list.length ? '<ul class="bl-contents" aria-label="What’s inside">' + list.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : (l.labels.length ? '<br><small>' + esc(l.labels.join(', ')) + '</small>' : '');
 			var extras = '';
 			// Sent by post: when to send it (so a gift arrives on time). Different dates make separate parcels.
 			if (isHamper && mode() === 'post' && shipDays && shipDays.length) {
-				extras += '<label class="bl-to"><span>Dispatch on</span><select data-ship-on="' + i + '"><option value="">As soon as possible</option>' + shipDays.map(function (d) { return '<option value="' + d[0] + '"' + (l.ship_on === d[0] ? ' selected' : '') + '>' + esc(d[1]) + '</option>'; }).join('') + '</select></label>';
+				extras += '<label class="bl-to"><span>Dispatch on' + (shipCut ? ' <small class="muted">(order by ' + esc(shipCut) + ' to send the same working day)</small>' : '') + '</span><select data-ship-on="' + i + '"><option value="">As soon as possible (' + esc(shipDays[0][1] === shipToday() ? 'today' : shipDays[0][1]) + ')</option>' + shipDays.map(function (d) { return '<option value="' + d[0] + '"' + (l.ship_on === d[0] ? ' selected' : '') + '>' + esc(d[1]) + '</option>'; }).join('') + '</select></label>';
 			}
 			if (isHamper) {
 				extras += '<label class="bl-gift"><span>Gift message</span><input data-gift="' + i + '" maxlength="200" value="' + esc(l.notes || '') + '" placeholder="e.g. Happy Christmas, love from us all"></label>';
@@ -225,6 +227,8 @@
 	}
 	function fromBook(b) { return joinDrop({ first: b.first || '', last: b.last || '', line1: b.line1 || '', line2: b.line2 || '', town: b.town || '', county: b.county || '', postcode: b.postcode || '' }); }
 	var drops = [], multi = false, askRm = null, splitAsk = null;
+	var shipCut = (document.querySelector('[data-order]') || { getAttribute: function () { return null; } }).getAttribute('data-ship-cutoff');
+	function shipToday() { var d = new Date(); return ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getDay()] + ' ' + d.getDate() + ' ' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.getMonth()]; }
 	var shipDays = []; try { shipDays = JSON.parse(root.getAttribute('data-ship-days') || '[]'); } catch (e) { shipDays = []; }
 	function multiOn() { return multi && mode() === 'post'; }
 	// A signed-in customer's address book: pick one instead of typing it.
@@ -402,9 +406,19 @@
 	function fillGroup(item) { var gi = -1; (item.options || []).forEach(function (g, i) { if (gi < 0 && g.max >= 3 && g.choices.length > 6) { gi = i; } }); return gi; }
 	function hChoice(name) { if (!H) { return -1; } var n = name.replace(/\s*\(.*\)\s*$/, '').toLowerCase(); return H.grp.choices.findIndex(function (c) { return c.name.replace(/\s*\(.*\)\s*$/, '').toLowerCase() === n; }); }
 	/** A collection limit this choice would go over (e.g. at most 2 from White wine), or null. */
+	function hCount(ci) { return H ? H.picked.filter(function (p) { return p === ci; }).length : 0; }
+	/** What's in it, the same thing grouped: "Cheddar ×2". */
+	function hGrouped() { var seen = [], out = []; H.picked.forEach(function (ci) { if (seen.indexOf(ci) < 0) { seen.push(ci); out.push([ci, hCount(ci)]); } }); return out; }
 	function hCap(ci) {
-		if (!H || H.picked.indexOf(ci) >= 0) { return null; }
+		if (!H) { return null; }
 		return (H.grp.limits || []).filter(function (lim) { return lim.choices.indexOf(ci) >= 0 && H.picked.filter(function (p) { return lim.choices.indexOf(p) >= 0; }).length >= lim.max; })[0] || null;
+	}
+	/** "−" beside Add, with how many are in, while the hamper has one or more of it. */
+	function hMinus(b, ci, cnt) {
+		var box = b.parentNode, m = box.querySelector('[data-hminus]');
+		if (!cnt) { if (m) { m.parentNode.remove(); } return; }
+		if (!m) { var w = document.createElement('span'); w.className = 'hm'; w.innerHTML = '<button type="button" class="btn btn-ghost btn-sm" data-hminus aria-label="One fewer">−</button><b data-hn></b>'; box.insertBefore(w, b); m = w.querySelector('[data-hminus]'); }
+		m.setAttribute('data-hminus', ci); m.parentNode.querySelector('[data-hn]').textContent = cnt + ' in';
 	}
 	function hTotal() { var t = H.item.price; H.picked.forEach(function (ci) { t += H.grp.choices[ci].price_pence; }); H.extras.forEach(function (x) { t += H.item.options[x[0]].choices[x[1]].price_pence; }); return t; }
 	/** Line the bar up with the shop list's column, at the bottom of the screen. */
@@ -424,7 +438,9 @@
 			var it = JSON.parse(b.getAttribute('data-add')), ci = hChoice(it.name), row = b.closest('.pm-item'), isIn = ci >= 0 && H.picked.indexOf(ci) >= 0;
 			row.classList.toggle('h-ok', ci >= 0); row.classList.toggle('h-in', isIn); row.classList.toggle('h-no', ci < 0);
 			var cap = ci >= 0 ? hCap(ci) : null;
-			b.textContent = ci < 0 ? 'Add' : (isIn ? 'In ✓' : (cap ? 'Max ' + cap.max : 'Add')); b.disabled = ci < 0 || (!isIn && (left <= 0 || !!cap));
+			var cnt = ci >= 0 ? hCount(ci) : 0;
+			b.textContent = ci < 0 ? 'Add' : (cap ? 'Max ' + cap.max : (left <= 0 ? (cnt ? cnt + ' in ✓' : 'Full') : (cnt ? 'Add another' : 'Add'))); b.disabled = ci < 0 || left <= 0 || !!cap;
+			hMinus(b, ci, cnt);
 			b.title = cap ? 'This hamper takes at most ' + cap.max + ' from ' + cap.name : '';
 		});
 		$$('.pm-sec').forEach(function (sec) { sec.classList.toggle('bf-empty', !$$('.pm-item.h-ok', sec).length); });
@@ -436,7 +452,7 @@
 			if (!panel) { panel = document.createElement('div'); panel.className = 'gs3'; panel.setAttribute('data-gs3', ''); var bar = $('[data-gsteps]'); bar.parentNode.insertBefore(panel, bar.nextSibling); }
 			var groups = H.item.options.map(function (g, gi) { return [g, gi]; }).filter(function (x) { return x[1] !== H.gi; });
 			panel.innerHTML = '<h3>' + esc(H.item.name) + ' · ' + money(hTotal()) + '</h3>'
-				+ '<p class="muted gs3-in">In it: ' + H.picked.map(function (ci) { return esc(H.grp.choices[ci].name); }).join(', ') + '</p>'
+				+ '<p class="muted gs3-in">In it: ' + hGrouped().map(function (x) { return esc(H.grp.choices[x[0]].name) + (x[1] > 1 ? ' ×' + x[1] : ''); }).join(', ') + '</p>'
 				+ groups.map(function (x) {
 					var g = x[0], gi = x[1];
 					return '<fieldset class="gs3-g"><legend>' + esc(g.name) + ' <small>' + (g.max === 1 ? 'choose one' : 'optional') + '</small></legend><div class="hbar-chips">'
@@ -454,8 +470,15 @@
 			+ '<button type="button" class="btn btn-ghost btn-sm" data-g="back1">← Change basket</button><button type="button" class="btn btn-primary btn-sm" data-g="next"' + (H.picked.length >= min ? '' : ' disabled') + '>Next: ribbon and card →</button></div>'
 			+ '<div class="hbar-bar"><i style="width:' + Math.round(H.picked.length * 100 / H.grp.max) + '%"></i></div>'
 			+ ((H.grp.limits || []).length ? '<p class="hbar-lim">' + H.grp.limits.map(function (lim) { var n = H.picked.filter(function (p) { return lim.choices.indexOf(p) >= 0; }).length; return esc(lim.name) + ': ' + n + ' of ' + lim.max; }).join(' · ') + '</p>' : '')
-			+ (H.picked.length ? '<div class="hbar-in">' + H.picked.map(function (ci) { return '<button type="button" data-hout="' + ci + '">' + esc(H.grp.choices[ci].name) + ' ×</button>'; }).join('') + '</div>' : '');
+			+ (H.picked.length ? '<div class="hbar-in">' + hGrouped().map(function (x) { var ci = x[0]; return '<button type="button" data-hout="' + ci + '" title="Take one out">' + esc(H.grp.choices[ci].name) + (x[1] > 1 ? ' (' + x[1] + ')' : '') + ' ×</button>'; }).join('') + '</div>' : '');
 	}
+	// "−" beside a thing in the hamper: one fewer of it.
+	document.addEventListener('click', function (e) {
+		var m = e.target.closest('[data-hminus]'); if (!m || !H) { return; }
+		e.preventDefault(); e.stopPropagation();
+		var k = H.picked.lastIndexOf(+m.getAttribute('data-hminus')); if (k >= 0) { H.picked.splice(k, 1); }
+		hRender();
+	}, true);
 	document.addEventListener('click', function (e) {
 		if (!H || !stepsOn()) { return; }
 		var t = e.target.closest('[data-g],[data-gx]'); if (!t) { return; }
@@ -493,7 +516,9 @@
 			var it = JSON.parse(b.getAttribute('data-add')), ci = hChoice(it.name), row = b.closest('.pm-item'), isIn = ci >= 0 && H.picked.indexOf(ci) >= 0;
 			row.classList.toggle('h-ok', ci >= 0); row.classList.toggle('h-in', isIn); row.classList.toggle('h-no', ci < 0);
 			var cap = ci >= 0 ? hCap(ci) : null;
-			b.textContent = ci < 0 ? 'Add' : (isIn ? 'In hamper ✓' : (cap ? 'Max ' + cap.max : 'Add to hamper')); b.disabled = ci < 0 || (!isIn && (left <= 0 || !!cap));
+			var cnt = ci >= 0 ? hCount(ci) : 0;
+			b.textContent = ci < 0 ? 'Add' : (cap ? 'Max ' + cap.max : (left <= 0 ? (cnt ? cnt + ' in ✓' : 'Full') : (cnt ? 'Add another' : 'Add'))); b.disabled = ci < 0 || left <= 0 || !!cap;
+			hMinus(b, ci, cnt);
 			b.title = cap ? 'This hamper takes at most ' + cap.max + ' from ' + cap.name : '';
 		});
 		if (!hbar) {
@@ -510,7 +535,7 @@
 			+ '<button type="button" class="btn btn-ghost btn-sm" data-h="cancel">Cancel</button><button type="button" class="btn btn-primary btn-sm" data-h="done"' + (H.picked.length ? '' : ' disabled') + '>Add hamper to basket</button></div>'
 			+ '<div class="hbar-bar"><i style="width:' + Math.round(H.picked.length * 100 / H.grp.max) + '%"></i></div>'
 			+ ((H.grp.limits || []).length ? '<p class="hbar-lim">' + H.grp.limits.map(function (lim) { var n = H.picked.filter(function (p) { return lim.choices.indexOf(p) >= 0; }).length; return esc(lim.name) + ': ' + n + ' of ' + lim.max; }).join(' · ') + '</p>' : '')
-			+ (H.picked.length ? '<div class="hbar-in">' + H.picked.map(function (ci) { return '<button type="button" data-hout="' + ci + '">' + esc(H.grp.choices[ci].name) + ' ×</button>'; }).join('') + '</div>' : '')
+			+ (H.picked.length ? '<div class="hbar-in">' + hGrouped().map(function (x) { var ci = x[0]; return '<button type="button" data-hout="' + ci + '" title="Take one out">' + esc(H.grp.choices[ci].name) + (x[1] > 1 ? ' (' + x[1] + ')' : '') + ' ×</button>'; }).join('') + '</div>' : '')
 			+ '<details class="hbar-more"><summary>More for your hamper, finishing touches and gift message</summary>'
 			+ (extra.length ? '<p>Also from our shelves:</p><div class="hbar-chips">' + extra.map(function (x) { var on = H.picked.indexOf(x[1]) >= 0; return '<button type="button" class="' + (on ? 'on' : '') + '" data-hin="' + x[1] + '"' + (!on && (left <= 0 || hCap(x[1])) ? ' disabled' : '') + '>' + esc(x[0].name) + (x[0].price_pence ? ' <small>+' + money(x[0].price_pence) + '</small>' : '') + '</button>'; }).join('') + '</div>' : '')
 			+ (touches.length ? '<p>Finishing touches:</p><div class="hbar-chips">' + touches.map(function (t) { var on = H.extras.some(function (e) { return e[0] === t[0] && e[1] === t[1]; }); return '<button type="button" class="' + (on ? 'on' : '') + '" data-hx="' + t[0] + ':' + t[1] + '">' + esc(t[2].name) + (t[2].price_pence ? ' <small>+' + money(t[2].price_pence) + '</small>' : '') + '</button>'; }).join('') + '</div>' : '')
@@ -522,8 +547,8 @@
 		var t = e.target.closest('[data-h],[data-hout],[data-hin],[data-hx]');
 		if (!t || !hbar || !hbar.contains(t)) { return; }
 		if (t.hasAttribute('data-hout') || t.hasAttribute('data-hin')) {
-			var ci = +(t.getAttribute('data-hout') || t.getAttribute('data-hin')), k = H.picked.indexOf(ci);
-			if (k >= 0) { H.picked.splice(k, 1); } else if (H.picked.length < H.grp.max && !hCap(ci)) { H.picked.push(ci); }
+			var ci = +(t.getAttribute('data-hout') || t.getAttribute('data-hin')), k = H.picked.lastIndexOf(ci);
+			if (t.hasAttribute('data-hout')) { if (k >= 0) { H.picked.splice(k, 1); } } else if (k >= 0) { H.picked.splice(k, 1); } else if (H.picked.length < H.grp.max && !hCap(ci)) { H.picked.push(ci); }
 		} else if (t.hasAttribute('data-hx')) {
 			var p = t.getAttribute('data-hx').split(':').map(Number), j = H.extras.findIndex(function (x) { return x[0] === p[0] && x[1] === p[1]; });
 			if (j >= 0) { H.extras.splice(j, 1); } else { H.extras.push(p); }
@@ -563,7 +588,7 @@
 			var item = JSON.parse(b.getAttribute('data-add'));
 			if (H) {
 				var hc = hChoice(item.name);
-				if (hc >= 0) { var k = H.picked.indexOf(hc); if (k >= 0) { H.picked.splice(k, 1); } else if (H.picked.length < H.grp.max && !hCap(hc)) { H.picked.push(hc); } hRender(); return; }
+				if (hc >= 0) { if (H.picked.length < H.grp.max && !hCap(hc)) { H.picked.push(hc); } hRender(); return; }
 			}
 			var fg = fillGroup(item);
 			if (fg >= 0) {

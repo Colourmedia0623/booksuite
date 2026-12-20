@@ -35,7 +35,7 @@
 @else
 <div class="bookpage">
 @endif
-  <div class="bookcard menucard ordercard {{ $modern ? 'om-card' : '' }}" data-order @if (! empty($shipDays)) data-ship-days="{{ json_encode(array_map(fn ($d) => [$d, \Carbon\Carbon::parse($d)->format('D j M')], $shipDays)) }}" @endif @if (($me ?? null) && ($bk = $me->addresses()->get())->count()) data-book="{{ json_encode($bk->map->forCheckout()->values()) }}" @endif data-type="{{ $type }}" data-table="{{ $type === 'room' ? $stay->token : $table?->order_code }}" data-post="{{ route('public.order.place', $r) }}" @php
+  <div class="bookcard menucard ordercard {{ $modern ? 'om-card' : '' }}" data-order @if (! empty($shipDays)) data-ship-days="{{ json_encode(array_map(fn ($d) => [$d, \Carbon\Carbon::parse($d)->format('D j M')], $shipDays)) }}" @if ($shopModel?->dispatch_cutoff) data-ship-cutoff="{{ \Carbon\Carbon::createFromFormat('H:i', $shopModel->dispatch_cutoff)->format('g:ia') }}" @endif @endif @if (($me ?? null) && ($bk = $me->addresses()->get())->count()) data-book="{{ json_encode($bk->map->forCheckout()->values()) }}" @endif data-type="{{ $type }}" data-table="{{ $type === 'room' ? $stay->token : $table?->order_code }}" data-post="{{ route('public.order.place', $r) }}" @php
     // Step by step hamper shop: step 2 shows the things to fill it with in their own collections (Wines & spirits, Cheese…).
     $fillGroups = false; $fillCols = collect();
     if ((int) ($shopModel?->basket_first) === \App\Models\Shop::BASKET_STEPS) {

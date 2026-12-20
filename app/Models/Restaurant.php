@@ -496,10 +496,15 @@ class Restaurant extends Model
     }
 
     /** Days a parcel can be sent on: weekdays from the next working day, up to 60 days ahead, not on closed dates. */
-    public function dispatchDays(int $ahead = 60): array
+    /**
+     * Days a parcel can be sent on: weekdays, not closed. With a cut-off ("14:00"), today counts while it's before
+     * the cut-off; after it, orders roll over to the next working day. Without one, the next working day is first.
+     */
+    public function dispatchDays(int $ahead = 60, ?string $cutoff = null): array
     {
         $out = [];
-        $d = $this->wallNow()->addDay();
+        $now = $this->wallNow();
+        $d = $cutoff && preg_match('/^\d{2}:\d{2}$/', $cutoff) && $now->format('H:i') < $cutoff ? $now->startOfDay() : $now->addDay()->startOfDay();
         for ($i = 0; $i < $ahead; $i++, $d = $d->addDay()) {
             if ($d->isWeekend() || $this->orderClosedOn($d->format('Y-m-d'))) { continue; }
             $out[] = $d->format('Y-m-d');

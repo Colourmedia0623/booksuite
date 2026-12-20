@@ -95,23 +95,25 @@ class Orders
             foreach ((array) ($row['opts'] ?? []) as $pair) {
                 [$g, $c] = [(int) ($pair[0] ?? -1), (int) ($pair[1] ?? -1)];
                 $choice = $item->options[$g]['choices'][$c] ?? null;
-                if (! $choice || isset($picked[$g][$c])) {
+                // A hamper can hold more than one of the same thing; other choices count once.
+                $repeat = ($item->options[$g]['name'] ?? '') === \App\Support\Hampers::FILL;
+                if (! $choice || (isset($picked[$g][$c]) && ! $repeat)) {
                     continue;
                 }
-                $picked[$g][$c] = true;
+                $picked[$g][$c] = ($picked[$g][$c] ?? 0) + 1;
                 $unit += (int) $choice['price_pence'];
                 $chosen[] = $choice['name'];
             }
             $tillKeep = $this->tillSale ? $item->tillGroups() : null;
             foreach ($item->options ?? [] as $g => $group) {
                 if ($tillKeep !== null && ! in_array($g, $tillKeep, true)) { continue; }
-                $n = count($picked[$g] ?? []);
+                $n = array_sum($picked[$g] ?? []);
                 if ($n < (int) $group['min'] || ($group['max'] && $n > (int) $group['max'])) {
                     throw ValidationException::withMessages(['cart' => 'Please choose ' . strtolower($group['name']) . ' for ' . $item->name . '.']);
                 }
                 // The most from one collection (e.g. two bottles of wine in this hamper).
                 foreach ((array) ($group['limits'] ?? []) as $lim) {
-                    $in = count(array_intersect(array_keys($picked[$g] ?? []), array_map('intval', (array) ($lim['choices'] ?? []))));
+                    $in = array_sum(array_intersect_key($picked[$g] ?? [], array_flip(array_map('intval', (array) ($lim['choices'] ?? [])))));
                     if ($in > (int) $lim['max']) {
                         throw ValidationException::withMessages(['cart' => 'The ' . $item->name . ' takes at most ' . (int) $lim['max'] . ' from ' . $lim['name'] . '. Please take ' . ($in - (int) $lim['max']) . ' out.']);
                     }

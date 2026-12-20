@@ -149,7 +149,7 @@ class MenuItem extends Model
     /** What the ingredients cost, in pence, for the plain dish (no options). */
     public function cost(?array $choices = null): float
     {
-        return (float) $this->recipe->filter(fn ($l) => $l->option === null || in_array($l->option, $choices ?? [], true))->sum(fn ($l) => $l->qty * ($l->stockItem?->unitCost() ?? 0));
+        return (float) $this->recipe->sum(fn ($l) => ($l->option === null ? 1 : count(array_keys($choices ?? [], $l->option, true))) * $l->qty * ($l->stockItem?->unitCost() ?? 0));
     }
 
     /** The price as customers see it: with VAT, without, or both (Tax & VAT settings). Customers always pay with VAT. */

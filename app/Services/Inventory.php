@@ -40,8 +40,10 @@ class Inventory
     {
         $out = [];
         foreach ($item->recipe as $l) {
-            if ($l->option === null || in_array($l->option, $choices, true)) {
-                $out[$l->stock_item_id] = ($out[$l->stock_item_id] ?? 0) + $l->qty;
+            // An option chosen twice (two of the same cheese in a hamper) uses its stock twice.
+            $times = $l->option === null ? 1 : count(array_keys($choices, $l->option, true));
+            if ($times) {
+                $out[$l->stock_item_id] = ($out[$l->stock_item_id] ?? 0) + $l->qty * $times;
             }
         }
         return $out;
