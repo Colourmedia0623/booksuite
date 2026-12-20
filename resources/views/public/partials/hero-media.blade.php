@@ -5,7 +5,7 @@
   $heroPics = array_map(fn ($p) => $disk->url($p), array_values(array_filter((array) $r->setting('hero_photos'))));
   if ($fallback && ! $heroPics) { $heroPics = [$fallback]; }
   // A collection's page shows the collection's own photo.
-  if (! empty($only)) { $heroVid = ''; $heroPics = [$only]; }
+  if (! empty($only)) { $heroVid = ''; $heroPics = array_values((array) $only); }
 @endphp
 @if ($heroVid)
   <video class="hero-vid" src="{{ $disk->url($heroVid) }}" @if ($heroPics) poster="{{ $heroPics[0] }}" @endif autoplay muted loop playsinline aria-label="{{ $r->name }}"></video>

@@ -156,8 +156,8 @@ class ProductsController extends Controller
                     $item->sort = 0;
                 }
                 if (! empty($d['remove_photo']) && $item->photo) {
-                    Storage::disk('public')->delete($item->photo);
-                    $item->photo = null;
+                    $old = $item->photo; $item->photo = null; $item->save();
+                    self::dropFile($old);
                 }
                 if ($request->hasFile('photo') && ($path = app(MenuController::class)->storePhoto($request->file('photo')->getRealPath(), $restaurant))) {
                     if ($item->photo) { Storage::disk('public')->delete($item->photo); }
@@ -167,12 +167,16 @@ class ProductsController extends Controller
 
                 // More photos for the product page.
                 if (! empty($d['remove_photos'])) {
-                    foreach ($item->photos()->whereIn('id', $d['remove_photos'])->get() as $ph) { Storage::disk('public')->delete($ph->path); $ph->delete(); }
+                    foreach ($item->photos()->whereIn('id', $d['remove_photos'])->get() as $ph) { $ph->delete(); self::dropFile($ph->path); }
                 }
-                foreach ((array) $request->file('photos', []) as $i => $file) {
+                foreach (array_slice((array) $request->file('photos', []), 0, 12) as $i => $file) {
                     if ($path = app(MenuController::class)->storePhoto($file->getRealPath(), $restaurant)) {
                         $item->photos()->create(['path' => $path, 'sort' => (int) $item->photos()->max('sort') + 1 + $i]);
                     }
+                }
+                // No main picture: the next one becomes it.
+                if (! $item->photo && ($next = $item->photos()->first())) {
+                    $item->photo = $next->path; $item->save(); $next->delete();
                 }
 
                 // Collections: keep the place it had in each, new ones at the end.
@@ -307,6 +311,15 @@ class ProductsController extends Controller
             'in' => $collection->exists ? $collection->products()->pluck('menu_items.id')->map(fn ($v) => (int) $v)->all() : []]);
     }
 
+    /** Delete a picture file, unless another product, product picture or collection still uses it. */
+    public static function dropFile(?string $path): void
+    {
+        if (! $path) { return; }
+        $used = MenuItem::where('photo', $path)->exists() || \App\Models\ProductPhoto::where('path', $path)->exists()
+            || Collection::where('photo', $path)->exists() || Collection::whereJsonContains('photos', $path)->exists();
+        if (! $used) { Storage::disk('public')->delete($path); }
+    }
+
     public function saveCollection(Request $request, Restaurant $restaurant, ?Collection $collection = null)
     {
         $collection ??= new Collection();
@@ -315,6 +328,8 @@ class ProductsController extends Controller
             'name' => 'required|string|max:80', 'description' => 'nullable|string|max:300', 'visible' => 'nullable|boolean',
             'items' => 'nullable|array', 'items.*' => 'integer',
             'photo' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:8192', 'remove_photo' => 'nullable|boolean', 'photo_layout' => 'nullable|in:main,grid',
+            'photos' => 'nullable|array|max:12', 'photos.*' => 'image|mimes:jpg,jpeg,png,webp|max:8192',
+            'remove_photos' => 'nullable|array', 'remove_photos.*' => 'integer',
         ]);
         $collection->fill(['name' => $d['name'], 'description' => $d['description'] ?? null, 'visible' => (bool) ($d['visible'] ?? false)]);
         if ($request->has('photo_layout')) { $collection->photo_layout = ($d['photo_layout'] ?? '') ?: null; }
@@ -322,15 +337,23 @@ class ProductsController extends Controller
             $collection->restaurant_id = $restaurant->id;
             $collection->sort = (int) $restaurant->collections()->max('sort') + 1;
         }
-        if (! empty($d['remove_photo']) && $collection->photo) {
-            Storage::disk('public')->delete($collection->photo);
-            $collection->photo = null;
-        }
+        $gone = [];
+        if (! empty($d['remove_photo']) && $collection->photo) { $gone[] = $collection->photo; $collection->photo = null; }
         if ($request->hasFile('photo') && ($path = app(MenuController::class)->storePhoto($request->file('photo')->getRealPath(), $restaurant))) {
-            if ($collection->photo) { Storage::disk('public')->delete($collection->photo); }
+            if ($collection->photo) { $gone[] = $collection->photo; }
             $collection->photo = $path;
         }
+        // More pictures: the ones ticked to remove go; new ones are added after the rest.
+        $more = array_values((array) $collection->photos);
+        foreach ($d['remove_photos'] ?? [] as $k) { if (isset($more[(int) $k])) { $gone[] = $more[(int) $k]; unset($more[(int) $k]); } }
+        $more = array_values($more);
+        foreach (array_slice((array) $request->file('photos', []), 0, 12) as $file) {
+            if ($path = app(MenuController::class)->storePhoto($file->getRealPath(), $restaurant)) { $more[] = $path; }
+        }
+        if (! $collection->photo && $more) { $collection->photo = array_shift($more); }
+        $collection->photos = $more ?: null;
         $collection->save();
+        foreach ($gone as $g) { self::dropFile($g); }
         if ($request->has('items_sent')) {
             $want = $this->products($restaurant)->whereIn('id', $d['items'] ?? [])->pluck('id')->map(fn ($v) => (int) $v)->all();
             $had = DB::table('collection_items')->where('collection_id', $collection->id)->pluck('menu_item_id')->map(fn ($v) => (int) $v)->all();

@@ -36,13 +36,9 @@
   </div>
   <div>
     <div class="card">
-      <h2>Photo <small class="muted">(optional)</small></h2>
-      <p class="muted" style="font-size:13px;margin-top:0">Shown on the left of the collection’s own shop page, and as a banner above it in the shop. A tall or square photo works best.</p>
-      @if ($c->photoUrl())
-        <img src="{{ $c->photoUrl() }}" alt="" style="width:100%;border-radius:12px;margin-bottom:10px">
-        <label class="check"><input type="checkbox" name="remove_photo" value="1"> Remove this photo</label>
-      @endif
-      <input type="file" name="photo" accept="image/jpeg,image/png,image/webp,image/avif,image/heic,image/heif">
+      <h2>Photos <small class="muted">(optional)</small></h2>
+      <p class="muted" style="font-size:13px;margin-top:0">Shown on the left of the collection’s own shop page (several play as a slideshow), and the main one as a banner above it in the shop. Tall or square photos work best.</p>
+      @include('app.partials.photo-set', ['main' => $c->photoUrl(), 'extras' => collect((array) $c->photos)->values()->map(fn ($p, $k) => [$k, \Illuminate\Support\Facades\Storage::disk('public')->url($p)])->all()])
     </div>
     <button class="btn btn-primary">Save collection</button>
   </div>

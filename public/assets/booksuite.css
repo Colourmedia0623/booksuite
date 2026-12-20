@@ -3346,3 +3346,15 @@ dialog.sheet.psheet-grid { width: min(1080px, calc(100vw - 32px)); max-width: no
 
 .rm-confirm { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; background: #fbeeee; border-radius: 10px; padding: 6px 10px; font-size: 13.5px; }
 .rm-confirm[hidden] { display: none; }
+
+/* Photo set (product and collection pages): thumbnails of what's saved, and of what's about to be added. */
+.pset-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; margin: 0 0 10px; }
+.pset-grid[hidden] { display: none; }
+.pset-tile { position: relative; display: flex; flex-direction: column; gap: 4px; font-size: 12px; cursor: default; }
+.pset-tile img, .pset-noprev { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 10px; border: 1px solid var(--line, #e2ddd2); background: #f3efe8; display: flex; align-items: center; justify-content: center; color: var(--ink-3); font-weight: 600; }
+.pset-main { position: absolute; top: 6px; left: 6px; background: #fff; border-radius: 999px; padding: 1px 8px; font-size: 11px; font-weight: 600; }
+.pset-rm { display: flex; align-items: center; gap: 4px; color: var(--ink-2); }
+.pset-new .pset-tile img { border-style: dashed; }
+.pset-drop { display: block; border: 1.5px dashed var(--line, #d8d2c6); border-radius: 12px; padding: 14px; cursor: pointer; font-size: 14px; }
+.pset-drop input { display: block; margin-bottom: 6px; }
+.pset-drop .muted { font-size: 12.5px; }

@@ -9,7 +9,14 @@ class Collection extends Model
 {
     protected $guarded = ['id', 'restaurant_id'];
 
-    protected function casts(): array { return ['visible' => 'boolean']; }
+    protected function casts(): array { return ['visible' => 'boolean', 'photos' => 'array']; }
+
+    /** Every picture, the main one first. */
+    public function gallery(): array
+    {
+        $disk = \Illuminate\Support\Facades\Storage::disk('public');
+        return array_values(array_map(fn ($p) => $disk->url($p), array_filter(array_merge([$this->photo], (array) $this->photos))));
+    }
 
     public function restaurant() { return $this->belongsTo(Restaurant::class); }
 

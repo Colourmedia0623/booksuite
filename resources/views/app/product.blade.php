@@ -137,18 +137,9 @@
       @endif
     </div>
     <div class="card">
-      <h2>Photo</h2>
-      @if ($item->photoUrl())
-        <img src="{{ $item->photoUrl() }}" alt="" style="width:100%;border-radius:12px;margin-bottom:10px">
-        <label class="check"><input type="checkbox" name="remove_photo" value="1"> Remove this photo</label>
-      @endif
-      <input type="file" name="photo" accept="image/jpeg,image/png,image/webp,image/avif,image/heic,image/heif">
-      <p class="muted" style="font-size:13px;margin-top:8px">Use your own photos. JPEG, PNG or WebP up to 8 MB.</p>
-      <p class="lbl" style="margin:14px 0 6px">More photos <small class="muted">(shown on the product’s page)</small></p>
-      @if ($item->exists && $item->photos->isNotEmpty())
-        <div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:8px">@foreach ($item->photos as $ph)<label style="text-align:center;font-size:12px"><img src="{{ $ph->url() }}" alt="" class="prod-thumb" style="width:72px;height:72px"><br><input type="checkbox" name="remove_photos[]" value="{{ $ph->id }}"> Remove</label>@endforeach</div>
-      @endif
-      <input type="file" name="photos[]" accept="image/jpeg,image/png,image/webp,image/avif,image/heic,image/heif" multiple>
+      <h2>Photos</h2>
+      <p class="muted" style="font-size:13px;margin-top:0">Use your own photos. The main one shows in the shop and on the till; all of them show on the product’s page.</p>
+      @include('app.partials.photo-set', ['main' => $item->photoUrl(), 'extras' => $item->exists ? $item->photos->map(fn ($ph) => [$ph->id, $ph->url()])->all() : []])
     </div>
     <div class="row" style="gap:8px;flex-wrap:wrap">
       <button class="btn btn-primary">Save {{ $noun }}</button>

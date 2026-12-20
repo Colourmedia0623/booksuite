@@ -26,7 +26,7 @@
 @if ($modern)
 <div class="bm bm-full om" style="{{ $vars }}">
   <div class="bm-split">
-    <div class="sh-hero bm-hero">@include('public.partials.hero-media', ['fallback' => $D['photo'], 'only' => isset($collectionPage) ? $collectionPage->photoUrl() : null])</div>
+    <div class="sh-hero bm-hero">@include('public.partials.hero-media', ['fallback' => $D['photo'], 'only' => isset($collectionPage) ? ($collectionPage->gallery() ?: null) : null])</div>
     <div class="bm-side">
       <div class="om-brand">@if ($D['logo'])<img src="{{ $D['logo'] }}" alt="{{ $r->name }}" class="bm-logo">@else<span class="sh-name">{{ $r->name }}</span>@endif</div>
       <div class="bm-progress" aria-hidden="true"><i class="on"></i><i></i><i></i></div>
