@@ -15,7 +15,7 @@
   @endif
 
   <div class="card">
-    <h2>Shipping options</h2>
+    <div class="row" style="justify-content:space-between;align-items:center;gap:12px"><h2 style="margin:0 0 10px">Shipping options</h2><a class="btn btn-sm" href="{{ route('app.shop.shipping', $r) }}#ship-form">+ Add a shipping option</a></div>
     @forelse ($list as $x)
       <div class="row" style="justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line);flex-wrap:wrap">
         <div style="flex:1;min-width:240px">
@@ -35,7 +35,7 @@
   </div>
 
   <form class="card" method="post" action="{{ $m ? route('app.shop.shipping.update', [$r, $m->id]) : route('app.shop.shipping.save', $r) }}" data-shipform>@csrf
-    <h2>{{ $m ? 'Edit ' . $m->name : 'Add a shipping option' }}</h2>
+    <h2 id="ship-form">{{ $m ? 'Edit ' . $m->name : 'Add a shipping option' }}</h2>
     @if ($errors->any())<p class="notice notice-warn">{{ $errors->first() }}</p>@endif
     <div class="grid-2">
       <label class="field"><span>Name customers see</span><input name="name" required maxlength="80" value="{{ old('name', $m?->name) }}" placeholder="e.g. Royal Mail Tracked 48"></label>
