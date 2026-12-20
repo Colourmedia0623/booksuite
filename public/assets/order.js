@@ -177,7 +177,7 @@
 		for (var gk = cart.length - 1; gk >= 0; gk--) { if (cart[gk].qty > 1 && isHamperLine(cart[gk])) { splitOne(gk); } }
 		splitAsk = null;
 		cart.forEach(function (l, i) {
-			var row = document.createElement('div'); row.className = 'bline';
+			var row = document.createElement('div'); row.className = 'bline' + (l.check ? ' bl-check' : '');
 			// A hamper lists what's inside it, one thing per line; other things keep their choices on one line.
 			var isHamper = isHamperLine(l);
 			var list = l.labels.length ? l.labels : (l.inside || []);
@@ -200,6 +200,7 @@
 			row.innerHTML = '<div><b>' + esc(l.name) + '</b>' + inside + (!isHamper && l.notes ? '<small class="bl-note">“' + esc(l.notes) + '”</small>' : '') + extras + '</div>' +
 				'<div class="qty"><button type="button" aria-label="One fewer" data-dec="' + i + '">−</button><span>' + l.qty + '</span><button type="button" aria-label="One more" data-inc="' + i + '">+</button></div><div class="bprice">' + money(lineTotal(l)) + '</div>'
 				+ '<button type="button" class="bl-rm" data-rm-line="' + i + '" aria-label="Remove ' + esc(l.name) + ' from your basket" title="Remove from basket"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v6M14 11v6"/></svg></button>'
+				+ (l.check ? '<div class="bl-confirm" role="status"><span><b>New hamper added.</b> Check its dispatch date, gift message' + (multiOn() ? ' and address' : '') + ', then confirm.</span><button type="button" class="btn btn-sm btn-primary" data-confirm-line="' + i + '">Confirm</button></div>' : '')
 				+ (askRm === l ? '<div class="bl-ask" role="alert"><span>Remove <b>' + esc(l.name) + '</b> from your basket?</span><button type="button" class="btn btn-sm btn-danger" data-rm-yes="' + i + '">Yes, remove</button><button type="button" class="btn btn-ghost btn-sm" data-rm-no>Keep it</button></div>' : '');
 			box.appendChild(row);
 		});
@@ -354,7 +355,7 @@
 		var tn = e.target.closest('[data-to-new]');
 		if (tn) { newAddress(+tn.getAttribute('data-to-new'), -1); return; }
 		var dup = e.target.closest('[data-dup]'), dadd = e.target.closest('[data-drop-add]'), ddel = e.target.closest('[data-drop-del]');
-		if (dup) { var src = cart[+dup.getAttribute('data-dup')], copy = JSON.parse(JSON.stringify(src)); copy.qty = 1; copy.notes = ''; cart.splice(+dup.getAttribute('data-dup') + 1, 0, copy); render(); quoteSoon(); return; }
+		if (dup) { var src = cart[+dup.getAttribute('data-dup')], copy = JSON.parse(JSON.stringify(src)); copy.qty = 1; copy.check = true; copy.notes = ''; cart.splice(+dup.getAttribute('data-dup') + 1, 0, copy); render(); quoteSoon(); return; }
 		if (dadd) { drops.push(blankDrop()); render(); return; }
 		if (ddel) { var k = +ddel.getAttribute('data-drop-del'); drops.splice(k, 1); cart.forEach(function (l) { if (l.to === k) { l.to = -1; } else if (l.to > k) { l.to--; } }); save(); render(); quoteSoon(); return; }
 		var ded = e.target.closest('[data-drop-edit]');
@@ -365,7 +366,7 @@
 		if (inc) {
 			var ii = +inc.getAttribute('data-inc'), il = cart[ii];
 			// One more hamper: a copy on its own line, for its own gift message (and address, if they differ).
-			if (isHamperLine(il)) { var cp = JSON.parse(JSON.stringify(il)); cp.qty = 1; cp.notes = ''; cp.to = multiOn() ? -1 : il.to; cp.ship_on = il.ship_on || null; cart.splice(ii + 1, 0, cp); render(); quoteSoon(); return; }
+			if (isHamperLine(il)) { var cp = JSON.parse(JSON.stringify(il)); cp.qty = 1; cp.notes = ''; cp.check = true; cp.to = multiOn() ? -1 : il.to; cp.ship_on = il.ship_on || null; cart.splice(ii + 1, 0, cp); render(); quoteSoon(); return; }
 			il.qty = Math.min(30, il.qty + 1); render();
 		}
 		// Down to nothing, or the bin: ask first, on the line itself.
@@ -374,6 +375,7 @@
 		if (rm) { askRm = cart[+rm.getAttribute('data-rm-line')]; render(); }
 		if (yes) { var k = cart.indexOf(askRm); if (k >= 0) { cart.splice(k, 1); } askRm = null; render(); }
 		if (no) { askRm = null; render(); }
+		var cf = e.target.closest('[data-confirm-line]'); if (cf) { var cl = cart[+cf.getAttribute('data-confirm-line')]; if (cl) { delete cl.check; save(); render(); } }
 		var sp = e.target.closest('[data-split]'); if (sp) { splitAsk = +sp.getAttribute('data-split'); render(); }
 	});
 
@@ -795,6 +797,7 @@
 	function step1Problem() {
 		var m = mode(), v = function (n) { var el = root.querySelector('[name=' + n + ']'); return el ? el.value.trim() : ''; };
 		if (!cart.length) { return 'Your basket is empty.'; }
+		if (cart.some(function (l) { return l.check; })) { var f = root.querySelector('.bl-check'); if (f) { f.scrollIntoView({ behavior: 'smooth', block: 'center' }); } return 'Please check and confirm the hamper you added (marked in red).'; }
 		if (m === 'collection' && !v('ctime')) { return 'Please choose a collection time.'; }
 		if (m === 'delivery' && (!v('postcode') || !v('dtime') || !v('address'))) { return 'Please add your postcode, address and a delivery time.'; }
 		if (m === 'post' && shipInfo) {

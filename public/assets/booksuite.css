@@ -3401,3 +3401,9 @@ dialog.sheet.psheet-grid { width: min(1080px, calc(100vw - 32px)); max-width: no
 .bk-empty [data-step1] > *:not([data-lines]):not(.bm-progress):not([data-bk-head]):not(h2) { display: none !important; }
 .bk-none { text-align: center; padding: 18px 0 8px; }
 .bk-none p { color: var(--ink-3); margin: 0 0 12px; }
+
+/* A hamper just added with + or Duplicate: its details in dark red until the customer confirms them. */
+.bl-check select, .bl-check input[data-gift], .bl-check [data-to] { border: 2px solid #8b1c1c !important; }
+.bl-check { box-shadow: inset 3px 0 0 #8b1c1c; padding-left: 10px; }
+.bl-confirm { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; border: 1.5px solid #8b1c1c; color: #6e1414; background: #fbf1f1; border-radius: 10px; padding: 8px 10px; margin-top: 8px; font-size: 14px; }
+.bl-confirm span { flex: 1 1 220px; }
