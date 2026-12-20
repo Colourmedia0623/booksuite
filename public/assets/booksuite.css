@@ -3426,3 +3426,4 @@ dialog.sheet.psheet-grid { width: min(1080px, calc(100vw - 32px)); max-width: no
 .pm-add .hm { display: inline-flex; align-items: center; gap: 6px; margin-right: 6px; font-size: 12.5px; }
 .pm-add .hm .btn { min-width: 32px; padding: 4px 0; }
 .pm-add { display: flex; align-items: center; flex-wrap: wrap; justify-content: flex-end; gap: 4px; }
+.seg[hidden] { display: none !important; }

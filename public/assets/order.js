@@ -818,6 +818,8 @@
 		var canLater = !mustCard && setting !== 'online';
 		var canCard = cardOk && (setting !== 'later' || m === 'post');
 		if (lw) { lw.hidden = !canLater; } if (ow) { ow.hidden = !canCard; }
+		// Only one way to pay: no choice to show (it looked like a second button), just say how.
+		var seg = (lw || ow) && (lw || ow).closest('.seg'); if (seg) { seg.hidden = !(canLater && canCard); }
 		if (on && later) { if (!canLater) { on.checked = true; } else if (!canCard) { later.checked = true; } }
 		var payNow = hidden ? hidden.value === 'online' : !!(on && on.checked);
 		var note = $('[data-pay-note]');
