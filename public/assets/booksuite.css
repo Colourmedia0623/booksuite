@@ -3381,3 +3381,4 @@ dialog.sheet.psheet-grid { width: min(1080px, calc(100vw - 32px)); max-width: no
 .gs3-g legend { font-weight: 600; margin-bottom: 6px; }
 .gs3-g legend small { font-weight: 400; color: var(--ink-3); }
 .gs3-go { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 6px; }
+.bf-hide .pm-item.soldout, .gs-2 .pm-item.soldout { display: none !important; }
