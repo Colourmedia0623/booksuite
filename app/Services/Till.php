@@ -86,8 +86,14 @@ class Till
         if (! $item->available && ! $offline) {
             throw ValidationException::withMessages(['item' => $item->name . ' is marked sold out.']);
         }
+        // The till numbers option groups as it shows them (a hamper's fill list isn't on it): back to the item's own.
+        $keep = $item->tillGroups();
+        if (count($keep) !== count((array) $item->options)) {
+            $opts = array_values(array_filter(array_map(fn ($p) => is_array($p) && isset($keep[(int) ($p[0] ?? -1)]) ? [$keep[(int) $p[0]], (int) ($p[1] ?? 0)] : null, $opts)));
+        }
         // Sold offline: it was sold, so record it even if it's been marked sold out since.
-        [$lines] = app(Orders::class)->price($c->restaurant, [['id' => $item->id, 'qty' => $qty, 'opts' => $opts, 'notes' => $notes]], true, $offline);
+        $pricer = app(Orders::class); $pricer->tillSale = true;
+        try { [$lines] = $pricer->price($c->restaurant, [['id' => $item->id, 'qty' => $qty, 'opts' => $opts, 'notes' => $notes]], true, $offline); } finally { $pricer->tillSale = false; }
         $l = $lines[0];
         $new = $c->items()->create([
             'menu_item_id' => $item->id, 'name' => $item->name, 'qty' => $l['qty'], 'unit_pence' => $l['unit_pence'], 'vat_rate' => (float) $item->vat_rate,

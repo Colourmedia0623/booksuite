@@ -128,6 +128,12 @@ class TillController extends Controller
             }
             $m->setRelation('sections', $secs);
         });
+        // In the shop a hamper is an ordinary sale: the basket rings up at its own price and each thing put in it is
+        // scanned or tapped on its own. The online "choose your basket, then fill it" list isn't offered on the till.
+        $menus->flatMap->sections->flatMap->items->each(function ($i) {
+            $keep = $i->tillGroups();
+            if (count($keep) !== count((array) $i->options)) { $i->setAttribute('options', array_values(array_intersect_key((array) $i->options, array_flip($keep))) ?: null); }
+        });
         return response()->json([
             'locked' => false,
             'staff' => ['id' => $staff->id, 'name' => $staff->name, 'manager' => $staff->isManager()],

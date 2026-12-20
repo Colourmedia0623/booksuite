@@ -66,6 +66,9 @@ class Orders
      * @return array{0: array, 1: int} lines and total in pence
      */
     /** $soldOutOk: for orders already taken while offline, which happened whatever the menu says now. */
+    /** Rung up on the till: a hamper's online fill list isn't asked for (the things in it are sold on their own). */
+    public bool $tillSale = false;
+
     public function price(Restaurant $r, array $cart, bool $anyMenu = false, bool $soldOutOk = false, bool $takeaway = false): array
     {
         $cart = array_slice(array_values($cart), 0, 60);
@@ -99,7 +102,9 @@ class Orders
                 $unit += (int) $choice['price_pence'];
                 $chosen[] = $choice['name'];
             }
+            $tillKeep = $this->tillSale ? $item->tillGroups() : null;
             foreach ($item->options ?? [] as $g => $group) {
+                if ($tillKeep !== null && ! in_array($g, $tillKeep, true)) { continue; }
                 $n = count($picked[$g] ?? []);
                 if ($n < (int) $group['min'] || ($group['max'] && $n > (int) $group['max'])) {
                     throw ValidationException::withMessages(['cart' => 'Please choose ' . strtolower($group['name']) . ' for ' . $item->name . '.']);

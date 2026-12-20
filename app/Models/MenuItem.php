@@ -75,6 +75,20 @@ class MenuItem extends Model
         return collect((array) $this->options)->contains(fn ($g) => (int) ($g['max'] ?? 0) >= 3 && count((array) ($g['choices'] ?? [])) > 6);
     }
 
+    /**
+     * The option groups the till offers, by their place in the options list. A hamper's "fill it" list is for
+     * the website only: in the shop the basket rings up on its own and each thing in it is scanned separately.
+     */
+    public function tillGroups(): array
+    {
+        $keep = [];
+        foreach ((array) $this->options as $gi => $g) {
+            $fill = ($g['name'] ?? '') === \App\Support\Hampers::FILL || ((int) ($g['max'] ?? 0) >= 3 && count((array) ($g['choices'] ?? [])) > 6);
+            if (! ($fill && ($this->kind === 'hamper' || $this->isFillHamper()))) { $keep[] = $gi; }
+        }
+        return $keep;
+    }
+
     /** Sold as a gift online (gift message, its own address, delivery and dispatch date), or as a plain shop item. */
     public function soldAsGift(): bool
     {
