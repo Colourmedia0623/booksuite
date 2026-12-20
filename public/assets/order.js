@@ -786,6 +786,10 @@
 		dlg.querySelector('[data-p-allergens]').textContent = p.allergens || '';
 		var main = dlg.querySelector('[data-p-main]'), th = dlg.querySelector('[data-p-thumbs]');
 		main.hidden = !p.photos.length; if (p.photos.length) { main.src = p.photos[0]; main.alt = p.name; }
+		// Grid layout: every picture at once, two side by side then one large, beside the details.
+		var tiles = dlg.querySelector('[data-p-tiles]'), grid = dlg.classList.contains('psheet-grid') && p.photos.length > 0;
+		if (tiles) { tiles.innerHTML = grid ? p.photos.map(function (u, i) { return '<img src="' + esc(u) + '" alt="' + (i ? '' : esc(p.name)) + '" loading="' + (i < 3 ? 'eager' : 'lazy') + '">'; }).join('') : ''; tiles.hidden = !grid; }
+		if (grid) { main.hidden = true; th.innerHTML = ''; } else
 		th.innerHTML = p.photos.length > 1 ? p.photos.map(function (u, i) { return '<button type="button" data-p-thumb="' + esc(u) + '" class="' + (i ? '' : 'on') + '" aria-label="Photo ' + (i + 1) + '"><img src="' + esc(u) + '" alt=""></button>'; }).join('') : '';
 		// Reviews, and other things from the same shelf.
 		var rv = dlg.querySelector('[data-p-reviews]');

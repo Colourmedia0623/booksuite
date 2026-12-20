@@ -81,9 +81,10 @@
         <div class="basket-bar" data-bar hidden><button type="button" class="btn btn-primary btn-lg" data-open-basket><span data-count></span> · View order · <span data-sum></span></button></div>
 
         @if ($shop)
-        <dialog class="sheet psheet" data-product-dialog aria-labelledby="psheet-name">
+        <dialog class="sheet psheet {{ ($shopModel?->photo_layout ?? 'main') === 'grid' ? 'psheet-grid' : '' }}" data-product-dialog aria-labelledby="psheet-name">
           <form method="dialog">
-            <div class="psheet-gallery"><img data-p-main alt=""><div class="psheet-thumbs" data-p-thumbs></div></div>
+            <div class="psheet-gallery"><img data-p-main alt=""><div class="psheet-thumbs" data-p-thumbs></div><div class="psheet-tiles" data-p-tiles></div></div>
+            <div class="psheet-info">
             <h2 id="psheet-name" data-p-name></h2>
             <p class="psheet-price" data-p-price></p>
             <div class="psheet-desc" data-p-desc></div>
@@ -91,6 +92,7 @@
             <div class="psheet-reviews" data-p-reviews></div>
             <div class="psheet-related" data-p-related></div>
             <div class="row" style="gap:8px;margin-top:12px"><button class="btn btn-ghost" value="cancel">Back to the shop</button><button type="button" class="btn btn-primary" style="flex:1" data-p-add>Add to basket</button></div>
+            </div>
           </form>
         </dialog>
         <dialog class="sheet" data-alert-dialog>

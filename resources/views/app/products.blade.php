@@ -65,6 +65,11 @@ document.querySelectorAll('[data-post-toggle]').forEach(function (c) { c.addEven
           <label class="check"><input type="radio" name="basket_first" value="{{ $v }}" @checked((int) $sh->basket_first === $v)> {{ $l }}</label>
         @endforeach
       </fieldset>
+      <fieldset class="field" style="border:0;padding:0;margin:0 0 12px"><span>Product pictures, when a product is opened</span>
+        @foreach (['main' => 'One large picture, with small ones underneath to switch between', 'grid' => 'A grid of all the pictures on the left (two side by side, then one large), details on the right'] as $v => $l)
+          <label class="check"><input type="radio" name="photo_layout" value="{{ $v }}" @checked(($sh->photo_layout ?: 'main') === $v)> {{ $l }}</label>
+        @endforeach
+      </fieldset>
       <div class="grid-3" data-post-opts @unless ($sh->post_on) hidden @endunless>
         <label class="field"><span>Postage (@cur)</span><input type="number" name="post_price" min="0" max="500" step="0.01" value="{{ number_format($sh->post_pence / 100, 2, '.', '') }}"></label>
         <label class="field"><span>Free postage over (@cur) <small>(0: never)</small></span><input type="number" name="post_free_over" min="0" max="10000" step="0.01" value="{{ number_format($sh->post_free_over_pence / 100, 2, '.', '') }}"></label>

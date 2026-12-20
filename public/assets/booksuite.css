@@ -3329,3 +3329,17 @@ p.ok { color: #2e6b3a; }
 .olist-table tr.olist-main td { background: #f7f5ef; font-weight: 500; }
 
 .olist-dl { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink-3); }
+
+/* Product sheet, grid layout: the pictures fill the left (two side by side, then one across), the details sit on the right. */
+.psheet-tiles[hidden] { display: none; }
+.psheet-grid { max-width: 1080px; width: calc(100% - 32px); }
+.psheet-grid form { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 28px; align-items: start; }
+.psheet-grid .psheet-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.psheet-grid .psheet-tiles img { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; background: #f3efe8; }
+.psheet-grid .psheet-tiles img:nth-child(3n), .psheet-grid .psheet-tiles img:nth-child(3n+1):last-child { grid-column: span 2; aspect-ratio: 4 / 3; }
+.psheet-grid .psheet-info { position: sticky; top: 0; }
+.psheet-grid .psheet-info h2 { margin-top: 0; }
+@media (max-width: 760px) {
+  .psheet-grid form { grid-template-columns: 1fr; gap: 14px; }
+  .psheet-grid .psheet-info { position: static; }
+}
