@@ -61,7 +61,7 @@ document.querySelectorAll('[data-post-toggle]').forEach(function (c) { c.addEven
         <label class="field"><span>Customers can order up to <small>(days ahead, blank: same as your takeaway)</small></span><input type="number" name="days_ahead" min="0" max="90" value="{{ $sh->days_ahead }}" placeholder="e.g. 30"></label>
       </div>
       <fieldset class="field" style="border:0;padding:0;margin:0 0 12px"><span>Hamper shop: choosing a basket first</span>
-        @foreach ([0 => 'No: customers can add anything in any order', 1 => 'Show everything, greyed out until a basket is chosen', 2 => 'Show only the baskets; the products appear once a basket is chosen'] as $v => $l)
+        @foreach ([0 => 'No: customers can add anything in any order', 1 => 'Show everything, greyed out until a basket is chosen', 2 => 'Show only the baskets; the products appear once a basket is chosen', 3 => 'Step by step: 1 choose a basket or tray, 2 fill it, 3 ribbon and gift card, then the basket'] as $v => $l)
           <label class="check"><input type="radio" name="basket_first" value="{{ $v }}" @checked((int) $sh->basket_first === $v)> {{ $l }}</label>
         @endforeach
       </fieldset>

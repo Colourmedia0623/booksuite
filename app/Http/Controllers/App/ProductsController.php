@@ -417,7 +417,7 @@ class ProductsController extends Controller
             'collections' => 'nullable|array', 'collections.*' => 'integer',
             'collect_on' => 'nullable|boolean', 'delivery_on' => 'nullable|boolean', 'post_on' => 'nullable|boolean', 'post_price' => 'nullable|numeric|min:0|max:500',
             'post_free_over' => 'nullable|numeric|min:0|max:10000', 'post_note' => 'nullable|string|max:160',
-            'notice_hours' => 'nullable|integer|min:0|max:720', 'days_ahead' => 'nullable|integer|min:0|max:90', 'basket_first' => 'nullable|integer|in:0,1,2', 'photo_layout' => 'nullable|in:main,grid']);
+            'notice_hours' => 'nullable|integer|min:0|max:720', 'days_ahead' => 'nullable|integer|min:0|max:90', 'basket_first' => 'nullable|integer|in:0,1,2,3', 'photo_layout' => 'nullable|in:main,grid']);
         if ($request->has('post_price') && empty($d['collect_on']) && empty($d['delivery_on']) && empty($d['post_on'])) {
             return back()->withInput()->withErrors(['collect_on' => 'Leave at least one of collection, delivery or post on, so customers can get their order.']);
         }

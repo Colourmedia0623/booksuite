@@ -57,6 +57,23 @@
 	 * A shop that sells hampers basket-first: until a basket is chosen (or one is in the basket already),
 	 * only the baskets can be added; everything else waits, greyed, with a note saying why.
 	 */
+	/* ---- Step by step (a hamper shop setting): 1 basket or tray, 2 fill it, 3 ribbon and gift card, 4 your basket. */
+	function stepsOn() { var c = document.querySelector('[data-order]'); return !!c && c.getAttribute('data-basket-first') === 'steps'; }
+	var gStep = 1;
+	function gsBar(n) {
+		var card = document.querySelector('[data-order]'); if (!card) { return; }
+		var bar = $('[data-gsteps]');
+		if (!bar) {
+			var first = $$('.pm-sec')[0]; if (!first) { return; }
+			bar = document.createElement('ol'); bar.className = 'gsteps'; bar.setAttribute('data-gsteps', '');
+			first.parentNode.insertBefore(bar, first);
+		}
+		gStep = n;
+		bar.innerHTML = ['Choose a basket or tray', 'Fill it', 'Ribbon and gift card', 'Your basket'].map(function (t, i) { return '<li class="' + (i + 1 === n ? 'now' : (i + 1 < n ? 'done' : '')) + '"><b>' + (i + 1) + '</b> ' + t + '</li>'; }).join('');
+		['gs-1', 'gs-2', 'gs-3'].forEach(function (c, i) { card.classList.toggle(c, i + 1 === n); });
+		var top = bar.getBoundingClientRect().top + window.pageYOffset - 16;
+		if (window.pageYOffset > top) { window.scrollTo({ top: top, behavior: 'smooth' }); }
+	}
 	function bfLock() {
 		var card = document.querySelector('[data-order]');
 		if (!card || !card.hasAttribute('data-basket-first') || (typeof H !== 'undefined' && H)) { return; }
@@ -64,7 +81,9 @@
 		if (!hamperIds.length) { return; }
 		// Ready-made hampers and other gifts can always be bought as they are, basket or not.
 		var okIds = hamperIds.concat(adds.map(function (b) { return JSON.parse(b.getAttribute('data-add')); }).filter(function (it) { return it.gift && fillGroup(it) < 0; }).map(function (it) { return it.id; }));
-		var locked = !cart.some(function (l) { return hamperIds.indexOf(l.id) >= 0; }), hide = card.getAttribute('data-basket-first') === 'hide';
+		var steps = card.getAttribute('data-basket-first') === 'steps';
+		var locked = steps || !cart.some(function (l) { return hamperIds.indexOf(l.id) >= 0; }), hide = steps || card.getAttribute('data-basket-first') === 'hide';
+		if (steps) { gsBar(1); }
 		// "Show only the baskets": the rest stays out of sight (sections with no basket, and the category tabs) until one is chosen.
 		card.classList.toggle('bf-hide', locked && hide);
 		// Each basket once: a basket that's also in a later collection (e.g. Christmas gifts) isn't shown twice.
@@ -82,7 +101,7 @@
 			var first = $$('.pm-sec')[0];
 			if (first) {
 				note = document.createElement('div'); note.className = 'notice bf-note'; note.setAttribute('data-bf-note', '');
-				note.innerHTML = hide ? '<b>Step 1: choose your basket.</b> Then everything you can fill it with appears.' : '<b>Step 1: choose your basket.</b> Then fill it with your favourites from the shelves below. <button type="button" class="btn btn-ghost btn-sm">Show the baskets</button>';
+				note.innerHTML = steps ? '<b>Choose your basket or tray.</b> Next you fill it, then add a ribbon and a gift card.' : hide ? '<b>Step 1: choose your basket.</b> Then everything you can fill it with appears.' : '<b>Step 1: choose your basket.</b> Then fill it with your favourites from the shelves below. <button type="button" class="btn btn-ghost btn-sm">Show the baskets</button>';
 				if (note.querySelector('button')) note.querySelector('button').addEventListener('click', function () { var hb = adds.filter(function (b) { return hamperIds.indexOf(JSON.parse(b.getAttribute('data-add')).id) >= 0; })[0]; if (hb) { hb.closest('.pm-item').scrollIntoView({ behavior: 'smooth', block: 'center' }); hb.focus({ preventScroll: true }); } });
 				first.parentNode.insertBefore(note, first);
 			}
@@ -342,9 +361,73 @@
 		hbar.style.left = Math.round(rc.left) + 'px'; hbar.style.width = Math.round(rc.width) + 'px';
 	}
 	window.addEventListener('resize', hPlace);
+	function gsRender() {
+		var left = H.grp.max - H.picked.length, min = Math.max(1, +H.grp.min || 0);
+		var bfn = $('[data-bf-note]'); if (bfn) { bfn.remove(); }
+		var card = document.querySelector('[data-order]'); card.classList.remove('bf-hide');
+		$$('[data-add]').forEach(function (b) {
+			var it = JSON.parse(b.getAttribute('data-add')), ci = hChoice(it.name), row = b.closest('.pm-item'), isIn = ci >= 0 && H.picked.indexOf(ci) >= 0;
+			row.classList.toggle('h-ok', ci >= 0); row.classList.toggle('h-in', isIn); row.classList.toggle('h-no', ci < 0);
+			b.textContent = ci < 0 ? 'Add' : (isIn ? 'In ✓' : 'Add'); b.disabled = ci < 0 || (!isIn && left <= 0);
+		});
+		$$('.pm-sec').forEach(function (sec) { sec.classList.toggle('bf-empty', !$$('.pm-item.h-ok', sec).length); });
+		if (!hbar) { hbar = document.createElement('div'); hbar.className = 'hbar'; document.body.appendChild(hbar); }
+		hPlace();
+		var panel = $('[data-gs3]');
+		if (gStep === 3) {
+			hbar.hidden = true;
+			if (!panel) { panel = document.createElement('div'); panel.className = 'gs3'; panel.setAttribute('data-gs3', ''); var bar = $('[data-gsteps]'); bar.parentNode.insertBefore(panel, bar.nextSibling); }
+			var groups = H.item.options.map(function (g, gi) { return [g, gi]; }).filter(function (x) { return x[1] !== H.gi; });
+			panel.innerHTML = '<h3>' + esc(H.item.name) + ' · ' + money(hTotal()) + '</h3>'
+				+ '<p class="muted gs3-in">In it: ' + H.picked.map(function (ci) { return esc(H.grp.choices[ci].name); }).join(', ') + '</p>'
+				+ groups.map(function (x) {
+					var g = x[0], gi = x[1];
+					return '<fieldset class="gs3-g"><legend>' + esc(g.name) + ' <small>' + (g.max === 1 ? 'choose one' : 'optional') + '</small></legend><div class="hbar-chips">'
+						+ g.choices.map(function (c, ci) { var on = H.extras.some(function (e) { return e[0] === gi && e[1] === ci; }); return '<button type="button" class="' + (on ? 'on' : '') + '" data-gx="' + gi + ':' + ci + '">' + esc(c.name) + (c.price_pence ? ' <small>+' + money(c.price_pence) + '</small>' : '') + '</button>'; }).join('')
+						+ '</div></fieldset>';
+				}).join('')
+				+ '<label class="field"><span>Message for the gift card <small>(optional)</small></span><textarea data-hnote maxlength="200" rows="3" placeholder="e.g. Happy birthday, Jo! Love from us all">' + esc(H.note) + '</textarea></label>'
+				+ '<div class="gs3-go"><button type="button" class="btn btn-ghost" data-g="back2">← Back to filling it</button><button type="button" class="btn btn-primary" data-g="done">Add to basket · ' + money(hTotal()) + '</button></div>';
+			return;
+		}
+		if (panel) { panel.remove(); }
+		hbar.hidden = false;
+		hbar.innerHTML = '<div class="hbar-top"><span class="hbar-n' + (left <= 0 ? ' full' : '') + '">' + (left > 0 ? left : '✓') + '</span>'
+			+ '<span class="hbar-t"><b>' + esc(H.item.name) + ' · ' + money(hTotal()) + '</b><small>' + (left > 0 ? left + (left === 1 ? ' space' : ' spaces') + ' left. Press “Add” on the things you want in it.' : 'Full! Take something out to swap it, or go on to the ribbon and card.') + '</small></span>'
+			+ '<button type="button" class="btn btn-ghost btn-sm" data-g="back1">← Change basket</button><button type="button" class="btn btn-primary btn-sm" data-g="next"' + (H.picked.length >= min ? '' : ' disabled') + '>Next: ribbon and card →</button></div>'
+			+ '<div class="hbar-bar"><i style="width:' + Math.round(H.picked.length * 100 / H.grp.max) + '%"></i></div>'
+			+ (H.picked.length ? '<div class="hbar-in">' + H.picked.map(function (ci) { return '<button type="button" data-hout="' + ci + '">' + esc(H.grp.choices[ci].name) + ' ×</button>'; }).join('') + '</div>' : '');
+	}
+	document.addEventListener('click', function (e) {
+		if (!H || !stepsOn()) { return; }
+		var t = e.target.closest('[data-g],[data-gx]'); if (!t) { return; }
+		if (t.hasAttribute('data-gx')) {
+			var p = t.getAttribute('data-gx').split(':').map(Number), g = H.item.options[p[0]], j = H.extras.findIndex(function (x) { return x[0] === p[0] && x[1] === p[1]; });
+			if (j >= 0) { H.extras.splice(j, 1); } else { if (g.max === 1) { H.extras = H.extras.filter(function (x) { return x[0] !== p[0]; }); } H.extras.push(p); }
+			return gsRender();
+		}
+		var a = t.getAttribute('data-g');
+		if (a === 'back1') { H = null; if (hbar) { hbar.remove(); hbar = null; } hRender(); return; }
+		if (a === 'next') { gsBar(3); return gsRender(); }
+		if (a === 'back2') { gsBar(2); return gsRender(); }
+		if (a === 'done') {
+			var opts = H.picked.slice().sort(function (x, y) { return x - y; }).map(function (ci) { return [H.gi, ci]; }).concat(H.extras), labels = opts.map(function (o) { return H.item.options[o[0]].choices[o[1]].name; });
+			add(H.item, opts, labels, H.note.trim(), hTotal() - H.item.price, true);
+			var nm = H.item.name; H = null; var pn = $('[data-gs3]'); if (pn) { pn.remove(); } hRender(); render();
+			var bk = $('[data-basket]'), lines = $('[data-lines]', bk), done = $('[data-hadded]', bk);
+			if (!done && lines) {
+				done = document.createElement('div'); done.className = 'notice hadded'; done.setAttribute('data-hadded', '');
+				lines.parentNode.insertBefore(done, lines);
+				done.addEventListener('click', function (ev) { if (!ev.target.closest('[data-hagain]')) { return; } bk.close(); done.hidden = true; gsBar(1); });
+			}
+			if (done) { done.hidden = false; done.innerHTML = '<span><b>✓ ' + esc(nm) + ' added.</b> Check out below, or make up another one.</span><button type="button" class="btn btn-ghost btn-sm" data-hagain>+ Make up another hamper</button>'; }
+			if (bk && bk.showModal) { step(1); bk.showModal(); bk.scrollTop = 0; }
+		}
+	});
 	function hRender() {
 		if (!H) { if (hbar) { hbar.remove(); hbar = null; } document.body.classList.remove('hamper-on'); $$('[data-add]').forEach(function (b) { b.textContent = 'Add'; b.disabled = false; b.closest('.pm-item').classList.remove('h-ok', 'h-in', 'h-no'); }); bfLock(); return; }
 		document.body.classList.add('hamper-on');
+		if (stepsOn()) { return gsRender(); }
 		var bfn = $('[data-bf-note]'); if (bfn) { bfn.remove(); }
 		root.classList.remove('bf-hide');
 		var left = H.grp.max - H.picked.length;
@@ -426,6 +509,7 @@
 				// Step 1 done: this hamper. Step 2 happens on the page.
 				H = { item: item, gi: fg, grp: item.options[fg], picked: [], extras: [], note: '', open: false };
 				if (window.BSCats) { BSCats.reset(); } // every category showing while the hamper is filled
+				if (stepsOn()) { gsBar(2); }
 				hRender();
 				var first = $$('.pm-item.h-ok').filter(function (r) { return r.querySelector('[data-add]') !== b; })[0];
 				// Hampers can have their own tab: open the tab with the things that go in them.

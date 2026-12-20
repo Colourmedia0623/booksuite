@@ -3363,3 +3363,21 @@ dialog.sheet.psheet-grid { width: min(1080px, calc(100vw - 32px)); max-width: no
 .psheet-inside .lbl { margin: 10px 0 0; }
 
 .seg label.off { opacity: .45; text-decoration: line-through; }
+
+/* Hamper shop, step by step: one step on screen at a time. */
+.gsteps { list-style: none; display: flex; gap: 6px; padding: 0; margin: 0 0 16px; flex-wrap: wrap; counter-reset: none; }
+.gsteps li { flex: 1 1 140px; display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 12px; background: #f3efe8; color: var(--ink-3); font-size: 13.5px; }
+.gsteps li b { width: 24px; height: 24px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: #fff; color: var(--ink-2); font-size: 12.5px; flex: none; }
+.gsteps li.now { background: var(--brand, #4d5a35); color: #fff; font-weight: 600; }
+.gsteps li.now b { color: var(--brand, #4d5a35); }
+.gsteps li.done { color: var(--ink-2); }
+.gsteps li.done b { background: var(--brand, #4d5a35); color: #fff; }
+.gs-2 .pm-item.h-no, .gs-2 .pm-sec.bf-empty, .gs-2 .pm-item.bf-dup, .gs-2 .pm-cats { display: none !important; }
+.gs-3 .pm-sec, .gs-3 .pm-cats, .gs-3 .menu-tabs { display: none !important; }
+.gs3 { border: 1px solid var(--line, #e2ddd2); border-radius: 14px; padding: 18px; margin: 0 0 18px; }
+.gs3 h3 { margin: 0 0 4px; }
+.gs3-in { font-size: 13.5px; margin: 0 0 14px; }
+.gs3-g { border: 0; padding: 0; margin: 0 0 14px; }
+.gs3-g legend { font-weight: 600; margin-bottom: 6px; }
+.gs3-g legend small { font-weight: 400; color: var(--ink-3); }
+.gs3-go { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 6px; }
