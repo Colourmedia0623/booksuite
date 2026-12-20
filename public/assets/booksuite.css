@@ -3382,3 +3382,11 @@ dialog.sheet.psheet-grid { width: min(1080px, calc(100vw - 32px)); max-width: no
 .gs3-g legend small { font-weight: 400; color: var(--ink-3); }
 .gs3-go { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 6px; }
 .bf-hide .pm-item.soldout, .gs-2 .pm-item.soldout { display: none !important; }
+
+/* Basket: a bin on each line, and a question before anything comes out. */
+.bline { position: relative; }
+.bl-rm { border: 0; background: none; color: var(--ink-3); cursor: pointer; padding: 4px; border-radius: 8px; align-self: start; margin-top: 2px; }
+.bl-rm:hover, .bl-rm:focus-visible { color: #b3261e; background: #fbeeee; }
+.bl-ask { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; background: #fbeeee; border-radius: 10px; padding: 8px 10px; margin-top: 8px; font-size: 14px; }
+.bl-ask span { flex: 1 1 200px; }
+.bline { grid-template-columns: 1fr auto auto auto; }

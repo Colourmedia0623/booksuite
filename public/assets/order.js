@@ -187,7 +187,9 @@
 				extras += '<small class="bl-note">Sent with the order' + (drops.length ? ' to ' + esc(drops[0].name || 'the first address') : ', to the first address') + '</small>';
 			}
 			row.innerHTML = '<div><b>' + esc(l.name) + '</b>' + inside + (!isHamper && l.notes ? '<small class="bl-note">“' + esc(l.notes) + '”</small>' : '') + extras + '</div>' +
-				'<div class="qty"><button type="button" aria-label="One fewer" data-dec="' + i + '">−</button><span>' + l.qty + '</span><button type="button" aria-label="One more" data-inc="' + i + '">+</button></div><div class="bprice">' + money(lineTotal(l)) + '</div>';
+				'<div class="qty"><button type="button" aria-label="One fewer" data-dec="' + i + '">−</button><span>' + l.qty + '</span><button type="button" aria-label="One more" data-inc="' + i + '">+</button></div><div class="bprice">' + money(lineTotal(l)) + '</div>'
+				+ '<button type="button" class="bl-rm" data-rm-line="' + i + '" aria-label="Remove ' + esc(l.name) + ' from your basket" title="Remove from basket"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v6M14 11v6"/></svg></button>'
+				+ (askRm === l ? '<div class="bl-ask" role="alert"><span>Remove <b>' + esc(l.name) + '</b> from your basket?</span><button type="button" class="btn btn-sm btn-danger" data-rm-yes="' + i + '">Yes, remove</button><button type="button" class="btn btn-ghost btn-sm" data-rm-no>Keep it</button></div>' : '');
 			box.appendChild(row);
 		});
 		save();
@@ -208,7 +210,7 @@
 		return '<div class="grid-2">' + f(FIELDS[0]) + f(FIELDS[1]) + '</div>' + f(FIELDS[2]) + f(FIELDS[3]) + '<div class="grid-2">' + f(FIELDS[4]) + f(FIELDS[5]) + '</div><div class="grid-2">' + f(FIELDS[6]) + '<span></span></div>';
 	}
 	function fromBook(b) { return joinDrop({ first: b.first || '', last: b.last || '', line1: b.line1 || '', line2: b.line2 || '', town: b.town || '', county: b.county || '', postcode: b.postcode || '' }); }
-	var drops = [], multi = false;
+	var drops = [], multi = false, askRm = null;
 	var shipDays = []; try { shipDays = JSON.parse(root.getAttribute('data-ship-days') || '[]'); } catch (e) { shipDays = []; }
 	function multiOn() { return multi && mode() === 'post'; }
 	// A signed-in customer's address book: pick one instead of typing it.
@@ -350,7 +352,12 @@
 	root.addEventListener('click', function (e) {
 		var inc = e.target.closest('[data-inc]'), dec = e.target.closest('[data-dec]');
 		if (inc) { cart[+inc.getAttribute('data-inc')].qty = Math.min(30, cart[+inc.getAttribute('data-inc')].qty + 1); render(); }
-		if (dec) { var i = +dec.getAttribute('data-dec'); cart[i].qty--; if (cart[i].qty < 1) { cart.splice(i, 1); } render(); }
+		// Down to nothing, or the bin: ask first, on the line itself.
+		if (dec) { var i = +dec.getAttribute('data-dec'); if (cart[i].qty > 1) { cart[i].qty--; } else { askRm = cart[i]; } render(); }
+		var rm = e.target.closest('[data-rm-line]'), yes = e.target.closest('[data-rm-yes]'), no = e.target.closest('[data-rm-no]');
+		if (rm) { askRm = cart[+rm.getAttribute('data-rm-line')]; render(); }
+		if (yes) { var k = cart.indexOf(askRm); if (k >= 0) { cart.splice(k, 1); } askRm = null; render(); }
+		if (no) { askRm = null; render(); }
 	});
 
 	// Add, with options when the dish has them
