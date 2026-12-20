@@ -158,7 +158,11 @@
 		$$('[data-tipamt]').forEach(function (s) { s.textContent = money(Math.round(sum * parseFloat(s.getAttribute('data-tipamt')) / 100)); });
 		delivery(sum);
 		var box = $('[data-lines]');
-		box.innerHTML = cart.length ? '' : '<p class="muted">Nothing here yet.</p>';
+		box.innerHTML = cart.length ? '' : '<div class="bk-none"><p>Nothing in your basket yet.</p><button type="button" class="btn btn-primary" data-close>Go to the shop</button></div>';
+		// An empty basket: say so, and leave out the delivery, address and payment parts until something's in it.
+		var bkd = box.closest('[data-basket]'), head = bkd && bkd.querySelector('[data-bk-head]');
+		if (bkd) { bkd.classList.toggle('bk-empty', !cart.length); }
+		if (head) { head.innerHTML = cart.length ? 'Nearly there. <span>Check your order and tell us when.</span>' : 'Your basket is empty. <span>Add something from the shop to get started.</span>'; }
 		waysUI();
 		syncMulti();
 		// Several of the same hamper stay on one line, going to one address. Split them only when asked (link below).
@@ -735,6 +739,7 @@
 	var basket = $('[data-basket]');
 	$('[data-open-basket]').addEventListener('click', function () { var hd = $('[data-hadded]'); if (hd) { hd.hidden = true; } render(); step(1); basket.showModal(); });
 	$$('[data-close]').forEach(function (b) { b.addEventListener('click', function () { basket.close(); }); });
+	document.addEventListener('click', function (e) { if (e.target.closest('.bk-none [data-close]')) { basket.close(); } });
 	// Two steps: the order and how it's coming (step 1), then who's ordering and the billing address (step 2).
 	function step(n) {
 		var s1 = $('[data-step1]'), s2 = $('[data-step2]');

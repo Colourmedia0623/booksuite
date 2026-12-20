@@ -130,7 +130,7 @@
           <form data-checkout>
             @php $twoStep = ! in_array($type, ['table', 'room'], true); @endphp
             <div data-step1>
-            @if ($modern)<div class="bm-progress" aria-hidden="true"><i class="on"></i><i class="on"></i><i></i></div><p class="bm-big om-step">Nearly there. <span>Check your order and tell us when.</span></p>@endif
+            @if ($modern)<div class="bm-progress" aria-hidden="true"><i class="on"></i><i class="on"></i><i></i></div><p class="bm-big om-step" data-bk-head>Nearly there. <span>Check your order and tell us when.</span></p>@endif
             <h2>Your order{{ $type === 'table' ? ' · ' . $table->name : ($type === 'room' ? ' · ' . ($stay->unit?->name ?? 'your room') : '') }}</h2>
             <div data-lines></div>
             @if ($type === 'room')

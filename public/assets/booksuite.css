@@ -3396,3 +3396,8 @@ dialog.sheet.psheet-grid { width: min(1080px, calc(100vw - 32px)); max-width: no
 .gs-2 .gs-fill { display: block; }
 .gs-grouped.gs-2 .pm-menu > .pm-sec, .gs-grouped.gs-2 .pm-tabs { display: none !important; }
 .gs-grouped.gs-2 .pm-menu { display: block !important; }
+
+/* Empty basket: just the message and the way back to the shop. */
+.bk-empty [data-step1] > *:not([data-lines]):not(.bm-progress):not([data-bk-head]):not(h2) { display: none !important; }
+.bk-none { text-align: center; padding: 18px 0 8px; }
+.bk-none p { color: var(--ink-3); margin: 0 0 12px; }
