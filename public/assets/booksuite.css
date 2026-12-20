@@ -3408,3 +3408,9 @@ dialog.sheet.psheet-grid { width: min(1080px, calc(100vw - 32px)); max-width: no
 .bl-confirm { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; border: 1.5px solid #8b1c1c; color: #6e1414; background: #fbf1f1; border-radius: 10px; padding: 8px 10px; margin-top: 8px; font-size: 14px; }
 .bl-confirm span { flex: 1 1 220px; }
 .pm-note { font-size: 12.5px; color: var(--ink-3); margin: 4px 0 0; }
+
+/* Collection page: each product can be opened (new tab, so unsaved ticks here aren't lost). */
+.coll-pick .check { display: flex; align-items: center; gap: 10px; }
+.coll-pick .cp-name { flex: 1; }
+.cp-open { font-size: 12.5px; color: var(--ink-3); text-decoration: none; white-space: nowrap; padding: 2px 6px; border-radius: 6px; }
+.cp-open:hover, .cp-open:focus-visible { color: var(--brand, #4d5a35); background: #f3efe8; text-decoration: underline; }

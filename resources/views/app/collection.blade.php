@@ -28,7 +28,8 @@
           @foreach ($products as $p)
             <label class="check" data-name="{{ mb_strtolower($p->name) }}"><input type="checkbox" name="items[]" value="{{ $p->id }}" @checked(in_array($p->id, old('items', $in)))>
               @if ($p->photoUrl())<img src="{{ $p->photoUrl() }}" alt="" class="prod-thumb sm" loading="lazy">@else<span class="prod-thumb prod-nopic sm">{{ mb_substr($p->name, 0, 1) }}</span>@endif
-              {{ $p->name }} <small class="muted">{{ $p->price() }}</small></label>
+              <span class="cp-name">{{ $p->name }} <small class="muted">{{ $p->price() }}</small></span>
+              <a class="cp-open" href="{{ route('app.products.edit', [$r, $p]) }}" target="_blank" rel="noopener" title="Open {{ $p->name }} in a new tab" aria-label="Open {{ $p->name }} in a new tab">Open ↗</a></label>
           @endforeach
         </div>
       @endif
