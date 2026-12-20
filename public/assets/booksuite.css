@@ -3332,7 +3332,7 @@ p.ok { color: #2e6b3a; }
 
 /* Product sheet, grid layout: the pictures fill the left (two side by side, then one across), the details sit on the right. */
 .psheet-tiles[hidden] { display: none; }
-.psheet-grid { max-width: 1080px; width: calc(100% - 32px); }
+dialog.sheet.psheet-grid { width: min(1080px, calc(100vw - 32px)); max-width: none; padding: 24px; overflow-x: hidden; }
 .psheet-grid form { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 28px; align-items: start; }
 .psheet-grid .psheet-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
 .psheet-grid .psheet-tiles img { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; background: #f3efe8; }
