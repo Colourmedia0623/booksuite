@@ -417,7 +417,7 @@ class ProductsController extends Controller
             'collections' => 'nullable|array', 'collections.*' => 'integer',
             'collect_on' => 'nullable|boolean', 'delivery_on' => 'nullable|boolean', 'post_on' => 'nullable|boolean', 'post_price' => 'nullable|numeric|min:0|max:500',
             'post_free_over' => 'nullable|numeric|min:0|max:10000', 'post_note' => 'nullable|string|max:160',
-            'notice_hours' => 'nullable|integer|min:0|max:720', 'days_ahead' => 'nullable|integer|min:0|max:90', 'basket_first' => 'nullable|integer|in:0,1,2,3', 'photo_layout' => 'nullable|in:main,grid']);
+            'notice_hours' => 'nullable|integer|min:0|max:720', 'days_ahead' => 'nullable|integer|min:0|max:90', 'basket_first' => 'nullable|integer|in:0,1,2,3', 'step_texts' => 'nullable|array', 'step_texts.*' => 'nullable|string|max:200', 'photo_layout' => 'nullable|in:main,grid']);
         if ($request->has('post_price') && empty($d['collect_on']) && empty($d['delivery_on']) && empty($d['post_on'])) {
             return back()->withInput()->withErrors(['collect_on' => 'Leave at least one of collection, delivery or post on, so customers can get their order.']);
         }
@@ -429,7 +429,9 @@ class ProductsController extends Controller
             'post_pence' => (int) round(((float) ($d['post_price'] ?? 3.95)) * 100), 'post_free_over_pence' => (int) round(((float) ($d['post_free_over'] ?? 0)) * 100),
             'post_note' => ($d['post_note'] ?? '') ?: null,
             'notice_hours' => ($d['notice_hours'] ?? null) ?: null, 'days_ahead' => isset($d['days_ahead']) && $d['days_ahead'] !== '' ? (int) $d['days_ahead'] : null,
-            'basket_first' => (int) ($d['basket_first'] ?? 0), 'photo_layout' => $d['photo_layout'] ?? ($shop->photo_layout ?: 'main')]);
+            'basket_first' => (int) ($d['basket_first'] ?? 0),
+            'step_texts' => array_filter(array_map(fn ($x) => trim((string) $x), array_slice((array) ($d['step_texts'] ?? []), 0, 4, true))) ?: null,
+            'photo_layout' => $d['photo_layout'] ?? ($shop->photo_layout ?: 'main')]);
         if (! $shop->exists) {
             $shop->restaurant_id = $restaurant->id;
             $shop->sort = (int) $restaurant->shops()->max('sort') + 1;

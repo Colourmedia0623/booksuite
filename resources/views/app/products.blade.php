@@ -65,6 +65,11 @@ document.querySelectorAll('[data-post-toggle]').forEach(function (c) { c.addEven
           <label class="check"><input type="radio" name="basket_first" value="{{ $v }}" @checked((int) $sh->basket_first === $v)> {{ $l }}</label>
         @endforeach
       </fieldset>
+      <fieldset class="field" style="border:0;padding:0;margin:0 0 12px"><span>Step by step: the heading for each step <small>(shown at the top of the page, one step at a time; blank uses the wording on the left)</small></span>
+        @foreach ([1 => 'Step 1: choose your basket or tray.', 2 => 'Step 2: fill it with your favourites from our selection.', 3 => 'Step 3: add a ribbon and a gift card, if you like.', 4 => 'Step 4: check your basket and check out.'] as $k => $ph)
+          <label class="field" style="margin:0 0 6px"><span class="sr-only">Step {{ $k }}</span><input name="step_texts[{{ $k }}]" maxlength="200" value="{{ old('step_texts.' . $k, ((array) $sh->step_texts)[$k] ?? '') }}" placeholder="{{ $ph }}"></label>
+        @endforeach
+      </fieldset>
       <fieldset class="field" style="border:0;padding:0;margin:0 0 12px"><span>Product pictures, when a product is opened <small>(a collection or product can have its own)</small></span>
         @foreach (['main' => 'One large picture, with small ones underneath to switch between', 'grid' => 'A grid of all the pictures on the left (two side by side, then one large), details on the right'] as $v => $l)
           <label class="check"><input type="radio" name="photo_layout" value="{{ $v }}" @checked(($sh->photo_layout ?: 'main') === $v)> {{ $l }}</label>

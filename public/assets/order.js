@@ -85,8 +85,10 @@
 			var dflt = { 1: 'choose your basket or tray.', 2: 'fill it with your favourites from the counter and the shelves.', 3: 'add a ribbon and a gift card, if you like.', 4: 'check your basket and check out.' };
 			var txt = own[n] || (n === 3 && own[2] && /then\s+(add[\s\S]*)$/i.test(own[2]) ? own[2].match(/then\s+(add[\s\S]*)$/i)[1] : dflt[n]);
 			if (n === 2 && own[2]) { txt = own[2].replace(/,?\s*then\s+add[\s\S]*$/i, '.').replace(/\.\.$/, '.'); }
-			txt = txt.charAt(0).toUpperCase() + txt.slice(1);
-			lead.textContent = 'Step ' + n + ': ' + txt.charAt(0).toLowerCase() + txt.slice(1);
+			txt = 'Step ' + n + ': ' + txt.charAt(0).toLowerCase() + txt.slice(1);
+			// The shop's own heading for this step, when it has one, is used just as it's written.
+			var mine = {}; try { mine = JSON.parse(card.getAttribute('data-step-texts') || '{}') || {}; } catch (e) { mine = {}; }
+			lead.textContent = mine[n] || txt;
 		}
 		bar.innerHTML = ['Choose a basket or tray', 'Fill it', 'Ribbon and gift card', 'Your basket'].map(function (t, i) { return '<li class="' + (i + 1 === n ? 'now' : (i + 1 < n ? 'done' : '')) + '"><b>' + (i + 1) + '</b> ' + t + '</li>'; }).join('');
 		['gs-1', 'gs-2', 'gs-3'].forEach(function (c, i) { card.classList.toggle(c, i + 1 === n); });
