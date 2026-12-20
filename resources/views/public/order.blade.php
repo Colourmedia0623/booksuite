@@ -29,6 +29,21 @@
     <div class="sh-hero bm-hero">@include('public.partials.hero-media', ['fallback' => $D['photo'], 'only' => isset($collectionPage) ? ($collectionPage->gallery() ?: null) : null])</div>
     <div class="bm-side">
       <div class="om-brand">@if ($D['logo'])<img src="{{ $D['logo'] }}" alt="{{ $r->name }}" class="bm-logo">@else<span class="sh-name">{{ $r->name }}</span>@endif</div>
+      @if ($shop && ($accounts ?? false))
+        {{-- Customers' own account: their address book, past orders and details. --}}
+        @php $acct = $me ?? app(\App\Http\Controllers\Public\AccountController::class)->current(request(), $r); @endphp
+        <nav class="om-acct" aria-label="Your account">
+          @if ($acct)
+            <span>Hello{{ $acct->name ? ', ' . \Illuminate\Support\Str::before(trim($acct->name), ' ') : '' }}</span>
+            <a href="{{ route('public.account.addresses', $r) }}">Addresses</a>
+            <a href="{{ route('public.account.orders', $r) }}">Orders</a>
+            <a href="{{ route('public.account', $r) }}">Your account</a>
+          @else
+            <a href="{{ route('public.account.login', $r) }}">Sign in</a>
+            <span class="muted">for your addresses and past orders</span>
+          @endif
+        </nav>
+      @endif
       <div class="bm-progress" aria-hidden="true"><i class="on"></i><i></i><i></i></div>
       <h1 class="bm-big">@if (isset($collectionPage)){{ $collectionPage->name }}. <span data-gs-lead>{{ $collectionPage->description ?: ($shopModel?->name ?: 'Our shop') . '.' }}</span>@elseif ($shop){{ $shopModel?->name ?: 'Our shop' }}. <span data-gs-lead>{{ $shopModel?->intro ?: 'From our counter and shelves, ready to collect' . (in_array('delivery', $modes ?? [], true) ? ' or delivered' : '') . '.' }}</span>@else{{ $modesLabel }}. <span>Choose your food, we’ll have it ready.</span>@endif</h1>
       @isset($collectionPage)@if ($shopModel)<p style="margin:-6px 0 14px"><a href="{{ $shopModel->url() }}">← See everything in {{ $shopModel->name }}</a></p>@endif @endisset

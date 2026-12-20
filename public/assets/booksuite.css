@@ -3427,3 +3427,8 @@ dialog.sheet.psheet-grid { width: min(1080px, calc(100vw - 32px)); max-width: no
 .pm-add .hm .btn { min-width: 32px; padding: 4px 0; }
 .pm-add { display: flex; align-items: center; flex-wrap: wrap; justify-content: flex-end; gap: 4px; }
 .seg[hidden] { display: none !important; }
+
+/* Shop page: sign in, or the signed-in customer's own links. */
+.om-acct { display: flex; justify-content: center; align-items: center; gap: 6px 14px; flex-wrap: wrap; font-size: 13.5px; margin: -4px 0 12px; }
+.om-acct a { color: var(--ink-1, #222); text-decoration: underline; text-underline-offset: 3px; }
+.om-acct .muted { font-size: 12.5px; }
