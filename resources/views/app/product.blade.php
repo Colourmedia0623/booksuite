@@ -53,8 +53,27 @@
         <label class="field" style="max-width:220px"><span>How many things fit</span><input type="number" name="hamper_size" min="1" max="40" required value="{{ old('hamper_size', $item->hamper_size ?? 5) }}"></label>
         @php $fillNow = collect(old('hamper_fill', $item->hamper_fill ?? []))->map(fn ($v) => (int) $v)->all(); @endphp
         <div class="field"><span>Fill from these collections <small>(none ticked: every product)</small></span>
+          @php $limNow = (array) old('hamper_limits', $item->hamper_limits ?? []); @endphp
           <div class="chips">@forelse ($collections as $c)<label class="chip"><input type="checkbox" name="hamper_fill[]" value="{{ $c->id }}" @checked(in_array($c->id, $fillNow, true))> {{ $c->name }}</label>@empty<span class="muted">Make some collections first, or leave it to fill from every product.</span>@endforelse</div>
         </div>
+        @if ($collections->isNotEmpty())
+        <div class="field" data-limits><span>The most it takes from each <small>(e.g. 2 from White wine: bottles take room. Blank: no limit beyond the size)</small></span>
+          <div class="lim-grid">
+            @foreach ($collections as $c)
+              <label class="lim-row" data-lim-for="{{ $c->id }}" @unless (in_array($c->id, $fillNow, true)) hidden @endunless><span>{{ $c->name }}</span><input type="number" name="hamper_limits[{{ $c->id }}]" min="0" max="99" inputmode="numeric" value="{{ $limNow[$c->id] ?? ($limNow[(string) $c->id] ?? '') }}" placeholder="No limit" aria-label="Most from {{ $c->name }}"></label>
+            @endforeach
+          </div>
+          <p class="muted" data-lim-none style="font-size:12.5px;margin:4px 0 0" @if ($fillNow) hidden @endif>Tick the collections it fills from above to set a limit for any of them.</p>
+        </div>
+        <script>
+        document.addEventListener('change', function (e) {
+          if (!e.target.matches('input[name="hamper_fill[]"]')) { return; }
+          var on = Array.prototype.map.call(document.querySelectorAll('input[name="hamper_fill[]"]:checked'), function (x) { return x.value; });
+          document.querySelectorAll('[data-lim-for]').forEach(function (r) { r.hidden = on.indexOf(r.getAttribute('data-lim-for')) < 0; });
+          document.querySelector('[data-lim-none]').hidden = on.length > 0;
+        });
+        </script>
+        @endif
         <label class="field"><span>Finishing touches <small>(optional, one group per line)</small></span>
           <textarea name="options" rows="2" maxlength="3000" placeholder="Finishing touches (any): Ribbon & wrap +2.50, Cheese knife +6.00, Gift card">{{ old('options', $item->optionsText()) }}</textarea></label>
       </div>

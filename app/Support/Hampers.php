@@ -34,6 +34,14 @@ class Hampers
                     $pick = $products->filter(fn ($p) => ! $fill || $p->collections->pluck('id')->map(fn ($v) => (int) $v)->intersect($fill)->isNotEmpty())->values();
                     $max = max(1, (int) ($h->hamper_size ?: 5));
                     $group = ['name' => self::FILL, 'min' => 1, 'max' => $max, 'choices' => $pick->map(fn ($p) => ['name' => mb_substr($p->name, 0, 80), 'price_pence' => (int) $p->price_pence])->all()];
+                    // The most from one collection (e.g. 2 bottles of wine): which choices count towards it.
+                    $limits = [];
+                    foreach ((array) ($h->hamper_limits ?? []) as $cid => $most) {
+                        $idx = $pick->keys()->filter(fn ($i) => $pick[$i]->collections->pluck('id')->map(fn ($v) => (int) $v)->contains((int) $cid))->values()->all();
+                        $col = $pick->flatMap->collections->firstWhere('id', (int) $cid);
+                        if ($idx && (int) $most < $max) { $limits[] = ['name' => $col?->name ?? 'these', 'max' => (int) $most, 'choices' => $idx]; }
+                    }
+                    if ($limits) { $group['limits'] = $limits; }
                     $others = array_values(array_filter((array) ($h->options ?? []), fn ($g) => ($g['name'] ?? '') !== self::FILL));
                     $h->options = array_merge([$group], $others);
                     $h->saveQuietly();

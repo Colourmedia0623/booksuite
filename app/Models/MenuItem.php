@@ -60,7 +60,7 @@ class MenuItem extends Model
 
     protected function casts(): array
     {
-        return ['variants' => 'array', 'hamper_fill' => 'array', 'hamper_size' => 'integer', 'dietary' => 'array', 'allergens' => 'array', 'options' => 'array', 'available' => 'boolean', 'on_menu_page' => 'boolean', 'takeaway' => 'boolean', 'ways' => 'array'];
+        return ['variants' => 'array', 'hamper_fill' => 'array', 'hamper_limits' => 'array', 'hamper_size' => 'integer', 'dietary' => 'array', 'allergens' => 'array', 'options' => 'array', 'available' => 'boolean', 'on_menu_page' => 'boolean', 'takeaway' => 'boolean', 'ways' => 'array'];
     }
 
     public function restaurant() { return $this->belongsTo(Restaurant::class); }

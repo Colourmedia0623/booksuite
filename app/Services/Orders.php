@@ -109,6 +109,13 @@ class Orders
                 if ($n < (int) $group['min'] || ($group['max'] && $n > (int) $group['max'])) {
                     throw ValidationException::withMessages(['cart' => 'Please choose ' . strtolower($group['name']) . ' for ' . $item->name . '.']);
                 }
+                // The most from one collection (e.g. two bottles of wine in this hamper).
+                foreach ((array) ($group['limits'] ?? []) as $lim) {
+                    $in = count(array_intersect(array_keys($picked[$g] ?? []), array_map('intval', (array) ($lim['choices'] ?? []))));
+                    if ($in > (int) $lim['max']) {
+                        throw ValidationException::withMessages(['cart' => 'The ' . $item->name . ' takes at most ' . (int) $lim['max'] . ' from ' . $lim['name'] . '. Please take ' . ($in - (int) $lim['max']) . ' out.']);
+                    }
+                }
             }
             $lines[] = [
                 'menu_item_id' => $item->id, 'name' => $item->name, 'section' => $item->section?->name, 'qty' => $qty, 'unit_pence' => $unit,

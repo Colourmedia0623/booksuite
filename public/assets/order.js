@@ -401,6 +401,11 @@
 	var H = null, hbar = null;
 	function fillGroup(item) { var gi = -1; (item.options || []).forEach(function (g, i) { if (gi < 0 && g.max >= 3 && g.choices.length > 6) { gi = i; } }); return gi; }
 	function hChoice(name) { if (!H) { return -1; } var n = name.replace(/\s*\(.*\)\s*$/, '').toLowerCase(); return H.grp.choices.findIndex(function (c) { return c.name.replace(/\s*\(.*\)\s*$/, '').toLowerCase() === n; }); }
+	/** A collection limit this choice would go over (e.g. at most 2 from White wine), or null. */
+	function hCap(ci) {
+		if (!H || H.picked.indexOf(ci) >= 0) { return null; }
+		return (H.grp.limits || []).filter(function (lim) { return lim.choices.indexOf(ci) >= 0 && H.picked.filter(function (p) { return lim.choices.indexOf(p) >= 0; }).length >= lim.max; })[0] || null;
+	}
 	function hTotal() { var t = H.item.price; H.picked.forEach(function (ci) { t += H.grp.choices[ci].price_pence; }); H.extras.forEach(function (x) { t += H.item.options[x[0]].choices[x[1]].price_pence; }); return t; }
 	/** Line the bar up with the shop list's column, at the bottom of the screen. */
 	function hPlace() {
@@ -418,7 +423,9 @@
 		$$('[data-add]').forEach(function (b) {
 			var it = JSON.parse(b.getAttribute('data-add')), ci = hChoice(it.name), row = b.closest('.pm-item'), isIn = ci >= 0 && H.picked.indexOf(ci) >= 0;
 			row.classList.toggle('h-ok', ci >= 0); row.classList.toggle('h-in', isIn); row.classList.toggle('h-no', ci < 0);
-			b.textContent = ci < 0 ? 'Add' : (isIn ? 'In ✓' : 'Add'); b.disabled = ci < 0 || (!isIn && left <= 0);
+			var cap = ci >= 0 ? hCap(ci) : null;
+			b.textContent = ci < 0 ? 'Add' : (isIn ? 'In ✓' : (cap ? 'Max ' + cap.max : 'Add')); b.disabled = ci < 0 || (!isIn && (left <= 0 || !!cap));
+			b.title = cap ? 'This hamper takes at most ' + cap.max + ' from ' + cap.name : '';
 		});
 		$$('.pm-sec').forEach(function (sec) { sec.classList.toggle('bf-empty', !$$('.pm-item.h-ok', sec).length); });
 		if (!hbar) { hbar = document.createElement('div'); hbar.className = 'hbar'; document.body.appendChild(hbar); }
@@ -446,6 +453,7 @@
 			+ '<span class="hbar-t"><b>' + esc(H.item.name) + ' · ' + money(hTotal()) + '</b><small>' + (left > 0 ? left + (left === 1 ? ' space' : ' spaces') + ' left. Press “Add” on the things you want in it.' : 'Full! Take something out to swap it, or go on to the ribbon and card.') + '</small></span>'
 			+ '<button type="button" class="btn btn-ghost btn-sm" data-g="back1">← Change basket</button><button type="button" class="btn btn-primary btn-sm" data-g="next"' + (H.picked.length >= min ? '' : ' disabled') + '>Next: ribbon and card →</button></div>'
 			+ '<div class="hbar-bar"><i style="width:' + Math.round(H.picked.length * 100 / H.grp.max) + '%"></i></div>'
+			+ ((H.grp.limits || []).length ? '<p class="hbar-lim">' + H.grp.limits.map(function (lim) { var n = H.picked.filter(function (p) { return lim.choices.indexOf(p) >= 0; }).length; return esc(lim.name) + ': ' + n + ' of ' + lim.max; }).join(' · ') + '</p>' : '')
 			+ (H.picked.length ? '<div class="hbar-in">' + H.picked.map(function (ci) { return '<button type="button" data-hout="' + ci + '">' + esc(H.grp.choices[ci].name) + ' ×</button>'; }).join('') + '</div>' : '');
 	}
 	document.addEventListener('click', function (e) {
@@ -484,7 +492,9 @@
 		$$('[data-add]').forEach(function (b) {
 			var it = JSON.parse(b.getAttribute('data-add')), ci = hChoice(it.name), row = b.closest('.pm-item'), isIn = ci >= 0 && H.picked.indexOf(ci) >= 0;
 			row.classList.toggle('h-ok', ci >= 0); row.classList.toggle('h-in', isIn); row.classList.toggle('h-no', ci < 0);
-			b.textContent = ci < 0 ? 'Add' : (isIn ? 'In hamper ✓' : 'Add to hamper'); b.disabled = ci < 0 || (!isIn && left <= 0);
+			var cap = ci >= 0 ? hCap(ci) : null;
+			b.textContent = ci < 0 ? 'Add' : (isIn ? 'In hamper ✓' : (cap ? 'Max ' + cap.max : 'Add to hamper')); b.disabled = ci < 0 || (!isIn && (left <= 0 || !!cap));
+			b.title = cap ? 'This hamper takes at most ' + cap.max + ' from ' + cap.name : '';
 		});
 		if (!hbar) {
 			// The bar sits in the shop column itself, sticking to the bottom of the screen, so it lines up with the list.
@@ -499,9 +509,10 @@
 			+ '<span class="hbar-t"><b>' + esc(H.item.name) + ' · ' + money(hTotal()) + '</b><small>' + (left > 0 ? left + (left === 1 ? ' space' : ' spaces') + ' left. Press “Add to hamper” on anything highlighted.' : 'Full! Take something out to swap it, or add it to your basket.') + '</small></span>'
 			+ '<button type="button" class="btn btn-ghost btn-sm" data-h="cancel">Cancel</button><button type="button" class="btn btn-primary btn-sm" data-h="done"' + (H.picked.length ? '' : ' disabled') + '>Add hamper to basket</button></div>'
 			+ '<div class="hbar-bar"><i style="width:' + Math.round(H.picked.length * 100 / H.grp.max) + '%"></i></div>'
+			+ ((H.grp.limits || []).length ? '<p class="hbar-lim">' + H.grp.limits.map(function (lim) { var n = H.picked.filter(function (p) { return lim.choices.indexOf(p) >= 0; }).length; return esc(lim.name) + ': ' + n + ' of ' + lim.max; }).join(' · ') + '</p>' : '')
 			+ (H.picked.length ? '<div class="hbar-in">' + H.picked.map(function (ci) { return '<button type="button" data-hout="' + ci + '">' + esc(H.grp.choices[ci].name) + ' ×</button>'; }).join('') + '</div>' : '')
 			+ '<details class="hbar-more"><summary>More for your hamper, finishing touches and gift message</summary>'
-			+ (extra.length ? '<p>Also from our shelves:</p><div class="hbar-chips">' + extra.map(function (x) { var on = H.picked.indexOf(x[1]) >= 0; return '<button type="button" class="' + (on ? 'on' : '') + '" data-hin="' + x[1] + '"' + (!on && left <= 0 ? ' disabled' : '') + '>' + esc(x[0].name) + (x[0].price_pence ? ' <small>+' + money(x[0].price_pence) + '</small>' : '') + '</button>'; }).join('') + '</div>' : '')
+			+ (extra.length ? '<p>Also from our shelves:</p><div class="hbar-chips">' + extra.map(function (x) { var on = H.picked.indexOf(x[1]) >= 0; return '<button type="button" class="' + (on ? 'on' : '') + '" data-hin="' + x[1] + '"' + (!on && (left <= 0 || hCap(x[1])) ? ' disabled' : '') + '>' + esc(x[0].name) + (x[0].price_pence ? ' <small>+' + money(x[0].price_pence) + '</small>' : '') + '</button>'; }).join('') + '</div>' : '')
 			+ (touches.length ? '<p>Finishing touches:</p><div class="hbar-chips">' + touches.map(function (t) { var on = H.extras.some(function (e) { return e[0] === t[0] && e[1] === t[1]; }); return '<button type="button" class="' + (on ? 'on' : '') + '" data-hx="' + t[0] + ':' + t[1] + '">' + esc(t[2].name) + (t[2].price_pence ? ' <small>+' + money(t[2].price_pence) + '</small>' : '') + '</button>'; }).join('') + '</div>' : '')
 			+ '<label class="field"><span>Message for the gift card <small>(optional)</small></span><input data-hnote maxlength="200" value="' + esc(H.note) + '" placeholder="e.g. Happy birthday, Jo! Love from us all"></label></details>';
 		hbar.querySelector('details').open = H.open;
@@ -512,7 +523,7 @@
 		if (!t || !hbar || !hbar.contains(t)) { return; }
 		if (t.hasAttribute('data-hout') || t.hasAttribute('data-hin')) {
 			var ci = +(t.getAttribute('data-hout') || t.getAttribute('data-hin')), k = H.picked.indexOf(ci);
-			if (k >= 0) { H.picked.splice(k, 1); } else if (H.picked.length < H.grp.max) { H.picked.push(ci); }
+			if (k >= 0) { H.picked.splice(k, 1); } else if (H.picked.length < H.grp.max && !hCap(ci)) { H.picked.push(ci); }
 		} else if (t.hasAttribute('data-hx')) {
 			var p = t.getAttribute('data-hx').split(':').map(Number), j = H.extras.findIndex(function (x) { return x[0] === p[0] && x[1] === p[1]; });
 			if (j >= 0) { H.extras.splice(j, 1); } else { H.extras.push(p); }
@@ -552,7 +563,7 @@
 			var item = JSON.parse(b.getAttribute('data-add'));
 			if (H) {
 				var hc = hChoice(item.name);
-				if (hc >= 0) { var k = H.picked.indexOf(hc); if (k >= 0) { H.picked.splice(k, 1); } else if (H.picked.length < H.grp.max) { H.picked.push(hc); } hRender(); return; }
+				if (hc >= 0) { var k = H.picked.indexOf(hc); if (k >= 0) { H.picked.splice(k, 1); } else if (H.picked.length < H.grp.max && !hCap(hc)) { H.picked.push(hc); } hRender(); return; }
 			}
 			var fg = fillGroup(item);
 			if (fg >= 0) {

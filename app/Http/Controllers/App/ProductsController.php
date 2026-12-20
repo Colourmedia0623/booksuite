@@ -83,7 +83,7 @@ class ProductsController extends Controller
             'options' => 'nullable|string|max:3000',
             'available' => 'nullable|boolean', 'takeaway' => 'nullable|boolean', 'on_menu_page' => 'nullable|boolean',
             'hamper_size' => 'nullable|integer|min:1|max:40',
-            'hamper_fill' => 'nullable|array', 'hamper_fill.*' => 'integer',
+            'hamper_fill' => 'nullable|array', 'hamper_fill.*' => 'integer', 'hamper_limits' => 'nullable|array', 'hamper_limits.*' => 'nullable|integer|min:0|max:99',
             'inventory' => 'nullable|in:own,link,none',
             'on_hand' => 'nullable|numeric|min:0|max:1000000',
             'low_at' => 'nullable|numeric|min:0|max:1000000',
@@ -150,6 +150,8 @@ class ProductsController extends Controller
                     'variants' => $variants->isNotEmpty() ? $variants->map(fn ($v) => \Illuminate\Support\Arr::except($v, ['on_hand']))->all() : null,
                     'hamper_size' => $hamper ? (int) ($d['hamper_size'] ?? 5) : null,
                     'hamper_fill' => $hamper ? $restaurant->collections()->whereIn('id', $d['hamper_fill'] ?? [])->pluck('id')->map(fn ($v) => (int) $v)->values()->all() : null,
+                    // The most it takes from a collection: only for the ones it fills from, blank = no limit.
+                    'hamper_limits' => $hamper ? (collect($d['hamper_limits'] ?? [])->filter(fn ($v, $k) => $v !== null && $v !== '' && in_array((int) $k, array_map('intval', $d['hamper_fill'] ?? []), true))->mapWithKeys(fn ($v, $k) => [(string) (int) $k => (int) $v])->all() ?: null) : null,
                     'available' => (bool) ($d['available'] ?? false), 'takeaway' => (bool) ($d['takeaway'] ?? false), 'on_menu_page' => (bool) ($d['on_menu_page'] ?? false),
                     'course' => 0,
                 ]);
