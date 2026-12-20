@@ -828,7 +828,7 @@
 				: (m === 'delivery' ? 'Pay when it’s delivered.' : (m === 'post' ? 'We’ll be in touch about paying before we send it.' : 'Pay when you collect.'));
 		}
 		var btn = $('[data-submit]');
-		if (btn && root.getAttribute('data-type') !== 'room') { btn.textContent = payNow ? 'Continue to payment' : 'Send order'; }
+		if (btn && root.getAttribute('data-type') !== 'room') { btn.textContent = payNow ? 'Pay now' : 'Send order'; }
 	}
 	root.addEventListener('change', function (e) { if (e.target.name === 'pay') { payUI(); } });
 	root.addEventListener('change', function (e) {
