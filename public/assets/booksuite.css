@@ -3390,3 +3390,9 @@ dialog.sheet.psheet-grid { width: min(1080px, calc(100vw - 32px)); max-width: no
 .bl-ask { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; background: #fbeeee; border-radius: 10px; padding: 8px 10px; margin-top: 8px; font-size: 14px; }
 .bl-ask span { flex: 1 1 200px; }
 .bline { grid-template-columns: 1fr auto auto auto; }
+
+/* Step 2 of the hamper steps: the things to fill it with, under their own collections. */
+.gs-fill { display: none; }
+.gs-2 .gs-fill { display: block; }
+.gs-grouped.gs-2 .pm-menu > .pm-sec, .gs-grouped.gs-2 .pm-tabs { display: none !important; }
+.gs-grouped.gs-2 .pm-menu { display: block !important; }

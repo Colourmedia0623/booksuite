@@ -35,7 +35,15 @@
 @else
 <div class="bookpage">
 @endif
-  <div class="bookcard menucard ordercard {{ $modern ? 'om-card' : '' }}" data-order @if (! empty($shipDays)) data-ship-days="{{ json_encode(array_map(fn ($d) => [$d, \Carbon\Carbon::parse($d)->format('D j M')], $shipDays)) }}" @endif @if (($me ?? null) && ($bk = $me->addresses()->get())->count()) data-book="{{ json_encode($bk->map->forCheckout()->values()) }}" @endif data-type="{{ $type }}" data-table="{{ $type === 'room' ? $stay->token : $table?->order_code }}" data-post="{{ route('public.order.place', $r) }}" @if ($shopModel?->basket_first) data-basket-first="{{ [\App\Models\Shop::BASKET_HIDE => 'hide', \App\Models\Shop::BASKET_STEPS => 'steps'][(int) $shopModel->basket_first] ?? 'grey' }}" @endif data-shop="{{ $shopModel?->id }}" data-alert-url="{{ route('public.shop.alert', $r) }}" data-related="{{ $r->setting('shop_related') === false ? 0 : 1 }}" data-quote="{{ route('public.order.quote', $r) }}" data-key="bs-cart-{{ $r->id }}-{{ $shop ? 'shop' . ($shopModel ? '-' . $shopModel->id : '') : $type }}" data-zones="{{ json_encode($zones ?? []) }}">
+  <div class="bookcard menucard ordercard {{ $modern ? 'om-card' : '' }}" data-order @if (! empty($shipDays)) data-ship-days="{{ json_encode(array_map(fn ($d) => [$d, \Carbon\Carbon::parse($d)->format('D j M')], $shipDays)) }}" @endif @if (($me ?? null) && ($bk = $me->addresses()->get())->count()) data-book="{{ json_encode($bk->map->forCheckout()->values()) }}" @endif data-type="{{ $type }}" data-table="{{ $type === 'room' ? $stay->token : $table?->order_code }}" data-post="{{ route('public.order.place', $r) }}" @php
+    // Step by step hamper shop: step 2 shows the things to fill it with in their own collections (Wines & spirits, Cheese…).
+    $fillGroups = [];
+    if ((int) ($shopModel?->basket_first) === \App\Models\Shop::BASKET_STEPS) {
+        $colIds = $menus->flatMap->sections->flatMap->items->where('kind', 'hamper')->flatMap(fn ($h) => (array) $h->hamper_fill)->map(fn ($x) => (int) $x)->unique()->values();
+        $cols = \App\Models\Collection::whereIn('id', $colIds)->with('products:id')->get()->sortBy(fn ($c) => $colIds->search($c->id));
+        $fillGroups = $cols->map(fn ($c) => ['name' => $c->name, 'ids' => $c->products->pluck('id')->values()])->values()->all();
+    }
+  @endphp @if ($fillGroups) data-fill-groups="{{ json_encode($fillGroups) }}" @endif @if ($shopModel?->basket_first) data-basket-first="{{ [\App\Models\Shop::BASKET_HIDE => 'hide', \App\Models\Shop::BASKET_STEPS => 'steps'][(int) $shopModel->basket_first] ?? 'grey' }}" @endif data-shop="{{ $shopModel?->id }}" data-alert-url="{{ route('public.shop.alert', $r) }}" data-related="{{ $r->setting('shop_related') === false ? 0 : 1 }}" data-quote="{{ route('public.order.quote', $r) }}" data-key="bs-cart-{{ $r->id }}-{{ $shop ? 'shop' . ($shopModel ? '-' . $shopModel->id : '') : $type }}" data-zones="{{ json_encode($zones ?? []) }}">
     <div class="bookcard-head"><h1>{{ $r->name }}</h1><p>{{ $type === 'table' ? 'Order to ' . $table->name : ($type === 'room' ? 'Room service · ' . ($stay->unit?->name ?? 'your room') : $modesLabel) }}</p></div>
     <div class="bookcard-body">
       @if (! $open)
