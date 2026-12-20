@@ -26,7 +26,11 @@
         </div>
         <div class="row" style="gap:6px">
           <a class="btn btn-ghost btn-sm" href="{{ route('app.shop.shipping', [$r, 'edit' => $x->id]) }}">Edit</a>
-          <form method="post" action="{{ route('app.shop.shipping.delete', [$r, $x->id]) }}">@csrf<button class="btn btn-ghost btn-sm" aria-label="Remove {{ $x->name }}">Remove</button></form>
+          <button type="button" class="btn btn-ghost btn-sm" data-rm-ask aria-label="Remove {{ $x->name }}">Remove</button>
+          <form method="post" action="{{ route('app.shop.shipping.delete', [$r, $x->id]) }}" class="rm-confirm" data-rm-box hidden>@csrf
+            <span>Remove “{{ $x->name }}”? Customers won’t see it at checkout.</span>
+            <button class="btn btn-sm btn-danger">Yes, remove</button><button type="button" class="btn btn-ghost btn-sm" data-rm-keep>Keep it</button>
+          </form>
         </div>
       </div>
     @empty
@@ -75,10 +79,16 @@
       <label class="field"><span>Heaviest parcel (kg) <small>(optional)</small></span><input type="number" name="max_kg" min="0" step="0.1" value="{{ old('max_kg', $m && $m->max_grams ? $m->max_grams / 1000 : '') }}" placeholder="e.g. 20"></label>
     </div>
     <label class="switch" style="margin:4px 0 14px"><input type="checkbox" name="active" value="1" @checked(old('active', $m?->active ?? true))> Offer this at checkout</label>
-    <div class="row" style="gap:8px"><button class="btn">{{ $m ? 'Save changes' : 'Add shipping option' }}</button>@if ($m)<a class="btn btn-ghost" href="{{ route('app.shop.shipping', $r) }}">Cancel</a>@endif</div>
+    <div class="row" style="gap:8px"><button class="btn">{{ $m ? 'Save changes' : 'Add shipping option' }}</button><a class="btn btn-ghost" href="{{ route('app.shop.shipping', $r) }}">Cancel</a></div>
   </form>
 </div>
 <script>
+// Remove asks first, on the line itself.
+document.addEventListener('click', function (e) {
+  var ask = e.target.closest('[data-rm-ask]'), keep = e.target.closest('[data-rm-keep]');
+  if (ask) { var box = ask.parentNode.querySelector('[data-rm-box]'); ask.hidden = true; box.hidden = false; }
+  if (keep) { var b = keep.closest('[data-rm-box]'); b.hidden = true; b.parentNode.querySelector('[data-rm-ask]').hidden = false; }
+});
 (function () {
   var f = document.querySelector('[data-shipform]'), sel = f.querySelector('[data-rate]');
   function show() {

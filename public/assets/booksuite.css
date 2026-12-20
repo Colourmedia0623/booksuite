@@ -3343,3 +3343,6 @@ dialog.sheet.psheet-grid { width: min(1080px, calc(100vw - 32px)); max-width: no
   .psheet-grid form { grid-template-columns: 1fr; gap: 14px; }
   .psheet-grid .psheet-info { position: static; }
 }
+
+.rm-confirm { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; background: #fbeeee; border-radius: 10px; padding: 6px 10px; font-size: 13.5px; }
+.rm-confirm[hidden] { display: none; }
