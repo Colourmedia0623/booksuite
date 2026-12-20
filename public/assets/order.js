@@ -69,10 +69,24 @@
 			first.parentNode.insertBefore(bar, first);
 		}
 		gStep = n;
+		// The heading says only this step: "Step 1: choose your basket", then "Step 2: fill it…" (taken from the
+		// shop's own wording when it's written as Step 1: … Step 2: …).
+		var lead = $('[data-gs-lead]');
+		if (lead) {
+			if (!lead.hasAttribute('data-full')) { lead.setAttribute('data-full', lead.textContent.trim()); }
+			var full = lead.getAttribute('data-full'), own = {}, parts = full.split(/(?=Step\s*\d+\s*[:.])/i);
+			parts.forEach(function (x) { var m = x.match(/^Step\s*(\d+)\s*[:.]\s*([\s\S]*)$/i); if (m) { own[+m[1]] = m[2].trim(); } });
+			var dflt = { 1: 'choose your basket or tray.', 2: 'fill it with your favourites from the counter and the shelves.', 3: 'add a ribbon and a gift card, if you like.', 4: 'check your basket and check out.' };
+			var txt = own[n] || (n === 3 && own[2] && /then\s+(add[\s\S]*)$/i.test(own[2]) ? own[2].match(/then\s+(add[\s\S]*)$/i)[1] : dflt[n]);
+			if (n === 2 && own[2]) { txt = own[2].replace(/,?\s*then\s+add[\s\S]*$/i, '.').replace(/\.\.$/, '.'); }
+			txt = txt.charAt(0).toUpperCase() + txt.slice(1);
+			lead.textContent = 'Step ' + n + ': ' + txt.charAt(0).toLowerCase() + txt.slice(1);
+		}
 		bar.innerHTML = ['Choose a basket or tray', 'Fill it', 'Ribbon and gift card', 'Your basket'].map(function (t, i) { return '<li class="' + (i + 1 === n ? 'now' : (i + 1 < n ? 'done' : '')) + '"><b>' + (i + 1) + '</b> ' + t + '</li>'; }).join('');
 		['gs-1', 'gs-2', 'gs-3'].forEach(function (c, i) { card.classList.toggle(c, i + 1 === n); });
-		var top = bar.getBoundingClientRect().top + window.pageYOffset - 16;
-		if (window.pageYOffset > top) { window.scrollTo({ top: top, behavior: 'smooth' }); }
+		// Each step is its own page: back to the top, where the heading says what to do now.
+		if (n !== gsBar.last && gsBar.last) { window.scrollTo({ top: 0, behavior: 'smooth' }); }
+		gsBar.last = n;
 	}
 	function bfLock() {
 		var card = document.querySelector('[data-order]');
@@ -97,7 +111,8 @@
 			b.title = locked && !isH ? 'Choose your basket first' : '';
 		});
 		var note = $('[data-bf-note]');
-		if (locked && !note) {
+		if (steps && note) { note.remove(); note = null; }
+		if (locked && !note && !steps) {
 			var first = $$('.pm-sec')[0];
 			if (first) {
 				note = document.createElement('div'); note.className = 'notice bf-note'; note.setAttribute('data-bf-note', '');
