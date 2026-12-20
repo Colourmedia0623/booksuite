@@ -59,31 +59,11 @@
 	 */
 	/* ---- Step by step (a hamper shop setting): 1 basket or tray, 2 fill it, 3 ribbon and gift card, 4 your basket. */
 	function stepsOn() { var c = document.querySelector('[data-order]'); return !!c && c.getAttribute('data-basket-first') === 'steps'; }
-	var gStep = 1, gsMoved = [];
-	/** Step 2: the things for the hamper under their own collections. Rows are moved (not copied) and go back after. */
+	var gStep = 1;
+	/** Step 2: the things for the hamper, drawn by the page under their own collections (Cheese, White wine…). */
 	function gsGroup(on) {
-		var card = document.querySelector('[data-order]'), old = $('[data-gs-fill]');
-		gsMoved.forEach(function (m) { m[1].parentNode.replaceChild(m[0], m[1]); }); gsMoved = [];
-		if (old) { old.remove(); }
-		if (card) { card.classList.remove('gs-grouped'); }
-		if (!on || !card) { return; }
-		var groups; try { groups = JSON.parse(card.getAttribute('data-fill-groups') || '[]'); } catch (e) { groups = []; }
-		if (!groups.length) { return; }
-		var box = document.createElement('div'); box.className = 'gs-fill'; box.setAttribute('data-gs-fill', '');
-		var bar = $('[data-gsteps]'); bar.parentNode.insertBefore(box, bar.nextSibling);
-		var taken = {};
-		groups.forEach(function (g) {
-			var sec = document.createElement('section'); sec.className = 'pm-sec'; sec.innerHTML = '<h2>' + esc(g.name) + '</h2>';
-			g.ids.forEach(function (id) {
-				if (taken[id]) { return; }
-				var row = $$('.pm-item').filter(function (r) { return r.id === 'p' + id && !r.classList.contains('bf-dup') && !box.contains(r); })[0];
-				if (!row) { return; }
-				var ph = document.createComment('p' + id); row.parentNode.replaceChild(ph, row); gsMoved.push([row, ph]);
-				sec.appendChild(row); taken[id] = 1;
-			});
-			if (sec.querySelector('.pm-item')) { box.appendChild(sec); }
-		});
-		card.classList.add('gs-grouped');
+		var card = document.querySelector('[data-order]');
+		if (card) { card.classList.toggle('gs-grouped', !!on && !!$('[data-gs-fill]')); }
 	}
 	function gsBar(n) {
 		var card = document.querySelector('[data-order]'); if (!card) { return; }

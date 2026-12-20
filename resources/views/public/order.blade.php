@@ -37,13 +37,13 @@
 @endif
   <div class="bookcard menucard ordercard {{ $modern ? 'om-card' : '' }}" data-order @if (! empty($shipDays)) data-ship-days="{{ json_encode(array_map(fn ($d) => [$d, \Carbon\Carbon::parse($d)->format('D j M')], $shipDays)) }}" @endif @if (($me ?? null) && ($bk = $me->addresses()->get())->count()) data-book="{{ json_encode($bk->map->forCheckout()->values()) }}" @endif data-type="{{ $type }}" data-table="{{ $type === 'room' ? $stay->token : $table?->order_code }}" data-post="{{ route('public.order.place', $r) }}" @php
     // Step by step hamper shop: step 2 shows the things to fill it with in their own collections (Wines & spirits, Cheese…).
-    $fillGroups = [];
+    $fillGroups = false; $fillCols = collect();
     if ((int) ($shopModel?->basket_first) === \App\Models\Shop::BASKET_STEPS) {
         $colIds = $menus->flatMap->sections->flatMap->items->where('kind', 'hamper')->flatMap(fn ($h) => (array) $h->hamper_fill)->map(fn ($x) => (int) $x)->unique()->values();
-        $cols = \App\Models\Collection::whereIn('id', $colIds)->with('products:id')->get()->sortBy(fn ($c) => $colIds->search($c->id));
-        $fillGroups = $cols->map(fn ($c) => ['name' => $c->name, 'ids' => $c->products->pluck('id')->values()])->values()->all();
+        $fillCols = \App\Models\Collection::whereIn('id', $colIds)->with(['products' => fn ($q) => $q->with('photos')])->get()->sortBy(fn ($c) => $colIds->search($c->id))->values();
+        $fillGroups = $fillCols->isNotEmpty();
     }
-  @endphp @if ($fillGroups) data-fill-groups="{{ json_encode($fillGroups) }}" @endif @if ($shopModel?->basket_first) data-basket-first="{{ [\App\Models\Shop::BASKET_HIDE => 'hide', \App\Models\Shop::BASKET_STEPS => 'steps'][(int) $shopModel->basket_first] ?? 'grey' }}" @endif data-shop="{{ $shopModel?->id }}" data-alert-url="{{ route('public.shop.alert', $r) }}" data-related="{{ $r->setting('shop_related') === false ? 0 : 1 }}" data-quote="{{ route('public.order.quote', $r) }}" data-key="bs-cart-{{ $r->id }}-{{ $shop ? 'shop' . ($shopModel ? '-' . $shopModel->id : '') : $type }}" data-zones="{{ json_encode($zones ?? []) }}">
+  @endphp @if ($fillGroups) data-fill-groups="1" @endif @if ($shopModel?->basket_first) data-basket-first="{{ [\App\Models\Shop::BASKET_HIDE => 'hide', \App\Models\Shop::BASKET_STEPS => 'steps'][(int) $shopModel->basket_first] ?? 'grey' }}" @endif data-shop="{{ $shopModel?->id }}" data-alert-url="{{ route('public.shop.alert', $r) }}" data-related="{{ $r->setting('shop_related') === false ? 0 : 1 }}" data-quote="{{ route('public.order.quote', $r) }}" data-key="bs-cart-{{ $r->id }}-{{ $shop ? 'shop' . ($shopModel ? '-' . $shopModel->id : '') : $type }}" data-zones="{{ json_encode($zones ?? []) }}">
     <div class="bookcard-head"><h1>{{ $r->name }}</h1><p>{{ $type === 'table' ? 'Order to ' . $table->name : ($type === 'room' ? 'Room service · ' . ($stay->unit?->name ?? 'your room') : $modesLabel) }}</p></div>
     <div class="bookcard-body">
       @if (! $open)
@@ -57,27 +57,29 @@
               @continue($sec->items->isEmpty())
               <section class="pm-sec">@if ($sec->photoUrl() && ! isset($collectionPage))<img class="pm-secpic" src="{{ $sec->photoUrl() }}" alt="{{ $sec->name }}" loading="lazy">@endif<h2>{{ $sec->name }}</h2>
                 @foreach ($sec->items as $it)
-                  <article class="pm-item {{ $it->available ? '' : 'soldout' }}" id="p{{ $it->id }}" @if ($shop) data-product="{{ json_encode(['id' => $it->id, 'name' => $it->name, 'desc' => $it->description, 'photos' => $it->gallery(), 'inside' => $it->inside(), 'layout' => $it->photo_layout ?: ($sec->photo_layout ?? null) ?: ($shopModel?->photo_layout ?: 'main'), 'price' => ($it->hasVariants() ? 'From ' : '') . $it->shownPrice($r), 'allergens' => $it->allergens ? 'Contains ' . collect($it->allergens)->map(fn ($a) => strtolower(MenuItem::ALLERGENS[$a] ?? $a))->implode(', ') . '.' : '', 'url' => $shopModel ? route('public.shop.product', [$r, $shopModel->slug, $it->id]) : null, 'stars' => $stars[$it->id] ?? null, 'reviews' => $reviews[$it->id] ?? []]) }}" @endif>
-                    @if ($it->photoUrl())<img src="{{ $it->photoUrl() }}" alt="" loading="lazy" @if ($shop) data-open-product role="button" tabindex="0" @endif>@endif
-                    <div class="pm-body">
-                      @if ($shop && isset($stars[$it->id]))<div class="pm-stars" aria-label="{{ $stars[$it->id][0] }} out of 5">{{ str_repeat('★', (int) round($stars[$it->id][0])) }}{{ str_repeat('☆', 5 - (int) round($stars[$it->id][0])) }} <small>({{ $stars[$it->id][1] }})</small></div>@endif
-                      <div class="pm-top"><h3>@if ($shop)<a href="{{ $shopModel ? route('public.shop.product', [$r, $shopModel->slug, $it->id]) : '#p' . $it->id }}" data-open-product>{{ $it->name }}</a>@else{{ $it->name }}@endif</h3><span class="pm-price">{{ $it->hasVariants() ? 'from ' : '' }}{{ $it->shownPrice($r) }}</span></div>
-                      <div class="pm-tags">@foreach ($it->dietary ?? [] as $dk)<span class="diet" title="{{ MenuItem::DIETARY[$dk][1] ?? $dk }}">{{ MenuItem::DIETARY[$dk][0] ?? $dk }}</span>@endforeach</div>
-                      @if ($it->description)<p>{{ $it->description }}</p>@endif
-                      <details class="pm-allergens"><summary>Allergens</summary><p>{{ $it->allergens ? 'Contains ' . collect($it->allergens)->map(fn ($a) => strtolower(MenuItem::ALLERGENS[$a] ?? $a))->implode(', ') . '.' : 'None of the 14 main allergens listed.' }}</p></details>
-                    </div>
-                    <div class="pm-add">
-                      @if ($it->available)
-                        <button type="button" class="btn btn-primary btn-sm" data-add="{{ json_encode(['id' => $it->id, 'name' => $it->name, 'price' => (int) $it->price_pence, 'options' => $it->options ?? [], 'gift' => $shop ? $it->soldAsGift() : false, 'inside' => $it->inside(), 'ways' => $shop ? $it->waysAllowed() : null]) }}">Add</button>
-                      @elseif ($shop && $r->setting('shop_alerts') !== false)<span class="pm-out">Sold out</span><button type="button" class="btn btn-ghost btn-sm pm-alert" data-alert="{{ $it->id }}">Email me when it’s back</button>
-                      @else<span class="pm-out">Sold out</span>@endif
-                    </div>
-                  </article>
+                  @include('public.partials.pm-item')
                 @endforeach
               </section>
             @endforeach
           </div>
         @endforeach
+        @if (! empty($fillCols) && $fillCols->isNotEmpty())
+          {{-- Step 2 of a step-by-step hamper shop: everything it can be filled with, under its own collections. --}}
+          <div class="gs-fill" data-gs-fill>
+            @php $seenFill = []; @endphp
+            @foreach ($fillCols as $fc)
+              @php $fItems = $fc->products->filter(fn ($p) => $p->price_pence !== null && ! isset($seenFill[$p->id])); foreach ($fItems as $p) { $seenFill[$p->id] = 1; } @endphp
+              @continue($fItems->isEmpty())
+              <section class="pm-sec"><h2>{{ $fc->name }}</h2>
+                @foreach ($fItems as $it)
+                  @php $sec = $fc; $noId = true; @endphp
+                  @include('public.partials.pm-item')
+                @endforeach
+              </section>
+            @endforeach
+          </div>
+          @php $noId = false; @endphp
+        @endif
         @if ($shop && ($r->setting('shop_terms') || $r->setting('shop_returns')))
           <div class="shop-terms">
             @if ($r->setting('shop_terms'))<details><summary>Delivery</summary><p>{!! nl2br(e($r->setting('shop_terms'))) !!}</p></details>@endif
