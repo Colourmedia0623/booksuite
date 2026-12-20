@@ -161,18 +161,13 @@
 		box.innerHTML = cart.length ? '' : '<p class="muted">Nothing here yet.</p>';
 		waysUI();
 		syncMulti();
-		// Several addresses: two of the same hamper become two hampers, each with its own address and message.
-		if (multiOn()) {
-			for (var ci = cart.length - 1; ci >= 0; ci--) {
-				var cl = cart[ci];
-				if (cl.qty > 1 && isHamperLine(cl)) {
-					var extra = [];
-					for (var q = 1; q < cl.qty; q++) { var cp = JSON.parse(JSON.stringify(cl)); cp.qty = 1; cp.notes = ''; cp.to = -1; extra.push(cp); }
-					cl.qty = 1;
-					Array.prototype.splice.apply(cart, [ci + 1, 0].concat(extra));
-				}
-			}
-		}
+		// Several of the same hamper stay on one line, going to one address. Split them only when asked (link below).
+		var splitOne = function (k) {
+			var cl = cart[k], extra = [];
+			for (var q = 1; q < cl.qty; q++) { var cp = JSON.parse(JSON.stringify(cl)); cp.qty = 1; cp.notes = ''; cp.to = -1; cp.ship_on = null; extra.push(cp); }
+			cl.qty = 1; Array.prototype.splice.apply(cart, [k + 1, 0].concat(extra));
+		};
+		if (splitAsk !== null && cart[splitAsk]) { splitOne(splitAsk); } splitAsk = null;
 		cart.forEach(function (l, i) {
 			var row = document.createElement('div'); row.className = 'bline';
 			// A hamper lists what's inside it, one thing per line; other things keep their choices on one line.
@@ -189,6 +184,7 @@
 				if (multiOn()) {
 					extras += '<div class="bl-to"><span>Send to</span><div class="bl-to-row"><select data-to="' + i + '" aria-label="Send to">' + '<option value="">Choose an address…</option>' + drops.map(function (d, k) { return '<option value="' + k + '"' + (l.to === k ? ' selected' : '') + '>' + esc(dropLabel(k)) + '</option>'; }).join('') + '</select><button type="button" class="btn btn-ghost btn-sm" data-to-new="' + i + '">+ New address</button></div>' + (hasTo(l) ? dropBlock(l.to) : '') + '</div>';
 				}
+				if (multiOn() && l.qty > 1) { extras += '<button type="button" class="linkish bl-dup" data-split="' + i + '">Send these ' + l.qty + ' to different addresses</button> '; }
 				extras += '<button type="button" class="linkish bl-dup" data-dup="' + i + '">Duplicate this ' + (l.hamper || (l.inside || []).length ? 'hamper' : 'gift') + '</button>';
 			} else if (multiOn()) {
 				// A shop item isn't a gift: it goes with the order, to the first address.
@@ -218,7 +214,7 @@
 		return '<div class="grid-2">' + f(FIELDS[0]) + f(FIELDS[1]) + '</div>' + f(FIELDS[2]) + f(FIELDS[3]) + '<div class="grid-2">' + f(FIELDS[4]) + f(FIELDS[5]) + '</div><div class="grid-2">' + f(FIELDS[6]) + '<span></span></div>';
 	}
 	function fromBook(b) { return joinDrop({ first: b.first || '', last: b.last || '', line1: b.line1 || '', line2: b.line2 || '', town: b.town || '', county: b.county || '', postcode: b.postcode || '' }); }
-	var drops = [], multi = false, askRm = null;
+	var drops = [], multi = false, askRm = null, splitAsk = null;
 	var shipDays = []; try { shipDays = JSON.parse(root.getAttribute('data-ship-days') || '[]'); } catch (e) { shipDays = []; }
 	function multiOn() { return multi && mode() === 'post'; }
 	// A signed-in customer's address book: pick one instead of typing it.
@@ -366,6 +362,7 @@
 		if (rm) { askRm = cart[+rm.getAttribute('data-rm-line')]; render(); }
 		if (yes) { var k = cart.indexOf(askRm); if (k >= 0) { cart.splice(k, 1); } askRm = null; render(); }
 		if (no) { askRm = null; render(); }
+		var sp = e.target.closest('[data-split]'); if (sp) { splitAsk = +sp.getAttribute('data-split'); render(); }
 	});
 
 	// Add, with options when the dish has them
