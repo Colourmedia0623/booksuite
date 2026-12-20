@@ -3361,3 +3361,5 @@ dialog.sheet.psheet-grid { width: min(1080px, calc(100vw - 32px)); max-width: no
 
 .psheet-inside ul { margin: 4px 0 10px; padding-left: 18px; line-height: 1.6; font-size: 14.5px; }
 .psheet-inside .lbl { margin: 10px 0 0; }
+
+.seg label.off { opacity: .45; text-decoration: line-through; }

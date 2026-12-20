@@ -350,6 +350,13 @@ class OrderController extends Controller
         if ($type === 'post' && $restaurant->takesOrderPayments()) { $payNow = true; }
         [$lines, $total] = $orders->price($restaurant, $d['cart'], false, false, in_array($type, ['collection', 'delivery', 'post'], true));
         $itemsTotal = $total;
+        // Each thing must be able to go this way (e.g. chilled food isn't sent by post).
+        if (in_array($type, ['collection', 'delivery', 'post'], true)) {
+            $ways = \App\Models\MenuItem::whereIn('id', collect($lines)->pluck('menu_item_id')->filter())->get()->filter(fn ($m) => $m->waysAllowed() !== null && ! in_array($type, $m->waysAllowed(), true));
+            if ($ways->isNotEmpty()) {
+                throw ValidationException::withMessages(['cart' => $ways->pluck('name')->implode(', ') . ' can’t be ' . ['collection' => 'collected', 'delivery' => 'delivered', 'post' => 'sent by post'][$type] . '. Please choose another way, or take ' . ($ways->count() === 1 ? 'it' : 'them') . ' out.']);
+            }
+        }
         // Dispatch dates (sent by post): each one a day we send on; not by post, none.
         $okDays = $type === 'post' ? $restaurant->dispatchDays() : [];
         foreach ($lines as $li => $ln) {

@@ -33,6 +33,12 @@
         <label class="check"><input type="radio" name="sell_as" value="shop" @checked($giftNow === 'shop')> <span><b>Shop item</b>: added to the basket like anything else, and sent with the rest of the order</span></label>
         <label class="check"><input type="radio" name="sell_as" value="gift" @checked($giftNow === 'gift')> <span><b>Gift</b>: each one can have its own gift message, go to its own address with its own delivery option, and have a dispatch date</span></label>
       </fieldset>
+      @php $waysNow = $item->ways === null ? array_keys(\App\Models\MenuItem::WAYS) : (array) $item->ways; @endphp
+      <fieldset class="field" style="border:0;padding:0;margin:0 0 12px"><span>How it can reach the customer online <small>(untick what it can’t do: e.g. chilled food not by post)</small></span>
+        <input type="hidden" name="ways_sent" value="1">
+        <div class="row" style="gap:16px;flex-wrap:wrap">@foreach (\App\Models\MenuItem::WAYS as $v => $l)<label class="check"><input type="checkbox" name="ways[]" value="{{ $v }}" @checked(in_array($v, old('ways', $waysNow), true))> {{ $l }}</label>@endforeach</div>
+        <small class="muted">Only the ways its shop offers are shown at checkout. If nothing is ticked it can only be bought on the till.</small>
+      </fieldset>
       <label class="field"><span>What’s inside <small>(a ready-made hamper or box: one thing a line; shown on its page and in the basket)</small></span><textarea name="contents" rows="5" maxlength="3000" placeholder="e.g.&#10;Cracked black pepper cheddar, 200g&#10;Sea salt crackers&#10;Old-vine Chenin Blanc, 75cl">{{ old('contents', $item->contents) }}</textarea></label>
       <label class="field" style="max-width:420px"><span>Pictures, when the product is opened</span><select name="photo_layout">
         @foreach (['' => 'As its collection or shop is set', 'main' => 'One large picture, with small ones to switch between', 'grid' => 'A grid of all the pictures, details beside them'] as $v => $l)<option value="{{ $v }}" @selected((string) old('photo_layout', $item->photo_layout) === $v)>{{ $l }}</option>@endforeach

@@ -90,6 +90,23 @@
 	}
 	function itemFor(id) { var b = $$('[data-add]').filter(function (x) { return JSON.parse(x.getAttribute('data-add')).id === id; })[0]; return b ? JSON.parse(b.getAttribute('data-add')) : null; }
 	function isHamperLine(l) { if (typeof l.gift === 'boolean') { return l.gift; } var it = itemFor(l.id); if (it && typeof it.gift === 'boolean') { return it.gift; } return !!l.hamper || $$('[data-add]').some(function (b) { var it = JSON.parse(b.getAttribute('data-add')); return it.id === l.id && fillGroup(it) >= 0; }); }
+	/** Only the ways that suit everything in the basket (e.g. chilled food isn't sent by post). */
+	var WAYN = { collection: 'collected', delivery: 'delivered', post: 'sent by post' };
+	function waysUI() {
+		var radios = $$('[data-mode]'), note = $('[data-ways-note]');
+		if (!radios.length) { return; }
+		var bar = {}, names = {};
+		cart.forEach(function (l) { var it = itemFor(l.id); if (it && Array.isArray(it.ways)) { radios.forEach(function (r) { if (it.ways.indexOf(r.value) < 0) { (bar[r.value] = bar[r.value] || []).push(l.name); } }); } });
+		var ok = radios.filter(function (r) { return !bar[r.value]; });
+		radios.forEach(function (r) { r.disabled = !!bar[r.value] && ok.length > 0; r.closest('label').classList.toggle('off', !!bar[r.value]); r.closest('label').title = bar[r.value] ? 'Not for: ' + bar[r.value].join(', ') : ''; });
+		var cur = radios.filter(function (r) { return r.checked; })[0];
+		if (cur && bar[cur.value] && ok.length) { ok[0].checked = true; ok[0].dispatchEvent(new Event('change', { bubbles: true })); }
+		if (note) {
+			var msgs = Object.keys(bar).map(function (w) { var u = bar[w].filter(function (x, i, a) { return a.indexOf(x) === i; }); return u.join(', ') + (u.length === 1 ? ' can’t be ' : ' can’t be ') + WAYN[w] + '.'; });
+			note.hidden = !msgs.length;
+			note.textContent = msgs.length ? (ok.length ? msgs.join(' ') : msgs.join(' ') + ' Please order them separately.') : '';
+		}
+	}
 	function render() {
 		bfLock();
 		var n = cart.reduce(function (a, l) { return a + l.qty; }, 0), sum = cart.reduce(function (a, l) { return a + lineTotal(l); }, 0);
@@ -100,6 +117,7 @@
 		delivery(sum);
 		var box = $('[data-lines]');
 		box.innerHTML = cart.length ? '' : '<p class="muted">Nothing here yet.</p>';
+		waysUI();
 		syncMulti();
 		// Several addresses: two of the same hamper become two hampers, each with its own address and message.
 		if (multiOn()) {

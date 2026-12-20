@@ -60,7 +60,7 @@
                     </div>
                     <div class="pm-add">
                       @if ($it->available)
-                        <button type="button" class="btn btn-primary btn-sm" data-add="{{ json_encode(['id' => $it->id, 'name' => $it->name, 'price' => (int) $it->price_pence, 'options' => $it->options ?? [], 'gift' => $shop ? $it->soldAsGift() : false, 'inside' => $it->inside()]) }}">Add</button>
+                        <button type="button" class="btn btn-primary btn-sm" data-add="{{ json_encode(['id' => $it->id, 'name' => $it->name, 'price' => (int) $it->price_pence, 'options' => $it->options ?? [], 'gift' => $shop ? $it->soldAsGift() : false, 'inside' => $it->inside(), 'ways' => $shop ? $it->waysAllowed() : null]) }}">Add</button>
                       @elseif ($shop && $r->setting('shop_alerts') !== false)<span class="pm-out">Sold out</span><button type="button" class="btn btn-ghost btn-sm pm-alert" data-alert="{{ $it->id }}">Email me when it’s back</button>
                       @else<span class="pm-out">Sold out</span>@endif
                     </div>
@@ -128,6 +128,7 @@
               <p class="muted" style="font-size:14px;margin:4px 0 10px">We’ll bring it to {{ $stay->unit?->name ?? 'your room' }}, and it goes on your room bill to pay when you leave.</p>
             @elseif ($type !== 'table')
               @if (count($modes) > 1)
+                <p class="notice notice-warn" data-ways-note hidden style="margin:10px 0 0"></p>
                 <div class="seg" style="margin:10px 0 12px">@foreach ($modes as $mi => $md)<label><input type="radio" name="type" value="{{ $md }}" data-mode @checked($mi === 0)> {{ ['collection' => 'Collection', 'delivery' => 'Delivery', 'post' => 'By post'][$md] }}</label>@endforeach</div>
               @else
                 <input type="hidden" name="type" value="{{ $modes[0] }}" data-mode-fixed>

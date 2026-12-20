@@ -60,7 +60,7 @@ class MenuItem extends Model
 
     protected function casts(): array
     {
-        return ['variants' => 'array', 'hamper_fill' => 'array', 'hamper_size' => 'integer', 'dietary' => 'array', 'allergens' => 'array', 'options' => 'array', 'available' => 'boolean', 'on_menu_page' => 'boolean', 'takeaway' => 'boolean'];
+        return ['variants' => 'array', 'hamper_fill' => 'array', 'hamper_size' => 'integer', 'dietary' => 'array', 'allergens' => 'array', 'options' => 'array', 'available' => 'boolean', 'on_menu_page' => 'boolean', 'takeaway' => 'boolean', 'ways' => 'array'];
     }
 
     public function restaurant() { return $this->belongsTo(Restaurant::class); }
@@ -87,6 +87,15 @@ class MenuItem extends Model
             if (! ($fill && ($this->kind === 'hamper' || $this->isFillHamper()))) { $keep[] = $gi; }
         }
         return $keep;
+    }
+
+    public const WAYS = ['collection' => 'Collected', 'delivery' => 'Delivered locally', 'post' => 'Sent by post'];
+
+    /** The ways it can reach the customer online; null: every way its shop offers. */
+    public function waysAllowed(): ?array
+    {
+        $w = array_values(array_intersect(array_keys(self::WAYS), (array) $this->ways));
+        return $this->ways === null || count($w) === 3 ? null : $w;
     }
 
     /** Sold as a gift online (gift message, its own address, delivery and dispatch date), or as a plain shop item. */
