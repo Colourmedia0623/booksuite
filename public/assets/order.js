@@ -190,12 +190,14 @@
 			if (isHamper) {
 				extras += '<label class="bl-gift"><span>Gift message</span><input data-gift="' + i + '" maxlength="200" value="' + esc(l.notes || '') + '" placeholder="e.g. Happy Christmas, love from us all"></label>';
 				if (multiOn()) {
-					extras += '<div class="bl-to"><span>Send to</span><div class="bl-to-row"><select data-to="' + i + '" aria-label="Send to">' + '<option value="">Choose an address…</option>' + drops.map(function (d, k) { return '<option value="' + k + '"' + (l.to === k ? ' selected' : '') + '>' + esc(dropLabel(k)) + '</option>'; }).join('') + '</select><button type="button" class="btn btn-ghost btn-sm" data-to-new="' + i + '">+ New address</button></div>' + (hasTo(l) ? dropBlock(l.to) : '') + '</div>';
+					extras += '<div class="bl-to"><span>Send to</span><div class="bl-to-row"><select data-to="' + i + '" aria-label="Send to">' + '<option value="">Choose an address…</option>' + drops.map(function (d, k) { return '<option value="' + k + '"' + (l.to === k ? ' selected' : '') + '>' + esc(dropLabel(k)) + '</option>'; }).join('') + '</select><button type="button" class="btn btn-ghost btn-sm" data-to-new="' + i + '">+ New address</button></div>' + (hasTo(l) ? dropBlock(l.to) : '') + '</div>'
+						+ (hasTo(l) ? '<div class="ship-opts bl-ship" data-ship-for="' + l.to + '" data-ship-line="' + i + '"></div>' : '');
 				}
 				extras += '<button type="button" class="linkish bl-dup" data-dup="' + i + '">Duplicate this ' + (l.hamper || (l.inside || []).length ? 'hamper' : 'gift') + '</button>';
 			} else if (multiOn()) {
 				// A shop item isn't a gift: it goes with the order, to the first address.
 				extras += '<small class="bl-note">Sent with the order' + (drops.length ? ' to ' + esc(drops[0].name || 'the first address') : ', to the first address') + '</small>';
+				if (drops.length && !cart.some(function (x) { return hasTo(x) && x.to === 0; }) && cart.indexOf(l) === cart.findIndex(function (x) { return !isHamperLine(x); })) { extras += '<div class="ship-opts bl-ship" data-ship-for="0" data-ship-line="' + i + '"></div>'; }
 			}
 			row.innerHTML = '<div><b>' + esc(l.name) + '</b>' + inside + (!isHamper && l.notes ? '<small class="bl-note">“' + esc(l.notes) + '”</small>' : '') + extras + '</div>' +
 				'<div class="qty"><button type="button" aria-label="One fewer" data-dec="' + i + '">−</button><span>' + l.qty + '</span><button type="button" aria-label="One more" data-inc="' + i + '">+</button></div><div class="bprice">' + money(lineTotal(l)) + '</div>'
@@ -264,28 +266,35 @@
 		box.innerHTML = (drops.length ? '<ul class="drop-list">' + drops.map(function (d, k) {
 			return '<li><span><b>' + esc(d.name) + '</b>, ' + esc([d.address, d.town, d.county, (d.postcode || '').toUpperCase()].filter(Boolean).join(', ')) + ' <small class="muted">' + (used[k] ? used[k] + (used[k] === 1 ? ' item' : ' items') : 'nothing going here yet') + '</small></span>'
 				+ '<span class="drop-acts"><button type="button" class="linkish" data-drop-edit="' + k + '">Edit</button><button type="button" class="linkish" data-drop-del="' + k + '">Remove</button></span>'
-				+ (used[k] ? '<div class="ship-opts" data-ship-for="' + k + '"></div>' : '') + '</li>';
+				+ '</li>';
 		}).join('') + '</ul>' : '')
-			+ '<p class="muted" style="font-size:13px;margin:6px 0 0">Use “+ New address” beside each item above to choose where it goes. Postage is charged for each address.</p>';
+			+ '<p class="muted" style="font-size:13px;margin:6px 0 0">Use “+ New address” beside each item above to choose where it goes. Delivery is chosen under each item, and charged once for each address.</p>';
 		shipUI();
 	}
 	// Shipping options for each address, priced for its parcel by the server (with the quote).
 	var shipInfo = null, shipChoice = {};
-	function shipBox(k) {
+	function shipBox(k, line) {
 		var g = shipInfo && shipInfo[k];
 		if (!g) { return '<p class="muted ship-note">Shipping options appear once the postcode is in.</p>'; }
 		if (!g.options.length) { return '<p class="err ship-note">' + (g.postcode ? 'Sorry, we can’t send to ' + esc(g.postcode) + ' (' + esc(g.zone || '') + ').' : 'Shipping options appear once the postcode is in.') + '</p>'; }
 		var cur = shipChoice[k] || g.chosen;
 		return '<div class="ship-list" role="radiogroup" aria-label="Shipping">' + g.options.map(function (o) {
-			return '<label class="ship-opt"><input type="radio" name="ship_pick_' + k + '" data-ship="' + k + '" value="' + o.id + '"' + (+cur === +o.id ? ' checked' : '') + '><span><b>' + esc(o.name) + '</b>' + (o.eta ? ' <small>' + esc(o.eta) + '</small>' : '') + '</span><b>' + (o.price ? esc(o.label) : 'Free') + '</b></label>';
+			return '<label class="ship-opt"><input type="radio" name="ship_pick_' + k + (line != null ? '_' + line : '') + '" data-ship="' + k + '" value="' + o.id + '"' + (+cur === +o.id ? ' checked' : '') + '><span><b>' + esc(o.name) + '</b>' + (o.eta ? ' <small>' + esc(o.eta) + '</small>' : '') + '</span><b>' + (o.price ? esc(o.label) : 'Free') + '</b></label>';
 		}).join('') + '</div>';
 	}
 	function shipUI() {
 		var single = $('[data-ship-single]');
 		if (single) { single.innerHTML = shipInfo && !multiOn() && mode() === 'post' ? '<p class="lbl" style="margin:4px 0 6px">Shipping</p>' + shipBox(0) : ''; }
-		$$('[data-ship-for]').forEach(function (el) { el.innerHTML = shipInfo ? shipBox(+el.getAttribute('data-ship-for')) : ''; });
+		// Under each item: the delivery choices for where it's going. Items going to the same address share one choice.
+		var seenFor = {};
+		$$('[data-ship-for]').forEach(function (el) {
+			var k = +el.getAttribute('data-ship-for'), ln = el.getAttribute('data-ship-line');
+			var others = cart.filter(function (l) { return hasTo(l) && l.to === k; }).length;
+			el.innerHTML = shipInfo ? '<p class="lbl" style="margin:8px 0 6px">Delivery' + (others > 1 ? ' <small class="muted">· shared with ' + (others - 1) + (others === 2 ? ' other item' : ' other items') + ' going to this address</small>' : '') + '</p>' + shipBox(k, ln) : '';
+			seenFor[k] = 1;
+		});
 	}
-	root.addEventListener('change', function (e) { if (e.target.matches('[data-ship]')) { shipChoice[+e.target.getAttribute('data-ship')] = +e.target.value; quoteSoon(); } });
+	root.addEventListener('change', function (e) { if (e.target.matches('[data-ship]')) { shipChoice[+e.target.getAttribute('data-ship')] = +e.target.value; shipUI(); quoteSoon(); } });
 	root.addEventListener('input', function (e) { if (e.target.matches('[name=post_postcode], [name=post_county]')) { quoteSoon(); } });
 	root.addEventListener('change', function (e) {
 		if (e.target.matches('[data-multi]')) {
