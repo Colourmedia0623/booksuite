@@ -71,7 +71,7 @@
 		gStep = n;
 		// The heading says only this step: "Step 1: choose your basket", then "Step 2: fill it…" (taken from the
 		// shop's own wording when it's written as Step 1: … Step 2: …).
-		var lead = $('[data-gs-lead]');
+		var lead = document.querySelector('[data-gs-lead]');
 		if (lead) {
 			if (!lead.hasAttribute('data-full')) { lead.setAttribute('data-full', lead.textContent.trim()); }
 			var full = lead.getAttribute('data-full'), own = {}, parts = full.split(/(?=Step\s*\d+\s*[:.])/i);
