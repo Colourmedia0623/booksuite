@@ -452,6 +452,8 @@ class OrderController extends Controller
         }
         if ($payNow) {
             try {
+                // Shop orders pay on our own page, in the shop's look; others on Stripe's.
+                if ($o->shop_id) { return response()->json(['redirect' => route('public.order.pay', $o->token)]); }
                 return response()->json(['redirect' => $payments->orderCheckout($o->load('items', 'restaurant', 'table'))]);
             } catch (\Throwable $e) {
                 report($e);
@@ -483,6 +485,24 @@ class OrderController extends Controller
     }
 
     /** /o/{token}: order tracking. */
+    /** Paying for a shop order on our own page: Stripe's payment fields inside the shop's design. */
+    public function pay(string $token, Payments $payments)
+    {
+        $o = Order::where('token', $token)->with(['restaurant', 'items', 'shop', 'parcels'])->firstOrFail();
+        if ($o->status !== 'pending_payment' || ! $payments->enabled($o->restaurant)) { return redirect($o->url()); }
+        $el = $payments->orderElements($o);
+        if (! $el || ! $el['secret'] || ! $el['pk']) {
+            // Stripe wouldn't make one: their own page instead.
+            try { return redirect()->away($payments->orderCheckout($o)); } catch (\Throwable $e) { report($e); return redirect($o->url()); }
+        }
+        $r = $o->restaurant;
+        $D = \App\Support\DesignKit::resolve($r, 'booking'); $ds = $D['style'];
+        $vars = '--bp-bg:' . $ds['bg'] . ';--bp-panel:' . $ds['panel'] . ';--bp-radius:' . $ds['radius'] . 'px;--bp-head:' . $ds['headFont'] . ';--bp-body:' . $ds['bodyFont'] . ';--brand:' . $ds['accent'] . ';--brand-soft:' . $ds['accent'] . '1f;--brand-ink:' . $ds['accentInk'] . ';--w-text:' . $ds['ink'] . ';';
+        return response()->view('public.order-pay', ['o' => $o, 'r' => $r, 'el' => $el, 'D' => $D, 'ds' => $ds, 'vars' => $vars,
+            'back' => $o->shop ? $o->shop->url() : route('public.order', $r)])
+            ->header('X-Robots-Tag', 'noindex')->header('Referrer-Policy', 'no-referrer');
+    }
+
     public function status(Request $request, string $token, Payments $payments)
     {
         $o = Order::where('token', $token)->with(['restaurant', 'items', 'table'])->firstOrFail();

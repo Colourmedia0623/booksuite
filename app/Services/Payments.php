@@ -286,11 +286,31 @@ class Payments
         return $v;
     }
 
+    /**
+     * Payment fields on our own page (Stripe Elements with the Checkout Sessions API), so it looks like the shop.
+     * Returns what the page needs, or null if Stripe won't make one (then the order goes to Stripe's own page).
+     */
+    public function orderElements(\App\Models\Order $o): ?array
+    {
+        $r = $o->restaurant;
+        try {
+            $s = $this->orderSession($o, $o->url(), true);
+        } catch (\Throwable $e) {
+            report($e);
+            return null;
+        }
+        return ['secret' => $s->client_secret, 'pk' => $this->publishable($r), 'account' => $this->direct($r) ? $r->connect_id : null];
+    }
+
     /** Stripe Checkout for a food order. */
     public function orderCheckout(\App\Models\Order $o, ?string $back = null): string
     {
+        return $this->orderSession($o, $back ?? $o->url(), false)->url;
+    }
+
+    private function orderSession(\App\Models\Order $o, string $back, bool $elements)
+    {
         $r = $o->restaurant;
-        $back ??= $o->url();
         // With money off, postage or part paid by voucher: one line for what's left to pay.
         $summary = $o->discount_pence || $o->member_pence || $o->points_pence || $o->voucher_pence || $o->post_pence;
         $session = $this->stripe($r)->checkout->sessions->create([
@@ -309,11 +329,12 @@ class Payments
             ],
             'metadata' => ['order_id' => $o->id, 'kind' => 'order'],
             'expires_at' => time() + 31 * 60,
-            'success_url' => $back . '?session_id={CHECKOUT_SESSION_ID}',
-            'cancel_url' => $back . '?cancelled=1',
+            ...($elements
+                ? ['ui_mode' => 'elements', 'return_url' => $back . '?session_id={CHECKOUT_SESSION_ID}']
+                : ['success_url' => $back . '?session_id={CHECKOUT_SESSION_ID}', 'cancel_url' => $back . '?cancelled=1']),
         ]);
         $o->update(['stripe_session' => $session->id]);
-        return $session->url;
+        return $session;
     }
 
     /** A tip on its own, from the Tip the team page. */

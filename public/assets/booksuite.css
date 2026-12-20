@@ -3432,3 +3432,13 @@ dialog.sheet.psheet-grid { width: min(1080px, calc(100vw - 32px)); max-width: no
 .om-acct { display: flex; justify-content: center; align-items: center; gap: 6px 14px; flex-wrap: wrap; font-size: 13.5px; margin: -4px 0 12px; }
 .om-acct a { color: var(--ink-1, #222); text-decoration: underline; text-underline-offset: 3px; }
 .om-acct .muted { font-size: 12.5px; }
+
+/* Our own payment page (shop orders): the order, then Stripe's payment fields in the shop's look. */
+.pay-card { background: var(--bp-panel, #fff); border: 1px solid var(--line, #e2ddd2); border-radius: var(--bp-radius, 14px); padding: 20px; text-align: left; max-width: 560px; margin: 0 auto; }
+.pay-card h2 { font-size: 17px; margin: 0 0 10px; }
+.pay-lines { list-style: none; padding: 0; margin: 0; }
+.pay-lines li { display: flex; justify-content: space-between; gap: 14px; padding: 9px 0; border-bottom: 1px solid var(--line, #eee); font-size: 14.5px; }
+.pay-lines li small { display: block; font-size: 12.5px; margin-top: 2px; }
+.pay-total { display: flex; justify-content: space-between; padding: 12px 0 0; font-size: 17px; }
+.pay-element { min-height: 120px; }
+.pay-safe { font-size: 12.5px; margin: 12px 0 0; text-align: center; }

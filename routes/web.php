@@ -69,6 +69,7 @@ Route::post('/o/{token}/review', [\App\Http\Controllers\Public\OrderController::
 Route::post('/r/{restaurant}/order/quote', [\App\Http\Controllers\Public\OrderController::class, 'quote'])->middleware('throttle:60,1')->name('public.order.quote');
 Route::get('/t/{code}', [\App\Http\Controllers\Public\OrderController::class, 'table'])->name('public.order.table');
 Route::get('/o/{token}', [\App\Http\Controllers\Public\OrderController::class, 'status'])->name('public.order.status');
+Route::get('/o/{token}/pay', [\App\Http\Controllers\Public\OrderController::class, 'pay'])->name('public.order.pay');
 Route::get('/s/{token}/wall', [\App\Http\Controllers\Public\BoardController::class, 'wall'])->name('public.board.wall');
 Route::get('/s/{token}/{n}', [\App\Http\Controllers\Public\BoardController::class, 'show'])->whereNumber('n')->name('public.board');
 Route::get('/s/{token}/{n}/v', [\App\Http\Controllers\Public\BoardController::class, 'ping'])->whereNumber('n')->middleware('throttle:120,1')->name('public.board.ping');
