@@ -75,7 +75,7 @@ class ProductsController extends Controller
             'description' => 'nullable|string|max:1000',
             'price' => 'nullable|numeric|min:0|max:10000',
             'vat_rate' => 'nullable|in:' . implode(',', array_keys(\App\Support\Region::of($restaurant)['rates'])),
-            'sku' => 'nullable|string|max:40|regex:/^[A-Za-z0-9\-_.\/]+$/', 'weight_grams' => 'nullable|integer|min:0|max:100000', 'photo_layout' => 'nullable|in:main,grid',
+            'sku' => 'nullable|string|max:40|regex:/^[A-Za-z0-9\-_.\/]+$/', 'weight_grams' => 'nullable|integer|min:0|max:100000', 'photo_layout' => 'nullable|in:main,grid', 'sell_as' => 'nullable|in:shop,gift', 'contents' => 'nullable|string|max:3000',
             'barcode' => 'nullable|string|max:40|regex:/^[A-Za-z0-9\-]+$/',
             'collections' => 'nullable|array', 'collections.*' => 'integer',
             'dietary' => 'array', 'dietary.*' => 'in:' . implode(',', array_keys(MenuItem::DIETARY)),
@@ -137,6 +137,8 @@ class ProductsController extends Controller
                     'vat_rate' => (float) ($d['vat_rate'] ?? 0),
                     'sku' => ($d['sku'] ?? '') ?: null, 'barcode' => ($d['barcode'] ?? '') ?: null, 'weight_grams' => ($d['weight_grams'] ?? '') !== '' && $d['weight_grams'] !== null ? (int) $d['weight_grams'] : null,
                     'photo_layout' => $request->has('photo_layout') ? (($d['photo_layout'] ?? '') ?: null) : $item->photo_layout,
+                    'sell_as' => $request->has('sell_as') ? (($d['sell_as'] ?? '') ?: null) : $item->sell_as,
+                    'contents' => $request->has('contents') ? (trim((string) ($d['contents'] ?? '')) ?: null) : $item->contents,
                     'dietary' => $diet, 'allergens' => array_values($d['allergens'] ?? []),
                     'options' => array_merge(
                         $hamper ? array_values(array_filter((array) ($item->options ?? []), fn ($g) => ($g['name'] ?? '') === Hampers::FILL)) : [],

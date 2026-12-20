@@ -69,6 +69,24 @@ class MenuItem extends Model
     public function photos() { return $this->hasMany(ProductPhoto::class)->orderBy('sort')->orderBy('id'); }
 
     /** Every photo, main one first: for the product page. */
+    /** A hamper the customer fills: a big choose-several list. */
+    public function isFillHamper(): bool
+    {
+        return collect((array) $this->options)->contains(fn ($g) => (int) ($g['max'] ?? 0) >= 3 && count((array) ($g['choices'] ?? [])) > 6);
+    }
+
+    /** Sold as a gift online (gift message, its own address, delivery and dispatch date), or as a plain shop item. */
+    public function soldAsGift(): bool
+    {
+        return $this->sell_as ? $this->sell_as === 'gift' : $this->isFillHamper();
+    }
+
+    /** What's in a ready-made hamper, one thing a line. */
+    public function inside(): array
+    {
+        return array_values(array_filter(array_map('trim', preg_split('/\R/', (string) $this->contents))));
+    }
+
     public function gallery(): array
     {
         return array_values(array_filter(array_merge([$this->photoUrl()], $this->photos->map(fn ($p) => $p->url())->all())));

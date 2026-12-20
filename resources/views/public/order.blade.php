@@ -49,7 +49,7 @@
               @continue($sec->items->isEmpty())
               <section class="pm-sec">@if ($sec->photoUrl() && ! isset($collectionPage))<img class="pm-secpic" src="{{ $sec->photoUrl() }}" alt="{{ $sec->name }}" loading="lazy">@endif<h2>{{ $sec->name }}</h2>
                 @foreach ($sec->items as $it)
-                  <article class="pm-item {{ $it->available ? '' : 'soldout' }}" id="p{{ $it->id }}" @if ($shop) data-product="{{ json_encode(['id' => $it->id, 'name' => $it->name, 'desc' => $it->description, 'photos' => $it->gallery(), 'layout' => $it->photo_layout ?: ($sec->photo_layout ?? null) ?: ($shopModel?->photo_layout ?: 'main'), 'price' => ($it->hasVariants() ? 'From ' : '') . $it->shownPrice($r), 'allergens' => $it->allergens ? 'Contains ' . collect($it->allergens)->map(fn ($a) => strtolower(MenuItem::ALLERGENS[$a] ?? $a))->implode(', ') . '.' : '', 'url' => $shopModel ? route('public.shop.product', [$r, $shopModel->slug, $it->id]) : null, 'stars' => $stars[$it->id] ?? null, 'reviews' => $reviews[$it->id] ?? []]) }}" @endif>
+                  <article class="pm-item {{ $it->available ? '' : 'soldout' }}" id="p{{ $it->id }}" @if ($shop) data-product="{{ json_encode(['id' => $it->id, 'name' => $it->name, 'desc' => $it->description, 'photos' => $it->gallery(), 'inside' => $it->inside(), 'layout' => $it->photo_layout ?: ($sec->photo_layout ?? null) ?: ($shopModel?->photo_layout ?: 'main'), 'price' => ($it->hasVariants() ? 'From ' : '') . $it->shownPrice($r), 'allergens' => $it->allergens ? 'Contains ' . collect($it->allergens)->map(fn ($a) => strtolower(MenuItem::ALLERGENS[$a] ?? $a))->implode(', ') . '.' : '', 'url' => $shopModel ? route('public.shop.product', [$r, $shopModel->slug, $it->id]) : null, 'stars' => $stars[$it->id] ?? null, 'reviews' => $reviews[$it->id] ?? []]) }}" @endif>
                     @if ($it->photoUrl())<img src="{{ $it->photoUrl() }}" alt="" loading="lazy" @if ($shop) data-open-product role="button" tabindex="0" @endif>@endif
                     <div class="pm-body">
                       @if ($shop && isset($stars[$it->id]))<div class="pm-stars" aria-label="{{ $stars[$it->id][0] }} out of 5">{{ str_repeat('★', (int) round($stars[$it->id][0])) }}{{ str_repeat('☆', 5 - (int) round($stars[$it->id][0])) }} <small>({{ $stars[$it->id][1] }})</small></div>@endif
@@ -60,7 +60,7 @@
                     </div>
                     <div class="pm-add">
                       @if ($it->available)
-                        <button type="button" class="btn btn-primary btn-sm" data-add="{{ json_encode(['id' => $it->id, 'name' => $it->name, 'price' => (int) $it->price_pence, 'options' => $it->options ?? []]) }}">Add</button>
+                        <button type="button" class="btn btn-primary btn-sm" data-add="{{ json_encode(['id' => $it->id, 'name' => $it->name, 'price' => (int) $it->price_pence, 'options' => $it->options ?? [], 'gift' => $shop ? $it->soldAsGift() : false, 'inside' => $it->inside()]) }}">Add</button>
                       @elseif ($shop && $r->setting('shop_alerts') !== false)<span class="pm-out">Sold out</span><button type="button" class="btn btn-ghost btn-sm pm-alert" data-alert="{{ $it->id }}">Email me when it’s back</button>
                       @else<span class="pm-out">Sold out</span>@endif
                     </div>
@@ -88,6 +88,7 @@
             <h2 id="psheet-name" data-p-name></h2>
             <p class="psheet-price" data-p-price></p>
             <div class="psheet-desc" data-p-desc></div>
+            <div class="psheet-inside" data-p-inside></div>
             <p class="muted" style="font-size:13px" data-p-allergens></p>
             <div class="psheet-reviews" data-p-reviews></div>
             <div class="psheet-related" data-p-related></div>

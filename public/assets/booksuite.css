@@ -3358,3 +3358,6 @@ dialog.sheet.psheet-grid { width: min(1080px, calc(100vw - 32px)); max-width: no
 .pset-drop { display: block; border: 1.5px dashed var(--line, #d8d2c6); border-radius: 12px; padding: 14px; cursor: pointer; font-size: 14px; }
 .pset-drop input { display: block; margin-bottom: 6px; }
 .pset-drop .muted { font-size: 12.5px; }
+
+.psheet-inside ul { margin: 4px 0 10px; padding-left: 18px; line-height: 1.6; font-size: 14.5px; }
+.psheet-inside .lbl { margin: 10px 0 0; }

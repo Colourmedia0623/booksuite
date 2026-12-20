@@ -86,7 +86,8 @@
 			}
 		} else if (!locked && note) { note.remove(); }
 	}
-	function isHamperLine(l) { return !!l.hamper || $$('[data-add]').some(function (b) { var it = JSON.parse(b.getAttribute('data-add')); return it.id === l.id && fillGroup(it) >= 0; }); }
+	function itemFor(id) { var b = $$('[data-add]').filter(function (x) { return JSON.parse(x.getAttribute('data-add')).id === id; })[0]; return b ? JSON.parse(b.getAttribute('data-add')) : null; }
+	function isHamperLine(l) { if (typeof l.gift === 'boolean') { return l.gift; } var it = itemFor(l.id); if (it && typeof it.gift === 'boolean') { return it.gift; } return !!l.hamper || $$('[data-add]').some(function (b) { var it = JSON.parse(b.getAttribute('data-add')); return it.id === l.id && fillGroup(it) >= 0; }); }
 	function render() {
 		bfLock();
 		var n = cart.reduce(function (a, l) { return a + l.qty; }, 0), sum = cart.reduce(function (a, l) { return a + lineTotal(l); }, 0);
@@ -114,10 +115,11 @@
 			var row = document.createElement('div'); row.className = 'bline';
 			// A hamper lists what's inside it, one thing per line; other things keep their choices on one line.
 			var isHamper = isHamperLine(l);
-			var inside = isHamper && l.labels.length ? '<ul class="bl-contents" aria-label="In this hamper">' + l.labels.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : (l.labels.length ? '<br><small>' + esc(l.labels.join(', ')) + '</small>' : '');
+			var list = l.labels.length ? l.labels : (l.inside || []);
+			var inside = isHamper && list.length ? '<ul class="bl-contents" aria-label="What’s inside">' + list.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : (l.labels.length ? '<br><small>' + esc(l.labels.join(', ')) + '</small>' : '');
 			var extras = '';
 			// Sent by post: when to send it (so a gift arrives on time). Different dates make separate parcels.
-			if (mode() === 'post' && shipDays && shipDays.length) {
+			if (isHamper && mode() === 'post' && shipDays && shipDays.length) {
 				extras += '<label class="bl-to"><span>Dispatch on</span><select data-ship-on="' + i + '"><option value="">As soon as possible</option>' + shipDays.map(function (d) { return '<option value="' + d[0] + '"' + (l.ship_on === d[0] ? ' selected' : '') + '>' + esc(d[1]) + '</option>'; }).join('') + '</select></label>';
 			}
 			if (isHamper) {
@@ -125,9 +127,10 @@
 				if (multiOn()) {
 					extras += '<div class="bl-to"><span>Send to</span><div class="bl-to-row"><select data-to="' + i + '" aria-label="Send to">' + '<option value="">Choose an address…</option>' + drops.map(function (d, k) { return '<option value="' + k + '"' + (l.to === k ? ' selected' : '') + '>' + esc(dropLabel(k)) + '</option>'; }).join('') + '</select><button type="button" class="btn btn-ghost btn-sm" data-to-new="' + i + '">+ New address</button></div>' + (hasTo(l) ? dropBlock(l.to) : '') + '</div>';
 				}
-				extras += '<button type="button" class="linkish bl-dup" data-dup="' + i + '">Duplicate this hamper</button>';
+				extras += '<button type="button" class="linkish bl-dup" data-dup="' + i + '">Duplicate this ' + (l.hamper || (l.inside || []).length ? 'hamper' : 'gift') + '</button>';
 			} else if (multiOn()) {
-				extras += '<div class="bl-to"><span>Send to</span><div class="bl-to-row"><select data-to="' + i + '" aria-label="Send to">' + '<option value="">Choose an address…</option>' + drops.map(function (d, k) { return '<option value="' + k + '"' + (l.to === k ? ' selected' : '') + '>' + esc(dropLabel(k)) + '</option>'; }).join('') + '</select><button type="button" class="btn btn-ghost btn-sm" data-to-new="' + i + '">+ New address</button></div>' + (hasTo(l) ? dropBlock(l.to) : '') + '</div>';
+				// A shop item isn't a gift: it goes with the order, to the first address.
+				extras += '<small class="bl-note">Sent with the order' + (drops.length ? ' to ' + esc(drops[0].name || 'the first address') : ', to the first address') + '</small>';
 			}
 			row.innerHTML = '<div><b>' + esc(l.name) + '</b>' + inside + (!isHamper && l.notes ? '<small class="bl-note">“' + esc(l.notes) + '”</small>' : '') + extras + '</div>' +
 				'<div class="qty"><button type="button" aria-label="One fewer" data-dec="' + i + '">−</button><span>' + l.qty + '</span><button type="button" aria-label="One more" data-inc="' + i + '">+</button></div><div class="bprice">' + money(lineTotal(l)) + '</div>';
@@ -176,8 +179,8 @@
 	function syncMulti() {
 		var wrap = $('[data-multi-wrap]');
 		if (!wrap) { return; }
-		var n = cart.reduce(function (a, l) { return a + l.qty; }, 0);
-		wrap.hidden = mode() !== 'post' || n < 2;
+		var n = cart.reduce(function (a, l) { return a + l.qty; }, 0), gifts = cart.some(function (l) { return isHamperLine(l); });
+		wrap.hidden = mode() !== 'post' || n < 2 || !gifts;
 		if (wrap.hidden) { multi = false; }
 		$$('[data-multi]').forEach(function (r) { r.checked = (r.value === '1') === multi; });
 	}
@@ -300,8 +303,9 @@
 	var optDlg = $('[data-opt-dialog]'), current = null;
 	function add(item, opts, labels, notes, extra, isHamper) {
 		var same = cart.find(function (l) { return l.id === item.id && JSON.stringify(l.opts) === JSON.stringify(opts) && l.notes === notes; });
-		if (isHamper) { same = null; } // each hamper is its own: its own message, maybe its own address
-		if (same) { same.qty++; } else { cart.push({ id: item.id, name: item.name, unit: item.price + extra, qty: 1, opts: opts, labels: labels, notes: notes, hamper: !!isHamper }); }
+		var gift = typeof item.gift === 'boolean' ? item.gift : !!isHamper;
+		if (gift) { same = null; } // each gift is its own: its own message, maybe its own address and dispatch date
+		if (same) { same.qty++; } else { cart.push({ id: item.id, name: item.name, unit: item.price + extra, qty: 1, opts: opts, labels: labels, notes: notes, hamper: !!isHamper, gift: gift, inside: item.inside || [] }); }
 		render();
 	}
 	// ---- Filling a hamper on the page: pick a hamper, then press "Add to hamper" on things in the shop. A bar counts down the spaces left.
@@ -543,7 +547,7 @@
 		if (!adj || !grand) { return; }
 		if (!cart.length || !hasExtras()) { adj.innerHTML = ''; tags(null); return; }
 		var seq = ++qSeq, em = root.querySelector('[data-checkout] input[name=email]');
-		var body = { cart: cart.map(function (l) { return { id: l.id, qty: l.qty, opts: l.opts, to: multiOn() && hasTo(l) ? l.to : 0 }; }), multi: multiOn(), shop: root.getAttribute('data-shop') || null, type: mode(), fee: feeNow,
+		var body = { cart: cart.map(function (l) { return { id: l.id, qty: l.qty, opts: l.opts, to: multiOn() && isHamperLine(l) && hasTo(l) ? l.to : 0 }; }), multi: multiOn(), shop: root.getAttribute('data-shop') || null, type: mode(), fee: feeNow,
 			code: Q.code, voucher: Q.voucher, card: Q.card, use_points: Q.use_points, email: em ? em.value : '' };
 		if (mode() === 'post') {
 			var pv = function (n) { var el = root.querySelector('[name=' + n + ']'); return el ? el.value.trim() : ''; };
@@ -646,7 +650,7 @@
 			if (bad.length) { return 'We can’t send to one of the addresses: please check the postcode or choose another address.'; }
 		}
 		if (m === 'post') {
-			if (multiOn()) { if (!drops.length || cart.some(function (l) { return !hasTo(l); })) { return 'Choose where each item is going: pick an address, or use “+ New address”.'; } }
+			if (multiOn()) { if (!drops.length || cart.some(function (l) { return isHamperLine(l) && !hasTo(l); })) { return 'Choose where each item is going: pick an address, or use “+ New address”.'; } }
 			else if (!v('post_first') || !v('post_last') || !v('post_line1') || !v('post_line2') || !v('post_town') || !v('post_postcode')) { return 'Please fill in who it’s going to and the address: first name, surname, house number or name, street, town and postcode.'; }
 		}
 		return '';
@@ -664,7 +668,7 @@
 		e.preventDefault();
 		if (!cart.length) { return; }
 		var f = e.target, btn = $('[data-submit]'), err = $('[data-err]');
-		var data = { type: root.getAttribute('data-type'), table: root.getAttribute('data-table'), cart: cart.map(function (l) { return { id: l.id, qty: l.qty, opts: l.opts, notes: l.notes, to: multiOn() && hasTo(l) ? l.to : 0, ship_on: mode() === 'post' ? (l.ship_on || null) : null }; }) };
+		var data = { type: root.getAttribute('data-type'), table: root.getAttribute('data-table'), cart: cart.map(function (l) { return { id: l.id, qty: l.qty, opts: l.opts, notes: l.notes, to: multiOn() && isHamperLine(l) && hasTo(l) ? l.to : 0, ship_on: mode() === 'post' && isHamperLine(l) ? (l.ship_on || null) : null }; }) };
 		new FormData(f).forEach(function (v, k) { data[k] = v; });
 		// A tip only goes with a card payment; the server works out the real amount.
 		var tp = f.querySelector('input[name=tip_pick]:checked');
@@ -784,6 +788,7 @@
 		dlg.querySelector('[data-p-price]').textContent = p.price;
 		dlg.querySelector('[data-p-desc]').innerHTML = esc(p.desc || '').replace(/\n/g, '<br>');
 		dlg.querySelector('[data-p-allergens]').textContent = p.allergens || '';
+		var ins = dlg.querySelector('[data-p-inside]'); if (ins) { ins.innerHTML = (p.inside || []).length ? '<p class="lbl">What’s inside</p><ul>' + p.inside.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : ''; }
 		var main = dlg.querySelector('[data-p-main]'), th = dlg.querySelector('[data-p-thumbs]');
 		main.hidden = !p.photos.length; if (p.photos.length) { main.src = p.photos[0]; main.alt = p.name; }
 		// Grid layout: every picture at once, two side by side then one large, beside the details.
