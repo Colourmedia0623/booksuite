@@ -167,7 +167,9 @@
 			for (var q = 1; q < cl.qty; q++) { var cp = JSON.parse(JSON.stringify(cl)); cp.qty = 1; cp.notes = ''; cp.to = -1; cp.ship_on = null; extra.push(cp); }
 			cl.qty = 1; Array.prototype.splice.apply(cart, [k + 1, 0].concat(extra));
 		};
-		if (splitAsk !== null && cart[splitAsk]) { splitOne(splitAsk); } splitAsk = null;
+		// A gift (a hamper) is always one per line, each with its own message and address: "2" becomes two lines.
+		for (var gk = cart.length - 1; gk >= 0; gk--) { if (cart[gk].qty > 1 && isHamperLine(cart[gk])) { splitOne(gk); } }
+		splitAsk = null;
 		cart.forEach(function (l, i) {
 			var row = document.createElement('div'); row.className = 'bline';
 			// A hamper lists what's inside it, one thing per line; other things keep their choices on one line.
@@ -184,7 +186,6 @@
 				if (multiOn()) {
 					extras += '<div class="bl-to"><span>Send to</span><div class="bl-to-row"><select data-to="' + i + '" aria-label="Send to">' + '<option value="">Choose an address…</option>' + drops.map(function (d, k) { return '<option value="' + k + '"' + (l.to === k ? ' selected' : '') + '>' + esc(dropLabel(k)) + '</option>'; }).join('') + '</select><button type="button" class="btn btn-ghost btn-sm" data-to-new="' + i + '">+ New address</button></div>' + (hasTo(l) ? dropBlock(l.to) : '') + '</div>';
 				}
-				if (multiOn() && l.qty > 1) { extras += '<button type="button" class="linkish bl-dup" data-split="' + i + '">Send these ' + l.qty + ' to different addresses</button> '; }
 				extras += '<button type="button" class="linkish bl-dup" data-dup="' + i + '">Duplicate this ' + (l.hamper || (l.inside || []).length ? 'hamper' : 'gift') + '</button>';
 			} else if (multiOn()) {
 				// A shop item isn't a gift: it goes with the order, to the first address.
@@ -355,7 +356,12 @@
 	});
 	root.addEventListener('click', function (e) {
 		var inc = e.target.closest('[data-inc]'), dec = e.target.closest('[data-dec]');
-		if (inc) { cart[+inc.getAttribute('data-inc')].qty = Math.min(30, cart[+inc.getAttribute('data-inc')].qty + 1); render(); }
+		if (inc) {
+			var ii = +inc.getAttribute('data-inc'), il = cart[ii];
+			// One more hamper: a copy on its own line, for its own gift message (and address, if they differ).
+			if (isHamperLine(il)) { var cp = JSON.parse(JSON.stringify(il)); cp.qty = 1; cp.notes = ''; cp.to = multiOn() ? -1 : il.to; cp.ship_on = il.ship_on || null; cart.splice(ii + 1, 0, cp); render(); quoteSoon(); return; }
+			il.qty = Math.min(30, il.qty + 1); render();
+		}
 		// Down to nothing, or the bin: ask first, on the line itself.
 		if (dec) { var i = +dec.getAttribute('data-dec'); if (cart[i].qty > 1) { cart[i].qty--; } else { askRm = cart[i]; } render(); }
 		var rm = e.target.closest('[data-rm-line]'), yes = e.target.closest('[data-rm-yes]'), no = e.target.closest('[data-rm-no]');
