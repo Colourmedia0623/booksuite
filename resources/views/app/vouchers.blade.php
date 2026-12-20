@@ -70,7 +70,7 @@
         <div class="field"><span>Photo on your gift voucher page <small>(optional: otherwise your booking page photo)</small></span>
           <div class="row" style="gap:12px;align-items:center;flex-wrap:wrap">
             @if ($vPhoto)<img src="{{ $vPhoto }}" alt="" style="width:72px;height:84px;object-fit:cover;border-radius:10px">@endif
-            <input type="file" name="voucher_photo" accept="image/jpeg,image/png,image/webp">
+            <input type="file" name="voucher_photo" accept="image/jpeg,image/png,image/webp,image/avif,image/heic,image/heif">
             @if ($vPhoto)<label class="check" style="margin:0"><input type="checkbox" name="remove_voucher_photo" value="1"> Remove it</label>@endif
           </div>
           @if ($errors->has('voucher_photo'))<small style="color:#b3141f">{{ $errors->first('voucher_photo') }}</small>@endif

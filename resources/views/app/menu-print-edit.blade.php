@@ -43,7 +43,7 @@
             @foreach ($art as $a)
               <label class="pe-art-pic"><input type="radio" name="art" value="{{ $a }}" @checked($d['art'] === $a)><img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($a) }}" alt=""><button type="button" data-art-del="{{ $a }}" title="Remove this picture">×</button></label>
             @endforeach
-            <label class="pe-art-up"><input type="file" accept="image/png,image/jpeg,image/webp" data-art-up hidden><span>+ Upload</span></label>
+            <label class="pe-art-up"><input type="file" accept="image/png,image/jpeg,image/webp,image/avif,image/heic,image/heif" data-art-up hidden><span>+ Upload</span></label>
           </div>
           <label class="field" style="margin-top:8px"><span>Start it</span><select name="art_place">@foreach (MenuPrint::ART_PLACES as $k => $l)<option value="{{ $k }}" @selected($d['art_place'] === $k)>{{ $l }}</option>@endforeach</select></label>
         </div>

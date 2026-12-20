@@ -77,7 +77,7 @@
                       <label class="field"><span>Note</span><input name="note" value="{{ $sec->note }}" maxlength="200" placeholder="e.g. All served with bread"></label>
                       <div class="field"><span>Photo <small class="muted">(a wide picture shown above this section on your menu and order pages)</small></span>
                         @if ($sec->photoUrl())<img src="{{ $sec->photoUrl() }}" alt="" style="width:100%;max-height:120px;object-fit:cover;border-radius:10px;margin-bottom:6px"><label class="check" style="margin-bottom:6px"><input type="checkbox" name="remove_photo" value="1"> Remove photo</label>@endif
-                        <input type="file" name="photo" accept="image/jpeg,image/png,image/webp"></div>
+                        <input type="file" name="photo" accept="image/jpeg,image/png,image/webp,image/avif,image/heic,image/heif"></div>
                       <button class="btn btn-primary btn-sm">Save</button>
                     </form>
                     <form method="post" action="{{ route('app.menu.sections.destroy', [$r, $sec]) }}" data-confirm="Delete {{ $sec->name }} and its {{ $sec->items->count() }} dishes?" style="margin-top:8px">@csrf<button class="btn btn-danger btn-sm">Delete section</button></form>

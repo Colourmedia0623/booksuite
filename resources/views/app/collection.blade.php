@@ -42,7 +42,7 @@
         <img src="{{ $c->photoUrl() }}" alt="" style="width:100%;border-radius:12px;margin-bottom:10px">
         <label class="check"><input type="checkbox" name="remove_photo" value="1"> Remove this photo</label>
       @endif
-      <input type="file" name="photo" accept="image/jpeg,image/png,image/webp">
+      <input type="file" name="photo" accept="image/jpeg,image/png,image/webp,image/avif,image/heic,image/heif">
     </div>
     <button class="btn btn-primary">Save collection</button>
   </div>

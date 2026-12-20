@@ -192,7 +192,7 @@
           <span>{{ $l }}</span>
           @if (! empty($gp[$k]))<img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($gp[$k]) }}" alt="" style="width:100%;max-width:280px;aspect-ratio:4/3;object-fit:cover;border-radius:10px;display:block;margin:6px 0">
             <label class="check"><input type="checkbox" name="remove_{{ $k }}" value="1"> Remove</label>@endif
-          <input type="file" name="{{ $k }}" accept="image/jpeg,image/png,image/webp">
+          <input type="file" name="{{ $k }}" accept="image/jpeg,image/png,image/webp,image/avif,image/heic,image/heif">
           <span style="margin-top:12px">Video <small class="muted">(optional; MP4, WebM or MOV, under 40MB)</small></span>
           @if (! empty($gv[$k]))<video src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($gv[$k]) }}" muted loop playsinline autoplay style="width:100%;max-width:280px;aspect-ratio:4/3;object-fit:cover;border-radius:10px;display:block;margin:6px 0"></video>
             <label class="check"><input type="checkbox" name="remove_video_{{ $k }}" value="1"> Remove video</label>@endif

@@ -15,7 +15,7 @@
   <label class="field"><span>Available for stays arriving from <small>(optional)</small></span><input type="date" name="stay_from" value="{{ $d($p->stay_from) }}"></label>
   <label class="field"><span>Until</span><input type="date" name="stay_to" value="{{ $d($p->stay_to) }}"></label>
   <label class="field"><span>Shortest stay (nights)</span><input type="number" min="1" max="60" name="min_nights" value="{{ $p->min_nights ?: 1 }}"></label>
-  <label class="field"><span>Picture <small>(optional)</small></span><input type="file" name="photo" accept="image/jpeg,image/png,image/webp"></label>
+  <label class="field"><span>Picture <small>(optional)</small></span><input type="file" name="photo" accept="image/jpeg,image/png,image/webp,image/avif,image/heic,image/heif"></label>
 </div>
 <p style="margin:4px 0 6px;font-weight:700;font-size:13.5px">Rooms <small class="muted">(none ticked: all rooms)</small></p>
 <div class="row" style="gap:12px;flex-wrap:wrap;margin-bottom:10px">@foreach ($types as $t)<label><input type="checkbox" name="type_ids[]" value="{{ $t->id }}" @checked(in_array($t->id, (array) $p->type_ids))> {{ $t->name }}</label>@endforeach</div>

@@ -61,7 +61,7 @@
         <img src="{{ $item->photoUrl() }}" alt="" style="width:100%;border-radius:12px;margin-bottom:10px">
         <label class="check"><input type="checkbox" name="remove_photo" value="1"> Remove this photo</label>
       @endif
-      <input type="file" name="photo" accept="image/jpeg,image/png,image/webp">
+      <input type="file" name="photo" accept="image/jpeg,image/png,image/webp,image/avif,image/heic,image/heif">
       <p class="muted" style="font-size:13px;margin-top:8px">Use your own photos. JPEG, PNG or WebP up to 8 MB; we resize them for phones.</p>
     </div>
   </div>

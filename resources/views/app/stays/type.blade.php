@@ -99,7 +99,7 @@
   @endif
   <p style="margin:6px 0;font-weight:700;font-size:13.5px">Photos (up to 8)</p>
   @if ($t->photos)<div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:8px">@foreach ($t->photos as $ph)<label style="text-align:center;font-size:12px"><img src="{{ asset('storage/' . $ph) }}" alt="" style="width:110px;height:80px;object-fit:cover;border-radius:8px;display:block"><input type="checkbox" name="remove_photos[]" value="{{ $ph }}"> Remove</label>@endforeach</div>@endif
-  <input type="file" name="photos[]" accept="image/jpeg,image/png,image/webp" multiple style="margin-bottom:16px">
+  <input type="file" name="photos[]" accept="image/jpeg,image/png,image/webp,image/avif,image/heic,image/heif" multiple style="margin-bottom:16px">
   <div><button class="btn btn-primary">Save</button> <a class="btn btn-ghost" href="{{ route('app.stays.setup', $r) }}">Cancel</a></div>
 </form>
 @endsection

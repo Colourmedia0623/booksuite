@@ -394,7 +394,7 @@
             <label class="field"><span>Photo <small>(wide, about 1440 × 500)</small></span>
               <img src="{{ ! empty($st['photo']) ? \Illuminate\Support\Facades\Storage::disk('public')->url($st['photo']) : asset('assets/wedding/sample-roses.jpg') }}" alt="" class="ws-thumb">
               @if (empty($st['photo']))<small class="muted">This is our sample photo. Choose your own to replace it.</small>@endif
-              @if (! empty($st['photo']))<label class="check"><input type="checkbox" name="remove_photo" value="1"> Remove the photo</label>@endif<input type="file" name="photo" accept="image/jpeg,image/png,image/webp"></label>
+              @if (! empty($st['photo']))<label class="check"><input type="checkbox" name="remove_photo" value="1"> Remove the photo</label>@endif<input type="file" name="photo" accept="image/jpeg,image/png,image/webp,image/avif,image/heic,image/heif"></label>
             <label class="field"><span>Heading</span><input name="title" required maxlength="120" value="{{ old('title', $st['title'] ?? 'Welcome to our wedding') }}"></label>
             <label class="field"><span>Your message</span><textarea name="text" rows="9" maxlength="5000" placeholder="We’re getting married, and we’d love you to be there…">{{ old('text', $st['text'] ?? '') }}</textarea></label>
           </div>

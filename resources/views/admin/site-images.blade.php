@@ -16,7 +16,7 @@
         <small class="muted">{{ $what }} · {{ $size }}px</small>
         <form method="post" action="{{ route('admin.site-images.store') }}" enctype="multipart/form-data" class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px">@csrf
           <input type="hidden" name="key" value="{{ $key }}">
-          <input type="file" name="image" accept="image/jpeg,image/png,image/webp" required style="max-width:220px">
+          <input type="file" name="image" accept="image/jpeg,image/png,image/webp,image/avif,image/heic,image/heif" required style="max-width:220px">
           <button class="btn btn-primary btn-sm">{{ $url ? 'Replace' : 'Upload' }}</button>
         </form>
         @if ($url)<form method="post" action="{{ route('admin.site-images.destroy') }}" style="margin-top:6px">@csrf<input type="hidden" name="key" value="{{ $key }}"><button class="linkish">Remove</button></form>@endif

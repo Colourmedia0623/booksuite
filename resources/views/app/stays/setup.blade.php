@@ -36,7 +36,7 @@
           </div>
           <p style="margin:6px 0;font-weight:700;font-size:13.5px">Photos of this room <small class="muted" style="font-weight:400">(up to 6; guests see them with the {{ strtolower($t->name) }} photos)</small></p>
           @if ($u->photos)<div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:8px">@foreach ($u->photos as $ph)<label style="text-align:center;font-size:12px"><img src="{{ asset('storage/' . $ph) }}" alt="" style="width:110px;height:80px;object-fit:cover;border-radius:8px;display:block"><input type="checkbox" name="remove_photos[]" value="{{ $ph }}"> Remove</label>@endforeach</div>@endif
-          <input type="file" name="photos[]" accept="image/jpeg,image/png,image/webp" multiple style="margin-bottom:14px">
+          <input type="file" name="photos[]" accept="image/jpeg,image/png,image/webp,image/avif,image/heic,image/heif" multiple style="margin-bottom:14px">
           <p style="margin:6px 0;font-weight:700;font-size:13.5px">Calendar sync</p>
           <p class="muted" style="font-size:13px;margin:0 0 8px">If this room is also on Airbnb, Booking.com or Vrbo, paste each site’s calendar (iCal) link here, so their bookings block it here. Then give them this link, so your bookings block it there:</p>
           <div class="copyline"><input readonly value="{{ $u->icalUrl() }}" onclick="this.select()" aria-label="{{ $u->name }} calendar link"><button type="button" class="btn btn-ghost btn-sm" onclick="var i=this.previousElementSibling;i.select();navigator.clipboard&&navigator.clipboard.writeText(i.value);this.textContent='Copied'">Copy</button></div>
@@ -120,7 +120,7 @@
     @foreach (['stays_hero' => 'Main photo of your place', 'stays_dining_photo' => 'Dining photo'] as $pk => $pl)
       <div class="field"><span>{{ $pl }}</span>
         @if ($set($pk))<label style="display:flex;gap:10px;align-items:center;font-size:13px;margin-bottom:6px"><img src="{{ asset('storage/' . $set($pk)) }}" alt="" style="width:120px;height:80px;object-fit:cover;border-radius:8px"><input type="checkbox" name="remove_{{ $pk }}" value="1"> Remove</label>@endif
-        <input type="file" name="{{ $pk }}" accept="image/jpeg,image/png,image/webp"></div>
+        <input type="file" name="{{ $pk }}" accept="image/jpeg,image/png,image/webp,image/avif,image/heic,image/heif"></div>
     @endforeach
   </div>
   <label class="field"><span>Cancellation policy (shown when booking)</span><textarea name="stays_policy" rows="3" maxlength="2000">{{ $set('stays_policy') }}</textarea></label>

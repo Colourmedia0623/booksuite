@@ -11,7 +11,7 @@
     <p class="muted" style="margin-top:0">Shown on emails, your booking page, vouchers, QR cards and posters (where switched on). A PNG with a see-through background works best. Up to 4MB.</p>
     <div class="bk-row">
       <div class="bk-img bk-logo">@if ($logo)<img src="{{ $logo }}" alt="Your logo">@else<span class="muted">No logo yet</span>@endif</div>
-      <div><input type="file" name="logo" accept="image/png,image/jpeg,image/webp">
+      <div><input type="file" name="logo" accept="image/png,image/jpeg,image/webp,image/avif,image/heic,image/heif">
         @if ($logo)<label class="check" style="margin-top:8px"><input type="checkbox" name="remove_logo" value="1"> Remove logo</label>@endif</div>
     </div>
   </div>
@@ -20,7 +20,7 @@
     <p class="muted" style="margin-top:0">A wide photo of your food or room, for email banners, the booking page, vouchers and posters. Only use photos you own or have permission to use. Up to 8MB.</p>
     <div class="bk-row">
       <div class="bk-img bk-photo">@if ($photo)<img src="{{ $photo }}" alt="Your photo">@else<span class="muted">No photo yet</span>@endif</div>
-      <div><input type="file" name="photo" accept="image/jpeg,image/png,image/webp">
+      <div><input type="file" name="photo" accept="image/jpeg,image/png,image/webp,image/avif,image/heic,image/heif">
         @if ($photo)<label class="check" style="margin-top:8px"><input type="checkbox" name="remove_photo" value="1"> Remove photo</label>@endif</div>
     </div>
   </div>
@@ -55,7 +55,7 @@
       })();
       </script>
     @endif
-    <label class="field"><span>Add photos <small class="muted">({{ count($heroPhotos) }} of 8; JPG, PNG or WebP, up to 8MB each. Tall or square photos fill the panel best.)</small></span><input type="file" name="hero_photos[]" accept="image/jpeg,image/png,image/webp" multiple></label>
+    <label class="field"><span>Add photos <small class="muted">({{ count($heroPhotos) }} of 8; JPG, PNG or WebP, up to 8MB each. Tall or square photos fill the panel best.)</small></span><input type="file" name="hero_photos[]" accept="image/jpeg,image/png,image/webp,image/avif,image/heic,image/heif" multiple></label>
     <div class="bk-row" style="margin-top:10px">
       <div class="bk-img bk-photo">@if ($heroVideo)<video src="{{ $disk->url($heroVideo) }}" muted loop playsinline autoplay style="width:100%;height:100%;object-fit:cover"></video>@else<span class="muted">No video</span>@endif</div>
       <div><label class="field" style="margin:0"><span>Video <small class="muted">(MP4, WebM or MOV, up to 40MB. Plays silently on a loop; a video shows instead of the slideshow.)</small></span><input type="file" name="hero_video" accept="video/mp4,video/webm,video/quicktime"></label>
