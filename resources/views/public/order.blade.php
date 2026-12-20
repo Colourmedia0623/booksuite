@@ -49,7 +49,7 @@
               @continue($sec->items->isEmpty())
               <section class="pm-sec">@if ($sec->photoUrl() && ! isset($collectionPage))<img class="pm-secpic" src="{{ $sec->photoUrl() }}" alt="{{ $sec->name }}" loading="lazy">@endif<h2>{{ $sec->name }}</h2>
                 @foreach ($sec->items as $it)
-                  <article class="pm-item {{ $it->available ? '' : 'soldout' }}" id="p{{ $it->id }}" @if ($shop) data-product="{{ json_encode(['id' => $it->id, 'name' => $it->name, 'desc' => $it->description, 'photos' => $it->gallery(), 'price' => ($it->hasVariants() ? 'From ' : '') . $it->shownPrice($r), 'allergens' => $it->allergens ? 'Contains ' . collect($it->allergens)->map(fn ($a) => strtolower(MenuItem::ALLERGENS[$a] ?? $a))->implode(', ') . '.' : '', 'url' => $shopModel ? route('public.shop.product', [$r, $shopModel->slug, $it->id]) : null, 'stars' => $stars[$it->id] ?? null, 'reviews' => $reviews[$it->id] ?? []]) }}" @endif>
+                  <article class="pm-item {{ $it->available ? '' : 'soldout' }}" id="p{{ $it->id }}" @if ($shop) data-product="{{ json_encode(['id' => $it->id, 'name' => $it->name, 'desc' => $it->description, 'photos' => $it->gallery(), 'layout' => $it->photo_layout ?: ($sec->photo_layout ?? null) ?: ($shopModel?->photo_layout ?: 'main'), 'price' => ($it->hasVariants() ? 'From ' : '') . $it->shownPrice($r), 'allergens' => $it->allergens ? 'Contains ' . collect($it->allergens)->map(fn ($a) => strtolower(MenuItem::ALLERGENS[$a] ?? $a))->implode(', ') . '.' : '', 'url' => $shopModel ? route('public.shop.product', [$r, $shopModel->slug, $it->id]) : null, 'stars' => $stars[$it->id] ?? null, 'reviews' => $reviews[$it->id] ?? []]) }}" @endif>
                     @if ($it->photoUrl())<img src="{{ $it->photoUrl() }}" alt="" loading="lazy" @if ($shop) data-open-product role="button" tabindex="0" @endif>@endif
                     <div class="pm-body">
                       @if ($shop && isset($stars[$it->id]))<div class="pm-stars" aria-label="{{ $stars[$it->id][0] }} out of 5">{{ str_repeat('★', (int) round($stars[$it->id][0])) }}{{ str_repeat('☆', 5 - (int) round($stars[$it->id][0])) }} <small>({{ $stars[$it->id][1] }})</small></div>@endif
@@ -81,7 +81,7 @@
         <div class="basket-bar" data-bar hidden><button type="button" class="btn btn-primary btn-lg" data-open-basket><span data-count></span> · View order · <span data-sum></span></button></div>
 
         @if ($shop)
-        <dialog class="sheet psheet {{ ($shopModel?->photo_layout ?? 'main') === 'grid' ? 'psheet-grid' : '' }}" data-product-dialog aria-labelledby="psheet-name">
+        <dialog class="sheet psheet" data-product-dialog aria-labelledby="psheet-name">
           <form method="dialog">
             <div class="psheet-gallery"><img data-p-main alt=""><div class="psheet-thumbs" data-p-thumbs></div><div class="psheet-tiles" data-p-tiles></div></div>
             <div class="psheet-info">

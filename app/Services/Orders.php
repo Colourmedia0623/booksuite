@@ -38,6 +38,7 @@ class Orders
         $secs = $cols->map(function ($c) {
             $s = new \App\Models\MenuSection(['name' => $c->name, 'note' => $c->description, 'photo' => $c->photo]);
             $s->id = $c->id;
+            $s->setAttribute('photo_layout', $c->photo_layout);
             $s->setRelation('items', $c->products->filter(fn ($i) => $i->price_pence !== null && $i->takeaway)->each(function ($i) {
                 if ($i->hasVariants()) {
                     // Each size sold out on its own; the product only when every size is.

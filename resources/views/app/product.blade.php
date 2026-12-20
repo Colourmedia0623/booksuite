@@ -28,6 +28,9 @@
         <label class="field"><span>SKU <small>(optional)</small></span><input name="sku" value="{{ old('sku', $item->sku) }}" maxlength="40" placeholder="e.g. CHE-CHED-200"></label>
         <label class="field"><span>Weight for shipping <small>(grams, packed)</small></span><input type="number" name="weight_grams" min="0" max="100000" step="1" value="{{ old('weight_grams', $item->weight_grams) }}" placeholder="e.g. 250"></label>
       </div>
+      <label class="field" style="max-width:420px"><span>Pictures, when the product is opened</span><select name="photo_layout">
+        @foreach (['' => 'As its collection or shop is set', 'main' => 'One large picture, with small ones to switch between', 'grid' => 'A grid of all the pictures, details beside them'] as $v => $l)<option value="{{ $v }}" @selected((string) old('photo_layout', $item->photo_layout) === $v)>{{ $l }}</option>@endforeach
+      </select></label>
       <label class="field" style="max-width:320px"><span>Barcode <small>(optional: scan it on the till)</small></span><input name="barcode" value="{{ old('barcode', $item->barcode) }}" maxlength="40" inputmode="numeric" placeholder="e.g. 5012345678900"></label>
     </div>
 

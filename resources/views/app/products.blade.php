@@ -65,7 +65,7 @@ document.querySelectorAll('[data-post-toggle]').forEach(function (c) { c.addEven
           <label class="check"><input type="radio" name="basket_first" value="{{ $v }}" @checked((int) $sh->basket_first === $v)> {{ $l }}</label>
         @endforeach
       </fieldset>
-      <fieldset class="field" style="border:0;padding:0;margin:0 0 12px"><span>Product pictures, when a product is opened</span>
+      <fieldset class="field" style="border:0;padding:0;margin:0 0 12px"><span>Product pictures, when a product is opened <small>(a collection or product can have its own)</small></span>
         @foreach (['main' => 'One large picture, with small ones underneath to switch between', 'grid' => 'A grid of all the pictures on the left (two side by side, then one large), details on the right'] as $v => $l)
           <label class="check"><input type="radio" name="photo_layout" value="{{ $v }}" @checked(($sh->photo_layout ?: 'main') === $v)> {{ $l }}</label>
         @endforeach

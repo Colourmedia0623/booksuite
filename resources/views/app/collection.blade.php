@@ -12,6 +12,9 @@
       <label class="field"><span>Collection name</span><input name="name" value="{{ old('name', $c->name) }}" required maxlength="80" autofocus placeholder="e.g. Cheese, Christmas gifts, Under £20"></label>
       <label class="field"><span>Description <small>(shown at the top of its tab)</small></span><textarea name="description" rows="2" maxlength="300">{{ old('description', $c->description) }}</textarea></label>
       <label class="switch" style="margin:0"><input type="checkbox" name="visible" value="1" @checked(old('visible', $c->visible))> Show it in the online shop</label>
+      <label class="field" style="max-width:420px;margin-top:12px"><span>Product pictures in this collection</span><select name="photo_layout">
+        @foreach (['' => 'As the shop is set', 'main' => 'One large picture, with small ones to switch between', 'grid' => 'A grid of all the pictures, details beside them'] as $v => $l)<option value="{{ $v }}" @selected((string) old('photo_layout', $c->photo_layout) === $v)>{{ $l }}</option>@endforeach
+      </select><small class="muted">A product can have its own setting too.</small></label>
     </div>
     <div class="card">
       <div class="row" style="justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
