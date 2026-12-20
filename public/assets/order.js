@@ -158,7 +158,9 @@
 		$$('[data-tipamt]').forEach(function (s) { s.textContent = money(Math.round(sum * parseFloat(s.getAttribute('data-tipamt')) / 100)); });
 		delivery(sum);
 		var box = $('[data-lines]');
-		box.innerHTML = cart.length ? '' : '<div class="bk-none"><p>Nothing in your basket yet.</p><button type="button" class="btn btn-primary" data-close>Go to the shop</button></div>';
+		box.innerHTML = cart.length ? '' : '<div class="bk-none"><p>Nothing in your basket yet.</p>' + (stepsOn()
+			? '<button type="button" class="btn btn-primary" data-restart>Start again: choose a basket or tray</button>'
+			: '<button type="button" class="btn btn-primary" data-close>Go to the shop</button>') + '</div>';
 		// An empty basket: say so, and leave out the delivery, address and payment parts until something's in it.
 		var bkd = box.closest('[data-basket]'), head = bkd && bkd.querySelector('[data-bk-head]');
 		if (bkd) { bkd.classList.toggle('bk-empty', !cart.length); }
@@ -739,7 +741,15 @@
 	var basket = $('[data-basket]');
 	$('[data-open-basket]').addEventListener('click', function () { var hd = $('[data-hadded]'); if (hd) { hd.hidden = true; } render(); step(1); basket.showModal(); });
 	$$('[data-close]').forEach(function (b) { b.addEventListener('click', function () { basket.close(); }); });
-	document.addEventListener('click', function (e) { if (e.target.closest('.bk-none [data-close]')) { basket.close(); } });
+	document.addEventListener('click', function (e) {
+		if (e.target.closest('.bk-none [data-close]')) { basket.close(); }
+		// Empty basket in a step-by-step hamper shop: back to step 1, at the top of the page.
+		if (e.target.closest('[data-restart]')) {
+			basket.close();
+			if (H) { H = null; if (hbar) { hbar.remove(); hbar = null; } var pn = $('[data-gs3]'); if (pn) { pn.remove(); } }
+			hRender(); gsBar(1); window.scrollTo({ top: 0, behavior: 'smooth' });
+		}
+	});
 	// Two steps: the order and how it's coming (step 1), then who's ordering and the billing address (step 2).
 	function step(n) {
 		var s1 = $('[data-step1]'), s2 = $('[data-step2]');
