@@ -3498,3 +3498,10 @@ dialog.sheet.psheet-grid { width: min(1080px, calc(100vw - 32px)); max-width: no
 .kit-out { background: #fdf3f3; }
 .kit-q input { width: 64px; text-align: center; }
 .kit-warn { background: #fbeeee; border: 1px solid #e8bcbc; color: #7a1d1d; border-radius: 10px; padding: 8px 10px; margin: 6px 0; font-size: 13.5px; }
+
+/* Shop front page: the button into Make your own, when it runs on its own page. */
+.myo-cta { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px; margin: 0 0 16px; border-radius: 14px; background: #4f5b37; color: #fff; text-decoration: none; }
+.myo-cta b { display: block; font-size: 17px; }
+.myo-cta small { display: block; opacity: .85; font-size: 13px; margin-top: 2px; }
+.myo-cta > span:last-child { font-size: 22px; }
+.myo-cta:hover { background: #3f4a2b; color: #fff; }

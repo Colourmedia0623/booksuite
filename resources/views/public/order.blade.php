@@ -52,19 +52,31 @@
 @endif
   <div class="bookcard menucard ordercard {{ $modern ? 'om-card' : '' }}" data-order @if (! empty($shipDays)) data-ship-days="{{ json_encode(array_map(fn ($d) => [$d, \Carbon\Carbon::parse($d)->format('D j M')], $shipDays)) }}" @if ($shopModel?->dispatch_cutoff) data-ship-cutoff="{{ \Carbon\Carbon::createFromFormat('H:i', $shopModel->dispatch_cutoff)->format('g:ia') }}" @endif @endif @if (($me ?? null) && ($bk = $me->addresses()->get())->count()) data-book="{{ json_encode($bk->map->forCheckout()->values()) }}" @endif data-type="{{ $type }}" data-table="{{ $type === 'room' ? $stay->token : $table?->order_code }}" data-post="{{ route('public.order.place', $r) }}" @php
     // Step by step hamper shop: step 2 shows the things to fill it with in their own collections (Wines & spirits, Cheese…).
-    $fillGroups = false; $fillCols = collect();
-    if ((int) ($shopModel?->basket_first) === \App\Models\Shop::BASKET_STEPS) {
+    $fillGroups = false; $fillCols = collect(); $myoLink = null;
+    // Make your own only runs where there are baskets or trays to choose: a page of ready-made ones is an ordinary page.
+    $bf = (int) ($shopModel?->basket_first);
+    $bases = $menus->flatMap->sections->flatMap->items->where('kind', 'hamper');
+    if ($bf && $shopModel && $shopModel->myo()['where'] === 'page' && ! isset($collectionPage) && $bases->isNotEmpty()) {
+        // The front page shows the range; the baskets wait on their own page, behind a button.
+        $mostBases = $menus->flatMap->sections->sortByDesc(fn ($s) => $s->items->where('kind', 'hamper')->count())->first();
+        $myoLink = route('public.shop.collection', [$r, $shopModel->slug, $mostBases->id]);
+        foreach ($menus as $mm) { $mm->setRelation('sections', $mm->sections->each(fn ($s) => $s->setRelation('items', $s->items->where('kind', '!=', 'hamper')->values()))->filter(fn ($s) => $s->items->isNotEmpty())->values()); }
+        $bf = 0;
+    }
+    if ($bases->isEmpty()) { $bf = 0; }
+    if ($bf === \App\Models\Shop::BASKET_STEPS) {
         $colIds = $menus->flatMap->sections->flatMap->items->where('kind', 'hamper')->flatMap(fn ($h) => (array) $h->hamper_fill)->map(fn ($x) => (int) $x)->unique()->values();
         $fillCols = \App\Models\Collection::whereIn('id', $colIds)->with(['products' => fn ($q) => $q->with('photos')])->get()->sortBy(fn ($c) => $colIds->search($c->id))->values();
         $fillGroups = $fillCols->isNotEmpty();
     }
-  @endphp @if ($fillGroups) data-fill-groups="1" @endif @if ($shopModel) data-myo="{{ json_encode($shopModel->myo()) }}" @endif @if ($shopModel?->step_texts) data-step-texts="{{ json_encode($shopModel->step_texts) }}" @endif @if ($shopModel?->basket_first) data-basket-first="{{ [\App\Models\Shop::BASKET_HIDE => 'hide', \App\Models\Shop::BASKET_STEPS => 'steps'][(int) $shopModel->basket_first] ?? 'grey' }}" @endif data-shop="{{ $shopModel?->id }}" data-alert-url="{{ route('public.shop.alert', $r) }}" data-related="{{ $r->setting('shop_related') === false ? 0 : 1 }}" data-quote="{{ route('public.order.quote', $r) }}" data-key="bs-cart-{{ $r->id }}-{{ $shop ? 'shop' . ($shopModel ? '-' . $shopModel->id : '') : $type }}" data-zones="{{ json_encode($zones ?? []) }}">
+  @endphp @if ($fillGroups) data-fill-groups="1" @endif @if ($shopModel) data-myo="{{ json_encode($shopModel->myo()) }}" @endif @if ($shopModel?->step_texts) data-step-texts="{{ json_encode($shopModel->step_texts) }}" @endif @if ($bf) data-basket-first="{{ [\App\Models\Shop::BASKET_HIDE => 'hide', \App\Models\Shop::BASKET_STEPS => 'steps'][$bf] ?? 'grey' }}" @endif data-shop="{{ $shopModel?->id }}" data-alert-url="{{ route('public.shop.alert', $r) }}" data-related="{{ $r->setting('shop_related') === false ? 0 : 1 }}" data-quote="{{ route('public.order.quote', $r) }}" data-key="bs-cart-{{ $r->id }}-{{ $shop ? 'shop' . ($shopModel ? '-' . $shopModel->id : '') : $type }}" data-zones="{{ json_encode($zones ?? []) }}">
     <div class="bookcard-head"><h1>{{ $r->name }}</h1><p>{{ $type === 'table' ? 'Order to ' . $table->name : ($type === 'room' ? 'Room service · ' . ($stay->unit?->name ?? 'your room') : $modesLabel) }}</p></div>
     <div class="bookcard-body">
       @if (! $open)
         <p style="font-size:16px">{{ $type === 'table' ? 'Ordering from the table isn’t available right now. Please ask a member of staff.' : 'We’re not taking orders for collection or delivery right now.' }}@if ($r->phone) You can call us on <a href="tel:{{ preg_replace('/[^\d+]/', '', $r->phone) }}">{{ $r->phone }}</a>.@endif</p>
       @else
         @if ($r->setting('order_note'))<div class="notice notice-info">{{ $r->setting('order_note') }}</div>@endif
+        @if ($myoLink)<a class="myo-cta" href="{{ $myoLink }}"><span><b>Make your own {{ $shopModel->myo()['base'] }}</b><small>Choose a {{ $shopModel->myo()['bases'] }}, then fill it with your favourites</small></span><span aria-hidden="true">→</span></a>@endif
         @if ($menus->count() > 1)<div class="pm-tabs">@foreach ($menus as $m)<button type="button" data-tab="{{ $m->id }}" class="{{ $loop->first ? 'on' : '' }}">{{ $m->name }}</button>@endforeach</div>@endif
         @foreach ($menus as $m)
           <div class="pm-menu" data-menu-id="{{ $m->id }}" @unless ($loop->first) hidden @endunless>

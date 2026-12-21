@@ -22,6 +22,9 @@ class Shop extends Model
     public const MYO = [
         'base' => 'hamper', 'bases' => 'basket or tray', 'names' => 'tray, basket, box, hamper',
         'items' => 'items', 'addons' => 'ribbon and gift card', 'gifts' => true,
+        // Where making one starts: 'shop' (the shop's front page) or 'page' (only its own collection page; the
+        // front page then shows the shop's range as ordinary products, with a button to make your own).
+        'where' => 'shop',
     ];
 
     /** This shop's Make your own words and options. */
@@ -29,6 +32,7 @@ class Shop extends Model
     {
         $m = array_merge(self::MYO, array_filter((array) $this->myo, fn ($v) => $v !== null && $v !== ''));
         $m['gifts'] = (bool) ($this->myo['gifts'] ?? true);
+        $m['where'] = ($m['where'] ?? 'shop') === 'page' ? 'page' : 'shop';
         $m['names'] = array_values(array_filter(array_map(fn ($x) => mb_strtolower(trim($x)), explode(',', (string) $m['names']))));
         return $m;
     }

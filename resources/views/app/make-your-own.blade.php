@@ -61,6 +61,11 @@
           <label class="check"><input type="radio" name="basket_first" value="{{ $v }}" @checked((int) $sh->basket_first === $v)> {{ $l }}</label>
         @endforeach
       </fieldset>
+      <fieldset class="field" style="border:0;padding:0;margin:0 0 12px"><span>Where it starts</span>
+        <label class="check"><input type="radio" name="where" value="shop" @checked($m['where'] === 'shop')> On the shop’s front page</label>
+        <label class="check"><input type="radio" name="where" value="page" @checked($m['where'] === 'page')> <span>Only on its own page: the front page shows your range (ready-made {{ \Illuminate\Support\Str::plural($m['base']) }} and everything else) as ordinary products, with a “Make your own {{ $m['base'] }}” button</span></label>
+        <p class="muted" style="font-size:13px;margin:4px 0 0">A collection page with no {{ $m['bases'] }} on it always shows as an ordinary page, so a “Ready-made” collection never asks for a basket first.</p>
+      </fieldset>
       <fieldset class="field" style="border:0;padding:0;margin:0 0 12px"><span>Step by step: the heading for each step <small>(shown at the top of the page, one step at a time; blank uses the wording on the left)</small></span>
         @foreach ([1 => 'Step 1: choose your basket or tray.', 2 => 'Step 2: fill it with your favourites from our selection.', 3 => 'Step 3: add a ribbon and a gift card, if you like.', 4 => 'Step 4: check your basket and check out.'] as $k => $ph)
           <label class="field" style="margin:0 0 6px"><span class="sr-only">Step {{ $k }}</span><input name="step_texts[{{ $k }}]" maxlength="200" value="{{ old('step_texts.' . $k, ((array) $sh->step_texts)[$k] ?? '') }}" placeholder="{{ $ph }}"></label>
