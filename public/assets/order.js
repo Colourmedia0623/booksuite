@@ -95,6 +95,9 @@
 			// The shop's own heading for this step, when it has one, is used just as it's written.
 			var mine = {}; try { mine = JSON.parse(card.getAttribute('data-step-texts') || '{}') || {}; } catch (e) { mine = {}; }
 			lead.textContent = mine[n] || txt;
+			// The page's title says what this is: "Make your own hamper." (the shop's word), before the step.
+			var t = lead.previousSibling;
+			if (t && t.nodeType === 3) { if (!lead.hasAttribute('data-title')) { lead.setAttribute('data-title', t.nodeValue); } t.nodeValue = 'Make your own ' + MY.base + '. '; }
 		}
 		bar.innerHTML = ['Choose ' + aWord(MY.bases), 'Fill it', cap1(MY.addons), 'Your basket'].map(function (t, i) { return '<li class="' + (i + 1 === n ? 'now' : (i + 1 < n ? 'done' : '')) + '"><b>' + (i + 1) + '</b> ' + t + '</li>'; }).join('');
 		['gs-1', 'gs-2', 'gs-3'].forEach(function (c, i) { card.classList.toggle(c, i + 1 === n); });
