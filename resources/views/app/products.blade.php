@@ -77,8 +77,8 @@ document.querySelectorAll('[data-post-toggle]').forEach(function (c) { c.addEven
         @endforeach
       </fieldset>
       <div class="grid-3" data-post-opts @unless ($sh->post_on) hidden @endunless>
-        <label class="field"><span>Postage (@cur)</span><input type="number" name="post_price" min="0" max="500" step="0.01" value="{{ number_format($sh->post_pence / 100, 2, '.', '') }}"></label>
-        <label class="field"><span>Free postage over (@cur) <small>(0: never)</small></span><input type="number" name="post_free_over" min="0" max="10000" step="0.01" value="{{ number_format($sh->post_free_over_pence / 100, 2, '.', '') }}"></label>
+        <label class="field"><span>Delivery charge (@cur)</span><input type="number" name="post_price" min="0" max="500" step="0.01" value="{{ number_format($sh->post_pence / 100, 2, '.', '') }}"></label>
+        <label class="field"><span>Free delivery over (@cur) <small>(0: never)</small></span><input type="number" name="post_free_over" min="0" max="10000" step="0.01" value="{{ number_format($sh->post_free_over_pence / 100, 2, '.', '') }}"></label>
         <label class="field"><span>Note for customers</span><input name="post_note" maxlength="160" value="{{ $sh->post_note }}" placeholder="e.g. Sent in 1–2 working days by Royal Mail"></label>
       </div>
       <label class="switch" style="margin:0 0 12px"><input type="checkbox" name="visible" value="1" @checked($sh->visible)> Open to customers</label>

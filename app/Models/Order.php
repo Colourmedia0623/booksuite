@@ -46,7 +46,7 @@ class Order extends Model
         if ($this->discount_pence) { $l[] = ['Discount' . ($this->discount_code_id ? ' (' . (\App\Models\DiscountCode::whereKey($this->discount_code_id)->value('code') ?? 'code') . ')' : ''), -(int) $this->discount_pence]; }
         if ($this->member_pence) { $l[] = ['Card member discount', -(int) $this->member_pence]; }
         if ($this->points_pence) { $l[] = [$this->points_used . ' loyalty points', -(int) $this->points_pence]; }
-        if ($this->post_pence) { $l[] = ['Postage', (int) $this->post_pence]; }
+        if ($this->post_pence) { $l[] = ['Delivery', (int) $this->post_pence]; }
         if ($this->voucher_pence) { $l[] = ['Paid by gift voucher', -(int) $this->voucher_pence]; }
         return $l;
     }

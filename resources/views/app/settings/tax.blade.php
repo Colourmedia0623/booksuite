@@ -61,7 +61,7 @@
           <label class="field"><span>Drinks</span><select name="tax_default_drink">{!! $opts($s['tax_default_drink'] ?? null, 'Same as food') !!}</select></label>
           @if ($r->allows('shop') || $counts['products'])
             <label class="field"><span>Shop products</span><select name="tax_default_product">{!! $opts($s['tax_default_product'] ?? null, 'Zero rate') !!}</select></label>
-            <label class="field"><span>Postage and delivery charges</span><select name="tax_default_post">{!! $opts($s['tax_default_post'] ?? null, 'Same as the goods') !!}</select></label>
+            <label class="field"><span>Delivery charges</span><select name="tax_default_post">{!! $opts($s['tax_default_post'] ?? null, 'Same as the goods') !!}</select></label>
           @endif
         </div>
         <p class="muted" style="font-size:13px">You can still change the rate on each dish or product. In the UK, most hot food and drinks and food eaten in are standard rated, and much cold takeaway food and many grocery items are zero rated. Check with your accountant or HMRC if you’re unsure.</p>

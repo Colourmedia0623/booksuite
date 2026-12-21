@@ -109,7 +109,7 @@ class Checkout
         if ($q['discount'] && $q['discount']['pence']) { $l[] = ['Code ' . $q['discount']['code'] . ' (' . $q['discount']['label'] . ')', -$q['discount']['pence']]; }
         if ($q['member'] && $q['member']['pence']) { $l[] = ['Card member discount (' . $q['member']['pct'] . '%)', -$q['member']['pence']]; }
         if ($q['points']) { $l[] = [$q['points']['points'] . ' points', -$q['points']['pence']]; }
-        if ($q['by_post']) { $l[] = [! empty($q['drops']) ? 'Postage to ' . $q['drops'] . ' addresses' : 'Postage', $q['post']]; }
+        if ($q['by_post']) { $l[] = [! empty($q['drops']) ? 'Delivery to ' . $q['drops'] . ' addresses' : 'Delivery', $q['post']]; }
         if ($q['voucher']) { $l[] = ['Gift voucher ' . $q['voucher']['code'], -$q['voucher']['pence']]; }
         return $l;
     }
