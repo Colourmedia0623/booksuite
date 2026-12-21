@@ -18,13 +18,13 @@
       <div class="pay-card">
         <h2 class="pay-head">Your order <small class="muted">{{ $o->label() }}</small>@if ($edit ?? null)<a class="pay-edit" href="{{ $edit }}">Edit</a>@endif</h2>
         <ul class="pay-lines">
-          @foreach ($o->items as $i)
+          @foreach ($o->shownLines() as [$i, $qty, $pence])
             <li>
-              <div><b>{{ $i->qty > 1 ? $i->qty . ' × ' : '' }}{{ $i->name }}</b>
+              <div><b>{{ $qty > 1 ? $qty . ' × ' : '' }}{{ $i->name }}</b>
                 @if ($i->options)<small class="muted">{{ implode(', ', $group((array) $i->options)) }}</small>@endif
                 @foreach ($i->details($o) as [$dl, $dv])<small class="muted"><span class="pay-dl">{{ $dl }}:</span> {{ $dv }}</small>@endforeach
               </div>
-              <span>{{ \App\Models\Booking::money($i->unit_pence * $i->qty) }}</span>
+              <span>{{ \App\Models\Booking::money($pence) }}</span>
             </li>
           @endforeach
           @if ($o->delivery_fee_pence > 0)<li><div>Delivery</div><span>{{ \App\Models\Booking::money($o->delivery_fee_pence) }}</span></li>@endif

@@ -25,6 +25,22 @@ class Order extends Model
     public function total(): string { return Booking::money($this->total_pence); }
     public function statusLabel(): string { return self::STATUSES[$this->status] ?? $this->status; }
     public function label(): string { return '#' . $this->number . ($this->type === 'table' ? ' · ' . ($this->getRelationValue('table')?->name ?? 'Table') : (['delivery' => ' · Delivery', 'post' => ' · Delivery', 'kiosk' => ' · Kiosk', 'room' => ' · Room service'][$this->type] ?? ' · Collection')); }
+    /**
+     * The items as the customer reads them: the same thing, on the same day, to the same place and with no message
+     * of its own, shown once with its count ("4 × The Fellside hamper"). The order itself keeps every line.
+     * [[OrderItem $first, int $qty, int $pence], ...]
+     */
+    public function shownLines(): array
+    {
+        $out = [];
+        foreach ($this->items as $i) {
+            $key = $i->notes ? 'own-' . $i->id : json_encode([$i->menu_item_id, $i->name, $i->options, $i->unit_pence, $i->dispatch_on?->format('Y-m-d'), $i->ship_to]);
+            if (isset($out[$key])) { $out[$key][1] += (int) $i->qty; $out[$key][2] += $i->lineTotal(); continue; }
+            $out[$key] = [$i, (int) $i->qty, $i->lineTotal()];
+        }
+        return array_values($out);
+    }
+
     public function dineLabel(): ?string { return ['eatin' => 'Eat in', 'takeaway' => 'Take away'][$this->dine] ?? null; }
 
     /** What the items came to, before any money off, postage or delivery. */
