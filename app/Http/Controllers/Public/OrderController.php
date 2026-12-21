@@ -108,7 +108,7 @@ class OrderController extends Controller
     {
         $o = Order::where('restaurant_id', $restaurant->id)->where('token', $token)->where('status', 'pending_payment')->with('items', 'shop')->first();
         if (! $o) { return redirect()->route('public.shop', $restaurant); }
-        $cart = $o->items->map(fn ($i) => ['id' => $i->menu_item_id, 'name' => $i->name, 'unit' => (int) $i->unit_pence, 'qty' => (int) $i->qty, 'opts' => [], 'labels' => (array) ($i->options ?? []), 'notes' => (string) ($i->notes ?? '')])->all();
+        $cart = $o->items->map(fn ($i) => ['id' => $i->menu_item_id, 'name' => $i->name, 'unit' => (int) $i->unit_pence, 'qty' => (int) $i->qty, 'opts' => [], 'labels' => (array) ($i->options ?? []), 'notes' => (string) ($i->notes ?? ''), 'ship_on' => $i->dispatch_on?->format('Y-m-d')])->all();
         // Choices are matched by name again by the basket's server-side pricing; keep the indexes when we can.
         foreach ($o->items as $k => $i) {
             $m = \App\Models\MenuItem::find($i->menu_item_id);
@@ -117,6 +117,8 @@ class OrderController extends Controller
             }
         }
         $shop = $o->shop && $o->shop->visible ? $o->shop : null;
+        // "Edit" from the pay page: this unpaid order is replaced by the one they check out next (no reminder email for it).
+        if (request()->boolean('edit')) { $o->forceFill(['status' => 'cancelled'])->save(); }
         return response()->view('public.account.again', ['r' => $restaurant, 'cart' => $cart, 'key' => 'bs-cart-' . $restaurant->id . '-shop' . ($shop ? '-' . $shop->id : ''), 'to' => $shop ? $shop->url() : route('public.shop', $restaurant), 'missing' => []]);
     }
 
@@ -494,7 +496,9 @@ class OrderController extends Controller
         $D = \App\Support\DesignKit::resolve($r, 'booking'); $ds = $D['style'];
         $vars = '--bp-bg:' . $ds['bg'] . ';--bp-panel:' . $ds['panel'] . ';--bp-radius:' . $ds['radius'] . 'px;--bp-head:' . $ds['headFont'] . ';--bp-body:' . $ds['bodyFont'] . ';--brand:' . $ds['accent'] . ';--brand-soft:' . $ds['accent'] . '1f;--brand-ink:' . $ds['accentInk'] . ';--w-text:' . $ds['ink'] . ';';
         return response()->view('public.order-pay', ['o' => $o, 'r' => $r, 'el' => $el, 'D' => $D, 'ds' => $ds, 'vars' => $vars,
-            'back' => $o->shop ? $o->shop->url() : route('public.order', $r)])
+            'back' => $o->shop ? $o->shop->url() : route('public.order', $r),
+            // Something wrong: the order goes back into their basket to change, and they check out again.
+            'edit' => $o->shop_id ? route('public.shop.resume', [$r, $o->token, 'edit' => 1]) : null])
             ->header('X-Robots-Tag', 'noindex')->header('Referrer-Policy', 'no-referrer');
     }
 

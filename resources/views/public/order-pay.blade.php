@@ -16,7 +16,7 @@
       <h1 class="bm-big">Last step. <span>Pay securely, and your order’s on its way.</span></h1>
 
       <div class="pay-card">
-        <h2>Your order <small class="muted">{{ $o->label() }}</small></h2>
+        <h2 class="pay-head">Your order <small class="muted">{{ $o->label() }}</small>@if ($edit ?? null)<a class="pay-edit" href="{{ $edit }}">Edit</a>@endif</h2>
         <ul class="pay-lines">
           @foreach ($o->items as $i)
             <li>
@@ -32,6 +32,7 @@
           @if ($o->tip_pence > 0)<li><div>Tip for the team</div><span>{{ \App\Models\Booking::money($o->tip_pence) }}</span></li>@endif
         </ul>
         <div class="pay-total"><span>To pay</span><b>{{ \App\Models\Booking::money($o->dueOnline()) }}</b></div>
+        @if ($edit ?? null)<p class="muted" style="font-size:13.5px;margin:8px 0 0">Something not right? <a href="{{ $edit }}">Edit your basket</a> to change a message, date or address, then check out again.</p>@endif
 
         <h2 style="margin-top:22px">Payment</h2>
         <div id="pay-element" class="pay-element"><p class="muted" data-pay-loading>Loading the secure payment form…</p></div>
