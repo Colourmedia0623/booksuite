@@ -60,7 +60,7 @@ class MenuItem extends Model
 
     protected function casts(): array
     {
-        return ['variants' => 'array', 'hamper_fill' => 'array', 'hamper_limits' => 'array', 'hamper_size' => 'integer', 'dietary' => 'array', 'allergens' => 'array', 'options' => 'array', 'available' => 'boolean', 'on_menu_page' => 'boolean', 'takeaway' => 'boolean', 'ways' => 'array'];
+        return ['variants' => 'array', 'hamper_fill' => 'array', 'hamper_limits' => 'array', 'kit' => 'array', 'hamper_size' => 'integer', 'dietary' => 'array', 'allergens' => 'array', 'options' => 'array', 'available' => 'boolean', 'on_menu_page' => 'boolean', 'takeaway' => 'boolean', 'ways' => 'array'];
     }
 
     public function restaurant() { return $this->belongsTo(Restaurant::class); }
@@ -107,6 +107,7 @@ class MenuItem extends Model
     /** What's in a ready-made hamper, one thing a line. */
     public function inside(): array
     {
+        if ($this->isKit()) { return $this->kitParts()->map(fn ($p) => ($p['qty'] > 1 ? $p['qty'] . ' × ' : '') . $p['item']->name)->all(); }
         return array_values(array_filter(array_map('trim', preg_split('/\R/', (string) $this->contents))));
     }
 
@@ -140,8 +141,32 @@ class MenuItem extends Model
     }
 
     /** Tracked and none left: sold out in the shop and on the till. */
+    /** A kit's parts: [['item' => MenuItem, 'qty' => n], ...] in order (parts that no longer exist are left out). */
+    public function kitParts(): \Illuminate\Support\Collection
+    {
+        $rows = collect((array) $this->kit)->filter(fn ($r) => ! empty($r['id']));
+        if ($rows->isEmpty()) { return collect(); }
+        $items = static::with('recipe.stockItem')->whereIn('id', $rows->pluck('id'))->get()->keyBy('id');
+        return $rows->map(fn ($r) => isset($items[(int) $r['id']]) ? ['item' => $items[(int) $r['id']], 'qty' => max(1, (int) ($r['qty'] ?? 1))] : null)->filter()->values();
+    }
+
+    public function isKit(): bool { return ! empty($this->kit); }
+
+    /** The parts stopping a kit being made up: switched off, or not enough in stock. Names, empty when it can be. */
+    public function kitShort(int $kits = 1): array
+    {
+        $out = [];
+        foreach ($this->kitParts() as $p) {
+            $m = $p['item']; $inv = $m->inventory();
+            $need = (float) ($inv['line']->qty ?? 1) * $p['qty'] * $kits;
+            if (! $m->available || ($inv['item'] && $inv['item']->track !== false && (float) $inv['item']->on_hand < $need)) { $out[] = $m->name; }
+        }
+        return $out;
+    }
+
     public function outOfStock(): bool
     {
+        if ($this->isKit()) { return (bool) $this->kitShort(); }
         $inv = $this->inventory();
         return $inv['item'] && $inv['item']->track !== false && (float) $inv['item']->on_hand < (float) $inv['line']->qty;
     }

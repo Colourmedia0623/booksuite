@@ -36,9 +36,15 @@ class Inventory
     }
 
     /** Stock used by one of a dish or drink, with the chosen options. [stock_item_id => base units] */
-    public function usage(MenuItem $item, array $choices): array
+    public function usage(MenuItem $item, array $choices, int $depth = 0): array
     {
         $out = [];
+        // A kit: each part's own stock, as many times as it's in the kit (and the kit's own lines, if any).
+        if ($item->isKit() && $depth < 3) {
+            foreach ($item->kitParts() as $p) {
+                foreach ($this->usage($p['item'], [], $depth + 1) as $sid => $q) { $out[$sid] = ($out[$sid] ?? 0) + $q * $p['qty']; }
+            }
+        }
         foreach ($item->recipe as $l) {
             // An option chosen twice (two of the same cheese in a hamper) uses its stock twice.
             $times = $l->option === null ? 1 : count(array_keys($choices, $l->option, true));

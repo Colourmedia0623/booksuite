@@ -89,6 +89,10 @@ class Orders
                 throw ValidationException::withMessages(['cart' => $item->name . ' has just sold out. Please remove it and try again.']);
             }
             $qty = max(1, min(30, (int) ($row['qty'] ?? 1)));
+            // A kit can only be sold when every part is available and in stock.
+            if ($item->isKit() && ! $soldOutOk && ($short = $item->kitShort($qty))) {
+                throw ValidationException::withMessages(['cart' => $item->name . ' can’t be made up right now: ' . implode(', ', $short) . (count($short) === 1 ? ' is' : ' are') . ' out of stock. Please remove it and try again.']);
+            }
             $unit = (int) $item->price_pence;
             $chosen = [];
             $picked = [];

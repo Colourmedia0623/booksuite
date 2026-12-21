@@ -75,7 +75,7 @@ class ProductsController extends Controller
             'description' => 'nullable|string|max:1000',
             'price' => 'nullable|numeric|min:0|max:10000',
             'vat_rate' => 'nullable|in:' . implode(',', array_keys(\App\Support\Region::of($restaurant)['rates'])),
-            'sku' => 'nullable|string|max:40|regex:/^[A-Za-z0-9\-_.\/]+$/', 'weight_grams' => 'nullable|integer|min:0|max:100000', 'photo_layout' => 'nullable|in:main,grid', 'sell_as' => 'nullable|in:shop,gift', 'contents' => 'nullable|string|max:3000', 'ways' => 'nullable|array', 'ways.*' => 'in:collection,delivery,post',
+            'sku' => 'nullable|string|max:40|regex:/^[A-Za-z0-9\-_.\/]+$/', 'weight_grams' => 'nullable|integer|min:0|max:100000', 'photo_layout' => 'nullable|in:main,grid', 'sell_as' => 'nullable|in:shop,gift', 'contents' => 'nullable|string|max:3000', 'kit' => 'nullable|string|max:20000', 'ways' => 'nullable|array', 'ways.*' => 'in:collection,delivery,post',
             'barcode' => 'nullable|string|max:40|regex:/^[A-Za-z0-9\-]+$/',
             'collections' => 'nullable|array', 'collections.*' => 'integer',
             'dietary' => 'array', 'dietary.*' => 'in:' . implode(',', array_keys(MenuItem::DIETARY)),
@@ -139,9 +139,9 @@ class ProductsController extends Controller
                     'photo_layout' => $request->has('photo_layout') ? (($d['photo_layout'] ?? '') ?: null) : $item->photo_layout,
                     'sell_as' => $request->has('sell_as') ? (($d['sell_as'] ?? '') ?: null) : $item->sell_as,
                     'ways' => $request->has('ways_sent') ? (count($d['ways'] ?? []) === 3 ? null : array_values(array_unique($d['ways'] ?? []))) : $item->ways,
-                    // What's inside: only your own products (by name), in the order given.
-                    'contents' => $request->has('contents') ? (collect(preg_split('/\R/', (string) ($d['contents'] ?? '')))->map(fn ($x) => trim($x))->filter()
-                        ->filter(fn ($n) => MenuItem::where('restaurant_id', $restaurant->id)->where('kind', 'product')->where('name', $n)->exists())->implode("\n") ?: null) : $item->contents,
+                    // A kit: only your own products (not itself), with how many of each; its parts' names kept for display.
+                    'kit' => $request->has('kit') ? ($kitRows = self::kitRows($restaurant, $d['kit'] ?? '', $item->id)) ?: null : $item->kit,
+                    'contents' => $request->has('kit') ? (collect($kitRows ?? [])->map(fn ($k) => ($k['qty'] > 1 ? $k['qty'] . ' × ' : '') . MenuItem::whereKey($k['id'])->value('name'))->implode("\n") ?: null) : $item->contents,
                     'dietary' => $diet, 'allergens' => array_values($d['allergens'] ?? []),
                     'options' => array_merge(
                         $hamper ? array_values(array_filter((array) ($item->options ?? []), fn ($g) => ($g['name'] ?? '') === Hampers::FILL)) : [],
@@ -316,6 +316,20 @@ class ProductsController extends Controller
         return view('app.collection', ['restaurant' => $restaurant, 'c' => $collection,
             'products' => $this->products($restaurant)->orderBy('name')->get(),
             'in' => $collection->exists ? $collection->products()->pluck('menu_items.id')->map(fn ($v) => (int) $v)->all() : []]);
+    }
+
+    /** The parts of a kit from the form: this business's own products (never the kit itself), each once, 1 to 99 of it. */
+    public static function kitRows(Restaurant $r, string $json, ?int $self): array
+    {
+        $rows = json_decode($json, true);
+        if (! is_array($rows)) { return []; }
+        $out = [];
+        foreach ($rows as $row) {
+            $id = (int) ($row['id'] ?? 0); $qty = max(1, min(99, (int) ($row['qty'] ?? 1)));
+            if (! $id || $id === $self || isset($out[$id]) || ! MenuItem::where('restaurant_id', $r->id)->where('kind', 'product')->whereKey($id)->exists()) { continue; }
+            $out[$id] = ['id' => $id, 'qty' => $qty];
+        }
+        return array_values($out);
     }
 
     /** Delete a picture file, unless another product, product picture or collection still uses it. */

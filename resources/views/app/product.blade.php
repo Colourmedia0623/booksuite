@@ -39,52 +39,71 @@
         <div class="row" style="gap:16px;flex-wrap:wrap">@foreach (\App\Models\MenuItem::WAYS as $v => $l)<label class="check"><input type="checkbox" name="ways[]" value="{{ $v }}" @checked(in_array($v, old('ways', $waysNow), true))> {{ $l }}</label>@endforeach</div>
         <small class="muted">Only the ways its shop offers are shown at checkout. If nothing is ticked it can only be bought on the till.</small>
       </fieldset>
-      {{-- What's inside a ready-made one: picked from your products (by name or SKU), or typed; each with a remove button. --}}
+      {{-- A kit or bundle: its own product and SKU, made up of other products (each with its own stock). --}}
       @php
-        $insidePick = \App\Models\MenuItem::where('restaurant_id', $r->id)->where('kind', 'product')->when($item->exists, fn ($q) => $q->where('id', '!=', $item->id))->orderBy('name')->get(['id', 'name', 'sku', 'price_pence', 'photo'])
-          ->map(fn ($p) => ['n' => $p->name, 's' => $p->sku, 'p' => $p->price(), 'i' => $p->photoUrl()])->values();
+        $kitPick = \App\Models\MenuItem::where('restaurant_id', $r->id)->where('kind', 'product')->with('recipe.stockItem')->when($item->exists, fn ($q) => $q->where('id', '!=', $item->id))->orderBy('name')->get()
+          ->map(function ($p) { $inv = $p->inventory(); return ['id' => $p->id, 'n' => $p->name, 's' => $p->sku, 'p' => $p->price(), 'i' => $p->photoUrl(), 'on' => (bool) $p->available,
+            'st' => $inv['item'] && $inv['item']->track !== false ? (float) $inv['item']->on_hand : null, 'per' => (float) ($inv['line']->qty ?? 1)]; })->values();
+        $kitNow = collect(old('kit') ? json_decode(old('kit'), true) : ((array) $item->kit ?: collect($item->exists ? preg_split('/\R/', (string) $item->contents) : [])->map(fn ($n) => trim($n))->filter()->map(fn ($n) => ($m = $kitPick->firstWhere('n', $n)) ? ['id' => $m['id'], 'qty' => 1] : null)->filter()->values()->all()))->values();
       @endphp
-      <div class="field inside-ed" data-inside-ed>
-        <span>What’s inside <small>(a ready-made hamper or box: shown on its page and in the basket)</small></span>
-        <textarea name="contents" hidden data-inside-val>{{ old('contents', $item->contents) }}</textarea>
-        <ul class="inside-list" data-inside-list></ul>
+      <div class="field inside-ed" data-kit-ed>
+        <span>Kit or bundle: made up of <small>(products you sell, each with its own stock. Selling one takes stock off each; if one runs out, this can’t be sold until you swap it)</small></span>
+        <input type="hidden" name="kit" data-kit-val value="{{ json_encode($kitNow) }}">
+        <p class="kit-warn" data-kit-warn hidden></p>
+        <ul class="inside-list" data-kit-list></ul>
         <div class="inside-add">
-          <input type="search" data-inside-q placeholder="Add a product: search by name or SKU" autocomplete="off" aria-label="Add to what’s inside">
-          <ul class="inside-sug" data-inside-sug hidden></ul>
+          <input type="search" data-kit-q placeholder="Add a product: search by name or SKU" autocomplete="off" aria-label="Add a product to the kit">
+          <ul class="inside-sug" data-kit-sug hidden></ul>
         </div>
       </div>
       <script>
       (function () {
-        var box = document.querySelector('[data-inside-ed]'), val = box.querySelector('[data-inside-val]'), list = box.querySelector('[data-inside-list]'), q = box.querySelector('[data-inside-q]'), sug = box.querySelector('[data-inside-sug]');
-        var all = @json($insidePick), lines = val.value.split(/\r?\n/).map(function (x) { return x.trim(); }).filter(Boolean), pick = -1, found = [];
-        function esc(t) { var d = document.createElement('div'); d.textContent = t; return d.innerHTML; }
-        function find(n) { return all.filter(function (p) { return p.n === n; })[0]; }
+        var box = document.querySelector('[data-kit-ed]'), val = box.querySelector('[data-kit-val]'), list = box.querySelector('[data-kit-list]'), q = box.querySelector('[data-kit-q]'), sug = box.querySelector('[data-kit-sug]'), warn = box.querySelector('[data-kit-warn]');
+        var all = @json($kitPick), rows = []; try { rows = JSON.parse(val.value) || []; } catch (e) { rows = []; }
+        var pick = -1, found = [];
+        function esc(t) { var d = document.createElement('div'); d.textContent = t == null ? '' : t; return d.innerHTML; }
+        function prod(id) { return all.filter(function (p) { return p.id === +id; })[0]; }
+        function short(r) { var p = prod(r.id); return !p || !p.on || (p.st !== null && p.st < p.per * r.qty); }
         function draw() {
-          val.value = lines.join('\n');
-          list.innerHTML = lines.length ? lines.map(function (n, k) { var p = find(n); return '<li>' + (p && p.i ? '<img src="' + esc(p.i) + '" alt="">' : '<span class="inside-dot"></span>') + '<span class="inside-n">' + esc(n) + (p && p.s ? ' <small>' + esc(p.s) + '</small>' : '') + '</span>' + (p ? '<small class="muted">' + esc(p.p || '') + '</small>' : '<small class="inside-bad">Not a product: remove it</small>') + '<span class="inside-mv"><button type="button" data-up="' + k + '" aria-label="Move up" ' + (k ? '' : 'disabled') + '>↑</button><button type="button" data-dn="' + k + '" aria-label="Move down" ' + (k < lines.length - 1 ? '' : 'disabled') + '>↓</button></span><button type="button" class="inside-x" data-x="' + k + '" aria-label="Remove ' + esc(n) + '" title="Remove">×</button></li>'; }).join('') : '<li class="muted inside-none">Nothing yet. Search below to add.</li>';
+          rows = rows.filter(function (r) { return prod(r.id); });
+          val.value = JSON.stringify(rows.map(function (r) { return { id: r.id, qty: r.qty }; }));
+          var bad = rows.filter(short).map(function (r) { return prod(r.id).n; });
+          warn.hidden = !bad.length; warn.innerHTML = bad.length ? '<b>Can’t be sold right now:</b> ' + esc(bad.join(', ')) + (bad.length === 1 ? ' is' : ' are') + ' out of stock or switched off. Swap ' + (bad.length === 1 ? 'it' : 'them') + ' for something else, or restock.' : '';
+          list.innerHTML = rows.length ? rows.map(function (r, k) {
+            var p = prod(r.id), out = short(r);
+            return '<li class="' + (out ? 'kit-out' : '') + '">' + (p.i ? '<img src="' + esc(p.i) + '" alt="">' : '<span class="inside-dot"></span>')
+              + '<span class="inside-n">' + esc(p.n) + (p.s ? ' <small>' + esc(p.s) + '</small>' : '') + '<small class="kit-st">' + (!p.on ? 'Switched off' : (p.st === null ? 'Stock not counted' : (p.st <= 0 ? 'Out of stock' : (+p.st.toFixed(2)) + ' in stock'))) + '</small></span>'
+              + '<label class="kit-q"><span class="sr-only">How many</span><input type="number" min="1" max="99" value="' + r.qty + '" data-qty="' + k + '"></label>'
+              + '<small class="muted">' + esc(p.p || '') + '</small>'
+              + '<span class="inside-mv"><button type="button" data-up="' + k + '" aria-label="Move up" ' + (k ? '' : 'disabled') + '>↑</button><button type="button" data-dn="' + k + '" aria-label="Move down" ' + (k < rows.length - 1 ? '' : 'disabled') + '>↓</button></span>'
+              + '<button type="button" class="inside-x" data-x="' + k + '" aria-label="Remove ' + esc(p.n) + '" title="Remove">×</button></li>';
+          }).join('') : '<li class="muted inside-none">Not a kit. Search below to add the products it’s made up of.</li>';
         }
-        function add(n) { n = (n || '').trim(); if (!n) { return; } lines.push(n); q.value = ''; sug.hidden = true; draw(); q.focus(); }
+        function add(p) { var have = rows.filter(function (r) { return r.id === p.id; })[0]; if (have) { have.qty++; } else { rows.push({ id: p.id, qty: 1 }); } q.value = ''; sug.hidden = true; draw(); q.focus(); }
         function suggest() {
           var t = q.value.trim().toLowerCase(); pick = -1;
           if (!t) { sug.hidden = true; return; }
           found = all.filter(function (p) { return p.n.toLowerCase().indexOf(t) >= 0 || (p.s || '').toLowerCase().indexOf(t) >= 0; }).slice(0, 8);
-          sug.innerHTML = found.map(function (p, k) { return '<li data-k="' + k + '">' + (p.i ? '<img src="' + esc(p.i) + '" alt="">' : '') + '<span>' + esc(p.n) + (p.s ? ' <small>' + esc(p.s) + '</small>' : '') + '</span><small class="muted">' + esc(p.p || '') + '</small></li>'; }).join('') + (found.length ? '' : '<li class="inside-free">No product matches “' + esc(q.value.trim()) + '”. Add it in Products first.</li>');
+          sug.innerHTML = found.length ? found.map(function (p, k) { return '<li data-k="' + k + '">' + (p.i ? '<img src="' + esc(p.i) + '" alt="">' : '') + '<span>' + esc(p.n) + (p.s ? ' <small>' + esc(p.s) + '</small>' : '') + '</span><small class="muted">' + (p.st === null ? '' : (p.st <= 0 ? 'Out of stock · ' : (+p.st.toFixed(2)) + ' in stock · ')) + esc(p.p || '') + '</small></li>'; }).join('')
+            : '<li class="inside-free">No product matches “' + esc(q.value.trim()) + '”. Add it in Products first.</li>';
           sug.hidden = false;
         }
         q.addEventListener('input', suggest);
         q.addEventListener('keydown', function (e) {
-          var items = sug.querySelectorAll('li');
+          var items = sug.querySelectorAll('li[data-k]');
           if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); pick = Math.max(0, Math.min(items.length - 1, pick + (e.key === 'ArrowDown' ? 1 : -1))); items.forEach(function (li, k) { li.classList.toggle('on', k === pick); }); }
-          if (e.key === 'Enter') { e.preventDefault(); if (pick >= 0 && pick < found.length) { add(found[pick].n); } else if (found.length === 1) { add(found[0].n); } }
+          if (e.key === 'Enter') { e.preventDefault(); if (pick >= 0 && found[pick]) { add(found[pick]); } else if (found.length === 1) { add(found[0]); } }
           if (e.key === 'Escape') { sug.hidden = true; }
         });
-        sug.addEventListener('mousedown', function (e) { var li = e.target.closest('li'); if (!li) { return; } e.preventDefault(); if (li.hasAttribute('data-k')) { add(found[+li.getAttribute('data-k')].n); } });
+        sug.addEventListener('mousedown', function (e) { var li = e.target.closest('li[data-k]'); if (!li) { return; } e.preventDefault(); add(found[+li.getAttribute('data-k')]); });
         q.addEventListener('blur', function () { setTimeout(function () { sug.hidden = true; }, 150); });
+        list.addEventListener('input', function (e) { if (e.target.matches('[data-qty]')) { rows[+e.target.getAttribute('data-qty')].qty = Math.max(1, Math.min(99, parseInt(e.target.value, 10) || 1)); val.value = JSON.stringify(rows); var b = rows.filter(short); warn.hidden = !b.length; } });
+        list.addEventListener('change', function (e) { if (e.target.matches('[data-qty]')) { draw(); } });
         list.addEventListener('click', function (e) {
           var b = e.target.closest('button'); if (!b) { return; }
-          if (b.hasAttribute('data-x')) { lines.splice(+b.getAttribute('data-x'), 1); }
-          if (b.hasAttribute('data-up')) { var k = +b.getAttribute('data-up'); lines.splice(k - 1, 0, lines.splice(k, 1)[0]); }
-          if (b.hasAttribute('data-dn')) { var j = +b.getAttribute('data-dn'); lines.splice(j + 1, 0, lines.splice(j, 1)[0]); }
+          if (b.hasAttribute('data-x')) { rows.splice(+b.getAttribute('data-x'), 1); }
+          if (b.hasAttribute('data-up')) { var k = +b.getAttribute('data-up'); rows.splice(k - 1, 0, rows.splice(k, 1)[0]); }
+          if (b.hasAttribute('data-dn')) { var j = +b.getAttribute('data-dn'); rows.splice(j + 1, 0, rows.splice(j, 1)[0]); }
           draw();
         });
         draw();

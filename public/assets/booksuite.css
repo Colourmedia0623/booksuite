@@ -3491,3 +3491,10 @@ dialog.sheet.psheet-grid { width: min(1080px, calc(100vw - 32px)); max-width: no
 .inside-sug li:hover, .inside-sug li.on { background: #f3efe8; }
 .inside-free { color: var(--ink-2); font-style: italic; }
 .inside-bad { color: #b3261e; }
+
+/* Kit or bundle: its parts, with stock; out-of-stock parts in red. */
+.kit-st { display: block; font-size: 12px; color: var(--ink-3); }
+.kit-out .kit-st { color: #b3261e; font-weight: 600; }
+.kit-out { background: #fdf3f3; }
+.kit-q input { width: 64px; text-align: center; }
+.kit-warn { background: #fbeeee; border: 1px solid #e8bcbc; color: #7a1d1d; border-radius: 10px; padding: 8px 10px; margin: 6px 0; font-size: 13.5px; }
