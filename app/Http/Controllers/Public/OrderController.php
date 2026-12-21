@@ -249,13 +249,8 @@ class OrderController extends Controller
         }
         // From one of the online shops: its own rules for collecting and posting.
         $shop = ! empty($d['shop']) ? $restaurant->shops()->where('visible', true)->find((int) $d['shop']) : null;
-        // A hamper shop sells baskets first: an order with no basket in it isn't one it takes.
-        if ($shop && $shop->basket_first) {
-            $ids = collect($d['cart'])->pluck('id')->map(fn ($v) => (int) $v)->all();
-            if (! \App\Models\MenuItem::where('restaurant_id', $restaurant->id)->whereIn('id', $ids)->where('kind', 'hamper')->exists()) {
-                throw ValidationException::withMessages(['cart' => 'Please choose a basket first, then fill it.']);
-            }
-        }
+        // A step-by-step hamper shop still sells ready-made hampers, kits and single items on their own:
+        // "basket first" is how the page leads a customer, not a rule on what an order may hold.
         if ($type === 'post') {
             abort_unless($shop && $shop->post_on, 403, 'This shop doesn’t send orders by post.');
         } else {
