@@ -180,10 +180,21 @@
 			var row = document.createElement('div'); row.className = 'bline' + (l.check ? ' bl-check' : '');
 			// A hamper lists what's inside it, one thing per line; other things keep their choices on one line.
 			var isHamper = isHamperLine(l);
+			// A hamper made up here: each thing in it on its own row, with its price and a delete button.
+			var insideRows = '';
+			var hdef = isHamper && l.opts && l.opts.length ? itemFor(l.id) : null;
+			if (hdef && hdef.options) {
+				var rows = l.opts.map(function (o, k) { var c = (hdef.options[o[0]] || {}).choices; c = c && c[o[1]]; return c ? '<li class="bl-in"><span>' + esc(c.name) + '</span><span class="bl-in-p">' + (c.price_pence ? money(c.price_pence) : 'Free') + '</span><button type="button" class="bl-in-x" data-rm-in="' + i + ':' + k + '" aria-label="Take ' + esc(c.name) + ' out of the hamper" title="Take it out">×</button></li>' : ''; }).join('');
+				if (rows) {
+					var fillN = l.opts.filter(function (o) { return (hdef.options[o[0]] || {}).name === 'Fill your hamper'; }).length, grp = hdef.options.filter(function (g) { return g.name === 'Fill your hamper'; })[0];
+					var room = grp && grp.max > fillN ? '<p class="bl-room">' + (grp.max - fillN) + (grp.max - fillN === 1 ? ' space' : ' spaces') + ' left: this ' + esc(/tray/i.test(l.name) ? 'tray' : 'hamper') + ' holds ' + grp.max + '.</p>' : '';
+					var insideRows = '<div class="bl-price-base">' + esc(/tray/i.test(l.name) ? 'The tray' : 'The basket') + ' <span>' + money(hdef.price) + '</span></div><ul class="bl-contents bl-contents-p" aria-label="What’s inside">' + rows + '</ul>' + room;
+				}
+			}
 			var list = l.labels.length ? l.labels : (l.inside || []);
 			// The same thing twice in a hamper reads "Cheddar ×2".
 			list = list.reduce(function (acc, x) { var f = acc.filter(function (y) { return y[0] === x; })[0]; if (f) { f[1]++; } else { acc.push([x, 1]); } return acc; }, []).map(function (y) { return y[1] > 1 ? y[0] + ' ×' + y[1] : y[0]; });
-			var inside = isHamper && list.length ? '<ul class="bl-contents" aria-label="What’s inside">' + list.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : (l.labels.length ? '<br><small>' + esc(l.labels.join(', ')) + '</small>' : '');
+			var inside = insideRows ? insideRows : isHamper && list.length ? '<ul class="bl-contents" aria-label="What’s inside">' + list.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : (l.labels.length ? '<br><small>' + esc(l.labels.join(', ')) + '</small>' : '');
 			var extras = '';
 			// Sent by post: when to send it (so a gift arrives on time). Different dates make separate parcels.
 			if (isHamper && mode() === 'post' && shipDays && shipDays.length) {
@@ -388,6 +399,17 @@
 		if (rm) { askRm = cart[+rm.getAttribute('data-rm-line')]; render(); }
 		if (yes) { var k = cart.indexOf(askRm); if (k >= 0) { cart.splice(k, 1); } askRm = null; render(); }
 		if (no) { askRm = null; render(); }
+		var rin = e.target.closest('[data-rm-in]');
+		if (rin) {
+			var pp = rin.getAttribute('data-rm-in').split(':').map(Number), hl = cart[pp[0]], hd = hl && itemFor(hl.id);
+			if (hl && hd) {
+				var o = hl.opts[pp[1]], ch = hd.options[o[0]].choices[o[1]];
+				var fills = hl.opts.filter(function (x) { return hd.options[x[0]].name === 'Fill your hamper'; }).length;
+				// The last thing in it: ask about the whole hamper instead.
+				if (hd.options[o[0]].name === 'Fill your hamper' && fills <= Math.max(1, +hd.options[o[0]].min || 0)) { askRm = hl; render(); return; }
+				hl.opts.splice(pp[1], 1); hl.labels.splice(pp[1], 1); hl.unit -= ch.price_pence || 0; save(); render(); quoteSoon();
+			}
+		}
 		var cf = e.target.closest('[data-confirm-line]'); if (cf) { var cl = cart[+cf.getAttribute('data-confirm-line')]; if (cl) { delete cl.check; save(); render(); } }
 		var sp = e.target.closest('[data-split]'); if (sp) { splitAsk = +sp.getAttribute('data-split'); render(); }
 	});
@@ -467,7 +489,8 @@
 		hbar.hidden = false;
 		hbar.innerHTML = '<div class="hbar-top"><span class="hbar-n' + (left <= 0 ? ' full' : '') + '">' + (left > 0 ? left : '✓') + '</span>'
 			+ '<span class="hbar-t"><b>' + esc(H.item.name) + ' · ' + money(hTotal()) + '</b><small>' + (left > 0 ? left + (left === 1 ? ' space' : ' spaces') + ' left. Press “Add” on the things you want in it.' : 'Full! Take something out to swap it, or go on to the ribbon and card.') + '</small></span>'
-			+ '<button type="button" class="btn btn-ghost btn-sm" data-g="back1">← Change basket</button><button type="button" class="btn btn-primary btn-sm" data-g="next"' + (H.picked.length >= min ? '' : ' disabled') + '>Next: ribbon and card →</button></div>'
+			+ '<button type="button" class="btn btn-ghost btn-sm" data-g="back1">← Change basket</button><button type="button" class="btn btn-primary btn-sm" data-g="next"' + (H.picked.length >= min ? '' : ' disabled') + '>' + (H.warned && left > 0 ? 'Carry on with ' + H.picked.length + ' →' : 'Next: ribbon and card →') + '</button></div>'
+			+ (H.warned && left > 0 ? '<div class="hbar-warn" role="alert"><b>Why not add another item?</b> This ' + esc(/tray/i.test(H.item.name) ? 'tray' : 'hamper') + ' can hold ' + H.grp.max + ' items in total, and there ' + (left === 1 ? 'is 1 space' : 'are ' + left + ' spaces') + ' left. <button type="button" class="linkish" data-g="fillmore">Add more</button></div>' : '')
 			+ '<div class="hbar-bar"><i style="width:' + Math.round(H.picked.length * 100 / H.grp.max) + '%"></i></div>'
 			+ ((H.grp.limits || []).length ? '<p class="hbar-lim">' + H.grp.limits.map(function (lim) { var n = H.picked.filter(function (p) { return lim.choices.indexOf(p) >= 0; }).length; return esc(lim.name) + ': ' + n + ' of ' + lim.max; }).join(' · ') + '</p>' : '')
 			+ (H.picked.length ? '<div class="hbar-in">' + hGrouped().map(function (x) { var ci = x[0]; return '<button type="button" data-hout="' + ci + '" title="Take one out">' + esc(H.grp.choices[ci].name) + (x[1] > 1 ? ' (' + x[1] + ')' : '') + ' ×</button>'; }).join('') + '</div>' : '');
@@ -489,7 +512,13 @@
 		}
 		var a = t.getAttribute('data-g');
 		if (a === 'back1') { H = null; if (hbar) { hbar.remove(); hbar = null; } hRender(); return; }
-		if (a === 'next') { gsBar(3); return gsRender(); }
+		if (a === 'next') {
+			// Room left: suggest one more first, then let them carry on with fewer.
+			var spare = H.grp.max - H.picked.length;
+			if (spare > 0 && !H.warned) { H.warned = true; return gsRender(); }
+			H.warned = false; gsBar(3); return gsRender();
+		}
+		if (a === 'fillmore') { H.warned = false; return gsRender(); }
 		if (a === 'back2') { gsBar(2); return gsRender(); }
 		if (a === 'done') {
 			var opts = H.picked.slice().sort(function (x, y) { return x - y; }).map(function (ci) { return [H.gi, ci]; }).concat(H.extras), labels = opts.map(function (o) { return H.item.options[o[0]].choices[o[1]].name; });
