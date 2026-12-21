@@ -4,12 +4,12 @@
 <div class="bookpage"><div class="bookcard"><div class="bookcard-body">
   <p>Putting your order back in the basket…</p>
   @if ($missing)<p class="muted">No longer available: {{ implode(', ', $missing) }}.</p>@endif
-  <p><a class="btn btn-primary" href="{{ $to }}" data-go>Go to the basket</a></p>
+  <p><a class="btn btn-primary" href="{{ $to }}{{ str_contains($to, '?') ? '&' : '?' }}basket=1" data-go>Go to the basket</a></p>
 </div></div></div>
 <script>
 (function () {
   try { sessionStorage.setItem(@json($key), @json(json_encode($cart))); } catch (e) {}
-  @if (! $missing) location.replace(@json($to)); @endif
+  @if (! $missing) location.replace(@json($to . (str_contains($to, '?') ? '&' : '?') . 'basket=1')); @endif
 })();
 </script>
 @endsection

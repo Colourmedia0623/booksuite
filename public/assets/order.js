@@ -926,6 +926,11 @@
 	// Basket and checkout
 	var basket = $('[data-basket]');
 	$('[data-open-basket]').addEventListener('click', function () { var hd = $('[data-hadded]'); if (hd) { hd.hidden = true; } render(); step(1); basket.showModal(); });
+	// Back from "Edit your basket" (or a reminder email): straight into the basket, not the shop's front page.
+	if (/[?&]basket=1\b/.test(location.search) && cart.length) {
+		try { history.replaceState(null, '', location.pathname); } catch (e) {}
+		setTimeout(function () { $('[data-open-basket]').click(); }, 60);
+	}
 	$$('[data-close]').forEach(function (b) { b.addEventListener('click', function () { basket.close(); }); });
 	document.addEventListener('click', function (e) {
 		if (e.target.closest('.bk-none [data-close]')) { basket.close(); }
