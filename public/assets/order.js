@@ -188,7 +188,11 @@
 				if (rows) {
 					var fillN = l.opts.filter(function (o) { return (hdef.options[o[0]] || {}).name === 'Fill your hamper'; }).length, grp = hdef.options.filter(function (g) { return g.name === 'Fill your hamper'; })[0];
 					var room = grp && grp.max > fillN ? '<p class="bl-room">' + (grp.max - fillN) + (grp.max - fillN === 1 ? ' space' : ' spaces') + ' left: this ' + esc(/tray/i.test(l.name) ? 'tray' : 'hamper') + ' holds ' + grp.max + '. <button type="button" class="btn btn-ghost btn-sm" data-refill="' + i + '">+ Add another item</button></p>' : '';
-					var insideRows = '<div class="bl-price-base">' + esc(/tray/i.test(l.name) ? 'The tray' : 'The basket') + ' <span>' + money(hdef.price) + '</span></div><ul class="bl-contents bl-contents-p" aria-label="What’s inside">' + rows + '</ul>' + room;
+					// The basket or tray itself can be swapped for another (a bigger one), keeping what's in it.
+					var swaps = swapOptions(l), swapUI = swaps.length ? (swapAsk === l
+						? '<div class="bl-swap"><p>Move everything into:</p>' + swaps.map(function (h) { var g = h.options[fillGroup(h)]; return '<button type="button" class="btn btn-ghost btn-sm" data-swap="' + i + ':' + h.id + '"' + (fillN > g.max ? ' disabled title="Holds ' + g.max + ': take something out first"' : '') + '>' + esc(h.name) + ' <small>holds ' + g.max + ' · ' + money(h.price) + '</small></button>'; }).join('') + '<button type="button" class="linkish" data-swap-no>Keep this one</button></div>'
+						: '<button type="button" class="linkish bl-swap-go" data-swap-ask="' + i + '">Change</button>') : '';
+					var insideRows = '<div class="bl-price-base">' + esc(/tray/i.test(l.name) ? 'The tray' : 'The basket') + ' ' + swapUI + ' <span>' + money(hdef.price) + '</span></div><ul class="bl-contents bl-contents-p" aria-label="What’s inside">' + rows + '</ul>' + room;
 				}
 			}
 			var list = l.labels.length ? l.labels : (l.inside || []);
@@ -237,7 +241,14 @@
 		return '<div class="grid-2">' + f(FIELDS[0]) + f(FIELDS[1]) + '</div>' + f(FIELDS[2]) + f(FIELDS[3]) + '<div class="grid-2">' + f(FIELDS[4]) + f(FIELDS[5]) + '</div><div class="grid-2">' + f(FIELDS[6]) + '<span></span></div>';
 	}
 	function fromBook(b) { return joinDrop({ first: b.first || '', last: b.last || '', line1: b.line1 || '', line2: b.line2 || '', town: b.town || '', county: b.county || '', postcode: b.postcode || '' }); }
-	var drops = [], multi = false, askRm = null, splitAsk = null;
+	var drops = [], multi = false, askRm = null, splitAsk = null, swapAsk = null;
+	/** The other baskets and trays on this page a made-up hamper could move into. */
+	function swapOptions(l) {
+		var seen = {};
+		return $$('[data-add]').map(function (b) { return JSON.parse(b.getAttribute('data-add')); }).filter(function (h) {
+			if (seen[h.id] || h.id === l.id || fillGroup(h) < 0) { return false; } seen[h.id] = 1; return true;
+		}).sort(function (a, b) { return a.options[fillGroup(a)].max - b.options[fillGroup(b)].max || a.price - b.price; });
+	}
 	var shipCut = (document.querySelector('[data-order]') || { getAttribute: function () { return null; } }).getAttribute('data-ship-cutoff');
 	function shipToday() { var d = new Date(); return ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getDay()] + ' ' + d.getDate() + ' ' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.getMonth()]; }
 	var shipDays = []; try { shipDays = JSON.parse(root.getAttribute('data-ship-days') || '[]'); } catch (e) { shipDays = []; }
@@ -402,6 +413,24 @@
 		if (rm) { askRm = cart[+rm.getAttribute('data-rm-line')]; render(); }
 		if (yes) { var k = cart.indexOf(askRm); if (k >= 0) { cart.splice(k, 1); } askRm = null; render(); }
 		if (no) { askRm = null; render(); }
+		var sa = e.target.closest('[data-swap-ask]'); if (sa) { swapAsk = cart[+sa.getAttribute('data-swap-ask')]; render(); return; }
+		if (e.target.closest('[data-swap-no]')) { swapAsk = null; render(); return; }
+		var sw = e.target.closest('[data-swap]');
+		if (sw) {
+			var sp2 = sw.getAttribute('data-swap').split(':').map(Number), ol = cart[sp2[0]], od = ol && itemFor(ol.id), nd = itemFor(sp2[1]);
+			if (ol && od && nd) {
+				var nfg = fillGroup(nd), nopts = [], nlabels = [], unit = nd.price, lost = [];
+				ol.opts.forEach(function (o) {
+					var c = od.options[o[0]].choices[o[1]], key = c.name.replace(/\s*\(.*\)\s*$/, '').toLowerCase(), gi = -1, ci = -1;
+					nd.options.forEach(function (g, gx) { if (ci >= 0) { return; } var k = g.choices.findIndex(function (x) { return x.name.replace(/\s*\(.*\)\s*$/, '').toLowerCase() === key; }); if (k >= 0 && (gx === nfg) === (o[0] === fillGroup(od))) { gi = gx; ci = k; } });
+					if (ci < 0) { lost.push(c.name); return; }
+					nopts.push([gi, ci]); nlabels.push(nd.options[gi].choices[ci].name); unit += nd.options[gi].choices[ci].price_pence || 0;
+				});
+				ol.id = nd.id; ol.name = nd.name; ol.opts = nopts; ol.labels = nlabels; ol.unit = unit; swapAsk = null; save(); render(); quoteSoon();
+				if (lost.length) { var nb = document.querySelector('[data-hadded]'); if (nb) { nb.hidden = false; nb.innerHTML = '<span>Moved into the ' + esc(nd.name) + '. Not available with it: ' + esc(lost.join(', ')) + '.</span>'; } }
+			}
+			return;
+		}
 		var rf = e.target.closest('[data-refill]');
 		if (rf) {
 			var el = cart[+rf.getAttribute('data-refill')], it = el && itemFor(el.id), fg = it ? fillGroup(it) : -1;

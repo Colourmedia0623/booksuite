@@ -3462,3 +3462,10 @@ dialog.sheet.psheet-grid { width: min(1080px, calc(100vw - 32px)); max-width: no
 .blk-list { display: grid; gap: 8px; }
 .blk-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: end; }
 .blk-row label { display: flex; flex-direction: column; gap: 3px; font-size: 13px; }
+
+/* Swap the basket or tray for another, keeping what's in it. */
+.bl-price-base .linkish { font-size: 12.5px; margin-left: 6px; }
+.bl-swap { width: 100%; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 6px 0; padding: 8px; background: #f6f3ec; border-radius: 10px; }
+.bl-swap p { margin: 0 6px 0 0; font-size: 13px; color: var(--ink-2); }
+.bl-swap small { color: var(--ink-3); font-weight: 400; }
+.bl-price-base { flex-wrap: wrap; align-items: center; }
