@@ -228,7 +228,9 @@
 				'<div class="qty"><button type="button" aria-label="One fewer" data-dec="' + i + '">−</button><span>' + l.qty + '</span><button type="button" aria-label="One more" data-inc="' + i + '">+</button></div><div class="bprice">' + money(lineTotal(l)) + '</div>'
 				+ '<button type="button" class="bl-rm" data-rm-line="' + i + '" aria-label="Remove ' + esc(l.name) + ' from your basket" title="Remove from basket"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v6M14 11v6"/></svg></button>'
 				+ (l.check ? '<div class="bl-confirm" role="status"><span><b>New ' + esc(baseWord(l.name)) + ' added.</b> Check its ' + (function () { var w = (mode() === 'post' && shipDays && shipDays.length ? ['dispatch date'] : []).concat(['gift message']).concat(multiOn() ? ['address'] : []); return w.length > 1 ? w.slice(0, -1).join(', ') + ' and ' + w[w.length - 1] : w[0]; })() + ', then confirm.</span><button type="button" class="btn btn-sm btn-primary" data-confirm-line="' + i + '">Confirm</button></div>' : '')
-				+ (askRm === l ? '<div class="bl-ask" role="alert"><span>Remove <b>' + esc(l.name) + '</b> from your basket?</span><button type="button" class="btn btn-sm btn-danger" data-rm-yes="' + i + '">Yes, remove</button><button type="button" class="btn btn-ghost btn-sm" data-rm-no>Keep it</button></div>' : '');
+				+ (askRm === l ? (isBundleLine(l) && hdef
+					? '<div class="bl-ask" role="alert"><span>Remove the <b>' + esc(l.name) + '</b>?</span><button type="button" class="btn btn-sm btn-primary" data-rm-keepfill="' + i + '">Keep what’s in it, choose another ' + esc(baseWord(l.name)) + '</button><button type="button" class="btn btn-sm btn-danger" data-rm-yes="' + i + '">Remove everything</button><button type="button" class="btn btn-ghost btn-sm" data-rm-no>Keep it</button></div>'
+					: '<div class="bl-ask" role="alert"><span>Remove <b>' + esc(l.name) + '</b> from your basket?</span><button type="button" class="btn btn-sm btn-danger" data-rm-yes="' + i + '">Yes, remove</button><button type="button" class="btn btn-ghost btn-sm" data-rm-no>Keep it</button></div>') : '');
 			box.appendChild(row);
 		});
 		save();
@@ -250,6 +252,8 @@
 	}
 	function fromBook(b) { return joinDrop({ first: b.first || '', last: b.last || '', line1: b.line1 || '', line2: b.line2 || '', town: b.town || '', county: b.county || '', postcode: b.postcode || '' }); }
 	var drops = [], multi = false, askRm = null, splitAsk = null, swapAsk = null;
+	/** What was in a removed hamper, waiting for its new basket or tray: names, extras' names, gift message. */
+	var keptFill = null;
 	/** The other baskets and trays on this page a made-up hamper could move into. */
 	function swapOptions(l) {
 		var seen = {};
@@ -420,6 +424,21 @@
 		var rm = e.target.closest('[data-rm-line]'), yes = e.target.closest('[data-rm-yes]'), no = e.target.closest('[data-rm-no]');
 		if (rm) { askRm = cart[+rm.getAttribute('data-rm-line')]; render(); }
 		if (yes) { var k = cart.indexOf(askRm); if (k >= 0) { cart.splice(k, 1); } askRm = null; render(); }
+		// Remove the basket or tray but keep what's in it: back to choosing one, and they go straight into it.
+		var kf = e.target.closest('[data-rm-keepfill]');
+		if (kf) {
+			var kl = cart[+kf.getAttribute('data-rm-keepfill')], kd = kl && itemFor(kl.id), kg = kd ? fillGroup(kd) : -1;
+			if (kl && kg >= 0) {
+				keptFill = { names: kl.opts.filter(function (o) { return o[0] === kg; }).map(function (o) { return kd.options[o[0]].choices[o[1]].name; }), extras: kl.opts.filter(function (o) { return o[0] !== kg; }).map(function (o) { return kd.options[o[0]].choices[o[1]].name; }), note: kl.notes || '' };
+				cart.splice(cart.indexOf(kl), 1); askRm = null; render();
+				var bkd = document.querySelector('[data-basket]'); if (bkd && bkd.open) { bkd.close(); }
+				if (H) { H = null; } hRender(); if (stepsOn()) { gsBar(1); }
+				var cardEl = document.querySelector('[data-order]'), kn = document.querySelector('[data-kept-note]');
+				if (!kn && cardEl) { kn = document.createElement('p'); kn.className = 'notice kept-note'; kn.setAttribute('data-kept-note', ''); var at = document.querySelector('[data-gsteps]') || cardEl.querySelector('.pm-sec'); if (at) { at.parentNode.insertBefore(kn, at.nextSibling); } }
+				if (kn) { kn.hidden = false; kn.innerHTML = '<b>Your ' + keptFill.names.length + ' ' + esc(keptFill.names.length === 1 ? 'item is' : MY.items + ' are') + ' saved.</b> Choose another ' + esc(MY.bases) + ' and ' + (keptFill.names.length === 1 ? 'it goes' : 'they go') + ' straight in.'; }
+				window.scrollTo({ top: 0, behavior: 'smooth' });
+			}
+		}
 		if (no) { askRm = null; render(); }
 		var sa = e.target.closest('[data-swap-ask]'); if (sa) { swapAsk = cart[+sa.getAttribute('data-swap-ask')]; render(); return; }
 		if (e.target.closest('[data-swap-no]')) { swapAsk = null; render(); return; }
@@ -685,6 +704,13 @@
 			if (fg >= 0) {
 				// Step 1 done: this hamper. Step 2 happens on the page.
 				H = { item: item, gi: fg, grp: item.options[fg], picked: [], extras: [], note: '', open: false };
+				if (keptFill) {
+					// The things from the basket they removed go straight in (as many as fit; others that this one can't hold are left out).
+					keptFill.names.forEach(function (n) { var ci = hChoice(n); if (ci >= 0 && H.picked.length < H.grp.max && !hCap(ci)) { H.picked.push(ci); } });
+					keptFill.extras.forEach(function (n) { item.options.forEach(function (g, gi) { if (gi === fg) { return; } var c = g.choices.findIndex(function (x) { return x.name === n; }); if (c >= 0 && !H.extras.some(function (x) { return x[0] === gi && x[1] === c; })) { H.extras.push([gi, c]); } }); });
+					H.note = keptFill.note; keptFill = null;
+					var kn2 = document.querySelector('[data-kept-note]'); if (kn2) { kn2.hidden = true; }
+				}
 				if (window.BSCats) { BSCats.reset(); } // every category showing while the hamper is filled
 				if (stepsOn()) { gsBar(2); }
 				hRender();
