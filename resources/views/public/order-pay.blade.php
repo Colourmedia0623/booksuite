@@ -22,7 +22,7 @@
             <li>
               <div><b>{{ $i->qty > 1 ? $i->qty . ' × ' : '' }}{{ $i->name }}</b>
                 @if ($i->options)<small class="muted">{{ implode(', ', $group((array) $i->options)) }}</small>@endif
-                @if ($i->shipLine())<small class="muted">To {{ $i->shipLine() }}</small>@endif
+                @foreach ($i->details($o) as [$dl, $dv])<small class="muted"><span class="pay-dl">{{ $dl }}:</span> {{ $dv }}</small>@endforeach
               </div>
               <span>{{ \App\Models\Booking::money($i->unit_pence * $i->qty) }}</span>
             </li>

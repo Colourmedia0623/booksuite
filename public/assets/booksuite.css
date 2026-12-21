@@ -3510,3 +3510,4 @@ dialog.sheet.psheet-grid { width: min(1080px, calc(100vw - 32px)); max-width: no
 .bl-to select.ship-flag { border: 1.5px solid #8b1c1c; background: #fbf1f1; }
 .ship-flag-note { margin: 6px 0 0; font-size: 13px; color: #6e1414; }
 .ship-flag-note .linkbtn { color: #6e1414; font-weight: 600; margin-left: 4px; }
+.pay-lines .pay-dl { font-weight: 600; color: var(--ink-2, #444); }
