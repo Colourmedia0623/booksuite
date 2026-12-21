@@ -3470,3 +3470,23 @@ dialog.sheet.psheet-grid { width: min(1080px, calc(100vw - 32px)); max-width: no
 .bl-swap small { color: var(--ink-3); font-weight: 400; }
 .bl-price-base { flex-wrap: wrap; align-items: center; }
 .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 0 16px; }
+
+/* Product page: what's inside a ready-made one, as a list. */
+.inside-list { list-style: none; padding: 0; margin: 6px 0 8px; border: 1px solid var(--line, #e2ddd2); border-radius: 12px; }
+.inside-list li { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-bottom: 1px solid var(--line, #eee); font-size: 14px; }
+.inside-list li:last-child { border-bottom: 0; }
+.inside-list img, .inside-sug img { width: 30px; height: 30px; object-fit: cover; border-radius: 6px; }
+.inside-dot { width: 30px; height: 30px; border-radius: 6px; background: #f3efe8; }
+.inside-n { flex: 1; } .inside-n small, .inside-sug small { color: var(--ink-3); }
+.inside-mv button, .inside-x { border: 0; background: none; cursor: pointer; color: var(--ink-3); width: 26px; height: 26px; border-radius: 50%; font-size: 15px; }
+.inside-mv button:disabled { opacity: .3; cursor: default; }
+.inside-x:hover, .inside-x:focus-visible { background: #fbeeee; color: #b3261e; }
+.inside-mv button:hover:not(:disabled) { background: #f3efe8; }
+.inside-none { color: var(--ink-3); }
+.inside-add { position: relative; }
+.inside-add input { width: 100%; }
+.inside-sug { position: absolute; z-index: 20; left: 0; right: 0; top: 100%; margin: 4px 0 0; padding: 4px; list-style: none; background: #fff; border: 1px solid var(--line, #e2ddd2); border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,.08); max-height: 320px; overflow: auto; }
+.inside-sug li { display: flex; align-items: center; gap: 10px; padding: 7px 8px; border-radius: 8px; cursor: pointer; font-size: 14px; }
+.inside-sug li span { flex: 1; }
+.inside-sug li:hover, .inside-sug li.on { background: #f3efe8; }
+.inside-free { color: var(--ink-2); font-style: italic; }
