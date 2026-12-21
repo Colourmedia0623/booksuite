@@ -187,7 +187,7 @@
 				var rows = l.opts.map(function (o, k) { var c = (hdef.options[o[0]] || {}).choices; c = c && c[o[1]]; return c ? '<li class="bl-in"><span>' + esc(c.name) + '</span><span class="bl-in-p">' + (c.price_pence ? money(c.price_pence) : 'Free') + '</span><button type="button" class="bl-in-x" data-rm-in="' + i + ':' + k + '" aria-label="Take ' + esc(c.name) + ' out of the hamper" title="Take it out">×</button></li>' : ''; }).join('');
 				if (rows) {
 					var fillN = l.opts.filter(function (o) { return (hdef.options[o[0]] || {}).name === 'Fill your hamper'; }).length, grp = hdef.options.filter(function (g) { return g.name === 'Fill your hamper'; })[0];
-					var room = grp && grp.max > fillN ? '<p class="bl-room">' + (grp.max - fillN) + (grp.max - fillN === 1 ? ' space' : ' spaces') + ' left: this ' + esc(/tray/i.test(l.name) ? 'tray' : 'hamper') + ' holds ' + grp.max + '.</p>' : '';
+					var room = grp && grp.max > fillN ? '<p class="bl-room">' + (grp.max - fillN) + (grp.max - fillN === 1 ? ' space' : ' spaces') + ' left: this ' + esc(/tray/i.test(l.name) ? 'tray' : 'hamper') + ' holds ' + grp.max + '. <button type="button" class="btn btn-ghost btn-sm" data-refill="' + i + '">+ Add another item</button></p>' : '';
 					var insideRows = '<div class="bl-price-base">' + esc(/tray/i.test(l.name) ? 'The tray' : 'The basket') + ' <span>' + money(hdef.price) + '</span></div><ul class="bl-contents bl-contents-p" aria-label="What’s inside">' + rows + '</ul>' + room;
 				}
 			}
@@ -399,6 +399,18 @@
 		if (rm) { askRm = cart[+rm.getAttribute('data-rm-line')]; render(); }
 		if (yes) { var k = cart.indexOf(askRm); if (k >= 0) { cart.splice(k, 1); } askRm = null; render(); }
 		if (no) { askRm = null; render(); }
+		var rf = e.target.closest('[data-refill]');
+		if (rf) {
+			var el = cart[+rf.getAttribute('data-refill')], it = el && itemFor(el.id), fg = it ? fillGroup(it) : -1;
+			if (el && fg >= 0) {
+				H = { item: it, gi: fg, grp: it.options[fg], picked: el.opts.filter(function (o) { return o[0] === fg; }).map(function (o) { return o[1]; }), extras: el.opts.filter(function (o) { return o[0] !== fg; }), note: el.notes || '', open: false, edit: el };
+				var bkd = document.querySelector('[data-basket]'); if (bkd && bkd.open) { bkd.close(); }
+				if (window.BSCats) { BSCats.reset(); }
+				if (stepsOn()) { gsBar(2); }
+				hRender(); window.scrollTo({ top: 0, behavior: 'smooth' });
+			}
+			return;
+		}
 		var rin = e.target.closest('[data-rm-in]');
 		if (rin) {
 			var pp = rin.getAttribute('data-rm-in').split(':').map(Number), hl = cart[pp[0]], hd = hl && itemFor(hl.id);
@@ -522,7 +534,12 @@
 		if (a === 'back2') { gsBar(2); return gsRender(); }
 		if (a === 'done') {
 			var opts = H.picked.slice().sort(function (x, y) { return x - y; }).map(function (ci) { return [H.gi, ci]; }).concat(H.extras), labels = opts.map(function (o) { return H.item.options[o[0]].choices[o[1]].name; });
-			add(H.item, opts, labels, H.note.trim(), hTotal() - H.item.price, true);
+			if (H.edit && cart.indexOf(H.edit) >= 0) {
+				// Changing a hamper that's already in the basket: the same line, now with what's in it.
+				H.edit.opts = opts; H.edit.labels = labels; H.edit.unit = hTotal(); H.edit.notes = H.note.trim(); save();
+			} else {
+				add(H.item, opts, labels, H.note.trim(), hTotal() - H.item.price, true);
+			}
 			var nm = H.item.name; H = null; var pn = $('[data-gs3]'); if (pn) { pn.remove(); } hRender(); render();
 			var bk = $('[data-basket]'), lines = $('[data-lines]', bk), done = $('[data-hadded]', bk);
 			if (!done && lines) {
@@ -585,7 +602,12 @@
 			H = null;
 		} else if (t.getAttribute('data-h') === 'done') {
 			var opts = H.picked.slice().sort(function (x, y) { return x - y; }).map(function (ci) { return [H.gi, ci]; }).concat(H.extras), labels = opts.map(function (o) { return H.item.options[o[0]].choices[o[1]].name; });
-			add(H.item, opts, labels, H.note.trim(), hTotal() - H.item.price, true);
+			if (H.edit && cart.indexOf(H.edit) >= 0) {
+				// Changing a hamper that's already in the basket: the same line, now with what's in it.
+				H.edit.opts = opts; H.edit.labels = labels; H.edit.unit = hTotal(); H.edit.notes = H.note.trim(); save();
+			} else {
+				add(H.item, opts, labels, H.note.trim(), hTotal() - H.item.price, true);
+			}
 			var nm = H.item.name; H = null; hRender();
 			// Straight to the basket: check out, or go back and make up another hamper.
 			render();

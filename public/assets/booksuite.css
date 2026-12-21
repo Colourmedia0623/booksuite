@@ -3452,3 +3452,4 @@ dialog.sheet.psheet-grid { width: min(1080px, calc(100vw - 32px)); max-width: no
 .bl-room { font-size: 12.5px; color: var(--ink-3); margin: 4px 0 0 12px; }
 /* Fill step: room left, a nudge before carrying on. */
 .hbar-warn { margin: 8px 0 0; padding: 8px 10px; border-radius: 10px; background: #fdf6e3; border: 1px solid #ecd9a6; font-size: 13.5px; }
+.bl-room .btn { margin-left: 6px; padding: 3px 10px; }
