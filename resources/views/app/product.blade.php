@@ -49,7 +49,7 @@
         <textarea name="contents" hidden data-inside-val>{{ old('contents', $item->contents) }}</textarea>
         <ul class="inside-list" data-inside-list></ul>
         <div class="inside-add">
-          <input type="search" data-inside-q placeholder="Add a product: search by name or SKU, or type anything and press Enter" autocomplete="off" aria-label="Add to what’s inside">
+          <input type="search" data-inside-q placeholder="Add a product: search by name or SKU" autocomplete="off" aria-label="Add to what’s inside">
           <ul class="inside-sug" data-inside-sug hidden></ul>
         </div>
       </div>
@@ -61,24 +61,24 @@
         function find(n) { return all.filter(function (p) { return p.n === n; })[0]; }
         function draw() {
           val.value = lines.join('\n');
-          list.innerHTML = lines.length ? lines.map(function (n, k) { var p = find(n); return '<li>' + (p && p.i ? '<img src="' + esc(p.i) + '" alt="">' : '<span class="inside-dot"></span>') + '<span class="inside-n">' + esc(n) + (p && p.s ? ' <small>' + esc(p.s) + '</small>' : '') + '</span>' + (p ? '<small class="muted">' + esc(p.p || '') + '</small>' : '<small class="muted">typed</small>') + '<span class="inside-mv"><button type="button" data-up="' + k + '" aria-label="Move up" ' + (k ? '' : 'disabled') + '>↑</button><button type="button" data-dn="' + k + '" aria-label="Move down" ' + (k < lines.length - 1 ? '' : 'disabled') + '>↓</button></span><button type="button" class="inside-x" data-x="' + k + '" aria-label="Remove ' + esc(n) + '" title="Remove">×</button></li>'; }).join('') : '<li class="muted inside-none">Nothing yet. Search below to add.</li>';
+          list.innerHTML = lines.length ? lines.map(function (n, k) { var p = find(n); return '<li>' + (p && p.i ? '<img src="' + esc(p.i) + '" alt="">' : '<span class="inside-dot"></span>') + '<span class="inside-n">' + esc(n) + (p && p.s ? ' <small>' + esc(p.s) + '</small>' : '') + '</span>' + (p ? '<small class="muted">' + esc(p.p || '') + '</small>' : '<small class="inside-bad">Not a product: remove it</small>') + '<span class="inside-mv"><button type="button" data-up="' + k + '" aria-label="Move up" ' + (k ? '' : 'disabled') + '>↑</button><button type="button" data-dn="' + k + '" aria-label="Move down" ' + (k < lines.length - 1 ? '' : 'disabled') + '>↓</button></span><button type="button" class="inside-x" data-x="' + k + '" aria-label="Remove ' + esc(n) + '" title="Remove">×</button></li>'; }).join('') : '<li class="muted inside-none">Nothing yet. Search below to add.</li>';
         }
         function add(n) { n = (n || '').trim(); if (!n) { return; } lines.push(n); q.value = ''; sug.hidden = true; draw(); q.focus(); }
         function suggest() {
           var t = q.value.trim().toLowerCase(); pick = -1;
           if (!t) { sug.hidden = true; return; }
           found = all.filter(function (p) { return p.n.toLowerCase().indexOf(t) >= 0 || (p.s || '').toLowerCase().indexOf(t) >= 0; }).slice(0, 8);
-          sug.innerHTML = found.map(function (p, k) { return '<li data-k="' + k + '">' + (p.i ? '<img src="' + esc(p.i) + '" alt="">' : '') + '<span>' + esc(p.n) + (p.s ? ' <small>' + esc(p.s) + '</small>' : '') + '</span><small class="muted">' + esc(p.p || '') + '</small></li>'; }).join('') + '<li class="inside-free" data-free>Add “' + esc(q.value.trim()) + '” as typed</li>';
+          sug.innerHTML = found.map(function (p, k) { return '<li data-k="' + k + '">' + (p.i ? '<img src="' + esc(p.i) + '" alt="">' : '') + '<span>' + esc(p.n) + (p.s ? ' <small>' + esc(p.s) + '</small>' : '') + '</span><small class="muted">' + esc(p.p || '') + '</small></li>'; }).join('') + (found.length ? '' : '<li class="inside-free">No product matches “' + esc(q.value.trim()) + '”. Add it in Products first.</li>');
           sug.hidden = false;
         }
         q.addEventListener('input', suggest);
         q.addEventListener('keydown', function (e) {
           var items = sug.querySelectorAll('li');
           if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); pick = Math.max(0, Math.min(items.length - 1, pick + (e.key === 'ArrowDown' ? 1 : -1))); items.forEach(function (li, k) { li.classList.toggle('on', k === pick); }); }
-          if (e.key === 'Enter') { e.preventDefault(); if (pick >= 0 && pick < found.length) { add(found[pick].n); } else if (pick === found.length || !found.length) { add(q.value); } else if (found.length === 1) { add(found[0].n); } else { add(q.value); } }
+          if (e.key === 'Enter') { e.preventDefault(); if (pick >= 0 && pick < found.length) { add(found[pick].n); } else if (found.length === 1) { add(found[0].n); } }
           if (e.key === 'Escape') { sug.hidden = true; }
         });
-        sug.addEventListener('mousedown', function (e) { var li = e.target.closest('li'); if (!li) { return; } e.preventDefault(); if (li.hasAttribute('data-free')) { add(q.value); } else { add(found[+li.getAttribute('data-k')].n); } });
+        sug.addEventListener('mousedown', function (e) { var li = e.target.closest('li'); if (!li) { return; } e.preventDefault(); if (li.hasAttribute('data-k')) { add(found[+li.getAttribute('data-k')].n); } });
         q.addEventListener('blur', function () { setTimeout(function () { sug.hidden = true; }, 150); });
         list.addEventListener('click', function (e) {
           var b = e.target.closest('button'); if (!b) { return; }

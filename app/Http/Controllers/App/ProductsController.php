@@ -139,7 +139,9 @@ class ProductsController extends Controller
                     'photo_layout' => $request->has('photo_layout') ? (($d['photo_layout'] ?? '') ?: null) : $item->photo_layout,
                     'sell_as' => $request->has('sell_as') ? (($d['sell_as'] ?? '') ?: null) : $item->sell_as,
                     'ways' => $request->has('ways_sent') ? (count($d['ways'] ?? []) === 3 ? null : array_values(array_unique($d['ways'] ?? []))) : $item->ways,
-                    'contents' => $request->has('contents') ? (trim((string) ($d['contents'] ?? '')) ?: null) : $item->contents,
+                    // What's inside: only your own products (by name), in the order given.
+                    'contents' => $request->has('contents') ? (collect(preg_split('/\R/', (string) ($d['contents'] ?? '')))->map(fn ($x) => trim($x))->filter()
+                        ->filter(fn ($n) => MenuItem::where('restaurant_id', $restaurant->id)->where('kind', 'product')->where('name', $n)->exists())->implode("\n") ?: null) : $item->contents,
                     'dietary' => $diet, 'allergens' => array_values($d['allergens'] ?? []),
                     'options' => array_merge(
                         $hamper ? array_values(array_filter((array) ($item->options ?? []), fn ($g) => ($g['name'] ?? '') === Hampers::FILL)) : [],
