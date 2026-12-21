@@ -31,7 +31,13 @@
         <div class="notice notice-warn">{{ request('cancelled') ? 'Payment cancelled, so the order hasn’t been sent.' : 'Waiting for your payment. If you’ve just paid, this page will update in a moment.' }}</div>
         @if (request('cancelled'))<p><a class="btn btn-primary" href="{{ $o->type === 'table' && $o->table ? $o->table->orderUrl() : route('public.order', $r) }}">Back to the menu</a></p>@endif
       @elseif ($o->status === 'cancelled')
-        <div class="notice notice-warn">This order was cancelled. Please speak to a member of staff.</div>
+        @php $startUrl = $o->shop_id ? ($o->shop?->url() ?? route('public.shop', $r)) : ($o->type === 'table' && $o->table ? $o->table->orderUrl() : route('public.order', $r)); @endphp
+        @if ($o->shop_id && $o->paid !== 'paid')
+          <div class="notice notice-warn">This order was changed or cancelled before it was paid for, so nothing has been taken.</div>
+        @else
+          <div class="notice notice-warn">This order was cancelled. Please speak to a member of staff.</div>
+        @endif
+        <p><a class="btn btn-primary" href="{{ $startUrl }}">{{ $o->shop_id ? 'Back to the start' : 'Back to the menu' }}</a>@if ($o->shop_id && $o->paid !== 'paid') <a class="btn btn-ghost" href="{{ $startUrl }}?basket=1">Open my basket</a>@endif</p>
       @else
         <div class="ostep-big">{{ $steps[$o->status] ?? $o->statusLabel() }}</div>
         @if (! $modern && $o->type === 'post')<p style="margin:0 0 10px">{{ $o->dispatched_at ? 'Sent by post' . ($o->carrier ? ' with ' . $o->carrier : '') : 'We’ll post it to' }} <b>{{ $o->address }}, {{ $o->town }} {{ $o->postcode }}</b>@if ($o->tracking) · tracking <b>{{ $o->tracking }}</b>@endif</p>@endif
