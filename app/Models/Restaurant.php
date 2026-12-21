@@ -500,14 +500,18 @@ class Restaurant extends Model
      * Days a parcel can be sent on: weekdays, not closed. With a cut-off ("14:00"), today counts while it's before
      * the cut-off; after it, orders roll over to the next working day. Without one, the next working day is first.
      */
-    public function dispatchDays(int $ahead = 60, ?string $cutoff = null): array
+    public function dispatchDays(int $ahead = 60, ?string $cutoff = null, int $notice = 0, array $blocks = []): array
     {
         $out = [];
         $now = $this->wallNow();
         $d = $cutoff && preg_match('/^\d{2}:\d{2}$/', $cutoff) && $now->format('H:i') < $cutoff ? $now->startOfDay() : $now->addDay()->startOfDay();
-        for ($i = 0; $i < $ahead; $i++, $d = $d->addDay()) {
-            if ($d->isWeekend() || $this->orderClosedOn($d->format('Y-m-d'))) { continue; }
-            $out[] = $d->format('Y-m-d');
+        $skip = max(0, $notice); // working days' notice: the first that many sending days are passed over
+        for ($i = 0; $i < $ahead + 40; $i++, $d = $d->addDay()) {
+            $ds = $d->format('Y-m-d');
+            if ($d->isWeekend() || $this->orderClosedOn($ds) || \App\Models\Shop::blockedOn($blocks, $ds)) { continue; }
+            if ($skip > 0) { $skip--; continue; }
+            $out[] = $ds;
+            if (count($out) >= $ahead) { break; }
         }
         return $out;
     }

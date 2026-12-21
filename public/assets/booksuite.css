@@ -3453,3 +3453,12 @@ dialog.sheet.psheet-grid { width: min(1080px, calc(100vw - 32px)); max-width: no
 /* Fill step: room left, a nudge before carrying on. */
 .hbar-warn { margin: 8px 0 0; padding: 8px 10px; border-radius: 10px; background: #fdf6e3; border: 1px solid #ecd9a6; font-size: 13.5px; }
 .bl-room .btn { margin-left: 6px; padding: 3px 10px; }
+
+/* Gift message: room to write, and a count. */
+.bl-gift textarea { width: 100%; min-height: 96px; resize: vertical; font: inherit; padding: 10px 12px; border: 1px solid var(--line, #e2ddd2); border-radius: 10px; }
+.bl-count { float: right; font-weight: 400; }
+.bl-count.full { color: #b3261e; }
+
+.blk-list { display: grid; gap: 8px; }
+.blk-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: end; }
+.blk-row label { display: flex; flex-direction: column; gap: 3px; font-size: 13px; }

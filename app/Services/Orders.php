@@ -121,7 +121,7 @@ class Orders
             }
             $lines[] = [
                 'menu_item_id' => $item->id, 'name' => $item->name, 'section' => $item->section?->name, 'qty' => $qty, 'unit_pence' => $unit,
-                'options' => $chosen ?: null, 'notes' => Str::limit(strip_tags((string) ($row['notes'] ?? '')), 200, '') ?: null,
+                'options' => $chosen ?: null, 'notes' => Str::limit(strip_tags((string) ($row['notes'] ?? '')), 250, '') ?: null,
                 'dispatch_on' => ! empty($row['ship_on']) && preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $row['ship_on']) ? $row['ship_on'] : null,
             ];
             $total += $unit * $qty;

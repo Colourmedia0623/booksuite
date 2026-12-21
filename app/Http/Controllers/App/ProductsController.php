@@ -419,7 +419,8 @@ class ProductsController extends Controller
             'collections' => 'nullable|array', 'collections.*' => 'integer',
             'collect_on' => 'nullable|boolean', 'delivery_on' => 'nullable|boolean', 'post_on' => 'nullable|boolean', 'post_price' => 'nullable|numeric|min:0|max:500',
             'post_free_over' => 'nullable|numeric|min:0|max:10000', 'post_note' => 'nullable|string|max:160',
-            'notice_hours' => 'nullable|integer|min:0|max:720', 'days_ahead' => 'nullable|integer|min:0|max:90', 'basket_first' => 'nullable|integer|in:0,1,2,3', 'dispatch_cutoff' => 'nullable|date_format:H:i', 'step_texts' => 'nullable|array', 'step_texts.*' => 'nullable|string|max:200', 'photo_layout' => 'nullable|in:main,grid']);
+            'notice_hours' => 'nullable|integer|min:0|max:720', 'days_ahead' => 'nullable|integer|min:0|max:90', 'basket_first' => 'nullable|integer|in:0,1,2,3', 'dispatch_cutoff' => 'nullable|date_format:H:i', 'dispatch_notice' => 'nullable|integer|min:0|max:60',
+            'dispatch_blocks' => 'nullable|array', 'dispatch_blocks.*.from' => 'nullable|date', 'dispatch_blocks.*.to' => 'nullable|date', 'dispatch_blocks.*.note' => 'nullable|string|max:120', 'step_texts' => 'nullable|array', 'step_texts.*' => 'nullable|string|max:200', 'photo_layout' => 'nullable|in:main,grid']);
         if ($request->has('post_price') && empty($d['collect_on']) && empty($d['delivery_on']) && empty($d['post_on'])) {
             return back()->withInput()->withErrors(['collect_on' => 'Leave at least one of collection, delivery or post on, so customers can get their order.']);
         }
@@ -433,6 +434,13 @@ class ProductsController extends Controller
             'notice_hours' => ($d['notice_hours'] ?? null) ?: null, 'days_ahead' => isset($d['days_ahead']) && $d['days_ahead'] !== '' ? (int) $d['days_ahead'] : null,
             'basket_first' => (int) ($d['basket_first'] ?? 0),
             'dispatch_cutoff' => $d['dispatch_cutoff'] ?? null,
+            'dispatch_notice' => (int) ($d['dispatch_notice'] ?? 0),
+            // Days or ranges with no dispatch: a blank "to" is that one day; "to" before "from" is put the right way round.
+            'dispatch_blocks' => collect($d['dispatch_blocks'] ?? [])->filter(fn ($b) => ! empty($b['from']))->map(function ($b) {
+                $f = \Carbon\Carbon::parse($b['from'])->format('Y-m-d'); $t = ! empty($b['to']) ? \Carbon\Carbon::parse($b['to'])->format('Y-m-d') : $f;
+                if ($t < $f) { [$f, $t] = [$t, $f]; }
+                return ['from' => $f, 'to' => $t, 'note' => trim((string) ($b['note'] ?? '')) ?: null];
+            })->sortBy('from')->values()->all() ?: null,
             'step_texts' => array_filter(array_map(fn ($x) => trim((string) $x), array_slice((array) ($d['step_texts'] ?? []), 0, 4, true))) ?: null,
             'photo_layout' => $d['photo_layout'] ?? ($shop->photo_layout ?: 'main')]);
         if (! $shop->exists) {

@@ -58,6 +58,20 @@ document.querySelectorAll('[data-post-toggle]').forEach(function (c) { c.addEven
       </div>
       <div class="grid-2">
         <label class="field"><span>Dispatch cut-off, by post <small>(e.g. 14:00: ordered before it goes out today, after it the next working day. Blank: next working day)</small></span><input type="time" name="dispatch_cutoff" value="{{ old('dispatch_cutoff', $sh->dispatch_cutoff) }}" style="max-width:160px"></label>
+        <label class="field"><span>Working days’ notice before dispatch <small>(0: the next dispatch day. 2: two sending days later, to allow time to make up)</small></span><input type="number" name="dispatch_notice" min="0" max="60" value="{{ old('dispatch_notice', $sh->dispatch_notice ?? 0) }}" style="max-width:120px"></label>
+        <div class="field"><span>No dispatch on <small>(single days or ranges: a bank holiday, a busy week, time off. Your closed dates for orders also count)</small></span>
+          @php $blk = collect(old('dispatch_blocks', (array) $sh->dispatch_blocks))->values(); $blk = $blk->concat(array_fill(0, max(2, 6 - $blk->count()) > 0 ? 2 : 0, ['from' => '', 'to' => '', 'note' => ''])); @endphp
+          <div class="blk-list">
+            @foreach ($blk as $bi => $b)
+              <div class="blk-row">
+                <label><small>From</small><input type="date" name="dispatch_blocks[{{ $bi }}][from]" value="{{ $b['from'] ?? '' }}"></label>
+                <label><small>To <span class="muted">(blank: one day)</span></small><input type="date" name="dispatch_blocks[{{ $bi }}][to]" value="{{ ($b['to'] ?? '') !== ($b['from'] ?? '') ? ($b['to'] ?? '') : '' }}"></label>
+                <label style="flex:1"><small>Note <span class="muted">(just for you)</span></small><input name="dispatch_blocks[{{ $bi }}][note]" maxlength="120" value="{{ $b['note'] ?? '' }}" placeholder="e.g. Christmas break"></label>
+              </div>
+            @endforeach
+          </div>
+          <small class="muted">Clear the dates to remove one. Save to get two more empty rows.</small>
+        </div>
         <label class="field"><span>Notice needed for collection <small>(hours, blank: same as your takeaway)</small></span><input type="number" name="notice_hours" min="0" max="720" value="{{ $sh->notice_hours }}" placeholder="e.g. 24 for hampers"></label>
         <label class="field"><span>Customers can order up to <small>(days ahead, blank: same as your takeaway)</small></span><input type="number" name="days_ahead" min="0" max="90" value="{{ $sh->days_ahead }}" placeholder="e.g. 30"></label>
       </div>

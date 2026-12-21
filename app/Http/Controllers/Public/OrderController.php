@@ -98,7 +98,7 @@ class OrderController extends Controller
             'shop' => $shop, 'shopModel' => $shopModel,
             'me' => $type === 'collection' && ! $embed ? app(AccountController::class)->current(request(), $r) : null,
             'accounts' => $shop && ! $embed && AccountController::accountsOn($r),
-            'modes' => $modes, 'deliverySlots' => [], 'cDays' => $cDays ?? [], 'dDays' => $dDays ?? [], 'shipDays' => in_array('post', $modes, true) ? $r->dispatchDays(60, $shopModel?->dispatch_cutoff) : [],
+            'modes' => $modes, 'deliverySlots' => [], 'cDays' => $cDays ?? [], 'dDays' => $dDays ?? [], 'shipDays' => in_array('post', $modes, true) ? ($shopModel ? $shopModel->dispatchDays() : $r->dispatchDays()) : [],
             'zones' => in_array('delivery', $modes, true) ? $r->deliveryZones() : [], 'embed' => $embed,
         ])->header('X-Robots-Tag', $type === 'table' ? 'noindex' : 'all');
     }
@@ -358,7 +358,7 @@ class OrderController extends Controller
             }
         }
         // Dispatch dates (sent by post): each one a day we send on; not by post, none.
-        $okDays = $type === 'post' ? $restaurant->dispatchDays(60, $shop?->dispatch_cutoff) : [];
+        $okDays = $type === 'post' ? ($shop ? $shop->dispatchDays() : $restaurant->dispatchDays()) : [];
         // "As soon as possible" is the first day we can send: written down, so staff see what goes out when.
         if ($type === 'post' && $okDays) { foreach ($lines as $li => $ln) { if (empty($ln['dispatch_on'])) { $lines[$li]['dispatch_on'] = $okDays[0]; } } }
         foreach ($lines as $li => $ln) {

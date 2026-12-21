@@ -9,9 +9,25 @@ class Shop extends Model
 {
     protected $guarded = ['id', 'restaurant_id'];
 
-    protected function casts(): array { return ['collections' => 'array', 'visible' => 'boolean', 'collect_on' => 'boolean', 'delivery_on' => 'boolean', 'post_on' => 'boolean', 'basket_first' => 'integer', 'step_texts' => 'array']; }
+    protected function casts(): array { return ['collections' => 'array', 'visible' => 'boolean', 'collect_on' => 'boolean', 'delivery_on' => 'boolean', 'post_on' => 'boolean', 'basket_first' => 'integer', 'step_texts' => 'array', 'dispatch_blocks' => 'array', 'dispatch_notice' => 'integer']; }
 
     /** Hamper shops: 0 = no, 1 = other products greyed until a basket is chosen, 2 = hidden until then. */
+    /** Days this shop can send parcels on (its cut-off, notice and blocked dates on top of the business's own). */
+    public function dispatchDays(int $ahead = 60): array
+    {
+        return $this->restaurant->dispatchDays($ahead, $this->dispatch_cutoff, (int) $this->dispatch_notice, (array) $this->dispatch_blocks);
+    }
+
+    /** A blocked dispatch range covering this day, or null. */
+    public static function blockedOn(array $blocks, string $date): ?array
+    {
+        foreach ($blocks as $b) {
+            $from = $b['from'] ?? null; $to = ($b['to'] ?? null) ?: $from;
+            if ($from && $date >= $from && $date <= $to) { return $b; }
+        }
+        return null;
+    }
+
     public const BASKET_GREY = 1, BASKET_HIDE = 2, BASKET_STEPS = 3;
 
     /** Postage on a spend: free over the threshold, if there is one. */

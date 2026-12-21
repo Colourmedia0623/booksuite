@@ -198,10 +198,10 @@
 			var extras = '';
 			// Sent by post: when to send it (so a gift arrives on time). Different dates make separate parcels.
 			if (isHamper && mode() === 'post' && shipDays && shipDays.length) {
-				extras += '<label class="bl-to"><span>Dispatch on' + (shipCut ? ' <small class="muted">(order by ' + esc(shipCut) + ' to send the same working day)</small>' : '') + '</span><select data-ship-on="' + i + '"><option value="">As soon as possible (' + esc(shipDays[0][1] === shipToday() ? 'today' : shipDays[0][1]) + ')</option>' + shipDays.map(function (d) { return '<option value="' + d[0] + '"' + (l.ship_on === d[0] ? ' selected' : '') + '>' + esc(d[1]) + '</option>'; }).join('') + '</select></label>';
+				extras += '<label class="bl-to"><span>Dispatch on' + (shipCut ? ' <small class="muted">(order by ' + esc(shipCut) + ' to send the same working day)</small>' : '') + '</span><select data-ship-on="' + i + '"><option value="">' + esc(shipDays[0][1] === shipToday() ? 'Today, ' + shipDays[0][1] : shipDays[0][1]) + ' (first available)</option>' + shipDays.slice(1).map(function (d) { return '<option value="' + d[0] + '"' + (l.ship_on === d[0] ? ' selected' : '') + '>' + esc(d[1]) + '</option>'; }).join('') + '</select></label>';
 			}
 			if (isHamper) {
-				extras += '<label class="bl-gift"><span>Gift message</span><input data-gift="' + i + '" maxlength="200" value="' + esc(l.notes || '') + '" placeholder="e.g. Happy Christmas, love from us all"></label>';
+				extras += '<label class="bl-gift"><span>Gift message <small class="muted bl-count" data-gift-n="' + i + '">' + (l.notes || '').length + ' / 250</small></span><textarea data-gift="' + i + '" maxlength="250" rows="4" placeholder="e.g. Happy Christmas, love from us all">' + esc(l.notes || '') + '</textarea></label>';
 				if (multiOn()) {
 					extras += '<div class="bl-to"><span>Send to</span><div class="bl-to-row"><select data-to="' + i + '" aria-label="Send to">' + '<option value="">Choose an address…</option>' + drops.map(function (d, k) { return '<option value="' + k + '"' + (l.to === k ? ' selected' : '') + '>' + esc(dropLabel(k)) + '</option>'; }).join('') + '</select><button type="button" class="btn btn-ghost btn-sm" data-to-new="' + i + '">+ New address</button></div>' + (hasTo(l) ? dropBlock(l.to) : '') + '</div>'
 						+ (hasTo(l) ? '<div class="ship-opts bl-ship" data-ship-for="' + l.to + '" data-ship-line="' + i + '"></div>' : '');
@@ -331,7 +331,10 @@
 		if (e.target.matches('[data-to]')) { cart[+e.target.getAttribute('data-to')].to = e.target.value === '' ? -1 : +e.target.value; save(); render(); quoteSoon(); }
 	});
 	root.addEventListener('input', function (e) {
-		if (e.target.matches('[data-gift]')) { cart[+e.target.getAttribute('data-gift')].notes = e.target.value.slice(0, 200); save(); }
+		if (e.target.matches('[data-gift]')) {
+			var gi = +e.target.getAttribute('data-gift'); cart[gi].notes = e.target.value.slice(0, 250); save();
+			var cn = root.querySelector('[data-gift-n="' + gi + '"]'); if (cn) { cn.textContent = cart[gi].notes.length + ' / 250'; cn.classList.toggle('full', cart[gi].notes.length >= 240); }
+		}
 		if (e.target.matches('[data-drop]')) {
 			drops[+e.target.getAttribute('data-drop')][e.target.getAttribute('data-f')] = e.target.value;
 			joinDrop(drops[+e.target.getAttribute('data-drop')]);
@@ -493,7 +496,7 @@
 						+ g.choices.map(function (c, ci) { var on = H.extras.some(function (e) { return e[0] === gi && e[1] === ci; }); return '<button type="button" class="' + (on ? 'on' : '') + '" data-gx="' + gi + ':' + ci + '">' + esc(c.name) + (c.price_pence ? ' <small>+' + money(c.price_pence) + '</small>' : '') + '</button>'; }).join('')
 						+ '</div></fieldset>';
 				}).join('')
-				+ '<label class="field"><span>Message for the gift card <small>(optional)</small></span><textarea data-hnote maxlength="200" rows="3" placeholder="e.g. Happy birthday, Jo! Love from us all">' + esc(H.note) + '</textarea></label>'
+				+ '<label class="field"><span>Message for the gift card <small>(optional)</small> <small class="muted bl-count" data-hnote-n>' + H.note.length + ' / 250</small></span><textarea data-hnote maxlength="250" rows="4" placeholder="e.g. Happy birthday, Jo! Love from us all">' + esc(H.note) + '</textarea></label>'
 				+ '<div class="gs3-go"><button type="button" class="btn btn-ghost" data-g="back2">← Back to filling it</button><button type="button" class="btn btn-primary" data-g="done">Add to basket · ' + money(hTotal()) + '</button></div>';
 			return;
 		}
@@ -585,7 +588,7 @@
 			+ '<details class="hbar-more"><summary>More for your hamper, finishing touches and gift message</summary>'
 			+ (extra.length ? '<p>Also from our shelves:</p><div class="hbar-chips">' + extra.map(function (x) { var on = H.picked.indexOf(x[1]) >= 0; return '<button type="button" class="' + (on ? 'on' : '') + '" data-hin="' + x[1] + '"' + (!on && (left <= 0 || hCap(x[1])) ? ' disabled' : '') + '>' + esc(x[0].name) + (x[0].price_pence ? ' <small>+' + money(x[0].price_pence) + '</small>' : '') + '</button>'; }).join('') + '</div>' : '')
 			+ (touches.length ? '<p>Finishing touches:</p><div class="hbar-chips">' + touches.map(function (t) { var on = H.extras.some(function (e) { return e[0] === t[0] && e[1] === t[1]; }); return '<button type="button" class="' + (on ? 'on' : '') + '" data-hx="' + t[0] + ':' + t[1] + '">' + esc(t[2].name) + (t[2].price_pence ? ' <small>+' + money(t[2].price_pence) + '</small>' : '') + '</button>'; }).join('') + '</div>' : '')
-			+ '<label class="field"><span>Message for the gift card <small>(optional)</small></span><input data-hnote maxlength="200" value="' + esc(H.note) + '" placeholder="e.g. Happy birthday, Jo! Love from us all"></label></details>';
+			+ '<label class="field"><span>Message for the gift card <small>(optional)</small> <small class="muted bl-count" data-hnote-n>' + H.note.length + ' / 250</small></span><input data-hnote maxlength="250" value="' + esc(H.note) + '" placeholder="e.g. Happy birthday, Jo! Love from us all"></label></details>';
 		hbar.querySelector('details').open = H.open;
 	}
 	document.addEventListener('click', function (e) {
@@ -631,7 +634,7 @@
 		}
 		hRender();
 	});
-	document.addEventListener('input', function (e) { if (H && e.target.hasAttribute('data-hnote')) { H.note = e.target.value; } });
+	document.addEventListener('input', function (e) { if (H && e.target.hasAttribute('data-hnote')) { H.note = e.target.value.slice(0, 250); var n = document.querySelector('[data-hnote-n]'); if (n) { n.textContent = H.note.length + ' / 250'; n.classList.toggle('full', H.note.length >= 240); } } });
 	document.addEventListener('toggle', function (e) { if (H && hbar && e.target === hbar.querySelector('details')) { H.open = e.target.open; } }, true);
 
 	$$('[data-add]').forEach(function (b) {
