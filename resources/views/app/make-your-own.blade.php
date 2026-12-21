@@ -44,7 +44,7 @@
   </div>
 
   <h2 style="margin:26px 0 6px">Words and options for each shop</h2>
-  <p class="muted" style="font-size:13.5px;margin-top:0">What customers see. A hamper shop says “basket or tray”, “items” and “ribbon and gift card”; a computer shop might say “case”, “parts” and “extras”. The step-by-step setting and each step’s heading are in Shops.</p>
+  <p class="muted" style="font-size:13.5px;margin-top:0">What customers see. A hamper shop says “basket or tray”, “items” and “ribbon and gift card”; a computer shop might say “case”, “parts” and “extras”. Choosing a base first, step by step, and each step’s heading are set here too.</p>
   @foreach ($shops as $sh)
     @php $m = $sh->myo(); $raw = (array) $sh->myo; @endphp
     <form class="card" method="post" action="{{ route('app.myo.words', [$r, $sh]) }}">@csrf
@@ -56,8 +56,18 @@
         <label class="field"><span>What goes in <small>(e.g. items, parts)</small></span><input name="items" maxlength="30" value="{{ $raw['items'] ?? '' }}" placeholder="{{ \App\Models\Shop::MYO['items'] }}"></label>
         <label class="field"><span>The extras step <small>(e.g. ribbon and gift card, extras)</small></span><input name="addons" maxlength="60" value="{{ $raw['addons'] ?? '' }}" placeholder="{{ \App\Models\Shop::MYO['addons'] }}"></label>
       </div>
+      <fieldset class="field" style="border:0;padding:0;margin:0 0 12px"><span>How customers make one</span>
+        @foreach ([0 => 'No: customers can add anything in any order', 1 => 'Show everything, greyed out until a basket is chosen', 2 => 'Show only the baskets; the products appear once a basket is chosen', 3 => 'Step by step: 1 choose a basket or tray, 2 fill it, 3 ribbon and gift card, then the basket'] as $v => $l)
+          <label class="check"><input type="radio" name="basket_first" value="{{ $v }}" @checked((int) $sh->basket_first === $v)> {{ $l }}</label>
+        @endforeach
+      </fieldset>
+      <fieldset class="field" style="border:0;padding:0;margin:0 0 12px"><span>Step by step: the heading for each step <small>(shown at the top of the page, one step at a time; blank uses the wording on the left)</small></span>
+        @foreach ([1 => 'Step 1: choose your basket or tray.', 2 => 'Step 2: fill it with your favourites from our selection.', 3 => 'Step 3: add a ribbon and a gift card, if you like.', 4 => 'Step 4: check your basket and check out.'] as $k => $ph)
+          <label class="field" style="margin:0 0 6px"><span class="sr-only">Step {{ $k }}</span><input name="step_texts[{{ $k }}]" maxlength="200" value="{{ old('step_texts.' . $k, ((array) $sh->step_texts)[$k] ?? '') }}" placeholder="{{ $ph }}"></label>
+        @endforeach
+      </fieldset>
       <label class="check"><input type="checkbox" name="gifts" value="1" @checked($m['gifts'])> <span><b>They’re gifts</b>: each one can have a gift message, a dispatch date and its own delivery address</span></label>
-      <div style="margin-top:10px"><button class="btn">Save {{ $sh->name }}</button> <a class="btn btn-ghost" href="{{ route('app.products', [$r, 'tab' => 'shops']) }}">Step-by-step settings</a></div>
+      <div style="margin-top:10px"><button class="btn">Save {{ $sh->name }}</button></div>
     </form>
   @endforeach
 </div>

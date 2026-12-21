@@ -31,6 +31,11 @@ class MakeYourOwnController extends Controller
         $d = $request->validate([
             'base' => 'nullable|string|max:30', 'bases' => 'nullable|string|max:60', 'names' => 'nullable|string|max:120',
             'items' => 'nullable|string|max:30', 'addons' => 'nullable|string|max:60', 'gifts' => 'nullable|boolean',
+            'basket_first' => 'nullable|integer|in:0,1,2,3', 'step_texts' => 'nullable|array', 'step_texts.*' => 'nullable|string|max:200',
+        ]);
+        $shop->forceFill([
+            'basket_first' => (int) ($d['basket_first'] ?? 0),
+            'step_texts' => array_filter(array_map(fn ($x) => trim((string) $x), array_slice((array) ($d['step_texts'] ?? []), 0, 4, true))) ?: null,
         ]);
         $shop->forceFill(['myo' => [
             'base' => trim((string) ($d['base'] ?? '')) ?: null, 'bases' => trim((string) ($d['bases'] ?? '')) ?: null,

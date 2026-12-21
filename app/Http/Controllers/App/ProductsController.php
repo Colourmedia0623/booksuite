@@ -432,7 +432,7 @@ class ProductsController extends Controller
             'post_pence' => (int) round(((float) ($d['post_price'] ?? 3.95)) * 100), 'post_free_over_pence' => (int) round(((float) ($d['post_free_over'] ?? 0)) * 100),
             'post_note' => ($d['post_note'] ?? '') ?: null,
             'notice_hours' => ($d['notice_hours'] ?? null) ?: null, 'days_ahead' => isset($d['days_ahead']) && $d['days_ahead'] !== '' ? (int) $d['days_ahead'] : null,
-            'basket_first' => (int) ($d['basket_first'] ?? 0),
+            'basket_first' => $request->has('basket_first') ? (int) $d['basket_first'] : (int) $shop->basket_first,
             'dispatch_cutoff' => $d['dispatch_cutoff'] ?? null,
             'dispatch_notice' => (int) ($d['dispatch_notice'] ?? 0),
             // Days or ranges with no dispatch: a blank "to" is that one day; "to" before "from" is put the right way round.
@@ -441,7 +441,7 @@ class ProductsController extends Controller
                 if ($t < $f) { [$f, $t] = [$t, $f]; }
                 return ['from' => $f, 'to' => $t, 'note' => trim((string) ($b['note'] ?? '')) ?: null];
             })->sortBy('from')->values()->all() ?: null,
-            'step_texts' => array_filter(array_map(fn ($x) => trim((string) $x), array_slice((array) ($d['step_texts'] ?? []), 0, 4, true))) ?: null,
+            'step_texts' => $request->has('step_texts') ? (array_filter(array_map(fn ($x) => trim((string) $x), array_slice((array) ($d['step_texts'] ?? []), 0, 4, true))) ?: null) : $shop->step_texts,
             'photo_layout' => $d['photo_layout'] ?? ($shop->photo_layout ?: 'main')]);
         if (! $shop->exists) {
             $shop->restaurant_id = $restaurant->id;
