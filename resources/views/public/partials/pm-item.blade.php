@@ -11,7 +11,7 @@
                     </div>
                     <div class="pm-add">
                       @if ($it->available)
-                        <button type="button" class="btn btn-primary btn-sm" data-add="{{ json_encode(['id' => $it->id, 'name' => $it->name, 'price' => (int) $it->price_pence, 'options' => $it->options ?? [], 'gift' => $shop ? $it->soldAsGift() : false, 'inside' => $it->inside(), 'ways' => $shop ? $it->waysAllowed() : null]) }}">Add</button>
+                        <button type="button" class="btn btn-primary btn-sm" data-add="{{ json_encode(['id' => $it->id, 'name' => $it->name, 'price' => (int) $it->price_pence, 'options' => $it->options ?? [], 'gift' => $shop ? ($it->sell_as ? $it->sell_as === 'gift' : ($it->isFillHamper() && ($shopModel ? $shopModel->myo()['gifts'] : true))) : false, 'inside' => $it->inside(), 'ways' => $shop ? $it->waysAllowed() : null]) }}">Add</button>
                       @elseif ($shop && $r->setting('shop_alerts') !== false)<span class="pm-out">Sold out</span><button type="button" class="btn btn-ghost btn-sm pm-alert" data-alert="{{ $it->id }}">Email me when it’s back</button>
                       @else<span class="pm-out">Sold out</span>@endif
                     </div>

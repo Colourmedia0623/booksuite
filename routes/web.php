@@ -561,6 +561,8 @@ Route::middleware('auth')->group(function () {
             Route::post('/products/discounts/new', [\App\Http\Controllers\App\ProductsController::class, 'saveDiscount'])->name('products.discounts.store');
             Route::get('/shop/settings', [\App\Http\Controllers\App\ProductsController::class, 'settings'])->name('shop.settings');
             Route::get('/shop/shipping', [\App\Http\Controllers\App\ShippingController::class, 'index'])->name('shop.shipping');
+            Route::get('/make-your-own', [\App\Http\Controllers\App\MakeYourOwnController::class, 'index'])->name('myo');
+            Route::post('/make-your-own/{shop}/words', [\App\Http\Controllers\App\MakeYourOwnController::class, 'words'])->name('myo.words');
             Route::post('/shop/shipping', [\App\Http\Controllers\App\ShippingController::class, 'save'])->name('shop.shipping.save');
             Route::post('/shop/shipping/{method}', [\App\Http\Controllers\App\ShippingController::class, 'save'])->whereNumber('method')->name('shop.shipping.update');
             Route::post('/shop/shipping/{method}/delete', [\App\Http\Controllers\App\ShippingController::class, 'destroy'])->whereNumber('method')->name('shop.shipping.delete');

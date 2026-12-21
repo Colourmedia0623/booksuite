@@ -8,7 +8,7 @@
 @section('actions')
   @if ($total && $shops->isEmpty())<a class="btn btn-ghost" href="{{ route('public.shop', $r) }}" target="_blank" rel="noopener">@include('partials.icon', ['name' => 'globe']) View your shop</a>@endif
   @if ($mgr)
-    <a class="btn btn-ghost" href="{{ route('app.products.create', [$r, 'kind' => 'hamper']) }}">@include('partials.icon', ['name' => 'gift']) Add hamper</a>
+    <a class="btn btn-ghost" href="{{ route('app.products.create', [$r, 'kind' => 'hamper']) }}">@include('partials.icon', ['name' => 'gift']) Add a make-your-own base</a>
     <a class="btn btn-primary" href="{{ route('app.products.create', $r) }}">@include('partials.icon', ['name' => 'plus']) Add product</a>
   @endif
 <script>document.querySelectorAll('[data-dkind]').forEach(function (k) { k.addEventListener('change', function () { var f = k.closest('form'), v = f.querySelector('[data-dvalue]'), amt = k.value === 'amount'; v.hidden = k.value === 'free_post'; v.querySelector('span').textContent = amt ? 'Amount off (£)' : 'Percent off'; v.querySelector('input').step = amt ? '0.01' : '1'; }); });

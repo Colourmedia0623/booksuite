@@ -3469,3 +3469,4 @@ dialog.sheet.psheet-grid { width: min(1080px, calc(100vw - 32px)); max-width: no
 .bl-swap p { margin: 0 6px 0 0; font-size: 13px; color: var(--ink-2); }
 .bl-swap small { color: var(--ink-3); font-weight: 400; }
 .bl-price-base { flex-wrap: wrap; align-items: center; }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 0 16px; }

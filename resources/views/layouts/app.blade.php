@@ -148,6 +148,7 @@
           <a class="{{ $is('app.shop-orders*') }}" href="{{ route('app.shop-orders', $r) }}">@include('partials.icon', ['name' => 'bag']) Shop orders @if ($toPack)<span class="navcount">{{ $toPack }}</span>@endif</a>
           <a class="{{ $ptab === 'products' || request()->routeIs('app.products.edit', 'app.products.create') ? 'on' : '' }}" href="{{ route('app.products', $r) }}">@include('partials.icon', ['name' => 'gift']) Products</a>
           <a class="{{ $ptab === 'collections' || request()->routeIs('app.products.collections*') ? 'on' : '' }}" href="{{ route('app.products', [$r, 'tab' => 'collections']) }}">@include('partials.icon', ['name' => 'grid']) Collections</a>
+          <a class="{{ $is('app.myo*') }}" href="{{ route('app.myo', $r) }}">@include('partials.icon', ['name' => 'gift']) Make your own</a>
           @if ($mgr)<a class="{{ $ptab === 'shops' ? 'on' : '' }}" href="{{ route('app.products', [$r, 'tab' => 'shops']) }}">@include('partials.icon', ['name' => 'globe']) Shops</a>
           <a class="{{ $ptab === 'discounts' ? 'on' : '' }}" href="{{ route('app.products', [$r, 'tab' => 'discounts']) }}">@include('partials.icon', ['name' => 'pound']) Discount codes</a>@endif
           <a class="{{ $ptab === 'reviews' ? 'on' : '' }}" href="{{ route('app.products', [$r, 'tab' => 'reviews']) }}">@include('partials.icon', ['name' => 'msg']) Reviews @if ($newReviews)<span class="navcount">{{ $newReviews }}</span>@endif</a>

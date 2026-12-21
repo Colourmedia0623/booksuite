@@ -9,13 +9,28 @@ class Shop extends Model
 {
     protected $guarded = ['id', 'restaurant_id'];
 
-    protected function casts(): array { return ['collections' => 'array', 'visible' => 'boolean', 'collect_on' => 'boolean', 'delivery_on' => 'boolean', 'post_on' => 'boolean', 'basket_first' => 'integer', 'step_texts' => 'array', 'dispatch_blocks' => 'array', 'dispatch_notice' => 'integer']; }
+    protected function casts(): array { return ['collections' => 'array', 'visible' => 'boolean', 'collect_on' => 'boolean', 'delivery_on' => 'boolean', 'post_on' => 'boolean', 'basket_first' => 'integer', 'step_texts' => 'array', 'dispatch_blocks' => 'array', 'dispatch_notice' => 'integer', 'myo' => 'array']; }
 
     /** Hamper shops: 0 = no, 1 = other products greyed until a basket is chosen, 2 = hidden until then. */
     /** Days this shop can send parcels on (its cut-off, notice and blocked dates on top of the business's own). */
     public function dispatchDays(int $ahead = 60): array
     {
         return $this->restaurant->dispatchDays($ahead, $this->dispatch_cutoff, (int) $this->dispatch_notice, (array) $this->dispatch_blocks);
+    }
+
+    /** Make your own: the defaults are a hamper shop's words. */
+    public const MYO = [
+        'base' => 'hamper', 'bases' => 'basket or tray', 'names' => 'tray, basket, box, hamper',
+        'items' => 'items', 'addons' => 'ribbon and gift card', 'gifts' => true,
+    ];
+
+    /** This shop's Make your own words and options. */
+    public function myo(): array
+    {
+        $m = array_merge(self::MYO, array_filter((array) $this->myo, fn ($v) => $v !== null && $v !== ''));
+        $m['gifts'] = (bool) ($this->myo['gifts'] ?? true);
+        $m['names'] = array_values(array_filter(array_map(fn ($x) => mb_strtolower(trim($x)), explode(',', (string) $m['names']))));
+        return $m;
     }
 
     /** A blocked dispatch range covering this day, or null. */

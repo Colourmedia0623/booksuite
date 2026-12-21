@@ -57,6 +57,12 @@
 	 * A shop that sells hampers basket-first: until a basket is chosen (or one is in the basket already),
 	 * only the baskets can be added; everything else waits, greyed, with a note saying why.
 	 */
+	/* ---- Make your own: the shop's own words (a hamper shop: basket or tray, items, ribbon and gift card). */
+	var MY = (function () { var d = { base: 'hamper', bases: 'basket or tray', names: ['tray', 'basket', 'box', 'hamper'], items: 'items', addons: 'ribbon and gift card', gifts: true }; try { var c = document.querySelector('[data-order]'), m = JSON.parse((c && c.getAttribute('data-myo')) || '{}'); for (var k in m) { if (m[k] !== null && m[k] !== '') { d[k] = m[k]; } } } catch (e) {} return d; })();
+	/** What this one is: "tray" for "Small kraft tray", else the shop's word ("hamper", "case"). */
+	function baseWord(name) { var n = String(name || '').toLowerCase(); for (var i = 0; i < MY.names.length; i++) { if (MY.names[i] && n.indexOf(MY.names[i]) >= 0) { return MY.names[i]; } } return MY.base; }
+	function cap1(t) { return String(t).charAt(0).toUpperCase() + String(t).slice(1); }
+	function aWord(w) { return (/^[aeiou]/i.test(w) ? 'an ' : 'a ') + w; }
 	/* ---- Step by step (a hamper shop setting): 1 basket or tray, 2 fill it, 3 ribbon and gift card, 4 your basket. */
 	function stepsOn() { var c = document.querySelector('[data-order]'); return !!c && c.getAttribute('data-basket-first') === 'steps'; }
 	var gStep = 1;
@@ -82,7 +88,7 @@
 			if (!lead.hasAttribute('data-full')) { lead.setAttribute('data-full', lead.textContent.trim()); }
 			var full = lead.getAttribute('data-full'), own = {}, parts = full.split(/(?=Step\s*\d+\s*[:.])/i);
 			parts.forEach(function (x) { var m = x.match(/^Step\s*(\d+)\s*[:.]\s*([\s\S]*)$/i); if (m) { own[+m[1]] = m[2].trim(); } });
-			var dflt = { 1: 'choose your basket or tray.', 2: 'fill it with your favourites from the counter and the shelves.', 3: 'add a ribbon and a gift card, if you like.', 4: 'check your basket and check out.' };
+			var dflt = { 1: 'choose your ' + MY.bases + '.', 2: 'fill it with your ' + MY.items + '.', 3: 'add ' + MY.addons + ', if you like.', 4: 'check your basket and check out.' };
 			var txt = own[n] || (n === 3 && own[2] && /then\s+(add[\s\S]*)$/i.test(own[2]) ? own[2].match(/then\s+(add[\s\S]*)$/i)[1] : dflt[n]);
 			if (n === 2 && own[2]) { txt = own[2].replace(/,?\s*then\s+add[\s\S]*$/i, '.').replace(/\.\.$/, '.'); }
 			txt = 'Step ' + n + ': ' + txt.charAt(0).toLowerCase() + txt.slice(1);
@@ -90,7 +96,7 @@
 			var mine = {}; try { mine = JSON.parse(card.getAttribute('data-step-texts') || '{}') || {}; } catch (e) { mine = {}; }
 			lead.textContent = mine[n] || txt;
 		}
-		bar.innerHTML = ['Choose a basket or tray', 'Fill it', 'Ribbon and gift card', 'Your basket'].map(function (t, i) { return '<li class="' + (i + 1 === n ? 'now' : (i + 1 < n ? 'done' : '')) + '"><b>' + (i + 1) + '</b> ' + t + '</li>'; }).join('');
+		bar.innerHTML = ['Choose ' + aWord(MY.bases), 'Fill it', cap1(MY.addons), 'Your basket'].map(function (t, i) { return '<li class="' + (i + 1 === n ? 'now' : (i + 1 < n ? 'done' : '')) + '"><b>' + (i + 1) + '</b> ' + t + '</li>'; }).join('');
 		['gs-1', 'gs-2', 'gs-3'].forEach(function (c, i) { card.classList.toggle(c, i + 1 === n); });
 		// Each step is its own page: back to the top, where the heading says what to do now.
 		if (n !== gsBar.last && gsBar.last) { window.scrollTo({ top: 0, behavior: 'smooth' }); }
@@ -124,13 +130,15 @@
 			var first = $$('.pm-sec')[0];
 			if (first) {
 				note = document.createElement('div'); note.className = 'notice bf-note'; note.setAttribute('data-bf-note', '');
-				note.innerHTML = steps ? '<b>Choose your basket or tray.</b> Next you fill it, then add a ribbon and a gift card.' : hide ? '<b>Step 1: choose your basket.</b> Then everything you can fill it with appears.' : '<b>Step 1: choose your basket.</b> Then fill it with your favourites from the shelves below. <button type="button" class="btn btn-ghost btn-sm">Show the baskets</button>';
+				note.innerHTML = steps ? '<b>Choose your ' + esc(MY.bases) + '.</b> Next you fill it, then add ' + esc(MY.addons) + '.' : hide ? '<b>Step 1: choose your basket.</b> Then everything you can fill it with appears.' : '<b>Step 1: choose your basket.</b> Then fill it with your favourites from the shelves below. <button type="button" class="btn btn-ghost btn-sm">Show the baskets</button>';
 				if (note.querySelector('button')) note.querySelector('button').addEventListener('click', function () { var hb = adds.filter(function (b) { return hamperIds.indexOf(JSON.parse(b.getAttribute('data-add')).id) >= 0; })[0]; if (hb) { hb.closest('.pm-item').scrollIntoView({ behavior: 'smooth', block: 'center' }); hb.focus({ preventScroll: true }); } });
 				first.parentNode.insertBefore(note, first);
 			}
 		} else if (!locked && note) { note.remove(); }
 	}
 	function itemFor(id) { var b = $$('[data-add]').filter(function (x) { return JSON.parse(x.getAttribute('data-add')).id === id; })[0]; return b ? JSON.parse(b.getAttribute('data-add')) : null; }
+	/** Made up here (a basket or case filled by the customer): listed with what's in it, one per line. */
+	function isBundleLine(l) { if (l.hamper) { return true; } var it = itemFor(l.id); return !!(it && l.opts && l.opts.length && fillGroup(it) >= 0); }
 	function isHamperLine(l) { if (typeof l.gift === 'boolean') { return l.gift; } var it = itemFor(l.id); if (it && typeof it.gift === 'boolean') { return it.gift; } return !!l.hamper || $$('[data-add]').some(function (b) { var it = JSON.parse(b.getAttribute('data-add')); return it.id === l.id && fillGroup(it) >= 0; }); }
 	/** Only the ways that suit everything in the basket (e.g. chilled food isn't sent by post). */
 	var WAYN = { collection: 'collected', delivery: 'delivered', post: 'sent by post' };
@@ -159,7 +167,7 @@
 		delivery(sum);
 		var box = $('[data-lines]');
 		box.innerHTML = cart.length ? '' : '<div class="bk-none"><p>Nothing in your basket yet.</p>' + (stepsOn()
-			? '<button type="button" class="btn btn-primary" data-restart>Start again: choose a basket or tray</button>'
+			? '<button type="button" class="btn btn-primary" data-restart>Start again: choose ' + esc(aWord(MY.bases)) + '</button>'
 			: '<button type="button" class="btn btn-primary" data-close>Go to the shop</button>') + '</div>';
 		// An empty basket: say so, and leave out the delivery, address and payment parts until something's in it.
 		var bkd = box.closest('[data-basket]'), head = bkd && bkd.querySelector('[data-bk-head]');
@@ -174,7 +182,7 @@
 			cl.qty = 1; Array.prototype.splice.apply(cart, [k + 1, 0].concat(extra));
 		};
 		// A gift (a hamper) is always one per line, each with its own message and address: "2" becomes two lines.
-		for (var gk = cart.length - 1; gk >= 0; gk--) { if (cart[gk].qty > 1 && isHamperLine(cart[gk])) { splitOne(gk); } }
+		for (var gk = cart.length - 1; gk >= 0; gk--) { if (cart[gk].qty > 1 && (isHamperLine(cart[gk]) || isBundleLine(cart[gk]))) { splitOne(gk); } }
 		splitAsk = null;
 		cart.forEach(function (l, i) {
 			var row = document.createElement('div'); row.className = 'bline' + (l.check ? ' bl-check' : '');
@@ -182,17 +190,17 @@
 			var isHamper = isHamperLine(l);
 			// A hamper made up here: each thing in it on its own row, with its price and a delete button.
 			var insideRows = '';
-			var hdef = isHamper && l.opts && l.opts.length ? itemFor(l.id) : null;
+			var hdef = (isHamper || isBundleLine(l)) && l.opts && l.opts.length ? itemFor(l.id) : null;
 			if (hdef && hdef.options) {
 				var rows = l.opts.map(function (o, k) { var c = (hdef.options[o[0]] || {}).choices; c = c && c[o[1]]; return c ? '<li class="bl-in"><span>' + esc(c.name) + '</span><span class="bl-in-p">' + (c.price_pence ? money(c.price_pence) : 'Free') + '</span><button type="button" class="bl-in-x" data-rm-in="' + i + ':' + k + '" aria-label="Take ' + esc(c.name) + ' out of the hamper" title="Take it out">×</button></li>' : ''; }).join('');
 				if (rows) {
 					var fillN = l.opts.filter(function (o) { return (hdef.options[o[0]] || {}).name === 'Fill your hamper'; }).length, grp = hdef.options.filter(function (g) { return g.name === 'Fill your hamper'; })[0];
-					var room = grp && grp.max > fillN ? '<p class="bl-room">' + (grp.max - fillN) + (grp.max - fillN === 1 ? ' space' : ' spaces') + ' left: this ' + esc(/tray/i.test(l.name) ? 'tray' : 'hamper') + ' holds ' + grp.max + '. <button type="button" class="btn btn-ghost btn-sm" data-refill="' + i + '">+ Add another item</button></p>' : '';
+					var room = grp && grp.max > fillN ? '<p class="bl-room">' + (grp.max - fillN) + (grp.max - fillN === 1 ? ' space' : ' spaces') + ' left: this ' + esc(baseWord(l.name)) + ' holds ' + grp.max + '. <button type="button" class="btn btn-ghost btn-sm" data-refill="' + i + '">+ Add another item</button></p>' : '';
 					// The basket or tray itself can be swapped for another (a bigger one), keeping what's in it.
 					var swaps = swapOptions(l), swapUI = swaps.length ? (swapAsk === l
 						? '<div class="bl-swap"><p>Move everything into:</p>' + swaps.map(function (h) { var g = h.options[fillGroup(h)]; return '<button type="button" class="btn btn-ghost btn-sm" data-swap="' + i + ':' + h.id + '"' + (fillN > g.max ? ' disabled title="Holds ' + g.max + ': take something out first"' : '') + '>' + esc(h.name) + ' <small>holds ' + g.max + ' · ' + money(h.price) + '</small></button>'; }).join('') + '<button type="button" class="linkish" data-swap-no>Keep this one</button></div>'
 						: '<button type="button" class="linkish bl-swap-go" data-swap-ask="' + i + '">Change</button>') : '';
-					var insideRows = '<div class="bl-price-base">' + esc(/tray/i.test(l.name) ? 'The tray' : 'The basket') + ' ' + swapUI + ' <span>' + money(hdef.price) + '</span></div><ul class="bl-contents bl-contents-p" aria-label="What’s inside">' + rows + '</ul>' + room;
+					var insideRows = '<div class="bl-price-base">' + esc('The ' + baseWord(l.name)) + ' ' + swapUI + ' <span>' + money(hdef.price) + '</span></div><ul class="bl-contents bl-contents-p" aria-label="What’s inside">' + rows + '</ul>' + room;
 				}
 			}
 			var list = l.labels.length ? l.labels : (l.inside || []);
@@ -210,7 +218,7 @@
 					extras += '<div class="bl-to"><span>Send to</span><div class="bl-to-row"><select data-to="' + i + '" aria-label="Send to">' + '<option value="">Choose an address…</option>' + drops.map(function (d, k) { return '<option value="' + k + '"' + (l.to === k ? ' selected' : '') + '>' + esc(dropLabel(k)) + '</option>'; }).join('') + '</select><button type="button" class="btn btn-ghost btn-sm" data-to-new="' + i + '">+ New address</button></div>' + (hasTo(l) ? dropBlock(l.to) : '') + '</div>'
 						+ (hasTo(l) ? '<div class="ship-opts bl-ship" data-ship-for="' + l.to + '" data-ship-line="' + i + '"></div>' : '');
 				}
-				extras += '<button type="button" class="linkish bl-dup" data-dup="' + i + '">Duplicate this ' + (l.hamper || (l.inside || []).length ? 'hamper' : 'gift') + '</button>';
+				extras += '<button type="button" class="linkish bl-dup" data-dup="' + i + '">Duplicate this ' + esc(l.hamper || (l.inside || []).length ? baseWord(l.name) : 'gift') + '</button>';
 			} else if (multiOn()) {
 				// A shop item isn't a gift: it goes with the order, to the first address.
 				extras += '<small class="bl-note">Sent with the order' + (drops.length ? ' to ' + esc(drops[0].name || 'the first address') : ', to the first address') + '</small>';
@@ -219,7 +227,7 @@
 			row.innerHTML = '<div><b>' + esc(l.name) + '</b>' + inside + (!isHamper && l.notes ? '<small class="bl-note">“' + esc(l.notes) + '”</small>' : '') + extras + '</div>' +
 				'<div class="qty"><button type="button" aria-label="One fewer" data-dec="' + i + '">−</button><span>' + l.qty + '</span><button type="button" aria-label="One more" data-inc="' + i + '">+</button></div><div class="bprice">' + money(lineTotal(l)) + '</div>'
 				+ '<button type="button" class="bl-rm" data-rm-line="' + i + '" aria-label="Remove ' + esc(l.name) + ' from your basket" title="Remove from basket"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v6M14 11v6"/></svg></button>'
-				+ (l.check ? '<div class="bl-confirm" role="status"><span><b>New hamper added.</b> Check its ' + (function () { var w = (mode() === 'post' && shipDays && shipDays.length ? ['dispatch date'] : []).concat(['gift message']).concat(multiOn() ? ['address'] : []); return w.length > 1 ? w.slice(0, -1).join(', ') + ' and ' + w[w.length - 1] : w[0]; })() + ', then confirm.</span><button type="button" class="btn btn-sm btn-primary" data-confirm-line="' + i + '">Confirm</button></div>' : '')
+				+ (l.check ? '<div class="bl-confirm" role="status"><span><b>New ' + esc(baseWord(l.name)) + ' added.</b> Check its ' + (function () { var w = (mode() === 'post' && shipDays && shipDays.length ? ['dispatch date'] : []).concat(['gift message']).concat(multiOn() ? ['address'] : []); return w.length > 1 ? w.slice(0, -1).join(', ') + ' and ' + w[w.length - 1] : w[0]; })() + ', then confirm.</span><button type="button" class="btn btn-sm btn-primary" data-confirm-line="' + i + '">Confirm</button></div>' : '')
 				+ (askRm === l ? '<div class="bl-ask" role="alert"><span>Remove <b>' + esc(l.name) + '</b> from your basket?</span><button type="button" class="btn btn-sm btn-danger" data-rm-yes="' + i + '">Yes, remove</button><button type="button" class="btn btn-ghost btn-sm" data-rm-no>Keep it</button></div>' : '');
 			box.appendChild(row);
 		});
@@ -404,7 +412,7 @@
 		if (inc) {
 			var ii = +inc.getAttribute('data-inc'), il = cart[ii];
 			// One more hamper: a copy on its own line, for its own gift message (and address, if they differ).
-			if (isHamperLine(il)) { var cp = JSON.parse(JSON.stringify(il)); cp.qty = 1; cp.notes = ''; cp.check = true; cp.to = multiOn() ? -1 : il.to; cp.ship_on = il.ship_on || null; cart.splice(ii + 1, 0, cp); render(); quoteSoon(); return; }
+			if (isHamperLine(il) || isBundleLine(il)) { var cp = JSON.parse(JSON.stringify(il)); cp.qty = 1; cp.notes = ''; cp.check = isHamperLine(il); cp.to = multiOn() ? -1 : il.to; cp.ship_on = il.ship_on || null; cart.splice(ii + 1, 0, cp); render(); quoteSoon(); return; }
 			il.qty = Math.min(30, il.qty + 1); render();
 		}
 		// Down to nothing, or the bin: ask first, on the line itself.
@@ -507,7 +515,7 @@
 			var cnt = ci >= 0 ? hCount(ci) : 0;
 			b.textContent = ci < 0 ? 'Add' : (cap ? 'Max ' + cap.max : (left <= 0 ? (cnt ? cnt + ' in ✓' : 'Full') : (cnt ? 'Add another' : 'Add'))); b.disabled = ci < 0 || left <= 0 || !!cap;
 			hMinus(b, ci, cnt);
-			b.title = cap ? 'This hamper takes at most ' + cap.max + ' from ' + cap.name : '';
+			b.title = cap ? 'This ' + baseWord(H.item.name) + ' takes at most ' + cap.max + ' from ' + cap.name : '';
 		});
 		$$('.pm-sec').forEach(function (sec) { sec.classList.toggle('bf-empty', !$$('.pm-item.h-ok', sec).length); });
 		if (!hbar) { hbar = document.createElement('div'); hbar.className = 'hbar'; document.body.appendChild(hbar); }
@@ -525,7 +533,7 @@
 						+ g.choices.map(function (c, ci) { var on = H.extras.some(function (e) { return e[0] === gi && e[1] === ci; }); return '<button type="button" class="' + (on ? 'on' : '') + '" data-gx="' + gi + ':' + ci + '">' + esc(c.name) + (c.price_pence ? ' <small>+' + money(c.price_pence) + '</small>' : '') + '</button>'; }).join('')
 						+ '</div></fieldset>';
 				}).join('')
-				+ '<label class="field"><span>Message for the gift card <small>(optional)</small> <small class="muted bl-count" data-hnote-n>' + H.note.length + ' / 250</small></span><textarea data-hnote maxlength="250" rows="4" placeholder="e.g. Happy birthday, Jo! Love from us all">' + esc(H.note) + '</textarea></label>'
+				+ (MY.gifts === false ? '' : '<label class="field"><span>Message for the gift card <small>(optional)</small> <small class="muted bl-count" data-hnote-n>' + H.note.length + ' / 250</small></span><textarea data-hnote maxlength="250" rows="4" placeholder="e.g. Happy birthday, Jo! Love from us all">' + esc(H.note) + '</textarea></label>')
 				+ '<div class="gs3-go"><button type="button" class="btn btn-ghost" data-g="back2">← Back to filling it</button><button type="button" class="btn btn-primary" data-g="done">Add to basket · ' + money(hTotal()) + '</button></div>';
 			return;
 		}
@@ -533,8 +541,8 @@
 		hbar.hidden = false;
 		hbar.innerHTML = '<div class="hbar-top"><span class="hbar-n' + (left <= 0 ? ' full' : '') + '">' + (left > 0 ? left : '✓') + '</span>'
 			+ '<span class="hbar-t"><b>' + esc(H.item.name) + ' · ' + money(hTotal()) + '</b><small>' + (left > 0 ? left + (left === 1 ? ' space' : ' spaces') + ' left. Press “Add” on the things you want in it.' : 'Full! Take something out to swap it, or go on to the ribbon and card.') + '</small></span>'
-			+ '<button type="button" class="btn btn-ghost btn-sm" data-g="back1">← Change basket</button><button type="button" class="btn btn-primary btn-sm" data-g="next"' + (H.picked.length >= min ? '' : ' disabled') + '>' + (H.warned && left > 0 ? 'Carry on with ' + H.picked.length + ' →' : 'Next: ribbon and card →') + '</button></div>'
-			+ (H.warned && left > 0 ? '<div class="hbar-warn" role="alert"><b>Why not add another item?</b> This ' + esc(/tray/i.test(H.item.name) ? 'tray' : 'hamper') + ' can hold ' + H.grp.max + ' items in total, and there ' + (left === 1 ? 'is 1 space' : 'are ' + left + ' spaces') + ' left. <button type="button" class="linkish" data-g="fillmore">Add more</button></div>' : '')
+			+ '<button type="button" class="btn btn-ghost btn-sm" data-g="back1">← Change ' + esc(baseWord(H.item.name)) + '</button><button type="button" class="btn btn-primary btn-sm" data-g="next"' + (H.picked.length >= min ? '' : ' disabled') + '>' + (H.warned && left > 0 ? 'Carry on with ' + H.picked.length + ' →' : 'Next: ' + esc(MY.addons) + ' →') + '</button></div>'
+			+ (H.warned && left > 0 ? '<div class="hbar-warn" role="alert"><b>Why not add another item?</b> This ' + esc(baseWord(H.item.name)) + ' can hold ' + H.grp.max + ' items in total, and there ' + (left === 1 ? 'is 1 space' : 'are ' + left + ' spaces') + ' left. <button type="button" class="linkish" data-g="fillmore">Add more</button></div>' : '')
 			+ '<div class="hbar-bar"><i style="width:' + Math.round(H.picked.length * 100 / H.grp.max) + '%"></i></div>'
 			+ ((H.grp.limits || []).length ? '<p class="hbar-lim">' + H.grp.limits.map(function (lim) { var n = H.picked.filter(function (p) { return lim.choices.indexOf(p) >= 0; }).length; return esc(lim.name) + ': ' + n + ' of ' + lim.max; }).join(' · ') + '</p>' : '')
 			+ (H.picked.length ? '<div class="hbar-in">' + hGrouped().map(function (x) { var ci = x[0]; return '<button type="button" data-hout="' + ci + '" title="Take one out">' + esc(H.grp.choices[ci].name) + (x[1] > 1 ? ' (' + x[1] + ')' : '') + ' ×</button>'; }).join('') + '</div>' : '');
@@ -579,7 +587,7 @@
 				lines.parentNode.insertBefore(done, lines);
 				done.addEventListener('click', function (ev) { if (!ev.target.closest('[data-hagain]')) { return; } bk.close(); done.hidden = true; gsBar(1); });
 			}
-			if (done) { done.hidden = false; done.innerHTML = '<span><b>✓ ' + esc(nm) + ' added.</b> Check out below, or make up another one.</span><button type="button" class="btn btn-ghost btn-sm" data-hagain>+ Make up another hamper</button>'; }
+			if (done) { done.hidden = false; done.innerHTML = '<span><b>✓ ' + esc(nm) + ' added.</b> Check out below, or make up another one.</span><button type="button" class="btn btn-ghost btn-sm" data-hagain>+ Make up another ' + esc(MY.base) + '</button>'; }
 			if (bk && bk.showModal) { step(1); bk.showModal(); bk.scrollTop = 0; }
 		}
 	});
@@ -597,7 +605,7 @@
 			var cnt = ci >= 0 ? hCount(ci) : 0;
 			b.textContent = ci < 0 ? 'Add' : (cap ? 'Max ' + cap.max : (left <= 0 ? (cnt ? cnt + ' in ✓' : 'Full') : (cnt ? 'Add another' : 'Add'))); b.disabled = ci < 0 || left <= 0 || !!cap;
 			hMinus(b, ci, cnt);
-			b.title = cap ? 'This hamper takes at most ' + cap.max + ' from ' + cap.name : '';
+			b.title = cap ? 'This ' + baseWord(H.item.name) + ' takes at most ' + cap.max + ' from ' + cap.name : '';
 		});
 		if (!hbar) {
 			// The bar sits in the shop column itself, sticking to the bottom of the screen, so it lines up with the list.
@@ -614,7 +622,7 @@
 			+ '<div class="hbar-bar"><i style="width:' + Math.round(H.picked.length * 100 / H.grp.max) + '%"></i></div>'
 			+ ((H.grp.limits || []).length ? '<p class="hbar-lim">' + H.grp.limits.map(function (lim) { var n = H.picked.filter(function (p) { return lim.choices.indexOf(p) >= 0; }).length; return esc(lim.name) + ': ' + n + ' of ' + lim.max; }).join(' · ') + '</p>' : '')
 			+ (H.picked.length ? '<div class="hbar-in">' + hGrouped().map(function (x) { var ci = x[0]; return '<button type="button" data-hout="' + ci + '" title="Take one out">' + esc(H.grp.choices[ci].name) + (x[1] > 1 ? ' (' + x[1] + ')' : '') + ' ×</button>'; }).join('') + '</div>' : '')
-			+ '<details class="hbar-more"><summary>More for your hamper, finishing touches and gift message</summary>'
+			+ '<details class="hbar-more"><summary>More for your ' + esc(baseWord(H.item.name)) + ', ' + esc(MY.addons) + '</summary>'
 			+ (extra.length ? '<p>Also from our shelves:</p><div class="hbar-chips">' + extra.map(function (x) { var on = H.picked.indexOf(x[1]) >= 0; return '<button type="button" class="' + (on ? 'on' : '') + '" data-hin="' + x[1] + '"' + (!on && (left <= 0 || hCap(x[1])) ? ' disabled' : '') + '>' + esc(x[0].name) + (x[0].price_pence ? ' <small>+' + money(x[0].price_pence) + '</small>' : '') + '</button>'; }).join('') + '</div>' : '')
 			+ (touches.length ? '<p>Finishing touches:</p><div class="hbar-chips">' + touches.map(function (t) { var on = H.extras.some(function (e) { return e[0] === t[0] && e[1] === t[1]; }); return '<button type="button" class="' + (on ? 'on' : '') + '" data-hx="' + t[0] + ':' + t[1] + '">' + esc(t[2].name) + (t[2].price_pence ? ' <small>+' + money(t[2].price_pence) + '</small>' : '') + '</button>'; }).join('') + '</div>' : '')
 			+ '<label class="field"><span>Message for the gift card <small>(optional)</small> <small class="muted bl-count" data-hnote-n>' + H.note.length + ' / 250</small></span><input data-hnote maxlength="250" value="' + esc(H.note) + '" placeholder="e.g. Happy birthday, Jo! Love from us all"></label></details>';
@@ -729,8 +737,8 @@
 							var left = grp.max - on.length, fc = fs.querySelector('.fill-count');
 							fc.classList.toggle('full', left <= 0);
 							fc.innerHTML = left > 0
-								? '<b>' + left + '</b> ' + (left === 1 ? 'space' : 'spaces') + ' left in your hamper' + (on.length ? '' : '. Tap to add things.')
-								: '<b>✓</b> Your hamper is full. Tap an item to take it out and swap it.';
+								? '<b>' + left + '</b> ' + (left === 1 ? 'space' : 'spaces') + ' left in your ' + esc(baseWord(H.item.name)) + (on.length ? '' : '. Tap to add things.')
+								: '<b>✓</b> Your ' + esc(baseWord(H.item.name)) + ' is full. Tap an item to take it out and swap it.';
 							fs.querySelector('.fill-in').innerHTML = on.map(function (x) { return '<span>' + esc(grp.choices[+x.value].name) + '</span>'; }).join('');
 						} else {
 							var sm = fs.querySelector('legend small'); if (sm) { sm.textContent = on.length + ' of ' + grp.max + ' chosen'; }

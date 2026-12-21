@@ -48,8 +48,8 @@
 
     @if ($hamper)
       <div class="card">
-        <h2>Filling the hamper</h2>
-        <p class="muted" style="font-size:13.5px;margin-top:0">Guests choose this hamper, then fill it from your products. The price above is for the basket; each product adds its own price, and its stock comes off.</p>
+        <h2>Make your own: filling it</h2>
+        <p class="muted" style="font-size:13.5px;margin-top:0">Customers choose this base, then fill it from your products. The price above is for the base itself; each product adds its own price, and its stock comes off.</p>
         <label class="field" style="max-width:220px"><span>How many things fit</span><input type="number" name="hamper_size" min="1" max="40" required value="{{ old('hamper_size', $item->hamper_size ?? 5) }}"></label>
         @php $fillNow = collect(old('hamper_fill', $item->hamper_fill ?? []))->map(fn ($v) => (int) $v)->all(); @endphp
         <div class="field"><span>Fill from these collections <small>(none ticked: every product)</small></span>
