@@ -3505,3 +3505,8 @@ dialog.sheet.psheet-grid { width: min(1080px, calc(100vw - 32px)); max-width: no
 .myo-cta small { display: block; color: #e6ead9 !important; font-size: 13px; margin-top: 2px; }
 .myo-cta > span:last-child { font-size: 22px; }
 .myo-cta:hover { background: #3f4a2b; color: #fff; }
+
+/* Another hamper's dispatch date was changed: this one is picked out to check. */
+.bl-to select.ship-flag { border: 1.5px solid #8b1c1c; background: #fbf1f1; }
+.ship-flag-note { margin: 6px 0 0; font-size: 13px; color: #6e1414; }
+.ship-flag-note .linkbtn { color: #6e1414; font-weight: 600; margin-left: 4px; }

@@ -64,6 +64,8 @@
 	function cap1(t) { return String(t).charAt(0).toUpperCase() + String(t).slice(1); }
 	function aWord(w) { return (/^[aeiou]/i.test(w) ? 'an ' : 'a ') + w; }
 	/* ---- Step by step (a hamper shop setting): 1 basket or tray, 2 fill it, 3 ribbon and gift card, 4 your basket. */
+	var shipAsk = null, shipOk = {}; // a changed dispatch date: the other hampers to check
+	function shipAskNow() { if (shipAsk && shipAsk.n !== cart.length) { shipAsk = null; shipOk = {}; } return shipAsk; }
 	function stepsOn() { var c = document.querySelector('[data-order]'); return !!c && c.getAttribute('data-basket-first') === 'steps'; }
 	var gStep = 1;
 	/** Step 2: the things for the hamper, drawn by the page under their own collections (Cheese, White wine…). */
@@ -213,7 +215,9 @@
 			var extras = '';
 			// Sent by post: when to send it (so a gift arrives on time). Different dates make separate parcels.
 			if (isHamper && mode() === 'post' && shipDays && shipDays.length) {
-				extras += '<label class="bl-to"><span>Dispatch on' + (shipCut ? ' <small class="muted">(order by ' + esc(shipCut) + ' to send the same working day)</small>' : '') + '</span><select data-ship-on="' + i + '"><option value="">' + esc(shipDays[0][1] === shipToday() ? 'Today, ' + shipDays[0][1] : shipDays[0][1]) + ' (first available)</option>' + shipDays.slice(1).map(function (d) { return '<option value="' + d[0] + '"' + (l.ship_on === d[0] ? ' selected' : '') + '>' + esc(d[1]) + '</option>'; }).join('') + '</select></label>';
+				extras += '<label class="bl-to"><span>Dispatch on' + (shipCut ? ' <small class="muted">(order by ' + esc(shipCut) + ' to send the same working day)</small>' : '') + '</span><select data-ship-on="' + i + '"' + (shipAskNow() && shipAsk.list.indexOf(i) >= 0 && !shipOk[i] ? ' class="ship-flag"' : '') + '><option value="">' + esc(shipDays[0][1] === shipToday() ? 'Today, ' + shipDays[0][1] : shipDays[0][1]) + ' (first available)</option>' + shipDays.slice(1).map(function (d) { return '<option value="' + d[0] + '"' + (l.ship_on === d[0] ? ' selected' : '') + '>' + esc(d[1]) + '</option>'; }).join('') + '</select></label>'
+					+ (shipAsk && shipAsk.list.indexOf(i) >= 0 && !shipOk[i] ? '<p class="ship-flag-note">You changed another ' + esc(baseWord(l.name)) + '’s dispatch date. Check this one is right. <button type="button" class="linkbtn" data-ship-keep="' + i + '">It’s right</button></p>' : '')
+					+ (shipAsk && shipAsk.from === i && shipAsk.list.some(function (oi) { return !shipOk[oi]; }) ? '<p class="ship-flag-note">Other ' + esc(baseWord(l.name)) + 's in your basket go on a different day. <button type="button" class="linkbtn" data-ship-all="' + i + '">Send them all on ' + esc(l.ship_on ? (shipDays.filter(function (d) { return d[0] === l.ship_on; })[0] || [0, l.ship_on])[1] : shipDays[0][1]) + '</button></p>' : '');
 			}
 			if (isHamper) {
 				extras += '<label class="bl-gift"><span>Gift message <small class="muted bl-count" data-gift-n="' + i + '">' + (l.notes || '').length + ' / 250</small></span><textarea data-gift="' + i + '" maxlength="250" rows="4" placeholder="e.g. Happy Christmas, love from us all">' + esc(l.notes || '') + '</textarea></label>';
@@ -353,7 +357,16 @@
 			var bk2 = book[+e.target.value], dk = +e.target.getAttribute('data-drop-book');
 			if (bk2) { drops[dk] = fromBook(bk2); var bx = $('[data-drops]'); if (bx) { bx.removeAttribute('data-n'); } render(); }
 		}
-		if (e.target.matches('[data-ship-on]')) { cart[+e.target.getAttribute('data-ship-on')].ship_on = e.target.value || null; save(); }
+		if (e.target.matches('[data-ship-on]')) {
+			var si = +e.target.getAttribute('data-ship-on');
+			cart[si].ship_on = e.target.value || null; save();
+			// One hamper's date changed: the others are picked out so they can be checked, with "send them all that day".
+			var others = []; cart.forEach(function (ol, oi) { if (oi !== si && isHamperLine(ol) && (ol.ship_on || '') !== (cart[si].ship_on || '')) { others.push(oi); } });
+			shipAsk = others.length ? { from: si, list: others, n: cart.length } : null;
+			if (shipAsk) { shipAsk.list.forEach(function (oi) { delete shipOk[oi]; }); }
+			delete shipOk[si];
+			render();
+		}
 		if (e.target.matches('[data-to]')) { cart[+e.target.getAttribute('data-to')].to = e.target.value === '' ? -1 : +e.target.value; save(); render(); quoteSoon(); }
 	});
 	root.addEventListener('input', function (e) {
@@ -405,6 +418,12 @@
 		var first = addrDlg.querySelector('[data-af=first]'); if (first) { first.focus(); }
 	}
 	root.addEventListener('click', function (e) {
+		if (e.target.closest('[data-ship-all]')) {
+			var fl = cart[+e.target.closest('[data-ship-all]').getAttribute('data-ship-all')];
+			if (fl && shipAsk) { shipAsk.list.forEach(function (oi) { if (cart[oi]) { cart[oi].ship_on = fl.ship_on || null; } }); }
+			shipAsk = null; shipOk = {}; save(); render(); return;
+		}
+		if (e.target.closest('[data-ship-keep]')) { shipOk[+e.target.closest('[data-ship-keep]').getAttribute('data-ship-keep')] = 1; render(); return; }
 		var tn = e.target.closest('[data-to-new]');
 		if (tn) { newAddress(+tn.getAttribute('data-to-new'), -1); return; }
 		var dup = e.target.closest('[data-dup]'), dadd = e.target.closest('[data-drop-add]'), ddel = e.target.closest('[data-drop-del]');
