@@ -3513,3 +3513,4 @@ dialog.sheet.psheet-grid { width: min(1080px, calc(100vw - 32px)); max-width: no
 .pay-lines .pay-dl { font-weight: 600; color: var(--ink-2, #444); }
 .pay-head { display: flex; align-items: baseline; gap: 8px; }
 .pay-head .pay-edit { margin-left: auto; font-size: 14px; font-weight: 600; }
+.pay-edit-red, .pay-head .pay-edit { color: #a32020 !important; font-weight: 700; }

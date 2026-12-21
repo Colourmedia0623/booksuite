@@ -32,7 +32,7 @@
           @if ($o->tip_pence > 0)<li><div>Tip for the team</div><span>{{ \App\Models\Booking::money($o->tip_pence) }}</span></li>@endif
         </ul>
         <div class="pay-total"><span>To pay</span><b>{{ \App\Models\Booking::money($o->dueOnline()) }}</b></div>
-        @if ($edit ?? null)<p class="muted" style="font-size:13.5px;margin:8px 0 0">Something not right? <a href="{{ $edit }}">Edit your basket</a> to change a message, date or address, then check out again.</p>@endif
+        @if ($edit ?? null)<p class="muted" style="font-size:13.5px;margin:8px 0 0">Something not right? <a class="pay-edit-red" href="{{ $edit }}">Edit your basket</a> to change a message, date or address, then check out again.</p>@endif
 
         <h2 style="margin-top:22px">Payment</h2>
         <div id="pay-element" class="pay-element"><p class="muted" data-pay-loading>Loading the secure payment form…</p></div>
