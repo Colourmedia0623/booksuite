@@ -13,9 +13,18 @@ class Addons
 {
     public static function included(): array { return (array) config('booksuite.addons.included', ['catering', 'fulfilment']); }
 
-    /** The modules this business pays for on top of its plan. */
-    public static function paid(Restaurant $r): array
+    /** Plans that include every module, such as Pro. */
+    public static function coversAll(?string $plan): bool
     {
+        return $plan !== null && in_array($plan, (array) config('booksuite.addons.all_with', []), true);
+    }
+
+    /** The modules this business pays for on top of its plan: none on a plan that includes them all. $plan: the plan being bought. */
+    public static function paid(Restaurant $r, ?string $plan = null): array
+    {
+        if (self::coversAll($plan ?? $r->subscribedPlan())) {
+            return [];
+        }
         return array_values(array_filter(array_keys(Modules::LIST), fn ($k) => ! in_array($k, self::included(), true) && Modules::on($r, $k)));
     }
 
@@ -45,9 +54,9 @@ class Addons
     }
 
     /** The add-on price ids this business should be paying, for its billing interval. */
-    public static function priceIds(Restaurant $r, string $interval): array
+    public static function priceIds(Restaurant $r, string $interval, ?string $plan = null): array
     {
-        $paid = self::paid($r);
+        $paid = self::paid($r, $plan);
         $p = self::prices();
         if (self::allPrice(count($paid), $interval)) {
             return array_filter([$p['_all'][$interval] ?? null]);

@@ -47,7 +47,8 @@ return [
     ],
     'setup_price' => env('PRICE_SETUP_PRO'),
     // Add-on modules, excluding VAT: every plan includes these; each other module is extra, all of them capped.
-    'addons' => ['included' => ['catering', 'fulfilment'], 'month' => 10, 'year' => 100, 'all_month' => 99, 'all_year' => 990],
+    // Plans in all_with include every module, so they carry no add-on lines.
+    'addons' => ['included' => ['catering', 'fulfilment'], 'all_with' => ['pro'], 'month' => 10, 'year' => 100, 'all_month' => 99, 'all_year' => 990],
     'plans' => [
         'starter' => [
             'name' => 'Starter',
@@ -70,9 +71,9 @@ return [
         ],
         'pro' => [
             'name' => 'Pro',
-            'blurb' => 'For hotels, groups and high-volume venues.',
+            'blurb' => 'Every module included: rooms, shop, spa, weddings and more. For hotels, groups and high-volume venues.',
             'month' => 99, 'year' => 990,
-            'features' => ['Everything in Growth', 'Ticketed events', 'Several venues under one login', 'Guest data export', 'Priority support'],
+            'features' => ['Everything in Growth', 'Every module included', 'Ticketed events', 'Several venues under one login', 'Guest data export', 'Priority support'],
             'limits' => ['tables' => null, 'staff' => null, 'tills' => null],
             'allows' => ['floor', 'deposits', 'sms', 'guests', 'waitlist', 'reports', 'events', 'export', 'vouchers', 'ordering', 'delivery', 'kiosk', 'boards', 'tips', 'pos', 'stock'],
             'prices' => ['month' => env('PRICE_PRO_MONTH'), 'year' => env('PRICE_PRO_YEAR')],

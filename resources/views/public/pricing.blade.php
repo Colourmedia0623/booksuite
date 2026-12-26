@@ -22,7 +22,7 @@
         <tr><td>Fee for each diner</td><td><b>None, ever</b></td><td>Often £1 to £2 for each diner from their app or site</td></tr>
         <tr><td>Contract</td><td><b>Monthly, cancel any time</b></td><td>Often 12 months, renewing automatically</td></tr>
         <tr><td>Text reminders</td><td><b>Included from Growth</b></td><td>Often an extra monthly charge</td></tr>
-        <tr><td>Rooms, shop, spa, weddings</td><td><b>One system</b>, £{{ config('booksuite.addons.month') }} a month per module</td><td>Tables only</td></tr>
+        <tr><td>Rooms, shop, spa, weddings</td><td><b>One system</b>, £{{ config('booksuite.addons.month') }} a month per module, or all included with Pro</td><td>Tables only</td></tr>
         <tr><td>Your guests</td><td><b>Yours</b>: their details and marketing stay with you</td><td>Diners who book through the app are the network’s customers too</td></tr>
       </tbody>
     </table>
@@ -31,13 +31,13 @@
 </section>
 <section class="section" style="padding-top:0" id="modules">
   <h2 class="h-sec center" style="font-size:28px">Add the modules you need</h2>
-  <p class="center muted" style="max-width:640px;margin:0 auto 22px">Tables and Fulfilment come with every plan. Add any other module for <b>£{{ config('booksuite.addons.month') }} a month</b>, or every one of them for <b>£{{ config('booksuite.addons.all_month') }} a month</b>. Add or remove them whenever you like; your bill changes to match.</p>
+  <p class="center muted" style="max-width:640px;margin:0 auto 22px">Tables and Fulfilment come with every plan. On Starter and Growth, add any other module for <b>£{{ config('booksuite.addons.month') }} a month</b>. <b>Pro includes every module</b> at £{{ config('booksuite.plans.pro.month') }} a month. Add or remove them whenever you like.</p>
   <div class="ad-grid">
     @foreach (\App\Support\SiteModules::MODULES as $slug => $mm)
       @php $key = $slug === 'tables' ? 'catering' : $slug; $isInc = in_array($key, $inc, true); @endphp
       <a class="ad-mod" href="{{ $siteUrl }}/modules/{{ $slug }}" style="--c:{{ $mm['colour'] }}"><span class="ad-dot"></span><span><b>{{ $mm['name'] }}</b><small>{{ $mm['kicker'] }}</small></span><em>{{ $isInc ? 'Included' : '£' . config('booksuite.addons.month') . '/mo' }}</em></a>
     @endforeach
-    <div class="ad-mod ad-all"><span class="ad-dot"></span><span><b>All modules</b><small>Every add-on, one price</small></span><em>£{{ config('booksuite.addons.all_month') }}/mo</em></div>
+    <div class="ad-mod ad-all"><span class="ad-dot"></span><span><b>All modules</b><small>Included with the Pro plan</small></span><em>Pro</em></div>
   </div>
 </section>
 <style>
@@ -85,7 +85,7 @@
     ['Can I change plan later?', 'Yes, move up or down at any time from Plan & billing. Changes are prorated automatically.'],
     ['Do yearly plans cost less?', 'Yes, paying yearly costs the same as ten months: two months free.'],
     ['What does Pro setup include?', 'We set BookSuite up for you: your menus or products, tables or rooms, photos, payments and the links for your website. It’s a one-off £' . config('booksuite.setup.pro.price') . ' plus VAT if applicable, paid with your first payment. Or set it up yourself for free with our guides.'],
-    ['How do add-on modules work?', 'Every plan includes Tables and Fulfilment. Each other module, such as Shop, Rooms, Weddings or Spa, is £' . config('booksuite.addons.month') . ' a month, and all of them together are capped at £' . config('booksuite.addons.all_month') . ' a month. Add or remove a module from your settings at any time; your next bill changes to match.'],
+    ['How do add-on modules work?', 'Every plan includes Tables and Fulfilment. On Starter and Growth, each other module, such as Shop, Rooms, Weddings or Spa, is £' . config('booksuite.addons.month') . ' a month. Pro includes every module at no extra cost. Add or remove a module from your settings at any time; your next bill changes to match.'],
     ['How do I pay?', 'By card, through Stripe. You’ll get an invoice by email each time you’re charged.'],
     ['Are deposits charged a fee by BookSuite?', 'No. Deposits go straight to your own Stripe account. Stripe charges its standard card fees; we take nothing.'],
   ]])

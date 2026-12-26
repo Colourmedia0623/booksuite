@@ -606,21 +606,30 @@ class Restaurant extends Model
         if ($this->trial_ends_at && $this->trial_ends_at->isFuture()) {
             return 'pro';
         }
-        $sub = $this->subscription('default');
-        if ($sub && $sub->valid()) {
-            // With add-on modules the subscription has several prices: the plan is whichever one is a plan price.
-            $ids = $sub->items->pluck('stripe_price')->push($sub->stripe_price)->filter()->all();
-            foreach (config('booksuite.plans') as $key => $plan) {
-                if (array_intersect($ids, array_filter($plan['prices'] ?? []))) {
-                    return $key;
-                }
-            }
-            return 'growth';
+        if ($paid = $this->subscribedPlan()) {
+            return $paid;
         }
         if ($this->comped) {
             return config('booksuite.comped_plan', 'growth');
         }
         return 'starter';
+    }
+
+    /** The plan this business pays for, from its running subscription (trial or not); null with none. */
+    public function subscribedPlan(): ?string
+    {
+        $sub = $this->subscription('default');
+        if (! $sub || ! $sub->valid()) {
+            return null;
+        }
+        // With add-on modules the subscription has several prices: the plan is whichever one is a plan price.
+        $ids = $sub->items->pluck('stripe_price')->push($sub->stripe_price)->filter()->all();
+        foreach (config('booksuite.plans') as $key => $plan) {
+            if (array_intersect($ids, array_filter($plan['prices'] ?? []))) {
+                return $key;
+            }
+        }
+        return 'growth';
     }
 
     public function allows(string $feature): bool

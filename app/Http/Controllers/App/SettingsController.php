@@ -56,7 +56,11 @@ class SettingsController extends Controller
         $restaurant->features = array_merge($f, ['on' => $fOn, 'off' => $fOff, 'by' => $request->user()->email, 'at' => now()->toIso8601String()]);
         $restaurant->save();
         $msg = \App\Support\Modules::LIST[$k][0] . ($on ? ' is switched on.' : ' is switched off.');
-        if (! $demo && ! in_array($k, \App\Support\Addons::included(), true)) {
+        if (! $demo && ! in_array($k, \App\Support\Addons::included(), true) && \App\Support\Addons::coversAll($restaurant->subscribedPlan())) {
+            // Pro includes every module: nothing changes on the bill, but any old add-on lines come off.
+            \App\Support\Addons::sync($restaurant);
+            $msg .= $on ? ' It’s included in your ' . config('booksuite.plans.' . $restaurant->subscribedPlan() . '.name') . ' plan.' : '';
+        } elseif (! $demo && ! in_array($k, \App\Support\Addons::included(), true)) {
             // Paying: the subscription changes with it. On a trial, it's added when they choose a plan.
             $n = count(\App\Support\Addons::paid($restaurant));
             $synced = \App\Support\Addons::sync($restaurant);

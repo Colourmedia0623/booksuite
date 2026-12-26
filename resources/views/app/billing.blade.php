@@ -19,9 +19,13 @@
 @unless ($r->comped)
   <div class="card" style="margin-top:16px">
     <h2 style="margin-top:0">Add-on modules</h2>
-    @php $nAdd = count($addons); @endphp
-    <p style="margin:0">@if ($nAdd){{ collect($addons)->map(fn ($k) => \App\Support\Modules::name($k))->join(', ', ' and ') }}: <b>£{{ \App\Support\Addons::cost($nAdd) }} a month</b>{{ \App\Support\Addons::allPrice($nAdd) ? ' (all modules price)' : '' }}, on top of your plan.@else None yet. Tables and Fulfilment come with every plan.@endif
-      Other modules are £{{ config('booksuite.addons.month') }} a month each, or £{{ config('booksuite.addons.all_month') }} for all. <a href="{{ route('app.settings.modules', $r) }}">Add or remove modules →</a></p>
+    @php $nAdd = count($addons); $allIn = \App\Support\Addons::coversAll($r->subscribedPlan()); @endphp
+    @if ($allIn)
+    <p style="margin:0">Your Pro plan includes every module, at no extra cost. <a href="{{ route('app.settings.modules', $r) }}">Switch modules on or off →</a></p>
+    @else
+    <p style="margin:0">@if ($nAdd){{ collect($addons)->map(fn ($k) => \App\Support\Modules::name($k))->join(', ', ' and ') }}: <b>£{{ \App\Support\Addons::cost($nAdd) }} a month</b>{{ \App\Support\Addons::allPrice($nAdd) ? ' (all modules price)' : '' }} on Starter or Growth. <b>Pro includes them all.</b>@else None yet. Tables and Fulfilment come with every plan.@endif
+      Other modules are £{{ config('booksuite.addons.month') }} a month each on Starter and Growth, and all included with Pro. <a href="{{ route('app.settings.modules', $r) }}">Add or remove modules →</a></p>
+    @endif
   </div>
 @endunless
 @unless ($r->comped || ($sub && $sub->valid()))
