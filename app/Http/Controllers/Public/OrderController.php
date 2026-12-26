@@ -117,9 +117,64 @@ class OrderController extends Controller
             }
         }
         $shop = $o->shop && $o->shop->visible ? $o->shop : null;
+        $checkout = self::resumeCheckout($o, $cart);
         // "Edit" from the pay page: this unpaid order is replaced by the one they check out next (no reminder email for it).
         if (request()->boolean('edit')) { $o->forceFill(['status' => 'cancelled'])->save(); }
-        return response()->view('public.account.again', ['r' => $restaurant, 'cart' => $cart, 'key' => 'bs-cart-' . $restaurant->id . '-shop' . ($shop ? '-' . $shop->id : ''), 'to' => $shop ? $shop->url() : route('public.shop', $restaurant), 'missing' => []]);
+        return response()->view('public.account.again', ['r' => $restaurant, 'cart' => $cart, 'key' => 'bs-cart-' . $restaurant->id . '-shop' . ($shop ? '-' . $shop->id : ''), 'to' => $shop ? $shop->url() : route('public.shop', $restaurant), 'missing' => [], 'checkout' => $checkout]);
+    }
+
+    /**
+     * The checkout as they left it, in the basket's own saved shape: how it's coming, who's ordering, where each item
+     * goes (several addresses come back as the same list, each item on its own address), the shipping picked and billing.
+     */
+    public static function resumeCheckout(Order $o, array &$cart): array
+    {
+        $split = function (string $name): array { $p = preg_split('/\s+/', trim($name), 2); return [$p[0] ?? '', $p[1] ?? '']; };
+        $drop = function (array $s) use ($split): array {
+            [$f, $l] = $split((string) ($s['name'] ?? ''));
+            $d = ['first' => (string) ($s['first'] ?? $f), 'last' => (string) ($s['last'] ?? $l), 'line1' => (string) ($s['line1'] ?? ($s['address'] ?? '')), 'line2' => (string) ($s['line2'] ?? ''),
+                'town' => (string) ($s['town'] ?? ''), 'county' => (string) ($s['county'] ?? ''), 'postcode' => (string) ($s['postcode'] ?? '')];
+            $d['name'] = trim($d['first'] . ' ' . $d['last']);
+            $d['address'] = (string) ($s['address'] ?? trim($d['line1'] . ', ' . $d['line2'], ', '));
+            return $d;
+        };
+        $form = ['type' => $o->type, 'name' => (string) $o->name, 'phone' => (string) $o->phone, 'email' => (string) $o->email, 'notes' => (string) ($o->notes ?? '')];
+        $drops = []; $multi = false; $ship = [];
+        if ($o->type === 'post') {
+            // Every distinct address on the items, in the order they first appear.
+            $keyOf = fn (array $s) => mb_strtolower(implode('|', [$s['name'] ?? '', $s['address'] ?? '', $s['postcode'] ?? '']));
+            $seen = [];
+            foreach ($o->items->values() as $k => $i) {
+                $s = (array) ($i->ship_to ?? []); unset($s['service']);
+                if (! $s) { continue; }
+                $key = $keyOf($s);
+                if (! isset($seen[$key])) { $seen[$key] = count($drops); $drops[] = $drop($s); }
+                if (isset($cart[$k])) { $cart[$k]['to'] = $seen[$key]; }
+            }
+            $multi = count($drops) > 1;
+            $one = $drops[0] ?? $drop(['name' => $o->name, 'address' => $o->address, 'town' => $o->town, 'postcode' => $o->postcode]);
+            if (! $multi) { foreach ($cart as $k => $l) { $cart[$k]['to'] = 0; } }
+            $form['multi_pick'] = $multi ? '1' : '0';
+            foreach (['first', 'last', 'line1', 'line2', 'town', 'county', 'postcode'] as $f) { $form['post_' . $f] = $one[$f]; }
+            // The shipping option chosen for each address, matched to the address by its postcode.
+            foreach ((array) ($o->shipping ?? []) as $g) {
+                $pc = strtoupper(str_replace(' ', '', (string) ($g['postcode'] ?? '')));
+                foreach ($drops ?: [$one] as $dk => $dd) { if (strtoupper(str_replace(' ', '', $dd['postcode'])) === $pc && ! empty($g['id'])) { $ship[$dk] = (int) $g['id']; break; } }
+            }
+            if (! $multi) { $drops = []; }
+        } elseif ($o->type === 'delivery') {
+            $form['address'] = (string) $o->address; $form['postcode'] = (string) $o->postcode;
+        }
+        // Billing: the same as where it went, or its own address.
+        $b = (array) ($o->billing ?? []);
+        $to = $drops[0] ?? null;
+        $same = ! $b || ($o->type === 'post' && ! $multi && strcasecmp((string) ($b['postcode'] ?? ''), (string) ($form['post_postcode'] ?? '')) === 0 && strcasecmp((string) ($b['address'] ?? ''), (string) ($o->address ?? '')) === 0);
+        $form['bill_same'] = $same;
+        if (! $same) {
+            $bb = $drop($b);
+            foreach (['first', 'last', 'line1', 'line2', 'town', 'county', 'postcode'] as $f) { $form['bill_' . $f] = $bb[$f]; }
+        }
+        return ['form' => array_filter($form, fn ($v) => $v !== null), 'drops' => $drops, 'multi' => $multi, 'ship' => (object) $ship];
     }
 
     /** "Email me when it's back" on a sold-out product. */

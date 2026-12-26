@@ -9,6 +9,7 @@
 <script>
 (function () {
   try { sessionStorage.setItem(@json($key), @json(json_encode($cart))); } catch (e) {}
+  @if (! empty($checkout))try { sessionStorage.setItem(@json($key . '-checkout'), @json(json_encode($checkout))); } catch (e) {}@endif
   @if (! $missing) location.replace(@json($to . (str_contains($to, '?') ? '&' : '?') . 'basket=1')); @endif
 })();
 </script>
