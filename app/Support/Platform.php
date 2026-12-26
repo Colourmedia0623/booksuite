@@ -19,6 +19,7 @@ class Platform
         'stripe_key' => 'cashier.key',
         'stripe_secret' => 'cashier.secret',
         'stripe_webhook_secret' => 'cashier.webhook.secret',
+        'price_setup_pro' => 'booksuite.setup_price',
         'price_starter_month' => 'booksuite.plans.starter.prices.month',
         'price_starter_year' => 'booksuite.plans.starter.prices.year',
         'price_growth_month' => 'booksuite.plans.growth.prices.month',

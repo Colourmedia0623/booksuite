@@ -26,6 +26,7 @@
       @foreach ($prices as $p)
         <tr><td>{{ $p['plan'] }}</td><td>{{ $p['interval'] === 'month' ? 'Monthly' : 'Yearly' }}</td><td>£{{ $p['amount'] }}</td><td>@if ($p['id'])<code>{{ $p['id'] }}</code>@else<span class="muted">Not set</span>@endif</td></tr>
       @endforeach
+      <tr><td>Pro setup</td><td>One-off</td><td>£{{ config('booksuite.setup.pro.price') }}</td><td>@if (config('booksuite.setup_price'))<code>{{ config('booksuite.setup_price') }}</code>@else<span class="muted">Not set</span>@endif</td></tr>
     </table>
     <form method="post" action="{{ route('admin.stripe.products') }}" style="margin-top:14px">@csrf<button class="btn btn-primary" @disabled(! $mode)>Create plans in Stripe</button></form>
   </div>

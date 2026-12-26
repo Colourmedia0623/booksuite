@@ -153,6 +153,14 @@ class StripeController extends Controller
                 $made++;
             }
         }
+        // Pro setup: a one-off fee, charged with the first payment.
+        if (! config('booksuite.setup_price') && ($fee = (int) config('booksuite.setup.pro.price'))) {
+            $product = $stripe->products->create(['name' => 'BookSuite Pro setup', 'description' => config('booksuite.setup.pro.blurb'), 'metadata' => ['booksuite_setup' => 'pro']]);
+            $price = $stripe->prices->create(['product' => $product->id, 'currency' => 'gbp', 'unit_amount' => $fee * 100, 'tax_behavior' => 'exclusive',
+                'lookup_key' => 'booksuite_setup_pro', 'transfer_lookup_key' => true]);
+            Platform::put('price_setup_pro', $price->id);
+            $made++;
+        }
         return back()->with('ok', $made ? "Created {$made} prices in Stripe." : 'All plans already have prices.');
     }
 

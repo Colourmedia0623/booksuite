@@ -18,6 +18,16 @@
 </div>
 @unless ($r->comped || ($sub && $sub->valid()))
   @if (! $stripeOn)<div class="notice notice-info" style="margin-top:16px">Payments are being set up. You can keep using your trial meanwhile.</div>@endif
+  <div class="card" style="margin-top:16px">
+    <h2 style="margin-top:0">Getting set up</h2>
+    <div class="setup-pick">
+      @foreach ($setup as $sk => $so)
+        @continue($sk === 'pro' && ! $setupOn)
+        <label class="setup-opt"><input type="radio" name="setup_pick" value="{{ $sk }}" @checked($sk === 'self') data-setup-pick><span><b>{{ $so['name'] }}</b> <span class="setup-price">{{ $so['price'] ? '£' . $so['price'] . ' one-off' : 'Free' }}</span><small>{{ $so['blurb'] }}</small></span></label>
+      @endforeach
+    </div>
+    @if ($setupOn)<p class="muted" style="font-size:13px;margin:8px 0 0">Pro setup is paid with your first payment; your plan’s free trial still runs as normal.</p>@endif
+  </div>
   <div class="plans" style="margin-top:22px">
     @foreach ($plans as $key => $p)
       <div class="plan {{ ! empty($p['popular']) ? 'pop' : '' }}">
@@ -26,7 +36,7 @@
         <p class="muted">{{ $p['blurb'] }}</p>
         <ul>@foreach ($p['features'] as $f)<li>{{ $f }}</li>@endforeach</ul>
         <form method="post" action="{{ route('app.billing.checkout', $r) }}" style="display:flex;gap:8px;flex-wrap:wrap">@csrf
-          <input type="hidden" name="plan" value="{{ $key }}">
+          <input type="hidden" name="plan" value="{{ $key }}"><input type="hidden" name="setup" value="self" data-setup>
           <button class="btn {{ ! empty($p['popular']) ? 'btn-grad' : 'btn-primary' }}" name="interval" value="month" @disabled(! $stripeOn)>Monthly</button>
           <button class="btn btn-ghost" name="interval" value="year" @disabled(! $stripeOn)>Yearly £{{ $p['year'] }} (2 months free)</button>
         </form>
@@ -34,4 +44,14 @@
     @endforeach
   </div>
 @endunless
+<style>
+.setup-pick { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+.setup-opt { display: flex; gap: 10px; align-items: flex-start; border: 1.5px solid var(--line, #e2ddd3); border-radius: 12px; padding: 14px; cursor: pointer; }
+.setup-opt:has(input:checked) { border-color: var(--brand, #4f5b37); background: color-mix(in srgb, var(--brand, #4f5b37) 6%, transparent); }
+.setup-opt small { display: block; color: var(--ink-3, #6b6b6b); margin-top: 4px; }
+.setup-price { font-weight: 600; color: var(--brand, #4f5b37); margin-left: 4px; }
+</style>
+<script>
+document.querySelectorAll('[data-setup-pick]').forEach(function (r) { r.addEventListener('change', function () { document.querySelectorAll('[data-setup]').forEach(function (h) { h.value = r.value; }); }); });
+</script>
 @endsection

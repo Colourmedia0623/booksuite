@@ -40,6 +40,12 @@ return [
     'sms_inbound_topic' => env('SMS_INBOUND_TOPIC_ARN'),
 
     // Prices are Stripe Price IDs, set in .env once the products exist in Stripe.
+    // Getting started: they set BookSuite up themselves (free), or we do it for them (a one-off fee, excluding VAT).
+    'setup' => [
+        'self' => ['name' => 'Set it up yourself', 'price' => 0, 'blurb' => 'Free. Step-by-step guides and support by email.'],
+        'pro' => ['name' => 'Pro setup', 'price' => 300, 'blurb' => 'We set it up for you: your menus or products, tables or rooms, photos, payments and the links for your website.'],
+    ],
+    'setup_price' => env('PRICE_SETUP_PRO'),
     'plans' => [
         'starter' => [
             'name' => 'Starter',
