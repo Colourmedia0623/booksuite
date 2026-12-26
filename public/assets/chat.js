@@ -22,7 +22,7 @@ function lift(n) { return document.querySelector('.sdates-foot, .bm-full') ? n +
 	document.body.appendChild(panel); document.body.appendChild(btn);
 	// On pages with a bar along the bottom (Reserve, Next, Send enquiry…), the button sits in the bar beside the main button.
 	var dockCss = document.createElement('style');
-	dockCss.textContent = '.bsc-b.bsc-dock{position:static;box-shadow:none;margin-left:auto;padding:12px 18px;background:#fff!important;color:' + colour + ';border:1.5px solid ' + colour + ';white-space:nowrap;flex:none}'
+	dockCss.textContent = '.bsc-b.bsc-dock{position:static;box-shadow:none;margin-left:auto;padding:14px 20px;background:#fff!important;color:' + colour + ';border:1.5px solid ' + colour + ';white-space:nowrap;flex:none}'
 		+ '@media (max-width:520px){.bsc-b.bsc-dock{padding:11px 13px;font-size:14px}}';
 	document.head.appendChild(dockCss);
 	function dock() {

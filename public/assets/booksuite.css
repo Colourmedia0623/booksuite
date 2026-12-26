@@ -2186,7 +2186,7 @@ span.legend.st-checked_in { background: #3c6146; } span.legend.st-checked_out { 
 .bm-returnby { display: flex; align-items: center; gap: 10px; background: #f2f2f1; border: 1px solid #e4e1da; border-radius: 8px; padding: 12px 16px; margin: 20px 0 0; font-size: 15px; }
 .bm-returnby svg { width: 18px; height: 18px; } .bm-returnby b { font-weight: 500; }
 .bm-bar { position: fixed; bottom: 0; right: 0; width: 51.2%; display: flex; justify-content: space-between; align-items: center; gap: 12px; background: #fff; border-top: 1px solid #e4e1da; padding: 16px 32px; box-sizing: border-box; z-index: 20; font-size: 17px; }
-.bm-bar .rp-reserve { width: auto; border-radius: 999px; padding: 14px 30px; }
+.bm-bar .rp-reserve { width: auto; border-radius: 999px; padding: 14px 30px; margin: 0; }
 .bm-full .bm-side { padding-bottom: 120px; }
 @media (max-width: 900px) { .bm-bar { width: 100%; padding: 12px 16px; } }
 .lz-areas { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: -22px 0 26px; }
