@@ -22,7 +22,8 @@ function lift(n) { return document.querySelector('.sdates-foot, .bm-full') ? n +
 	document.body.appendChild(panel); document.body.appendChild(btn);
 	// On pages with a bar along the bottom (Reserve, Next, Send enquiry…), the button sits in the bar beside the main button.
 	var dockCss = document.createElement('style');
-	dockCss.textContent = '.bsc-b.bsc-dock{position:static;box-shadow:none;margin-left:auto;padding:14px 20px;background:#fff!important;color:' + colour + ';border:1.5px solid ' + colour + ';white-space:nowrap;flex:none}'
+	dockCss.textContent = '.bsc-b.bsc-dock{position:static;box-shadow:none;margin-left:10px;padding:14px 20px;background:#fff!important;color:' + colour + ';border:1.5px solid ' + colour + ';white-space:nowrap;flex:none}'
+		+ '.bsc-has{justify-content:flex-start!important}.bsc-has>:first-child{margin-right:auto}'
 		+ '@media (max-width:520px){.bsc-b.bsc-dock{padding:11px 13px;font-size:14px}}';
 	document.head.appendChild(dockCss);
 	function dock() {
@@ -30,11 +31,11 @@ function lift(n) { return document.querySelector('.sdates-foot, .bm-full') ? n +
 		document.querySelectorAll('.bm-bar, .sdates-foot').forEach(function (b) { if (!bar && !b.hidden && b.getClientRects().length) { bar = b; } });
 		if (bar) {
 			if (btn.parentNode !== bar) {
-				var main = bar.querySelector('.rp-reserve, button[type=submit], .btn-primary, :scope > button:last-child, :scope > form:last-child');
-				var at = main && main.parentNode === bar ? main : (main ? main.closest('.bm-bar > *') : null);
-				bar.insertBefore(btn, at || null); btn.classList.add('bsc-dock');
+				// After the main button (Next, Reserve…), at the far right.
+				bar.appendChild(btn); btn.classList.add('bsc-dock'); bar.classList.add('bsc-has');
 			}
 		} else if (btn.parentNode !== document.body) {
+			if (btn.parentNode && btn.parentNode.classList) { btn.parentNode.classList.remove('bsc-has'); }
 			document.body.appendChild(btn); btn.classList.remove('bsc-dock');
 		}
 	}
