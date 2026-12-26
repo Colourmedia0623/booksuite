@@ -26,6 +26,16 @@
       <h2>Booking inside Google</h2>
       <p class="muted" style="margin:0">Google also lets approved booking partners take the booking without leaving Google Maps. BookSuite is applying to join that programme. When it’s approved, you’ll be able to switch it on here and the link above will keep working either way.</p>
     </div>
+    <div class="card" id="analytics">
+      <h2>Google Analytics</h2>
+      <p>See how many people visit your booking, ordering and shop pages, where they come from and what they do. Paste the <b>Measurement ID</b> from your Google Analytics property: in Analytics, go to <b>Admin</b>, then <b>Data streams</b>, choose your web stream and copy the ID that starts with <b>G-</b>.</p>
+      <form method="post" action="{{ route('app.settings.analytics', $r) }}" class="row" style="gap:10px;flex-wrap:wrap">@csrf
+        <input class="input" name="ga4_id" value="{{ old('ga4_id', $r->setting('ga4_id')) }}" placeholder="G-XXXXXXXXXX" maxlength="20" style="max-width:240px" aria-label="Measurement ID" autocomplete="off" spellcheck="false">
+        <button class="btn btn-primary">Save</button>
+      </form>
+      @error('ga4_id')<p class="err">{{ $message }}</p>@enderror
+      <p class="muted" style="margin-top:12px">Visitors are asked first, and Analytics only runs for those who say yes, as UK law requires. It doesn’t run inside the booking form on your own website: add Analytics to your website itself for that. Leave the box empty to turn it off.</p>
+    </div>
   </div>
 </div>
 @endsection

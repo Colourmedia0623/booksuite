@@ -11,6 +11,9 @@
 @include('partials.lang-pick')
 <script src="{{ asset('assets/app.js') }}?v={{ @filemtime(public_path('assets/app.js')) }}"></script>
 @stack('scripts')
+@if (isset($r) && $r instanceof \App\Models\Restaurant && ! ($embed ?? false) && ! request()->routeIs('app.*', 'admin.*') && preg_match('/^G-[A-Z0-9]{4,14}$/', (string) $r->setting('ga4_id')))
+@include('partials.analytics', ['gaId' => $r->setting('ga4_id'), 'gaWho' => $r->name, 'gaPill' => true, 'gaPolicy' => rtrim(config('booksuite.site_url', 'https://booksuite.co.uk'), '/') . '/cookies'])
+@endif
 @if (isset($r) && $r instanceof \App\Models\Restaurant && ! ($embed ?? false) && ! request()->routeIs('app.*', 'public.wedsite*') && $r->allows('assistant') && $r->setting('chat_on'))
 <script src="{{ asset('assets/chat.js') }}?v={{ @filemtime(public_path('assets/chat.js')) }}" data-chat="{{ $r->slug }}" data-base="{{ rtrim(config('booksuite.app_url'), '/') }}" data-name="{{ $r->setting('assistant_name') ?: 'Ask us' }}" data-colour="{{ $r->brand_colour }}" async></script>
 @endif

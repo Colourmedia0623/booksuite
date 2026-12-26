@@ -85,7 +85,7 @@
     <div><h4>Modules</h4>@foreach ($mods as $k => $m)<a href="{{ $site }}/modules/{{ $k }}">{{ $m['name'] }}</a>@endforeach<a href="{{ $site }}/demos"><b>Live demos</b></a></div>
     <div><h4>Who it’s for</h4>@foreach ($secs as $k => $x)<a href="{{ $site }}/for/{{ $k }}">{{ $x['short'] }}</a>@endforeach<a href="{{ $site }}/marketing">Guest marketing</a><a href="{{ $site }}/green-dining-guide">Green Dining Guide</a></div>
     <div><h4>Company</h4><a href="{{ $site }}/about">About</a><a href="{{ $site }}/pricing">Pricing</a><a href="{{ $site }}/features">All features</a><a href="{{ $site }}/support">Support centre</a><a href="{{ $site }}/help">Help and FAQs</a><a href="{{ $site }}/contact">Contact</a><a href="{{ $app }}/login">Log in</a></div>
-    <div><h4>Legal</h4><a href="{{ $site }}/privacy">Privacy policy</a><a href="{{ $site }}/terms">Terms of service</a><a href="{{ $site }}/dpa">Data processing agreement</a><a href="{{ $site }}/cookies">Cookies</a></div>
+    <div><h4>Legal</h4><a href="{{ $site }}/privacy">Privacy policy</a><a href="{{ $site }}/terms">Terms of service</a><a href="{{ $site }}/dpa">Data processing agreement</a><a href="{{ $site }}/cookies">Cookies</a>@if (! empty($bsGa ?? \App\Support\Platform::get('ga4_id')))<a href="#" onclick="return window.bsCookieSettings ? bsCookieSettings() : false">Cookie settings</a>@endif</div>
   </div>
   <p class="s2-legal">© {{ date('Y') }} {{ $co['legal'] ?: $co['trading'] }}@if ($co['legal'] && $co['trading'] !== $co['legal']), trading as {{ $co['trading'] }}@endif.@if ($co['number']) Registered in England and Wales, company number {{ $co['number'] }}.@endif @if ($co['address']) Registered office: {{ $co['address'] }}.@endif @if ($co['vat']) VAT number {{ $co['vat'] }}.@endif</p>
 </footer>
@@ -93,6 +93,10 @@
 @php $siteChat = \App\Support\SiteChat::restaurant(); @endphp
 @if ($siteChat && $siteChat->setting('chat_on'))
 <script src="{{ rtrim(config('booksuite.app_url'), '/') }}/assets/chat.js?v={{ @filemtime(public_path('assets/chat.js')) }}" data-chat="{{ $siteChat->slug }}" data-base="{{ rtrim(config('booksuite.app_url'), '/') }}" data-name="Ask BookSuite" data-colour="#5f6b50" async></script>
+@endif
+@php $bsGa = \App\Support\Platform::get('ga4_id'); @endphp
+@if ($bsGa && preg_match('/^G-[A-Z0-9]{4,14}$/', $bsGa))
+@include('partials.analytics', ['gaId' => $bsGa, 'gaWho' => 'BookSuite', 'gaPolicy' => $site . '/cookies'])
 @endif
 </body>
 </html>

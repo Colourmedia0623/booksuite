@@ -284,6 +284,15 @@ class SettingsController extends Controller
         return view('app.settings.google');
     }
 
+    /** The business's own Google Analytics (GA4), on its public pages, after visitors agree. */
+    public function saveAnalytics(Request $request, Restaurant $restaurant)
+    {
+        $request->merge(['ga4_id' => strtoupper(trim((string) $request->input('ga4_id')))]);
+        $id = $request->validate(['ga4_id' => ['nullable', 'regex:/^G-[A-Z0-9]{4,14}$/']], ['ga4_id.regex' => 'That doesn’t look like a Measurement ID. It starts with G-, for example G-AB12CD34EF.'])['ga4_id'] ?? null;
+        $restaurant->markSetting('ga4_id', $id ?: null);
+        return redirect()->to(route('app.settings.google', $restaurant) . '#analytics')->with('ok', $id ? 'Google Analytics is on for your public pages. Visitors are asked first.' : 'Google Analytics is off.');
+    }
+
     public function hideSetup(Restaurant $restaurant)
     {
         $restaurant->markSetting('setup_hidden');

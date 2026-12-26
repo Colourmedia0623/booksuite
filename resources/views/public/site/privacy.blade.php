@@ -2,7 +2,7 @@
 @section('title', 'Privacy policy · BookSuite')
 @section('description', 'How BookSuite collects, uses and protects personal data for restaurants, diners and website visitors.')
 @section('content')
-<div class="page-head x-banner x-banner-plain"><p class="eyebrow">Legal</p><h1>Privacy policy</h1><p class="meta muted">Last updated 10 December 2026</p></div>
+<div class="page-head x-banner x-banner-plain"><p class="eyebrow">Legal</p><h1>Privacy policy</h1><p class="meta muted">Last updated 26 December 2026</p></div>
 <article class="legal">
   <p>This policy explains what personal data BookSuite handles, why, and your rights. It covers three groups of people: <b>restaurants</b> and their staff who use BookSuite, <b>diners</b> who book a table through BookSuite, and <b>visitors</b> to our websites.</p>
   <nav class="toc" aria-label="Contents">
@@ -50,7 +50,7 @@
   </table>
 
   <h2 id="visitors">4. Website visitors and enquiries</h2>
-  <p>Our websites use only the cookies needed for them to work (see our <a href="{{ config('booksuite.site_url') }}/cookies">cookie policy</a>). We don’t use advertising or analytics cookies. Our web server keeps short-lived logs, including IP addresses, for security. If you send us a message, we use your details only to reply, on the basis of our legitimate interest in answering enquiries.</p>
+  <p>Our websites use only the cookies needed for them to work (see our <a href="{{ config('booksuite.site_url') }}/cookies">cookie policy</a>). We don’t use advertising cookies. We use Google Analytics only if you agree when asked, and you can change your mind at any time. Our web server keeps short-lived logs, including IP addresses, for security. If you send us a message, we use your details only to reply, on the basis of our legitimate interest in answering enquiries.</p>
   <p>Our pages load fonts from Google Fonts, which means your browser connects to Google and shares your IP address with it. Google’s use of that data is covered by Google’s own privacy policy.</p>
 
   <h2 id="sharing">5. Who we share data with</h2>

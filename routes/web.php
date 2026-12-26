@@ -657,6 +657,7 @@ Route::middleware('auth')->group(function () {
             Route::post('/settings/rules', [SettingsController::class, 'saveRules']);
             Route::get('/settings/widget', [SettingsController::class, 'widget'])->name('settings.widget');
             Route::get('/settings/google', [SettingsController::class, 'google'])->name('settings.google');
+            Route::post('/settings/google/analytics', [SettingsController::class, 'saveAnalytics'])->name('settings.analytics');
             Route::get('/settings/legal', [SettingsController::class, 'legal'])->name('settings.legal');
             Route::post('/settings/legal', [SettingsController::class, 'saveLegal'])->name('settings.legal.save');
             Route::post('/settings/dpa', [SettingsController::class, 'acceptDpa'])->name('settings.dpa');
@@ -729,6 +730,8 @@ Route::middleware('auth')->group(function () {
         Route::post('/site-images', [\App\Http\Controllers\Admin\SiteImagesController::class, 'store'])->name('site-images.store');
         Route::post('/site-images/remove', [\App\Http\Controllers\Admin\SiteImagesController::class, 'destroy'])->name('site-images.destroy');
         Route::get('/site-videos', [\App\Http\Controllers\Admin\SiteVideosController::class, 'index'])->name('site-videos');
+        Route::get('/analytics', [\App\Http\Controllers\Admin\AnalyticsController::class, 'index'])->name('analytics');
+        Route::post('/analytics', [\App\Http\Controllers\Admin\AnalyticsController::class, 'save'])->name('analytics.save');
         Route::post('/site-videos', [\App\Http\Controllers\Admin\SiteVideosController::class, 'store'])->name('site-videos.store');
         Route::post('/site-videos/remove', [\App\Http\Controllers\Admin\SiteVideosController::class, 'destroy'])->name('site-videos.destroy');
         Route::get('/support', [\App\Http\Controllers\Admin\SupportAdminController::class, 'index'])->name('support');
