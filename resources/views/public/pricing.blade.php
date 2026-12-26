@@ -7,8 +7,28 @@
   <h1>One flat price. No booking fees.</h1>
   <p class="sub">Every plan starts with a {{ config('booksuite.trial_days') }}-day free trial with all features. No card needed, no contract, cancel any time.</p>
 </div>
-<section class="section" style="padding-top:20px">@include('public.plans')</section>
+<section class="section" style="padding-top:20px">@include('public.plans')
+  <p class="pr-promise"><span>No fee per diner</span><span>No annual contract on monthly plans</span><span>Cancel any time</span><span>Prices on the page</span></p>
+</section>
 @php $siteUrl = config('booksuite.site_url'); $inc = \App\Support\Addons::included(); @endphp
+<section class="section" style="padding-top:0" id="compare">
+  <h2 class="h-sec center" style="font-size:28px">BookSuite or a booking network?</h2>
+  <p class="center muted" style="max-width:640px;margin:0 auto 22px">Booking networks list you in their app, then charge for every diner they send, usually on a year’s contract. BookSuite is your own system: guests book on your website and your Google listing, and the price doesn’t change with how busy you are.</p>
+  <div class="pr-cmp-wrap">
+    <table class="pr-cmp">
+      <thead><tr><th></th><th>BookSuite</th><th>A typical booking network</th></tr></thead>
+      <tbody>
+        <tr><td>Price</td><td><b>On the page:</b> from £{{ config('booksuite.plans.starter.month') }} a month</td><td>Usually a quote, often from about £150 a month</td></tr>
+        <tr><td>Fee for each diner</td><td><b>None, ever</b></td><td>Often £1 to £2 for each diner from their app or site</td></tr>
+        <tr><td>Contract</td><td><b>Monthly, cancel any time</b></td><td>Often 12 months, renewing automatically</td></tr>
+        <tr><td>Text reminders</td><td><b>Included from Growth</b></td><td>Often an extra monthly charge</td></tr>
+        <tr><td>Rooms, shop, spa, weddings</td><td><b>One system</b>, £{{ config('booksuite.addons.month') }} a month per module</td><td>Tables only</td></tr>
+        <tr><td>Your guests</td><td><b>Yours</b>: their details and marketing stay with you</td><td>Shared with the network’s app</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="center muted" style="font-size:13.5px;margin-top:12px">A restaurant seating 400 diners a month through a network at £2 each pays £800 in cover fees on top of its plan. On BookSuite Growth it pays £{{ config('booksuite.plans.growth.month') }}.</p>
+</section>
 <section class="section" style="padding-top:0" id="modules">
   <h2 class="h-sec center" style="font-size:28px">Add the modules you need</h2>
   <p class="center muted" style="max-width:640px;margin:0 auto 22px">Tables and Fulfilment come with every plan. Add any other module for <b>£{{ config('booksuite.addons.month') }} a month</b>, or every one of them for <b>£{{ config('booksuite.addons.all_month') }} a month</b>. Add or remove them whenever you like; your bill changes to match.</p>
@@ -21,6 +41,16 @@
   </div>
 </section>
 <style>
+.pr-promise { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 26px; margin: 18px 0 0; font-weight: 600; }
+.pr-promise span::before { content: '✓'; color: #4f7a4a; margin-right: 7px; }
+.pr-cmp-wrap { max-width: 880px; margin: 0 auto; overflow-x: auto; }
+.pr-cmp { width: 100%; border-collapse: separate; border-spacing: 0; background: #fff; border: 1px solid #ece6dd; border-radius: 16px; overflow: hidden; font-size: 15px; }
+.pr-cmp th, .pr-cmp td { padding: 13px 16px; text-align: left; border-bottom: 1px solid #f0ebe5; vertical-align: top; }
+.pr-cmp tr:last-child td { border-bottom: 0; }
+.pr-cmp thead th { background: #2b2f27; color: #fff; font-size: 14px; }
+.pr-cmp td:first-child { font-weight: 600; color: #575d50; width: 26%; }
+.pr-cmp td:nth-child(2) { background: #f6f8f1; }
+.pr-cmp td:nth-child(3) { color: #6b6f62; }
 .ad-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 12px; max-width: 980px; margin: 0 auto; }
 .ad-mod { display: flex; align-items: center; gap: 12px; background: #fff; border: 1px solid #ece6dd; border-radius: 14px; padding: 14px 16px; color: inherit; text-decoration: none; }
 .ad-mod:hover { border-color: var(--c, #4f5b37); }
