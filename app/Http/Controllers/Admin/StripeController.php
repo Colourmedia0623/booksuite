@@ -84,6 +84,11 @@ class StripeController extends Controller
             } catch (\Throwable $e) {
                 return back()->withErrors(['stripe_secret' => 'Stripe didn’t accept that secret key: ' . $e->getMessage()]);
             }
+            // Moving between test and live: prices belong to one mode, so the saved ones are cleared to be made again.
+            $was = (string) Platform::get('stripe_secret');
+            if ($was !== '' && str_contains($was, '_live_') !== str_contains($d['stripe_secret'], '_live_')) {
+                foreach (array_keys(Platform::CONFIG) as $k) { if (str_starts_with($k, 'price_')) { Platform::put($k, null); } }
+            }
             Platform::put('stripe_secret', $d['stripe_secret']);
             session()->flash('stripe_account', $acct->settings->dashboard->display_name ?? $acct->business_profile->name ?? $acct->id);
         }
