@@ -523,6 +523,10 @@
 
 	// ---- Dialogs ---------------------------------------------------------
 	/** Simple form dialog. Resolves with the values, or null when cancelled. */
+	/** Moving a bill between a table and a tab needs a yes: it's easy to tap the wrong one mid-service. */
+	function sure(title, text, ok) { return ask({ title: title, text: text, ok: ok }).then(function (v) { return !!v; }); }
+	function tableName(id) { var t = (S.state.tables || []).find(function (x) { return x.id === id; }); return t ? t.name : 'the table'; }
+	function billName(c) { return c.table_id ? tableName(c.table_id) : (c.name ? c.name + '’s tab' : 'this tab'); }
 	function ask(o) {
 		return new Promise(function (resolve) {
 			var html = '<h2>' + esc(o.title) + '</h2>' + (o.text ? '<p>' + esc(o.text) + '</p>' : '') + (o.html || '');
@@ -896,7 +900,14 @@
 			move: function () {
 				var free = S.state.tables.filter(function (t) { return !t.check || t.check.id === c.id; });
 				return ask({ title: 'Move to which table?', fields: [{ name: 't', label: 'Table', type: 'select', options: [['', 'No table (keep as a bill)']].concat(free.map(function (t) { return [t.id, t.name]; })), value: c.table_id || '' }], ok: 'Move' })
-					.then(function (v) { if (!v) { return; } return api('POST', p + '/move', { table_id: v.t || null }).then(gotCheck); });
+					.then(function (v) {
+						if (!v) { return; }
+						var to = v.t ? +v.t : null;
+						// Off a table onto no table (a tab), or from a tab onto a table: check first.
+						var check = (c.table_id && !to) ? sure('Take this bill off ' + tableName(c.table_id) + '?', 'It stays open as a tab of ' + money(c.total) + ', with no table.', 'Take it off the table')
+							: (!c.table_id && to && c.id !== S.freshId) ? sure('Move ' + billName(c) + ' to ' + tableName(to) + '?', money(c.total) + ' goes onto ' + tableName(to) + '.', 'Move to table') : Promise.resolve(true);
+						return check.then(function (yes) { if (!yes) { return; } return api('POST', p + '/move', { table_id: to }).then(gotCheck); });
+					});
 			},
 			details: function () {
 				return ask({ title: 'Bill details', fields: [{ name: 'covers', label: 'Covers', type: 'number', inputmode: 'numeric', value: c.covers }, { name: 'name', label: 'Name', value: c.name || '' }], ok: 'Save' })
@@ -919,8 +930,14 @@
 					.then(function (v) {
 						if (!v || v.choice == null) { return; }
 						var t = tables[v.choice];
-						var go = t.check ? api('POST', p + '/merge', { into: t.check.id }) : api('POST', p + '/move', { table_id: t.id });
-						return go.then(function (j) { return allocated(j, t.name); });
+						// A tab (or another table's bill) going onto a table: say what will happen, then do it.
+						var fromTab = !c.table_id && c.id !== S.freshId;
+						var check = (fromTab || c.table_id) ? sure('Move ' + billName(c) + ' to ' + t.name + '?', t.check ? money(c.total) + ' is added to ' + t.name + '’s bill (' + money(t.check.total) + ').' : money(c.total) + ' goes onto ' + t.name + '.', 'Move to ' + t.name) : Promise.resolve(true);
+						return check.then(function (yes) {
+							if (!yes) { return; }
+							var go = t.check ? api('POST', p + '/merge', { into: t.check.id }) : api('POST', p + '/move', { table_id: t.id });
+							return go.then(function (j) { return allocated(j, t.name); });
+						});
 					});
 			},
 			toroom: function () {
@@ -946,9 +963,17 @@
 					choices: tabs.map(function (x) { return { label: x.label + ' · ' + money(x.total) }; }), ok: 'Start new tab' })
 					.then(function (v) {
 						if (!v) { return; }
-						if (v.choice != null) { var t = tabs[v.choice]; return api('POST', p + '/merge', { into: t.id }).then(function (j) { return allocated(j, t.label); }); }
-						if (!v.name) { toast('Give the tab a name.', true); return; }
-						return api('POST', p + '/details', { covers: c.covers || 0, name: v.name }).then(function (j) { return allocated(j, v.name + '’s tab'); });
+						var t = v.choice != null ? tabs[v.choice] : null;
+						if (!t && !v.name) { toast('Give the tab a name.', true); return; }
+						// A table's bill going onto a tab: check first.
+						var check = c.table_id ? sure('Move ' + tableName(c.table_id) + '’s bill to ' + (t ? t.label : 'a new tab for ' + v.name) + '?', money(c.total) + (t ? ' is added to ' + t.label + ' (' + money(t.total) + ')' : ' becomes ' + v.name + '’s tab') + ', and ' + tableName(c.table_id) + ' is cleared.', 'Move to tab') : Promise.resolve(true);
+						return check.then(function (yes) {
+							if (!yes) { return; }
+							if (t) { return api('POST', p + '/merge', { into: t.id }).then(function (j) { return allocated(j, t.label); }); }
+							// From a table: off the table first, so it really becomes a tab.
+							var off = c.table_id ? api('POST', p + '/move', { table_id: null }) : Promise.resolve();
+							return off.then(function () { return api('POST', p + '/details', { covers: c.covers || 0, name: v.name }); }).then(function (j) { return allocated(j, v.name + '’s tab'); });
+						});
 					});
 			},
 			pay: function () {
