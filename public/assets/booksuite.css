@@ -3545,7 +3545,7 @@ dialog.sheet.psheet-grid { width: min(1080px, calc(100vw - 32px)); max-width: no
 .acc-split .acc-top { position: static; background: transparent; border: 0; padding: 14px 0 6px; flex-wrap: wrap; gap: 8px 16px; }
 .acc-split .acc-nav { flex-wrap: wrap; gap: 4px; }
 .acc-split .acc-main { max-width: none; padding: 8px 0 40px; }
-.acc-split .acc-two { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+.acc-split .acc-two, .acc-two { grid-template-columns: minmax(0, 1fr); max-width: 620px; } /* one column: each card under the last */
 
 /* Membership plans as wide cards, one under another: what's included on the left, price and joining on the right. */
 .acc-plans:has(.acc-plan-row) { display: flex; flex-direction: column; gap: 14px; }

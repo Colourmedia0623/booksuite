@@ -172,7 +172,7 @@
   var paying = null; // once the booking is held: Stripe's confirm action
   function loadStripe(cb) {
     if (window.Stripe) { cb(); return; }
-    var sc = document.createElement('script'); sc.src = 'https://js.stripe.com/endive/stripe.js'; sc.onload = cb; sc.onerror = function () { cb(new Error('load')); }; document.head.appendChild(sc);
+    var sc = document.createElement('script'); sc.src = 'https://js.stripe.com/endive/stripe.js'; sc.onload = function () { cb(); }; sc.onerror = function () { cb(new Error('load')); }; document.head.appendChild(sc);
   }
   // The card form, in this page: Stripe Elements on a Checkout Session, in the venue's colours.
   function payHere(p, btn, err) {
