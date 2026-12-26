@@ -45,7 +45,21 @@ class LeisureController extends Controller
         $photo = $photos[$A['key']] ?? $restaurant->setting('stays_hero');
         $today = $restaurant->wallNow()->startOfDay();
         $ahead = app(Memberships::class)->bookAhead($restaurant, null, $A['key']);
-        return view('public.leisure', ['r' => $restaurant, 'A' => $A, 'areas' => $areas, 'services' => $services,
+        // Back from paying on this page: check the payment with Stripe, then show the booking as done.
+        $paid = null;
+        if ($request->filled('paid') && $request->filled('session_id')) {
+            $a = \App\Models\SpaAppointment::where('restaurant_id', $restaurant->id)->where('token', (string) $request->query('paid'))->first();
+            if ($a && ! $a->paid && $a->stripe_session === $request->query('session_id')) {
+                try {
+                    app(\App\Services\Payments::class)->markLeisurePaid(app(\App\Services\Payments::class)->stripe($restaurant)->checkout->sessions->retrieve($a->stripe_session));
+                } catch (\Throwable $e) {
+                    report($e);
+                }
+                $a->refresh();
+            }
+            $paid = $a ? $a->load('service', 'staff') : null;
+        }
+        return view('public.leisure', ['r' => $restaurant, 'A' => $A, 'areas' => $areas, 'services' => $services, 'paid' => $paid,
             'photo' => $photo ? \Illuminate\Support\Facades\Storage::disk('public')->url($photo) : null,
             'min' => $today->format('Y-m-d'), 'max' => $today->addDays($ahead)->format('Y-m-d'),
             'start' => $services->firstWhere('id', (int) $request->query('service')) ?? $services->first(),
@@ -99,11 +113,14 @@ class LeisureController extends Controller
         $a = $this->diary->book($restaurant, $s, ['start' => $d['start'], 'staff_id' => $staff['id'] ?? null, 'people' => $people, 'name' => $d['name'], 'email' => $d['email'],
             'phone' => $d['phone'], 'guest_id' => $g->id, 'notes' => $d['notes'] ?? null, 'medical' => $d['medical'] ?? null], null, 'online');
         $a->load('service', 'staff', 'room');
-        $n = app(Notifier::class);
-        $n->mail($d['email'], ucfirst($s->name) . ' booked at ' . $restaurant->name, 'mail.leisure', ['r' => $restaurant, 'a' => $a, 'kind' => 'guest'], $restaurant->setting('notify_email') ?: $restaurant->email);
-        if ($to = $restaurant->setting('notify_email') ?: $restaurant->email) {
-            $n->mail($to, 'New booking: ' . $s->name . ', ' . $a->name . ', ' . $a->starts_at->format(\App\Support\Region::fmt('D j M H:i')), 'mail.leisure', ['r' => $restaurant, 'a' => $a, 'kind' => 'venue']);
+        // Paid online, on this page: the time is held while they pay, and the emails go once it's paid.
+        if ($a->price_pence > 0 && ! $a->paid && \App\Support\Leisure::paysOnline($restaurant, $s->area)) {
+            $el = app(\App\Services\Payments::class)->leisureElements($a, route('public.leisure', [$restaurant, $s->area]));
+            if ($el) {
+                return response()->json(['pay' => $el + ['amount' => \App\Models\Booking::money((int) $a->price_pence, $restaurant)]]);
+            }
         }
+        \App\Support\LeisureMail::booked($a);
         $f = \App\Support\Region::fmt('l j F');
         return response()->json(['ok' => true, 'ref' => $a->ref, 'title' => 'You’re booked in',
             'text' => $s->name . ($a->people > 1 ? ' for ' . $a->people : '') . ' on ' . $a->starts_at->format($f) . ' at ' . $a->starts_at->format('H:i') . ($a->staff ? ' with ' . $a->staff->name : '') . '. We’ve emailed you the details.'

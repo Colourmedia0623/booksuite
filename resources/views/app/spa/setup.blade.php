@@ -23,6 +23,8 @@
   <label class="field" style="margin:0"><span>Closes</span><input type="time" name="spa_close" value="{{ $hours[1] }}" required></label>
   @php $lzPhoto = ((array) ($r->setting('leisure_photos') ?: []))[$A['key']] ?? null; $lzOn = ! in_array($A['key'], (array) ($r->setting('leisure_offline') ?: []), true); @endphp
   <label class="switch" style="margin:0 0 10px"><input type="checkbox" name="online" value="1" @checked($lzOn)> Guests can book online</label>
+  @php $lzArrival = in_array($A['key'], (array) ($r->setting('leisure_arrival') ?: []), true); @endphp
+  <label class="field" style="margin:0"><span>Payment</span><select name="pay"><option value="online" @selected(! $lzArrival)>Guests pay online when they book</option><option value="arrival" @selected($lzArrival)>Guests pay when they arrive</option></select>@unless ($r->takesOrderPayments())<small class="muted">Connect Stripe to take payment online.</small>@endunless</label>
   <label class="field" style="margin:0"><span>Photo for the booking page @if ($lzPhoto)<small>(<img src="{{ asset('storage/' . $lzPhoto) }}" alt="" style="height:22px;vertical-align:middle;border-radius:3px"> <label style="display:inline"><input type="checkbox" name="remove_photo" value="1"> remove</label>)</small>@endif</span><input type="file" name="photo" accept="image/jpeg,image/png,image/webp,image/avif,image/heic,image/heif"></label>
     <button class="btn btn-primary">Save</button>
 </form>

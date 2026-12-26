@@ -61,4 +61,10 @@ class Leisure
         $h = (array) ($r->setting('leisure_hours') ?: []);
         return [$h[$key][0] ?? self::AREAS[$key][7][0], $h[$key][1] ?? self::AREAS[$key][7][1]];
     }
+
+    /** Whether guests pay online when they book this area (the venue takes card payments, and hasn't chosen pay on arrival). */
+    public static function paysOnline(\App\Models\Restaurant $r, string $area): bool
+    {
+        return $r->takesOrderPayments() && ! in_array($area, (array) ($r->setting('leisure_arrival') ?: []), true);
+    }
 }

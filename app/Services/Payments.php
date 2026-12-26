@@ -337,6 +337,60 @@ class Payments
         return $session;
     }
 
+    /**
+     * Payment fields on the leisure page itself (spa, golf, courts…): a Checkout Session for an appointment,
+     * shown with Stripe Elements. Null if Stripe won't make one.
+     */
+    public function leisureElements(\App\Models\SpaAppointment $a, string $back): ?array
+    {
+        $r = $a->restaurant;
+        try {
+            $s = $this->stripe($r)->checkout->sessions->create([
+                'mode' => 'payment',
+                'customer_email' => $a->email ?: null,
+                'line_items' => [['quantity' => 1, 'price_data' => ['currency' => \App\Support\Region::stripeCurrency($r), 'unit_amount' => (int) $a->price_pence,
+                    'product_data' => ['name' => $a->service->name . ($a->people > 1 ? ' for ' . $a->people : '') . ', ' . $r->name, 'description' => $a->starts_at->format(\App\Support\Region::fmt('D j M')) . ' at ' . $a->starts_at->format('H:i')]]]],
+                'payment_intent_data' => [...$this->route($r), 'description' => $a->service->name . ', ' . $r->name, 'metadata' => ['spa_appointment_id' => $a->id]],
+                'metadata' => ['spa_appointment_id' => $a->id, 'kind' => 'leisure'],
+                'expires_at' => time() + 31 * 60,
+                'ui_mode' => 'elements',
+                'return_url' => $back . (str_contains($back, '?') ? '&' : '?') . 'paid=' . $a->token . '&session_id={CHECKOUT_SESSION_ID}',
+            ]);
+        } catch (\Throwable $e) {
+            report($e);
+            return null;
+        }
+        $a->update(['stripe_session' => $s->id]);
+        return ['secret' => $s->client_secret, 'pk' => $this->publishable($r), 'account' => $this->direct($r) ? $r->connect_id : null];
+    }
+
+    /** A paid leisure Checkout: mark the appointment paid and send the confirmations. Safe to call twice. */
+    public function markLeisurePaid(array|object $session): ?\App\Models\SpaAppointment
+    {
+        $session = (array) (is_object($session) && method_exists($session, 'toArray') ? $session->toArray() : $session);
+        $a = \App\Models\SpaAppointment::find((int) ($session['metadata']['spa_appointment_id'] ?? 0));
+        if (! $a || $a->paid || ($session['payment_status'] ?? '') !== 'paid' || $a->stripe_session !== ($session['id'] ?? null)) {
+            return null;
+        }
+        $pi = $session['payment_intent'] ?? null;
+        // Paid after the hold ran out: book it back in if the time is still free, and tell the team either way.
+        $note = null;
+        if ($a->status === 'cancelled') {
+            $a->status = 'booked';
+            $note = 'Paid online after the hold ran out: check the time is still free.';
+        }
+        $a->forceFill(['paid' => true, 'stripe_pi' => is_array($pi) ? $pi['id'] : $pi, 'notes' => trim(($a->notes ?? '') . ($note ? "\n" . $note : '')) ?: null])->save();
+        \App\Support\LeisureMail::booked($a);
+        return $a;
+    }
+
+    /** Holds for leisure bookings that were never paid for: let the time go after 35 minutes. */
+    public function releaseLeisureHolds(): int
+    {
+        return \App\Models\SpaAppointment::where('status', 'booked')->where('paid', false)->whereNotNull('stripe_session')
+            ->where('source', 'online')->where('created_at', '<', now()->subMinutes(35))->update(['status' => 'cancelled']);
+    }
+
     /** A tip on its own, from the Tip the team page. */
     public function tipCheckout(\App\Models\Tip $t, string $back): string
     {

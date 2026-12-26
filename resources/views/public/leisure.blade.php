@@ -11,9 +11,9 @@
 <div class="bm bm-full {{ $embed ? 'embed' : '' }}">
   @if ($r->setting('stays_notice'))<div class="rp-notice">{{ $r->setting('stays_notice') }}</div>@endif
   <div class="bm-wrap" data-lz data-slots="{{ route('public.leisure.slots', $r) }}" data-post="{{ route('public.leisure.book', $r) }}" data-min="{{ $min }}" data-max="{{ $max }}" data-weekstart="{{ \App\Support\Region::weekStart($r) }}">
-    <div class="bm-split" data-step="pick">
+    <div class="bm-split">
       <div class="sh-hero bm-hero">@if ($photo)<img src="{{ $photo }}" alt="{{ $r->name }}">@else<span class="shc-noimg"></span>@endif</div>
-      <div class="bm-side">
+      <div class="bm-side" data-step="pick" @if ($paid && $paid->paid) hidden @endif>
         <div class="bm-progress" aria-hidden="true"><i class="on"></i><i></i></div>
         <h1 class="bm-big">Book {{ $an }} {{ $A['one'] }}. <span>Choose what, when and who’s coming.</span></h1>
         @if (count($areas) > 1)
@@ -64,33 +64,42 @@
         @endif
         <div class="bm-bar" data-reservebar hidden><span data-barlabel>{{ $r->name }}</span><button type="button" class="rp-reserve" data-reserve>Reserve</button></div>
       </div>
-    </div>
 
-    <form data-step="details" hidden class="rp-wide">
-      <div class="rp-checkhead"><button type="button" class="rp-backbtn" data-back aria-label="Back">‹</button><h1 class="rp-big">Checkout. <span>Confirm your booking</span></h1></div>
-      <div class="rp-check">
-        <div class="rp-checkform">
-          <h2 class="rp-num"><i>1.</i> Your details</h2>
-          <label class="field"><span>Email</span><input name="email" type="email" required autocomplete="email" maxlength="190"></label>
-          <label class="switch rp-news"><input type="checkbox" name="marketing" value="1"> <span>Send me news and offers from {{ $r->name }} by email. I can unsubscribe at any time.</span></label>
-          <div class="grid-2">
-            <label class="field"><span>Name</span><input name="name" required autocomplete="name" maxlength="120"></label>
-            <label class="field"><span>Mobile</span><input name="phone" type="tel" required autocomplete="tel" maxlength="40"></label>
-          </div>
-          <div class="hp"><label>Leave empty <input name="website" tabindex="-1" autocomplete="off"></label></div>
-          <p class="notice notice-err" data-err hidden></p>
-          <button class="rp-reserve" data-submit>Confirm booking</button>
-          <p class="rp-agree">Pay when you arrive. Your details go to {{ $r->name }} to manage your booking.@if ($r->privacyUrl()) <a href="{{ $r->privacyUrl() }}" target="_blank" rel="noopener">Privacy notice</a>@endif</p>
+      {{-- Checkout, on the same page as the picture: details, then (when it costs) the card form from Stripe, right here. --}}
+      @php $online = \App\Support\Leisure::paysOnline($r, $A['key']); @endphp
+      <form class="bm-side lz-check" data-step="details" data-online="{{ $online ? 1 : 0 }}" hidden>
+        <div class="bm-progress" aria-hidden="true"><i class="on"></i><i class="on"></i></div>
+        <div class="rp-checkhead"><button type="button" class="rp-backbtn" data-back aria-label="Back">‹</button><h1 class="bm-big">Checkout. <span>Confirm your booking.</span></h1></div>
+        <div class="lz-sum">@if ($photo)<img src="{{ $photo }}" alt="">@endif<div><b>{{ $r->name }}</b><small data-chosen></small></div><strong data-sumprice></strong></div>
+        <h2 class="rp-num"><i>1.</i> Your details</h2>
+        <label class="field"><span>Email</span><input name="email" type="email" required autocomplete="email" maxlength="190"></label>
+        <label class="switch rp-news"><input type="checkbox" name="marketing" value="1"> <span>Send me news and offers from {{ $r->name }} by email. I can unsubscribe at any time.</span></label>
+        <div class="grid-2">
+          <label class="field"><span>Name</span><input name="name" required autocomplete="name" maxlength="120"></label>
+          <label class="field"><span>Mobile</span><input name="phone" type="tel" required autocomplete="tel" maxlength="40"></label>
         </div>
-        <aside class="rp-sum"><div class="rp-sumitem bm-sumitem">@if ($photo)<img src="{{ $photo }}" alt="">@endif<div><b>{{ $r->name }}</b><small data-chosen></small></div></div></aside>
-      </div>
-    </form>
+        <div class="hp"><label>Leave empty <input name="website" tabindex="-1" autocomplete="off"></label></div>
+        <section data-paysec hidden>
+          <h2 class="rp-num"><i>2.</i> Payment</h2>
+          <div id="lz-pay" class="pay-element"><p class="muted" data-pay-loading>Loading the secure payment form…</p></div>
+        </section>
+        <p class="notice notice-err" data-err hidden></p>
+        <button class="rp-reserve" data-submit>Confirm booking</button>
+        <p class="rp-agree" data-agree><span>{{ $online ? 'If there’s a charge, you pay it here, securely by Stripe.' : 'Pay when you arrive.' }} </span>Your details go to {{ $r->name }} to manage your booking.@if ($r->privacyUrl()) <a href="{{ $r->privacyUrl() }}" target="_blank" rel="noopener">Privacy notice</a>@endif</p>
+      </form>
 
-    <div data-step="done" hidden class="done-big bm-done">
-      <div class="tick">@include('partials.icon', ['name' => 'check', 'class' => 'big'])</div>
-      <h2 data-done-title></h2>
-      <p data-done-msg></p>
-      @if ($members)<a class="btn btn-ghost" href="{{ route('public.account.login', $r) }}">See it in your account</a>@endif
+      <div class="bm-side" data-step="done" @unless ($paid && $paid->paid) hidden @endunless>
+        <div class="done-big bm-done">
+          <div class="tick">@include('partials.icon', ['name' => 'check', 'class' => 'big'])</div>
+          @php $fmt = \App\Support\Region::fmt('l j F'); @endphp
+          <h2 data-done-title>@if ($paid && $paid->paid)You’re booked in@endif</h2>
+          <p data-done-msg>@if ($paid && $paid->paid){{ $paid->service->name }}{{ $paid->people > 1 ? ' for ' . $paid->people : '' }} on {{ $paid->starts_at->format($fmt) }} at {{ $paid->starts_at->format('H:i') }}{{ $paid->staff ? ' with ' . $paid->staff->name : '' }}. Paid {{ $m($paid->price_pence) }}, thank you. We’ve emailed you the details.@endif</p>
+          @if ($members)<a class="btn btn-ghost" href="{{ route('public.account.login', $r) }}">See it in your account</a>@endif
+        </div>
+      </div>
+      @if ($paid && ! $paid->paid)
+        <div class="bm-side" data-step="unpaid"><p class="notice notice-err">Your payment didn’t go through, so the booking isn’t confirmed. Please choose your time again.</p></div>
+      @endif
     </div>
   </div>
   @include('public.partials.legal-links')
@@ -157,16 +166,55 @@
   $('[data-week]').addEventListener('click', function (e) { var b = e.target.closest('.bm-day'); if (b && !b.disabled) { picked = true; go(b.dataset.d); } });
   $$('[data-wk]').forEach(function (b) { b.addEventListener('click', function () { wk.setUTCDate(wk.getUTCDate() + 7 * +b.dataset.wk); drawWeek(); }); });
   var pick = $('[data-step=pick]'), form = $('[data-step=details]'), done = $('[data-step=done]');
+  var CUR = @json(\App\Support\Region::stripeCurrency($r));
+  function money(p) { try { return new Intl.NumberFormat('en-GB', { style: 'currency', currency: CUR.toUpperCase(), minimumFractionDigits: p % 100 ? 2 : 0 }).format(p / 100); } catch (e) { return (p / 100).toFixed(2); } }
+  var paying = null; // once the booking is held: Stripe's confirm action
+  function loadStripe(cb) {
+    if (window.Stripe) { cb(); return; }
+    var sc = document.createElement('script'); sc.src = 'https://js.stripe.com/endive/stripe.js'; sc.onload = cb; sc.onerror = function () { cb(new Error('load')); }; document.head.appendChild(sc);
+  }
+  // The card form, in this page: Stripe Elements on a Checkout Session, in the venue's colours.
+  function payHere(p, btn, err) {
+    form.querySelectorAll('input').forEach(function (i) { i.readOnly = true; });
+    $('[data-back]').hidden = true; $('[data-paysec]').hidden = false; btn.textContent = 'Pay ' + p.amount; btn.disabled = true;
+    $('[data-agree]').firstChild.textContent = 'Your time is held for 30 minutes while you pay. Payments are handled securely by Stripe. ';
+    loadStripe(function (bad) {
+      function fail(m) { err.textContent = m; err.hidden = false; }
+      if (bad || !window.Stripe) { fail('The payment form didn’t load. Please check your connection and try again.'); return; }
+      var stripe = Stripe(p.pk, p.account ? { stripeAccount: p.account } : {});
+      var cs = getComputedStyle(document.documentElement), accent = (cs.getPropertyValue('--brand') || '#2f5d50').trim();
+      var co;
+      try { co = stripe.initCheckoutElementsSdk({ clientSecret: p.secret, elementsOptions: { appearance: { theme: 'stripe', variables: { colorPrimary: accent, borderRadius: '12px', fontFamily: getComputedStyle(document.body).fontFamily }, rules: { '.Input': { boxShadow: 'none' } } } } }); }
+      catch (e) { fail('The payment form didn’t load. Please refresh the page.'); return; }
+      co.on('change', function (session) { btn.disabled = !session.canConfirm; });
+      co.loadActions().then(function (res) {
+        if (res.type !== 'success') { fail('The payment form didn’t load. Please refresh the page.'); return; }
+        var l = $('[data-pay-loading]'); if (l) { l.remove(); }
+        co.createPaymentElement({ layout: { type: 'accordion', defaultCollapsed: false } }).mount('#lz-pay');
+        paying = function () {
+          err.hidden = true; btn.disabled = true; var was = btn.textContent; btn.textContent = 'Paying…';
+          res.actions.confirm().then(function (r) { if (r.type === 'error') { fail(r.error.message); btn.disabled = false; btn.textContent = was; } });
+        };
+      });
+    });
+  }
   $('[data-reserve]').addEventListener('click', function () {
     if (!time) { return; }
     var w = $('[data-with]'), who = staffList.length > 1 ? (w.options[w.selectedIndex] || {}).text : (staffList[0] || {}).name;
     $('[data-chosen]').textContent = svcBtn.dataset.name + (people > 1 ? ' · ' + people + ' people' : '') + ' · ' + new Date(date + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }) + ' at ' + time + (who ? ' with ' + who : '');
+    var cost = price ? money(price) : '';
+    $('[data-sumprice]').textContent = cost;
+    var online = form.dataset.online === '1' && price > 0;
+    $('[data-submit]').textContent = online ? 'Continue to payment' : 'Confirm booking';
+    $('[data-agree]').firstChild.textContent = online ? 'You’ll pay ' + cost + ' on the next step, securely by Stripe. ' : (price ? 'Pay ' + cost + ' when you arrive. ' : '');
     pick.hidden = true; form.hidden = false; $('[data-reservebar]').hidden = true; window.scrollTo(0, 0); form.querySelector('[name=email]').focus();
   });
   $('[data-back]').addEventListener('click', function () { form.hidden = true; pick.hidden = false; if (time) { $('[data-reservebar]').hidden = false; } });
   form.addEventListener('submit', function (e) {
     e.preventDefault();
-    var btn = $('[data-submit]'), err = $('[data-err]'); btn.disabled = true; err.hidden = true;
+    var btn = $('[data-submit]'), err = $('[data-err]');
+    if (paying) { paying(); return; }
+    btn.disabled = true; err.hidden = true;
     var fd = new FormData(form), w = $('[data-with]');
     fd.append('service', svc); fd.append('people', people); fd.append('start', date + ' ' + time);
     if (staffList.length > 1 && w.value) { fd.append('staff_id', w.value); }
@@ -176,6 +224,7 @@
       .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
       .then(function (x) {
         if (!x.ok) { var k = x.j.errors ? Object.keys(x.j.errors)[0] : null; err.textContent = k ? x.j.errors[k][0] : (x.j.message || 'Something went wrong.'); err.hidden = false; btn.disabled = false; return; }
+        if (x.j.pay) { payHere(x.j.pay, btn, err); return; }
         form.hidden = true; done.hidden = false; $('[data-done-title]').textContent = x.j.title; $('[data-done-msg]').textContent = x.j.text; window.scrollTo(0, 0);
       }).catch(function () { err.textContent = 'Couldn’t send that. Please try again.'; err.hidden = false; btn.disabled = false; });
   });

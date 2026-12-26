@@ -3557,3 +3557,15 @@ dialog.sheet.psheet-grid { width: min(1080px, calc(100vw - 32px)); max-width: no
 .acc-plan-row .ap-buy .acc-btn { width: 100%; margin-top: 8px; }
 @media (max-width: 640px) { .acc-plan-row { grid-template-columns: 1fr; } .acc-plan-row .ap-buy { border-left: 0; padding-left: 0; border-top: 1px solid #eee9e0; padding-top: 14px; } }
 .mod-price { font-size: 13px; font-weight: 600; color: var(--brand, #4f5b37); margin: 0 0 10px; }
+
+/* Leisure checkout, beside the picture: summary, details, then Stripe's card form in the page. */
+.lz-check .rp-checkhead { display: flex; align-items: center; gap: 12px; margin: 6px 0 14px; }
+.lz-check .rp-checkhead .bm-big { margin: 0; text-align: left; }
+.lz-sum { display: flex; align-items: center; gap: 14px; padding: 12px; border: 1px solid #e4e1da; border-radius: 16px; margin-bottom: 18px; }
+.lz-sum img { width: 64px; height: 64px; object-fit: cover; border-radius: 10px; flex: none; }
+.lz-sum div { flex: 1; min-width: 0; } .lz-sum b { display: block; } .lz-sum small { color: var(--ink-3, #77736a); }
+.lz-sum strong { font-size: 18px; white-space: nowrap; }
+.lz-check .rp-num { margin: 18px 0 10px; }
+.lz-check .pay-element { min-height: 60px; padding: 4px 0; }
+.lz-check .rp-reserve { width: 100%; margin-top: 16px; }
+.lz-check .rp-agree { text-align: center; }

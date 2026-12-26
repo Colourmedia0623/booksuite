@@ -248,6 +248,10 @@ class SpaController extends Controller
         $off = array_values(array_diff((array) ($set['leisure_offline'] ?? []), [$area]));
         if (! $request->boolean('online')) { $off[] = $area; }
         $set['leisure_offline'] = $off;
+        // Pay online when booking, or pay on arrival.
+        $arr = array_values(array_diff((array) ($set['leisure_arrival'] ?? []), [$area]));
+        if ($request->input('pay') === 'arrival') { $arr[] = $area; }
+        $set['leisure_arrival'] = $arr;
         if ($area === 'spa') {
             $set = array_merge($set, ['spa_open' => $d['spa_open'], 'spa_close' => $d['spa_close']]);
         } else {
