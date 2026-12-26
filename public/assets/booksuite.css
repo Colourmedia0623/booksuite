@@ -2769,8 +2769,8 @@ body.wd-page { background: var(--wd-bg, #dde9f1); color: var(--w-text, #2b3a40);
 .fp-ico-chairs { width: 34px; height: 8px; border-style: dotted; border-width: 3px; } .fp-ico-classroom { width: 30px; height: 8px; border-bottom-style: dotted; } .fp-ico-board { width: 34px; height: 14px; }
 .fp-ico-lectern, .fp-ico-flip { width: 12px; height: 16px; } .fp-ico-screen { width: 34px; height: 4px; background: #5d6f76; } .fp-ico-reg, .fp-ico-coffee { width: 30px; height: 10px; } .fp-ico-standx { width: 28px; height: 18px; border-style: dashed; }
 .fp-more { grid-column: 1 / -1; margin: 8px 0 0; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
-.fp-layouts { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-.fp-lay { display: flex; align-items: center; gap: 8px; padding: 8px; border: 1px solid var(--line); border-radius: 10px; background: #fff; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; text-align: left; }
+.fp-layouts { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; }
+.fp-lay { display: flex; align-items: center; gap: 6px; min-width: 0; padding: 7px 6px; border: 1px solid var(--line); border-radius: 10px; background: #fff; font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; text-align: left; overflow: hidden; white-space: nowrap; }
 .fp-lay:hover { border-color: #367a92; }
 .fp-lay-ico { flex: none; width: 22px; height: 18px; background-repeat: no-repeat; background-size: contain; border-top: 3px solid #5d6f76; }
 .fp-lay-theatre { background-image: radial-gradient(circle, #9fb6c1 2px, transparent 2.5px); background-size: 6px 6px; background-repeat: repeat; }
