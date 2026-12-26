@@ -27,7 +27,7 @@ function lift(n) { return document.querySelector('.sdates-foot, .bm-full') ? n +
 	document.head.appendChild(dockCss);
 	function dock() {
 		var bar = null;
-		document.querySelectorAll('.bm-bar, .sdates-foot').forEach(function (b) { if (!bar && !b.hidden && b.offsetParent !== null) { bar = b; } });
+		document.querySelectorAll('.bm-bar, .sdates-foot').forEach(function (b) { if (!bar && !b.hidden && b.getClientRects().length) { bar = b; } });
 		if (bar) {
 			if (btn.parentNode !== bar) {
 				var main = bar.querySelector('.rp-reserve, button[type=submit], .btn-primary, :scope > button:last-child, :scope > form:last-child');
