@@ -50,7 +50,7 @@ class PublicPages
         }
         foreach (['spa', 'golf', 'facilities', 'activities'] as $k) {
             if ($u = $first($k)) {
-                $out[] = ['Appointments', 'Customers book ' . strtolower(Modules::name($k)) . ' times straight from Google. Google takes one appointments link: use the one you most want booked.', $u];
+                $out[] = ['Appointments: ' . Modules::name($k), 'Customers book ' . strtolower(Modules::name($k)) . ' times from Google. If Google asks which appointments link to show first, choose the one you most want booked.', $u];
             }
         }
         if ($u = $first('accommodation')) {
