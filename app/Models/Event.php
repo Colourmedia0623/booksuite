@@ -33,6 +33,12 @@ class Event extends Model
         return max(0, $this->capacity - $this->taken());
     }
 
+    /** Its own picture, or null (pages then use the venue's photo). */
+    public function photoUrl(): ?string
+    {
+        return $this->photo ? \Illuminate\Support\Facades\Storage::disk('public')->url($this->photo) : null;
+    }
+
     public function price(): string
     {
         return $this->price_pence ? Booking::money($this->price_pence) . ' per person' : 'Free';

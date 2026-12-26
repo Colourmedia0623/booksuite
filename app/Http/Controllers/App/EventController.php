@@ -68,6 +68,7 @@ class EventController extends Controller
             'price' => 'nullable|numeric|min:0|max:1000',
             'menu_id' => 'nullable|integer',
             'published' => 'nullable|boolean',
+            'photo' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:8192', 'remove_photo' => 'nullable|boolean',
         ]);
         $price = (int) round(($d['price'] ?? 0) * 100);
         if ($price > 0 && ! $restaurant->connect_ready) {
@@ -82,7 +83,16 @@ class EventController extends Controller
             'title' => $d['title'], 'description' => $d['description'] ?? null, 'starts_at' => $start, 'ends_at' => $end,
             'capacity' => $d['capacity'], 'max_per_booking' => $d['max_per_booking'], 'price_pence' => $price, 'published' => $request->boolean('published'),
             'menu_id' => ! empty($d['menu_id']) ? $restaurant->setMenus()->find($d['menu_id'])?->id : null,
-        ])->save();
+        ]);
+        // Its own picture: a new one replaces the old; "remove" goes back to the venue's photo.
+        if ($request->hasFile('photo') && ($path = app(MenuController::class)->storePhoto($request->file('photo')->getRealPath(), $restaurant))) {
+            if ($e->photo) { \Illuminate\Support\Facades\Storage::disk('public')->delete($e->photo); }
+            $e->photo = $path;
+        } elseif ($request->boolean('remove_photo') && $e->photo) {
+            \Illuminate\Support\Facades\Storage::disk('public')->delete($e->photo);
+            $e->photo = null;
+        }
+        $e->save();
         return redirect()->route('app.events.edit', [$restaurant, $e])->with('ok', 'Event saved.');
     }
 }

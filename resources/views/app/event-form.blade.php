@@ -4,10 +4,17 @@
 @section('actions')<a class="btn btn-ghost" href="{{ route('app.events', $restaurant) }}">← All events</a>@endsection
 @section('content')
 <div class="grid-2" style="gap:18px;align-items:start">
-  <form class="card" method="post" action="{{ $e->exists ? route('app.events.update', [$restaurant, $e]) : route('app.events.store', $restaurant) }}">@csrf
+  <form class="card" method="post" enctype="multipart/form-data" action="{{ $e->exists ? route('app.events.update', [$restaurant, $e]) : route('app.events.store', $restaurant) }}">@csrf
     @if ($errors->any())<div class="notice notice-warn">{{ $errors->first() }}</div>@endif
     <label class="field"><span>Title</span><input name="title" value="{{ old('title', $e->title) }}" required maxlength="120" placeholder="e.g. Six-course tasting menu"></label>
     <label class="field"><span>Description</span><textarea name="description" rows="5" maxlength="3000" placeholder="What’s on the menu, what’s included, dress code…">{{ old('description', $e->description) }}</textarea></label>
+    <div class="field"><span>Picture <small>(shown on the event’s page and beside it in your events list; without one, your main photo is used)</small></span>
+      <div class="row" style="gap:12px;align-items:center">
+        @if ($e->photoUrl())<img src="{{ $e->photoUrl() }}" alt="" style="width:96px;height:72px;object-fit:cover;border-radius:10px">@endif
+        <input type="file" name="photo" accept="image/*">
+        @if ($e->photoUrl())<label class="check" style="margin:0"><input type="checkbox" name="remove_photo" value="1"> Remove</label>@endif
+      </div>
+    </div>
     <div class="grid-3">
       <label class="field"><span>Date</span><input type="date" name="date" value="{{ old('date', $e->starts_at?->format('Y-m-d')) }}" required></label>
       <label class="field"><span>Starts</span><input type="time" name="start" value="{{ old('start', $e->starts_at?->format('H:i') ?? '19:00') }}" required></label>

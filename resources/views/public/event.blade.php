@@ -4,7 +4,7 @@
 @section('content')
 @php
   // The same look as booking and group enquiries: the venue's photo filling the left, the event and booking on the right.
-  $photo = \App\Support\DesignKit::photoUrl($r) ?: $r->diningPhotoUrl();
+  $photo = $e->photoUrl() ?: (\App\Support\DesignKit::photoUrl($r) ?: $r->diningPhotoUrl());
   $most = max(1, min((int) $e->max_per_booking, $left));
   $startParty = max(1, min($most, (int) old('party', 2)));
 @endphp
