@@ -56,7 +56,7 @@
   @endif
 </div>
 <style>
-.yp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 480px), 1fr)); gap: 16px; margin-bottom: 16px; }
+.yp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 480px), 1fr)); gap: 16px; margin-bottom: 16px; align-items: start; }
 .yp-card { margin: 0; display: flex; flex-direction: column; }
 .yp-h { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; }
 .yp-about { font-size: 13.5px; margin: 0 0 10px; }
@@ -68,7 +68,7 @@
 .yp-url { display: block; font-size: 12px; color: var(--ink-3, #777); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 300px; }
 .yp-acts { display: flex; gap: 6px; flex-shrink: 0; }
 .yp-admin { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 10px 0 0; font-size: 13.5px; }
-.yp-demo { margin-top: auto; padding-top: 12px; display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: baseline; font-size: 13.5px; border-top: 1px dashed var(--line, #e6e2da); }
+.yp-demo { margin-top: 12px; padding-top: 12px; display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: baseline; font-size: 13.5px; border-top: 1px dashed var(--line, #e6e2da); }
 .yp-demo > span:first-child { font-weight: 600; }
 .yp-demo-links { display: flex; flex-wrap: wrap; gap: 4px 14px; }
 .yp-demo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 0 16px; }
