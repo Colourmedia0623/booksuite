@@ -9,8 +9,8 @@
     <h2>Free access</h2><p>{{ $r->source === 'gdg' ? 'BookSuite is included with your Green Dining Guide Premium plan.' : 'Your account has free access.' }}</p>
   @elseif ($sub && $sub->valid())
     <div class="card-head"><h2>Your plan</h2><span class="badge badge-confirmed">{{ $sub->onTrial() ? 'Trial' : ($sub->onGracePeriod() ? 'Cancelled, ends ' . $sub->ends_at->format(\App\Support\Region::fmt('j M')) : 'Active') }}</span></div>
-    @php $cur = $r->subscribedPlan(); @endphp
-    <p>You’re on <b>{{ config('booksuite.plans.' . $cur . '.name') }}</b>. Update your card, download invoices or cancel in the billing portal.</p>
+    @php $cur = $r->subscribedPlan(); $nv = \App\Support\Addons::extraVenues($r); @endphp
+    <p>You’re on <b>{{ config('booksuite.plans.' . $cur . '.name') }}</b>.@if ($nv) It also covers <b>{{ $nv }} other {{ $nv === 1 ? 'venue' : 'venues' }}</b> in your group, at £{{ config('booksuite.extra_venue.month') }} a month each (£{{ \App\Support\Addons::venueCost($nv) }} a month).@endif Update your card, download invoices or cancel in the billing portal.</p>
     <form method="post" action="{{ route('app.billing.portal', $r) }}">@csrf<button class="btn btn-primary">Manage billing</button></form>
     <h3 style="margin:20px 0 8px">Change plan</h3>
     <div class="row" style="gap:8px;flex-wrap:wrap">
@@ -58,6 +58,7 @@
         <p class="muted">{{ $p['blurb'] }}</p>
         <ul>@foreach ($p['features'] as $f)<li>{{ $f }}</li>@endforeach</ul>
         @include('partials.plan-modules', ['key' => $key])
+        @if ($nvP = \App\Support\Addons::extraVenues($r, $key))<p class="muted" style="font-size:13.5px;margin:-10px 0 14px">Plus {{ $nvP }} other {{ $nvP === 1 ? 'venue' : 'venues' }} in your group at £{{ config('booksuite.extra_venue.month') }} a month each: £{{ $p['month'] + \App\Support\Addons::venueCost($nvP) }} a month in all.</p>@endif
         <form method="post" action="{{ route('app.billing.checkout', $r) }}" style="display:flex;gap:8px;flex-wrap:wrap">@csrf
           <input type="hidden" name="plan" value="{{ $key }}"><input type="hidden" name="setup" value="self" data-setup>
           <button class="btn {{ ! empty($p['popular']) ? 'btn-grad' : 'btn-primary' }}" name="interval" value="month" @disabled(! $stripeOn)>Monthly</button>

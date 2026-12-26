@@ -615,8 +615,31 @@ class Restaurant extends Model
         return 'starter';
     }
 
-    /** The plan this business pays for, from its running subscription (trial or not); null with none. */
+    /** The plan this business pays for: its own running subscription (trial or not), or the Pro plan of the venue in its group that covers it; null with neither. */
     public function subscribedPlan(): ?string
+    {
+        return $this->ownPlan() ?? $this->coveringVenue()?->ownPlan();
+    }
+
+    private ?Restaurant $coverCache = null;
+    private bool $coverLooked = false;
+
+    /** With no subscription of its own: the venue in its group whose Pro plan pays for it (as an extra venue). */
+    public function coveringVenue(): ?Restaurant
+    {
+        if ($this->coverLooked) {
+            return $this->coverCache;
+        }
+        $this->coverLooked = true;
+        if (! $this->group_id || $this->ownPlan()) {
+            return null;
+        }
+        return $this->coverCache = Restaurant::where('group_id', $this->group_id)->where('id', '!=', $this->id)->orderBy('id')->get()
+            ->first(fn ($v) => \App\Support\Addons::coversAll($v->ownPlan()));
+    }
+
+    /** The plan on this venue's own running subscription; null with none. */
+    public function ownPlan(): ?string
     {
         $sub = $this->subscription('default');
         if (! $sub || ! $sub->valid()) {

@@ -10,6 +10,9 @@ class BillingController extends Controller
 {
     public function index(Restaurant $restaurant)
     {
+        if (($payer = $restaurant->coveringVenue()) && ! $restaurant->ownPlan()) {
+            return view('app.billing-covered', ['payer' => $payer]);
+        }
         return view('app.billing', [
             'plans' => config('booksuite.plans'), 'setup' => config('booksuite.setup'), 'addons' => \App\Support\Addons::paid($restaurant), 'setupOn' => (bool) config('booksuite.setup_price'),
             'sub' => $restaurant->subscription('default'),
@@ -27,6 +30,10 @@ class BillingController extends Controller
         $builder = $restaurant->newSubscription('default', $price);
         // Add-on modules switched on now, at this plan's interval (none on a plan that includes them all).
         foreach (\App\Support\Addons::priceIds($restaurant, $d['interval'], $d['plan']) as $addonPrice) { $builder->price($addonPrice); }
+        // Extra venues in the group, on Pro.
+        if (($nv = \App\Support\Addons::extraVenues($restaurant, $d['plan'])) && ($vid = \App\Support\Addons::venuePrices()[$d['interval']] ?? null)) {
+            $builder->price($vid, $nv);
+        }
         // Pro setup: the one-off fee goes on the first payment.
         $pro = ($d['setup'] ?? 'self') === 'pro';
         if ($pro) {
@@ -57,7 +64,11 @@ class BillingController extends Controller
             return back()->with('warn', 'That plan isn’t available to buy yet.');
         }
         try {
-            $sub->swap(array_merge([$price], \App\Support\Addons::priceIds($restaurant, $interval, $d['plan'])));
+            $items = array_fill_keys(array_merge([$price], \App\Support\Addons::priceIds($restaurant, $interval, $d['plan'])), ['quantity' => 1]);
+            if (($nv = \App\Support\Addons::extraVenues($restaurant, $d['plan'])) && ($vid = \App\Support\Addons::venuePrices()[$interval] ?? null)) {
+                $items[$vid] = ['quantity' => $nv];
+            }
+            $sub->swap($items);
         } catch (\Throwable $e) {
             report($e);
             return back()->with('warn', 'We couldn’t change your plan just now. Please try again, or contact us.');

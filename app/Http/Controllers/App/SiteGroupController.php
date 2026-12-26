@@ -30,6 +30,7 @@ class SiteGroupController extends Controller
         $g = Group::create(['name' => $d['name']]);
         $g->users()->attach($user->id, ['role' => 'owner']);
         Restaurant::whereIn('id', $sites->pluck('id'))->update(['group_id' => $g->id]);
+        \App\Support\Addons::syncGroup($g->id);
         return redirect()->route('group.show', $g)->with('ok', $g->name . ' is set up with ' . $sites->count() . ' restaurant' . ($sites->count() === 1 ? '' : 's') . '.');
     }
 
@@ -92,7 +93,10 @@ class SiteGroupController extends Controller
             }
             $copier->copy($from, $r->fresh(), $parts);
         }
-        return redirect()->route('group.sites', $group)->with('ok', $r->name . ' is added' . ($from && $parts ? ', copied from ' . $from->name : '') . '. It has its own free trial, then its own plan.');
+        \App\Support\Addons::syncGroup($group->id);
+        $payer = $r->fresh()->coveringVenue();
+        return redirect()->route('group.sites', $group)->with('ok', $r->name . ' is added' . ($from && $parts ? ', copied from ' . $from->name : '') . '. '
+            . ($payer ? 'It’s on ' . $payer->name . '’s Pro plan as an extra venue: £' . config('booksuite.extra_venue.month') . ' a month.' : 'It has its own free trial, then its own plan (or £' . config('booksuite.extra_venue.month') . ' a month as an extra venue on a Pro plan).'));
     }
 
     /** Brings a restaurant you own into the group, or takes one out. */
@@ -102,6 +106,7 @@ class SiteGroupController extends Controller
         $r = Restaurant::findOrFail((int) $request->input('restaurant'));
         abort_unless($request->user()->can_($r, 'owner') && ! $r->group_id, 403);
         $r->update(['group_id' => $group->id]);
+        \App\Support\Addons::syncGroup($group->id);
         return back()->with('ok', $r->name . ' is now part of ' . $group->name . '.');
     }
 
@@ -114,6 +119,7 @@ class SiteGroupController extends Controller
             $restaurant->users()->syncWithoutDetaching([$request->user()->id => ['role' => 'owner']]);
         }
         $restaurant->update(['group_id' => null]);
+        \App\Support\Addons::syncGroup($group->id);
         return back()->with('ok', $restaurant->name . ' is no longer part of the group. Its owners still have it.');
     }
 

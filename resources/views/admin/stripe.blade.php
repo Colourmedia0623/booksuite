@@ -28,6 +28,8 @@
       @endforeach
       @php $adIds = count(\App\Support\Addons::allIds()); $adWant = (count(\App\Support\Modules::LIST) - count(\App\Support\Addons::included()) + 1) * 2; @endphp
       <tr><td>Add-on modules</td><td>Monthly / yearly</td><td>£{{ config('booksuite.addons.month') }} / £{{ config('booksuite.addons.year') }} each, all £{{ config('booksuite.addons.all_month') }} / £{{ config('booksuite.addons.all_year') }}</td><td>@if ($adIds >= $adWant)<span style="color:#3f6b52">All {{ $adIds }} set</span>@elseif ($adIds){{ $adIds }} of {{ $adWant }} set @else<span class="muted">Not set</span>@endif</td></tr>
+      @php $vpp = \App\Support\Addons::venuePrices(); @endphp
+      <tr><td>Pro extra venue</td><td>Monthly / yearly</td><td>£{{ config('booksuite.extra_venue.month') }} / £{{ config('booksuite.extra_venue.year') }} each</td><td>@if (! empty($vpp['month']) && ! empty($vpp['year']))<code>{{ $vpp['month'] }}</code>@else<span class="muted">Not set</span>@endif</td></tr>
       <tr><td>Pro setup</td><td>One-off</td><td>£{{ config('booksuite.setup.pro.price') }}</td><td>@if (config('booksuite.setup_price'))<code>{{ config('booksuite.setup_price') }}</code>@else<span class="muted">Not set</span>@endif</td></tr>
     </table>
     <form method="post" action="{{ route('admin.stripe.products') }}" style="margin-top:14px">@csrf<button class="btn btn-primary" @disabled(! $mode)>Create plans in Stripe</button></form>

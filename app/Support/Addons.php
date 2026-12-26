@@ -77,21 +77,75 @@ class Addons
         return 'month';
     }
 
+    /** Stripe price ids for an extra venue on Pro: [month => id, year => id]. */
+    public static function venuePrices(): array
+    {
+        return json_decode((string) Platform::get('price_extra_venue'), true) ?: [];
+    }
+
     /**
-     * Put the subscription in step with the modules switched on: add the missing add-on lines, take off the rest.
+     * The other venues in this one's group that its plan pays for: those with no subscription of their own.
+     * None unless the plan (or $plan, the one being bought) includes every module, as Pro does.
+     */
+    public static function extraVenues(Restaurant $r, ?string $plan = null): int
+    {
+        if (! $r->group_id || ! self::coversAll($plan ?? $r->ownPlan())) {
+            return 0;
+        }
+        return Restaurant::where('group_id', $r->group_id)->where('id', '!=', $r->id)->get()->filter(fn ($v) => ! $v->ownPlan())->count();
+    }
+
+    /** Pounds a month (or year) for the extra venues. */
+    public static function venueCost(int $n, string $interval = 'month'): int
+    {
+        return $n * (int) config('booksuite.extra_venue.' . $interval);
+    }
+
+    /** Bring every paying venue of a group in step, after venues join or leave it. */
+    public static function syncGroup(?int $groupId): void
+    {
+        if (! $groupId) {
+            return;
+        }
+        foreach (Restaurant::where('group_id', $groupId)->get() as $v) {
+            if ($v->ownPlan()) {
+                self::sync($v);
+            }
+        }
+    }
+
+    /**
+     * Put the subscription in step with the modules switched on: add the missing add-on lines, take off the rest,
+     * and the extra venues line on Pro. A venue paid for by its group's Pro plan syncs that plan instead.
      * Nothing to do without a running subscription (trials pick their add-ons up at checkout). Returns false on a Stripe error.
      */
     public static function sync(Restaurant $r): bool
     {
+        if (! $r->ownPlan() && ($payer = $r->coveringVenue())) {
+            return self::sync($payer);
+        }
         $sub = $r->subscription('default');
         if (! $sub || ! $sub->valid() || ! self::prices()) {
             return true;
         }
         try {
-            $want = self::priceIds($r, self::interval($r));
+            $interval = self::interval($r);
+            $want = self::priceIds($r, $interval);
             $have = array_values(array_intersect($sub->items()->pluck('stripe_price')->all(), self::allIds()));
             foreach (array_diff($want, $have) as $id) { $sub->addPrice($id); $sub->refresh(); }
             foreach (array_diff($have, $want) as $id) { $sub->removePrice($id); $sub->refresh(); }
+            // Extra venues: one line, its quantity the number of venues.
+            $vp = self::venuePrices();
+            $n = self::extraVenues($r);
+            foreach (['month', 'year'] as $int) {
+                $id = $vp[$int] ?? null;
+                if (! $id) { continue; }
+                $item = $sub->items()->where('stripe_price', $id)->first();
+                $wantQ = $int === $interval ? $n : 0;
+                if ($wantQ && ! $item) { $sub->addPrice($id, $wantQ); $sub->refresh(); }
+                elseif ($wantQ && (int) $item->quantity !== $wantQ) { $sub->updateQuantity($wantQ, $id); $sub->refresh(); }
+                elseif (! $wantQ && $item) { $sub->removePrice($id); $sub->refresh(); }
+            }
             return true;
         } catch (\Throwable $e) {
             report($e);

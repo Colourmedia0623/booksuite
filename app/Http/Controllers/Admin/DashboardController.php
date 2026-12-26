@@ -30,6 +30,8 @@ class DashboardController extends Controller
                 if (! empty($p[$int])) { $addonMonthly[$p[$int]] = $key === '_all' ? ($int === 'year' ? round(config('booksuite.addons.all_year') / 12, 2) : (float) config('booksuite.addons.all_month')) : ($int === 'year' ? round(config('booksuite.addons.year') / 12, 2) : (float) config('booksuite.addons.month')); }
             }
         }
+        $vp = \App\Support\Addons::venuePrices();
+        $venueMonthly = array_filter([($vp['month'] ?? '') => (float) config('booksuite.extra_venue.month'), ($vp['year'] ?? '') => round(config('booksuite.extra_venue.year') / 12, 2)], fn ($v, $k) => $k !== '', ARRAY_FILTER_USE_BOTH);
         $items = DB::table('subscription_items')->whereIn('subscription_id', $subs->pluck('id'))->get()->groupBy('subscription_id');
         $mrr = 0.0;
         $byPlan = array_fill_keys(array_keys($plans), 0);
@@ -39,6 +41,9 @@ class DashboardController extends Controller
             $m = $planId ? $priceMap[$planId] : ['plan' => 'growth', 'monthly' => (float) $plans['growth']['month']];
             $mrr += $m['monthly'] * max(1, (int) $s->quantity);
             $mrr += $ids->sum(fn ($id) => $addonMonthly[$id] ?? 0);
+            foreach (collect($items->get($s->id, [])) as $it) {
+                if (isset($venueMonthly[$it->stripe_price])) { $mrr += $venueMonthly[$it->stripe_price] * max(1, (int) $it->quantity); }
+            }
             $byPlan[$m['plan']] = ($byPlan[$m['plan']] ?? 0) + 1;
         }
         $payingIds = $subs->pluck('restaurant_id')->unique();

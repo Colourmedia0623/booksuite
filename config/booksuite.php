@@ -49,6 +49,8 @@ return [
     // Add-on modules, excluding VAT: every plan includes these; each other module is extra, all of them capped.
     // Plans in all_with include every module, so they carry no add-on lines.
     'addons' => ['included' => ['catering', 'fulfilment'], 'all_with' => ['pro'], 'all_with_also' => ['Gift vouchers', 'Hamper / gift box builder', 'Till (POS)'], 'month' => 10, 'year' => 100, 'all_month' => 99, 'all_year' => 990],
+    // Pro covers a group of venues: the first is in the plan, each other venue in the group is this much (excluding VAT).
+    'extra_venue' => ['month' => 49, 'year' => 490],
     'plans' => [
         'starter' => [
             'name' => 'Starter',
@@ -73,7 +75,7 @@ return [
             'name' => 'Pro',
             'blurb' => 'Every module included: rooms, shop, spa, weddings and more. For hotels, groups and high-volume venues.',
             'month' => 149, 'year' => 1490,
-            'features' => ['Everything in Growth', 'Ticketed events', 'Several venues under one login', 'Guest data export', 'Priority support'],
+            'features' => ['Everything in Growth', 'Ticketed events', 'Several venues under one login: £49 a month for each extra venue', 'Guest data export', 'Priority support'],
             'limits' => ['tables' => null, 'staff' => null, 'tills' => null],
             'allows' => ['floor', 'deposits', 'sms', 'guests', 'waitlist', 'reports', 'events', 'export', 'vouchers', 'ordering', 'delivery', 'kiosk', 'boards', 'tips', 'pos', 'stock'],
             'prices' => ['month' => env('PRICE_PRO_MONTH'), 'year' => env('PRICE_PRO_YEAR')],

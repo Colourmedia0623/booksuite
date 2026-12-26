@@ -89,6 +89,7 @@ class StripeController extends Controller
             if ($was !== '' && str_contains($was, '_live_') !== str_contains($d['stripe_secret'], '_live_')) {
                 foreach (array_keys(Platform::CONFIG) as $k) { if (str_starts_with($k, 'price_')) { Platform::put($k, null); } }
                 Platform::put('price_addons', null);
+                Platform::put('price_extra_venue', null);
             }
             Platform::put('stripe_secret', $d['stripe_secret']);
             session()->flash('stripe_account', $acct->settings->dashboard->display_name ?? $acct->business_profile->name ?? $acct->id);
@@ -175,6 +176,17 @@ class StripeController extends Controller
             }
         }
         Platform::put('price_addons', json_encode($addons));
+        // Extra venues on Pro: one product, a monthly and a yearly price, billed by quantity.
+        $vp = \App\Support\Addons::venuePrices();
+        foreach (['month', 'year'] as $int) {
+            if (! empty($vp[$int]) || ! ($amount = (int) config('booksuite.extra_venue.' . $int))) { continue; }
+            $vp['product'] ??= $stripe->products->create(['name' => 'BookSuite Pro: extra venue', 'description' => 'Each extra venue in a group on the Pro plan.', 'metadata' => ['booksuite_extra_venue' => 1]])->id;
+            $price = $stripe->prices->create(['product' => $vp['product'], 'currency' => 'gbp', 'unit_amount' => $amount * 100,
+                'recurring' => ['interval' => $int], 'tax_behavior' => 'exclusive', 'lookup_key' => 'booksuite_extra_venue_' . $int, 'transfer_lookup_key' => true]);
+            $vp[$int] = $price->id;
+            $made++;
+        }
+        Platform::put('price_extra_venue', json_encode($vp));
         // Pro setup: a one-off fee, charged with the first payment.
         if (! config('booksuite.setup_price') && ($fee = (int) config('booksuite.setup.pro.price'))) {
             $product = $stripe->products->create(['name' => 'BookSuite Pro setup', 'description' => config('booksuite.setup.pro.blurb'), 'metadata' => ['booksuite_setup' => 'pro']]);
