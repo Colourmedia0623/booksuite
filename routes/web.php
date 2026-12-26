@@ -691,6 +691,7 @@ Route::middleware('auth')->group(function () {
             Route::get('/billing', [BillingController::class, 'index'])->name('billing');
             Route::post('/billing/checkout', [BillingController::class, 'checkout'])->name('billing.checkout');
             Route::post('/billing/portal', [BillingController::class, 'portal'])->name('billing.portal');
+            Route::post('/billing/plan', [BillingController::class, 'changePlan'])->name('billing.plan');
         });
     });
 

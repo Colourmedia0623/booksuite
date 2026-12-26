@@ -21,6 +21,7 @@
     <div class="notice notice-ok" style="max-width:760px">Your <b>Pro</b> plan includes every module. Switch on whichever you need; your bill stays the same.</div>
   @else
     <div class="notice" style="max-width:760px">Tables and Fulfilment come with every plan. Other modules are <b>£{{ $each }} a month each</b> (excluding VAT), or <b>all of them come with Pro</b> at £{{ $proP }} a month. @if ($paidN) You have {{ $paidN }} add-on {{ $paidN === 1 ? 'module' : 'modules' }}: <b>£{{ $AD::cost($paidN) }} a month</b>.@endif Add or remove one any time; your next bill changes to match.</div>
+    @include('partials.pro-cheaper')
   @endif
 @endunless
 <div class="mod-grid">

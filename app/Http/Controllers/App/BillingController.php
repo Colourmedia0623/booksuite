@@ -43,6 +43,29 @@ class BillingController extends Controller
         ]);
     }
 
+    /** Move a running subscription to another plan, at the same interval; add-on lines follow (none on Pro). */
+    public function changePlan(Request $request, Restaurant $restaurant)
+    {
+        $d = $request->validate(['plan' => 'required|in:' . implode(',', array_keys(config('booksuite.plans')))]);
+        $sub = $restaurant->subscription('default');
+        if (! $sub || ! $sub->valid()) {
+            return back()->with('warn', 'Choose a plan below first.');
+        }
+        $interval = \App\Support\Addons::interval($restaurant);
+        $price = config("booksuite.plans.{$d['plan']}.prices.{$interval}");
+        if (! $price) {
+            return back()->with('warn', 'That plan isn’t available to buy yet.');
+        }
+        try {
+            $sub->swap(array_merge([$price], \App\Support\Addons::priceIds($restaurant, $interval, $d['plan'])));
+        } catch (\Throwable $e) {
+            report($e);
+            return back()->with('warn', 'We couldn’t change your plan just now. Please try again, or contact us.');
+        }
+        $name = config("booksuite.plans.{$d['plan']}.name");
+        return back()->with('ok', 'You’re now on ' . $name . '.' . (\App\Support\Addons::coversAll($d['plan']) ? ' Every module is included.' : '') . ' Your next bill changes to match.');
+    }
+
     public function portal(Restaurant $restaurant)
     {
         return $restaurant->redirectToBillingPortal(route('app.billing', $restaurant));

@@ -5,6 +5,7 @@
       <div class="price">£{{ $p['month'] }}<small>/month</small></div>
       <p class="muted">{{ $p['blurb'] }}</p>
       <ul>@foreach ($p['features'] as $f)<li>{{ $f }}</li>@endforeach</ul>
+      @include('partials.plan-modules', ['key' => $key])
       <a class="btn {{ ! empty($p['popular']) ? 'btn-grad' : 'btn-ghost' }} btn-block" href="{{ config('booksuite.app_url') }}/signup?plan={{ $key }}">Start free trial</a>
     </div>
   @endforeach

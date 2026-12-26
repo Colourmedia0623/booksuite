@@ -9,8 +9,17 @@
     <h2>Free access</h2><p>{{ $r->source === 'gdg' ? 'BookSuite is included with your Green Dining Guide Premium plan.' : 'Your account has free access.' }}</p>
   @elseif ($sub && $sub->valid())
     <div class="card-head"><h2>Your plan</h2><span class="badge badge-confirmed">{{ $sub->onTrial() ? 'Trial' : ($sub->onGracePeriod() ? 'Cancelled, ends ' . $sub->ends_at->format(\App\Support\Region::fmt('j M')) : 'Active') }}</span></div>
-    <p>Change plan, update your card or download invoices in the billing portal.</p>
+    @php $cur = $r->subscribedPlan(); @endphp
+    <p>You’re on <b>{{ config('booksuite.plans.' . $cur . '.name') }}</b>. Update your card, download invoices or cancel in the billing portal.</p>
     <form method="post" action="{{ route('app.billing.portal', $r) }}">@csrf<button class="btn btn-primary">Manage billing</button></form>
+    <h3 style="margin:20px 0 8px">Change plan</h3>
+    <div class="row" style="gap:8px;flex-wrap:wrap">
+      @foreach ($plans as $pk => $pp)
+        @continue($pk === $cur)
+        <form method="post" action="{{ route('app.billing.plan', $r) }}" onsubmit="return confirm('Switch to {{ $pp['name'] }}? Your next bill changes to match, part-month included.')">@csrf<input type="hidden" name="plan" value="{{ $pk }}">
+          <button class="btn btn-ghost">Switch to {{ $pp['name'] }} (£{{ $pp['month'] }} a month{{ \App\Support\Addons::coversAll($pk) ? ', every module included' : '' }})</button></form>
+      @endforeach
+    </div>
   @else
     <h2>{{ $r->trial_ends_at?->isFuture() ? 'You’re on a free trial until ' . $r->trial_ends_at->format(\App\Support\Region::fmt('j F')) : 'Your free trial has ended' }}</h2>
     <p class="muted">Choose a plan to keep taking bookings. No commission per booking, ever. Cancel any time.</p>
@@ -25,6 +34,7 @@
     @else
     <p style="margin:0">@if ($nAdd){{ collect($addons)->map(fn ($k) => \App\Support\Modules::name($k))->join(', ', ' and ') }}: <b>£{{ \App\Support\Addons::cost($nAdd) }} a month</b>{{ \App\Support\Addons::allPrice($nAdd) ? ' (all modules price)' : '' }} on Starter or Growth. <b>Pro includes them all.</b>@else None yet. Tables and Fulfilment come with every plan.@endif
       Other modules are £{{ config('booksuite.addons.month') }} a month each on Starter and Growth, and all included with Pro. <a href="{{ route('app.settings.modules', $r) }}">Add or remove modules →</a></p>
+    @include('partials.pro-cheaper')
     @endif
   </div>
 @endunless
@@ -47,6 +57,7 @@
         <div class="price">£{{ $p['month'] }}<small>/month</small></div>
         <p class="muted">{{ $p['blurb'] }}</p>
         <ul>@foreach ($p['features'] as $f)<li>{{ $f }}</li>@endforeach</ul>
+        @include('partials.plan-modules', ['key' => $key])
         <form method="post" action="{{ route('app.billing.checkout', $r) }}" style="display:flex;gap:8px;flex-wrap:wrap">@csrf
           <input type="hidden" name="plan" value="{{ $key }}"><input type="hidden" name="setup" value="self" data-setup>
           <button class="btn {{ ! empty($p['popular']) ? 'btn-grad' : 'btn-primary' }}" name="interval" value="month" @disabled(! $stripeOn)>Monthly</button>
