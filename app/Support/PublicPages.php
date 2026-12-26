@@ -33,6 +33,38 @@ class PublicPages
         return $out;
     }
 
+    /**
+     * The links to put on the business's Google profile (Search and Maps), by the box Google asks for each in:
+     * [[google box, what it does, url]]. Only for the modules switched on.
+     */
+    public static function google(Restaurant $r): array
+    {
+        $out = [];
+        $first = fn (string $key) => Modules::on($r, $key) ? (self::pages($r, $key)[0][0][1] ?? null) : null;
+        if ($u = $first('catering')) {
+            $out[] = ['Reservations', 'Diners tap “Reserve a table” and land on your booking page.', $u];
+            $out[] = ['Menu', 'Your menu, from Google’s “Menu” button.', route('public.menu', $r)];
+        }
+        if ($u = $first('fulfilment')) {
+            $out[] = ['Order ahead', 'For collection orders. If you deliver, put the same link under Delivery too.', $u];
+        }
+        foreach (['spa', 'golf', 'facilities', 'activities'] as $k) {
+            if ($u = $first($k)) {
+                $out[] = ['Appointments', 'Customers book ' . strtolower(Modules::name($k)) . ' times straight from Google. Google takes one appointments link: use the one you most want booked.', $u];
+            }
+        }
+        if ($u = $first('accommodation')) {
+            $out[] = ['Website, or a post', 'Google shows hotel room prices through its own booking partners, so put your room booking page as your website link or in a Google post.', $u];
+        }
+        if ($u = $first('lets')) {
+            $out[] = ['Website, or a post', 'For holiday lets, use your property search as your website link or in a Google post.', $u];
+        }
+        if ($u = $first('shop')) {
+            $out[] = ['Website, or Products', 'Your shop: as your website link, or a link on each product you add to Google.', $u];
+        }
+        return $out;
+    }
+
     /** @return array{0: array, 1: array} customer pages, admin links */
     /** $demo: for showing off, only pages with something on them, and account pages opened as a made-up customer. */
     private static function pages(Restaurant $r, string $key, bool $demo = false): array
