@@ -53,7 +53,7 @@ return [
             'name' => 'Starter',
             'blurb' => 'For cafés, shops and small venues getting started with online bookings and orders.',
             'month' => 29, 'year' => 290,
-            'features' => ['Online bookings from your website', 'Diary and timeline', 'Up to 15 tables', 'Email confirmations and reminders', 'Printable day sheet', '2 staff logins'],
+            'features' => ['Unlimited covers', 'No booking or cover fees, ever', 'Online bookings from your website', 'Diary and timeline', 'Up to 15 tables', 'Email confirmations and reminders', 'Printable day sheet', '2 staff logins'],
             'limits' => ['tables' => 15, 'staff' => 2, 'tills' => 1],
             'allows' => [],
             'prices' => ['month' => env('PRICE_STARTER_MONTH'), 'year' => env('PRICE_STARTER_YEAR')],
