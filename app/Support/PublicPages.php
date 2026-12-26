@@ -190,5 +190,28 @@ class PublicPages
         }
     }
 
+    /** A feature page's live demo: [label, url], from the Live demos list; null for features staff use behind sign-in. */
+    public static function featureDemo(string $feature): ?array
+    {
+        if ($feature === 'till') {
+            $r = TillDemo::restaurant();
+            if (! $r) { return null; }
+            $root = url('/');
+            \Illuminate\Support\Facades\URL::forceRootUrl(config('booksuite.app_url'));
+            try { return ['Try the till (PIN ' . TillDemo::PIN . ')', route('demo.till')]; } finally { \Illuminate\Support\Facades\URL::forceRootUrl($root); }
+        }
+        $map = [
+            'online-bookings' => ['tables', 'Book a table'], 'deposits' => ['tables', 'Book a table'], 'availability-rules' => ['tables', 'Book a table'],
+            'waitlist' => ['tables', 'waitlist'], 'events' => ['tables', 'events'], 'gift-vouchers' => ['tables', 'Gift vouchers'],
+            'menus' => ['tables', 'Menu'], 'self-serve-ordering' => ['fulfilment', 'Order'],
+        ];
+        if (! isset($map[$feature])) { return null; }
+        [$mod, $want] = $map[$feature];
+        foreach (self::siteDemos()[$mod]['pages'] ?? [] as $pg) {
+            if (stripos($pg[0], $want) !== false) { return [$pg[0], $pg[1]]; }
+        }
+        return null;
+    }
+
     public static function forgetDemos(): void { Cache::forget('module_demo_ids'); }
 }

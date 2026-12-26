@@ -14,7 +14,9 @@
       <p class="x-eyebrow"><span class="x-tag">@include('partials.icon', ['name' => $f['icon']])</span> {{ $f['name'] }}</p>
       <h1>{{ $f['title'] }}</h1>
       <p class="x-lead">{{ $f['lead'] }}</p>
-      <div class="x-ctas"><a class="btn btn-grad btn-lg" href="{{ $app }}/signup">Start free trial</a><a class="btn btn-ghost btn-lg" href="{{ $site }}/contact">Book a demo</a></div>
+      @php $live = \App\Support\PublicPages::featureDemo($f['slug']); @endphp
+      <div class="x-ctas"><a class="btn btn-grad btn-lg" href="{{ $app }}/signup">Start free trial</a>@if ($live)<a class="btn btn-ghost btn-lg" href="{{ $live[1] }}" target="_blank" rel="noopener">See it live ↗</a>@endif<a class="btn btn-ghost btn-lg" href="{{ $site }}/contact">Book a demo</a></div>
+      @if ($live)<p class="x-live-note">{{ $live[0] }}: a working demo, nothing to sign up for.</p>@endif
     </div>
     <div class="x-hero-art">
       @include('public.partials.ph', ['key' => $f['img'], 'ratio' => '7 / 5', 'eager' => true])
