@@ -63,7 +63,7 @@
   var party = f.querySelector('[data-party]'), sum = f.querySelector('[data-wlsum]'), date = f.querySelector('[name=date]');
   function show() {
     var d = date.value ? new Date(date.value + 'T12:00:00') : null;
-    sum.textContent = (+party.value || 1) + ((+party.value || 1) === 1 ? ' guest' : ' guests') + (d ? ' · ' + d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' }) : '');
+    sum.textContent = (+party.value || 1) + ((+party.value || 1) === 1 ? ' guest' : ' guests') + (d ? ' · ' + d.toLocaleDateString(document.documentElement.lang || 'en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) : '');
   }
   f.querySelectorAll('[data-pp]').forEach(function (b) { b.addEventListener('click', function () { party.value = Math.max(1, Math.min(99, (+party.value || 1) + +b.dataset.pp)); show(); }); });
   party.addEventListener('input', show); date.addEventListener('input', show);
