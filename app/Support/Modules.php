@@ -24,7 +24,7 @@ class Modules
             ['functions'], []],
         'weddings' => ['Weddings', 'Weddings from enquiry to the big day: proposals, a portal where couples pay on their own timeline, choose add-ons and keep their guest list, checklist and budget, a floor and seating planner, and event orders for each team.', 'heart',
             ['weddings'], []],
-        'shop' => ['Shop', 'An online shop apart from your menus: products with sizes and photos, collections, several shops, delivery by post, discount codes and gift vouchers, reviews, inventory, picking and dispatch.', 'gift',
+        'shop' => ['Shop', 'An online shop apart from your menus: products with sizes and photos, collections, several shops, build-your-own hampers and gift boxes, delivery by post, discount codes and gift vouchers, reviews, inventory, picking and dispatch.', 'gift',
             ['shop'], []],
         'loyalty' => ['Loyalty', 'Loyalty cards with stamps, points or both: printed cards staff scan or stamp, or a card in the guest’s online account. Earned at the till, on online orders and stays, and used at the till.', 'heart',
             ['loyalty'], []],

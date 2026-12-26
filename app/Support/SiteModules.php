@@ -35,7 +35,7 @@ class SiteModules
         ],
         'shop' => [
             'name' => 'Shop', 'colour' => '#a3794c', 'mock' => 'shop',
-            'kicker' => 'Delis, farm shops and gift hampers',
+            'kicker' => 'Delis, farm shops and build-your-own hampers',
             'title' => 'An online shop that knows what’s on your shelves',
             'lead' => 'Sell your products online for collection, local delivery or by post, with stock shared with your till. Hampers customers make up themselves, ready-made gifts with their own messages and dispatch dates, and packing slips ready to print.',
             'points' => [
@@ -43,7 +43,7 @@ class SiteModules
                 ['Hampers made their way', 'Customers choose a basket or tray, fill it from your collections up to its size, then add a ribbon and a gift card. Or buy one you’ve made up already.'],
                 ['Gifts sent where they need to go', 'Each hamper can have its own gift message, address and dispatch date. Orders split into parcels, with packing slips and gift labels to print.'],
             ],
-            'list' => ['Several shops', 'Collections and photos', 'Collection, delivery and post', 'Make-your-own hampers', 'Kits and bundles', 'Gift messages and dispatch dates', 'Several addresses in one order', 'Discount codes and gift vouchers', 'Reviews', 'Stock shared with the till', 'Packing slips and labels'],
+            'list' => ['Several shops', 'Collections and photos', 'Collection, delivery and post', 'Build your own hampers and gift boxes', 'Kits and bundles', 'Gift messages and dispatch dates', 'Several addresses in one order', 'Discount codes and gift vouchers', 'Reviews', 'Stock shared with the till', 'Packing slips and labels'],
         ],
         'accommodation' => [
             'name' => 'Accommodation', 'colour' => '#5e85a0', 'mock' => 'accommodation',
