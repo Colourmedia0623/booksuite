@@ -15,6 +15,7 @@
 
   <h2 id="t2">2. The service</h2>
   <p>BookSuite is online software for hospitality businesses to take and manage bookings, orders and payments: tables, rooms and holiday lets, takeaway, collection and delivery orders, an online shop, spa, golf, courts and other leisure bookings, events and tickets, conferences and weddings, gift vouchers, memberships and loyalty, a till, stock, staff rotas and tips, guest records, marketing, reports and related tools, with booking pages for your guests (the “service”). The service is split into modules. The features and modules you can use depend on your plan and the add-ons you choose, as described on our <a href="{{ $site }}/pricing">pricing page</a>.</p>
+  <p>BookSuite works in an up-to-date web browser on any tablet, Mac or PC, so you don’t need special hardware or software to install. You need a working internet connection, and you’re responsible for your own devices and connection.</p>
 
   <h2 id="t3">3. Your account</h2>
   <ul>
