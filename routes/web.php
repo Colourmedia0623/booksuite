@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\Route;
 /* Marketing site */
 Route::get('/', [SiteController::class, 'home'])->name('home');
 Route::get('/pricing', [SiteController::class, 'pricing'])->name('pricing');
+Route::get('/demos', [SiteController::class, 'demos'])->name('site.demos');
 foreach (SiteController::PAGES as $page) {
     Route::get('/' . $page, [SiteController::class, 'page'])->name($page);
 }

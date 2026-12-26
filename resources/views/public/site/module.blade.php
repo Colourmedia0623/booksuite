@@ -13,7 +13,7 @@
       <span class="s2-label" data-rv><a href="{{ $site }}/#modules">Modules</a> / {{ $m['name'] }}</span>
       <h1 class="s2-display" data-rv>{{ $m['title'] }}</h1>
       <p class="s2-hero-p" data-rv>{{ $m['lead'] }}</p>
-      <div class="s2-hero-btns" data-rv><a class="s2-pill s2-pill-light" href="{{ $site }}/contact">Book a demo</a><a class="s2-pill s2-pill-line" href="#how">How it works</a></div>
+      <div class="s2-hero-btns" data-rv><a class="s2-pill s2-pill-light" href="{{ $site }}/contact">Book a demo</a><a class="s2-pill s2-pill-line" href="#how">How it works</a>@php $liveDemo = \App\Support\PublicPages::siteDemos()[$m['slug']]['pages'] ?? []; @endphp @if ($liveDemo)<a class="s2-pill s2-pill-line" href="{{ $site }}/demos#{{ $m['slug'] }}">See it live</a>@endif</div>
     </div>
     @include('public.site.pic', ['class' => 's2-phero-pic', 'colour' => $m['colour'], 'mock' => $m['mock'], 'photo' => $heroBg ? null : 'module-' . $m['slug'], 'alt' => $m['name'], 'eager' => true, 'attrs' => 'data-rv data-float'])
   </div>

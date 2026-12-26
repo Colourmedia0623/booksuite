@@ -41,6 +41,7 @@
         <button type="button" data-s2sub="mods"><span class="s2-dot" style="background:#c9727a"></span>Modules<small>{{ ucfirst(\App\Support\SiteModules::countWord()) }}, from tables to tee times</small><i></i></button>
         <button type="button" data-s2sub="secs"><span class="s2-dot" style="background:#5e85a0"></span>Who it’s for<small>From cafés to resorts</small><i></i></button>
         <a href="{{ $site }}/marketing"><span class="s2-dot" style="background:#d4848a"></span>Guest marketing<small>Campaigns and automatic emails</small></a>
+        <a href="{{ $site }}/demos"><span class="s2-dot" style="background:#a3794c"></span>Live demos<small>Try every module as a customer would</small></a>
         <a href="{{ $site }}/pricing"><span class="s2-dot" style="background:#c49a55"></span>Pricing<small>Plans and modules</small></a>
         <a href="{{ $site }}/support"><span class="s2-dot" style="background:#4f7a5a"></span>Support<small>Help articles and requests</small></a>
         <button type="button" data-s2sub="co"><span class="s2-dot" style="background:#b98580"></span>About us<small>Our story and more</small><i></i></button>
@@ -81,7 +82,7 @@
       <p>Bookings, rooms, spa, golf, events and members for independent hospitality. No booking fees.</p>
       <p><a href="mailto:{{ $co['email'] }}">{{ $co['email'] }}</a>@if (! empty($co['phone']))<br><a href="tel:+44{{ ltrim(preg_replace('/\D/', '', $co['phone']), '0') }}">{{ $co['phone'] }}</a>@endif</p>
     </div>
-    <div><h4>Modules</h4>@foreach ($mods as $k => $m)<a href="{{ $site }}/modules/{{ $k }}">{{ $m['name'] }}</a>@endforeach</div>
+    <div><h4>Modules</h4>@foreach ($mods as $k => $m)<a href="{{ $site }}/modules/{{ $k }}">{{ $m['name'] }}</a>@endforeach<a href="{{ $site }}/demos"><b>Live demos</b></a></div>
     <div><h4>Who it’s for</h4>@foreach ($secs as $k => $x)<a href="{{ $site }}/for/{{ $k }}">{{ $x['short'] }}</a>@endforeach<a href="{{ $site }}/marketing">Guest marketing</a><a href="{{ $site }}/green-dining-guide">Green Dining Guide</a></div>
     <div><h4>Company</h4><a href="{{ $site }}/about">About</a><a href="{{ $site }}/pricing">Pricing</a><a href="{{ $site }}/features">All features</a><a href="{{ $site }}/support">Support centre</a><a href="{{ $site }}/help">Help and FAQs</a><a href="{{ $site }}/contact">Contact</a><a href="{{ $app }}/login">Log in</a></div>
     <div><h4>Legal</h4><a href="{{ $site }}/privacy">Privacy policy</a><a href="{{ $site }}/terms">Terms of service</a><a href="{{ $site }}/dpa">Data processing agreement</a><a href="{{ $site }}/cookies">Cookies</a></div>

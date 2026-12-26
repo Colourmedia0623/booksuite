@@ -28,6 +28,9 @@ class SiteController extends Controller
     ];
 
     public function home() { return view('public.home', ['plans' => config('booksuite.plans')]); }
+    /** Live demos: every module, opened on a demo business's own customer pages. */
+    public function demos() { return view('public.site.demos', ['demos' => \App\Support\PublicPages::siteDemos()]); }
+
     public function pricing() { return view('public.pricing', ['plans' => config('booksuite.plans')]); }
 
     public function page(Request $request)
@@ -89,7 +92,7 @@ class SiteController extends Controller
     public function sitemap()
     {
         $site = config('booksuite.site_url');
-        $urls = array_merge([''], ['pricing', 'marketing', 'support'], self::PAGES,
+        $urls = array_merge([''], ['pricing', 'demos', 'marketing', 'support'], self::PAGES,
             array_map(fn ($k) => 'support/' . $k, array_keys(\App\Support\SupportArticles::TOPICS)), array_map(fn ($k, $a) => 'support/' . $a[0] . '/' . $k, array_keys(\App\Support\SupportArticles::ARTICLES), \App\Support\SupportArticles::ARTICLES),
             array_map(fn ($k) => 'modules/' . $k, array_keys(\App\Support\SiteModules::MODULES)), array_map(fn ($k) => 'for/' . $k, array_keys(\App\Support\SiteModules::SECTORS)), array_map(fn ($k) => 'features/' . $k, array_keys(\App\Support\Features::ALL)));
         $xml = '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">';

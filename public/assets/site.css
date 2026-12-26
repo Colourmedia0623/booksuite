@@ -743,3 +743,19 @@ body.s2 { background: #faf6f2; color: #2b2f27; }
   .s2-planner-phone img { max-width: 280px; }
 }
 @media (max-width: 520px) { .s2-planner-inc { grid-template-columns: 1fr; } }
+
+/* Shop and holiday lets product pictures. */
+.ui-shopgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ui-shopgrid p { margin: 0; background: #faf6f2; border-radius: 10px; padding: 8px; position: relative; }
+.ui-shopgrid p i { display: block; height: 42px; border-radius: 8px; margin-bottom: 6px; }
+.ui-shopgrid p b, .ui-shopgrid p span { display: block; }
+.ui-shopgrid p span { color: #8e9283; font-size: 11px; }
+.ui-shopgrid p em { position: absolute; right: 8px; bottom: 8px; font-style: normal; font-size: 10.5px; font-weight: 700; color: #a3794c; }
+.ui-shopgrid p.in { box-shadow: inset 0 0 0 1.5px #a3794c; }
+.ui-shopbar { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 11px; color: #575d50; }
+.ui-shopfill { flex: 1; height: 6px; border-radius: 3px; background: #f0ebe5; overflow: hidden; }
+.ui-shopfill i { display: block; height: 100%; background: #a3794c; }
+.ui-lets p { display: flex; align-items: center; gap: 10px; margin: 0 0 8px; padding: 8px; background: #faf6f2; border-radius: 10px; }
+.ui-lets p i { width: 46px; height: 38px; border-radius: 8px; flex-shrink: 0; }
+.ui-lets p span { flex: 1; min-width: 0; }
+.ui-lets p span b, .ui-lets p span small { display: block; }

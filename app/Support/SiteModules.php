@@ -31,6 +31,18 @@ class SiteModules
             ],
             'list' => ['QR table ordering', 'Click and collect', 'Delivery by postcode', 'Self-serve kiosk', 'Order-number screen', 'Kitchen board', 'Same till and stock'],
         ],
+        'shop' => [
+            'name' => 'Shop', 'colour' => '#a3794c', 'mock' => 'shop',
+            'kicker' => 'Delis, farm shops and gift hampers',
+            'title' => 'An online shop that knows what’s on your shelves',
+            'lead' => 'Sell your products online for collection, local delivery or by post, with stock shared with your till. Hampers customers make up themselves, ready-made gifts with their own messages and dispatch dates, and packing slips ready to print.',
+            'points' => [
+                ['One stock count, everywhere', 'The same products and stock on your shelves, your till and your website. Sell the last jar in the shop and it shows as sold out online.'],
+                ['Hampers made their way', 'Customers choose a basket or tray, fill it from your collections up to its size, then add a ribbon and a gift card. Or buy one you’ve made up already.'],
+                ['Gifts sent where they need to go', 'Each hamper can have its own gift message, address and dispatch date. Orders split into parcels, with packing slips and gift labels to print.'],
+            ],
+            'list' => ['Several shops', 'Collections and photos', 'Collection, delivery and post', 'Make-your-own hampers', 'Kits and bundles', 'Gift messages and dispatch dates', 'Several addresses in one order', 'Discount codes and gift vouchers', 'Reviews', 'Stock shared with the till', 'Packing slips and labels'],
+        ],
         'accommodation' => [
             'name' => 'Accommodation', 'colour' => '#5e85a0', 'mock' => 'accommodation',
             'kicker' => 'Hotels, B&Bs, cottages and glamping',
@@ -42,6 +54,18 @@ class SiteModules
                 ['Rooms, and everything else', 'Hotel rooms, cottages, apartments, lodges, caravans, glamping and pitches, each with their own prices, photos and rules.'],
             ],
             'list' => ['Lowest price calendar', 'Deposits and payments', 'Extras and packages', 'Front desk', 'Housekeeping lists', 'Charge to room', 'Airbnb, Booking.com and Vrbo sync', 'Several restaurants per hotel'],
+        ],
+        'lets' => [
+            'name' => 'Holiday lets', 'colour' => '#6d8f7a', 'mock' => 'lets',
+            'kicker' => 'Cottages and letting agencies',
+            'title' => 'Holiday cottages, booked direct',
+            'lead' => 'A property search for your own website, short breaks and seasons, a rates calendar, and owners paid their share with statements. For a single cottage or an agency with hundreds.',
+            'points' => [
+                ['Search and book on your site', 'Guests search by dates, people and dogs, see what’s free and the price, and book and pay a deposit without leaving your website.'],
+                ['Rates and rules in one calendar', 'Seasons, short breaks, changeover days and minimum stays, set once and applied to every booking.'],
+                ['Owners paid, with statements', 'Commission worked out on each stay, payouts recorded, and a statement for every owner.'],
+            ],
+            'list' => ['Property search', 'Short breaks', 'Seasonal rates', 'Changeover days', 'Deposits and balances', 'Owners and commission', 'Owner statements', 'Website widgets'],
         ],
         'conferencing' => [
             'name' => 'Conferencing', 'colour' => '#c49a55', 'mock' => 'conferencing',
@@ -201,7 +225,7 @@ class SiteModules
             'name' => 'Delicatessens', 'short' => 'Delis', 'colour' => '#c9727a', 'mock' => 'fulfilment',
             'title' => 'The counter, the café and click and collect',
             'lead' => 'Sell from the counter and the shelves on one till, take orders for collection, run a few tables, and sell hampers and gift vouchers online.',
-            'modules' => ['fulfilment', 'tables', 'loyalty'],
+            'modules' => ['shop', 'fulfilment', 'tables', 'loyalty'],
             'benefits' => [
                 ['One till for everything', 'Counter, shelves and café on one till, with staff PINs and end-of-day reports.'],
                 ['Click and collect', 'Your own ordering page for platters, hampers and lunch orders, with the collection times you choose.'],
@@ -213,7 +237,7 @@ class SiteModules
             'name' => 'Farm shops', 'short' => 'Farm shops', 'colour' => '#46553c', 'mock' => 'tables',
             'title' => 'The shop, the café and the things to do',
             'lead' => 'Run the shop and café on one till, take café bookings, sell collection orders and boxes, and book activities like pick-your-own, tours and workshops.',
-            'modules' => ['tables', 'fulfilment', 'activities', 'loyalty', 'conferencing'],
+            'modules' => ['shop', 'tables', 'fulfilment', 'activities', 'loyalty', 'conferencing'],
             'benefits' => [
                 ['Shop and café together', 'One till, one stock list and one set of reports for the shop and the café.'],
                 ['Orders for collection', 'Veg boxes, meat boxes and Christmas orders, collected at the times you set.'],
@@ -249,7 +273,7 @@ class SiteModules
             'name' => 'B&Bs, cottages and holiday lets', 'short' => 'B&Bs & accommodation', 'colour' => '#6f93ab', 'mock' => 'accommodation',
             'title' => 'Small places, big on direct bookings',
             'lead' => 'A lovely booking page for your rooms, cottages, lodges or pitches, calendar sync with the big sites, and simple tools for the day.',
-            'modules' => ['accommodation', 'activities', 'tables'],
+            'modules' => ['accommodation', 'lets', 'activities', 'tables'],
             'benefits' => [
                 ['Your own booking page', 'Photos, beds, dogs, cots and features, with the lowest price on each date.'],
                 ['No double bookings', 'Calendar sync with Airbnb, Booking.com and Vrbo.'],

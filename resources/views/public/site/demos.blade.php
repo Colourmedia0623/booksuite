@@ -1,0 +1,51 @@
+@extends('layouts.site')
+@section('title', 'Live demos · BookSuite')
+@section('description', 'Try every part of BookSuite as your customers would: table bookings, online ordering, shops and hampers, rooms, holiday lets, weddings, spa, golf and more.')
+@section('content')
+@php $site = config('booksuite.site_url'); @endphp
+<div class="page-head x-banner center" style="{{ \App\Support\SiteImages::banner('banner-pricing', 'home-cta') }}">
+  <p class="eyebrow">Live demos</p>
+  <h1>Try it as your customers would.</h1>
+  <p class="sub">Every page below is a real BookSuite page from one of our demo businesses. Book a table, fill a hamper or search for a room. Payments are in test mode, so nothing is ever charged.</p>
+</div>
+<section class="section" style="padding-top:24px">
+  <div class="dm-grid">
+    @foreach ($demos as $slug => $d)
+      @php $m = $d['module']; @endphp
+      <article class="dm-card" id="{{ $slug }}" style="--c:{{ $m['colour'] }}">
+        <div class="dm-top">
+          <span class="dm-dot"></span>
+          <div><h2>{{ $m['name'] }}</h2><p class="dm-kick">{{ $m['kicker'] }}</p></div>
+        </div>
+        @if ($d['pages'])
+          <ul class="dm-list">
+            @foreach ($d['pages'] as $pg)
+              <li><a href="{{ $pg[1] }}" target="_blank" rel="noopener"><span>{{ $pg[0] }}</span><i aria-hidden="true">↗</i></a></li>
+            @endforeach
+          </ul>
+          <p class="dm-biz">Demo business: {{ $d['biz']->name }}</p>
+        @else
+          <p class="dm-soon">A live demo is on its way. <a href="{{ $site }}/contact">Book a demo</a> and we’ll show you round.</p>
+        @endif
+        <a class="dm-more" href="{{ $site }}/modules/{{ $slug }}">About {{ $m['name'] }} →</a>
+      </article>
+    @endforeach
+  </div>
+  <p class="center" style="margin-top:28px"><a class="s2-pill s2-pill-light" href="{{ config('booksuite.app_url') }}/signup">Start a free trial</a> <a class="s2-pill s2-pill-line" href="{{ $site }}/contact">Book a demo</a></p>
+</section>
+<style>
+.dm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 20px; align-items: start; }
+.dm-card { background: #fff; border-radius: 20px; padding: 22px; border: 1px solid #ece6dd; border-top: 5px solid var(--c); display: flex; flex-direction: column; scroll-margin-top: 90px; }
+.dm-top { display: flex; gap: 12px; align-items: flex-start; margin-bottom: 12px; }
+.dm-dot { width: 14px; height: 14px; border-radius: 50%; background: var(--c); margin-top: 8px; flex-shrink: 0; }
+.dm-card h2 { margin: 0; font-size: 22px; }
+.dm-kick { margin: 2px 0 0; color: #6b6f62; font-size: 14px; }
+.dm-list { list-style: none; padding: 0; margin: 0 0 10px; }
+.dm-list li a { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 11px 0; border-top: 1px solid #f0ebe5; color: inherit; text-decoration: none; font-weight: 600; }
+.dm-list li a:hover span { color: var(--c); text-decoration: underline; }
+.dm-list i { font-style: normal; color: var(--c); }
+.dm-biz { font-size: 13px; color: #8e9283; margin: 0 0 12px; }
+.dm-soon { color: #6b6f62; margin: 0 0 12px; }
+.dm-more { margin-top: auto; font-size: 14px; font-weight: 600; color: var(--c); text-decoration: none; }
+</style>
+@endsection

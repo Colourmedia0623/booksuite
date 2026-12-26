@@ -98,11 +98,14 @@ class PublicPages
     {
         $ids = Cache::remember('module_demo_ids', 600, function () {
             $chosen = json_decode((string) Platform::get('module_demos'), true) ?: [];
-            $demoBiz = Restaurant::orderBy('id')->get()->filter(fn ($x) => DemoReset::has($x));
+            $all = Restaurant::orderBy('id')->get();
+            $demoBiz = $all->filter(fn ($x) => DemoReset::has($x));
+            // Then businesses marked as test properties, for modules no demo business has.
+            $testBiz = $all->filter(fn ($x) => ! DemoReset::has($x) && $x->setting('stripe_test') && $x->isLive());
             $out = [];
             foreach (array_keys(Modules::LIST) as $key) {
                 $pick = isset($chosen[$key]) ? (int) $chosen[$key] : null;
-                if ($pick === null) { $pick = $demoBiz->first(fn ($x) => Modules::on($x, $key))?->id; }
+                if ($pick === null) { $pick = $demoBiz->first(fn ($x) => Modules::on($x, $key))?->id ?? $testBiz->first(fn ($x) => Modules::on($x, $key))?->id; }
                 $out[$key] = $pick ?: null;
             }
             return $out;
@@ -116,6 +119,22 @@ class PublicPages
     {
         if (! $demo || ! Modules::on($demo, $key)) { return []; }
         return array_values(array_filter(self::pages($demo, $key)[0], fn ($x) => empty($x[2])));
+    }
+
+    /**
+     * For the marketing site: each module on the site with the demo business's pages for it.
+     * [site slug => ['module' => site module, 'biz' => Restaurant|null, 'pages' => [[label, url]]]]
+     */
+    public static function siteDemos(): array
+    {
+        $demos = self::demos();
+        $out = [];
+        foreach (SiteModules::MODULES as $slug => $m) {
+            $key = $slug === 'tables' ? 'catering' : $slug;
+            $biz = $demos[$key] ?? null;
+            $out[$slug] = ['module' => $m, 'biz' => $biz, 'pages' => $biz ? self::demoPages($key, $biz) : []];
+        }
+        return $out;
     }
 
     public static function forgetDemos(): void { Cache::forget('module_demo_ids'); }
