@@ -72,7 +72,7 @@ return [
         'pro' => [
             'name' => 'Pro',
             'blurb' => 'Every module included: rooms, shop, spa, weddings and more. For hotels, groups and high-volume venues.',
-            'month' => 99, 'year' => 990,
+            'month' => 149, 'year' => 1490,
             'features' => ['Everything in Growth', 'Ticketed events', 'Several venues under one login', 'Guest data export', 'Priority support'],
             'limits' => ['tables' => null, 'staff' => null, 'tills' => null],
             'allows' => ['floor', 'deposits', 'sms', 'guests', 'waitlist', 'reports', 'events', 'export', 'vouchers', 'ordering', 'delivery', 'kiosk', 'boards', 'tips', 'pos', 'stock'],
