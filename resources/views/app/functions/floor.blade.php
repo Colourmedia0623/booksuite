@@ -11,11 +11,28 @@
 @section('content')
 <div class="{{ $f->isWedding() ? 'wd-scope' : '' }}">
 @include('app.functions.tabs')
-<div class="fp" data-fplan data-mode="edit" data-floor='@json($floor)' data-types='@json(\App\Support\FloorPlan::TYPES)' data-fill='@json($fill)'>
+<div class="fp" data-fplan data-mode="edit" data-guests="{{ (int) $f->guests }}" data-floor='@json($floor)' data-types='@json(\App\Support\FloorPlan::TYPES)' data-fill='@json($fill)'>
   <aside class="fp-side card">
-    <h2>Add to the room</h2>
+    @php $isConf = $f->type === 'conference'; $kinds = \App\Support\FloorPlan::typesFor((string) $f->type); $want = $isConf ? 'c' : ($f->isWedding() ? 'w' : null); @endphp
+    @if ($isConf || ! $f->isWedding())
+      <h2>Quick layouts</h2>
+      <p class="muted" style="font-size:12.5px;margin:-4px 0 8px">Sets out the room for {{ $f->guests }} {{ $isConf ? 'delegates' : 'guests' }}, with the front at the top. Then move anything you like.</p>
+      <div class="fp-layouts">
+        @foreach (['theatre' => 'Theatre', 'classroom' => 'Classroom', 'boardroom' => 'Boardroom', 'ushape' => 'U-shape', 'cabaret' => 'Cabaret', 'banquet' => 'Banquet'] as $lk => $ll)
+          <button type="button" class="fp-lay" data-fp-layout="{{ $lk }}"><span class="fp-lay-ico fp-lay-{{ $lk }}"></span>{{ $ll }}</button>
+        @endforeach
+      </div>
+      <h2 style="margin-top:16px">Add to the room</h2>
+    @else
+      <h2>Add to the room</h2>
+    @endif
     <div class="fp-palette">
-      @foreach (\App\Support\FloorPlan::TYPES as $k => [$label, $w, $h, $seats])
+      @php $shownMore = false; @endphp
+      @foreach ($kinds as $k => [$label, $w, $h, $seats, $round, $for])
+        @if ($want && ! $shownMore && $for !== $want && $for !== 'a')
+          @php $shownMore = true; @endphp
+          <p class="fp-more muted">{{ $isConf ? 'For weddings and parties' : 'For conferences' }}</p>
+        @endif
         <button type="button" class="fp-add" data-fp-add="{{ $k }}"><span class="fp-ico fp-ico-{{ $k }}"></span>{{ $label }}@if ($seats)<small>{{ $seats }} seats</small>@endif</button>
       @endforeach
     </div>

@@ -2766,6 +2766,21 @@ body.wd-page { background: var(--wd-bg, #dde9f1); color: var(--w-text, #2b3a40);
 .fp-add:hover { border-color: #367a92; } .fp-add small { color: var(--ink-3); font-weight: 500; }
 .fp-ico { width: 26px; height: 18px; border: 2px solid #5d6f76; border-radius: 4px; }
 .fp-ico-round, .fp-ico-poseur, .fp-ico-cake { border-radius: 50%; width: 20px; height: 20px; } .fp-ico-long, .fp-ico-top, .fp-ico-bar { width: 34px; height: 10px; } .fp-ico-dance { background: #c9d6dc; }
+.fp-ico-chairs { width: 34px; height: 8px; border-style: dotted; border-width: 3px; } .fp-ico-classroom { width: 30px; height: 8px; border-bottom-style: dotted; } .fp-ico-board { width: 34px; height: 14px; }
+.fp-ico-lectern, .fp-ico-flip { width: 12px; height: 16px; } .fp-ico-screen { width: 34px; height: 4px; background: #5d6f76; } .fp-ico-reg, .fp-ico-coffee { width: 30px; height: 10px; } .fp-ico-standx { width: 28px; height: 18px; border-style: dashed; }
+.fp-more { grid-column: 1 / -1; margin: 8px 0 0; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+.fp-layouts { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.fp-lay { display: flex; align-items: center; gap: 8px; padding: 8px; border: 1px solid var(--line); border-radius: 10px; background: #fff; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; text-align: left; }
+.fp-lay:hover { border-color: #367a92; }
+.fp-lay-ico { flex: none; width: 22px; height: 18px; background-repeat: no-repeat; background-size: contain; border-top: 3px solid #5d6f76; }
+.fp-lay-theatre { background-image: radial-gradient(circle, #9fb6c1 2px, transparent 2.5px); background-size: 6px 6px; background-repeat: repeat; }
+.fp-lay-classroom { background-image: repeating-linear-gradient(#fff 0 3px, #9fb6c1 3px 6px); }
+.fp-lay-boardroom { background: linear-gradient(#9fb6c1, #9fb6c1) center / 16px 7px no-repeat; }
+.fp-lay-ushape { border: 3px solid #9fb6c1; border-top: 3px solid #5d6f76; border-bottom-width: 3px; box-sizing: border-box; background: linear-gradient(#fff, #fff) center 0 / 8px 9px no-repeat; }
+.fp-lay-cabaret, .fp-lay-banquet { background-image: radial-gradient(circle, #9fb6c1 3px, transparent 3.5px); background-size: 9px 9px; background-repeat: repeat; }
+.fp-lay-banquet { border-top-color: transparent; }
+.fp-rowname { font-size: 18px; text-anchor: end; } .fp-chairs .fp-top { fill: #f6f8f9; stroke: #cfdde3; stroke-width: 2; }
+.fp-screen .fp-top { fill: #2b3a40; } .fp-lectern .fp-top, .fp-flip .fp-top { fill: #e7e1f0; } .fp-reg .fp-top, .fp-coffee .fp-top { fill: #efe6da; } .fp-standx .fp-top { fill: #f1ece0; stroke-dasharray: 8 6; } .fp-board .fp-top { fill: #fff; }
 .fp-bar { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
 .fp-svg { width: 100%; height: auto; max-height: 72vh; background: #f6f8f9; border-radius: 10px; touch-action: none; user-select: none; }
 .fp-room { fill: #fff; stroke: #2b3a40; stroke-width: 5; } .fp-grid { stroke: #e6edf1; stroke-width: 1.5; }
