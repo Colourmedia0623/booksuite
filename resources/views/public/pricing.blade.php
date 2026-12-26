@@ -23,7 +23,7 @@
         <tr><td>Contract</td><td><b>Monthly, cancel any time</b></td><td>Often 12 months, renewing automatically</td></tr>
         <tr><td>Text reminders</td><td><b>Included from Growth</b></td><td>Often an extra monthly charge</td></tr>
         <tr><td>Rooms, shop, spa, weddings</td><td><b>One system</b>, £{{ config('booksuite.addons.month') }} a month per module</td><td>Tables only</td></tr>
-        <tr><td>Your guests</td><td><b>Yours</b>: their details and marketing stay with you</td><td>Shared with the network’s app</td></tr>
+        <tr><td>Your guests</td><td><b>Yours</b>: their details and marketing stay with you</td><td>Diners who book through the app are the network’s customers too</td></tr>
       </tbody>
     </table>
   </div>
