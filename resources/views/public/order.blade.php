@@ -68,7 +68,7 @@
         $myoLink = route('public.shop.collection', [$r, $shopModel->slug, $mostBases->id]);
         // Not the baskets, nor what goes in them: those are for the make-your-own page.
         $fillIds = \App\Models\Collection::whereIn('id', $bases->flatMap(fn ($h) => (array) $h->hamper_fill)->map(fn ($x) => (int) $x)->unique()->values())->with('products')->get()->flatMap->products->pluck('id')->unique()->all();
-        foreach ($menus as $mm) { $mm->setRelation('sections', $mm->sections->each(fn ($s) => $s->setRelation('items', $s->items->where('kind', '!=', 'hamper')->reject(fn ($i) => in_array($i->id, $fillIds, true))->values()))->filter(fn ($s) => $s->items->isNotEmpty())->values()); }
+        foreach ($menus as $mm) { $mm->setRelation('sections', $mm->sections->each(fn ($s) => $s->setRelation('items', $s->items->where('kind', '!=', 'hamper')->reject(fn ($i) => in_array($i->id, $fillIds, true))->values()))->filter(fn ($s) => $s->items->isNotEmpty() && $s->id !== $mostBases->id)->values()); }
         $bf = 0;
     }
     if ($bases->isEmpty()) { $bf = 0; }
