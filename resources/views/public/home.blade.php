@@ -2,7 +2,7 @@
 @section('title', 'BookSuite: one suite for hotels, restaurants, spas and golf clubs')
 
 @php
-  $site = config('booksuite.site_url'); $app = config('booksuite.app_url');
+  $site = config('booksuite.site_url'); $app = config('booksuite.app_url'); $liveDemos = \App\Support\PublicPages::siteDemos();
   $mods = \App\Support\SiteModules::MODULES; $secs = \App\Support\SiteModules::SECTORS;
   $statement = 'Hotels, restaurants, spas and golf clubs shouldn’t need six systems to look after one guest. BookSuite brings tables, rooms, treatments, tee times, events and members together, so every booking adds to one guest, one bill and one set of reports.';
 @endphp
@@ -13,7 +13,7 @@
   <p class="s2-kicker" data-rv>For hospitality, leisure and activities</p>
   <h1 class="s2-display s2-hero-h" data-rv>Every booking.<br><em>One suite.</em></h1>
   <p class="s2-hero-p" data-rv>From a small café to a large resort. Tables, takeaways, rooms and holiday lets, weddings, conferences, spa, golf, activities and members, with guest marketing built in. No booking fees.</p>
-  <div class="s2-hero-btns" data-rv><a class="s2-pill s2-pill-light" href="{{ $site }}/contact">Book a demo</a><a class="s2-pill s2-pill-line" href="#modules">See the modules</a></div>
+  <div class="s2-hero-btns" data-rv><a class="s2-pill s2-pill-light" href="{{ $site }}/contact">Book a demo</a><a class="s2-pill s2-pill-line" href="#modules">See the modules</a><a class="s2-pill s2-pill-line" href="{{ $site }}/demos">Live demos</a></div>
 </section>
 
 <section class="s2-strip" aria-label="The modules">
@@ -100,7 +100,7 @@
             <span class="s2-num">{{ str_pad($loop->iteration, 2, '0', STR_PAD_LEFT) }}</span>
             <h3>{{ $m['name'] }}</h3>
             <p>{{ $m['lead'] }}</p>
-            <a class="s2-pill s2-pill-line s2-pill-sm" href="{{ $site }}/modules/{{ $k }}">Find out more</a>
+            <a class="s2-pill s2-pill-line s2-pill-sm" href="{{ $site }}/modules/{{ $k }}">Find out more</a>@if (! empty($liveDemos[$k]['pages']))<a class="s2-pill s2-pill-line s2-pill-sm" href="{{ $site }}/demos#{{ $k }}">See it live</a>@endif
           </article>
         @endforeach
       </div>

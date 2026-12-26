@@ -11,7 +11,7 @@
       <p class="x-eyebrow"><span class="x-tag">{{ $P['num'] }}</span> {{ $P['name'] }}</p>
       <h1>{{ $P['title'] }}</h1>
       <p class="x-lead">{{ $P['lead'] }}</p>
-      <div class="x-ctas"><a class="btn btn-grad btn-lg" href="{{ $app }}/signup">Start free trial</a><a class="btn btn-ghost btn-lg" href="{{ $site }}/contact">Book a demo</a></div>
+      <div class="x-ctas"><a class="btn btn-grad btn-lg" href="{{ $app }}/signup">Start free trial</a><a class="btn btn-ghost btn-lg" href="{{ $site }}/contact">Book a demo</a><a class="btn btn-ghost btn-lg" href="{{ $site }}/demos">Live demos</a></div>
     </div>
     <div class="x-hero-art">
       @include('public.partials.ph', ['key' => $P['hero'], 'ratio' => '7 / 5', 'eager' => true])

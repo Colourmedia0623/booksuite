@@ -760,3 +760,4 @@ body.s2 { background: #faf6f2; color: #2b2f27; }
 .ui-lets p span { flex: 1; min-width: 0; }
 .ui-lets p span b, .ui-lets p span small { display: block; }
 .x-live-note { margin: 10px 0 0; font-size: 13.5px; color: var(--ink-3, #6f7468); }
+a.s2-pill-sm + a.s2-pill-sm { margin-left: 8px; }

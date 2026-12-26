@@ -12,7 +12,7 @@
       <span class="s2-label" data-rv>For {{ strtolower($x['name']) }}</span>
       <h1 class="s2-display" data-rv>{{ $x['title'] }}</h1>
       <p class="s2-hero-p" data-rv>{{ $x['lead'] }}</p>
-      <div class="s2-hero-btns" data-rv><a class="s2-pill s2-pill-light" href="{{ $site }}/contact">Book a demo</a><a class="s2-pill s2-pill-line" href="#modules">The modules</a></div>
+      <div class="s2-hero-btns" data-rv><a class="s2-pill s2-pill-light" href="{{ $site }}/contact">Book a demo</a><a class="s2-pill s2-pill-line" href="#modules">The modules</a><a class="s2-pill s2-pill-line" href="{{ $site }}/demos{{ ! empty($x['modules'][0]) ? '#' . $x['modules'][0] : '' }}">Live demos</a></div>
     </div>
     @include('public.site.pic', ['class' => 's2-phero-pic', 'colour' => $x['colour'], 'mock' => $x['mock'], 'photo' => $heroBg ? null : 'sector-' . $x['slug'], 'alt' => $x['name'], 'eager' => true, 'attrs' => 'data-rv data-float'])
   </div>
