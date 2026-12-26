@@ -28,5 +28,12 @@
 			if (window.pageYOffset > top) { window.scrollTo({ top: top, behavior: 'smooth' }); }
 		});
 	});
+	// The menu tabs (Food, Drinks…) stick at the top; the category row sticks just under them.
+	function tabsHeight() {
+		var t = document.querySelector('.menucard .pm-tabs, .menucard .menu-tabs');
+		document.documentElement.style.setProperty('--pm-tabs-h', (t && t.offsetParent ? t.offsetHeight : 0) + 'px');
+	}
+	tabsHeight();
+	window.addEventListener('resize', tabsHeight);
 	window.BSCats = { reset: function () { document.querySelectorAll('[data-menu-id]').forEach(function (m) { if (m.querySelector('.pm-cats')) { apply(m, 'all'); } }); } };
 })();
