@@ -10,6 +10,8 @@ return [
     'ai' => [
         'key' => env('ANTHROPIC_API_KEY'),
         'model' => env('AI_MODEL', 'claude-haiku-5-5'),
+        // Reading a whole menu from a PDF or photo needs a stronger model than the chat.
+        'import_model' => env('AI_IMPORT_MODEL', 'claude-sonnet-5-5'),
     ],
     // Free access given alongside a Green Dining Guide Premium listing uses this plan.
     'comped_plan' => env('BOOKSUITE_COMPED_PLAN', 'growth'),

@@ -25,6 +25,7 @@
     <p class="muted" style="max-width:560px;margin:0 auto 18px">Dishes, prices, vegan and gluten-free labels and the 14 allergens, on a page that works on any phone. Guests can see it when they book, and you can print a QR code for the tables. Mark dishes sold out in one tap during service.</p>
     @if ($mgr)<form method="post" action="{{ route('app.menu.starter', $r) }}">@csrf<button class="btn btn-primary">@include('partials.icon', ['name' => 'plus']) Start my menu</button></form>@endif
   </div>
+  @if ($mgr)<div class="card" style="margin-top:16px">@include('app.partials.menu-import-form')</div>@endif
 @else
   <div class="menu-tabs">
     @foreach ($menus as $m)
@@ -34,6 +35,12 @@
       <form method="post" action="{{ route('app.menu.store', $r) }}" class="menu-add">@csrf<input name="name" class="input" placeholder="New menu, e.g. Drinks" required maxlength="80"><button class="btn btn-ghost btn-sm">Add menu</button></form>
     @endif
   </div>
+  @if ($mgr)
+    <details class="card menu-import-box" style="margin-bottom:16px" @if ($errors->has('file')) open @endif>
+      <summary style="cursor:pointer;font-weight:700">Upload a menu as a PDF or photo</summary>
+      <div style="margin-top:12px">@include('app.partials.menu-import-form')</div>
+    </details>
+  @endif
 
   <div class="menu-layout">
     <div>

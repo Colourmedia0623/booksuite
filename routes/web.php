@@ -536,6 +536,8 @@ Route::middleware('auth')->group(function () {
         Route::post('/menu/items/{item}/toggle', [\App\Http\Controllers\App\MenuController::class, 'toggleItem'])->name('menu.items.toggle');
         Route::middleware('role:manager')->group(function () {
             Route::post('/menu/starter', [\App\Http\Controllers\App\MenuController::class, 'starter'])->name('menu.starter');
+            Route::post('/menu/import', [\App\Http\Controllers\App\MenuImportController::class, 'store'])->middleware('throttle:6,10')->name('menu.import');
+            Route::get('/menu/import/{id}', [\App\Http\Controllers\App\MenuImportController::class, 'show'])->where('id', '[A-Za-z0-9]{24}')->name('menu.import.show');
             Route::post('/menu/layout', [\App\Http\Controllers\App\MenuController::class, 'layout'])->name('menu.layout');
             Route::post('/menu/menus', [\App\Http\Controllers\App\MenuController::class, 'storeMenu'])->name('menu.store');
             Route::post('/menu/menus/{menu}', [\App\Http\Controllers\App\MenuController::class, 'updateMenu'])->name('menu.update');
