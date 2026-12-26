@@ -1,8 +1,8 @@
 {{-- On a plan that includes every module (Pro): the modules, listed. Needs $key, the plan's key. --}}
 @if (\App\Support\Addons::coversAll($key))
   <div class="plan-mods">
-    <b>Every module included</b>
-    <div class="pm-list">@foreach (\App\Support\Modules::LIST as [$mName])<span>{{ $mName }}</span>@endforeach</div>
+    <b>Every module and feature included</b>
+    <div class="pm-list">@foreach (\App\Support\Modules::LIST as [$mName])<span>{{ $mName }}</span>@endforeach @foreach ((array) config('booksuite.addons.all_with_also', []) as $mName)<span>{{ $mName }}</span>@endforeach</div>
   </div>
   @once
   <style>

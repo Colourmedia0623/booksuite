@@ -48,7 +48,7 @@ return [
     'setup_price' => env('PRICE_SETUP_PRO'),
     // Add-on modules, excluding VAT: every plan includes these; each other module is extra, all of them capped.
     // Plans in all_with include every module, so they carry no add-on lines.
-    'addons' => ['included' => ['catering', 'fulfilment'], 'all_with' => ['pro'], 'month' => 10, 'year' => 100, 'all_month' => 99, 'all_year' => 990],
+    'addons' => ['included' => ['catering', 'fulfilment'], 'all_with' => ['pro'], 'all_with_also' => ['Gift vouchers', 'Gift box builder', 'Till (POS)'], 'month' => 10, 'year' => 100, 'all_month' => 99, 'all_year' => 990],
     'plans' => [
         'starter' => [
             'name' => 'Starter',
