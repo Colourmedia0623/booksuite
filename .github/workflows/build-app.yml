@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       platform:
-        description: 'android, ios or all'
+        description: 'android, ios, all, or expo-go (a test version to open in the Expo Go app, no Apple account needed)'
         default: android
       profile:
         description: 'preview (a test install) or production (for the store)'
@@ -28,5 +28,9 @@ jobs:
           packager: npm
       - name: Link the Expo project (first run only)
         run: grep -q projectId app.json || eas init --non-interactive --force
+      - name: Test version for Expo Go
+        if: inputs.platform == 'expo-go'
+        run: eas update --branch preview --platform all --message "Test version ${{ github.sha }}" --non-interactive
       - name: Build
+        if: inputs.platform != 'expo-go'
         run: eas build --platform ${{ inputs.platform }} --profile ${{ inputs.profile }} --non-interactive --no-wait
