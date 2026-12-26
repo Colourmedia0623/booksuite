@@ -3139,6 +3139,8 @@ body.hamper-on { padding-bottom: 200px; }
 .pm-cats .pm-cats-arrow { display: none; position: absolute; top: 50%; transform: translateY(-50%); z-index: 2; width: 30px; height: 30px; border-radius: 50%; border: 1.5px solid var(--line, #e2ddd2); background: #fff; color: inherit; font-size: 20px; line-height: 1; padding: 0 0 3px; cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,.08); }
 .pm-cats-prev { left: -4px; } .pm-cats-next { right: -4px; }
 @media (hover: hover) { .pm-cats.more-l .pm-cats-prev, .pm-cats.more-r .pm-cats-next { display: block; } }
+/* Menu and category tabs stay at the top while the list scrolls: the menu tabs first, the categories just under them. */
+.menucard .pm-tabs, .menucard .menu-tabs { position: sticky; top: 0; z-index: 6; background: var(--bp-panel, #fff); padding: 8px 0 6px; margin-bottom: 0; }
 /* Products and collections */
 .prod-thumb { width: 48px; height: 48px; border-radius: 10px; object-fit: cover; display: block; }
 .prod-thumb.sm { width: 30px; height: 30px; border-radius: 7px; display: inline-block; vertical-align: middle; margin: 0 6px 0 2px; }
