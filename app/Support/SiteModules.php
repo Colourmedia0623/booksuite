@@ -23,13 +23,15 @@ class SiteModules
             'name' => 'Fulfilment', 'colour' => '#c9727a', 'mock' => 'fulfilment',
             'kicker' => 'Ordering, collection and delivery',
             'title' => 'Take orders at the table, at the counter and at the door',
-            'lead' => 'Guests order from a QR code at the table, for collection or for delivery, or from a self-serve kiosk. Orders land on one board for the kitchen and go on the same till as everything else.',
+            'lead' => 'Guests order from a QR code at the table, for collection or for delivery, or from a self-serve kiosk. Orders land on one board for the kitchen and go on the same till as everything else, with tips handled your way and a full stock system built in, from suppliers to purchase orders.',
             'points' => [
                 ['QR ordering at the table', 'Guests scan, order and pay from their phone. The order goes straight to the kitchen with the table number on it.'],
                 ['Collection and delivery', 'Your own ordering page, with collection times you control and delivery zones by postcode. No commission on each order.'],
                 ['One orders board', 'New, cooking and ready, for every channel, with an order-number screen for guests.'],
+                ['Tips, your way', 'Guests can add a tip online, at the table or on the till. You choose whether tips go to the team pot or to each person, set the service charge, and share them out by hours worked or equally, with a clear record of who got what.'],
+                ['Full stock control, built in', 'Recipes take stock off as you sell. Keep your suppliers, raise purchase orders, book deliveries in, count stock, and get alerts before you run low, all in the same system as your orders and till.'],
             ],
-            'list' => ['QR table ordering', 'Click and collect', 'Delivery by postcode', 'Self-serve kiosk', 'Order-number screen', 'Kitchen board', 'Same till and stock'],
+            'list' => ['QR table ordering', 'Click and collect', 'Delivery by postcode', 'Self-serve kiosk', 'Order-number screen', 'Kitchen board', 'Same till and stock', 'Online and till tips', 'Tip sharing by hours', 'Service charge control', 'Recipes and stock', 'Suppliers', 'Purchase orders', 'Deliveries booked in', 'Waste', 'Stock counts', 'Low-stock alerts'],
         ],
         'shop' => [
             'name' => 'Shop', 'colour' => '#a3794c', 'mock' => 'shop',
