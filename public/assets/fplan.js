@@ -58,7 +58,7 @@
         if (isRow) { g.appendChild(el('rect', { x: -t.w * S / 2 - 6, y: -t.h * S / 2, width: t.w * S + 12, height: t.h * S, rx: 8, class: 'fp-top' })); }
         seatsFor(t).forEach(function (p, i) { g.appendChild(el('circle', { cx: p[0], cy: p[1], r: 17, class: 'fp-chair' + (fill[t.k] > i ? ' full' : '') })); });
         if (!isRow) { g.appendChild(round ? el('ellipse', { cx: 0, cy: 0, rx: t.w * S / 2, ry: t.h * S / 2, class: 'fp-top' }) : el('rect', { x: -t.w * S / 2, y: -t.h * S / 2, width: t.w * S, height: t.h * S, rx: 6, class: 'fp-top' })); }
-        var tx = isRow ? el('text', { x: -t.w * S / 2 - 16, y: 8, class: 'fp-name fp-rowname' }) : el('text', { x: 0, y: seated(t) ? -4 : 6, class: 'fp-name', transform: 'rotate(' + -(t.rot || 0) + ')' });
+        var tx = isRow ? el('text', { x: -t.w * S / 2 - 22, y: 7, class: 'fp-name fp-rowname' }) : el('text', { x: 0, y: seated(t) ? -4 : 6, class: 'fp-name', transform: 'rotate(' + -(t.rot || 0) + ')' });
         tx.textContent = t.name; g.appendChild(tx);
         if (seated(t) && !isRow) { var c = el('text', { x: 0, y: 26, class: 'fp-count', transform: 'rotate(' + -(t.rot || 0) + ')' }); c.textContent = (fill[t.k] !== undefined ? fill[t.k] + ' / ' : '') + t.seats; g.appendChild(c); }
         svg.appendChild(g);
@@ -98,7 +98,9 @@
         if (kind === 'boardroom') { add('screen', W / 2, 0.5); }
         var aisle = 1.2, side = 0.8, top = front ? 2.8 : 1.6, left = n, row = 1, blockW = (W - 2 * side - aisle) / 2;
         if (kind === 'theatre') {
-          var per = Math.max(1, Math.floor(blockW / 0.5));
+          // Blocks either side of a centre aisle, at most 10 seats each, the rows evened out.
+          var per = Math.max(1, Math.min(10, Math.floor(blockW / 0.5)));
+          per = Math.max(1, Math.ceil(n / (2 * Math.ceil(n / (2 * per)))));
           for (var y = top; left > 0 && y <= L - 0.6 && items.length < 190; y += 1.0, row++) {
             for (var b = 0; b < 2 && left > 0; b++) {
               var k = Math.min(per, left, 40), w = k * 0.5;
@@ -107,7 +109,7 @@
             }
           }
         } else if (kind === 'classroom') {
-          var cols = Math.max(1, Math.floor((blockW + 0.2) / 2.0));
+          var cols = Math.max(1, Math.min(3, Math.floor((blockW + 0.2) / 2.0)));
           for (var cy = top; left > 0 && cy <= L - 1.2 && items.length < 190; cy += 1.6) {
             for (var sd = 0; sd < 2 && left > 0; sd++) {
               for (var c = 0; c < cols && left > 0; c++) {
