@@ -2,7 +2,7 @@
 @section('title', 'Log in')
 @section('form')
 <h1>Welcome back</h1>
-<p class="muted">Log in to your restaurant’s calendar.</p>
+<p class="muted">Log in to your BookSuite account.</p>
 @include('partials.flash')
 <form method="post">@csrf
   <label class="field"><span>Email</span><input type="email" name="email" value="{{ old('email') }}" required autofocus autocomplete="email"></label>
