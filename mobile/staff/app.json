@@ -9,14 +9,12 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "net.booksuite.staff",
-      "buildNumber": "1",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
       }
     },
     "android": {
       "package": "net.booksuite.staff",
-      "versionCode": 1,
       "adaptiveIcon": {
         "backgroundColor": "#5f6b50",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -51,6 +49,11 @@
       "backgroundColor": "#5f6b50",
       "imageWidth": 120
     },
-    "owner": "colourmedianet"
+    "owner": "colourmedianet",
+    "extra": {
+      "eas": {
+        "projectId": "fc6bb53d-4148-4053-a3fe-0606db2b16d5"
+      }
+    }
   }
 }
