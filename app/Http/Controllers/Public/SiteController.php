@@ -73,13 +73,13 @@ class SiteController extends Controller
             'email' => 'required|email|max:190',
             'restaurant' => 'nullable|string|max:160',
             'phone' => 'nullable|string|max:40',
-            'topic' => 'required|in:demo,sales,support,partnership,other',
+            'topic' => 'required|in:demo,sales,setup,switching,support,partnership,other',
             'message' => 'required|string|max:4000',
         ]);
         $to = config('booksuite.company.email');
         try {
             Mail::raw(
-                "From: {$d['name']} <{$d['email']}>\nRestaurant: " . ($d['restaurant'] ?? '-') . "\nPhone: " . ($d['phone'] ?? '-') . "\nAbout: {$d['topic']}\n\n{$d['message']}",
+                "From: {$d['name']} <{$d['email']}>\nBusiness: " . ($d['restaurant'] ?? '-') . "\nPhone: " . ($d['phone'] ?? '-') . "\nAbout: {$d['topic']}\n\n{$d['message']}",
                 fn ($m) => $m->to($to)->replyTo($d['email'], $d['name'])->subject('BookSuite enquiry: ' . $d['topic'] . ' from ' . $d['name'])
             );
         } catch (\Throwable $e) {
