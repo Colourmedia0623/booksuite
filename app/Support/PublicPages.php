@@ -1,0 +1,122 @@
+<?php
+
+namespace App\Support;
+
+use App\Http\Controllers\Public\AccountController;
+use App\Models\Restaurant;
+use Illuminate\Support\Facades\Cache;
+
+/**
+ * The pages customers see, by module: the booking page, the ordering page, each shop, the room search, the
+ * enquiry forms, the leisure calendars. Used for "Your pages" in the admin, and to find a demo business's
+ * version of the same pages.
+ */
+class PublicPages
+{
+    /**
+     * Each module this business has, with its customer pages and the admin places that hand out their own links.
+     * [key => ['name', 'icon', 'pages' => [[label, url, note?]], 'admin' => [[label, url]]]]
+     */
+    public static function for(Restaurant $r): array
+    {
+        $out = [];
+        foreach (Modules::LIST as $key => $m) {
+            if (! Modules::on($r, $key)) { continue; }
+            [$pages, $admin] = self::pages($r, $key);
+            if (! $pages && ! $admin) { continue; }
+            $out[$key] = ['name' => $m[0], 'icon' => $m[2], 'about' => $m[1], 'pages' => $pages, 'admin' => $admin];
+        }
+        if (AccountController::accountsOn($r)) {
+            $out['account'] = ['name' => 'Customer account', 'icon' => 'users', 'about' => 'Where customers sign in for their orders, addresses, loyalty card and membership.',
+                'pages' => [['Sign in or create an account', route('public.account', $r)]], 'admin' => []];
+        }
+        return $out;
+    }
+
+    /** @return array{0: array, 1: array} customer pages, admin links */
+    private static function pages(Restaurant $r, string $key): array
+    {
+        $p = []; $a = [];
+        switch ($key) {
+            case 'catering':
+                $p[] = ['Book a table', route('public.book', $r)];
+                $p[] = ['Menu', route('public.menu', $r)];
+                if ($r->allows('waitlist')) { $p[] = ['Join the waitlist', route('public.waitlist', $r)]; }
+                $p[] = ['Group and private dining enquiries', route('public.groups', $r)];
+                if ($r->allows('events')) { $p[] = ['What’s on: events and tickets', route('public.events', $r)]; }
+                if ($r->showsVouchers()) { $p[] = ['Gift vouchers', route('public.vouchers', $r)]; }
+                if ($r->takesTips()) { $p[] = ['Leave a tip', route('public.tip', $r)]; }
+                break;
+            case 'fulfilment':
+                $p[] = ['Order for collection or delivery', route('public.order', $r)];
+                $a[] = ['QR codes for ordering at the table', route('app.orders.qr', $r)];
+                if ($r->allows('kiosk')) { $a[] = ['Self-serve kiosks', route('app.settings.devices', $r)]; }
+                break;
+            case 'accommodation':
+                $p[] = ['Book a room', route('public.stay.search', $r)];
+                $p[] = ['Gift vouchers for stays', route('public.stay.voucher', $r)];
+                break;
+            case 'lets':
+                $p[] = ['Search the properties', route('public.properties', $r)];
+                $a[] = ['Website and widgets', route('app.lets.widgets', $r)];
+                break;
+            case 'conferencing':
+                $p[] = ['Conference and event enquiries', route('public.groups', [$r, 'kind' => 'conference'])];
+                break;
+            case 'weddings':
+                $p[] = ['Wedding enquiries', route('public.groups', [$r, 'kind' => 'wedding'])];
+                break;
+            case 'shop':
+                foreach ($r->shops()->get() as $s) {
+                    $p[] = [$s->name, $s->url(), $s->visible ? null : 'Hidden: customers can’t see it yet'];
+                }
+                if (! $p) { $p[] = ['The shop', route('public.shop', $r)]; }
+                $a[] = ['Shops and collections', route('app.products', $r)];
+                break;
+            case 'loyalty':
+                $p[] = ['Loyalty card', route('public.account.loyalty', $r)];
+                break;
+            case 'memberships':
+                $p[] = ['Membership', route('public.account.membership', $r)];
+                break;
+            default:
+                // Spa, golf, facilities, activities: one booking calendar per area the module opens.
+                foreach (Modules::LIST[$key][4] ?? [] as $area) {
+                    if (in_array($area, Modules::areas($r), true)) {
+                        $p[] = ['Book ' . strtolower(Leisure::AREAS[$area][0]), route('public.leisure', [$r, $area])];
+                    }
+                }
+        }
+        return [$p, $a];
+    }
+
+    /**
+     * The business that shows each module off: the super admin's choice, or else the first demo business
+     * (one with a saved starting point) that has the module. [module => Restaurant|null]
+     */
+    public static function demos(): array
+    {
+        $ids = Cache::remember('module_demo_ids', 600, function () {
+            $chosen = json_decode((string) Platform::get('module_demos'), true) ?: [];
+            $demoBiz = Restaurant::orderBy('id')->get()->filter(fn ($x) => DemoReset::has($x));
+            $out = [];
+            foreach (array_keys(Modules::LIST) as $key) {
+                $pick = isset($chosen[$key]) ? (int) $chosen[$key] : null;
+                if ($pick === null) { $pick = $demoBiz->first(fn ($x) => Modules::on($x, $key))?->id; }
+                $out[$key] = $pick ?: null;
+            }
+            return $out;
+        });
+        $biz = Restaurant::whereIn('id', array_filter($ids))->get()->keyBy('id');
+        return array_map(fn ($id) => $id ? $biz->get($id) : null, $ids);
+    }
+
+    /** The demo business's own pages for one module, or [] when there's no demo for it. */
+    public static function demoPages(string $key, ?Restaurant $demo): array
+    {
+        if (! $demo || ! Modules::on($demo, $key)) { return []; }
+        return array_values(array_filter(self::pages($demo, $key)[0], fn ($x) => empty($x[2])));
+    }
+
+    public static function forgetDemos(): void { Cache::forget('module_demo_ids'); }
+}

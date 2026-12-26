@@ -611,6 +611,8 @@ Route::middleware('auth')->group(function () {
         Route::post('/guests/{guest}', [GuestController::class, 'update'])->name('guests.update');
         Route::post('/guests/{guest}/merge/{other}', [GuestController::class, 'merge'])->middleware('role:manager')->name('guests.merge');
         Route::get('/inbox', [\App\Http\Controllers\App\InboxController::class, 'index'])->name('inbox');
+        Route::get('/pages', [\App\Http\Controllers\App\PagesController::class, 'index'])->name('pages');
+        Route::post('/pages/demos', [\App\Http\Controllers\App\PagesController::class, 'demos'])->name('pages.demos');
         Route::post('/inbox/settings', [\App\Http\Controllers\App\InboxController::class, 'settings'])->middleware(['role:manager', 'feature:assistant'])->name('inbox.settings');
         Route::post('/inbox/{conversation}', [\App\Http\Controllers\App\InboxController::class, 'reply'])->name('inbox.reply');
         Route::post('/inbox/{conversation}/update', [\App\Http\Controllers\App\InboxController::class, 'update'])->name('inbox.update');

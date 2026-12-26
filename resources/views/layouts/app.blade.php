@@ -28,6 +28,7 @@
         <a class="{{ $is('app.hub') }}" href="{{ route('app.hub', $r) }}">@include('partials.icon', ['name' => 'bag']) Booking hub @if ($hubCount)<span class="navcount" title="In the basket">{{ $hubCount }}</span>@endif</a>
         @php $inboxCount = \App\Models\Conversation::where('restaurant_id', $r->id)->where('status', 'open')->where('needs_staff', true)->count(); @endphp
         <a class="{{ $is('app.inbox') }}" href="{{ route('app.inbox', $r) }}">@include('partials.icon', ['name' => 'msg']) Inbox @if ($inboxCount)<span class="navcount" title="Need a reply">{{ $inboxCount }}</span>@endif</a>
+        <a class="{{ $is('app.pages') }}" href="{{ route('app.pages', $r) }}">@include('partials.icon', ['name' => 'globe']) Your pages</a>
         <div class="nav-sec">{{ $r->takesTables() ? 'Dining' : 'Menu' }}</div>
         @if ($r->takesTables())
         <a class="{{ $is('app.diary') }}" href="{{ route('app.diary', $r) }}">@include('partials.icon', ['name' => 'calendar']) Calendar @if ($pendingCount)<span class="count" title="To confirm">{{ $pendingCount }}</span>@endif</a>
