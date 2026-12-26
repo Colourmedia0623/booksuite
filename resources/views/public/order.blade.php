@@ -45,7 +45,13 @@
         </nav>
       @endif
       <div class="bm-progress" aria-hidden="true"><i class="on"></i><i></i><i></i></div>
-      <h1 class="bm-big">@if (isset($collectionPage)){{ $collectionPage->name }}. <span data-gs-lead>{{ $collectionPage->description ?: ($shopModel?->name ?: 'Our shop') . '.' }}</span>@elseif ($shop){{ $shopModel?->name ?: 'Our shop' }}. <span data-gs-lead>{{ $shopModel?->intro ?: 'From our counter and shelves, ready to collect' . (in_array('delivery', $modes ?? [], true) ? ' or delivered' : '') . '.' }}</span>@else{{ $modesLabel }}. <span>Choose your food, we’ll have it ready.</span>@endif</h1>
+      @php
+        // Make your own on its own page: the front page is the shop (its ready-made range), and the page with the
+        // baskets carries the shop's hamper heading and steps.
+        $myoPageMode = $shopModel && $shopModel->basket_first && $shopModel->myo()['where'] === 'page';
+        $isMyoPage = $myoPageMode && isset($collectionPage) && $menus->flatMap->sections->flatMap->items->where('kind', 'hamper')->isNotEmpty();
+      @endphp
+      <h1 class="bm-big">@if ($isMyoPage){{ $shopModel->name }}. <span data-gs-lead>{{ $shopModel->intro ?: 'Choose a ' . $shopModel->myo()['bases'] . ', then fill it with your favourites.' }}</span>@elseif (isset($collectionPage)){{ $collectionPage->name }}. <span data-gs-lead>{{ $collectionPage->description ?: ($shopModel?->name ?: 'Our shop') . '.' }}</span>@elseif ($myoPageMode)Our shop. <span data-gs-lead>Ready-made {{ \Illuminate\Support\Str::plural($shopModel->myo()['base']) }} and gifts, or make your own.</span>@elseif ($shop){{ $shopModel?->name ?: 'Our shop' }}. <span data-gs-lead>{{ $shopModel?->intro ?: 'From our counter and shelves, ready to collect' . (in_array('delivery', $modes ?? [], true) ? ' or delivered' : '') . '.' }}</span>@else{{ $modesLabel }}. <span>Choose your food, we’ll have it ready.</span>@endif</h1>
       @isset($collectionPage)@if ($shopModel)<p style="margin:-6px 0 14px"><a href="{{ $shopModel->url() }}">← See everything in {{ $shopModel->name }}</a></p>@endif @endisset
 @else
 <div class="bookpage">
@@ -60,7 +66,9 @@
         // The front page shows the range; the baskets wait on their own page, behind a button.
         $mostBases = $menus->flatMap->sections->sortByDesc(fn ($s) => $s->items->where('kind', 'hamper')->count())->first();
         $myoLink = route('public.shop.collection', [$r, $shopModel->slug, $mostBases->id]);
-        foreach ($menus as $mm) { $mm->setRelation('sections', $mm->sections->each(fn ($s) => $s->setRelation('items', $s->items->where('kind', '!=', 'hamper')->values()))->filter(fn ($s) => $s->items->isNotEmpty())->values()); }
+        // Not the baskets, nor what goes in them: those are for the make-your-own page.
+        $fillIds = \App\Models\Collection::whereIn('id', $bases->flatMap(fn ($h) => (array) $h->hamper_fill)->map(fn ($x) => (int) $x)->unique()->values())->with('products')->get()->flatMap->products->pluck('id')->unique()->all();
+        foreach ($menus as $mm) { $mm->setRelation('sections', $mm->sections->each(fn ($s) => $s->setRelation('items', $s->items->where('kind', '!=', 'hamper')->reject(fn ($i) => in_array($i->id, $fillIds, true))->values()))->filter(fn ($s) => $s->items->isNotEmpty())->values()); }
         $bf = 0;
     }
     if ($bases->isEmpty()) { $bf = 0; }
