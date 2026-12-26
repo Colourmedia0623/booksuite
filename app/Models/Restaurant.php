@@ -608,8 +608,10 @@ class Restaurant extends Model
         }
         $sub = $this->subscription('default');
         if ($sub && $sub->valid()) {
+            // With add-on modules the subscription has several prices: the plan is whichever one is a plan price.
+            $ids = $sub->items->pluck('stripe_price')->push($sub->stripe_price)->filter()->all();
             foreach (config('booksuite.plans') as $key => $plan) {
-                if (in_array($sub->stripe_price, array_filter($plan['prices'] ?? []), true)) {
+                if (array_intersect($ids, array_filter($plan['prices'] ?? []))) {
                     return $key;
                 }
             }

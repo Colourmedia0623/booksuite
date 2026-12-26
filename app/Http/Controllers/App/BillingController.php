@@ -11,7 +11,7 @@ class BillingController extends Controller
     public function index(Restaurant $restaurant)
     {
         return view('app.billing', [
-            'plans' => config('booksuite.plans'), 'setup' => config('booksuite.setup'), 'setupOn' => (bool) config('booksuite.setup_price'),
+            'plans' => config('booksuite.plans'), 'setup' => config('booksuite.setup'), 'addons' => \App\Support\Addons::paid($restaurant), 'setupOn' => (bool) config('booksuite.setup_price'),
             'sub' => $restaurant->subscription('default'),
             'stripeOn' => (bool) config('cashier.secret'),
         ]);
@@ -25,6 +25,8 @@ class BillingController extends Controller
             return back()->with('warn', 'That plan isn’t available to buy yet.');
         }
         $builder = $restaurant->newSubscription('default', $price);
+        // Add-on modules switched on now, at this plan's interval.
+        foreach (\App\Support\Addons::priceIds($restaurant, $d['interval']) as $addonPrice) { $builder->price($addonPrice); }
         // Pro setup: the one-off fee goes on the first payment.
         $pro = ($d['setup'] ?? 'self') === 'pro';
         if ($pro) {

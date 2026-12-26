@@ -88,6 +88,7 @@ class StripeController extends Controller
             $was = (string) Platform::get('stripe_secret');
             if ($was !== '' && str_contains($was, '_live_') !== str_contains($d['stripe_secret'], '_live_')) {
                 foreach (array_keys(Platform::CONFIG) as $k) { if (str_starts_with($k, 'price_')) { Platform::put($k, null); } }
+                Platform::put('price_addons', null);
             }
             Platform::put('stripe_secret', $d['stripe_secret']);
             session()->flash('stripe_account', $acct->settings->dashboard->display_name ?? $acct->business_profile->name ?? $acct->id);
@@ -158,6 +159,22 @@ class StripeController extends Controller
                 $made++;
             }
         }
+        // Add-on modules: a product each (so invoices name them), plus "All modules" at the capped price.
+        $addons = \App\Support\Addons::prices();
+        $mods = collect(\App\Support\Modules::LIST)->except(\App\Support\Addons::included())->map(fn ($m) => $m[0])->all() + ['_all' => 'All modules'];
+        foreach ($mods as $key => $label) {
+            foreach (['month', 'year'] as $int) {
+                if (! empty($addons[$key][$int])) { continue; }
+                $amount = $key === '_all' ? (int) config('booksuite.addons.all_' . $int) : (int) config('booksuite.addons.' . $int);
+                if (! $amount) { continue; }
+                $addons[$key]['product'] ??= $stripe->products->create(['name' => 'BookSuite add-on: ' . $label, 'metadata' => ['booksuite_addon' => $key]])->id;
+                $price = $stripe->prices->create(['product' => $addons[$key]['product'], 'currency' => 'gbp', 'unit_amount' => $amount * 100,
+                    'recurring' => ['interval' => $int], 'tax_behavior' => 'exclusive', 'lookup_key' => 'booksuite_addon_' . trim($key, '_') . '_' . $int, 'transfer_lookup_key' => true]);
+                $addons[$key][$int] = $price->id;
+                $made++;
+            }
+        }
+        Platform::put('price_addons', json_encode($addons));
         // Pro setup: a one-off fee, charged with the first payment.
         if (! config('booksuite.setup_price') && ($fee = (int) config('booksuite.setup.pro.price'))) {
             $product = $stripe->products->create(['name' => 'BookSuite Pro setup', 'description' => config('booksuite.setup.pro.blurb'), 'metadata' => ['booksuite_setup' => 'pro']]);

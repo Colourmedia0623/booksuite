@@ -3531,3 +3531,4 @@ dialog.sheet.psheet-grid { width: min(1080px, calc(100vw - 32px)); max-width: no
 .acc-plan-row .ap-buy .acc-price { margin-top: 0; }
 .acc-plan-row .ap-buy .acc-btn { width: 100%; margin-top: 8px; }
 @media (max-width: 640px) { .acc-plan-row { grid-template-columns: 1fr; } .acc-plan-row .ap-buy { border-left: 0; padding-left: 0; border-top: 1px solid #eee9e0; padding-top: 14px; } }
+.mod-price { font-size: 13px; font-weight: 600; color: var(--brand, #4f5b37); margin: 0 0 10px; }

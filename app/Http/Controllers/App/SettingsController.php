@@ -36,7 +36,9 @@ class SettingsController extends Controller
     /** Demo businesses only: switch any module on or off straight away, for sales demos. */
     public function toggleModule(Request $request, Restaurant $restaurant)
     {
-        abort_unless(\App\Support\DemoReset::has($restaurant), 403);
+        $demo = \App\Support\DemoReset::has($restaurant);
+        // Demos: anyone here, to show it off. Otherwise the owner, as it changes what they pay.
+        abort_unless($demo || $request->user()->is_admin || $request->user()->can_($restaurant, 'owner'), 403, 'Ask the owner to add or remove modules.');
         $d = $request->validate(['module' => 'required|in:' . implode(',', array_keys(\App\Support\Modules::LIST)), 'on' => 'required|boolean']);
         $k = $d['module']; $on = (bool) $d['on'];
         $f = $restaurant->features ?? [];
@@ -53,7 +55,16 @@ class SettingsController extends Controller
         }
         $restaurant->features = array_merge($f, ['on' => $fOn, 'off' => $fOff, 'by' => $request->user()->email, 'at' => now()->toIso8601String()]);
         $restaurant->save();
-        return back()->with('ok', \App\Support\Modules::LIST[$k][0] . ($on ? ' is switched on.' : ' is switched off.'));
+        $msg = \App\Support\Modules::LIST[$k][0] . ($on ? ' is switched on.' : ' is switched off.');
+        if (! $demo && ! in_array($k, \App\Support\Addons::included(), true)) {
+            // Paying: the subscription changes with it. On a trial, it's added when they choose a plan.
+            $n = count(\App\Support\Addons::paid($restaurant));
+            $synced = \App\Support\Addons::sync($restaurant);
+            $msg .= $restaurant->subscribed('default')
+                ? ($synced ? ' Your add-on modules are now £' . \App\Support\Addons::cost($n) . ' a month.' : ' We couldn’t update your subscription just now; we’ll sort it and let you know.')
+                : ($n ? ' Add-on modules: £' . \App\Support\Addons::cost($n) . ' a month once you choose a plan.' : '');
+        }
+        return back()->with('ok', $msg);
     }
 
     public function general(Restaurant $restaurant)

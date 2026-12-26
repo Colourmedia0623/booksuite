@@ -46,10 +46,12 @@ return [
         'pro' => ['name' => 'Pro setup', 'price' => 300, 'blurb' => 'We set it up for you: your menus or products, tables or rooms, photos, payments and the links for your website.'],
     ],
     'setup_price' => env('PRICE_SETUP_PRO'),
+    // Add-on modules, excluding VAT: every plan includes these; each other module is extra, all of them capped.
+    'addons' => ['included' => ['catering', 'fulfilment'], 'month' => 10, 'year' => 100, 'all_month' => 99, 'all_year' => 990],
     'plans' => [
         'starter' => [
             'name' => 'Starter',
-            'blurb' => 'For cafés and small restaurants getting started with online bookings.',
+            'blurb' => 'For cafés, shops and small venues getting started with online bookings and orders.',
             'month' => 29, 'year' => 290,
             'features' => ['Online bookings from your website', 'Diary and timeline', 'Up to 15 tables', 'Email confirmations and reminders', 'Printable day sheet', '2 staff logins'],
             'limits' => ['tables' => 15, 'staff' => 2, 'tills' => 1],
@@ -58,7 +60,7 @@ return [
         ],
         'growth' => [
             'name' => 'Growth',
-            'blurb' => 'Everything a busy independent needs, including deposits and text reminders.',
+            'blurb' => 'Everything a busy independent needs, including deposits, text reminders and the till.',
             'month' => 59, 'year' => 590,
             'popular' => true,
             'features' => ['Everything in Starter', 'Live floor plan', 'Unlimited tables', 'Deposits to cut no-shows', 'Text message reminders', 'Guest profiles and tags', 'Waitlist', 'Gift vouchers', 'Order at the table and collection', 'Reports', 'Unlimited staff logins'],
@@ -68,7 +70,7 @@ return [
         ],
         'pro' => [
             'name' => 'Pro',
-            'blurb' => 'For groups and high-volume venues.',
+            'blurb' => 'For hotels, groups and high-volume venues.',
             'month' => 99, 'year' => 990,
             'features' => ['Everything in Growth', 'Ticketed events', 'Several venues under one login', 'Guest data export', 'Priority support'],
             'limits' => ['tables' => null, 'staff' => null, 'tills' => null],

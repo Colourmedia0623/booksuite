@@ -52,6 +52,7 @@ class AdminController extends Controller
         $old = $restaurant->features;
         $restaurant->features = ($on || $off || $limits || ! empty($d['note'])) ? ['on' => $on, 'off' => $off, 'limits' => array_map('intval', $limits), 'note' => (string) ($d['note'] ?? ''), 'by' => $request->user()->email, 'at' => now()->toIso8601String()] : null;
         $restaurant->save();
+        \App\Support\Addons::sync($restaurant);
         \Illuminate\Support\Facades\Log::info('Admin features changed', ['restaurant' => $restaurant->id, 'by' => $request->user()->email, 'from' => $old, 'to' => $restaurant->features]);
         return back()->with('ok', 'Modules saved for ' . $restaurant->name . '.');
     }
