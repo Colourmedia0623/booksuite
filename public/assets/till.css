@@ -228,3 +228,7 @@ button { cursor: pointer; }
 /* Loyalty card on the bill */
 .tbtn.ly.on { background: #fbeef0; border-color: #d4848a; color: #8c3a43; font-weight: 700; }
 .btotals .ly { margin: 4px 0; padding: 6px 10px; border-radius: 8px; background: #fbeef0; color: #8c3a43; font-size: 14px; font-weight: 600; }
+
+/* Public till demo */
+.tdemo { padding: 4px 10px; border-radius: 99px; background: #fbe7c6; color: #6b4a12; font-size: 12.5px; font-weight: 700; white-space: nowrap; }
+.pindemo { max-width: 340px; margin-left: auto; margin-right: auto; padding: 10px 14px; border-radius: 12px; background: #fbf4e6; color: #4a3b1d; font-size: 14px; line-height: 1.45; }

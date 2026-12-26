@@ -24,7 +24,7 @@ class TillController extends Controller
 
     public function page(Restaurant $restaurant)
     {
-        return view('app.till', ['hasStaff' => $restaurant->posStaff()->where('active', true)->exists()]);
+        return view('app.till', ['hasStaff' => $restaurant->posStaff()->where('active', true)->exists(), 'demo' => \App\Support\TillDemo::isDemoUser(auth()->user())]);
     }
 
     /** What receipts and kitchen tickets need, printed from the till in the browser. */
@@ -162,7 +162,8 @@ class TillController extends Controller
                 'serviceOn' => (bool) $restaurant->setting('service_on'), 'servicePercent' => (float) $restaurant->setting('service_percent'),
                 'serviceMin' => (int) $restaurant->setting('service_min_party'), 'posService' => (float) $restaurant->setting('pos_service_percent'),
                 'staffDiscount' => (bool) $restaurant->setting('pos_staff_discount'),
-                'staff' => $restaurant->posStaff()->where('active', true)->where('till', true)->get()->map(fn ($p) => ['id' => $p->id, 'name' => $p->name, 'manager' => $p->isManager()])->values(),
+                'staff' => $restaurant->posStaff()->where('active', true)->where('till', true)
+                    ->when(\App\Support\TillDemo::isDemoUser(request()->user()), fn ($q) => $q->where('name', \App\Support\TillDemo::STAFF))->get()->map(fn ($p) => ['id' => $p->id, 'name' => $p->name, 'manager' => $p->isManager()])->values(),
             ],
             'tables' => $restaurant->tables()->with('area')->orderBy('sort')->orderBy('name')->get()->map(fn ($t) => [
                 'id' => $t->id, 'name' => $t->name, 'area' => $t->area?->name, 'seats' => $t->max_covers,

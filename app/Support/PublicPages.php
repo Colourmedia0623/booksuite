@@ -178,6 +178,10 @@ class PublicPages
                         if (! in_array($pg[0], $have, true)) { $pages[] = [$pg[0], $pg[1], $o->name]; $have[] = $pg[0]; }
                     }
                 }
+                // The till: open to try, with a demo PIN, on Tables and Fulfilment (both include it).
+                if (in_array($slug, ['tables', 'fulfilment'], true) && ($till = TillDemo::restaurant())) {
+                    $pages[] = ['Try the till (PIN ' . TillDemo::PIN . ')', route('demo.till'), $till->name];
+                }
                 $out[$slug] = ['module' => $m, 'biz' => $biz, 'pages' => $pages];
             }
             return $out;

@@ -23,7 +23,12 @@
     <span class="tstaff" data-staffname></span>
     <button type="button" class="tlock" data-nosale hidden>No sale</button>
     <button type="button" class="tlock" data-lock>Lock</button>
-    <a class="texit" href="{{ route('app.diary', $restaurant) }}">BookSuite</a>
+    @if ($demo ?? false)
+      <span class="tdemo" title="Bills you ring up here are cleared after a few hours. Card payments are test-only.">Demo till</span>
+      <a class="texit" href="{{ rtrim(config('booksuite.site_url', 'https://booksuite.co.uk'), '/') }}/demos">Exit demo</a>
+    @else
+      <a class="texit" href="{{ route('app.diary', $restaurant) }}">BookSuite</a>
+    @endif
   </header>
   <div class="toff" data-off hidden role="status"></div>
 
@@ -33,6 +38,7 @@
       <p data-pinmsg>Enter your PIN</p>
       <div class="pindots" data-dots><i></i><i></i><i></i><i></i></div>
       <div class="pinpad">@foreach ([1, 2, 3, 4, 5, 6, 7, 8, 9] as $n)<button type="button" data-pin="{{ $n }}">{{ $n }}</button>@endforeach<button type="button" data-pin="clear">Clear</button><button type="button" data-pin="0">0</button><button type="button" data-pin="ok">OK</button></div>
+      @if ($demo ?? false)<p class="pinhelp pindemo">This is a demo till. Unlock it with the PIN <b>{{ \App\Support\TillDemo::PIN }}</b>, then try a sale: tap New sale or a table, add items, and take payment. Card payments are test-only, and what you ring up is cleared after a few hours.</p>@endif
       @unless ($hasStaff)<p class="pinhelp">No staff PINs yet. <a href="{{ route('app.till.staff', $restaurant) }}">Set up staff PINs</a> first.</p>@endunless
     </div>
   </section>

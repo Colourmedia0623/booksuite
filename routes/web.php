@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', [SiteController::class, 'home'])->name('home');
 Route::get('/pricing', [SiteController::class, 'pricing'])->name('pricing');
 Route::get('/demos', [SiteController::class, 'demos'])->name('site.demos');
+Route::get('/demo/till', [\App\Http\Controllers\TillDemoController::class, 'start'])->middleware('throttle:20,10')->name('demo.till');
 foreach (SiteController::PAGES as $page) {
     Route::get('/' . $page, [SiteController::class, 'page'])->name($page);
 }
