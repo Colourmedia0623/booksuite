@@ -34,7 +34,8 @@ class PublicPages
     }
 
     /** @return array{0: array, 1: array} customer pages, admin links */
-    private static function pages(Restaurant $r, string $key): array
+    /** $demo: for showing off, only pages with something on them, and account pages opened as a made-up customer. */
+    private static function pages(Restaurant $r, string $key, bool $demo = false): array
     {
         $p = []; $a = [];
         switch ($key) {
@@ -43,7 +44,7 @@ class PublicPages
                 $p[] = ['Menu', route('public.menu', $r)];
                 if ($r->allows('waitlist')) { $p[] = ['Join the waitlist', route('public.waitlist', $r)]; }
                 $p[] = ['Group and private dining enquiries', route('public.groups', $r)];
-                if ($r->allows('events')) { $p[] = ['What’s on: events and tickets', route('public.events', $r)]; }
+                if ($r->allows('events') && (! $demo || $r->events()->where('published', true)->where('starts_at', '>', $r->wallNow())->exists())) { $p[] = ['What’s on: events and tickets', route('public.events', $r)]; }
                 if ($r->showsVouchers()) { $p[] = ['Gift vouchers', route('public.vouchers', $r)]; }
                 if ($r->takesTips()) { $p[] = ['Leave a tip', route('public.tip', $r)]; }
                 break;
@@ -54,7 +55,6 @@ class PublicPages
                 break;
             case 'accommodation':
                 $p[] = ['Book a room', route('public.stay.search', $r)];
-                $p[] = ['Gift vouchers for stays', route('public.stay.voucher', $r)];
                 break;
             case 'lets':
                 $p[] = ['Search the properties', route('public.properties', $r)];
@@ -74,15 +74,15 @@ class PublicPages
                 $a[] = ['Shops and collections', route('app.products', $r)];
                 break;
             case 'loyalty':
-                $p[] = ['Loyalty card', route('public.account.loyalty', $r)];
+                $p[] = ['Loyalty card', $demo ? route('public.account.demo', [$r, 'to' => 'loyalty']) : route('public.account.loyalty', $r)];
                 break;
             case 'memberships':
-                $p[] = ['Membership', route('public.account.membership', $r)];
+                $p[] = ['Membership', $demo ? route('public.account.demo', [$r, 'to' => 'membership']) : route('public.account.membership', $r)];
                 break;
             default:
                 // Spa, golf, facilities, activities: one booking calendar per area the module opens.
                 foreach (Modules::LIST[$key][4] ?? [] as $area) {
-                    if (in_array($area, Modules::areas($r), true)) {
+                    if (in_array($area, Leisure::enabled($r), true)) {
                         $p[] = ['Book ' . strtolower(Leisure::AREAS[$area][0]), route('public.leisure', [$r, $area])];
                     }
                 }
@@ -101,7 +101,8 @@ class PublicPages
             $all = Restaurant::orderBy('id')->get();
             $demoBiz = $all->filter(fn ($x) => DemoReset::has($x));
             // Then businesses marked as test properties, for modules no demo business has.
-            $testBiz = $all->filter(fn ($x) => ! DemoReset::has($x) && $x->setting('stripe_test') && $x->isLive());
+            $testBiz = $all->filter(fn ($x) => ! DemoReset::has($x) && $x->setting('stripe_test') && $x->isLive())
+                ->sortByDesc(fn ($x) => collect(array_keys(Modules::LIST))->filter(fn ($k) => Modules::on($x, $k))->count())->values();
             $out = [];
             foreach (array_keys(Modules::LIST) as $key) {
                 $pick = isset($chosen[$key]) ? (int) $chosen[$key] : null;
@@ -118,7 +119,7 @@ class PublicPages
     public static function demoPages(string $key, ?Restaurant $demo): array
     {
         if (! $demo || ! Modules::on($demo, $key)) { return []; }
-        return array_values(array_filter(self::pages($demo, $key)[0], fn ($x) => empty($x[2])));
+        return array_values(array_filter(self::pages($demo, $key, true)[0], fn ($x) => empty($x[2])));
     }
 
     /**
@@ -128,13 +129,29 @@ class PublicPages
     public static function siteDemos(): array
     {
         $demos = self::demos();
-        $out = [];
-        foreach (SiteModules::MODULES as $slug => $m) {
-            $key = $slug === 'tables' ? 'catering' : $slug;
-            $biz = $demos[$key] ?? null;
-            $out[$slug] = ['module' => $m, 'biz' => $biz, 'pages' => $biz ? self::demoPages($key, $biz) : []];
+        $others = Restaurant::orderBy('id')->get()->filter(fn ($x) => (DemoReset::has($x) || $x->setting('stripe_test')) && $x->isLive());
+        // Links always on the booking site, even when this page is on the marketing site.
+        $root = url('/');
+        \Illuminate\Support\Facades\URL::forceRootUrl(config('booksuite.app_url'));
+        try {
+            $out = [];
+            foreach (SiteModules::MODULES as $slug => $m) {
+                $key = $slug === 'tables' ? 'catering' : $slug;
+                $biz = $demos[$key] ?? null;
+                $pages = $biz ? self::demoPages($key, $biz) : [];
+                $have = array_column($pages, 0);
+                foreach ($others as $o) {
+                    if ($biz && $o->id === $biz->id) { continue; }
+                    foreach (self::demoPages($key, $o) as $pg) {
+                        if (! in_array($pg[0], $have, true)) { $pages[] = [$pg[0], $pg[1], $o->name]; $have[] = $pg[0]; }
+                    }
+                }
+                $out[$slug] = ['module' => $m, 'biz' => $biz, 'pages' => $pages];
+            }
+            return $out;
+        } finally {
+            \Illuminate\Support\Facades\URL::forceRootUrl($root);
         }
-        return $out;
     }
 
     public static function forgetDemos(): void { Cache::forget('module_demo_ids'); }

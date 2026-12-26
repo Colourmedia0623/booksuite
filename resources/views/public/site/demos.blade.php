@@ -20,7 +20,7 @@
         @if ($d['pages'])
           <ul class="dm-list">
             @foreach ($d['pages'] as $pg)
-              <li><a href="{{ $pg[1] }}" target="_blank" rel="noopener"><span>{{ $pg[0] }}</span><i aria-hidden="true">↗</i></a></li>
+              <li><a href="{{ $pg[1] }}" target="_blank" rel="noopener"><span>{{ $pg[0] }}@if (! empty($pg[2]))<small class="dm-at"> at {{ $pg[2] }}</small>@endif</span><i aria-hidden="true">↗</i></a></li>
             @endforeach
           </ul>
           <p class="dm-biz">Demo business: {{ $d['biz']->name }}</p>
@@ -44,6 +44,7 @@
 .dm-list li a { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 11px 0; border-top: 1px solid #f0ebe5; color: inherit; text-decoration: none; font-weight: 600; }
 .dm-list li a:hover span { color: var(--c); text-decoration: underline; }
 .dm-list i { font-style: normal; color: var(--c); }
+.dm-at { font-weight: 400; color: #8e9283; }
 .dm-biz { font-size: 13px; color: #8e9283; margin: 0 0 12px; }
 .dm-soon { color: #6b6f62; margin: 0 0 12px; }
 .dm-more { margin-top: auto; font-size: 14px; font-weight: 600; color: var(--c); text-decoration: none; }

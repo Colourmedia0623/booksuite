@@ -1,5 +1,12 @@
 @extends('public.account.layout', ['title' => 'Sign in'])
 @section('acc')
+@if (\App\Support\DemoReset::has($r) || $r->setting('stripe_test'))
+  {{-- A demo business: look round without signing up. --}}
+  <div class="acc-card" style="margin-bottom:16px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between">
+    <p style="margin:0"><b>This is a demo.</b> <span class="acc-muted">Look round a customer account without signing up.</span></p>
+    <a class="acc-btn" style="text-decoration:none" href="{{ route('public.account.demo', [$r, 'to' => request('to')]) }}">Look round as a demo customer</a>
+  </div>
+@endif
 <div class="acc-two">
   <section class="acc-card">
     <h1>Sign in</h1>

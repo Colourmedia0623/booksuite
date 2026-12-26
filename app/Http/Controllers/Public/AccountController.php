@@ -153,6 +153,35 @@ class AccountController extends Controller
 
     // ---- Signing in ----------------------------------------------------
 
+    /**
+     * Demo and test businesses only: look round a customer account without signing up. Each visitor gets their own
+     * made-up account (so nobody sees what another typed), with a few stamps on their loyalty card.
+     */
+    public function demo(Request $request, Restaurant $restaurant)
+    {
+        abort_unless(\App\Support\DemoReset::has($restaurant) || $restaurant->setting('stripe_test'), 404);
+        $this->on($restaurant);
+        $to = in_array($request->query('to'), ['loyalty', 'membership', 'orders', 'addresses'], true) ? $request->query('to') : null;
+        $g = $this->me($request, $restaurant);
+        if (! $g) {
+            $id = $request->session()->get('demo_guest.' . $restaurant->id);
+            $g = $id ? Guest::where('restaurant_id', $restaurant->id)->find($id) : null;
+            if (! $g || ! $g->hasAccount()) {
+                $g = Guest::match($restaurant, 'Sam Taylor', 'demo+' . \Illuminate\Support\Str::lower(\Illuminate\Support\Str::random(10)) . '@booksuite.net', null);
+                $g->forceFill(['password' => Hash::make(\Illuminate\Support\Str::random(40)), 'email_verified_at' => now()])->save();
+                $request->session()->put('demo_guest.' . $restaurant->id, $g->id);
+            }
+            $this->signIn($request, $restaurant, $g);
+        }
+        if ($restaurant->allows('loyalty')) {
+            $card = app(\App\Services\Loyalty::class)->accountCard($restaurant, $g);
+            if (! $card->stamps && ! $card->points && ! $card->lifetime_stamps) {
+                $card->forceFill(['stamps' => 4, 'points' => 120, 'lifetime_stamps' => 4, 'lifetime_points' => 120])->save();
+            }
+        }
+        return redirect()->route($to ? 'public.account.' . $to : 'public.account', $restaurant);
+    }
+
     public function login(Request $request, Restaurant $restaurant)
     {
         $this->on($restaurant);

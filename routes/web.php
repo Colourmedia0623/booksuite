@@ -144,6 +144,7 @@ Route::prefix('/r/{restaurant}/account')->name('public.account')->group(function
     $A = \App\Http\Controllers\Public\AccountController::class;
     Route::get('/', [$A, 'home']);
     Route::get('/sign-in', [$A, 'login'])->name('.login');
+    Route::get('/demo', [$A, 'demo'])->middleware('throttle:30,10')->name('.demo');
     Route::post('/sign-in', [$A, 'doLogin'])->middleware('throttle:8,5')->name('.login.post');
     Route::post('/join', [$A, 'register'])->middleware('throttle:5,10')->name('.register');
     Route::get('/confirm/{guest}', [$A, 'verify'])->whereNumber('guest')->name('.verify');
