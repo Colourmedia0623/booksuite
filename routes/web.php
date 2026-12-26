@@ -162,6 +162,9 @@ Route::prefix('/r/{restaurant}/account')->name('public.account')->group(function
     Route::get('/orders/{order}/again', [$A, 'again'])->whereNumber('order')->name('.again');
     Route::get('/membership', [$A, 'membership'])->name('.membership');
     Route::post('/membership/join/{plan}', [$A, 'join'])->middleware('throttle:10,10')->name('.join');
+    // Opened as a link (a refresh, the back button, or after signing in): show the plans instead of an error.
+    Route::get('/membership/join/{plan}', fn (\App\Models\Restaurant $restaurant) => redirect()->route('public.account.membership', $restaurant));
+    Route::get('/membership/pay', fn (\App\Models\Restaurant $restaurant) => redirect()->route('public.account.membership', $restaurant));
     Route::post('/membership/pay', [$A, 'pay'])->middleware('throttle:10,10')->name('.pay');
     Route::get('/membership/checkout', [$A, 'membershipCheckout'])->middleware('throttle:20,10')->name('.membership.checkout');
     Route::post('/membership/card', [$A, 'card'])->middleware('throttle:10,10')->name('.card');

@@ -26,6 +26,12 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->redirectUsersTo('/app');
     })
     ->withExceptions(function (Exceptions $exceptions) {
+        // A venue page that only takes a form, opened as a link: back to the venue rather than an error page.
+        $exceptions->render(function (\Symfony\Component\HttpKernel\Exception\MethodNotAllowedHttpException $e, \Illuminate\Http\Request $request) {
+            if ($request->isMethod('GET') && ! $request->expectsJson() && preg_match('#^r/([a-z0-9-]+)(/account)?#', $request->path(), $m)) {
+                return redirect('/r/' . $m[1] . ($m[2] ?? ''));
+            }
+        });
         // Email the platform owner about real errors (not 404s or form mistakes).
         $exceptions->report(function (\Throwable $e) {
             \App\Support\Alerts::exception($e);
