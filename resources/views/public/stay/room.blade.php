@@ -128,7 +128,7 @@
     <div class="spop" id="pop-guests" hidden></div>
     <div class="spop" id="pop-code" hidden></div>
 
-    <div class="bm-bar"><span data-barlabel>From {{ $m($from) }} a night</span><button type="button" class="rp-reserve" data-next disabled>See prices</button></div>
+    <div class="bm-bar"><span data-barlabel>From {{ $m($from) }} a night</span><button type="button" class="rp-reserve" data-next disabled>Next</button></div>
   </form>
 </div>
 @endsection
