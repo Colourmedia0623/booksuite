@@ -71,7 +71,7 @@ img { max-width: 100%; }
 .field .hint { font-size: 12.5px; color: var(--ink-3); }
 .check { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 12px; cursor: pointer; }
 .check input { width: 18px; height: 18px; accent-color: var(--violet); margin-top: 2px; flex: none; }
-.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
+.grid-2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 16px; }
 .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 16px; }
 .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0 16px; }
 @media (max-width: 720px) { .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; } }
@@ -2037,7 +2037,7 @@ span.legend.st-checked_in { background: #3c6146; } span.legend.st-checked_out { 
 .acc-f { display: flex; flex-direction: column; gap: 5px; margin-bottom: 12px; font-size: 14px; font-weight: 600; }
 .acc-f small { font-weight: 400; color: #6f7468; }
 .acc-f input, .acc-f select, .acc-f textarea { font: inherit; font-weight: 400; padding: 11px 12px; border: 1px solid #d9d5cc; border-radius: 10px; background: #fff; }
-.acc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.acc-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
 .acc-check { display: flex; gap: 8px; align-items: center; margin: 6px 0 12px; font-size: 14.5px; }
 .acc-btn { display: inline-block; background: var(--brand, #3f6b52); color: var(--brand-ink, #fff); border: 0; border-radius: 999px; padding: 11px 20px; font: inherit; font-weight: 700; cursor: pointer; text-decoration: none; }
 .acc-btn.ghost { background: #fff; color: inherit; border: 1px solid #d9d5cc; font-weight: 600; padding: 8px 14px; }
@@ -3569,3 +3569,7 @@ dialog.sheet.psheet-grid { width: min(1080px, calc(100vw - 32px)); max-width: no
 .lz-check .pay-element { min-height: 60px; padding: 4px 0; }
 .lz-check .rp-reserve { width: 100%; margin-top: 16px; }
 .lz-check .rp-agree { text-align: center; }
+
+/* Fields never wider than their card (account pages and the rest). */
+.acc-card input, .acc-card select, .acc-card textarea, .grid-2 input, .grid-2 select { max-width: 100%; box-sizing: border-box; }
+.grid-2 > *, .acc-grid > * { min-width: 0; }

@@ -19,7 +19,7 @@ class Assistant
 
     public function ready(Restaurant $r): bool
     {
-        return (bool) config('booksuite.ai.key') && $r->allows('assistant');
+        return (bool) config('booksuite.ai.key') && ($r->allows('assistant') || \App\Support\SiteChat::is($r));
     }
 
     /**
@@ -102,6 +102,10 @@ class Assistant
 
     private function tools(Restaurant $r): array
     {
+        if (\App\Support\SiteChat::is($r)) {
+            return [['name' => 'hand_over_to_staff', 'description' => 'Pass the conversation to the BookSuite team: quotes, guided demos, moving from another system, anything you are not sure about, or when they ask for a person.',
+                'input_schema' => ['type' => 'object', 'properties' => ['reason' => ['type' => 'string']], 'required' => ['reason']]]];
+        }
         $t = [
             ['name' => 'check_table_times', 'description' => 'Free table times on a date for a party size. Use before telling a guest a time is free.',
                 'input_schema' => ['type' => 'object', 'properties' => ['date' => ['type' => 'string', 'description' => 'YYYY-MM-DD'], 'party' => ['type' => 'integer']], 'required' => ['date', 'party']]],
@@ -152,6 +156,9 @@ class Assistant
     /** What the assistant knows: the restaurant's own details, written out fresh each time. */
     public function system(Restaurant $r): string
     {
+        if (\App\Support\SiteChat::is($r)) {
+            return \App\Support\SiteChat::system();
+        }
         $now = $r->wallNow();
         $name = $r->setting('assistant_name') ?: $r->name;
         $days = ['', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];

@@ -90,5 +90,9 @@
   <p class="s2-legal">© {{ date('Y') }} {{ $co['legal'] ?: $co['trading'] }}@if ($co['legal'] && $co['trading'] !== $co['legal']), trading as {{ $co['trading'] }}@endif.@if ($co['number']) Registered in England and Wales, company number {{ $co['number'] }}.@endif @if ($co['address']) Registered office: {{ $co['address'] }}.@endif @if ($co['vat']) VAT number {{ $co['vat'] }}.@endif</p>
 </footer>
 <script src="{{ asset('assets/site.js') }}?v={{ @filemtime(public_path('assets/site.js')) }}" defer></script>
+@php $siteChat = \App\Support\SiteChat::restaurant(); @endphp
+@if ($siteChat && $siteChat->setting('chat_on'))
+<script src="{{ rtrim(config('booksuite.app_url'), '/') }}/assets/chat.js?v={{ @filemtime(public_path('assets/chat.js')) }}" data-chat="{{ $siteChat->slug }}" data-base="{{ rtrim(config('booksuite.app_url'), '/') }}" data-name="Ask BookSuite" data-colour="#5f6b50" async></script>
+@endif
 </body>
 </html>
