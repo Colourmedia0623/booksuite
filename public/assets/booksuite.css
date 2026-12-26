@@ -3514,3 +3514,10 @@ dialog.sheet.psheet-grid { width: min(1080px, calc(100vw - 32px)); max-width: no
 .pay-head { display: flex; align-items: baseline; gap: 8px; }
 .pay-head .pay-edit { margin-left: auto; font-size: 14px; font-weight: 600; }
 .pay-edit-red, .pay-head .pay-edit { color: #a32020 !important; font-weight: 700; }
+
+/* Customer account in the split look: the photo on the left, the account on the right. */
+.acc-split .acc-side { padding-top: 0; }
+.acc-split .acc-top { position: static; background: transparent; border: 0; padding: 14px 0 6px; flex-wrap: wrap; gap: 8px 16px; }
+.acc-split .acc-nav { flex-wrap: wrap; gap: 4px; }
+.acc-split .acc-main { max-width: none; padding: 8px 0 40px; }
+.acc-split .acc-two { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }

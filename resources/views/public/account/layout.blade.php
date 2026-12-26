@@ -2,7 +2,14 @@
 @section('title', ($title ?? 'Your account') . ' · ' . $r->name)
 @push('head')<style>:root { {!! $r->widgetVars() !!} }</style><meta name="robots" content="noindex">@endpush
 @section('content')
-<div class="acc">
+@php
+  // The same look as booking: the venue's photo filling the left, the account on the right.
+  $accPhoto = \App\Support\DesignKit::photoUrl($r) ?: $r->diningPhotoUrl();
+@endphp
+<div class="bm bm-full acc acc-split">
+ <div class="bm-split">
+  <div class="sh-hero bm-hero">@if ($accPhoto)<img src="{{ $accPhoto }}" alt="{{ $r->name }}">@else<span class="shc-noimg"></span>@endif</div>
+  <div class="bm-side acc-side">
   <header class="acc-top">
     <a class="acc-name" href="{{ route('public.book', $r) }}">{{ $r->name }}</a>
     @isset($g)
@@ -23,5 +30,7 @@
     @if ($errors->any())<p class="acc-err">{{ $errors->first() }}</p>@endif
     @yield('acc')
   </main>
+  </div>
+ </div>
 </div>
 @endsection
