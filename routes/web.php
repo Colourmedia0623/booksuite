@@ -162,6 +162,7 @@ Route::prefix('/r/{restaurant}/account')->name('public.account')->group(function
     Route::get('/membership', [$A, 'membership'])->name('.membership');
     Route::post('/membership/join/{plan}', [$A, 'join'])->middleware('throttle:10,10')->name('.join');
     Route::post('/membership/pay', [$A, 'pay'])->middleware('throttle:10,10')->name('.pay');
+    Route::get('/membership/checkout', [$A, 'membershipCheckout'])->middleware('throttle:20,10')->name('.membership.checkout');
     Route::post('/membership/card', [$A, 'card'])->middleware('throttle:10,10')->name('.card');
     Route::post('/membership/cancel', [$A, 'cancel'])->name('.cancel');
     Route::get('/book', [$A, 'book'])->name('.book');

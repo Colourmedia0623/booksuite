@@ -84,6 +84,24 @@ class Memberships
      */
     public function checkout(Membership $m, string $back): string
     {
+        return $this->checkoutSession($m, $back, false)->url;
+    }
+
+    /** The same payment, on our own page in the venue's look (Stripe's payment fields): secret, publishable key, account. */
+    public function checkoutElements(Membership $m, string $back): ?array
+    {
+        try {
+            $s = $this->checkoutSession($m, $back, true);
+        } catch (\Throwable $e) {
+            report($e);
+            return null;
+        }
+        $r = $m->restaurant;
+        return ['secret' => $s->client_secret, 'pk' => $this->payments->publishable($r), 'account' => $this->payments->direct($r) ? $r->connect_id : null];
+    }
+
+    private function checkoutSession(Membership $m, string $back, bool $elements)
+    {
         $r = $m->restaurant;
         abort_unless($r->connect_ready && $this->payments->enabled($r), 422, 'Online payments aren’t set up yet.');
         $plan = $m->plan;
@@ -113,11 +131,12 @@ class Memberships
         $session = $this->payments->stripe($r)->checkout->sessions->create($params + [
             'line_items' => $lines,
             'metadata' => ['kind' => 'member', 'membership_id' => $m->id],
-            'success_url' => $back . (str_contains($back, '?') ? '&' : '?') . 'paid=1&session_id={CHECKOUT_SESSION_ID}',
-            'cancel_url' => $back,
+            ...($elements
+                ? ['ui_mode' => 'elements', 'return_url' => $back . (str_contains($back, '?') ? '&' : '?') . 'paid=1&session_id={CHECKOUT_SESSION_ID}']
+                : ['success_url' => $back . (str_contains($back, '?') ? '&' : '?') . 'paid=1&session_id={CHECKOUT_SESSION_ID}', 'cancel_url' => $back]),
         ] + ($m->stripe_customer ? ['customer' => $m->stripe_customer] : ['customer_email' => $m->guest->email]));
         $m->update(['stripe_session' => $session->id]);
-        return $session->url;
+        return $session;
     }
 
     /** A finished Checkout: the first (or a renewal) payment is in. Safe to call twice. */

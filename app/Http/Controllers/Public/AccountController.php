@@ -413,8 +413,8 @@ class AccountController extends Controller
         $this->members($restaurant);
         abort_unless($plan->restaurant_id === $restaurant->id && $plan->active && $plan->public, 404);
         $pay = $request->input('pay') === 'link' ? 'link' : 'card';
-        $m = $members->join($restaurant, $g, $plan, $pay);
-        return redirect()->away($members->checkout($m, route('public.account.membership', $restaurant)));
+        $members->join($restaurant, $g, $plan, $pay);
+        return redirect()->route('public.account.membership.checkout', $restaurant);
     }
 
     /** Pay now: a pending membership's first payment, or renewing one that's paid by link. */
@@ -422,8 +422,24 @@ class AccountController extends Controller
     {
         $g = $this->guard($request, $restaurant);
         $this->members($restaurant);
-        $m = $g->memberships()->whereIn('status', ['pending', 'active', 'past_due'])->firstOrFail();
-        return redirect()->away($members->checkout($m, route('public.account.membership', $restaurant)));
+        $g->memberships()->whereIn('status', ['pending', 'active', 'past_due'])->firstOrFail();
+        return redirect()->route('public.account.membership.checkout', $restaurant);
+    }
+
+    /** Paying for a membership on our own page, in the account's look; Stripe's own page if that can't be made. */
+    public function membershipCheckout(Request $request, Restaurant $restaurant, Memberships $members)
+    {
+        $g = $this->guard($request, $restaurant);
+        $this->members($restaurant);
+        $m = $g->memberships()->whereIn('status', ['pending', 'active', 'past_due'])->with('plan')->firstOrFail();
+        $back = route('public.account.membership', $restaurant);
+        $el = $members->checkoutElements($m, $back);
+        if (! $el || ! $el['secret'] || ! $el['pk']) {
+            return redirect()->away($members->checkout($m, $back));
+        }
+        $D = \App\Support\DesignKit::resolve($restaurant, 'booking');
+        return response()->view('public.account.membership-pay', ['r' => $restaurant, 'g' => $g, 'tab' => 'membership', 'm' => $m, 'el' => $el, 'ds' => $D['style']])
+            ->header('X-Robots-Tag', 'noindex')->header('Referrer-Policy', 'no-referrer');
     }
 
     public function card(Request $request, Restaurant $restaurant, Memberships $members)
