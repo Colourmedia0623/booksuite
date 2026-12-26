@@ -92,8 +92,9 @@
         <div class="done-big bm-done">
           <div class="tick">@include('partials.icon', ['name' => 'check', 'class' => 'big'])</div>
           @php $fmt = \App\Support\Region::fmt('l j F'); @endphp
-          <h2 data-done-title>@if ($paid && $paid->paid)You’re booked in@endif</h2>
-          <p data-done-msg>@if ($paid && $paid->paid){{ $paid->service->name }}{{ $paid->people > 1 ? ' for ' . $paid->people : '' }} on {{ $paid->starts_at->format($fmt) }} at {{ $paid->starts_at->format('H:i') }}{{ $paid->staff ? ' with ' . $paid->staff->name : '' }}. Paid {{ $m($paid->price_pence) }}, thank you. We’ve emailed you the details.@endif</p>
+          @php $doneMsg = ($paid && $paid->paid) ? $paid->service->name . ($paid->people > 1 ? ' for ' . $paid->people : '') . ' on ' . $paid->starts_at->format($fmt) . ' at ' . $paid->starts_at->format('H:i') . ($paid->staff ? ' with ' . $paid->staff->name : '') . '. Paid ' . $m($paid->price_pence) . ', thank you. We’ve emailed you the details.' : ''; @endphp
+          <h2 data-done-title>{{ ($paid && $paid->paid) ? 'You’re booked in' : '' }}</h2>
+          <p data-done-msg>{{ $doneMsg }}</p>
           @if ($members)<a class="btn btn-ghost" href="{{ route('public.account.login', $r) }}">See it in your account</a>@endif
         </div>
       </div>
