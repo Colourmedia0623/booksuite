@@ -1,0 +1,32 @@
+# Builds the BookSuite staff app in Expo's cloud. Run it from the Actions tab on GitHub.
+# Needs one repository secret, EXPO_TOKEN (an access token from your Expo account), added by the account owner.
+name: Build staff app
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: 'android, ios or all'
+        default: android
+      profile:
+        description: 'preview (a test install) or production (for the store)'
+        default: preview
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile/staff
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: mobile/staff/package-lock.json }
+      - run: npm ci
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+          packager: npm
+      - name: Link the Expo project (first run only)
+        run: grep -q projectId app.json || eas init --non-interactive --force
+      - name: Build
+        run: eas build --platform ${{ inputs.platform }} --profile ${{ inputs.profile }} --non-interactive --no-wait

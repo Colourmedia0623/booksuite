@@ -1,0 +1,55 @@
+{
+  "expo": {
+    "name": "BookSuite",
+    "slug": "booksuite-staff",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "net.booksuite.staff",
+      "buildNumber": "1",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
+    "android": {
+      "package": "net.booksuite.staff",
+      "versionCode": 1,
+      "adaptiveIcon": {
+        "backgroundColor": "#5f6b50",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "permissions": [
+        "POST_NOTIFICATIONS",
+        "VIBRATE"
+      ],
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-secure-store",
+      "expo-web-browser",
+      [
+        "expo-notifications",
+        {
+          "color": "#5f6b50",
+          "defaultChannel": "bookings"
+        }
+      ]
+    ],
+    "scheme": "booksuite",
+    "backgroundColor": "#f8f5ef",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#5f6b50",
+      "imageWidth": 120
+    }
+  }
+}
