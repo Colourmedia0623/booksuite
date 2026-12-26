@@ -3521,3 +3521,13 @@ dialog.sheet.psheet-grid { width: min(1080px, calc(100vw - 32px)); max-width: no
 .acc-split .acc-nav { flex-wrap: wrap; gap: 4px; }
 .acc-split .acc-main { max-width: none; padding: 8px 0 40px; }
 .acc-split .acc-two { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+
+/* Membership plans as wide cards, one under another: what's included on the left, price and joining on the right. */
+.acc-plans:has(.acc-plan-row) { display: flex; flex-direction: column; gap: 14px; }
+.acc-plan-row { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(220px, 1fr); gap: 22px; align-items: start; margin: 0; }
+.acc-plan-row .ap-what h2 { margin-top: 0; }
+.acc-plan-row .ap-what p:last-child, .acc-plan-row .acc-list { margin-bottom: 0; }
+.acc-plan-row .ap-buy { border-left: 1px solid #eee9e0; padding-left: 22px; }
+.acc-plan-row .ap-buy .acc-price { margin-top: 0; }
+.acc-plan-row .ap-buy .acc-btn { width: 100%; margin-top: 8px; }
+@media (max-width: 640px) { .acc-plan-row { grid-template-columns: 1fr; } .acc-plan-row .ap-buy { border-left: 0; padding-left: 0; border-top: 1px solid #eee9e0; padding-top: 14px; } }
