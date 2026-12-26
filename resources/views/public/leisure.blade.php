@@ -222,9 +222,9 @@
     var med = $('[data-medical]'); if (med) { fd.append('medical', med.value); }
     fd.append('notes', $('[data-notes]').value);
     fetch(root.dataset.post, { method: 'POST', body: fd, headers: { Accept: 'application/json' } })
-      .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, status: r.status, j: j }; }); })
       .then(function (x) {
-        if (!x.ok) { var k = x.j.errors ? Object.keys(x.j.errors)[0] : null; err.textContent = k ? x.j.errors[k][0] : (x.j.message || 'Something went wrong.'); err.hidden = false; btn.disabled = false; return; }
+        if (!x.ok) { var k = x.j.errors ? Object.keys(x.j.errors)[0] : null; err.textContent = x.status === 429 ? 'You’ve tried a few times in a row. Please wait a few minutes, then try again, or call us.' : (k ? x.j.errors[k][0] : (x.j.message || 'Something went wrong.')); err.hidden = false; btn.disabled = false; return; }
         if (x.j.pay) { payHere(x.j.pay, btn, err); return; }
         form.hidden = true; done.hidden = false; $('[data-done-title]').textContent = x.j.title; $('[data-done-msg]').textContent = x.j.text; window.scrollTo(0, 0);
       }).catch(function () { err.textContent = 'Couldn’t send that. Please try again.'; err.hidden = false; btn.disabled = false; });
