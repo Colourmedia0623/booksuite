@@ -197,6 +197,9 @@ Route::post('/sms/inbound', \App\Http\Controllers\SmsInboundController::class)->
 Route::get('/welcome/{user}/{restaurant}', [\App\Http\Controllers\WelcomeController::class, 'show'])->middleware('signed')->name('welcome');
 Route::post('/welcome/{user}/{restaurant}', [\App\Http\Controllers\WelcomeController::class, 'save'])->middleware(['signed', 'throttle:10,10']);
 
+// The staff app opening the website already signed in (a link that works once).
+Route::get('/app-handoff/{key}', \App\Http\Controllers\AppHandoffController::class)->middleware('throttle:20,10')->name('app.handoff');
+
 Route::middleware('auth')->group(function () {
     Route::get('/app', [DiaryController::class, 'pick'])->name('app');
     Route::get('/app/new', [SettingsController::class, 'newRestaurant'])->name('app.new');

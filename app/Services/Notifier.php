@@ -43,6 +43,11 @@ class Notifier
     /** Order received: a receipt to the guest if they gave an email. */
     public function orderPlaced(\App\Models\Order $o): void
     {
+        try {
+            \App\Support\Push::venue($o->restaurant, 'New order #' . $o->number . ($o->shop_id ? ' (shop)' : ''), trim($o->name . ' · ' . $o->total()), ['type' => $o->shop_id || $o->type === 'post' ? 'shop-order' : 'order', 'id' => $o->id]);
+        } catch (\Throwable $e) {
+            report($e);
+        }
         if ($o->email) {
             $r = $o->restaurant;
             $w = \App\Support\Wording::email($r, 'order_placed', ['name' => $o->name, 'number' => $o->number, 'restaurant' => $r->name]);
@@ -122,6 +127,11 @@ class Notifier
     public function enquiryReceived(\App\Models\Enquiry $e): void
     {
         $r = $e->restaurant;
+        try {
+            \App\Support\Push::venue($r, 'New enquiry: ' . $e->name, ($e->kind && $e->kind !== 'dining' ? ucfirst($e->kind) . ', ' : '') . $e->party . ' people, ' . $e->date->format(\App\Support\Region::fmt('D j M')), ['type' => 'enquiry', 'id' => $e->id]);
+        } catch (\Throwable $ex) {
+            report($ex);
+        }
         $to = $r->setting('notify_email') ?: $r->email;
         if ($to) {
             $this->mail($to, ($e->kind && $e->kind !== 'dining' ? ucfirst($e->kind) . ' enquiry: ' : 'Group enquiry: ') . "{$e->party} people, " . $e->date->format(\App\Support\Region::fmt('D j M')) . " ({$e->name})", 'mail.enquiry-venue', ['e' => $e, 'r' => $r, 'kind' => 'venue'], $e->email);
@@ -183,6 +193,12 @@ class Notifier
     public function venue(Booking $b, string $kind): void
     {
         $r = $b->restaurant;
+        try {
+            \App\Support\Push::venue($r, ($kind === 'cancelled' ? 'Cancelled: ' : ($b->status === 'pending' ? 'To confirm: ' : 'New booking: ')) . $b->name,
+                $b->who() . ', ' . $b->starts_at->format(\App\Support\Region::fmt('D j M g:ia')), ['type' => 'booking', 'id' => $b->id]);
+        } catch (\Throwable $e) {
+            report($e);
+        }
         $to = $r->setting('notify_email') ?: $r->email ?: $r->stripeEmail();
         if (! $to) {
             return;

@@ -7,6 +7,8 @@ use Illuminate\Foundation\Configuration\Middleware;
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
         web: __DIR__ . '/../routes/web.php',
+        api: __DIR__ . '/../routes/api.php',
+        apiPrefix: 'api/v1',
         commands: __DIR__ . '/../routes/console.php',
         health: '/up',
     )
@@ -16,6 +18,8 @@ return Application::configure(basePath: dirname(__DIR__))
             'role' => \App\Http\Middleware\Role::class,
             'admin' => \App\Http\Middleware\Admin::class,
             'feature' => \App\Http\Middleware\Feature::class,
+            'app.auth' => \App\Http\Middleware\AppAuth::class,
+            'app.venue' => \App\Http\Middleware\AppVenue::class,
         ]);
         $middleware->prepend(\App\Http\Middleware\VenueHost::class); // a venue's own address, before routing
         $middleware->append(\App\Http\Middleware\SecurityHeaders::class); // browser security headers on every response
