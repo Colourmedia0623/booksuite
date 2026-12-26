@@ -20,6 +20,25 @@ function lift(n) { return document.querySelector('.sdates-foot, .bm-full') ? n +
 	panel.innerHTML = '<div class="bsc-h" style="background:' + colour + '"><span></span><button type="button" aria-label="Close">×</button></div><div class="bsc-l" aria-live="polite"></div><form class="bsc-f"><textarea placeholder="Ask about tables, rooms, menus…" aria-label="Your message" maxlength="2000"></textarea><button style="background:' + colour + '">Send</button></form>';
 	panel.querySelector('.bsc-h span').textContent = who;
 	document.body.appendChild(panel); document.body.appendChild(btn);
+	// On pages with a bar along the bottom (Reserve, Next, Send enquiry…), the button sits in the bar beside the main button.
+	var dockCss = document.createElement('style');
+	dockCss.textContent = '.bsc-b.bsc-dock{position:static;box-shadow:none;margin-left:auto;padding:12px 18px;background:#fff!important;color:' + colour + ';border:1.5px solid ' + colour + ';white-space:nowrap;flex:none}'
+		+ '@media (max-width:520px){.bsc-b.bsc-dock{padding:11px 13px;font-size:14px}}';
+	document.head.appendChild(dockCss);
+	function dock() {
+		var bar = null;
+		document.querySelectorAll('.bm-bar, .sdates-foot').forEach(function (b) { if (!bar && !b.hidden && b.offsetParent !== null) { bar = b; } });
+		if (bar) {
+			if (btn.parentNode !== bar) {
+				var main = bar.querySelector('.rp-reserve, button[type=submit], .btn-primary, :scope > button:last-child, :scope > form:last-child');
+				var at = main && main.parentNode === bar ? main : (main ? main.closest('.bm-bar > *') : null);
+				bar.insertBefore(btn, at || null); btn.classList.add('bsc-dock');
+			}
+		} else if (btn.parentNode !== document.body) {
+			document.body.appendChild(btn); btn.classList.remove('bsc-dock');
+		}
+	}
+	dock(); setInterval(dock, 800); window.addEventListener('resize', dock);
 	var list = panel.querySelector('.bsc-l'), form = panel.querySelector('form'), ta = form.querySelector('textarea');
 	function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 	function linkify(s) { return esc(s).replace(/(https?:\/\/[^\s<]+)/g, function (u) { return '<a href="' + u + '" target="_top" rel="noopener">' + (u.indexOf('/stay') > -1 ? 'Book this room' : 'Book here') + '</a>'; }); }
