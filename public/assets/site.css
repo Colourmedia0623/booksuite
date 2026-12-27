@@ -215,7 +215,7 @@ body.s2 { background: #faf6f2; color: #2b2f27; }
 .s2-chan-lead { max-width: 720px; font-size: 19px; line-height: 1.55; color: var(--muted); margin: 0 0 36px; }
 .s2-chan-row { list-style: none; padding: 0; margin: 0 0 30px; display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 14px; }
 .s2-chan-row li { display: flex; align-items: center; justify-content: center; height: 84px; padding: 14px 18px; border: 1px solid var(--line); border-radius: 18px; background: var(--cream); }
-.s2-chan-row img { max-width: 100%; max-height: 30px; object-fit: contain; }
+.s2-chan-row img { max-width: 100%; max-height: 30px; width: auto; object-fit: contain; }
 .s2-chan-row span { font-size: 18px; font-weight: 700; color: var(--ink); text-align: center; }
 .s2-chan-row .s2-chan-more { background: transparent; border-style: dashed; }
 .s2-chan-row .s2-chan-more span { color: var(--muted); font-weight: 600; }
@@ -773,3 +773,4 @@ body.s2 { background: #faf6f2; color: #2b2f27; }
 .ui-lets p span b, .ui-lets p span small { display: block; }
 .x-live-note { margin: 10px 0 0; font-size: 13.5px; color: var(--ink-3, #6f7468); }
 a.s2-pill-sm + a.s2-pill-sm { margin-left: 8px; }
+.s2-chan-row img[src*="agoda"] { max-height: 44px; }
