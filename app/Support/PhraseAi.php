@@ -27,6 +27,16 @@ class PhraseAi
         'pl' => 'Polish, using polite, neutral forms (impersonal or "Państwo" where a pronoun is needed)',
     ];
 
+    /** Put the pound sign back where a translation turned it into euros ("à partir de :v1 € par mois" → "à partir de £:v1 par mois"). */
+    public static function keepPounds(string $en, string $text): string
+    {
+        if (! str_contains($en, '£') || substr_count($text, '£') === substr_count($en, '£')) {
+            return $text;
+        }
+        $text = preg_replace('/([:\w][\w.,]*)\x{00A0}?\s?€/u', '£$1', $text);
+        return str_replace('€', '£', $text);
+    }
+
     public static function state(): array
     {
         return Cache::get(self::STATE, []) + ['langs' => [], 'done' => 0, 'skipped' => 0, 'error' => null, 'started' => null, 'finished' => null];
@@ -123,6 +133,7 @@ class PhraseAi
             . "Rules:\n"
             . "- Keep every placeholder that starts with a colon (like :name, :v1, :count) exactly as it is, untranslated, and keep each one.\n"
             . "- Keep any HTML tags and their attributes exactly as they are; translate only the words between them.\n"
+            . "- Keep every £ sign exactly where it is, in front of its number (£:v1, £29): prices are converted to the reader's currency later. Never change it to € or another currency, and don't move it.\n"
             . "- Keep the brand names BookSuite, Stripe, Google, Channex, Booking.com, Airbnb, Expedia, Instagram and other product names as they are.\n"
             . "- Many items are short labels or fragments of a sentence that sits around a link or a number: translate them so they read naturally in that place, keeping leading or trailing spaces and punctuation.\n"
             . "- Use the words a native speaker in hospitality would expect on a website or app: short, clear and friendly. Don't add explanations.\n"
@@ -166,6 +177,7 @@ class PhraseAi
                 continue;
             }
             $text = $got[$idx]['text'] ?? null;
+            $text = is_string($text) ? self::keepPounds($en, $text) : $text;
             if (! is_string($text) || trim($text) === '' || ! self::fits($en, $text)) {
                 $bad[] = $h;
                 continue;
@@ -179,9 +191,12 @@ class PhraseAi
         return [$ok, $bad];
     }
 
-    /** The translation keeps every placeholder and every HTML tag of the English. */
+    /** The translation keeps every placeholder, HTML tag and pound sign of the English. */
     public static function fits(string $en, string $text): bool
     {
+        if (substr_count($en, '£') !== substr_count($text, '£')) {
+            return false;
+        }
         $marks = function (string $s) {
             preg_match_all('/:[a-z_][a-z0-9_]*|<\/?[a-z][a-z0-9]*/i', $s, $m);
             $m = $m[0];
