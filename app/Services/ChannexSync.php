@@ -158,7 +158,7 @@ class ChannexSync
     /** Breakfast is sold as an extra, at a price: the booking sites get a Bed and breakfast rate too. */
     public function bb(StayType $t): bool
     {
-        return $t->breakfast === 'extra' && (int) $t->breakfast_pence > 0;
+        return $t->sellsBb();
     }
 
     /** A night's price for $guests guests: the room price for the guests it covers, extra guests, and breakfast for everyone on the B&B rate. */
@@ -260,6 +260,8 @@ class ChannexSync
                 'cta' => ($o && $o->no_arrival) || ($days && ! in_array($d->dayOfWeekIso, $days, true)),
                 'ctd' => (bool) ($o && $o->no_departure),
                 'stop' => ($o && $o->closed) || (int) $p <= 0,
+                // The Bed and breakfast rate's own settings for the night (null: follow the room-only rate).
+                'bb' => $o ? ['pence' => $o->bb_price_pence, 'min' => $o->bb_min_nights, 'max' => $o->bb_max_nights, 'cta' => $o->bb_no_arrival, 'ctd' => $o->bb_no_departure, 'stop' => $o->bb_closed] : null,
             ];
         }
         return $out;
@@ -273,12 +275,13 @@ class ChannexSync
             $this->runs($this->availability($t, $from, $to)));
     }
 
-    public function restrictionValues(Restaurant $r, StayType $t, CarbonImmutable $from, CarbonImmutable $to): array
+    /** $only: null for every rate, 'bb' for just the Bed and breakfast rate. */
+    public function restrictionValues(Restaurant $r, StayType $t, CarbonImmutable $from, CarbonImmutable $to, ?string $only = null): array
     {
         $pid = Channex::propertyId($r);
         $sleeps = max(1, min(12, (int) $t->sleeps));
         $nightly = $this->nightly($t, $from, $to);
-        $plans = [[$t->channex_rate_plan_id, false]];
+        $plans = $only === 'bb' ? [] : [[$t->channex_rate_plan_id, false]];
         if ($t->channex_bb_rate_plan_id) {
             $plans[] = [$t->channex_bb_rate_plan_id, true];
         }
@@ -286,13 +289,20 @@ class ChannexSync
         foreach ($plans as [$plan, $bb]) {
             $off = $bb && ! $this->bb($t);   // breakfast no longer an extra: the B&B rate stops selling
             $nights = array_map(function ($n) use ($t, $sleeps, $bb, $off) {
-                $v = ['min_stay_arrival' => $n['min'], 'max_stay' => (int) $n['max'], 'closed_to_arrival' => $n['cta'], 'closed_to_departure' => $n['ctd'], 'stop_sell' => $n['stop'] || $off];
-                if ($n['pence'] > 0 && ! $off && ! $this->perPerson($t)) {
-                    $v['rate'] = $this->money($this->priceFor($t, $n['pence'], $sleeps, $bb));
-                } elseif ($n['pence'] > 0 && ! $off) {
+                $own = $bb ? (array) ($n['bb'] ?? []) : [];
+                $pick = fn ($k, $room) => isset($own[$k]) && $own[$k] !== null && $own[$k] !== 0 ? $own[$k] : $room;
+                $v = ['min_stay_arrival' => (int) $pick('min', $n['min']), 'max_stay' => (int) $pick('max', $n['max']),
+                    'closed_to_arrival' => isset($own['cta']) ? (bool) $own['cta'] : $n['cta'], 'closed_to_departure' => isset($own['ctd']) ? (bool) $own['ctd'] : $n['ctd'],
+                    'stop_sell' => $n['stop'] || $off || ! empty($own['stop'])];
+                // The B&B rate's own price for the night is for the guests the price covers; other numbers of guests move from it.
+                $ownPrice = isset($own['pence']) ? (int) $own['pence'] : null;
+                $at = fn ($k) => $ownPrice !== null ? $ownPrice + ($this->priceFor($t, $n['pence'], $k, true) - $this->priceFor($t, $n['pence'], min(max(1, (int) $t->included), $sleeps), true)) : $this->priceFor($t, $n['pence'], $k, $bb);
+                if (($n['pence'] > 0 || $ownPrice) && ! $off && ! $this->perPerson($t)) {
+                    $v['rate'] = $this->money($ownPrice ?? $this->priceFor($t, $n['pence'], $sleeps, $bb));
+                } elseif (($n['pence'] > 0 || $ownPrice) && ! $off) {
                     $v['rates'] = [];
                     for ($k = 1; $k <= $sleeps; $k++) {
-                        $v['rates'][] = ['occupancy' => $k, 'rate' => $this->money($this->priceFor($t, $n['pence'], $k, $bb))];
+                        $v['rates'][] = ['occupancy' => $k, 'rate' => $this->money(max(0, $at($k)))];
                     }
                 }
                 return $v;
@@ -351,6 +361,10 @@ class ChannexSync
         foreach ($rows as $x) {
             foreach ($x->stay_type_id === null ? $all->keys() : [$x->stay_type_id] as $id) {
                 foreach ($x->what ? [$x->what] : ['avail', 'rates'] as $k) {
+                    if ($k === 'bb' && ! empty($want[$id]['rates'])) {
+                        $want[$id]['rates'][] = [substr((string) $x->date_from, 0, 10), substr((string) $x->date_to, 0, 10)];
+                        continue;
+                    }
                     $want[$id][$k][] = [substr((string) $x->date_from, 0, 10), substr((string) $x->date_to, 0, 10)];
                 }
             }
@@ -363,7 +377,7 @@ class ChannexSync
             }
             foreach ($kinds as $k => $ranges) {
                 foreach ($this->merge($ranges, $r) as [$f, $l]) {
-                    $k === 'avail' ? array_push($avail, ...$this->availabilityValues($r, $t, $f, $l)) : array_push($rest, ...$this->restrictionValues($r, $t, $f, $l));
+                    $k === 'avail' ? array_push($avail, ...$this->availabilityValues($r, $t, $f, $l)) : array_push($rest, ...$this->restrictionValues($r, $t, $f, $l, $k === 'bb' ? 'bb' : null));
                 }
             }
         }

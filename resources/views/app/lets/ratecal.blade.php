@@ -23,6 +23,13 @@
   </div>
 </div>
 
+@if ($t->sellsBb())
+  <nav class="tabs" style="margin-bottom:12px">
+    <a class="{{ $plan === 'room' ? 'on' : '' }}" href="{{ route($p . 'ratecal', [$r, $t, 'month' => $from->format('Y-m')]) }}">Room only</a>
+    <a class="{{ $plan === 'bb' ? 'on' : '' }}" href="{{ route($p . 'ratecal', [$r, $t, 'month' => $from->format('Y-m'), 'plan' => 'bb']) }}">Bed and breakfast (booking sites)</a>
+  </nav>
+  @if ($plan === 'bb')<div class="notice" style="margin-bottom:12px">The Bed and breakfast rate on Booking.com and the other booking sites. Each night follows the room-only price plus breakfast for {{ min($t->included, $t->sleeps) }}, and the same rules, unless you give it its own here.</div>@endif
+@endif
 <div class="rc-wrap">
   <div class="rc-months" data-rc>
     @foreach (collect($days)->groupBy(fn ($v, $k) => substr($k, 0, 7), true) as $mk => $list)
@@ -48,7 +55,8 @@
   </div>
 
   <form method="post" action="{{ route($p . 'ratecal.save', [$r, $t]) }}" class="card rc-form" data-rcform>@csrf
-    <h2>Change nights</h2>
+    <input type="hidden" name="plan" value="{{ $plan ?? 'room' }}">
+    <h2>Change nights{{ ($plan ?? 'room') === 'bb' ? ': bed and breakfast' : '' }}</h2>
     <p class="muted" style="margin:0 0 10px;font-size:13.5px">Click a night, then another to choose a range. Blank fields stay as they are.</p>
     <div class="grid-2">
       <label class="field"><span>From</span><input type="date" name="from" required data-from></label>
@@ -66,7 +74,7 @@
     </div>
     <div class="row" style="gap:8px;flex-wrap:wrap">
       <button class="btn btn-primary">Save</button>
-      <button class="btn btn-ghost" name="clear" value="1" onclick="return confirm('Put these nights back to the season prices and rules?')">Back to season prices</button>
+      <button class="btn btn-ghost" name="clear" value="1" onclick="return confirm('{{ ($plan ?? 'room') === 'bb' ? 'Put these nights back to the room-only price plus breakfast?' : 'Put these nights back to the season prices and rules?' }}')">{{ ($plan ?? 'room') === 'bb' ? 'Back to room price plus breakfast' : 'Back to season prices' }}</button>
     </div>
     <div class="rc-key">
       <span><i class="k own"></i> Its own price</span><span><i class="k closed"></i> Closed</span><span><i class="k full"></i> Fully booked</span>

@@ -18,6 +18,18 @@ class StayType extends Model
         });
     }
 
+    /** Breakfast is sold as an extra, at a price: the booking sites also get a Bed and breakfast rate. */
+    public function sellsBb(): bool
+    {
+        return $this->breakfast === 'extra' && (int) $this->breakfast_pence > 0;
+    }
+
+    /** The Bed and breakfast price for a night, from the room-only price: breakfast for the guests the price covers. */
+    public function bbPrice(int $roomPence): int
+    {
+        return $roomPence + (int) $this->breakfast_pence * min(max(1, (int) $this->included), max(1, (int) $this->sleeps));
+    }
+
     public const KINDS = ['room' => 'Room or suite', 'apartment' => 'Apartment or flat', 'cottage' => 'Cottage or whole place', 'house' => 'House or villa', 'lodge' => 'Lodge or chalet',
         'caravan' => 'Caravan or holiday home', 'pod' => 'Pod, hut or cabin', 'tent' => 'Bell tent or yurt', 'pitch' => 'Pitch', 'dorm' => 'Bunk or dorm bed'];
     /** What guests choose between on the booking page. */

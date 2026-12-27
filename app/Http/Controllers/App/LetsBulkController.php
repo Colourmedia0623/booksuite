@@ -89,7 +89,7 @@ class LetsBulkController extends Controller
                 if (($d['open'] ?? 'keep') !== 'keep') { $row->closed = $d['open'] === 'closed'; }
                 $count++;
                 if ($apply) {
-                    if ($row->price_pence === null && ! $row->min_nights && ! $row->max_nights && ! $row->no_arrival && ! $row->no_departure && ! $row->closed) {
+                    if ($row->isEmpty()) {
                         if ($row->exists) { $row->delete(); }
                     } else {
                         $row->save();
