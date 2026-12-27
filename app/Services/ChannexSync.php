@@ -95,11 +95,13 @@ class ChannexSync
         if (! $t->channex_room_type_id && ($found = $this->find('room_types', $pid, $room['title']))) {
             $t->channex_room_type_id = $found;
             $t->channex_rate_plan_id = null;
+            $t->channex_bb_rate_plan_id = null;
         }
         [$st, $j] = $t->channex_room_type_id ? Channex::call('PUT', 'room_types/' . $t->channex_room_type_id, ['room_type' => $room]) : [404, []];
         if ($st === 404) {
             [$st, $j] = Channex::call('POST', 'room_types', ['room_type' => $room]);
             $t->channex_rate_plan_id = null;
+            $t->channex_bb_rate_plan_id = null;
         }
         if ($st >= 300) {
             Channex::log($r, 'error', $t->name . ': ' . Channex::error($j));
@@ -132,7 +134,39 @@ class ChannexSync
         }
         $t->channex_rate_plan_id = $j['data']['id'] ?? $t->channex_rate_plan_id;
         $t->saveQuietly();
+
+        // Breakfast is an extra: a second rate, Bed and breakfast, priced from the room price plus breakfast.
+        if ($this->bb($t) || $t->channex_bb_rate_plan_id) {
+            $bb = ['title' => mb_substr($t->name, 0, 220) . ' · Bed and breakfast', 'meal_type' => 'breakfast', 'options' => $this->options($t, $base, true)] + $plan;
+            if (! $t->channex_bb_rate_plan_id && ($found = $this->find('rate_plans', $pid, $bb['title']))) {
+                $t->channex_bb_rate_plan_id = $found;
+            }
+            [$st, $j] = $t->channex_bb_rate_plan_id ? Channex::call('PUT', 'rate_plans/' . $t->channex_bb_rate_plan_id, ['rate_plan' => $bb]) : [404, []];
+            if ($st === 404) {
+                [$st, $j] = Channex::call('POST', 'rate_plans', ['rate_plan' => $bb]);
+            }
+            if ($st >= 300) {
+                Channex::log($r, 'error', $t->name . ' bed and breakfast rate: ' . Channex::error($j));
+                return 'Channex wouldn’t accept the bed and breakfast rate for ' . $t->name . ': ' . Channex::error($j);
+            }
+            $t->channex_bb_rate_plan_id = $j['data']['id'] ?? $t->channex_bb_rate_plan_id;
+            $t->saveQuietly();
+        }
         return null;
+    }
+
+    /** Breakfast is sold as an extra, at a price: the booking sites get a Bed and breakfast rate too. */
+    public function bb(StayType $t): bool
+    {
+        return $t->breakfast === 'extra' && (int) $t->breakfast_pence > 0;
+    }
+
+    /** A night's price for $guests guests: the room price for the guests it covers, extra guests, and breakfast for everyone on the B&B rate. */
+    private function priceFor(StayType $t, int $pence, int $guests, bool $bb): int
+    {
+        $included = max(1, (int) $t->included);
+        $p = $pence + ($this->perPerson($t) ? max(0, $guests - $included) * (int) $t->extra_guest_pence : 0);
+        return $p + ($bb ? (int) $t->breakfast_pence * ($this->perPerson($t) ? $guests : min($included, max(1, (int) $t->sleeps))) : 0);
     }
 
     /** A room type or rate plan already in Channex with this exact name. */
@@ -157,16 +191,16 @@ class ChannexSync
     }
 
     /** Per room: one price. Per person: a price for each number of guests (the nightly price covers `included`; each guest over adds the extra-guest price). */
-    private function options(StayType $t, int $base): array
+    private function options(StayType $t, int $base, bool $bb = false): array
     {
         $sleeps = max(1, min(12, (int) $t->sleeps));
         if (! $this->perPerson($t)) {
-            return [['occupancy' => $sleeps, 'is_primary' => true, 'rate' => $this->money($base)]];
+            return [['occupancy' => $sleeps, 'is_primary' => true, 'rate' => $this->money($this->priceFor($t, $base, $sleeps, $bb))]];
         }
         $included = min($sleeps, max(1, (int) $t->included));
         $out = [];
         for ($n = 1; $n <= $sleeps; $n++) {
-            $out[] = ['occupancy' => $n, 'is_primary' => $n === $included, 'rate' => $this->money($base + max(0, $n - $included) * (int) $t->extra_guest_pence)];
+            $out[] = ['occupancy' => $n, 'is_primary' => $n === $included, 'rate' => $this->money($this->priceFor($t, $base, $n, $bb))];
         }
         return $out;
     }
@@ -243,20 +277,31 @@ class ChannexSync
     {
         $pid = Channex::propertyId($r);
         $sleeps = max(1, min(12, (int) $t->sleeps));
-        $included = min($sleeps, max(1, (int) $t->included));
-        $nights = array_map(function ($n) use ($t, $sleeps, $included) {
-            $v = ['min_stay_arrival' => $n['min'], 'max_stay' => (int) $n['max'], 'closed_to_arrival' => $n['cta'], 'closed_to_departure' => $n['ctd'], 'stop_sell' => $n['stop']];
-            if ($n['pence'] > 0 && ! $this->perPerson($t)) {
-                $v['rate'] = $this->money($n['pence']);
-            } elseif ($n['pence'] > 0) {
-                $v['rates'] = [];
-                for ($k = 1; $k <= $sleeps; $k++) {
-                    $v['rates'][] = ['occupancy' => $k, 'rate' => $this->money($n['pence'] + max(0, $k - $included) * (int) $t->extra_guest_pence)];
+        $nightly = $this->nightly($t, $from, $to);
+        $plans = [[$t->channex_rate_plan_id, false]];
+        if ($t->channex_bb_rate_plan_id) {
+            $plans[] = [$t->channex_bb_rate_plan_id, true];
+        }
+        $out = [];
+        foreach ($plans as [$plan, $bb]) {
+            $off = $bb && ! $this->bb($t);   // breakfast no longer an extra: the B&B rate stops selling
+            $nights = array_map(function ($n) use ($t, $sleeps, $bb, $off) {
+                $v = ['min_stay_arrival' => $n['min'], 'max_stay' => (int) $n['max'], 'closed_to_arrival' => $n['cta'], 'closed_to_departure' => $n['ctd'], 'stop_sell' => $n['stop'] || $off];
+                if ($n['pence'] > 0 && ! $off && ! $this->perPerson($t)) {
+                    $v['rate'] = $this->money($this->priceFor($t, $n['pence'], $sleeps, $bb));
+                } elseif ($n['pence'] > 0 && ! $off) {
+                    $v['rates'] = [];
+                    for ($k = 1; $k <= $sleeps; $k++) {
+                        $v['rates'][] = ['occupancy' => $k, 'rate' => $this->money($this->priceFor($t, $n['pence'], $k, $bb))];
+                    }
                 }
+                return $v;
+            }, $nightly);
+            foreach ($this->runs($nights) as $run) {
+                $out[] = ['property_id' => $pid, 'rate_plan_id' => $plan, 'date_from' => $run[0], 'date_to' => $run[1]] + $run[2];
             }
-            return $v;
-        }, $this->nightly($t, $from, $to));
-        return array_map(fn ($run) => ['property_id' => $pid, 'rate_plan_id' => $t->channex_rate_plan_id, 'date_from' => $run[0], 'date_to' => $run[1]] + $run[2], $this->runs($nights));
+        }
+        return $out;
     }
 
     /** [date => value] to [[from, to, value]], joining neighbouring nights with the same value. */
@@ -297,6 +342,11 @@ class ChannexSync
     public function pushChanges(Restaurant $r, $rows): bool
     {
         $all = $this->types($r)->filter(fn ($t) => $t->channex_room_type_id && $t->channex_rate_plan_id)->keyBy('id');
+        foreach ($all as $t) {
+            if ($this->bb($t) && ! $t->channex_bb_rate_plan_id) {
+                $this->setupType($r, (string) Channex::propertyId($r), $t);   // breakfast has just become an extra
+            }
+        }
         $want = [];
         foreach ($rows as $x) {
             foreach ($x->stay_type_id === null ? $all->keys() : [$x->stay_type_id] as $id) {
@@ -343,7 +393,7 @@ class ChannexSync
     /** One call for availability and one for prices and rules, each logged with Channex's task ID. */
     private function send(Restaurant $r, array $avail, array $rest, string $why): bool
     {
-        $names = $this->types($r)->mapWithKeys(fn ($t) => [(string) $t->channex_room_type_id => $t->name, (string) $t->channex_rate_plan_id => $t->name]);
+        $names = $this->types($r)->mapWithKeys(fn ($t) => [(string) $t->channex_room_type_id => $t->name, (string) $t->channex_rate_plan_id => $t->name, (string) ($t->channex_bb_rate_plan_id ?: '-') => $t->name . ' (B&B)']);
         foreach ([['availability', $avail, 'Availability', 'room_type_id'], ['restrictions', $rest, 'Prices and rules', 'rate_plan_id']] as [$path, $values, $label, $key]) {
             if (! $values) {
                 continue;
@@ -516,6 +566,20 @@ class ChannexSync
                 'room_pence' => $total, 'total_pence' => $total, 'pay_mode' => 'channel', 'nights' => $nights ?: null,
                 'requests' => mb_substr((string) ($a['notes'] ?? ''), 0, 5000) ?: null,
             ];
+            // Booked on the Bed and breakfast rate: breakfast is part of the price, shown as its own line.
+            $bb = $type->channex_bb_rate_plan_id && ($room['rate_plan_id'] ?? null) === $type->channex_bb_rate_plan_id;
+            $lines = collect((array) ($s?->extras ?? []))->reject(fn ($l) => ($l['id'] ?? null) === 'channel_breakfast')->values()->all();
+            if ($bb) {
+                $guests = $this->perPerson($type) ? $fields['adults'] + $fields['children'] : min(max(1, (int) $type->included), max(1, (int) $type->sleeps));
+                $n = max(1, $arrival->diffInDays($departure));
+                $bp = min($total, (int) $type->breakfast_pence * $guests * $n);
+                $lines[] = ['id' => 'channel_breakfast', 'name' => 'Breakfast for ' . $guests . ', ' . $n . ' morning' . ($n === 1 ? '' : 's') . ' (in the ' . $ota . ' rate)', 'qty' => 1, 'pence' => $bp];
+                $fields['room_pence'] = $total - $bp;
+            }
+            if ($bb || count($lines) !== count((array) ($s?->extras ?? []))) {
+                $fields['extras'] = $lines ?: null;
+                $fields['extras_pence'] = (int) collect($lines)->sum('pence');
+            }
             if ($s) {
                 $s->update($fields);
             } else {

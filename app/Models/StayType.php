@@ -11,7 +11,7 @@ class StayType extends Model
     {
         $mark = fn (StayType $t) => \App\Support\ChannexDirty::type($t->restaurant_id, $t->id);
         static::saved(function (StayType $t) use ($mark) {
-            if ($t->wasChanged(['channex_room_type_id', 'channex_rate_plan_id']) && count($t->getChanges()) <= 3) {
+            if (! array_diff(array_keys($t->getChanges()), ['channex_room_type_id', 'channex_rate_plan_id', 'channex_bb_rate_plan_id', 'updated_at'])) {
                 return;   // only the Channex links were saved
             }
             $mark($t);

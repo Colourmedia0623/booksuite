@@ -8,7 +8,7 @@
   <div class="card">
     <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px">
       <div><h2 style="margin:0">Booking sites</h2>
-      <p class="muted" style="margin:4px 0 0">Connect Booking.com, Airbnb, Expedia and others. BookSuite keeps their availability, prices and minimum stays up to date, and their bookings arrive in your Stays calendar. @if ($synced)Last full update {{ \Carbon\Carbon::parse($synced)->diffForHumans() }}.@endif</p></div>
+      <p class="muted" style="margin:4px 0 0">Connect Booking.com, Airbnb, Expedia and others. BookSuite keeps their availability, prices and minimum stays up to date, and their bookings arrive in your Stays calendar. Rooms where breakfast is an extra also get a Bed and breakfast rate, priced at the room price plus breakfast. @if ($synced)Last full update {{ \Carbon\Carbon::parse($synced)->diffForHumans() }}.@endif</p></div>
     </div>
     @if ($problem)<div class="notice notice-warn" style="margin-top:12px">{{ $problem }}</div>@endif
     @if ($frame)<iframe src="{{ $frame }}" title="Connect booking sites" style="width:100%;height:78vh;min-height:640px;border:1px solid var(--line,#e4e0d6);border-radius:12px;margin-top:14px;background:#fff" allow="clipboard-write"></iframe>@endif
