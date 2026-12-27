@@ -361,10 +361,6 @@ class ChannexSync
         foreach ($rows as $x) {
             foreach ($x->stay_type_id === null ? $all->keys() : [$x->stay_type_id] as $id) {
                 foreach ($x->what ? [$x->what] : ['avail', 'rates'] as $k) {
-                    if ($k === 'bb' && ! empty($want[$id]['rates'])) {
-                        $want[$id]['rates'][] = [substr((string) $x->date_from, 0, 10), substr((string) $x->date_to, 0, 10)];
-                        continue;
-                    }
                     $want[$id][$k][] = [substr((string) $x->date_from, 0, 10), substr((string) $x->date_to, 0, 10)];
                 }
             }

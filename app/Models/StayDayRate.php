@@ -12,11 +12,8 @@ class StayDayRate extends Model
         $mark = function (StayDayRate $x) {
             $t = StayType::find($x->stay_type_id);
             if ($t) {
-                // Only the Bed and breakfast rate's own settings changed: only that rate needs sending.
-                $changed = $x->wasRecentlyCreated ? array_keys(array_filter($x->getAttributes(), fn ($v) => $v !== null && $v !== false && $v !== 0)) : array_keys($x->getChanges());
-                $changed = array_diff($changed, ['updated_at', 'created_at', 'id', 'stay_type_id', 'date']);
-                $bbOnly = $x->exists && $changed && ! array_filter($changed, fn ($k) => ! str_starts_with($k, 'bb_'));
-                \App\Support\ChannexDirty::mark($t->restaurant_id, $t->id, $x->date, $x->date, $bbOnly ? 'bb' : 'rates');
+                // Saved from the Bed and breakfast tab: only that rate needs sending.
+                \App\Support\ChannexDirty::mark($t->restaurant_id, $t->id, $x->date, $x->date, $x->editedRate === 'bb' ? 'bb' : 'rates');
             }
         };
         static::saved($mark);
@@ -24,6 +21,9 @@ class StayDayRate extends Model
     }
 
     protected $guarded = ['id'];
+
+    /** Which rate the change was made on ('bb' from the Bed and breakfast tab); not stored. */
+    public ?string $editedRate = null;
 
     protected function casts(): array
     {

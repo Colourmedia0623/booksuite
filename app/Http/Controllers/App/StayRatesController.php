@@ -110,9 +110,10 @@ class StayRatesController extends Controller
                     if (($d['departure'] ?? 'keep') !== 'keep') { $row->bb_no_departure = $d['departure'] === 'no'; }
                     if (($d['open'] ?? 'keep') !== 'keep') { $row->bb_closed = $d['open'] === 'closed'; }
                 }
+                $row->editedRate = 'bb';
                 if ($row->isEmpty()) {
                     if ($row->exists) { $row->delete(); }
-                } elseif ($row->isDirty() || ! $row->exists) {
+                } else {
                     $row->save();
                 }
                 $n++;
