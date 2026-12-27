@@ -30,11 +30,11 @@ class Modules
             ['loyalty'], []],
         'memberships' => ['Memberships', 'Membership plans, card subscriptions and renewals, member prices, and a password-protected account for members and anyone who books.', 'users',
             ['members'], []],
-        'spa' => ['Spa', 'Treatments and therapists, treatment rooms and the thermal suite, products used and sold, and online booking.', 'leaf',
-            ['spa'], ['spa']],
+        'spa' => ['Spa, salon and wellness', 'Treatments and therapists, hair and beauty appointments with stylists, wellness classes, the sauna and thermal suite, products used and sold, and online booking.', 'leaf',
+            ['spa'], ['spa', 'salon', 'wellness']],
         'golf' => ['Golf', 'Tee times across one or more courses, lessons with your pros, simulators and bays, and online booking.', 'flag',
             ['golf'], ['golf']],
-        'facilities' => ['Facilities', 'Tennis, padel and squash courts, archery and shooting, the gym, pool and classes, each with its own calendar.', 'target',
+        'facilities' => ['Facilities', 'Swimming pools, tennis, padel and squash courts, archery and shooting, the gym and classes, each with its own calendar.', 'target',
             ['facilities'], ['tennis', 'archery', 'club']],
         'activities' => ['Activities', 'Fishing, bikes, guided walks, paddleboarding and anything else guests can book, with guides and kit.', 'compass',
             ['activities'], ['activities']],
@@ -44,7 +44,7 @@ class Modules
     public const EXTRAS = ['assistant'];
 
     /** The feature that opens each leisure area. */
-    public const AREA_FEATURE = ['spa' => 'spa', 'golf' => 'golf', 'tennis' => 'facilities', 'archery' => 'facilities', 'club' => 'facilities', 'activities' => 'activities'];
+    public const AREA_FEATURE = ['spa' => 'spa', 'salon' => 'spa', 'wellness' => 'spa', 'golf' => 'golf', 'tennis' => 'facilities', 'archery' => 'facilities', 'club' => 'facilities', 'activities' => 'activities'];
 
     public const LEISURE = ['spa', 'golf', 'facilities', 'activities'];
 

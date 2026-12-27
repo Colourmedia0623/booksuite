@@ -25,9 +25,22 @@ class LeisureStarter
              ['Private lesson (1 hour)', 'Lessons', 60, 60, 2, false, 6000, 'staff', null]],
         ],
         'club' => [
-            [['Pool', 20, 'Swim slots'], ['Gym', 15, null], ['Studio', 15, 'Classes']],
-            [['Swim (1 hour)', 'Pool', 60, 60, 6, false, 0, 'facility', 'Pool'], ['Gym session', 'Gym', 60, 60, 2, false, 0, 'facility', 'Gym'],
+            [['Pool', 30, 'Lane and family swims'], ['Learner pool', 12, 'Lessons'], ['Gym', 15, null], ['Studio', 15, 'Classes']],
+            [['Lane swim (45 min)', 'Pool', 45, 60, 4, true, 550, 'facility', 'Pool'], ['Family swim (1 hour)', 'Pool', 60, 60, 6, true, 450, 'facility', 'Pool'],
+             ['Swimming lesson (30 min)', 'Lessons', 30, 30, 6, true, 1200, 'facility', 'Learner pool'], ['Gym session', 'Gym', 60, 60, 2, false, 0, 'facility', 'Gym'],
              ['Yoga class', 'Classes', 60, 60, 4, true, 1200, 'facility', 'Studio'], ['Personal training', 'Gym', 60, 60, 1, false, 4500, 'staff', null]],
+        ],
+        'salon' => [
+            [['Chair 1', 1, null], ['Chair 2', 1, null], ['Nail station', 1, null]],
+            [['Cut and finish', 'Hair', 45, 15, 1, false, 4200, 'staff', null], ['Colour and cut', 'Hair', 120, 15, 1, false, 9500, 'staff', null],
+             ['Barber cut', 'Barbering', 30, 15, 1, false, 2200, 'staff', null], ['Gel manicure', 'Nails', 45, 15, 1, false, 3000, 'facility', 'Nail station'],
+             ['Brow shape and tint', 'Brows and lashes', 30, 15, 1, false, 2200, 'staff', null]],
+        ],
+        'wellness' => [
+            [['Studio', 14, 'Classes'], ['Sauna', 8, null], ['Cold plunge', 2, null]],
+            [['Yoga (1 hour)', 'Classes', 60, 60, 4, true, 1200, 'facility', 'Studio'], ['Pilates (45 min)', 'Classes', 45, 60, 4, true, 1200, 'facility', 'Studio'],
+             ['Sauna session (1 hour)', 'Heat and cold', 60, 30, 4, true, 1500, 'facility', 'Sauna'], ['Cold plunge (15 min)', 'Heat and cold', 15, 15, 2, true, 800, 'facility', 'Cold plunge'],
+             ['Sound bath (1 hour)', 'Relax', 60, 60, 6, true, 2000, 'facility', 'Studio']],
         ],
         'activities' => [
             [['Bikes', 10, 'Bikes to hire'], ['Paddleboards', 6, null], ['Fishing beat', 1, 'One party at a time']],

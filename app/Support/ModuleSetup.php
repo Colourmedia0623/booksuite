@@ -92,7 +92,7 @@ class ModuleSetup
                 $areas = array_values(array_intersect(Modules::LIST[$module][4] ?? [], Leisure::enabled($r)));
                 if (! $areas) { return []; }
                 $a = $areas[0];
-                $names = ['spa' => ['treatments', 'therapists and rooms'], 'golf' => ['tee times and lessons', 'courses and pros'], 'tennis' => ['court sessions', 'courts'], 'archery' => ['sessions', 'lanes and ranges'], 'club' => ['classes and sessions', 'instructors and spaces'], 'activities' => ['activities', 'guides and kit']][$a];
+                $names = ['spa' => ['treatments', 'therapists and rooms'], 'golf' => ['tee times and lessons', 'courses and pros'], 'tennis' => ['court sessions', 'courts'], 'archery' => ['sessions', 'lanes and ranges'], 'club' => ['swims, lessons and classes', 'pools, instructors and spaces'], 'salon' => ['appointments', 'stylists and chairs'], 'wellness' => ['classes and sessions', 'teachers, studios and the sauna'], 'activities' => ['activities', 'guides and kit']][$a];
                 return [
                     ['Set your opening hours', 'When guests can book ' . $names[0] . '.', ! empty($s['leisure_hours'][$a] ?? null) || ! empty($s['spa_hours'] ?? null), $rt('app.spa.setup', ['area' => $a])],
                     ['Add your ' . $names[1], 'Who and what can be booked.', \App\Models\SpaResource::where('restaurant_id', $r->id)->whereIn('area', $areas)->exists(), $rt('app.spa.setup', ['area' => $a])],

@@ -22,7 +22,7 @@ class PosStaff extends Model
     public function absences() { return $this->hasMany(StaffAbsence::class, 'staff_id'); }
 
     /** Where someone works, for grouping the staff list. */
-    public const AREAS = ['restaurant' => 'Restaurant & bar', 'kitchen' => 'Kitchen', 'hotel' => 'Hotel & front desk', 'housekeeping' => 'Housekeeping', 'spa' => 'Spa', 'golf' => 'Golf', 'tennis' => 'Tennis & racket sports', 'archery' => 'Archery & shooting', 'club' => 'Gym, pool & classes', 'activities' => 'Activities', 'office' => 'Management & office'];
+    public const AREAS = ['restaurant' => 'Restaurant & bar', 'kitchen' => 'Kitchen', 'hotel' => 'Hotel & front desk', 'housekeeping' => 'Housekeeping', 'spa' => 'Spa', 'golf' => 'Golf', 'tennis' => 'Tennis & racket sports', 'archery' => 'Archery & shooting', 'salon' => 'Hair & beauty', 'wellness' => 'Wellness', 'club' => 'Swimming pool, gym & classes', 'activities' => 'Activities', 'office' => 'Management & office'];
 
     /** Their column in the spa calendar, if they do treatments. */
     public function therapist() { return $this->hasOne(SpaResource::class, 'pos_staff_id'); }

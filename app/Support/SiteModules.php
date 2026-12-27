@@ -158,16 +158,18 @@ class SiteModules
             'list' => ['Card subscriptions', 'Pay by link', 'Recorded at reception', 'Renewal reminders', 'Member prices', 'Members-only services', 'Guest accounts'],
         ],
         'spa' => [
-            'name' => 'Spa', 'colour' => '#4f7a5a', 'mock' => 'spa',
-            'kicker' => 'Day spas and hotel spas',
-            'title' => 'A spa calendar that knows every room and therapist',
-            'lead' => 'Treatments booked online and at reception, a calendar by therapist or by room, health notes in red, products used and sold, and treatments charged to the room or paid on the till.',
+            'name' => 'Spa, salon and wellness', 'colour' => '#4f7a5a', 'mock' => 'spa',
+            'kicker' => 'Spas, hair and beauty salons, wellness studios',
+            'title' => 'A calendar that knows every room, therapist and stylist',
+            'lead' => 'Treatments, haircuts, nails and wellness classes booked online and at reception, a calendar by person or by room, health notes in red, products used and sold, and everything paid on the till or charged to the room.',
             'points' => [
                 ['Book the right room and the right person', 'Each treatment knows which rooms and therapists it needs, so guests only see times that really work. Couples and groups book together.'],
                 ['Health notes where they matter', 'Allergies and health alerts show in red on the calendar, the booking and the therapist’s day sheet.'],
                 ['Products, stock and the till', 'Products used in a treatment come out of stock and add to its cost. Retail products sell on the spa till.'],
+                ['Hair and beauty too', 'Stylists, barbers and nail technicians each with their own column, appointments by length, and clients rebooking online in seconds.'],
+                ['Wellness sessions and classes', 'Yoga, pilates, sauna, cold plunge and sound baths, each with its own capacity, so a class fills up and then closes.'],
             ],
-            'list' => ['Online spa booking', 'Calendar by therapist or room', 'Thermal suite capacity', 'Health alerts in red', 'Products and stock', 'Spa till', 'Day sheets per therapist'],
+            'list' => ['Online spa booking', 'Calendar by therapist or room', 'Hair and beauty appointments', 'Stylists and barbers', 'Wellness classes', 'Sauna and cold plunge sessions', 'Thermal suite capacity', 'Health alerts in red', 'Products and stock', 'Spa till', 'Day sheets per therapist'],
         ],
         'golf' => [
             'name' => 'Golf', 'colour' => '#46553c', 'mock' => 'golf',
@@ -183,15 +185,15 @@ class SiteModules
         ],
         'facilities' => [
             'name' => 'Facilities', 'colour' => '#6f93ab', 'mock' => 'facilities',
-            'kicker' => 'Courts, ranges, gyms and pools',
-            'title' => 'Courts, ranges, the gym and the pool, all bookable',
-            'lead' => 'Tennis, padel and squash courts, archery and shooting, gym inductions, swim slots and classes, each with its own calendar, coaches and opening hours.',
+            'kicker' => 'Swimming pools, courts, ranges and gyms',
+            'title' => 'The pool, the courts, the gym and the range, all bookable',
+            'lead' => 'Lane swims, family swims and swimming lessons, tennis, padel and squash courts, archery and shooting, gym inductions and classes, each with its own calendar, instructors and opening hours.',
             'points' => [
                 ['Shared or private', 'A court takes one booking at a time; a pool or a class takes as many people as it holds. BookSuite counts for you.'],
                 ['Coaches and instructors', 'Book lessons with the right person, from the same staff list as the rest of the venue.'],
                 ['Open to guests and members', 'Hotel guests, members and visitors each book what they are allowed to, at their own price.'],
             ],
-            'list' => ['Tennis, padel and squash', 'Archery and shooting', 'Gym, pool and classes', 'Capacity per session', 'Coaches and instructors', 'Member prices', 'Online booking'],
+            'list' => ['Lane and family swims', 'Swimming lessons', 'Tennis, padel and squash', 'Archery and shooting', 'Gym and classes', 'Capacity per session', 'Coaches and instructors', 'Member prices', 'Online booking'],
         ],
         'activities' => [
             'name' => 'Activities', 'colour' => '#a8804a', 'mock' => 'activities',

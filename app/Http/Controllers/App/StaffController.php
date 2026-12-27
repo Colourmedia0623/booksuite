@@ -26,7 +26,7 @@ class StaffController extends Controller
         return array_filter(PosStaff::AREAS, fn ($k) => match ($k) {
             'hotel', 'housekeeping' => $r->allows('stays'),
             'spa' => $r->allows('leisure') && in_array('spa', \App\Support\Leisure::enabled($r), true),
-            'golf', 'tennis', 'archery', 'club', 'activities' => $r->allows('leisure') && in_array($k, \App\Support\Leisure::enabled($r), true),
+            'golf', 'tennis', 'archery', 'club', 'activities', 'salon', 'wellness' => $r->allows('leisure') && in_array($k, \App\Support\Leisure::enabled($r), true),
             default => true,
         }, ARRAY_FILTER_USE_KEY);
     }

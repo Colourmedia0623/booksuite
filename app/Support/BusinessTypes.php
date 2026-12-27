@@ -11,7 +11,7 @@ use App\Services\Setup;
  */
 class BusinessTypes
 {
-    /** key => [name, examples, modules] (module keys from Modules::LIST) */
+    /** key => [name, examples, modules, calendar areas to start with] (module keys from Modules::LIST, areas from Leisure::AREAS) */
     public const TYPES = [
         'restaurant' => ['Restaurant, café or pub', 'Table bookings, menus and the till', ['catering', 'fulfilment']],
         'takeaway' => ['Takeaway', 'Orders for collection and delivery', ['fulfilment']],
@@ -19,9 +19,11 @@ class BusinessTypes
         'bandb' => ['B&B, inn or guest house', 'Rooms booked direct', ['accommodation']],
         'cottages' => ['Holiday cottages or lets', 'Cottages, lodges, glamping or a letting agency', ['lets']],
         'venue' => ['Wedding or events venue', 'Weddings, conferences and private events', ['weddings', 'conferencing']],
-        'spa' => ['Spa or salon', 'Treatments, therapists and rooms', ['spa']],
-        'golf' => ['Golf club', 'Tee times, lessons and members', ['golf', 'memberships']],
-        'leisure' => ['Leisure or activities', 'Courts, classes, hire and activities', ['facilities', 'activities']],
+        'spa' => ['Spa or wellness', 'Treatments, classes, sauna and cold plunge', ['spa'], ['spa', 'wellness']],
+        'salon' => ['Hair or beauty salon', 'Appointments with your stylists', ['spa'], ['salon']],
+        'pool' => ['Swimming pool or leisure centre', 'Swims, lessons, the gym and classes', ['facilities'], ['club']],
+        'golf' => ['Golf club', 'Tee times, lessons and members', ['golf', 'memberships'], ['golf']],
+        'leisure' => ['Courts or activities', 'Tennis, padel, hire and outdoor activities', ['facilities', 'activities'], ['tennis', 'activities']],
         'shop' => ['Shop or farm shop', 'An online shop with collection and delivery', ['shop']],
     ];
 
@@ -62,6 +64,14 @@ class BusinessTypes
         $r->save();
         if (in_array('catering', $want, true)) {
             app(Setup::class)->starter($r);   // a sample room of tables and opening hours to start from
+        }
+        // Calendar areas (the spa, a salon, the pool…), each with a starting set of services to change.
+        if ($areas = self::TYPES[$type][3] ?? null) {
+            $r->settings = array_merge($r->settings ?? [], ['leisure_areas' => $areas]);
+            $r->save();
+            foreach ($areas as $a) {
+                LeisureStarter::make($r, $a);
+            }
         }
     }
 
