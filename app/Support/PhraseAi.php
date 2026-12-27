@@ -148,8 +148,13 @@ class PhraseAi
         $got = collect(collect($res->json('content'))->firstWhere('type', 'tool_use')['input']['items'] ?? [])->keyBy('i');
         $ok = 0;
         $bad = [];
+        $missed = [];
         foreach ($byIndex as $idx => $h) {
             $en = $todo[$h];
+            if (! isset($got[$idx])) {
+                $missed[] = $h;                         // not in the reply: try again in a later batch
+                continue;
+            }
             $text = $got[$idx]['text'] ?? null;
             if (! is_string($text) || trim($text) === '' || ! self::fits($en, $text)) {
                 $bad[] = $h;
@@ -157,6 +162,9 @@ class PhraseAi
             }
             Phrase::updateOrCreate(['restaurant_id' => null, 'locale' => $loc, 'key_hash' => $h], ['key' => $en, 'text' => mb_substr($text, 0, 2000), 'checked' => false, 'user_id' => null]);
             $ok++;
+        }
+        if (! $ok && ! $bad) {
+            $bad = $missed;                             // a reply with nothing usable: don't ask for the same batch for ever
         }
         return [$ok, $bad];
     }
