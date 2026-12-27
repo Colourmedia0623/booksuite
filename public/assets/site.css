@@ -774,3 +774,6 @@ body.s2 { background: #faf6f2; color: #2b2f27; }
 .x-live-note { margin: 10px 0 0; font-size: 13.5px; color: var(--ink-3, #6f7468); }
 a.s2-pill-sm + a.s2-pill-sm { margin-left: 8px; }
 .s2-chan-row img[src*="agoda"] { max-height: 44px; }
+.s2-chan-row li { gap: 7px; }
+.s2-chan-row .s2-chan-sfx { font-style: normal; font-size: 19px; font-weight: 500; color: #5f6368; line-height: 1; }
+.s2-chan-row img[src*="google"] { max-height: 26px; }

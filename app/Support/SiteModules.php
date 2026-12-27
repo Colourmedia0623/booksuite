@@ -8,7 +8,7 @@ class SiteModules
     /** Booking sites the channel manager connects to (through Channex). A logo shows once its file is in public/site/channels/ under the key's name. */
     public const CHANNELS = [
         ['Booking.com', 'booking'], ['Airbnb', 'airbnb'], ['Expedia', 'expedia'], ['Vrbo', 'vrbo'],
-        ['Agoda', 'agoda'], ['Trip.com', 'trip'], ['Google Hotels', 'google'], ['Hostelworld', 'hostelworld'],
+        ['Agoda', 'agoda'], ['Trip.com', 'trip'], ['Google Hotels', 'google', 'Hotels'], ['Hostelworld', 'hostelworld'],
     ];
 
     /** A booking site's logo in public/site/channels/ (svg, png or webp), or null to show its name. */
