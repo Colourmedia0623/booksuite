@@ -43,7 +43,9 @@ class PublicPages
         $first = fn (string $key) => Modules::on($r, $key) ? (self::pages($r, $key)[0][0][1] ?? null) : null;
         if ($u = $first('catering')) {
             $out[] = ['Reservations', 'Diners tap “Reserve a table” and land on your booking page.', $u];
-            $out[] = ['Menu', 'Your menu, from Google’s “Menu” button.', route('public.menu', $r)];
+            if (self::hasMenuPage($r)) {
+                $out[] = ['Menu', 'Your menu, from Google’s “Menu” button.', route('public.menu', $r)];
+            }
         }
         if ($u = $first('fulfilment')) {
             $out[] = ['Order ahead', 'For collection orders. If you deliver, put the same link under Delivery too.', $u];
@@ -67,14 +69,21 @@ class PublicPages
 
     /** @return array{0: array, 1: array} customer pages, admin links */
     /** $demo: for showing off, only pages with something on them, and account pages opened as a made-up customer. */
+    /** The menu page has something to show (the same test the page itself uses). */
+    public static function hasMenuPage(Restaurant $r): bool
+    {
+        return \App\Models\MenuItem::where('on_menu_page', true)
+            ->whereHas('section.menu', fn ($q) => $q->where('restaurant_id', $r->id)->where('visible', true)->where('kind', '!=', 'products'))->exists();
+    }
+
     private static function pages(Restaurant $r, string $key, bool $demo = false): array
     {
         $p = []; $a = [];
         switch ($key) {
             case 'catering':
                 $p[] = ['Book a table', route('public.book', $r)];
-                $p[] = ['Menu', route('public.menu', $r)];
-                if ($r->allows('waitlist')) { $p[] = ['Join the waitlist', route('public.waitlist', $r)]; }
+                $p[] = ['Menu', route('public.menu', $r), self::hasMenuPage($r) ? null : 'Not working yet: no menu has dishes shown on the menu page. Add them under Menus.'];
+                if ($r->allows('waitlist')) { $p[] = ['Join the waitlist', route('public.waitlist', $r), $r->isLive() ? null : 'Not working yet: it opens once online bookings are on, with at least one table bookable online.']; }
                 $p[] = ['Group and private dining enquiries', route('public.groups', $r)];
                 if ($r->allows('events') && (! $demo || $r->events()->where('published', true)->where('starts_at', '>', $r->wallNow())->exists())) { $p[] = ['What’s on: events and tickets', route('public.events', $r)]; }
                 if ($r->showsVouchers()) { $p[] = ['Gift vouchers', route('public.vouchers', $r)]; }
