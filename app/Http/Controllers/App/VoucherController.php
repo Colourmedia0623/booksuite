@@ -26,7 +26,7 @@ class VoucherController extends Controller
         return view('app.vouchers', [
             'list' => $list, 'q' => $q, 's' => $restaurant->allSettings(),
             'stats' => [
-                'sold' => (int) $restaurant->vouchers()->whereNotIn('status', ['pending_payment', 'cancelled'])->where('paid_by', '!=', 'free')->sum('value_pence'),
+                'sold' => (int) $restaurant->vouchers()->whereNotIn('status', ['pending_payment', 'cancelled'])->whereNotIn('paid_by', ['free', 'import'])->sum('value_pence'),
                 'outstanding' => (int) (clone $active)->sum('balance_pence'),
                 'active' => (clone $active)->count(),
                 'redeemed' => (int) DB::table('voucher_redemptions')->join('vouchers', 'vouchers.id', '=', 'voucher_redemptions.voucher_id')->where('vouchers.restaurant_id', $restaurant->id)->sum('amount_pence'),

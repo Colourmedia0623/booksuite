@@ -47,10 +47,14 @@ class Voucher extends Model
     public static function findCode(Restaurant $r, string $typed): ?self
     {
         $c = strtoupper(preg_replace('/[^A-Za-z0-9]/', '', $typed));
-        if (strlen($c) !== 8) {
+        if ($c === '') {
             return null;
         }
-        return static::where('restaurant_id', $r->id)->where('code', substr($c, 0, 4) . '-' . substr($c, 4))->first();
+        if (strlen($c) === 8 && ($v = static::where('restaurant_id', $r->id)->where('code', substr($c, 0, 4) . '-' . substr($c, 4))->first())) {
+            return $v;
+        }
+        // Codes brought across from an old system keep their own shape.
+        return static::where('restaurant_id', $r->id)->where('paid_by', 'import')->get(['id', 'code'])->first(fn ($x) => strtoupper(preg_replace('/[^A-Za-z0-9]/', '', $x->code)) === $c)?->fresh();
     }
 
     public function url(): string { return route('public.voucher', $this->token); }

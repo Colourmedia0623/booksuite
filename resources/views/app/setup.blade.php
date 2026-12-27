@@ -3,6 +3,7 @@
 @section('heading', 'Set-up guide')
 @php $r = $restaurant; @endphp
 @section('content')
+<div class="notice" style="margin-bottom:14px">Moving from another system? <a href="{{ route('app.settings.migrate', $r) }}">Bring your guests, bookings, stays, vouchers and menus across</a> from a CSV export.</div>
 @if (! $guides)
   <div class="card"><p>Nothing to set up.</p></div>
 @else

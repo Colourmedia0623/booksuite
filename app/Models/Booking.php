@@ -25,7 +25,7 @@ class Booking extends Model
     /** Statuses that hold a table. */
     public const HOLDING = ['pending', 'confirmed', 'arrived', 'seated', 'awaiting_payment'];
 
-    public const SOURCES = ['online' => 'Online', 'widget' => 'Website', 'gdg' => 'Green Dining Guide', 'google' => 'Google', 'phone' => 'Phone', 'walkin' => 'Walk-in', 'stay' => 'Room guest'];
+    public const SOURCES = ['online' => 'Online', 'widget' => 'Website', 'gdg' => 'Green Dining Guide', 'google' => 'Google', 'phone' => 'Phone', 'walkin' => 'Walk-in', 'stay' => 'Room guest', 'import' => 'Brought across'];
 
     /** Sources where the guest booked themselves. */
     public const ONLINE = ['online', 'widget', 'gdg', 'google'];

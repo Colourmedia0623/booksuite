@@ -81,6 +81,6 @@ class BusinessTypes
         if ($r->takesTables()) {
             return [route('app.floor.edit', $r), 'Welcome to BookSuite! We’ve set up a sample room with a few tables: drag them where they belong, then set your opening hours.'];
         }
-        return [route('app.hub', $r), 'Welcome to BookSuite! Your set-up guide is below: work through it and you’ll be taking bookings today. Add other modules any time under Settings, Modules.'];
+        return [route('app.setup', $r), 'Welcome to BookSuite! Work through your set-up guide and you’ll be taking bookings today. Moving from another system? Bring your guests and bookings across under Settings, Move to BookSuite.'];
     }
 }

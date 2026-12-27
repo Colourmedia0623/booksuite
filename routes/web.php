@@ -649,6 +649,11 @@ Route::middleware('auth')->group(function () {
         Route::middleware('role:manager')->group(function () {
             Route::get('/settings', [SettingsController::class, 'general'])->name('settings');
             Route::get('/settings/modules', [SettingsController::class, 'modules'])->name('settings.modules');
+            Route::get('/settings/move', [\App\Http\Controllers\App\MigrateController::class, 'index'])->name('settings.migrate');
+            Route::post('/settings/move', [\App\Http\Controllers\App\MigrateController::class, 'upload'])->middleware('throttle:20,60,7a3e91c2')->name('settings.migrate.upload');
+            Route::get('/settings/move/{id}', [\App\Http\Controllers\App\MigrateController::class, 'show'])->where('id', '[A-Za-z0-9]{24}')->name('settings.migrate.show');
+            Route::post('/settings/move/{id}', [\App\Http\Controllers\App\MigrateController::class, 'save'])->where('id', '[A-Za-z0-9]{24}')->name('settings.migrate.save');
+            Route::post('/settings/move/{id}/remove', [\App\Http\Controllers\App\MigrateController::class, 'cancel'])->where('id', '[A-Za-z0-9]{24}')->name('settings.migrate.cancel');
             Route::post('/settings/modules', [SettingsController::class, 'toggleModule'])->name('settings.modules.toggle');
             Route::get('/settings/devices', [\App\Http\Controllers\App\DevicesController::class, 'index'])->name('settings.devices');
             Route::post('/settings/devices', [\App\Http\Controllers\App\DevicesController::class, 'store'])->name('settings.devices.store');

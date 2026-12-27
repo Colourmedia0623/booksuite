@@ -148,7 +148,7 @@ class MoneyReport
         }
         $deps = \App\Models\Booking::where('restaurant_id', $r->id)->whereIn('paid', ['paid', 'kept'])->whereBetween('created_at', [$a, $b])->sum('deposit_pence');
         $add('Table booking deposits', 'online', (int) $deps);
-        $vouchers = \App\Models\Voucher::where('restaurant_id', $r->id)->whereIn('status', ['active', 'used', 'expired'])->where('paid_by', '!=', 'free')->whereBetween('created_at', [$a, $b])->get();
+        $vouchers = \App\Models\Voucher::where('restaurant_id', $r->id)->whereIn('status', ['active', 'used', 'expired'])->whereNotIn('paid_by', ['free', 'import'])->whereBetween('created_at', [$a, $b])->get();
         foreach ($vouchers as $v) {
             $add('Gift vouchers sold', $v->paid_by === 'online' ? 'online' : $v->paid_by, (int) $v->value_pence);
         }
