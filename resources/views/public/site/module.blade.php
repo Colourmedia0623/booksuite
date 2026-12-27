@@ -27,6 +27,18 @@
   </div>
 </section>
 
+@if (! empty($m['channels']))
+<section class="s2-chan" style="--c:{{ $m['colour'] }}">
+  <div class="s2-wrap">
+    <span class="s2-label" data-rv>Booking sites</span>
+    <h2 class="s2-display" data-rv>{!! $m['channels']['title'] !!}</h2>
+    <p class="s2-chan-lead" data-rv>{{ $m['channels']['lead'] }}</p>
+    <ul class="s2-chan-row" data-rv>@foreach (\App\Support\SiteModules::CHANNELS as [$name, $logo])<li title="{{ $name }}">@if ($logo && is_file(public_path($logo)))<img src="{{ asset($logo) }}" alt="{{ $name }}" loading="lazy">@else<span>{{ $name }}</span>@endif</li>@endforeach<li class="s2-chan-more"><span>and more</span></li></ul>
+    <ul class="s2-chan-ticks" data-rv><li>No double bookings</li><li>Bookings, changes and cancellations arrive by themselves</li><li>One set of prices and rules for every site</li></ul>
+  </div>
+</section>
+@endif
+
 @if (! empty($m['planner']))
 <section class="s2-planner" style="--c:{{ $m['colour'] }}">
   <div class="s2-wrap">

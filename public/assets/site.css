@@ -210,6 +210,18 @@ body.s2 { background: #faf6f2; color: #2b2f27; }
 .s2-incl-list { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 0 30px; }
 .s2-incl-list li { display: flex; align-items: center; gap: 14px; padding: 18px 0; border-bottom: 1px solid var(--line); font-size: 17px; font-weight: 600; }
 .s2-incl-list i { width: 10px; height: 10px; border-radius: 50%; flex: 0 0 auto; }
+.s2-chan { padding: 110px 0; background: #fff; }
+.s2-chan h2 { font-size: clamp(40px, 4.4vw, 66px); margin: 6px 0 18px; }
+.s2-chan-lead { max-width: 720px; font-size: 19px; line-height: 1.55; color: var(--muted); margin: 0 0 36px; }
+.s2-chan-row { list-style: none; padding: 0; margin: 0 0 30px; display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 14px; }
+.s2-chan-row li { display: flex; align-items: center; justify-content: center; height: 84px; padding: 14px 18px; border: 1px solid var(--line); border-radius: 18px; background: var(--cream); }
+.s2-chan-row img { max-width: 100%; max-height: 40px; object-fit: contain; }
+.s2-chan-row span { font-size: 18px; font-weight: 700; color: var(--ink); text-align: center; }
+.s2-chan-row .s2-chan-more { background: transparent; border-style: dashed; }
+.s2-chan-row .s2-chan-more span { color: var(--muted); font-weight: 600; }
+.s2-chan-ticks { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 10px 26px; }
+.s2-chan-ticks li { font-weight: 600; color: var(--ink); }
+.s2-chan-ticks li::before { content: "✓"; color: var(--c); margin-right: 8px; font-weight: 800; }
 .s2-used { padding: 100px 0; }
 .s2-used-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px; }
 .s2-used-card { position: relative; background: var(--c); color: #fff; border-radius: 22px; padding: 30px 28px 70px; min-height: 230px; text-decoration: none; transition: transform .3s; }

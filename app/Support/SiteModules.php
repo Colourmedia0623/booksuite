@@ -5,6 +5,12 @@ namespace App\Support;
 /** The words for the marketing site: each module, each kind of venue, and guest marketing. */
 class SiteModules
 {
+    /** Booking sites the channel manager connects to (through Channex). A logo shows once its file is in public/site/channels/. */
+    public const CHANNELS = [
+        ['Booking.com', 'site/channels/booking.svg'], ['Airbnb', 'site/channels/airbnb.svg'], ['Expedia', 'site/channels/expedia.svg'], ['Vrbo', 'site/channels/vrbo.svg'],
+        ['Agoda', 'site/channels/agoda.svg'], ['Trip.com', 'site/channels/trip.svg'], ['Google Hotels', 'site/channels/google.svg'], ['Hostelworld', 'site/channels/hostelworld.svg'],
+    ];
+
     /** slug => module. 'colour' is the panel colour; 'mock' is the product picture drawn in HTML. */
     public const MODULES = [
         'tables' => [
@@ -49,13 +55,14 @@ class SiteModules
             'name' => 'Accommodation', 'colour' => '#5e85a0', 'mock' => 'accommodation',
             'kicker' => 'Hotels, B&Bs, cottages and glamping',
             'title' => 'Sell every room, cottage and lodge from your own website',
-            'lead' => 'A booking page that shows your lowest price on every date, a front desk that runs the day, housekeeping lists, and calendar sync with Airbnb, Booking.com and Vrbo so you never double-book.',
+            'lead' => 'A booking page that shows your lowest price on every date, a front desk that runs the day, housekeeping lists, and a built-in channel manager for Booking.com, Airbnb, Expedia and more, so you never double-book.',
             'points' => [
                 ['Book direct, keep the commission', 'Guests choose the kind of place, see the lowest price on each date, and book and pay a deposit on your own site. Add breakfast, dogs, cots and extras as they go.'],
                 ['A front desk that runs the day', 'Arrivals, departures and who is in house on one screen. Check in, move rooms, take payments and charge the bar and restaurant to the room.'],
                 ['Rooms, and everything else', 'Hotel rooms, cottages, apartments, lodges, caravans, glamping and pitches, each with their own prices, photos and rules.'],
             ],
-            'list' => ['Lowest price calendar', 'Deposits and payments', 'Extras and packages', 'Front desk', 'Housekeeping lists', 'Charge to room', 'Airbnb, Booking.com and Vrbo sync', 'Several restaurants per hotel'],
+            'list' => ['Lowest price calendar', 'Deposits and payments', 'Extras and packages', 'Front desk', 'Housekeeping lists', 'Charge to room', 'Channel manager for Booking.com, Airbnb, Expedia and more', 'Several restaurants per hotel'],
+            'channels' => ['title' => 'A channel manager, <em>built in.</em>', 'lead' => 'Sell your rooms on the big booking sites without copying anything across. Availability, prices, minimum stays and closed dates go out within about a minute of any change, and their bookings, changes and cancellations land straight in your calendar.'],
         ],
         'lets' => [
             'name' => 'Holiday lets', 'colour' => '#6d8f7a', 'mock' => 'lets',
@@ -67,7 +74,8 @@ class SiteModules
                 ['Rates and rules in one calendar', 'Seasons, short breaks, changeover days and minimum stays, set once and applied to every booking.'],
                 ['Owners paid, with statements', 'Commission worked out on each stay, payouts recorded, and a statement for every owner.'],
             ],
-            'list' => ['Property search', 'Short breaks', 'Seasonal rates', 'Changeover days', 'Deposits and balances', 'Owners and commission', 'Owner statements', 'Website widgets'],
+            'list' => ['Property search', 'Short breaks', 'Seasonal rates', 'Changeover days', 'Deposits and balances', 'Owners and commission', 'Owner statements', 'Website widgets', 'Channel manager for Booking.com, Airbnb, Vrbo and more'],
+            'channels' => ['title' => 'A channel manager, <em>built in.</em>', 'lead' => 'List every cottage on the booking sites from one place. Availability, prices, short-break rules and changeover days go out within about a minute of any change, and their bookings drop straight into your calendar, so a cottage is never let twice.'],
         ],
         'conferencing' => [
             'name' => 'Conferencing', 'colour' => '#c49a55', 'mock' => 'conferencing',
@@ -254,6 +262,7 @@ class SiteModules
             'modules' => ['accommodation', 'tables', 'weddings', 'conferencing', 'spa', 'golf', 'memberships'],
             'benefits' => [
                 ['Book direct', 'A booking page with your lowest price on every date, extras and packages, and deposits taken online.'],
+                ['Every booking site, one calendar', 'A built-in channel manager keeps Booking.com, Airbnb and Expedia up to date and brings their bookings straight in.'],
                 ['One bill per guest', 'Dinner, drinks, treatments and rounds charged to the room and settled at check-out.'],
                 ['Every outlet in one place', 'Several restaurants and bars, the spa, leisure and events, each with its own calendar.'],
                 ['Know your guests', 'One profile across rooms, dining, spa and events, with allergies and preferences everywhere.'],
@@ -274,11 +283,11 @@ class SiteModules
         'accommodation' => [
             'name' => 'B&Bs, cottages and holiday lets', 'short' => 'B&Bs & accommodation', 'colour' => '#6f93ab', 'mock' => 'accommodation',
             'title' => 'Small places, big on direct bookings',
-            'lead' => 'A lovely booking page for your rooms, cottages, lodges or pitches, calendar sync with the big sites, and simple tools for the day.',
+            'lead' => 'A lovely booking page for your rooms, cottages, lodges or pitches, a channel manager for the big booking sites, and simple tools for the day.',
             'modules' => ['accommodation', 'lets', 'activities', 'tables'],
             'benefits' => [
                 ['Your own booking page', 'Photos, beds, dogs, cots and features, with the lowest price on each date.'],
-                ['No double bookings', 'Calendar sync with Airbnb, Booking.com and Vrbo.'],
+                ['No double bookings', 'A built-in channel manager keeps Booking.com, Airbnb, Expedia and Vrbo up to date, and brings their bookings in.'],
                 ['Less admin', 'Confirmation emails, housekeeping lists and payments, done for you.'],
                 ['Sell the extras', 'Breakfast, hampers, late check-out, bike hire and activities added when they book.'],
             ],
