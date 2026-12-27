@@ -35,14 +35,22 @@ class BusinessTypes
     {
         $want = self::TYPES[$type][2] ?? self::TYPES['restaurant'][2];
         $f = $r->features ?? [];
+        $on = (array) ($f['on'] ?? []);
         $off = (array) ($f['off'] ?? []);
         foreach (Modules::LIST as $key => $m) {
-            if ($key === 'catering' || in_array($key, $want, true)) {
+            if ($key === 'catering') {
                 continue;   // Tables is switched off with a setting, so the shared parts (till, vouchers, reports) stay
             }
-            $off = array_merge($off, $m[3]);
+            // As switching a module on or off under Settings, Modules: add-ons chosen here are charged at checkout.
+            if (in_array($key, $want, true)) {
+                $on = array_merge($on, $m[3]);
+                $off = array_diff($off, $m[3]);
+            } else {
+                $off = array_merge($off, $m[3]);
+                $on = array_diff($on, $m[3]);
+            }
         }
-        $r->features = array_merge($f, ['off' => array_values(array_unique($off))]);
+        $r->features = array_merge($f, ['on' => array_values(array_unique($on)), 'off' => array_values(array_unique($off)), 'by' => 'sign-up', 'at' => now()->toIso8601String()]);
         $settings = ['business_type' => $type];
         if (! in_array('catering', $want, true)) {
             $settings['tables_off'] = true;
