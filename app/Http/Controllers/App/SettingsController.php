@@ -20,11 +20,14 @@ class SettingsController extends Controller
 
     public function createRestaurant(Request $request)
     {
-        $d = $request->validate(['name' => 'required|string|max:120', 'town' => 'nullable|string|max:80']);
+        $d = $request->validate(['name' => 'required|string|max:120', 'town' => 'nullable|string|max:80', 'type' => 'required|in:' . implode(',', \App\Support\BusinessTypes::keys())], ['type.required' => 'Choose the type of business.']);
+        $type = $d['type'];
+        unset($d['type']);
         $r = Restaurant::create($d + ['email' => $request->user()->email, 'trial_ends_at' => now()->addDays((int) config('booksuite.trial_days', 14))]);
         $r->users()->attach($request->user()->id, ['role' => 'owner']);
-        app(Setup::class)->starter($r);
-        return redirect()->route('app.floor.edit', $r)->with('ok', $r->name . ' is set up. Arrange your tables, then set your hours.');
+        \App\Support\BusinessTypes::apply($r, $type);
+        [$to] = \App\Support\BusinessTypes::welcome($r->fresh());
+        return redirect()->to($to)->with('ok', $r->name . ' is set up.' . ($r->takesTables() ? ' Arrange your tables, then set your hours.' : ' Work through the set-up guide to start taking bookings.'));
     }
 
     /** The modules this venue has, and what each would add. */

@@ -25,6 +25,8 @@ class AuthController extends Controller
                 'restaurant' => mb_substr((string) $request->query('restaurant', ''), 0, 120),
                 'email' => filter_var($request->query('email'), FILTER_VALIDATE_EMAIL) ?: '',
                 'src' => $request->query('src') === 'gdg' ? 'gdg' : '',
+                // ?type=hotel from a page about hotels; Green Dining Guide listings are places to eat.
+                'type' => in_array($request->query('type'), \App\Support\BusinessTypes::keys(), true) ? $request->query('type') : ($request->query('src') === 'gdg' ? 'restaurant' : ''),
             ],
         ]);
     }
@@ -42,7 +44,8 @@ class AuthController extends Controller
             'phone' => ['nullable', 'string', 'max:40'],
             'password' => ['required', PasswordRule::min(10)],
             'terms' => ['accepted'],
-        ], ['email.unique' => 'There’s already an account with this email. Log in instead.', 'terms.accepted' => 'Please accept the terms to continue.']);
+            'type' => ['required', 'in:' . implode(',', \App\Support\BusinessTypes::keys())],
+        ], ['type.required' => 'Choose the type of business you are.', 'email.unique' => 'There’s already an account with this email. Log in instead.', 'terms.accepted' => 'Please accept the terms to continue.']);
 
         $src = $request->input('src') === 'gdg' ? 'gdg' : null;
         $r = DB::transaction(function () use ($d, $src) {
@@ -59,12 +62,13 @@ class AuthController extends Controller
                 $r->forceFill(['source' => $src])->save(); // Shown in admin, so free access can be given.
             }
             $r->users()->attach($user->id, ['role' => 'owner']);
-            app(Setup::class)->starter($r);
+            \App\Support\BusinessTypes::apply($r, $d['type']);
             Auth::login($user, true);
             return $r;
         });
         $request->session()->regenerate();
-        return redirect()->route('app.floor.edit', $r)->with('ok', 'Welcome to BookSuite! We’ve set up a sample room with a few tables: drag them where they belong, then set your opening hours.');
+        [$to, $msg] = \App\Support\BusinessTypes::welcome($r->fresh());
+        return redirect()->to($to)->with('ok', $msg);
     }
 
     public function loginForm()

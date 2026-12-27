@@ -7,6 +7,7 @@
     <h1>Add a business</h1>
     @include('partials.flash')
     <label class="field"><span>Business name</span><input name="name" required autofocus></label>
+    @include('partials.business-type')
     <label class="field"><span>Town</span><input name="town"></label>
     <button class="btn btn-grad btn-block btn-lg">Create</button>
   </form>
