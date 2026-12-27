@@ -62,7 +62,7 @@ class Migrate
             'phone' => ['Phone', false, ['phone', 'telephone', 'mobile', 'phone number', 'tel']],
             'notes' => ['Notes and requests', false, ['notes', 'special requests', 'requests', 'comments', 'booking notes']],
             'status' => ['Status', false, ['status', 'booking status', 'state']],
-            'ref' => ['Old booking reference', false, ['reference', 'ref', 'booking reference', 'booking id', 'id', 'confirmation']],
+            'ref' => ['Old booking reference', false, ['reference', 'ref', 'booking reference', 'booking ref', 'booking id', 'id', 'confirmation', 'confirmation number']],
         ],
         'stays' => [
             'arrival' => ['Arrival', true, ['arrival', 'arrival date', 'check in', 'checkin', 'check-in', 'from', 'start date']],
@@ -80,7 +80,7 @@ class Migrate
             'paid' => ['Amount paid', false, ['paid', 'amount paid', 'deposit paid', 'payments']],
             'notes' => ['Notes and requests', false, ['notes', 'requests', 'special requests', 'comments']],
             'status' => ['Status', false, ['status', 'booking status']],
-            'ref' => ['Old booking reference', false, ['reference', 'ref', 'booking reference', 'booking id', 'id', 'confirmation']],
+            'ref' => ['Old booking reference', false, ['reference', 'ref', 'booking reference', 'booking ref', 'booking id', 'id', 'confirmation', 'confirmation number']],
         ],
         'vouchers' => [
             'code' => ['Voucher code', true, ['code', 'voucher code', 'gift card', 'gift card code', 'card number', 'voucher', 'number']],
@@ -156,28 +156,22 @@ class Migrate
         $out = [];
         $used = [];
         $heads = array_map([self::class, 'norm'], $headers);
-        foreach (self::FIELDS[$kind] as $f => [, , $names]) {
-            $names = array_map([self::class, 'norm'], $names);
-            $hit = null;
-            foreach ($heads as $i => $h) {   // the same name first
-                if (! isset($used[$i]) && in_array($h, $names, true)) { $hit = $i; break; }
-            }
-            if ($hit === null) {
-                foreach ($heads as $i => $h) {   // then a name inside a longer one ("Guest email address")
+        $fields = self::FIELDS[$kind];
+        // Every field's exact names first, across all fields, then names inside longer headings ("Guest email address").
+        foreach ([true, false] as $exact) {
+            foreach ($fields as $f => [, , $names]) {
+                if (isset($out[$f])) { continue; }
+                $names = array_map([self::class, 'norm'], $names);
+                foreach ($heads as $i => $h) {
                     if (isset($used[$i]) || $h === '') { continue; }
-                    foreach ($names as $n) {
-                        if (strlen($n) >= 4 && str_contains($h, $n)) { $hit = $i; break 2; }
-                    }
+                    // A first or last name column is never the full name.
+                    if ($f === 'name' && preg_match('/\b(first|last|sur|fore|given|family|user|file|company|business)/', $h)) { continue; }
+                    $hit = $exact ? in_array($h, $names, true) : collect($names)->contains(fn ($n) => str_contains(' ' . $h . ' ', ' ' . $n . ' '));
+                    if ($hit) { $out[$f] = $i; $used[$i] = true; break; }
                 }
             }
-            $out[$f] = $hit;
-            if ($hit !== null) { $used[$hit] = true; }
         }
-        // A full name column wins over first and last names only when there are no separate ones.
-        if (isset($out['first_name'], $out['name']) && $out['first_name'] !== null && $out['name'] !== null && $out['name'] === $out['first_name']) {
-            $out['name'] = null;
-        }
-        return $out;
+        return array_map(fn ($f) => $out[$f] ?? null, array_combine(array_keys($fields), array_keys($fields)));
     }
 
     /** With AI available, a second opinion on the matching, from the column names and a few rows. Falls back to $guess. */
