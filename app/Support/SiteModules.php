@@ -296,6 +296,18 @@ class SiteModules
                 ['Rooms, dinners and the spa too', 'Guests book rooms for the night, and the morning-after breakfast and spa day sit on the same system.'],
             ],
         ],
+        'conference-venues' => [
+            'name' => 'Conference and meeting venues', 'short' => 'Conference venues', 'colour' => '#c49a55', 'mock' => 'conferencing',
+            'title' => 'Enquiries, proposals and day delegate rates, in one place',
+            'lead' => 'Meeting rooms and conference spaces with their layouts and capacities, proposals clients accept and pay online, and a function sheet for every team on the day.',
+            'modules' => ['conferencing', 'accommodation', 'tables', 'fulfilment'],
+            'benefits' => [
+                ['Enquiries that turn into bookings', 'An enquiry form on your website, a calendar of every room and its layout, and holds that free themselves if the client goes quiet.'],
+                ['Proposals accepted online', 'Day delegate rates, packages and equipment in a proposal the client accepts and pays a deposit on, with the balance chased for you.'],
+                ['A smooth day', 'Function sheets for the kitchen, set-up and front of house, with timings, dietary needs and the room layout.'],
+                ['Bedrooms and dinners too', 'Delegates’ rooms, the evening dinner and the bar tab on the same system and the same bill.'],
+            ],
+        ],
         'accommodation' => [
             'name' => 'B&Bs, cottages and holiday lets', 'short' => 'B&Bs & accommodation', 'colour' => '#6f93ab', 'mock' => 'accommodation',
             'title' => 'Small places, big on direct bookings',
