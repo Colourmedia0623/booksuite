@@ -3578,3 +3578,4 @@ dialog.sheet.psheet-grid { width: min(1080px, calc(100vw - 32px)); max-width: no
 .field .bsdate-btn, .acc-f .bsdate-btn { max-width: none; }
 .bsdate-pop { z-index: 1100; } /* above maps (Leaflet uses up to 1000) */
 .maplibregl-popup-content { border-radius: 12px; padding: 10px; box-shadow: 0 6px 24px rgba(0,0,0,.16); } .maplibregl-popup-close-button { font-size: 18px; padding: 0 6px; }
+.maplibregl-popup .px-pop:focus:not(:focus-visible) { outline: none; }
