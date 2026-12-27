@@ -52,7 +52,7 @@ class ChannexController extends Controller
         abort_unless(Channex::ready(), 422);
         $secret = Str::random(48);
         [$st, $j] = Channex::call('POST', 'webhooks', ['webhook' => [
-            'callback_url' => url('/hooks/channex'),
+            'callback_url' => self::hookUrl(),
             'event_mask' => 'booking',
             'is_global' => true,
             'property_id' => null,
@@ -66,6 +66,14 @@ class ChannexController extends Controller
         Platform::put('channex_webhook_secret', $secret);
         Platform::put('channex_webhook_id', $j['data']['id'] ?? 'set');
         return back()->with('ok', 'Bookings link set up. New bookings now arrive straight away (and every minute as a backstop).');
+    }
+
+    /** The public https address Channex calls (never localhost, even when run from the server's command line). */
+    public static function hookUrl(): string
+    {
+        $host = parse_url((string) config('app.url'), PHP_URL_HOST);
+        $host = $host && str_contains($host, '.') && $host !== 'localhost' ? $host : 'booksuite.net';
+        return 'https://' . $host . '/hooks/channex';
     }
 
     public function toggle(Restaurant $restaurant, ChannexSync $sync)

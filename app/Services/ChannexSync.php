@@ -91,6 +91,11 @@ class ChannexSync
             'default_occupancy' => min($sleeps, max(1, (int) $t->included)),
             'room_kind' => 'room',
         ];
+        // Already in Channex under the same name (an earlier attempt stopped part-way): use that one.
+        if (! $t->channex_room_type_id && ($found = $this->find('room_types', $pid, $room['title']))) {
+            $t->channex_room_type_id = $found;
+            $t->channex_rate_plan_id = null;
+        }
         [$st, $j] = $t->channex_room_type_id ? Channex::call('PUT', 'room_types/' . $t->channex_room_type_id, ['room_type' => $room]) : [404, []];
         if ($st === 404) {
             [$st, $j] = Channex::call('POST', 'room_types', ['room_type' => $room]);
@@ -101,6 +106,7 @@ class ChannexSync
             return 'Channex wouldn’t accept ' . $t->name . ': ' . Channex::error($j);
         }
         $t->channex_room_type_id = $j['data']['id'] ?? $t->channex_room_type_id;
+        $t->saveQuietly();   // keep the link even if the rate below fails
 
         $base = max(1, (int) $t->price_pence);
         $plan = [
@@ -113,6 +119,9 @@ class ChannexSync
             'meal_type' => $t->breakfast === 'included' ? 'breakfast' : 'none',
             'options' => $this->options($t, $base),
         ];
+        if (! $t->channex_rate_plan_id && ($found = $this->find('rate_plans', $pid, $plan['title']))) {
+            $t->channex_rate_plan_id = $found;
+        }
         [$st, $j] = $t->channex_rate_plan_id ? Channex::call('PUT', 'rate_plans/' . $t->channex_rate_plan_id, ['rate_plan' => $plan]) : [404, []];
         if ($st === 404) {
             [$st, $j] = Channex::call('POST', 'rate_plans', ['rate_plan' => $plan]);
@@ -123,6 +132,21 @@ class ChannexSync
         }
         $t->channex_rate_plan_id = $j['data']['id'] ?? $t->channex_rate_plan_id;
         $t->saveQuietly();
+        return null;
+    }
+
+    /** A room type or rate plan already in Channex with this exact name. */
+    private function find(string $what, string $pid, string $title): ?string
+    {
+        [$st, $j] = Channex::call('GET', $what, [], ['filter[property_id]' => $pid, 'pagination[page]' => 1, 'pagination[limit]' => 100]);
+        if ($st !== 200) {
+            return null;
+        }
+        foreach ((array) ($j['data'] ?? []) as $row) {
+            if (($row['attributes']['title'] ?? null) === $title) {
+                return $row['id'] ?? null;
+            }
+        }
         return null;
     }
 
