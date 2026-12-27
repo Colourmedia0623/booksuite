@@ -320,6 +320,30 @@ class SiteModules
                 ['The clubhouse too', 'The restaurant, bar and pro shop on the same till and guest list.'],
             ],
         ],
+        'salons' => [
+            'name' => 'Hair and beauty salons', 'short' => 'Hair & beauty salons', 'colour' => '#9a6b7a', 'mock' => 'spa',
+            'title' => 'A full column for every stylist, and clients who rebook themselves',
+            'lead' => 'Hairdressers, barbers, nail bars and beauty salons: appointments booked online day and night, a calendar by stylist, and the till, products and reminders in the same place.',
+            'modules' => ['spa', 'loyalty', 'shop'],
+            'benefits' => [
+                ['Booked while you work', 'Clients choose the service and the stylist and book online, so the phone stops ringing mid-cut.'],
+                ['Every stylist’s day at a glance', 'A column per stylist, barber or nail technician, with each service the right length and gaps you can fill.'],
+                ['Fewer no-shows', 'Reminders by email and text, and a deposit or card on file for longer appointments if you want one.'],
+                ['Products and the till', 'Retail products and services rung up together, with stock that counts itself down.'],
+            ],
+        ],
+        'leisure-centres' => [
+            'name' => 'Swimming pools and leisure centres', 'short' => 'Pools & leisure centres', 'colour' => '#3f86a6', 'mock' => 'facilities',
+            'title' => 'Swims, lessons, the gym and classes, booked online',
+            'lead' => 'Lane swims and family sessions that close when they’re full, swimming lessons, gym inductions and classes, with members and visitors each paying their own price.',
+            'modules' => ['facilities', 'memberships', 'spa', 'tables'],
+            'benefits' => [
+                ['Sessions that fill and close', 'Each swim or class takes as many people as the pool or studio holds, then stops taking bookings.'],
+                ['Lessons and instructors', 'Swimming lessons, personal training and classes booked with the right instructor.'],
+                ['Members and visitors', 'Memberships that renew themselves, member prices and booking windows, and pay-as-you-go for everyone else.'],
+                ['The café and wellness too', 'The café on the same till, and the sauna, steam room and treatments booked alongside a swim.'],
+            ],
+        ],
     ];
 
     /**
