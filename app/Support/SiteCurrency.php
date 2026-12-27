@@ -73,8 +73,12 @@ class SiteCurrency
         $after = $cur === 'EUR' && in_array($locale, ['fr', 'de', 'es', 'it', 'pl'], true);
         $sep = match ($locale) { 'fr', 'pl' => "\u{00A0}", 'de', 'es', 'it', 'nl' => '.', default => ',' };
         $html = str_replace('&pound;', '£', $html);
-        $html = preg_replace_callback('/£\s?(\d[\d,]*(?:\.\d+)?)/u', function ($m) use ($cur, $sym, $after, $sep) {
-            $n = number_format(self::amount((float) str_replace(',', '', $m[1]), $cur), 0, '', $sep);
+        $html = preg_replace_callback('/£\s?(\d[\d,]*(?:\.\d+)?)|(\d[\d,.]*)(?:\s|\x{00A0}|&nbsp;)?£/u', function ($m) use ($cur, $sym, $after, $sep) {
+            $raw = ($m[1] ?? '') !== '' ? $m[1] : $m[2];
+            if (($m[1] ?? '') === '' && preg_match('/^\d{1,3}(\.\d{3})+$/', $raw)) {
+                $raw = str_replace('.', '', $raw);       // 1.490 £ written the German way
+            }
+            $n = number_format(self::amount((float) str_replace(',', '', $raw), $cur), 0, '', $sep);
             return $after ? $n . "\u{00A0}" . $sym : $sym . $n;
         }, $html);
         return str_replace('£', $sym, $html);   // a pound sign with no number (an icon, say)

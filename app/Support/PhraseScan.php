@@ -102,6 +102,21 @@ class PhraseScan
             && ! preg_match('#[\\\\{}<>;=]|^/|^https?:|\.(php|js|css|svg|png|jpe?g)$|^[a-z]+:[a-z]#i', $v);
     }
 
+    /** Wording of the plans and set-up options, kept in config/booksuite.php. */
+    public static function planCopy(?array $cfg = null): array
+    {
+        $cfg ??= ['plans' => config('booksuite.plans', []), 'setup' => config('booksuite.setup', []), 'addons' => config('booksuite.addons', [])];
+        $out = [];
+        foreach ($cfg['plans'] as $p) {
+            array_push($out, $p['name'] ?? '', $p['blurb'] ?? '', ...($p['features'] ?? []));
+        }
+        foreach ($cfg['setup'] as $p) {
+            array_push($out, $p['name'] ?? '', $p['blurb'] ?? '');
+        }
+        array_push($out, ...($cfg['addons']['all_with_also'] ?? []));
+        return array_values(array_filter($out, fn ($v) => is_string($v) && preg_match('/\p{L}{2}/u', $v)));
+    }
+
     /** Strings of the website copy, as SiteModules::t() would translate them. */
     public static function siteCopy(): array
     {
@@ -155,6 +170,9 @@ class PhraseScan
         }
         foreach (Langs::JS as $s) {
             $found[self::GUEST][$s] = true;     // the booking widget's script
+        }
+        foreach (self::planCopy() as $s) {
+            $found[self::WEBSITE][$s] = true;  // plans, set-up options and add-ons from config/booksuite.php
         }
         foreach (self::siteCopy() as $s) {
             $found[self::WEBSITE][$s] = true;
