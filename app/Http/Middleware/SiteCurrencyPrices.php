@@ -7,7 +7,7 @@ use App\Support\SiteCurrency;
 use Closure;
 use Illuminate\Http\Request;
 
-/** Website and sign-up pages show prices in the visitor's currency (same numbers in pounds, euros and dollars). */
+/** Website and sign-up pages show prices in the visitor's currency (pound prices converted to euros and dollars). */
 class SiteCurrencyPrices
 {
     public function handle(Request $request, Closure $next)

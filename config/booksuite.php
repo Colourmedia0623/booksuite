@@ -55,6 +55,8 @@ return [
     'addons' => ['included' => ['catering', 'fulfilment'], 'all_with' => ['pro'], 'all_with_also' => ['Channel manager', 'Gift vouchers', 'Hamper / gift box builder', 'Till (POS)'], 'month' => 10, 'year' => 100, 'all_month' => 99, 'all_year' => 990],
     // Pro covers a group of venues: the first is in the plan, each other venue in the group is this much (excluding VAT).
     'extra_venue' => ['month' => 49, 'year' => 490],
+    // Pound prices shown in euros and dollars on the website: this many to the pound, rounded to whole amounts.
+    'fx' => ['EUR' => (float) env('FX_EUR', 1.17), 'USD' => (float) env('FX_USD', 1.30)],
     'plans' => [
         'starter' => [
             'name' => 'Starter',

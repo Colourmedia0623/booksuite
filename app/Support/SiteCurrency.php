@@ -5,7 +5,7 @@ namespace App\Support;
 use Illuminate\Http\Request;
 
 /**
- * The currency the website shows prices in: pounds, euros or dollars, at the same numbers.
+ * The currency the website shows prices in: pounds, or euros and dollars converted from the pound prices.
  * Chosen by the visitor (?cur=), or worked out from their country, or their browser's language.
  */
 class SiteCurrency
@@ -57,17 +57,26 @@ class SiteCurrency
         return 'GBP';
     }
 
-    /** Swap the pound sign on a page for this currency; euros go after the number in most European languages. */
+    /** Pounds to this currency at the set rate (config booksuite.fx), rounded to a whole amount. */
+    public static function amount(float $gbp, string $cur): int
+    {
+        return (int) round($gbp * ($cur === 'GBP' ? 1 : (float) config('booksuite.fx.' . $cur, 1)));
+    }
+
+    /** Every £ price on a page, converted to this currency; euros go after the number in most European languages. */
     public static function convert(string $html, string $cur, string $locale): string
     {
         if ($cur === 'GBP') {
             return $html;
         }
         $sym = self::ALL[$cur];
-        $html = str_replace(['£', '&pound;'], $sym, $html);
-        if ($cur === 'EUR' && in_array($locale, ['fr', 'de', 'es', 'it', 'pl'], true)) {
-            $html = preg_replace('/€\s?(\d[\d.,]*)/u', "$1\u{00A0}€", $html);
-        }
-        return $html;
+        $after = $cur === 'EUR' && in_array($locale, ['fr', 'de', 'es', 'it', 'pl'], true);
+        $sep = match ($locale) { 'fr', 'pl' => "\u{00A0}", 'de', 'es', 'it', 'nl' => '.', default => ',' };
+        $html = str_replace('&pound;', '£', $html);
+        $html = preg_replace_callback('/£\s?(\d[\d,]*(?:\.\d+)?)/u', function ($m) use ($cur, $sym, $after, $sep) {
+            $n = number_format(self::amount((float) str_replace(',', '', $m[1]), $cur), 0, '', $sep);
+            return $after ? $n . "\u{00A0}" . $sym : $sym . $n;
+        }, $html);
+        return str_replace('£', $sym, $html);   // a pound sign with no number (an icon, say)
     }
 }
