@@ -10,4 +10,4 @@
     </div>
   @endforeach
 </div>
-<p class="muted" style="text-align:center;margin-top:18px">Every plan includes Tables and Fulfilment. On Starter and Growth, add any other module for £{{ config('booksuite.addons.month') }} a month; Pro includes every module. Prices exclude VAT. Pay yearly and get two months free.</p>
+<p class="muted" style="text-align:center;margin-top:18px">Every plan includes Tables and the Fulfilment and takeaway module. On Starter and Growth, add any other module for £{{ config('booksuite.addons.month') }} a month; Pro includes every module. Prices exclude VAT. Pay yearly and get two months free.</p>

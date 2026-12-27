@@ -14,7 +14,7 @@ class SupportArticles
     public const TOPICS = [
         'getting-started' => ['Getting started', 'Setting up, your team and putting booking on your website', '#5f6d52'],
         'tables' => ['Tables', 'Bookings, the calendar, hours, deposits and the till', '#5f6d52'],
-        'fulfilment' => ['Fulfilment', 'Table ordering, collection and delivery', '#c9727a'],
+        'fulfilment' => ['Fulfilment and takeaway', 'Table ordering, collection and delivery', '#c9727a'],
         'accommodation' => ['Accommodation', 'Rooms, cottages, the front desk and calendar sync', '#5e85a0'],
         'conferencing' => ['Conferencing', 'Function rooms, proposals and function sheets', '#c49a55'],
         'memberships' => ['Memberships', 'Plans, members and renewals', '#b98580'],

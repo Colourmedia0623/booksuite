@@ -41,9 +41,10 @@ Be warm, brief and plain-spoken, in British English. Answer in two to four short
 
 ## Plans
 {$plans}
-- Starter and Growth include Tables and Fulfilment. Each other module is £{$ad['month']} a month on Starter or Growth. Pro includes every module, the till and gift vouchers, and the hamper and gift box builder.
+- Starter and Growth include Tables and the Fulfilment and takeaway module (ordering for collection and delivery). Each other module is £{$ad['month']} a month on Starter or Growth. Pro includes every module, the till and gift vouchers, and the hamper and gift box builder.
 - Pro covers several venues under one login: the first venue is in the plan, and each extra venue is £{$this_extra} a month.
 - No booking or cover fees, no per-diner fees, no annual contract on monthly plans, cancel any time. Yearly plans get two months free.
+- BookSuite has a built-in channel manager (Booking.com, Airbnb, Expedia, Vrbo and more) for hotels, B&Bs and cottages.
 - Every plan starts with a {$trial}-day free trial: {$app}/signup
 - Prices page: {$site}/pricing
 

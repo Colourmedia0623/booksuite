@@ -75,7 +75,7 @@ class AdminController extends Controller
         $email = strtolower(trim($d['owner_email']));
         $chosen = array_values(array_unique($d['modules']));
         [$r, $user, $new] = \Illuminate\Support\Facades\DB::transaction(function () use ($d, $email, $chosen, $request) {
-            $r = Restaurant::create(['name' => $d['name'], 'town' => $d['town'] ?? null, 'email' => $email, 'phone' => $d['phone'] ?? null, 'trial_ends_at' => now()->addDays((int) config('booksuite.trial_days', 30))]);
+            $r = Restaurant::create(['name' => $d['name'], 'town' => $d['town'] ?? null, 'email' => $email, 'phone' => $d['phone'] ?? null, 'trial_ends_at' => now()->addDays((int) config('booksuite.trial_days', 14))]);
             // Switch on the chosen modules' features; the rest follow the plan.
             $on = [];
             foreach ($chosen as $k) { if ($k !== 'catering') { $on = array_merge($on, \App\Support\Modules::LIST[$k][3]); } }

@@ -78,7 +78,7 @@ class SiteGroupController extends Controller
     {
         $this->can($request, $group, 'owner');
         $d = $request->validate(['name' => 'required|string|max:120', 'town' => 'nullable|string|max:80', 'from' => 'nullable|integer', 'parts' => 'array', 'parts.*' => 'in:' . implode(',', array_keys(SiteCopier::PARTS))]);
-        $r = Restaurant::create(['name' => $d['name'], 'town' => $d['town'] ?? null, 'email' => $request->user()->email, 'trial_ends_at' => now()->addDays((int) config('booksuite.trial_days', 30))]);
+        $r = Restaurant::create(['name' => $d['name'], 'town' => $d['town'] ?? null, 'email' => $request->user()->email, 'trial_ends_at' => now()->addDays((int) config('booksuite.trial_days', 14))]);
         $r->group_id = $group->id;
         $r->save();
         $r->users()->attach($request->user()->id, ['role' => 'owner']);

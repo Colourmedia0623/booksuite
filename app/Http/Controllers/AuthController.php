@@ -52,7 +52,7 @@ class AuthController extends Controller
                 'town' => $d['town'] ?? null,
                 'email' => strtolower($d['email']),
                 'phone' => $d['phone'] ?? null,
-                'trial_ends_at' => now()->addDays((int) config('booksuite.trial_days', 30)),
+                'trial_ends_at' => now()->addDays((int) config('booksuite.trial_days', 14)),
             ]);
             $r->forceFill(['dpa_accepted_at' => now(), 'dpa_version' => Restaurant::DPA_VERSION, 'dpa_accepted_by' => $d['name'] . ' <' . strtolower($d['email']) . '>'])->save();
             if ($src) {

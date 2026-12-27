@@ -167,7 +167,7 @@
 
 <section class="s2-facts s2-light">
   <div class="s2-wrap s2-facts-in">
-    @foreach ([['0', '%', 'booking fees, on any booking'], ['9', '', 'modules, from tables to tee times'], ['1', '', 'guest list across everything'], ['1', '', 'bill per guest, settled at check-out']] as [$n, $u, $t])
+    @foreach ([['0', '%', 'booking fees, on any booking'], [(string) count(\App\Support\SiteModules::MODULES), '', 'modules, from tables to tee times'], ['1', '', 'guest list across everything'], ['1', '', 'bill per guest, settled at check-out']] as [$n, $u, $t])
       <div data-rv><b class="s2-display"><span data-count="{{ $n }}">{{ $n }}</span>{{ $u }}</b><span>{{ $t }}</span></div>
     @endforeach
   </div>

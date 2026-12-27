@@ -21,7 +21,7 @@ class SettingsController extends Controller
     public function createRestaurant(Request $request)
     {
         $d = $request->validate(['name' => 'required|string|max:120', 'town' => 'nullable|string|max:80']);
-        $r = Restaurant::create($d + ['email' => $request->user()->email, 'trial_ends_at' => now()->addDays((int) config('booksuite.trial_days', 30))]);
+        $r = Restaurant::create($d + ['email' => $request->user()->email, 'trial_ends_at' => now()->addDays((int) config('booksuite.trial_days', 14))]);
         $r->users()->attach($request->user()->id, ['role' => 'owner']);
         app(Setup::class)->starter($r);
         return redirect()->route('app.floor.edit', $r)->with('ok', $r->name . ' is set up. Arrange your tables, then set your hours.');

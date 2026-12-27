@@ -26,7 +26,7 @@ class SiteModules
             'list' => ['No booking fees', 'Live floor plan', 'Deposits and card guarantees', 'Waitlist', 'Group and private dining enquiries', 'Gift vouchers', 'Till with staff PINs', 'Stock and recipes', 'Menu screens'],
         ],
         'fulfilment' => [
-            'name' => 'Fulfilment', 'colour' => '#c9727a', 'mock' => 'fulfilment',
+            'name' => 'Fulfilment and takeaway', 'colour' => '#c9727a', 'mock' => 'fulfilment',
             'kicker' => 'Ordering, collection and delivery',
             'title' => 'Take orders at the table, at the counter and at the door',
             'lead' => 'Guests order from a QR code at the table, for collection or for delivery, or from a self-serve kiosk. Orders land on one board for the kitchen and go on the same till as everything else, with tips handled your way and a full stock system built in, from suppliers to purchase orders.',

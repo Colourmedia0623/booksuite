@@ -31,7 +31,7 @@
 </section>
 <section class="section" style="padding-top:0" id="modules">
   <h2 class="h-sec center" style="font-size:28px">Add the modules you need</h2>
-  <p class="center muted" style="max-width:640px;margin:0 auto 22px">Tables and Fulfilment come with every plan. On Starter and Growth, add any other module for <b>£{{ config('booksuite.addons.month') }} a month</b>. <b>Pro includes every module</b> at £{{ config('booksuite.plans.pro.month') }} a month. Add or remove them whenever you like.</p>
+  <p class="center muted" style="max-width:640px;margin:0 auto 22px">Tables and the Fulfilment and takeaway module come with every plan. On Starter and Growth, add any other module for <b>£{{ config('booksuite.addons.month') }} a month</b>. <b>Pro includes every module</b> at £{{ config('booksuite.plans.pro.month') }} a month. Add or remove them whenever you like.</p>
   <div class="ad-grid">
     @foreach (\App\Support\SiteModules::MODULES as $slug => $mm)
       @php $key = $slug === 'tables' ? 'catering' : $slug; $isInc = in_array($key, $inc, true); @endphp
@@ -85,7 +85,7 @@
     ['Can I change plan later?', 'Yes, move up or down at any time from Plan & billing. Changes are prorated automatically.'],
     ['Do yearly plans cost less?', 'Yes, paying yearly costs the same as ten months: two months free.'],
     ['What does Pro setup include?', 'We set BookSuite up for you: your menus or products, tables or rooms, photos, payments and the links for your website. It’s a one-off £' . config('booksuite.setup.pro.price') . ' plus VAT if applicable, paid with your first payment. Or set it up yourself for free with our guides.'],
-    ['How do add-on modules work?', 'Every plan includes Tables and Fulfilment. On Starter and Growth, each other module, such as Shop, Rooms, Weddings or Spa, is £' . config('booksuite.addons.month') . ' a month. Pro includes every module at no extra cost. Add or remove a module from your settings at any time; your next bill changes to match.'],
+    ['How do add-on modules work?', 'Every plan includes Tables and the Fulfilment and takeaway module. On Starter and Growth, each other module, such as Shop, Rooms, Weddings or Spa, is £' . config('booksuite.addons.month') . ' a month. Pro includes every module at no extra cost. Add or remove a module from your settings at any time; your next bill changes to match.'],
     ['I run more than one venue. What does that cost?', 'On Pro, all your venues sit under one login with shared reports and guest lists. Your first venue is in the plan; each extra venue is £' . config('booksuite.extra_venue.month') . ' a month, with every module included. On Starter or Growth, each venue has its own plan.'],
     ['How do I pay?', 'By card, through Stripe. You’ll get an invoice by email each time you’re charged.'],
     ['Are deposits charged a fee by BookSuite?', 'No. Deposits go straight to your own Stripe account. Stripe charges its standard card fees; we take nothing.'],

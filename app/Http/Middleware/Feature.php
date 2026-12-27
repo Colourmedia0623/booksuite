@@ -17,7 +17,7 @@ class Feature
         'lets' => 'The Holiday lets module',
         'members' => 'The Memberships module',
         'leisure' => 'The Spa, Golf, Facilities and Activities modules',
-        'ordering' => 'The Fulfilment module',
+        'ordering' => 'The Fulfilment and takeaway module',
         'assistant' => 'The AI assistant',
         'floor' => 'The live floor plan',
         'guests' => 'Guest profiles',

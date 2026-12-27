@@ -14,7 +14,7 @@ class Modules
     public const LIST = [
         'catering' => ['Tables', 'Table bookings, the calendar and floor plan, menus, the till, stock, deposits, reminders, vouchers and reports.', 'utensils',
             ['floor', 'guests', 'export', 'deposits', 'sms', 'waitlist', 'events', 'vouchers', 'reports', 'pos', 'stock', 'boards', 'tips'], []],
-        'fulfilment' => ['Fulfilment', 'Orders at the table, for collection and for delivery, the self-serve kiosk and the orders board.', 'bag',
+        'fulfilment' => ['Fulfilment and takeaway', 'Orders at the table, for collection and for delivery, the self-serve kiosk and the orders board.', 'bag',
             ['ordering', 'delivery', 'kiosk'], []],
         'accommodation' => ['Accommodation', 'Rooms, cottages, apartments, lodges, glamping and pitches: online booking, the front desk, housekeeping and calendar sync.', 'bed',
             ['stays'], []],
