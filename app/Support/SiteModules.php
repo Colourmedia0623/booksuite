@@ -5,11 +5,22 @@ namespace App\Support;
 /** The words for the marketing site: each module, each kind of venue, and guest marketing. */
 class SiteModules
 {
-    /** Booking sites the channel manager connects to (through Channex). A logo shows once its file is in public/site/channels/. */
+    /** Booking sites the channel manager connects to (through Channex). A logo shows once its file is in public/site/channels/ under the key's name. */
     public const CHANNELS = [
-        ['Booking.com', 'site/channels/booking.svg'], ['Airbnb', 'site/channels/airbnb.svg'], ['Expedia', 'site/channels/expedia.svg'], ['Vrbo', 'site/channels/vrbo.svg'],
-        ['Agoda', 'site/channels/agoda.svg'], ['Trip.com', 'site/channels/trip.svg'], ['Google Hotels', 'site/channels/google.svg'], ['Hostelworld', 'site/channels/hostelworld.svg'],
+        ['Booking.com', 'booking'], ['Airbnb', 'airbnb'], ['Expedia', 'expedia'], ['Vrbo', 'vrbo'],
+        ['Agoda', 'agoda'], ['Trip.com', 'trip'], ['Google Hotels', 'google'], ['Hostelworld', 'hostelworld'],
     ];
+
+    /** A booking site's logo in public/site/channels/ (svg, png or webp), or null to show its name. */
+    public static function channelLogo(string $key): ?string
+    {
+        foreach (['svg', 'png', 'webp'] as $ext) {
+            if (is_file(public_path('site/channels/' . $key . '.' . $ext))) {
+                return 'site/channels/' . $key . '.' . $ext;
+            }
+        }
+        return null;
+    }
 
     /** slug => module. 'colour' is the panel colour; 'mock' is the product picture drawn in HTML. */
     public const MODULES = [
