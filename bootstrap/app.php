@@ -23,7 +23,7 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
         $middleware->prepend(\App\Http\Middleware\VenueHost::class); // a venue's own address, before routing
         $middleware->append(\App\Http\Middleware\SecurityHeaders::class); // browser security headers on every response
-        $middleware->web(prepend: [\App\Http\Middleware\SplitDomains::class, \App\Http\Middleware\ModernImages::class], append: [\App\Http\Middleware\GuestLanguage::class, \App\Http\Middleware\TranslatePage::class, \App\Http\Middleware\TillDemoGuard::class]);
+        $middleware->web(prepend: [\App\Http\Middleware\SplitDomains::class, \App\Http\Middleware\ModernImages::class], append: [\App\Http\Middleware\GuestLanguage::class, \App\Http\Middleware\TranslatePage::class, \App\Http\Middleware\SiteCurrencyPrices::class, \App\Http\Middleware\TillDemoGuard::class]);
         $middleware->validateCsrfTokens(except: ['chat/*', 'stripe/webhook', 'ses/events', 'sms/inbound', 'u/*', 'r/*/book', 'r/*/order', 'r/*/leisure/book', 'r/*/waitlist', 'r/*/events/*', 'k/*', 'r/*/tip', 'p/*', 'hooks/*']);
         $middleware->trustProxies(at: '*');
         $middleware->redirectGuestsTo('/login');

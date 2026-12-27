@@ -23,7 +23,7 @@ class PhraseScan
         $p = str_replace('\\', '/', $path);
         return match (true) {
             str_contains($p, 'views/mail/') => self::EMAILS,
-            str_contains($p, 'views/public/site/'), str_contains($p, 'views/auth/'), str_ends_with($p, 'layouts/site.blade.php'),
+            str_contains($p, 'views/public/site/'), str_contains($p, 'views/auth/'), str_ends_with($p, 'layouts/site.blade.php'), str_ends_with($p, 'public/home.blade.php'), str_ends_with($p, 'public/pricing.blade.php'), str_ends_with($p, 'public/plans.blade.php'),
             str_ends_with($p, 'partials/business-type.blade.php'), str_ends_with($p, 'Support/SiteModules.php'), str_ends_with($p, 'Support/BusinessTypes.php') => self::WEBSITE,
             str_contains($p, 'views/public/'), str_ends_with($p, 'layouts/bare.blade.php'), str_ends_with($p, 'partials/flash.blade.php') => self::GUEST,
             default => self::STAFF,

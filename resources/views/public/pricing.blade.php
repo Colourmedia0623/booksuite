@@ -7,7 +7,11 @@
   <h1>{{ __('One flat price. No booking fees.') }}</h1>
   <p class="sub">{{ __('Every plan starts with a :v1-day free trial with all features. No card needed, no contract, cancel any time.', ['v1' => (config('booksuite.trial_days'))]) }}</p>
 </div>
-<section class="section" style="padding-top:20px">@include('public.plans')
+<section class="section" style="padding-top:20px">
+  <p class="pr-cur" role="group" aria-label="{{ __('Currency') }}">{{ __('Prices in') }}
+    @foreach (['GBP' => __('Pounds'), 'EUR' => __('Euros'), 'USD' => __('US dollars')] as $c => $label)<a href="?cur={{ $c }}" class="{{ ($siteCur ?? 'GBP') === $c ? 'on' : '' }}" rel="nofollow">{{ $label }}</a>@endforeach
+  </p>
+  @include('public.plans')
   <p class="pr-promise"><span>{{ __('No fee per diner') }}</span><span>{{ __('No annual contract on monthly plans') }}</span><span>{{ __('Cancel any time') }}</span><span>{{ __('Prices on the page') }}</span></p>
 </section>
 @php $siteUrl = config('booksuite.site_url'); $inc = \App\Support\Addons::included(); @endphp
