@@ -52,6 +52,8 @@ class SiteImages
         'module-tables' => ['Module page: Tables', 'A table set for dinner, or a host greeting guests', '1600 × 1100'],
         'module-fulfilment' => ['Module page: Fulfilment', 'A takeaway handed over, or ordering by QR code', '1600 × 1100'],
         'module-accommodation' => ['Module page: Accommodation', 'A hotel room or cottage interior', '1600 × 1100'],
+        'module-lets' => ['Module page: Holiday lets', 'A holiday cottage, cabin or lodge from outside', '1600 × 1100'],
+        'module-shop' => ['Module page: Shop', 'Products on a shelf, or an order being packed', '1600 × 1100'],
         'module-conferencing' => ['Module page: Conferencing', 'A meeting room or conference set up', '1600 × 1100'],
         'module-weddings' => ['Module page: Weddings', 'A wedding breakfast, bouquet or reception room', '1600 × 1100'],
         'module-loyalty' => ['Module page: Loyalty', 'A coffee and a stamp card on a café counter', '1600 × 1100'],
