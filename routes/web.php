@@ -17,33 +17,33 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', [SiteController::class, 'home'])->name('home');
 Route::get('/pricing', [SiteController::class, 'pricing'])->name('pricing');
 Route::get('/demos', [SiteController::class, 'demos'])->name('site.demos');
-Route::get('/demo/till', [\App\Http\Controllers\TillDemoController::class, 'start'])->middleware('throttle:20,10')->name('demo.till');
+Route::get('/demo/till', [\App\Http\Controllers\TillDemoController::class, 'start'])->middleware('throttle:20,10,69ee0751')->name('demo.till');
 foreach (SiteController::PAGES as $page) {
     Route::get('/' . $page, [SiteController::class, 'page'])->name($page);
 }
 Route::get('/support', [\App\Http\Controllers\Public\SupportController::class, 'home'])->name('support');
 Route::get('/support/request', [\App\Http\Controllers\Public\SupportController::class, 'form'])->name('support.form');
-Route::post('/support/request', [\App\Http\Controllers\Public\SupportController::class, 'raise'])->middleware('throttle:6,10')->name('support.raise');
+Route::post('/support/request', [\App\Http\Controllers\Public\SupportController::class, 'raise'])->middleware('throttle:6,10,cf766a1c')->name('support.raise');
 Route::get('/support/requests/{token}', [\App\Http\Controllers\Public\SupportController::class, 'show'])->where('token', '[A-Za-z0-9]{40}')->name('support.show');
-Route::post('/support/requests/{token}', [\App\Http\Controllers\Public\SupportController::class, 'reply'])->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:10,10')->name('support.reply');
+Route::post('/support/requests/{token}', [\App\Http\Controllers\Public\SupportController::class, 'reply'])->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:10,10,83631815')->name('support.reply');
 Route::get('/support/{topic}', [\App\Http\Controllers\Public\SupportController::class, 'topic'])->where('topic', '[a-z-]+')->name('support.topic');
 Route::get('/support/{topic}/{article}', [\App\Http\Controllers\Public\SupportController::class, 'article'])->where(['topic' => '[a-z-]+', 'article' => '[a-z0-9-]+'])->name('support.article');
 Route::get('/modules/{module}', [SiteController::class, 'module'])->where('module', '[a-z-]+')->name('site.module');
 Route::get('/for/{sector}', [SiteController::class, 'sector'])->where('sector', '[a-z-]+')->name('site.sector');
 Route::get('/marketing', [SiteController::class, 'marketing'])->name('site.marketing');
 Route::get('/features/{feature}', [SiteController::class, 'feature'])->where('feature', '[a-z0-9-]+')->name('feature');
-Route::post('/contact', [SiteController::class, 'contact'])->middleware('throttle:5,10')->name('contact.send');
+Route::post('/contact', [SiteController::class, 'contact'])->middleware('throttle:5,10,ac425945')->name('contact.send');
 Route::get('/sitemap.xml', [SiteController::class, 'sitemap']);
 Route::get('/robots.txt', [SiteController::class, 'robots']);
 
 /* Accounts */
 Route::middleware('guest')->group(function () {
     Route::get('/signup', [AuthController::class, 'signupForm'])->name('signup');
-    Route::post('/signup', [AuthController::class, 'signup'])->middleware('throttle:6,10');
+    Route::post('/signup', [AuthController::class, 'signup'])->middleware('throttle:6,10,4cf98f67');
     Route::get('/login', [AuthController::class, 'loginForm'])->name('login');
-    Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10,5');
+    Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10,5,aae4948c');
     Route::get('/forgot', [AuthController::class, 'forgotForm'])->name('password.request');
-    Route::post('/forgot', [AuthController::class, 'forgot'])->middleware('throttle:5,10')->name('password.email');
+    Route::post('/forgot', [AuthController::class, 'forgot'])->middleware('throttle:5,10,0dac9232')->name('password.email');
     Route::get('/reset/{token}', [AuthController::class, 'resetForm'])->name('password.reset');
     Route::post('/reset', [AuthController::class, 'reset'])->name('password.update');
 });
@@ -53,104 +53,104 @@ Route::post('/switch-account', [AuthController::class, 'switchAccount'])->name('
 /* Diners: booking page (also shown inside the website widget), manage a booking */
 Route::get('/r/{restaurant}', [BookController::class, 'page'])->name('public.book');
 Route::get('/r/{restaurant}/embed', [BookController::class, 'embed'])->name('public.embed');
-Route::get('/r/{restaurant}/slots', [BookController::class, 'slots'])->middleware('throttle:120,1')->name('public.slots');
-Route::post('/r/{restaurant}/book', [BookController::class, 'book'])->middleware('throttle:10,10')->name('public.create');
+Route::get('/r/{restaurant}/slots', [BookController::class, 'slots'])->middleware('throttle:120,1,219358aa')->name('public.slots');
+Route::post('/r/{restaurant}/book', [BookController::class, 'book'])->middleware('throttle:10,10,f3eb2646')->name('public.create');
 Route::get('/b/{token}', [BookController::class, 'manage'])->name('public.manage');
 Route::get('/b/{token}/food', [\App\Http\Controllers\PreorderController::class, 'edit'])->name('public.preorder');
-Route::post('/b/{token}/food', [\App\Http\Controllers\PreorderController::class, 'save'])->middleware('throttle:30,10');
+Route::post('/b/{token}/food', [\App\Http\Controllers\PreorderController::class, 'save'])->middleware('throttle:30,10,7f7a89fa');
 Route::get('/r/{restaurant}/waitlist', [\App\Http\Controllers\Public\WaitlistController::class, 'form'])->name('public.waitlist');
-Route::post('/r/{restaurant}/waitlist', [\App\Http\Controllers\Public\WaitlistController::class, 'store'])->middleware('throttle:10,10')->name('public.waitlist.store');
+Route::post('/r/{restaurant}/waitlist', [\App\Http\Controllers\Public\WaitlistController::class, 'store'])->middleware('throttle:10,10,5185759b')->name('public.waitlist.store');
 Route::get('/r/{restaurant}/order', [\App\Http\Controllers\Public\OrderController::class, 'collection'])->name('public.order');
 Route::get('/r/{restaurant}/shop/{shop?}', [\App\Http\Controllers\Public\OrderController::class, 'shop'])->where('shop', '[a-z0-9-]+')->name('public.shop');
 Route::get('/r/{restaurant}/shop/{shop}/c/{collection}', [\App\Http\Controllers\Public\OrderController::class, 'shopCollection'])->where(['shop' => '[a-z0-9-]+', 'collection' => '[0-9]+'])->name('public.shop.collection');
 Route::get('/r/{restaurant}/shop/{shop}/p/{product}', [\App\Http\Controllers\Public\OrderController::class, 'shopProduct'])->where(['shop' => '[a-z0-9-]+', 'product' => '[0-9]+'])->name('public.shop.product');
-Route::post('/r/{restaurant}/order', [\App\Http\Controllers\Public\OrderController::class, 'place'])->middleware('throttle:20,10')->name('public.order.place');
+Route::post('/r/{restaurant}/order', [\App\Http\Controllers\Public\OrderController::class, 'place'])->middleware('throttle:20,10,45fd752b')->name('public.order.place');
 Route::get('/r/{restaurant}/shop-basket/{token}', [\App\Http\Controllers\Public\OrderController::class, 'resume'])->name('public.shop.resume');
-Route::post('/r/{restaurant}/shop-alert', [\App\Http\Controllers\Public\OrderController::class, 'stockAlert'])->middleware('throttle:10,10')->name('public.shop.alert');
-Route::post('/o/{token}/review', [\App\Http\Controllers\Public\OrderController::class, 'review'])->middleware('throttle:20,10')->name('public.order.review');
-Route::post('/r/{restaurant}/order/quote', [\App\Http\Controllers\Public\OrderController::class, 'quote'])->middleware('throttle:60,1')->name('public.order.quote');
+Route::post('/r/{restaurant}/shop-alert', [\App\Http\Controllers\Public\OrderController::class, 'stockAlert'])->middleware('throttle:10,10,d8c49872')->name('public.shop.alert');
+Route::post('/o/{token}/review', [\App\Http\Controllers\Public\OrderController::class, 'review'])->middleware('throttle:20,10,0e90eca8')->name('public.order.review');
+Route::post('/r/{restaurant}/order/quote', [\App\Http\Controllers\Public\OrderController::class, 'quote'])->middleware('throttle:60,1,623b1308')->name('public.order.quote');
 Route::get('/t/{code}', [\App\Http\Controllers\Public\OrderController::class, 'table'])->name('public.order.table');
 Route::get('/o/{token}', [\App\Http\Controllers\Public\OrderController::class, 'status'])->name('public.order.status');
 Route::get('/o/{token}/pay', [\App\Http\Controllers\Public\OrderController::class, 'pay'])->name('public.order.pay');
 Route::get('/s/{token}/wall', [\App\Http\Controllers\Public\BoardController::class, 'wall'])->name('public.board.wall');
 Route::get('/s/{token}/{n}', [\App\Http\Controllers\Public\BoardController::class, 'show'])->whereNumber('n')->name('public.board');
-Route::get('/s/{token}/{n}/v', [\App\Http\Controllers\Public\BoardController::class, 'ping'])->whereNumber('n')->middleware('throttle:120,1')->name('public.board.ping');
+Route::get('/s/{token}/{n}/v', [\App\Http\Controllers\Public\BoardController::class, 'ping'])->whereNumber('n')->middleware('throttle:120,1,12f9c202')->name('public.board.ping');
 Route::get('/r/{restaurant}/tip', [\App\Http\Controllers\Public\TipController::class, 'show'])->name('public.tip');
-Route::post('/r/{restaurant}/tip', [\App\Http\Controllers\Public\TipController::class, 'store'])->middleware('throttle:20,10')->name('public.tip.store');
+Route::post('/r/{restaurant}/tip', [\App\Http\Controllers\Public\TipController::class, 'store'])->middleware('throttle:20,10,dde2b348')->name('public.tip.store');
 Route::get('/r/{restaurant}/tip/{token}', [\App\Http\Controllers\Public\TipController::class, 'done'])->name('public.tip.done');
 Route::get('/p/{token}', [\App\Http\Controllers\Public\BillController::class, 'show'])->name('public.bill');
-Route::post('/p/{token}', [\App\Http\Controllers\Public\BillController::class, 'pay'])->middleware('throttle:20,10')->name('public.bill.pay');
+Route::post('/p/{token}', [\App\Http\Controllers\Public\BillController::class, 'pay'])->middleware('throttle:20,10,6f69be7d')->name('public.bill.pay');
 Route::get('/offline', [\App\Http\Controllers\Public\OfflineController::class, 'page'])->name('offline');
 Route::get('/install/{slug}.webmanifest', [\App\Http\Controllers\Public\OfflineController::class, 'manifest'])->name('offline.manifest');
 Route::get('/k/{token}/manifest.webmanifest', [\App\Http\Controllers\Public\OfflineController::class, 'kiosk'])->name('public.kiosk.manifest');
-Route::post('/k/{token}/sync', [\App\Http\Controllers\Public\KioskController::class, 'sync'])->middleware('throttle:20,10')->name('public.kiosk.sync');
+Route::post('/k/{token}/sync', [\App\Http\Controllers\Public\KioskController::class, 'sync'])->middleware('throttle:20,10,63b8309d')->name('public.kiosk.sync');
 Route::get('/k/{token}', [\App\Http\Controllers\Public\KioskController::class, 'show'])->name('public.kiosk');
-Route::post('/k/{token}/order', [\App\Http\Controllers\Public\KioskController::class, 'place'])->middleware('throttle:60,10')->name('public.kiosk.place');
+Route::post('/k/{token}/order', [\App\Http\Controllers\Public\KioskController::class, 'place'])->middleware('throttle:60,10,e7ce531e')->name('public.kiosk.place');
 Route::get('/k/{token}/screen', [\App\Http\Controllers\Public\KioskController::class, 'screen'])->name('public.kiosk.screen');
 Route::get('/k/{token}/o/{order}', [\App\Http\Controllers\Public\KioskController::class, 'done'])->name('public.kiosk.done');
-Route::post('/k/{token}/o/{order}/counter', [\App\Http\Controllers\Public\KioskController::class, 'counter'])->middleware('throttle:30,10')->name('public.kiosk.counter');
+Route::post('/k/{token}/o/{order}/counter', [\App\Http\Controllers\Public\KioskController::class, 'counter'])->middleware('throttle:30,10,ed98bc31')->name('public.kiosk.counter');
 Route::get('/r/{restaurant}/info/{page}', [\App\Http\Controllers\Public\LegalController::class, 'show'])->whereIn('page', ['privacy', 'terms'])->name('public.legal');
 Route::get('/u/{guest}', [\App\Http\Controllers\Public\LegalController::class, 'unsubscribe'])->middleware('signed')->name('public.unsubscribe');
 Route::post('/u/{guest}', [\App\Http\Controllers\Public\LegalController::class, 'unsubscribe'])->middleware('signed');
 Route::get('/r/{restaurant}/groups', [\App\Http\Controllers\Public\EnquiryController::class, 'form'])->name('public.groups');
 // Spa, golf, courts and activities, booked online in the same style as tables.
-Route::get('/r/{restaurant}/leisure/slots', [\App\Http\Controllers\Public\LeisureController::class, 'slots'])->middleware('throttle:120,1')->name('public.leisure.slots');
-Route::post('/r/{restaurant}/leisure/book', [\App\Http\Controllers\Public\LeisureController::class, 'book'])->middleware('throttle:20,10')->name('public.leisure.book');
+Route::get('/r/{restaurant}/leisure/slots', [\App\Http\Controllers\Public\LeisureController::class, 'slots'])->middleware('throttle:120,1,9aab4d51')->name('public.leisure.slots');
+Route::post('/r/{restaurant}/leisure/book', [\App\Http\Controllers\Public\LeisureController::class, 'book'])->middleware('throttle:20,10,9b55e11d')->name('public.leisure.book');
 Route::get('/r/{restaurant}/leisure/{area?}', [\App\Http\Controllers\Public\LeisureController::class, 'page'])->where('area', '[a-z]+')->name('public.leisure');
 Route::get('/r/{restaurant}/dine', [\App\Http\Controllers\Public\StayController::class, 'dine'])->name('public.dine');
 Route::get('/r/{restaurant}/stay', [\App\Http\Controllers\Public\StayController::class, 'search'])->name('public.stay.search');
 /* Holiday property owners: their own pages at a private link */
-Route::get('/owner/{token}', [\App\Http\Controllers\Public\OwnerPortalController::class, 'home'])->where('token', '[A-Za-z0-9]{40,64}')->middleware('throttle:60,1')->name('owner.home');
-Route::post('/owner/{token}/block', [\App\Http\Controllers\Public\OwnerPortalController::class, 'block'])->where('token', '[A-Za-z0-9]{40,64}')->middleware('throttle:20,10')->name('owner.block');
-Route::post('/owner/{token}/block/{block}/delete', [\App\Http\Controllers\Public\OwnerPortalController::class, 'unblock'])->where('token', '[A-Za-z0-9]{40,64}')->whereNumber('block')->middleware('throttle:20,10')->name('owner.unblock');
+Route::get('/owner/{token}', [\App\Http\Controllers\Public\OwnerPortalController::class, 'home'])->where('token', '[A-Za-z0-9]{40,64}')->middleware('throttle:60,1,df79173b')->name('owner.home');
+Route::post('/owner/{token}/block', [\App\Http\Controllers\Public\OwnerPortalController::class, 'block'])->where('token', '[A-Za-z0-9]{40,64}')->middleware('throttle:20,10,9c5e2f60')->name('owner.block');
+Route::post('/owner/{token}/block/{block}/delete', [\App\Http\Controllers\Public\OwnerPortalController::class, 'unblock'])->where('token', '[A-Za-z0-9]{40,64}')->whereNumber('block')->middleware('throttle:20,10,721147eb')->name('owner.unblock');
 Route::get('/r/{restaurant}/properties', [\App\Http\Controllers\Public\StayController::class, 'properties'])->name('public.properties');
-Route::get('/r/{restaurant}/stay/options', [\App\Http\Controllers\Public\StayController::class, 'options'])->middleware('throttle:120,1')->name('public.stay.options');
-Route::get('/r/{restaurant}/stay/calendar', [\App\Http\Controllers\Public\StayController::class, 'calendar'])->middleware('throttle:120,1')->name('public.stay.calendar');
+Route::get('/r/{restaurant}/stay/options', [\App\Http\Controllers\Public\StayController::class, 'options'])->middleware('throttle:120,1,bb983489')->name('public.stay.options');
+Route::get('/r/{restaurant}/stay/calendar', [\App\Http\Controllers\Public\StayController::class, 'calendar'])->middleware('throttle:120,1,9429d6ba')->name('public.stay.calendar');
 Route::get('/r/{restaurant}/stay/room/{type}', [\App\Http\Controllers\Public\StayController::class, 'room'])->whereNumber('type')->name('public.stay.room');
 Route::get('/r/{restaurant}/stay/{type}', [\App\Http\Controllers\Public\StayController::class, 'show'])->whereNumber('type')->name('public.stay.show');
-Route::post('/r/{restaurant}/stay/{type}', [\App\Http\Controllers\Public\StayController::class, 'book'])->whereNumber('type')->middleware('throttle:10,10')->name('public.stay.book');
-Route::post('/r/{restaurant}/stay/{type}/basket', [\App\Http\Controllers\Public\StayController::class, 'addToBasket'])->whereNumber('type')->middleware('throttle:30,10')->name('public.stay.basket.add');
+Route::post('/r/{restaurant}/stay/{type}', [\App\Http\Controllers\Public\StayController::class, 'book'])->whereNumber('type')->middleware('throttle:10,10,b72b5fce')->name('public.stay.book');
+Route::post('/r/{restaurant}/stay/{type}/basket', [\App\Http\Controllers\Public\StayController::class, 'addToBasket'])->whereNumber('type')->middleware('throttle:30,10,06c2a80b')->name('public.stay.basket.add');
 Route::post('/r/{restaurant}/stay/basket/{i}/remove', [\App\Http\Controllers\Public\StayController::class, 'removeFromBasket'])->whereNumber('i')->name('public.stay.basket.remove');
 Route::get('/r/{restaurant}/stay/checkout', [\App\Http\Controllers\Public\StayController::class, 'checkoutPage'])->name('public.stay.checkout');
-Route::post('/r/{restaurant}/stay/checkout', [\App\Http\Controllers\Public\StayController::class, 'checkout'])->middleware('throttle:10,10')->name('public.stay.checkout.post');
-Route::get('/r/{restaurant}/stay/voucher', [\App\Http\Controllers\Public\StayController::class, 'voucherCheck'])->middleware('throttle:20,10')->name('public.stay.voucher');
-Route::post('/chat/{restaurant}', [\App\Http\Controllers\Public\ChatController::class, 'send'])->middleware('throttle:20,1')->name('public.chat.send');
+Route::post('/r/{restaurant}/stay/checkout', [\App\Http\Controllers\Public\StayController::class, 'checkout'])->middleware('throttle:10,10,c99376c8')->name('public.stay.checkout.post');
+Route::get('/r/{restaurant}/stay/voucher', [\App\Http\Controllers\Public\StayController::class, 'voucherCheck'])->middleware('throttle:20,10,0a603f6b')->name('public.stay.voucher');
+Route::post('/chat/{restaurant}', [\App\Http\Controllers\Public\ChatController::class, 'send'])->middleware('throttle:20,1,902562cb')->name('public.chat.send');
 Route::options('/chat/{restaurant}', [\App\Http\Controllers\Public\ChatController::class, 'preflight']);
-Route::get('/chat/{restaurant}/{token}', [\App\Http\Controllers\Public\ChatController::class, 'poll'])->middleware('throttle:60,1')->name('public.chat.poll');
+Route::get('/chat/{restaurant}/{token}', [\App\Http\Controllers\Public\ChatController::class, 'poll'])->middleware('throttle:60,1,e6f3b54d')->name('public.chat.poll');
 Route::options('/chat/{restaurant}/{token}', [\App\Http\Controllers\Public\ChatController::class, 'preflight']);
 Route::get('/c/o/{token}.gif', [\App\Http\Controllers\Public\CampaignTrackController::class, 'open'])->name('public.campaign.open');
 Route::get('/c/c/{token}', [\App\Http\Controllers\Public\CampaignTrackController::class, 'click'])->name('public.campaign.click');
 Route::get('/g/{slug}/stay', [\App\Http\Controllers\Public\GroupStayController::class, 'search'])->name('public.group.stay');
 Route::get('/stay/{token}', [\App\Http\Controllers\Public\StayController::class, 'manage'])->name('public.stay.manage');
 Route::get('/stay/{token}/room-service', [\App\Http\Controllers\Public\OrderController::class, 'room'])->name('public.stay.roomservice');
-Route::post('/stay/{token}', [\App\Http\Controllers\Public\StayController::class, 'action'])->middleware('throttle:20,10')->name('public.stay.action');
-Route::get('/ical/{token}.ics', [\App\Http\Controllers\Public\StayController::class, 'ical'])->middleware('throttle:60,1')->name('public.ical');
-Route::post('/r/{restaurant}/groups', [\App\Http\Controllers\Public\EnquiryController::class, 'send'])->middleware('throttle:5,10')->name('public.groups.send');
+Route::post('/stay/{token}', [\App\Http\Controllers\Public\StayController::class, 'action'])->middleware('throttle:20,10,9a65b307')->name('public.stay.action');
+Route::get('/ical/{token}.ics', [\App\Http\Controllers\Public\StayController::class, 'ical'])->middleware('throttle:60,1,0ad22768')->name('public.ical');
+Route::post('/r/{restaurant}/groups', [\App\Http\Controllers\Public\EnquiryController::class, 'send'])->middleware('throttle:5,10,39f1c2e1')->name('public.groups.send');
 // A couple's wedding website, and guests replying to say if they can come.
 Route::get('/w/{slug}', [\App\Http\Controllers\Public\WeddingSiteController::class, 'show'])->where('slug', '[a-z0-9-]+')->name('public.wedsite');
-Route::post('/w/{slug}', [\App\Http\Controllers\Public\WeddingSiteController::class, 'reply'])->where('slug', '[a-z0-9-]+')->middleware('throttle:12,10')->name('public.wedsite.reply');
+Route::post('/w/{slug}', [\App\Http\Controllers\Public\WeddingSiteController::class, 'reply'])->where('slug', '[a-z0-9-]+')->middleware('throttle:12,10,c77334da')->name('public.wedsite.reply');
 // A function's proposal: the client reads it, accepts it and pays instalments.
 Route::get('/r/{restaurant}/proposal/{token}', [\App\Http\Controllers\Public\ProposalController::class, 'show'])->name('public.proposal');
-Route::post('/r/{restaurant}/proposal/{token}/accept', [\App\Http\Controllers\Public\ProposalController::class, 'accept'])->middleware('throttle:10,10')->name('public.proposal.accept');
-Route::post('/r/{restaurant}/proposal/{token}/pay/{payment}', [\App\Http\Controllers\Public\ProposalController::class, 'pay'])->middleware('throttle:10,10')->name('public.proposal.pay');
-Route::post('/r/{restaurant}/proposal/{token}/pay-amount', [\App\Http\Controllers\Public\ProposalController::class, 'payAmount'])->middleware('throttle:10,10')->name('public.proposal.payamount');
-Route::post('/r/{restaurant}/proposal/{token}/addon', [\App\Http\Controllers\Public\ProposalController::class, 'addon'])->middleware('throttle:30,10')->name('public.proposal.addon');
-Route::post('/r/{restaurant}/proposal/{token}/guests', [\App\Http\Controllers\Public\ProposalController::class, 'guests'])->middleware('throttle:120,10')->name('public.proposal.guests');
-Route::get('/r/{restaurant}/proposal/{token}/download/{what}', [\App\Http\Controllers\Public\ProposalController::class, 'download'])->middleware('throttle:30,10')->name('public.proposal.download');
-Route::post('/r/{restaurant}/proposal/{token}/site', [\App\Http\Controllers\Public\ProposalController::class, 'site'])->middleware('throttle:30,10')->name('public.proposal.site');
-Route::post('/r/{restaurant}/proposal/{token}/planner', [\App\Http\Controllers\Public\ProposalController::class, 'planner'])->middleware('throttle:120,10')->name('public.proposal.planner');
+Route::post('/r/{restaurant}/proposal/{token}/accept', [\App\Http\Controllers\Public\ProposalController::class, 'accept'])->middleware('throttle:10,10,f8eb893a')->name('public.proposal.accept');
+Route::post('/r/{restaurant}/proposal/{token}/pay/{payment}', [\App\Http\Controllers\Public\ProposalController::class, 'pay'])->middleware('throttle:10,10,9b1c5347')->name('public.proposal.pay');
+Route::post('/r/{restaurant}/proposal/{token}/pay-amount', [\App\Http\Controllers\Public\ProposalController::class, 'payAmount'])->middleware('throttle:10,10,ed228d82')->name('public.proposal.payamount');
+Route::post('/r/{restaurant}/proposal/{token}/addon', [\App\Http\Controllers\Public\ProposalController::class, 'addon'])->middleware('throttle:30,10,981f2644')->name('public.proposal.addon');
+Route::post('/r/{restaurant}/proposal/{token}/guests', [\App\Http\Controllers\Public\ProposalController::class, 'guests'])->middleware('throttle:120,10,26f12acd')->name('public.proposal.guests');
+Route::get('/r/{restaurant}/proposal/{token}/download/{what}', [\App\Http\Controllers\Public\ProposalController::class, 'download'])->middleware('throttle:30,10,08354f03')->name('public.proposal.download');
+Route::post('/r/{restaurant}/proposal/{token}/site', [\App\Http\Controllers\Public\ProposalController::class, 'site'])->middleware('throttle:30,10,c33c5bd5')->name('public.proposal.site');
+Route::post('/r/{restaurant}/proposal/{token}/planner', [\App\Http\Controllers\Public\ProposalController::class, 'planner'])->middleware('throttle:120,10,0b442630')->name('public.proposal.planner');
 
 // A guest's own account: bookings, membership and details, behind their password.
 Route::prefix('/r/{restaurant}/account')->name('public.account')->group(function () {
     $A = \App\Http\Controllers\Public\AccountController::class;
     Route::get('/', [$A, 'home']);
     Route::get('/sign-in', [$A, 'login'])->name('.login');
-    Route::get('/demo', [$A, 'demo'])->middleware('throttle:30,10')->name('.demo');
-    Route::post('/sign-in', [$A, 'doLogin'])->middleware('throttle:8,5')->name('.login.post');
-    Route::post('/join', [$A, 'register'])->middleware('throttle:5,10')->name('.register');
+    Route::get('/demo', [$A, 'demo'])->middleware('throttle:30,10,ec902056')->name('.demo');
+    Route::post('/sign-in', [$A, 'doLogin'])->middleware('throttle:8,5,530c6a8e')->name('.login.post');
+    Route::post('/join', [$A, 'register'])->middleware('throttle:5,10,94d86689')->name('.register');
     Route::get('/confirm/{guest}', [$A, 'verify'])->whereNumber('guest')->name('.verify');
-    Route::match(['get', 'post'], '/forgot', [$A, 'forgot'])->middleware('throttle:6,10')->name('.forgot');
-    Route::match(['get', 'post'], '/reset/{guest}', [$A, 'reset'])->whereNumber('guest')->middleware('throttle:10,10')->name('.reset');
+    Route::match(['get', 'post'], '/forgot', [$A, 'forgot'])->middleware('throttle:6,10,e5843b4f')->name('.forgot');
+    Route::match(['get', 'post'], '/reset/{guest}', [$A, 'reset'])->whereNumber('guest')->middleware('throttle:10,10,9c7c7b0d')->name('.reset');
     Route::post('/sign-out', [$A, 'logout'])->name('.logout');
     Route::match(['get', 'post'], '/details', [$A, 'details'])->name('.details');
     Route::get('/loyalty', [$A, 'loyalty'])->name('.loyalty');
@@ -161,27 +161,27 @@ Route::prefix('/r/{restaurant}/account')->name('public.account')->group(function
     Route::post('/addresses/{address}/delete', [$A, 'deleteAddress'])->whereNumber('address')->name('.addresses.delete');
     Route::get('/orders/{order}/again', [$A, 'again'])->whereNumber('order')->name('.again');
     Route::get('/membership', [$A, 'membership'])->name('.membership');
-    Route::post('/membership/join/{plan}', [$A, 'join'])->middleware('throttle:10,10')->name('.join');
+    Route::post('/membership/join/{plan}', [$A, 'join'])->middleware('throttle:10,10,169d0629')->name('.join');
     // Opened as a link (a refresh, the back button, or after signing in): show the plans instead of an error.
     Route::get('/membership/join/{plan}', fn (\App\Models\Restaurant $restaurant) => redirect()->route('public.account.membership', $restaurant))->name('.join.open');
     Route::get('/membership/pay', fn (\App\Models\Restaurant $restaurant) => redirect()->route('public.account.membership', $restaurant))->name('.pay.open');
-    Route::post('/membership/pay', [$A, 'pay'])->middleware('throttle:10,10')->name('.pay');
-    Route::get('/membership/checkout', [$A, 'membershipCheckout'])->middleware('throttle:20,10')->name('.membership.checkout');
-    Route::post('/membership/card', [$A, 'card'])->middleware('throttle:10,10')->name('.card');
+    Route::post('/membership/pay', [$A, 'pay'])->middleware('throttle:10,10,9aefbcb0')->name('.pay');
+    Route::get('/membership/checkout', [$A, 'membershipCheckout'])->middleware('throttle:20,10,8fe39236')->name('.membership.checkout');
+    Route::post('/membership/card', [$A, 'card'])->middleware('throttle:10,10,9d917cfb')->name('.card');
     Route::post('/membership/cancel', [$A, 'cancel'])->name('.cancel');
     Route::get('/book', [$A, 'book'])->name('.book');
-    Route::post('/book', [$A, 'doBook'])->middleware('throttle:20,10')->name('.book.post');
+    Route::post('/book', [$A, 'doBook'])->middleware('throttle:20,10,dbb6a0c2')->name('.book.post');
     Route::post('/bookings/{appointment}/cancel', [$A, 'cancelBooking'])->whereNumber('appointment')->name('.booking.cancel');
 });
 Route::get('/r/{restaurant}/vouchers', [\App\Http\Controllers\Public\VoucherController::class, 'form'])->name('public.vouchers');
-Route::post('/r/{restaurant}/vouchers', [\App\Http\Controllers\Public\VoucherController::class, 'buy'])->middleware('throttle:10,10')->name('public.vouchers.buy');
+Route::post('/r/{restaurant}/vouchers', [\App\Http\Controllers\Public\VoucherController::class, 'buy'])->middleware('throttle:10,10,3c0f229f')->name('public.vouchers.buy');
 Route::get('/v/{token}', [\App\Http\Controllers\Public\VoucherController::class, 'show'])->name('public.voucher');
 Route::get('/m/{print}', [\App\Http\Controllers\App\MenuPrintController::class, 'shared'])->middleware('signed')->name('public.menu.print');
 Route::get('/r/{restaurant}/menu', [\App\Http\Controllers\Public\MenuController::class, 'show'])->name('public.menu');
 Route::get('/r/{restaurant}/events', [\App\Http\Controllers\Public\EventController::class, 'index'])->name('public.events');
 Route::get('/r/{restaurant}/events/{event}', [\App\Http\Controllers\Public\EventController::class, 'show'])->name('public.event');
-Route::post('/r/{restaurant}/events/{event}', [\App\Http\Controllers\Public\EventController::class, 'book'])->middleware('throttle:10,10')->name('public.event.book');
-Route::post('/b/{token}', [BookController::class, 'manageAction'])->middleware('throttle:20,10');
+Route::post('/r/{restaurant}/events/{event}', [\App\Http\Controllers\Public\EventController::class, 'book'])->middleware('throttle:10,10,0518cc8a')->name('public.event.book');
+Route::post('/b/{token}', [BookController::class, 'manageAction'])->middleware('throttle:20,10,8e8ac178');
 Route::get('/widget.js', [BookController::class, 'widgetJs'])->name('widget.js');
 
 /* Stripe */
@@ -189,16 +189,16 @@ Route::post('/stripe/webhook', [StripeWebhookController::class, 'handleWebhook']
 // Back from Stripe's "connect your account" screen (one address for every venue, as Stripe needs).
 Route::get('/stripe/oauth', [\App\Http\Controllers\App\SettingsController::class, 'connectReturn'])->middleware('auth')->name('stripe.oauth');
 Route::post('/ses/events', \App\Http\Controllers\SesEventsController::class)->name('ses.events');
-Route::post('/hooks/sumup/{token}', \App\Http\Controllers\CardHooksController::class)->middleware('throttle:120,1')->name('hooks.sumup');
-Route::post('/sms/inbound', \App\Http\Controllers\SmsInboundController::class)->middleware('throttle:120,1')->name('sms.inbound');
+Route::post('/hooks/sumup/{token}', \App\Http\Controllers\CardHooksController::class)->middleware('throttle:120,1,2bf90686')->name('hooks.sumup');
+Route::post('/sms/inbound', \App\Http\Controllers\SmsInboundController::class)->middleware('throttle:120,1,6bb42ab5')->name('sms.inbound');
 
 /* Restaurant app */
 // A new business owner's welcome link (signed, works once): choose a password.
 Route::get('/welcome/{user}/{restaurant}', [\App\Http\Controllers\WelcomeController::class, 'show'])->middleware('signed')->name('welcome');
-Route::post('/welcome/{user}/{restaurant}', [\App\Http\Controllers\WelcomeController::class, 'save'])->middleware(['signed', 'throttle:10,10']);
+Route::post('/welcome/{user}/{restaurant}', [\App\Http\Controllers\WelcomeController::class, 'save'])->middleware(['signed', 'throttle:10,10,79de3abf']);
 
 // The staff app opening the website already signed in (a link that works once).
-Route::get('/app-handoff/{key}', \App\Http\Controllers\AppHandoffController::class)->middleware('throttle:20,10')->name('app.handoff');
+Route::get('/app-handoff/{key}', \App\Http\Controllers\AppHandoffController::class)->middleware('throttle:20,10,95b41472')->name('app.handoff');
 
 Route::middleware('auth')->group(function () {
     Route::get('/app', [DiaryController::class, 'pick'])->name('app');
@@ -215,13 +215,13 @@ Route::middleware('auth')->group(function () {
     Route::get('/group/{group}/menus', [\App\Http\Controllers\App\SiteGroupController::class, 'menus'])->name('group.menus');
     Route::post('/group/{group}/menus', [\App\Http\Controllers\App\SiteGroupController::class, 'copyMenu'])->name('group.menus.copy');
     Route::get('/group/{group}/team', [\App\Http\Controllers\App\SiteGroupController::class, 'team'])->name('group.team');
-    Route::post('/group/{group}/team', [\App\Http\Controllers\App\SiteGroupController::class, 'invite'])->middleware('throttle:20,10')->name('group.team.invite');
+    Route::post('/group/{group}/team', [\App\Http\Controllers\App\SiteGroupController::class, 'invite'])->middleware('throttle:20,10,2f0a2bf0')->name('group.team.invite');
     Route::post('/group/{group}/team/{user}', [\App\Http\Controllers\App\SiteGroupController::class, 'role'])->name('group.team.role');
     Route::post('/app/new', [SettingsController::class, 'createRestaurant']);
 
     Route::prefix('/app/{restaurant}')->middleware('member')->name('app.')->group(function () {
         Route::get('/', [DiaryController::class, 'today'])->name('home');
-        Route::post('/demo/reset', [\App\Http\Controllers\DemoController::class, 'reset'])->middleware(['role:manager', 'throttle:6,1'])->name('demo.reset');
+        Route::post('/demo/reset', [\App\Http\Controllers\DemoController::class, 'reset'])->middleware(['role:manager', 'throttle:6,1,972fbcb0'])->name('demo.reset');
         Route::get('/diary', [DiaryController::class, 'diary'])->name('diary');
         Route::get('/diary/print', [DiaryController::class, 'print'])->name('diary.print');
         Route::get('/waitlist', [\App\Http\Controllers\App\WaitlistController::class, 'index'])->middleware('feature:waitlist')->name('waitlist');
@@ -312,7 +312,7 @@ Route::middleware('auth')->group(function () {
             Route::get('/tills', [\App\Http\Controllers\App\TillsController::class, 'index'])->name('tills');
             Route::get('/card-machines', [\App\Http\Controllers\App\CardMachinesController::class, 'index'])->name('cards');
             Route::post('/card-machines', [\App\Http\Controllers\App\CardMachinesController::class, 'save'])->name('cards.save');
-            Route::post('/card-machines/pair', [\App\Http\Controllers\App\CardMachinesController::class, 'pair'])->middleware('throttle:20,10')->name('cards.pair');
+            Route::post('/card-machines/pair', [\App\Http\Controllers\App\CardMachinesController::class, 'pair'])->middleware('throttle:20,10,ac606eb7')->name('cards.pair');
             Route::post('/card-machines/{reader}', [\App\Http\Controllers\App\CardMachinesController::class, 'update'])->name('cards.update');
             Route::post('/card-machines/{reader}/remove', [\App\Http\Controllers\App\CardMachinesController::class, 'remove'])->name('cards.remove');
             Route::post('/tills/{till}/printing', [\App\Http\Controllers\App\TillsController::class, 'printing'])->name('tills.printing');
@@ -330,16 +330,16 @@ Route::middleware('auth')->group(function () {
             Route::get('/kitchen-screen/feed', [\App\Http\Controllers\App\KitchenScreenController::class, 'feed'])->name('kds.feed');
             Route::post('/kitchen-screen/{ticket}/done', [\App\Http\Controllers\App\KitchenScreenController::class, 'done'])->name('kds.done');
             Route::post('/kitchen-screen/{ticket}/undo', [\App\Http\Controllers\App\KitchenScreenController::class, 'undo'])->name('kds.undo');
-            Route::post('/till/unlock', [\App\Http\Controllers\App\TillController::class, 'unlock'])->middleware('throttle:30,1');
+            Route::post('/till/unlock', [\App\Http\Controllers\App\TillController::class, 'unlock'])->middleware('throttle:30,1,c60c57c3');
             Route::post('/till/lock', [\App\Http\Controllers\App\TillController::class, 'lock']);
             Route::post('/till/checks', [\App\Http\Controllers\App\TillController::class, 'openCheck']);
             Route::get('/till/open', [\App\Http\Controllers\App\TillController::class, 'openChecks']);
-            Route::post('/till/checks/{check}/card', [\App\Http\Controllers\App\TillController::class, 'cardStart'])->middleware('throttle:30,1');
+            Route::post('/till/checks/{check}/card', [\App\Http\Controllers\App\TillController::class, 'cardStart'])->middleware('throttle:30,1,c1875b4a');
             Route::get('/till/card/{attempt}', [\App\Http\Controllers\App\TillController::class, 'cardStatus']);
             Route::post('/till/card/{attempt}/cancel', [\App\Http\Controllers\App\TillController::class, 'cardCancel']);
             Route::post('/till/card/{attempt}/signature', [\App\Http\Controllers\App\TillController::class, 'cardSignature']);
             Route::post('/till/card/{attempt}/simulate', [\App\Http\Controllers\App\TillController::class, 'cardSimulate']);
-            Route::post('/till/sync', [\App\Http\Controllers\App\TillController::class, 'sync'])->middleware('throttle:60,1');
+            Route::post('/till/sync', [\App\Http\Controllers\App\TillController::class, 'sync'])->middleware('throttle:60,1,6bd5f556');
             Route::get('/till/checks/{check}', [\App\Http\Controllers\App\TillController::class, 'check']);
             Route::post('/till/checks/{check}/items', [\App\Http\Controllers\App\TillController::class, 'addItem']);
             Route::post('/till/checks/{check}/custom', [\App\Http\Controllers\App\TillController::class, 'addCustom']);
@@ -354,7 +354,7 @@ Route::middleware('auth')->group(function () {
             Route::post('/till/checks/{check}/discount', [\App\Http\Controllers\App\TillController::class, 'discount']);
             Route::post('/till/nosale', [\App\Http\Controllers\App\TillController::class, 'noSale']);
             Route::post('/till/drawer', [\App\Http\Controllers\App\TillController::class, 'drawerOpened']);
-            Route::post('/till/checks/{check}/loyalty', [\App\Http\Controllers\App\TillController::class, 'loyaltyFind'])->middleware('throttle:60,1');
+            Route::post('/till/checks/{check}/loyalty', [\App\Http\Controllers\App\TillController::class, 'loyaltyFind'])->middleware('throttle:60,1,c5b208c1');
             Route::post('/till/checks/{check}/loyalty/redeem', [\App\Http\Controllers\App\TillController::class, 'loyaltyRedeem']);
             Route::post('/till/checks/{check}/loyalty/remove', [\App\Http\Controllers\App\TillController::class, 'loyaltyRemove']);
             Route::post('/till/checks/{check}/service', [\App\Http\Controllers\App\TillController::class, 'service']);
@@ -536,7 +536,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/menu/items/{item}/toggle', [\App\Http\Controllers\App\MenuController::class, 'toggleItem'])->name('menu.items.toggle');
         Route::middleware('role:manager')->group(function () {
             Route::post('/menu/starter', [\App\Http\Controllers\App\MenuController::class, 'starter'])->name('menu.starter');
-            Route::post('/menu/import', [\App\Http\Controllers\App\MenuImportController::class, 'store'])->middleware('throttle:6,10')->name('menu.import');
+            Route::post('/menu/import', [\App\Http\Controllers\App\MenuImportController::class, 'store'])->middleware('throttle:6,10,c4c09f1b')->name('menu.import');
             Route::get('/menu/import/{id}', [\App\Http\Controllers\App\MenuImportController::class, 'show'])->where('id', '[A-Za-z0-9]{24}')->name('menu.import.show');
             Route::post('/menu/layout', [\App\Http\Controllers\App\MenuController::class, 'layout'])->name('menu.layout');
             Route::post('/menu/menus', [\App\Http\Controllers\App\MenuController::class, 'storeMenu'])->name('menu.store');
@@ -547,7 +547,7 @@ Route::middleware('auth')->group(function () {
             Route::post('/menu/sections/{section}/delete', [\App\Http\Controllers\App\MenuController::class, 'destroySection'])->name('menu.sections.destroy');
             Route::get('/menu/print', [\App\Http\Controllers\App\MenuPrintController::class, 'index'])->name('menu.prints');
             Route::post('/menu/print', [\App\Http\Controllers\App\MenuPrintController::class, 'store'])->name('menu.prints.store');
-            Route::post('/menu/print-art', [\App\Http\Controllers\App\MenuPrintController::class, 'uploadArt'])->middleware('throttle:30,10')->name('menu.prints.art');
+            Route::post('/menu/print-art', [\App\Http\Controllers\App\MenuPrintController::class, 'uploadArt'])->middleware('throttle:30,10,c9bcf420')->name('menu.prints.art');
             Route::post('/menu/print-art/delete', [\App\Http\Controllers\App\MenuPrintController::class, 'deleteArt'])->name('menu.prints.art.delete');
             Route::get('/menu/print/{print}/edit', [\App\Http\Controllers\App\MenuPrintController::class, 'edit'])->name('menu.prints.edit');
             Route::post('/menu/print/{print}', [\App\Http\Controllers\App\MenuPrintController::class, 'update'])->name('menu.prints.update');
@@ -680,7 +680,7 @@ Route::middleware('auth')->group(function () {
             Route::post('/design/brand', [\App\Http\Controllers\App\DesignController::class, 'saveBrand'])->name('design.brand.save');
             Route::get('/design/messages', [\App\Http\Controllers\App\DesignController::class, 'messages'])->name('design.messages');
             Route::post('/design/messages', [\App\Http\Controllers\App\DesignController::class, 'saveMessages'])->name('design.messages.save');
-            Route::post('/design/messages/test', [\App\Http\Controllers\App\DesignController::class, 'testEmail'])->middleware('throttle:10,10')->name('design.messages.test');
+            Route::post('/design/messages/test', [\App\Http\Controllers\App\DesignController::class, 'testEmail'])->middleware('throttle:10,10,11161558')->name('design.messages.test');
             Route::post('/design/posters', [\App\Http\Controllers\App\DesignController::class, 'storePoster'])->name('design.posters.store');
             Route::get('/design/posters/{design}', [\App\Http\Controllers\App\DesignController::class, 'editPoster'])->name('design.poster');
             Route::post('/design/posters/{design}', [\App\Http\Controllers\App\DesignController::class, 'savePoster'])->name('design.poster.save');
@@ -693,7 +693,7 @@ Route::middleware('auth')->group(function () {
             Route::post('/design/{kind}/preview', [\App\Http\Controllers\App\DesignController::class, 'preview'])->whereIn('kind', ['email', 'booking', 'voucher', 'qrcard'])->name('design.preview');
             Route::get('/design/{kind}/print', [\App\Http\Controllers\App\DesignController::class, 'print'])->whereIn('kind', ['voucher', 'qrcard'])->name('design.print');
             Route::get('/team', [TeamController::class, 'index'])->name('team');
-            Route::post('/team', [TeamController::class, 'invite'])->middleware('throttle:20,10');
+            Route::post('/team', [TeamController::class, 'invite'])->middleware('throttle:20,10,731124ac');
             Route::post('/team/{user}/role', [TeamController::class, 'role'])->name('team.role');
             Route::post('/team/{user}/remove', [TeamController::class, 'remove'])->name('team.remove');
         });
@@ -707,9 +707,9 @@ Route::middleware('auth')->group(function () {
 
     // Two-step sign-in for admins (outside the admin group, which sends people here).
     Route::get('/admin/two-step', [\App\Http\Controllers\TwoStepController::class, 'show'])->name('two-step');
-    Route::post('/admin/two-step/setup', [\App\Http\Controllers\TwoStepController::class, 'confirm'])->middleware('throttle:10,10')->name('two-step.confirm');
-    Route::post('/admin/two-step', [\App\Http\Controllers\TwoStepController::class, 'verify'])->middleware('throttle:6,10')->name('two-step.verify');
-    Route::post('/admin/two-step/off', [\App\Http\Controllers\TwoStepController::class, 'disable'])->middleware('throttle:6,10')->name('two-step.disable');
+    Route::post('/admin/two-step/setup', [\App\Http\Controllers\TwoStepController::class, 'confirm'])->middleware('throttle:10,10,a2cef397')->name('two-step.confirm');
+    Route::post('/admin/two-step', [\App\Http\Controllers\TwoStepController::class, 'verify'])->middleware('throttle:6,10,f34213a0')->name('two-step.verify');
+    Route::post('/admin/two-step/off', [\App\Http\Controllers\TwoStepController::class, 'disable'])->middleware('throttle:6,10,af527d18')->name('two-step.disable');
     Route::middleware('admin')->prefix('/admin')->name('admin.')->group(function () {
         Route::get('/', \App\Http\Controllers\Admin\DashboardController::class)->name('dashboard');
         Route::get('/restaurants', [AdminController::class, 'index'])->name('index');
