@@ -782,3 +782,4 @@ a.s2-pill-sm + a.s2-pill-sm { margin-left: 8px; }
 .s2-chan-row img[src*="socials/google"] { max-height: 26px; }
 .s2-chan-row img.s2-sym { max-height: 28px; }
 .s2-chan-row img[src*="socials/tiktok"] { max-height: 26px; }
+.s2-chan-row img[src*="socials/whatsapp"] { max-height: 26px; }

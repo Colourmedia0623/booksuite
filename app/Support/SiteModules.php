@@ -12,7 +12,7 @@ class SiteModules
     ];
 
     /** Social pages a business can put its booking links on. Logos in public/site/socials/. */
-    public const SOCIALS = [['Instagram', 'instagram', true], ['Facebook', 'facebook', true], ['TikTok', 'tiktok', false], ['Google', 'google', false], ['YouTube', 'youtube', false], ['WhatsApp', 'whatsapp', true]];   // true: the logo is a symbol, so the name goes beside it
+    public const SOCIALS = [['Instagram', 'instagram', true], ['Facebook', 'facebook', true], ['TikTok', 'tiktok', false], ['Google', 'google', false], ['YouTube', 'youtube', false], ['WhatsApp', 'whatsapp', false]];   // true: the logo is a symbol, so the name goes beside it
 
     /** A logo in public/site/{folder}/ (svg, png or webp), or null to show the name. */
     public static function channelLogo(string $key, string $folder = 'channels'): ?string
