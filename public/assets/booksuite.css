@@ -3573,3 +3573,6 @@ dialog.sheet.psheet-grid { width: min(1080px, calc(100vw - 32px)); max-width: no
 /* Fields never wider than their card (account pages and the rest). */
 .acc-card input, .acc-card select, .acc-card textarea, .grid-2 input, .grid-2 select { max-width: 100%; box-sizing: border-box; }
 .grid-2 > *, .acc-grid > * { min-width: 0; }
+/* The calendar button in guest search bars matches the boxes beside it. */
+.px-f .bsdate-btn { font-size: 15px; color: #2b2f27; padding: 9px 10px; min-height: 0; max-width: none; border-color: #dedad2; }
+.field .bsdate-btn, .acc-f .bsdate-btn { max-width: none; }
