@@ -2,7 +2,7 @@
 @section('title', 'Rooms & prices')
 @section('heading', 'Rooms & prices')
 @php $r = $restaurant; $m = fn ($p) => \App\Models\Booking::money((int) $p); $set = fn ($k) => $r->setting($k); @endphp
-@section('actions')<a class="btn btn-primary" href="{{ route('app.stays.type.new', $r) }}">@include('partials.icon', ['name' => 'plus']) Add a room type</a>@endsection
+@section('actions')@unless ($r->allows('lets'))<a class="btn btn-ghost" href="{{ route('app.stays.bulk', $r) }}">Bulk rates</a> @endunless<a class="btn btn-primary" href="{{ route('app.stays.type.new', $r) }}">@include('partials.icon', ['name' => 'plus']) Add a room type</a>@endsection
 @section('content')
 @include('app.stays.nav')
 @if ($errors->any())<div class="notice notice-warn">{{ $errors->first() }}</div>@endif
@@ -13,7 +13,7 @@
     <div class="row" style="justify-content:space-between;gap:10px;align-items:flex-start">
       <div><h2 style="margin:0">{{ $t->name }}@if (! $t->active) <span class="badge">Hidden</span>@endif</h2>
         <small class="muted">{{ \App\Models\StayType::KINDS[$t->kind] ?? '' }} · sleeps {{ $t->sleeps }} · from {{ $m($t->price_pence) }} a night{{ $t->weekend_pence ? ' (' . $m($t->weekend_pence) . ' Fri & Sat)' : '' }} · {{ $t->min_nights }}+ night{{ $t->min_nights === 1 ? '' : 's' }}</small></div>
-      <div class="row" style="gap:6px"><a class="btn btn-ghost btn-sm" href="{{ route('app.stays.type.edit', [$r, $t]) }}">Change</a>@if ($r->allows('lets'))<a class="btn btn-ghost btn-sm" href="{{ route('app.lets.ratecal', [$r, $t]) }}">Rates calendar</a>@endif
+      <div class="row" style="gap:6px"><a class="btn btn-ghost btn-sm" href="{{ route('app.stays.type.edit', [$r, $t]) }}">Change</a><a class="btn btn-ghost btn-sm" href="{{ $r->allows('lets') ? route('app.lets.ratecal', [$r, $t]) : route('app.stays.ratecal', [$r, $t]) }}">Rates calendar</a>
         <form method="post" action="{{ route('app.stays.type.delete', [$r, $t]) }}" onsubmit="return confirm('Delete {{ addslashes($t->name) }}?')">@csrf<button class="btn btn-ghost btn-sm">Delete</button></form></div>
     </div>
 

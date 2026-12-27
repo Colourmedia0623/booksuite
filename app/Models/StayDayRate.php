@@ -12,7 +12,7 @@ class StayDayRate extends Model
         $mark = function (StayDayRate $x) {
             $t = StayType::find($x->stay_type_id);
             if ($t) {
-                \App\Support\ChannexDirty::mark($t->restaurant_id, $t->id, $x->date, $x->date);
+                \App\Support\ChannexDirty::mark($t->restaurant_id, $t->id, $x->date, $x->date, 'rates');
             }
         };
         static::saved($mark);

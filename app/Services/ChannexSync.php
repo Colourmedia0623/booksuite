@@ -217,10 +217,12 @@ class ChannexSync
             if ($o && $o->min_nights) {
                 $min = (int) $o->min_nights;
             }
+            $max = $o && $o->max_nights ? (int) $o->max_nights : (int) $t->max_nights;
             $days = $this->engine->arrivalDays($t, $d, $rates);
             $out[$ds] = [
                 'pence' => (int) $p,
                 'min' => max(1, $min),
+                'max' => $max,
                 'cta' => ($o && $o->no_arrival) || ($days && ! in_array($d->dayOfWeekIso, $days, true)),
                 'ctd' => (bool) ($o && $o->no_departure),
                 'stop' => ($o && $o->closed) || (int) $p <= 0,
@@ -243,7 +245,7 @@ class ChannexSync
         $sleeps = max(1, min(12, (int) $t->sleeps));
         $included = min($sleeps, max(1, (int) $t->included));
         $nights = array_map(function ($n) use ($t, $sleeps, $included) {
-            $v = ['min_stay_arrival' => $n['min'], 'max_stay' => (int) $t->max_nights, 'closed_to_arrival' => $n['cta'], 'closed_to_departure' => $n['ctd'], 'stop_sell' => $n['stop']];
+            $v = ['min_stay_arrival' => $n['min'], 'max_stay' => (int) $n['max'], 'closed_to_arrival' => $n['cta'], 'closed_to_departure' => $n['ctd'], 'stop_sell' => $n['stop']];
             if ($n['pence'] > 0 && ! $this->perPerson($t)) {
                 $v['rate'] = $this->money($n['pence']);
             } elseif ($n['pence'] > 0) {
@@ -275,20 +277,74 @@ class ChannexSync
     /** Send availability and rates for some types and dates. False if Channex's per-minute limit is reached. */
     public function push(Restaurant $r, $types, CarbonImmutable $from, CarbonImmutable $to, string $why = 'update'): bool
     {
-        $today = CarbonImmutable::now($r->timezone ?: 'Europe/London')->startOfDay();
-        $from = $from->lt($today) ? $today : $from;
-        $last = $today->addDays(self::DAYS - 1);
-        $to = $to->gt($last) ? $last : $to;
-        if ($from->gt($to)) {
-            return true;
-        }
         $types = collect($types)->filter(fn ($t) => $t->channex_room_type_id && $t->channex_rate_plan_id);
-        if ($types->isEmpty()) {
+        $ranges = $this->merge([[$from->format('Y-m-d'), $to->format('Y-m-d')]], $r);
+        if ($types->isEmpty() || ! $ranges) {
             return true;
         }
-        $avail = $types->flatMap(fn ($t) => $this->availabilityValues($r, $t, $from, $to))->values()->all();
-        $rest = $types->flatMap(fn ($t) => $this->restrictionValues($r, $t, $from, $to))->values()->all();
-        foreach ([['availability', $avail], ['restrictions', $rest]] as [$path, $values]) {
+        $avail = [];
+        $rest = [];
+        foreach ($types as $t) {
+            foreach ($ranges as [$f, $l]) {
+                array_push($avail, ...$this->availabilityValues($r, $t, $f, $l));
+                array_push($rest, ...$this->restrictionValues($r, $t, $f, $l));
+            }
+        }
+        return $this->send($r, $avail, $rest, $why);
+    }
+
+    /** Waiting changes for one business: for each type, only the dates that changed, and only availability or prices as needed. */
+    public function pushChanges(Restaurant $r, $rows): bool
+    {
+        $all = $this->types($r)->filter(fn ($t) => $t->channex_room_type_id && $t->channex_rate_plan_id)->keyBy('id');
+        $want = [];
+        foreach ($rows as $x) {
+            foreach ($x->stay_type_id === null ? $all->keys() : [$x->stay_type_id] as $id) {
+                foreach ($x->what ? [$x->what] : ['avail', 'rates'] as $k) {
+                    $want[$id][$k][] = [substr((string) $x->date_from, 0, 10), substr((string) $x->date_to, 0, 10)];
+                }
+            }
+        }
+        $avail = [];
+        $rest = [];
+        foreach ($want as $id => $kinds) {
+            if (! ($t = $all->get($id))) {
+                continue;
+            }
+            foreach ($kinds as $k => $ranges) {
+                foreach ($this->merge($ranges, $r) as [$f, $l]) {
+                    $k === 'avail' ? array_push($avail, ...$this->availabilityValues($r, $t, $f, $l)) : array_push($rest, ...$this->restrictionValues($r, $t, $f, $l));
+                }
+            }
+        }
+        return $this->send($r, $avail, $rest, 'Change');
+    }
+
+    /** Date ranges within the next DAYS days, overlapping or touching ones joined. */
+    private function merge(array $ranges, Restaurant $r): array
+    {
+        $today = CarbonImmutable::now($r->timezone ?: 'Europe/London')->startOfDay();
+        $first = $today->format('Y-m-d');
+        $last = $today->addDays(self::DAYS - 1)->format('Y-m-d');
+        $ranges = array_filter(array_map(fn ($x) => [max($x[0], $first), min($x[1], $last)], $ranges), fn ($x) => $x[0] <= $x[1]);
+        usort($ranges, fn ($a, $b) => strcmp($a[0], $b[0]));
+        $out = [];
+        foreach ($ranges as $x) {
+            $n = count($out) - 1;
+            if ($n >= 0 && CarbonImmutable::parse($out[$n][1])->addDay()->format('Y-m-d') >= $x[0]) {
+                $out[$n][1] = max($out[$n][1], $x[1]);
+            } else {
+                $out[] = $x;
+            }
+        }
+        return array_map(fn ($x) => [CarbonImmutable::parse($x[0]), CarbonImmutable::parse($x[1])], $out);
+    }
+
+    /** One call for availability and one for prices and rules, each logged with Channex's task ID. */
+    private function send(Restaurant $r, array $avail, array $rest, string $why): bool
+    {
+        $names = $this->types($r)->mapWithKeys(fn ($t) => [(string) $t->channex_room_type_id => $t->name, (string) $t->channex_rate_plan_id => $t->name]);
+        foreach ([['availability', $avail, 'Availability', 'room_type_id'], ['restrictions', $rest, 'Prices and rules', 'rate_plan_id']] as [$path, $values, $label, $key]) {
             if (! $values) {
                 continue;
             }
@@ -298,18 +354,31 @@ class ChannexSync
             }
             [$st, $j] = $res;
             if ($st >= 300 || ! empty($j['meta']['warnings'])) {
-                Channex::log($r, 'error', ucfirst($path) . ': ' . Channex::error($j));
+                Channex::log($r, 'error', $label . ': ' . Channex::error($j), Channex::taskId($j));
+                if ($st >= 300) {
+                    continue;
+                }
             }
+            Channex::log($r, 'ari', $why . '. ' . $label . ': ' . $this->describe($values, $key, $names), Channex::taskId($j));
         }
-        Channex::log($r, 'ari', ucfirst($why) . ': ' . $types->count() . ' type' . ($types->count() === 1 ? '' : 's') . ', ' . $from->format('j M') . ($from->eq($to) ? '' : ' – ' . $to->format('j M Y')) . '.');
         return true;
     }
 
-    /** Everything, 500 days ahead. Once a night, and after setting up. */
+    /** "Twin Room 21 Nov 2027; Double Room 25 – 29 Nov 2027". */
+    private function describe(array $values, string $key, $names): string
+    {
+        return collect($values)->groupBy($key)->map(function ($v, $id) use ($names) {
+            $from = CarbonImmutable::parse($v->min('date_from'));
+            $to = CarbonImmutable::parse($v->max('date_to'));
+            return ($names[$id] ?? 'Room') . ' ' . ($from->eq($to) ? $from->format('j M Y') : $from->format('j M Y') . ' – ' . $to->format('j M Y'));
+        })->implode('; ');
+    }
+
+    /** Everything, 500 days ahead: when a business is first connected, or when the super admin asks. */
     public function fullSync(Restaurant $r): bool
     {
         $today = CarbonImmutable::now($r->timezone ?: 'Europe/London')->startOfDay();
-        $ok = $this->push($r, $this->types($r), $today, $today->addDays(self::DAYS - 1), 'full update');
+        $ok = $this->push($r, $this->types($r), $today, $today->addDays(self::DAYS - 1), 'Full update');
         if ($ok) {
             DB::table('channex_dirty')->where('restaurant_id', $r->id)->delete();
             Channex::save($r, ['synced_at' => now()->toIso8601String()]);
@@ -317,8 +386,11 @@ class ChannexSync
         return $ok;
     }
 
-    /** Send waiting changes (from the minute-by-minute scheduler). Only what changed is sent. */
-    public function flush(): void
+    /**
+     * Send waiting changes (from the minute-by-minute scheduler). Only what changed is sent. While someone is still
+     * making changes (the last one under half a minute ago), they wait, up to three minutes, so they go as one update.
+     */
+    public function flush(bool $now = false): void
     {
         $ids = DB::table('channex_dirty')->distinct()->pluck('restaurant_id');
         foreach (Restaurant::whereIn('id', $ids)->get() as $r) {
@@ -326,12 +398,11 @@ class ChannexSync
                 DB::table('channex_dirty')->where('restaurant_id', $r->id)->delete();
                 continue;
             }
-            $rows = DB::table('channex_dirty')->where('restaurant_id', $r->id)->get();
-            $all = $this->types($r);
-            $from = CarbonImmutable::parse($rows->min('date_from'));
-            $to = CarbonImmutable::parse($rows->max('date_to'));
-            $types = $rows->contains(fn ($x) => $x->stay_type_id === null) ? $all : $all->whereIn('id', $rows->pluck('stay_type_id')->unique());
-            if (! $this->push($r, $types, $from, $to)) {
+            $rows = DB::table('channex_dirty')->where('restaurant_id', $r->id)->orderBy('id')->get();
+            if (! $now && \Carbon\Carbon::parse($rows->max('created_at'))->gt(now()->subSeconds(30)) && \Carbon\Carbon::parse($rows->min('created_at'))->gt(now()->subMinutes(3))) {
+                continue;
+            }
+            if (! $this->pushChanges($r, $rows)) {
                 return;   // this minute's allowance is used up; the rest go next minute
             }
             DB::table('channex_dirty')->where('restaurant_id', $r->id)->where('id', '<=', $rows->max('id'))->delete();

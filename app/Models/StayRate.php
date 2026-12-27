@@ -12,7 +12,7 @@ class StayRate extends Model
         $mark = function (StayRate $x) {
             $t = $x->type;
             if ($t) {
-                \App\Support\ChannexDirty::mark($t->restaurant_id, $t->id, $x->getOriginal('date_from') && $x->getOriginal('date_from') < $x->date_from ? $x->getOriginal('date_from') : $x->date_from, max((string) $x->date_to, (string) ($x->getOriginal('date_to') ?? $x->date_to)));
+                \App\Support\ChannexDirty::mark($t->restaurant_id, $t->id, $x->getOriginal('date_from') && $x->getOriginal('date_from') < $x->date_from ? $x->getOriginal('date_from') : $x->date_from, max((string) $x->date_to, (string) ($x->getOriginal('date_to') ?? $x->date_to)), 'rates');
             }
         };
         static::saved($mark);

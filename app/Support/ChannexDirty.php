@@ -11,7 +11,8 @@ class ChannexDirty
 {
     private static array $on = [];
 
-    public static function mark(?int $restaurantId, ?int $typeId, $from, $to): void
+    /** $what: 'avail' (rooms free), 'rates' (prices and rules), or null for both. */
+    public static function mark(?int $restaurantId, ?int $typeId, $from, $to, ?string $what = null): void
     {
         if (! $restaurantId || ! Channex::ready()) {
             return;
@@ -25,13 +26,13 @@ class ChannexDirty
         if ($t->lt($f)) {
             $t = $f;
         }
-        DB::table('channex_dirty')->insert(['restaurant_id' => $restaurantId, 'stay_type_id' => $typeId, 'date_from' => $f->format('Y-m-d'), 'date_to' => $t->format('Y-m-d'), 'created_at' => now()]);
+        DB::table('channex_dirty')->insert(['restaurant_id' => $restaurantId, 'stay_type_id' => $typeId, 'what' => $what, 'date_from' => $f->format('Y-m-d'), 'date_to' => $t->format('Y-m-d'), 'created_at' => now()]);
     }
 
     /** All dates ahead for a type (its prices, rules or rooms changed). */
-    public static function type(?int $restaurantId, ?int $typeId): void
+    public static function type(?int $restaurantId, ?int $typeId, ?string $what = null): void
     {
-        self::mark($restaurantId, $typeId, CarbonImmutable::today(), CarbonImmutable::today()->addDays(499));
+        self::mark($restaurantId, $typeId, CarbonImmutable::today(), CarbonImmutable::today()->addDays(499), $what);
     }
 
     public static function forget(): void

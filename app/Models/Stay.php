@@ -25,10 +25,13 @@ class Stay extends Model
     protected static function booted(): void
     {
         $mark = function (Stay $s) {
-            $nights = fn ($a, $d) => \App\Support\ChannexDirty::mark($s->restaurant_id, $s->stay_type_id, $a, \Carbon\CarbonImmutable::parse($d)->subDay());
+            $nights = fn ($a, $d) => \App\Support\ChannexDirty::mark($s->restaurant_id, $s->stay_type_id, $a, \Carbon\CarbonImmutable::parse($d)->subDay(), 'avail');
+            if (! $s->wasRecentlyCreated && $s->exists && ! $s->wasChanged(['status', 'arrival', 'departure', 'stay_unit_id', 'stay_type_id', 'hold_until'])) {
+                return;   // a note or payment changed: rooms free are the same
+            }
             $nights($s->arrival, $s->departure);
             if ($s->getOriginal('arrival') && ($s->wasChanged(['arrival', 'departure', 'stay_type_id']))) {
-                \App\Support\ChannexDirty::mark($s->restaurant_id, $s->getOriginal('stay_type_id'), $s->getOriginal('arrival'), \Carbon\CarbonImmutable::parse($s->getOriginal('departure'))->subDay());
+                \App\Support\ChannexDirty::mark($s->restaurant_id, $s->getOriginal('stay_type_id'), $s->getOriginal('arrival'), \Carbon\CarbonImmutable::parse($s->getOriginal('departure'))->subDay(), 'avail');
             }
         };
         static::saved($mark);

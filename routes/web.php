@@ -490,6 +490,10 @@ Route::middleware('auth')->group(function () {
             Route::middleware('role:manager')->prefix('stays/setup')->group(function () {
                 Route::get('/', [\App\Http\Controllers\App\StaySetupController::class, 'index'])->name('stays.setup');
                 Route::get('/channels', [\App\Http\Controllers\App\ChannelsController::class, 'index'])->name('stays.channels');
+                Route::get('/rates/{type}', [\App\Http\Controllers\App\StayRatesController::class, 'show'])->whereNumber('type')->name('stays.ratecal');
+                Route::post('/rates/{type}', [\App\Http\Controllers\App\StayRatesController::class, 'save'])->whereNumber('type')->name('stays.ratecal.save');
+                Route::get('/bulk-rates', [\App\Http\Controllers\App\LetsBulkController::class, 'show'])->name('stays.bulk');
+                Route::post('/bulk-rates', [\App\Http\Controllers\App\LetsBulkController::class, 'run'])->name('stays.bulk.run');
                 Route::get('/types/new', [\App\Http\Controllers\App\StaySetupController::class, 'editType'])->name('stays.type.new');
                 Route::post('/types', [\App\Http\Controllers\App\StaySetupController::class, 'saveType'])->name('stays.type.store');
                 Route::get('/types/{type}', [\App\Http\Controllers\App\StaySetupController::class, 'editType'])->name('stays.type.edit');

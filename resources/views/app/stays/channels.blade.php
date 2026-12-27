@@ -21,6 +21,12 @@
       <table class="table"><tbody>@foreach ($log as $l)<tr><td class="muted" style="white-space:nowrap">{{ \Carbon\Carbon::parse($l->created_at)->format('j M H:i') }}</td><td>{{ $l->message }}</td></tr>@endforeach</tbody></table>
     </div>
   @endif
+  @if ($updates->count())
+    <div class="card"><h2 style="margin-top:0">Updates sent to the booking sites</h2>
+      <p class="muted" style="margin-top:0">Changes go within about a minute; several changes made together go as one update. The reference is Channex’s, for checking an update with them.</p>
+      <table class="table"><tbody>@foreach ($updates as $l)<tr><td class="muted" style="white-space:nowrap">{{ \Carbon\Carbon::parse($l->created_at)->format('j M H:i:s') }}</td><td>{{ $l->message }}</td><td class="muted" style="font-size:12px;word-break:break-all">{{ $l->task_id }}</td></tr>@endforeach</tbody></table>
+    </div>
+  @endif
 @else
   <div class="card" style="max-width:760px">
     <h2 style="margin-top:0">Sell your rooms on Booking.com, Airbnb and Expedia</h2>

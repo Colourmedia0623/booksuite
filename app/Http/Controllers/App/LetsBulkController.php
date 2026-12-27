@@ -21,7 +21,7 @@ class LetsBulkController extends Controller
 {
     public function show(Request $request, Restaurant $restaurant)
     {
-        return view('app.lets.bulk', ['props' => LetsController::properties($restaurant), 'owners' => $restaurant->stayOwners()->get(['id', 'name']), 'preview' => null, 'in' => []]);
+        return view('app.lets.bulk', ['p' => StayRatesController::prefix(), 'props' => $this->props($restaurant), 'owners' => $restaurant->stayOwners()->get(['id', 'name']), 'preview' => null, 'in' => []]);
     }
 
     public function run(Request $request, Restaurant $restaurant, StayEngine $engine)
@@ -33,7 +33,7 @@ class LetsBulkController extends Controller
             'days' => 'nullable|array', 'days.*' => 'integer|min:1|max:7',
             'price_how' => 'nullable|in:keep,set,up_pct,down_pct,up_amt,down_amt,clear',
             'price' => 'nullable|numeric|min:0|max:100000', 'round' => 'nullable|in:none,pound,five',
-            'min_nights' => 'nullable|integer|min:1|max:60',
+            'min_nights' => 'nullable|integer|min:1|max:60', 'max_nights' => 'nullable|integer|min:1|max:365',
             'arrival' => 'nullable|in:keep,yes,no', 'departure' => 'nullable|in:keep,yes,no', 'open' => 'nullable|in:keep,open,closed',
             'season_name' => 'nullable|required_if:mode,season|string|max:60', 'season_how' => 'nullable|in:set,pct',
             'season_price' => 'nullable|numeric|min:0|max:100000', 'season_weekend' => 'nullable|numeric|min:0|max:100000', 'season_week' => 'nullable|numeric|min:0|max:1000000',
@@ -44,7 +44,7 @@ class LetsBulkController extends Controller
         if ($from->diffInDays($to) > 400) {
             return back()->withErrors(['to' => 'Choose up to about a year at a time.'])->withInput();
         }
-        $types = LetsController::properties($restaurant)->whereIn('id', array_map('intval', $d['types']))->values();
+        $types = $this->props($restaurant)->whereIn('id', array_map('intval', $d['types']))->values();
         $apply = $request->input('go') === 'apply';
         $days = array_map('intval', $d['days'] ?? [1, 2, 3, 4, 5, 6, 7]);
         $rows = [];
@@ -83,12 +83,13 @@ class LetsBulkController extends Controller
                 $new = $this->price($how, $cur, (float) ($d['price'] ?? 0), $d['round'] ?? 'none');
                 if ($new !== null) { $row->price_pence = $new; $before[] = $cur; $after[] = $new; }
                 if (! empty($d['min_nights'])) { $row->min_nights = (int) $d['min_nights']; }
+                if (! empty($d['max_nights'])) { $row->max_nights = (int) $d['max_nights']; }
                 if (($d['arrival'] ?? 'keep') !== 'keep') { $row->no_arrival = $d['arrival'] === 'no'; }
                 if (($d['departure'] ?? 'keep') !== 'keep') { $row->no_departure = $d['departure'] === 'no'; }
                 if (($d['open'] ?? 'keep') !== 'keep') { $row->closed = $d['open'] === 'closed'; }
                 $count++;
                 if ($apply) {
-                    if ($row->price_pence === null && ! $row->min_nights && ! $row->no_arrival && ! $row->no_departure && ! $row->closed) {
+                    if ($row->price_pence === null && ! $row->min_nights && ! $row->max_nights && ! $row->no_arrival && ! $row->no_departure && ! $row->closed) {
                         if ($row->exists) { $row->delete(); }
                     } else {
                         $row->save();
@@ -101,11 +102,11 @@ class LetsBulkController extends Controller
 
         if ($apply) {
             $n = collect($rows)->sum('nights');
-            return redirect()->route('app.lets.bulk', $restaurant)->with('ok', $d['mode'] === 'season'
+            return redirect()->route(StayRatesController::prefix() . 'bulk', $restaurant)->with('ok', $d['mode'] === 'season'
                 ? 'Season “' . $d['season_name'] . '” added to ' . count($rows) . ' propert' . (count($rows) === 1 ? 'y' : 'ies') . '.'
                 : $n . ' night' . ($n === 1 ? '' : 's') . ' changed across ' . count($rows) . ' propert' . (count($rows) === 1 ? 'y' : 'ies') . '.');
         }
-        return view('app.lets.bulk', ['props' => LetsController::properties($restaurant), 'owners' => $restaurant->stayOwners()->get(['id', 'name']), 'preview' => $rows, 'in' => $d]);
+        return view('app.lets.bulk', ['p' => StayRatesController::prefix(), 'props' => $this->props($restaurant), 'owners' => $restaurant->stayOwners()->get(['id', 'name']), 'preview' => $rows, 'in' => $d]);
     }
 
     /** A night's new price, in pence: set, or the current price moved by a percentage or an amount; null to leave it. */
@@ -126,5 +127,11 @@ class LetsBulkController extends Controller
             'five' => round($p / 500) * 500,
             default => round($p),
         };
+    }
+
+    /** Holiday lets: the let properties. Hotels and B&Bs: every room type. */
+    private function props(Restaurant $restaurant)
+    {
+        return StayRatesController::prefix() === 'app.stays.' ? $restaurant->stayTypes()->with(['owner', 'units'])->get() : LetsController::properties($restaurant);
     }
 }

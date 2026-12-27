@@ -1,6 +1,6 @@
 @extends('layouts.app')
 @section('title', 'Bulk rates')
-@section('heading', 'Holiday lets')
+@section('heading', ($p ?? 'app.lets.') === 'app.stays.' ? 'Rooms & prices' : 'Holiday lets')
 @php
   $r = $restaurant;
   $m = fn ($p) => $p === null ? '–' : preg_replace('/\.00$/', '', \App\Support\Region::money((int) $p, $r));
@@ -10,11 +10,11 @@
   $days = array_map('intval', (array) $v('days', [1, 2, 3, 4, 5, 6, 7]));
 @endphp
 @section('content')
-@include('app.lets.nav')
+@include(($p ?? 'app.lets.') === 'app.stays.' ? 'app.stays.nav' : 'app.lets.nav')
 @if ($errors->any())<div class="notice notice-warn">{{ $errors->first() }}</div>@endif
 <p class="muted" style="max-width:820px;margin-top:0">Change prices and rules for many properties and dates at once. You’ll see what will change first; nothing is saved until you press Apply.</p>
 
-<form method="post" action="{{ route('app.lets.bulk.run', $r) }}" class="bk-wrap" data-bulk>@csrf
+<form method="post" action="{{ route(($p ?? 'app.lets.') . 'bulk.run', $r) }}" class="bk-wrap" data-bulk>@csrf
   <div class="card bk-props">
     <h2>Properties</h2>
     <div class="row bk-quick" style="gap:6px;flex-wrap:wrap;margin-bottom:10px">
@@ -50,6 +50,7 @@
         <label class="field" data-pricebox><span data-pricelab>Amount</span><input type="number" step="0.01" min="0" name="price" value="{{ $v('price') }}"></label>
         <label class="field"><span>Round to</span><select name="round">@foreach (['none' => 'The penny', 'pound' => 'The nearest £1', 'five' => 'The nearest £5'] as $k => $l)<option value="{{ $k }}" @selected($v('round', 'pound') === $k)>{{ $l }}</option>@endforeach</select></label>
         <label class="field"><span>Shortest stay starting then</span><input type="number" min="1" max="60" name="min_nights" value="{{ $v('min_nights') }}" placeholder="Leave as it is"></label>
+        <label class="field"><span>Longest stay starting then</span><input type="number" min="1" max="365" name="max_nights" value="{{ $v('max_nights') }}" placeholder="Leave as it is"></label>
         <label class="field"><span>Arrivals</span><select name="arrival">@foreach (['keep' => 'Leave as they are', 'yes' => 'Allowed', 'no' => 'No arrivals'] as $k => $l)<option value="{{ $k }}" @selected($v('arrival', 'keep') === $k)>{{ $l }}</option>@endforeach</select></label>
         <label class="field"><span>Departures</span><select name="departure">@foreach (['keep' => 'Leave as they are', 'yes' => 'Allowed', 'no' => 'No departures'] as $k => $l)<option value="{{ $k }}" @selected($v('departure', 'keep') === $k)>{{ $l }}</option>@endforeach</select></label>
         <label class="field"><span>Open or closed</span><select name="open">@foreach (['keep' => 'Leave as it is', 'open' => 'Open', 'closed' => 'Closed (not bookable)'] as $k => $l)<option value="{{ $k }}" @selected($v('open', 'keep') === $k)>{{ $l }}</option>@endforeach</select></label>

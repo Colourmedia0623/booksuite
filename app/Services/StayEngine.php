@@ -144,6 +144,7 @@ class StayEngine
         if ($arrOwn && $arrOwn->min_nights) {
             $minNights = (int) $arrOwn->min_nights;
         }
+        $maxNights = $arrOwn && $arrOwn->max_nights ? (int) $arrOwn->max_nights : (int) $type->max_nights;
         // A stay that exactly fills a gap between bookings can skip the stay rules.
         $gap = $n >= 1 && $type->gap_fill && $n >= max(1, (int) $type->gap_min) && $this->fillsGap($type, $arrival, $departure);
         $problem = null;
@@ -155,8 +156,8 @@ class StayEngine
             $problem = $rule;
         } elseif (! $gap && $n < $minNights) {
             $problem = 'The shortest stay for these dates is ' . $minNights . ' nights.';
-        } elseif ($n > $type->max_nights) {
-            $problem = 'The longest stay is ' . $type->max_nights . ' nights.';
+        } elseif ($n > $maxNights) {
+            $problem = 'The longest stay ' . ($maxNights === (int) $type->max_nights ? 'is ' : 'for these dates is ') . $maxNights . ' night' . ($maxNights === 1 ? '' : 's') . '.';
         } elseif ($pets > 0 && ! $type->dogsSomewhere()) {
             $problem = 'Sorry, ' . $type->name . ' isn’t dog-friendly.';
         } elseif ($pets > 0 && $type->max_dogs && $pets > $type->max_dogs) {

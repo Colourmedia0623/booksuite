@@ -51,13 +51,21 @@ class StayRatesController extends Controller
             $o = $own->get($k);
             $days[$k] = [
                 'price' => (int) ($nights[$k] ?? 0), 'own_price' => $o && $o->price_pence !== null,
+                'max' => $o && $o->max_nights ? (int) $o->max_nights : null,
                 'min' => $o && $o->min_nights ? (int) $o->min_nights : max((int) $type->min_nights, (int) ($season?->min_nights ?? 0)), 'own_min' => (bool) ($o && $o->min_nights),
                 'arrive' => ! isset($arrive[$k]), 'no_departure' => (bool) $o?->no_departure, 'closed' => (bool) $o?->closed,
                 'season' => $season?->name, 'taken' => $taken[$k] ?? 0,
             ];
         }
-        return view('app.lets.ratecal', ['t' => $type, 'from' => $from, 'days' => $days, 'units' => $units->count(), 'today' => $today->format('Y-m-d'),
-            'types' => $restaurant->stayTypes()->get(['id', 'name'])]);
+        $types = $restaurant->stayTypes()->get(['id', 'name']);
+        return view('app.lets.ratecal', ['p' => self::prefix(), 'types' => $types, 't' => $type, 'from' => $from, 'days' => $days, 'units' => $units->count(), 'today' => $today->format('Y-m-d'),
+            ]);
+    }
+
+    /** The same screens serve Holiday lets (app.lets.*) and hotels and B&Bs (app.stays.*). */
+    public static function prefix(): string
+    {
+        return request()->routeIs('app.stays.*') ? 'app.stays.' : 'app.lets.';
     }
 
     /** Set or clear a range of nights: their price, shortest stay, no arrivals or departures, closed. Only the days of the week ticked. */
@@ -66,7 +74,7 @@ class StayRatesController extends Controller
         abort_unless($type->restaurant_id === $restaurant->id, 404);
         $d = $request->validate(['from' => 'required|date_format:Y-m-d', 'to' => 'required|date_format:Y-m-d|after_or_equal:from',
             'days' => 'nullable|array', 'days.*' => 'integer|min:1|max:7',
-            'price' => 'nullable|numeric|min:0|max:100000', 'min_nights' => 'nullable|integer|min:1|max:60',
+            'price' => 'nullable|numeric|min:0|max:100000', 'min_nights' => 'nullable|integer|min:1|max:60', 'max_nights' => 'nullable|integer|min:1|max:365',
             'arrival' => 'nullable|in:keep,yes,no', 'departure' => 'nullable|in:keep,yes,no', 'open' => 'nullable|in:keep,open,closed', 'clear' => 'nullable|boolean']);
         $from = CarbonImmutable::createFromFormat('!Y-m-d', $d['from'], 'UTC');
         $to = CarbonImmutable::createFromFormat('!Y-m-d', $d['to'], 'UTC');
@@ -84,18 +92,19 @@ class StayRatesController extends Controller
             }
             if (isset($d['price']) && $d['price'] !== '') { $row->price_pence = (int) round($d['price'] * 100); }
             if (! empty($d['min_nights'])) { $row->min_nights = (int) $d['min_nights']; }
+            if (! empty($d['max_nights'])) { $row->max_nights = (int) $d['max_nights']; }
             if (($d['arrival'] ?? 'keep') !== 'keep') { $row->no_arrival = $d['arrival'] === 'no'; }
             if (($d['departure'] ?? 'keep') !== 'keep') { $row->no_departure = $d['departure'] === 'no'; }
             if (($d['open'] ?? 'keep') !== 'keep') { $row->closed = $d['open'] === 'closed'; }
             // A night with nothing of its own left is removed.
-            if ($row->price_pence === null && ! $row->min_nights && ! $row->no_arrival && ! $row->no_departure && ! $row->closed) {
+            if ($row->price_pence === null && ! $row->min_nights && ! $row->max_nights && ! $row->no_arrival && ! $row->no_departure && ! $row->closed) {
                 if ($row->exists) { $row->delete(); }
                 continue;
             }
             $row->save();
             $n++;
         }
-        return redirect()->route('app.lets.ratecal', [$restaurant, $type, 'month' => $from->format('Y-m')])
+        return redirect()->route(self::prefix() . 'ratecal', [$restaurant, $type, 'month' => $from->format('Y-m')])
             ->with('ok', $request->boolean('clear') ? $n . ' night' . ($n === 1 ? '' : 's') . ' back to the season prices.' : $n . ' night' . ($n === 1 ? '' : 's') . ' updated.');
     }
 }

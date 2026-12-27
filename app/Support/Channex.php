@@ -75,6 +75,13 @@ class Channex
         return self::call('POST', $path, ['values' => $values]);
     }
 
+    /** The task ID Channex gives each availability or rate update (kept for checking an update with Channex). */
+    public static function taskId(array $j): ?string
+    {
+        $ids = collect($j['data'] ?? [])->map(fn ($x) => is_array($x) ? ($x['id'] ?? null) : null)->filter()->values();
+        return $ids->isEmpty() ? null : $ids->implode(',');
+    }
+
     /** The first error message in a Channex reply. */
     public static function error(array $json): string
     {
@@ -87,8 +94,8 @@ class Channex
         return $w ? mb_substr(json_encode($w), 0, 400) : 'No reply';
     }
 
-    public static function log(?Restaurant $r, string $kind, string $message): void
+    public static function log(?Restaurant $r, string $kind, string $message, ?string $task = null): void
     {
-        DB::table('channex_log')->insert(['restaurant_id' => $r?->id, 'kind' => $kind, 'message' => mb_substr($message, 0, 500), 'created_at' => now()]);
+        DB::table('channex_log')->insert(['restaurant_id' => $r?->id, 'kind' => $kind, 'message' => mb_substr($message, 0, 500), 'task_id' => $task ? mb_substr($task, 0, 64) : null, 'created_at' => now()]);
     }
 }

@@ -12,7 +12,7 @@ class StayBlock extends Model
         $mark = function (StayBlock $b) {
             $u = $b->unit;
             if ($u) {
-                \App\Support\ChannexDirty::mark($u->restaurant_id, $u->stay_type_id, $b->date_from, \Carbon\CarbonImmutable::parse($b->date_to)->subDay());
+                \App\Support\ChannexDirty::mark($u->restaurant_id, $u->stay_type_id, $b->date_from, \Carbon\CarbonImmutable::parse($b->date_to)->subDay(), 'avail');
             }
         };
         static::saved($mark);

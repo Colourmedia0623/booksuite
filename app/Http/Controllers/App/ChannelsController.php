@@ -31,6 +31,7 @@ class ChannelsController extends Controller
         return view('app.stays.channels', [
             'on' => $on, 'frame' => $frame, 'problem' => $problem,
             'synced' => $set['synced_at'] ?? null,
+            'updates' => $on ? DB::table('channex_log')->where('restaurant_id', $r->id)->where('kind', 'ari')->orderByDesc('id')->limit(15)->get() : collect(),
             'log' => $on ? DB::table('channex_log')->where('restaurant_id', $r->id)->whereIn('kind', ['booking', 'error'])->orderByDesc('id')->limit(10)->get() : collect(),
             'calendars' => $r->stayUnits()->whereNotNull('ical_imports')->get()->filter(fn ($u) => count((array) $u->ical_imports) > 0)->count(),
         ]);

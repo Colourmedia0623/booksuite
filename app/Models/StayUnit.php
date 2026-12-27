@@ -9,7 +9,7 @@ class StayUnit extends Model
 {
     protected static function booted(): void
     {
-        $mark = fn (StayUnit $u) => \App\Support\ChannexDirty::type($u->restaurant_id, $u->stay_type_id);
+        $mark = fn (StayUnit $u) => \App\Support\ChannexDirty::type($u->restaurant_id, $u->stay_type_id, 'avail');
         static::saved(function (StayUnit $u) use ($mark) {
             if ($u->wasRecentlyCreated || $u->wasChanged(['active', 'housekeeping', 'stay_type_id'])) {
                 $mark($u);
