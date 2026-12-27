@@ -19,7 +19,7 @@
 <section class="s2-strip" aria-label="The modules">
   <div class="s2-strip-track" data-marquee>
     @php
-      $stripPics = collect([['strip-1', 'Hotels', 'hotels'], ['strip-2', 'Restaurants', 'restaurants'], ['strip-3', 'Spas', 'leisure'], ['strip-4', 'Golf clubs', 'leisure'], ['strip-5', 'Weddings & events', null], ['strip-6', 'B&Bs & cottages', 'accommodation']])
+      $stripPics = collect([['strip-1', 'Hotels', 'hotels'], ['strip-2', 'Restaurants', 'restaurants'], ['strip-3', 'Spas', 'leisure'], ['strip-4', 'Golf clubs', 'leisure'], ['strip-5', 'Weddings & events', 'wedding-venues'], ['strip-6', 'B&Bs & cottages', 'accommodation']])
         ->map(fn ($p) => [\App\Support\SiteImages::url($p[0]), $p[1], $p[2]])->filter(fn ($p) => $p[0])->values();
       $tiles = []; $i = 0;
       foreach ($mods as $k => $m) { $tiles[] = ['mod', $k, $m]; if ($i < $stripPics->count()) { $tiles[] = ['pic', $stripPics[$i]]; } $i++; }
