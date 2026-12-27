@@ -186,6 +186,7 @@ Route::get('/widget.js', [BookController::class, 'widgetJs'])->name('widget.js')
 
 /* Stripe */
 Route::post('/stripe/webhook', [StripeWebhookController::class, 'handleWebhook'])->name('cashier.webhook');
+Route::post('/hooks/channex', \App\Http\Controllers\ChannexHookController::class)->middleware('throttle:120,1,chxhook')->name('channex.hook');
 // Back from Stripe's "connect your account" screen (one address for every venue, as Stripe needs).
 Route::get('/stripe/oauth', [\App\Http\Controllers\App\SettingsController::class, 'connectReturn'])->middleware('auth')->name('stripe.oauth');
 Route::post('/ses/events', \App\Http\Controllers\SesEventsController::class)->name('ses.events');
@@ -488,6 +489,7 @@ Route::middleware('auth')->group(function () {
             Route::post('/stays/block/{block}/delete', [\App\Http\Controllers\App\StaysController::class, 'unblock'])->name('stays.unblock');
             Route::middleware('role:manager')->prefix('stays/setup')->group(function () {
                 Route::get('/', [\App\Http\Controllers\App\StaySetupController::class, 'index'])->name('stays.setup');
+                Route::get('/channels', [\App\Http\Controllers\App\ChannelsController::class, 'index'])->name('stays.channels');
                 Route::get('/types/new', [\App\Http\Controllers\App\StaySetupController::class, 'editType'])->name('stays.type.new');
                 Route::post('/types', [\App\Http\Controllers\App\StaySetupController::class, 'saveType'])->name('stays.type.store');
                 Route::get('/types/{type}', [\App\Http\Controllers\App\StaySetupController::class, 'editType'])->name('stays.type.edit');
@@ -733,6 +735,11 @@ Route::middleware('auth')->group(function () {
         Route::post('/site-images/remove', [\App\Http\Controllers\Admin\SiteImagesController::class, 'destroy'])->name('site-images.destroy');
         Route::get('/site-videos', [\App\Http\Controllers\Admin\SiteVideosController::class, 'index'])->name('site-videos');
         Route::get('/analytics', [\App\Http\Controllers\Admin\AnalyticsController::class, 'index'])->name('analytics');
+        Route::get('/channels', [\App\Http\Controllers\Admin\ChannexController::class, 'index'])->name('channels');
+        Route::post('/channels/key', [\App\Http\Controllers\Admin\ChannexController::class, 'saveKey'])->name('channels.key');
+        Route::post('/channels/webhook', [\App\Http\Controllers\Admin\ChannexController::class, 'webhook'])->name('channels.webhook');
+        Route::post('/channels/{restaurant}/toggle', [\App\Http\Controllers\Admin\ChannexController::class, 'toggle'])->name('channels.toggle');
+        Route::post('/channels/{restaurant}/sync', [\App\Http\Controllers\Admin\ChannexController::class, 'sync'])->name('channels.sync');
         Route::post('/analytics', [\App\Http\Controllers\Admin\AnalyticsController::class, 'save'])->name('analytics.save');
         Route::post('/site-videos', [\App\Http\Controllers\Admin\SiteVideosController::class, 'store'])->name('site-videos.store');
         Route::post('/site-videos/remove', [\App\Http\Controllers\Admin\SiteVideosController::class, 'destroy'])->name('site-videos.destroy');

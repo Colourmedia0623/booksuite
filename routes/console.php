@@ -11,3 +11,23 @@ Schedule::call(fn () => \App\Support\TillDemo::clean(3))->hourly()->name('till-d
 Schedule::call(fn () => \App\Support\TillDemo::clean(0))->dailyAt('03:10')->name('till-demo-night');
 // Leisure bookings held while the guest pays: let the time go if they never did.
 Schedule::call(fn () => app(\App\Services\Payments::class)->releaseLeisureHolds())->everyFiveMinutes()->name('leisure-holds')->withoutOverlapping();
+
+// Channel manager (Channex): changes go out every minute; bookings are fetched as a backstop to the webhook; a full update each night.
+Schedule::call(function () {
+    if (\App\Support\Channex::ready()) {
+        $sync = app(\App\Services\ChannexSync::class);
+        $sync->flush();
+        $sync->pull();
+    }
+})->everyMinute()->name('channex')->withoutOverlapping(5);
+Schedule::call(function () {
+    if (! \App\Support\Channex::ready()) {
+        return;
+    }
+    $sync = app(\App\Services\ChannexSync::class);
+    foreach (\App\Models\Restaurant::all()->filter(fn ($r) => \App\Support\Channex::on($r) && \App\Support\Channex::propertyId($r)) as $r) {
+        $sync->setup($r);
+        $sync->fullSync($r);
+        sleep(4);
+    }
+})->dailyAt('03:25')->name('channex-night')->withoutOverlapping(60);

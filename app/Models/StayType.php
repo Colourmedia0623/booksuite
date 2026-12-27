@@ -7,6 +7,17 @@ use Illuminate\Database\Eloquent\Model;
 /** What guests book: "Double room", "Shepherd's hut", "Hardstanding pitch with hook-up". */
 class StayType extends Model
 {
+    protected static function booted(): void
+    {
+        $mark = fn (StayType $t) => \App\Support\ChannexDirty::type($t->restaurant_id, $t->id);
+        static::saved(function (StayType $t) use ($mark) {
+            if ($t->wasChanged(['channex_room_type_id', 'channex_rate_plan_id']) && count($t->getChanges()) <= 3) {
+                return;   // only the Channex links were saved
+            }
+            $mark($t);
+        });
+    }
+
     public const KINDS = ['room' => 'Room or suite', 'apartment' => 'Apartment or flat', 'cottage' => 'Cottage or whole place', 'house' => 'House or villa', 'lodge' => 'Lodge or chalet',
         'caravan' => 'Caravan or holiday home', 'pod' => 'Pod, hut or cabin', 'tent' => 'Bell tent or yurt', 'pitch' => 'Pitch', 'dorm' => 'Bunk or dorm bed'];
     /** What guests choose between on the booking page. */

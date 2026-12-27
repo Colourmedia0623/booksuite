@@ -12,7 +12,7 @@ class Stay extends Model
     public const STATUSES = ['awaiting_payment' => 'Awaiting payment', 'confirmed' => 'Confirmed', 'checked_in' => 'Checked in', 'checked_out' => 'Checked out', 'cancelled' => 'Cancelled', 'no_show' => 'No-show', 'expired' => 'Not paid'];
     /** Stays that hold the room. */
     public const HOLDING = ['awaiting_payment', 'confirmed', 'checked_in'];
-    public const PAY = ['deposit' => 'Deposit online', 'full' => 'Paid in full online', 'guarantee' => 'Card to guarantee', 'arrival' => 'Pay on arrival'];
+    public const PAY = ['deposit' => 'Deposit online', 'full' => 'Paid in full online', 'guarantee' => 'Card to guarantee', 'arrival' => 'Pay on arrival', 'channel' => 'Through the booking site'];
 
     protected $guarded = ['id', 'restaurant_id', 'token'];
 
@@ -24,6 +24,15 @@ class Stay extends Model
 
     protected static function booted(): void
     {
+        $mark = function (Stay $s) {
+            $nights = fn ($a, $d) => \App\Support\ChannexDirty::mark($s->restaurant_id, $s->stay_type_id, $a, \Carbon\CarbonImmutable::parse($d)->subDay());
+            $nights($s->arrival, $s->departure);
+            if ($s->getOriginal('arrival') && ($s->wasChanged(['arrival', 'departure', 'stay_type_id']))) {
+                \App\Support\ChannexDirty::mark($s->restaurant_id, $s->getOriginal('stay_type_id'), $s->getOriginal('arrival'), \Carbon\CarbonImmutable::parse($s->getOriginal('departure'))->subDay());
+            }
+        };
+        static::saved($mark);
+        static::deleted($mark);
         static::creating(function (Stay $s) {
             $s->token ??= Str::random(40);
             $s->ref ??= strtoupper(Str::random(6));

@@ -1,0 +1,448 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Guest;
+use App\Models\Restaurant;
+use App\Models\Stay;
+use App\Models\StayBlock;
+use App\Models\StayType;
+use App\Support\Channex;
+use App\Support\Push;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Keeps a business's rooms and cottages in step with the booking sites through Channex:
+ * sets up the property, room types and rates; sends availability, prices and stay rules; and takes their bookings in.
+ */
+class ChannexSync
+{
+    public const DAYS = 500;   // how far ahead the booking sites are kept up to date
+
+    public function __construct(private StayEngine $engine, private Notifier $notify) {}
+
+    /* ---------- Set up ---------- */
+
+    /** Types that go to the booking sites: active, with at least one active unit. */
+    public function types(Restaurant $r)
+    {
+        return StayType::where('restaurant_id', $r->id)->where('active', true)->with(['units' => fn ($q) => $q->where('active', true)])->get()
+            ->filter(fn ($t) => $t->units->count() > 0)->values();
+    }
+
+    /** Create or update the business, its rooms and its rates in Channex. Returns a problem, or null. */
+    public function setup(Restaurant $r): ?string
+    {
+        $types = $this->types($r);
+        if ($types->isEmpty()) {
+            return 'Add at least one room or cottage, with a unit, before connecting the booking sites.';
+        }
+        $let = $types->every(fn ($t) => in_array($t->kind, ['cottage', 'house', 'apartment', 'pod', 'pitch', 'tent', 'cabin', 'lodge', 'glamping'], true));
+        $set = (array) ($r->settings ?? []);
+        $property = array_filter([
+            'title' => mb_substr($r->name, 0, 250),
+            'currency' => \App\Support\Region::currency($r),
+            'email' => $r->setting('notify_email') ?: $r->email,
+            'phone' => $r->phone,
+            'address' => $r->address,
+            'city' => $r->town,
+            'zip_code' => $r->postcode,
+            'country' => strtoupper((string) ($set['country'] ?? 'GB')),
+            'timezone' => $r->timezone ?: 'Europe/London',
+            'property_type' => $let ? 'apartment' : 'hotel',
+            'website' => $r->website,
+        ], fn ($v) => $v !== null && $v !== '');
+        $property['settings'] = ['min_stay_type' => 'arrival', 'allow_availability_autoupdate_on_modification' => true, 'allow_availability_autoupdate_on_cancellation' => true];
+
+        $pid = Channex::propertyId($r);
+        [$st, $j] = $pid ? Channex::call('PUT', 'properties/' . $pid, ['property' => $property]) : Channex::call('POST', 'properties', ['property' => $property]);
+        if ($pid && $st === 404) {
+            [$st, $j] = Channex::call('POST', 'properties', ['property' => $property]);
+            $pid = null;
+        }
+        if ($st >= 300) {
+            Channex::log($r, 'error', 'Property: ' . Channex::error($j));
+            return 'Channex wouldn’t accept the business details: ' . Channex::error($j);
+        }
+        $pid = $j['data']['id'] ?? $pid;
+        Channex::save($r, ['property_id' => $pid, 'type' => $property['property_type']]);
+
+        foreach ($types as $t) {
+            if ($problem = $this->setupType($r, $pid, $t)) {
+                return $problem;
+            }
+        }
+        Channex::log($r, 'setup', 'Set up ' . $types->count() . ' room type' . ($types->count() === 1 ? '' : 's') . ' in Channex.');
+        Channex::save($r, ['set_up_at' => now()->toIso8601String()]);
+        return null;
+    }
+
+    private function setupType(Restaurant $r, string $pid, StayType $t): ?string
+    {
+        $sleeps = max(1, (int) $t->sleeps);
+        $room = [
+            'property_id' => $pid,
+            'title' => mb_substr($t->name, 0, 250),
+            'count_of_rooms' => max(1, $t->units->count()),
+            'occ_adults' => $sleeps,
+            'occ_children' => 0,
+            'occ_infants' => 0,
+            'default_occupancy' => min($sleeps, max(1, (int) $t->included)),
+            'room_kind' => 'room',
+        ];
+        [$st, $j] = $t->channex_room_type_id ? Channex::call('PUT', 'room_types/' . $t->channex_room_type_id, ['room_type' => $room]) : [404, []];
+        if ($st === 404) {
+            [$st, $j] = Channex::call('POST', 'room_types', ['room_type' => $room]);
+            $t->channex_rate_plan_id = null;
+        }
+        if ($st >= 300) {
+            Channex::log($r, 'error', $t->name . ': ' . Channex::error($j));
+            return 'Channex wouldn’t accept ' . $t->name . ': ' . Channex::error($j);
+        }
+        $t->channex_room_type_id = $j['data']['id'] ?? $t->channex_room_type_id;
+
+        $base = max(1, (int) $t->price_pence);
+        $plan = [
+            'title' => mb_substr($t->name, 0, 230) . ' · Standard rate',
+            'property_id' => $pid,
+            'room_type_id' => $t->channex_room_type_id,
+            'currency' => \App\Support\Region::currency($r),
+            'sell_mode' => 'per_room',
+            'rate_mode' => 'manual',
+            'meal_type' => $t->breakfast === 'included' ? 'breakfast' : 'none',
+            'options' => $this->options($t, $base),
+        ];
+        [$st, $j] = $t->channex_rate_plan_id ? Channex::call('PUT', 'rate_plans/' . $t->channex_rate_plan_id, ['rate_plan' => $plan]) : [404, []];
+        if ($st === 404) {
+            [$st, $j] = Channex::call('POST', 'rate_plans', ['rate_plan' => $plan]);
+        }
+        if ($st >= 300) {
+            Channex::log($r, 'error', $t->name . ' rate: ' . Channex::error($j));
+            return 'Channex wouldn’t accept the rate for ' . $t->name . ': ' . Channex::error($j);
+        }
+        $t->channex_rate_plan_id = $j['data']['id'] ?? $t->channex_rate_plan_id;
+        $t->saveQuietly();
+        return null;
+    }
+
+    /** Prices by number of guests: the nightly price covers `included` guests; each guest over that adds the extra-guest price. */
+    private function options(StayType $t, int $base): array
+    {
+        $sleeps = max(1, min(12, (int) $t->sleeps));
+        $included = min($sleeps, max(1, (int) $t->included));
+        $out = [];
+        for ($n = 1; $n <= $sleeps; $n++) {
+            $out[] = ['occupancy' => $n, 'is_primary' => $n === $included, 'rate' => $this->money($base + max(0, $n - $included) * (int) $t->extra_guest_pence)];
+        }
+        return $out;
+    }
+
+    private function money(int $pence): string
+    {
+        return number_format($pence / 100, 2, '.', '');
+    }
+
+    /* ---------- Availability, prices and stay rules ---------- */
+
+    /** Rooms free each night: [date => count]. */
+    public function availability(StayType $t, CarbonImmutable $from, CarbonImmutable $to): array
+    {
+        $units = $t->units()->where('active', true)->get();
+        $usable = $units->where('housekeeping', '!=', 'out')->pluck('id');
+        $ids = $units->pluck('id');
+        $end = $to->addDay()->format('Y-m-d');
+        $stays = Stay::whereIn('stay_unit_id', $ids)->whereIn('status', Stay::HOLDING)->where('arrival', '<', $end)->where('departure', '>', $from->format('Y-m-d'))
+            ->where(fn ($q) => $q->where('status', '!=', 'awaiting_payment')->orWhere('hold_until', '>', now()))->get(['stay_unit_id', 'arrival', 'departure']);
+        $blocks = StayBlock::whereIn('stay_unit_id', $ids)->where('date_from', '<', $end)->where('date_to', '>', $from->format('Y-m-d'))->get(['stay_unit_id', 'date_from', 'date_to']);
+        $out = [];
+        for ($d = $from; $d->lte($to); $d = $d->addDay()) {
+            $ds = $d->format('Y-m-d');
+            $busy = $stays->filter(fn ($s) => $s->arrival->format('Y-m-d') <= $ds && $s->departure->format('Y-m-d') > $ds)->pluck('stay_unit_id')
+                ->merge($blocks->filter(fn ($b) => \Carbon\Carbon::parse($b->date_from)->format('Y-m-d') <= $ds && \Carbon\Carbon::parse($b->date_to)->format('Y-m-d') > $ds)->pluck('stay_unit_id'))->unique();
+            $out[$ds] = $usable->diff($busy)->count();
+        }
+        return $out;
+    }
+
+    /** Each night's price and rules: [date => [pence, min, cta, ctd, stop]]. Same rules as BookSuite's own booking pages. */
+    public function nightly(StayType $t, CarbonImmutable $from, CarbonImmutable $to): array
+    {
+        $rates = $t->rates()->where('date_from', '<=', $to->format('Y-m-d'))->where('date_to', '>=', $from->format('Y-m-d'))->orderByDesc('id')->get();
+        $own = $t->dayRates()->whereBetween('date', [$from->format('Y-m-d'), $to->format('Y-m-d')])->get()->keyBy(fn ($x) => $x->date->format('Y-m-d'));
+        $out = [];
+        for ($d = $from; $d->lte($to); $d = $d->addDay()) {
+            $ds = $d->format('Y-m-d');
+            $rate = $rates->first(fn ($x) => $x->date_from->format('Y-m-d') <= $ds && $x->date_to->format('Y-m-d') >= $ds);
+            $weekend = in_array($d->dayOfWeekIso, [5, 6], true);
+            $p = $rate ? (($weekend && $rate->weekend_pence) ? $rate->weekend_pence : $rate->price_pence) : (($weekend && $t->weekend_pence) ? $t->weekend_pence : $t->price_pence);
+            $o = $own->get($ds);
+            if ($o && $o->price_pence !== null) {
+                $p = $o->price_pence;
+            }
+            $min = max((int) $t->min_nights, (int) ($rate->min_nights ?? 0));
+            if ($o && $o->min_nights) {
+                $min = (int) $o->min_nights;
+            }
+            $days = $this->engine->arrivalDays($t, $d, $rates);
+            $out[$ds] = [
+                'pence' => (int) $p,
+                'min' => max(1, $min),
+                'cta' => ($o && $o->no_arrival) || ($days && ! in_array($d->dayOfWeekIso, $days, true)),
+                'ctd' => (bool) ($o && $o->no_departure),
+                'stop' => ($o && $o->closed) || (int) $p <= 0,
+            ];
+        }
+        return $out;
+    }
+
+    /** Channex availability values for one type, with runs of identical nights joined into date ranges. */
+    public function availabilityValues(Restaurant $r, StayType $t, CarbonImmutable $from, CarbonImmutable $to): array
+    {
+        $pid = Channex::propertyId($r);
+        return array_map(fn ($run) => ['property_id' => $pid, 'room_type_id' => $t->channex_room_type_id, 'date_from' => $run[0], 'date_to' => $run[1], 'availability' => $run[2]],
+            $this->runs($this->availability($t, $from, $to)));
+    }
+
+    public function restrictionValues(Restaurant $r, StayType $t, CarbonImmutable $from, CarbonImmutable $to): array
+    {
+        $pid = Channex::propertyId($r);
+        $sleeps = max(1, min(12, (int) $t->sleeps));
+        $included = min($sleeps, max(1, (int) $t->included));
+        $nights = array_map(function ($n) use ($t, $sleeps, $included) {
+            $v = ['min_stay_arrival' => $n['min'], 'max_stay' => (int) $t->max_nights, 'closed_to_arrival' => $n['cta'], 'closed_to_departure' => $n['ctd'], 'stop_sell' => $n['stop']];
+            if ($n['pence'] > 0) {
+                $v['rates'] = [];
+                for ($k = 1; $k <= $sleeps; $k++) {
+                    $v['rates'][] = ['occupancy' => $k, 'rate' => $this->money($n['pence'] + max(0, $k - $included) * (int) $t->extra_guest_pence)];
+                }
+            }
+            return $v;
+        }, $this->nightly($t, $from, $to));
+        return array_map(fn ($run) => ['property_id' => $pid, 'rate_plan_id' => $t->channex_rate_plan_id, 'date_from' => $run[0], 'date_to' => $run[1]] + $run[2], $this->runs($nights));
+    }
+
+    /** [date => value] to [[from, to, value]], joining neighbouring nights with the same value. */
+    private function runs(array $byDate): array
+    {
+        $runs = [];
+        foreach ($byDate as $d => $v) {
+            $last = count($runs) - 1;
+            if ($last >= 0 && $runs[$last][2] === $v && CarbonImmutable::parse($runs[$last][1])->addDay()->format('Y-m-d') === $d) {
+                $runs[$last][1] = $d;
+            } else {
+                $runs[] = [$d, $d, $v];
+            }
+        }
+        return $runs;
+    }
+
+    /** Send availability and rates for some types and dates. False if Channex's per-minute limit is reached. */
+    public function push(Restaurant $r, $types, CarbonImmutable $from, CarbonImmutable $to, string $why = 'update'): bool
+    {
+        $today = CarbonImmutable::now($r->timezone ?: 'Europe/London')->startOfDay();
+        $from = $from->lt($today) ? $today : $from;
+        $last = $today->addDays(self::DAYS - 1);
+        $to = $to->gt($last) ? $last : $to;
+        if ($from->gt($to)) {
+            return true;
+        }
+        $types = collect($types)->filter(fn ($t) => $t->channex_room_type_id && $t->channex_rate_plan_id);
+        if ($types->isEmpty()) {
+            return true;
+        }
+        $avail = $types->flatMap(fn ($t) => $this->availabilityValues($r, $t, $from, $to))->values()->all();
+        $rest = $types->flatMap(fn ($t) => $this->restrictionValues($r, $t, $from, $to))->values()->all();
+        foreach ([['availability', $avail], ['restrictions', $rest]] as [$path, $values]) {
+            if (! $values) {
+                continue;
+            }
+            $res = Channex::ari($path, $values);
+            if ($res === false) {
+                return false;
+            }
+            [$st, $j] = $res;
+            if ($st >= 300 || ! empty($j['meta']['warnings'])) {
+                Channex::log($r, 'error', ucfirst($path) . ': ' . Channex::error($j));
+            }
+        }
+        Channex::log($r, 'ari', ucfirst($why) . ': ' . $types->count() . ' type' . ($types->count() === 1 ? '' : 's') . ', ' . $from->format('j M') . ($from->eq($to) ? '' : ' – ' . $to->format('j M Y')) . '.');
+        return true;
+    }
+
+    /** Everything, 500 days ahead. Once a night, and after setting up. */
+    public function fullSync(Restaurant $r): bool
+    {
+        $today = CarbonImmutable::now($r->timezone ?: 'Europe/London')->startOfDay();
+        $ok = $this->push($r, $this->types($r), $today, $today->addDays(self::DAYS - 1), 'full update');
+        if ($ok) {
+            DB::table('channex_dirty')->where('restaurant_id', $r->id)->delete();
+            Channex::save($r, ['synced_at' => now()->toIso8601String()]);
+        }
+        return $ok;
+    }
+
+    /** Send waiting changes (from the minute-by-minute scheduler). Only what changed is sent. */
+    public function flush(): void
+    {
+        $ids = DB::table('channex_dirty')->distinct()->pluck('restaurant_id');
+        foreach (Restaurant::whereIn('id', $ids)->get() as $r) {
+            if (! Channex::on($r) || ! Channex::propertyId($r)) {
+                DB::table('channex_dirty')->where('restaurant_id', $r->id)->delete();
+                continue;
+            }
+            $rows = DB::table('channex_dirty')->where('restaurant_id', $r->id)->get();
+            $all = $this->types($r);
+            $from = CarbonImmutable::parse($rows->min('date_from'));
+            $to = CarbonImmutable::parse($rows->max('date_to'));
+            $types = $rows->contains(fn ($x) => $x->stay_type_id === null) ? $all : $all->whereIn('id', $rows->pluck('stay_type_id')->unique());
+            if (! $this->push($r, $types, $from, $to)) {
+                return;   // this minute's allowance is used up; the rest go next minute
+            }
+            DB::table('channex_dirty')->where('restaurant_id', $r->id)->where('id', '<=', $rows->max('id'))->delete();
+        }
+    }
+
+    /* ---------- Bookings from the booking sites ---------- */
+
+    /** Fetch new, changed and cancelled bookings, save them, then tell Channex they're safely received. */
+    public function pull(): int
+    {
+        $done = 0;
+        for ($page = 1; $page <= 5; $page++) {
+            [$st, $j] = Channex::call('GET', 'booking_revisions/feed', [], ['order[inserted_at]' => 'asc', 'pagination[page]' => 1, 'pagination[limit]' => 50]);
+            if ($st >= 300) {
+                Channex::log(null, 'error', 'Bookings feed: ' . Channex::error($j));
+                return $done;
+            }
+            $list = $j['data'] ?? [];
+            if (! $list) {
+                return $done;
+            }
+            $acked = 0;
+            foreach ($list as $rev) {
+                $a = $rev['attributes'] ?? [];
+                $r = $this->restaurantFor($a['property_id'] ?? '');
+                if (! $r) {
+                    continue;   // not one of ours in this environment: leave it
+                }
+                try {
+                    DB::transaction(fn () => $this->apply($r, $a));
+                } catch (\Throwable $e) {
+                    report($e);
+                    Channex::log($r, 'error', 'Booking ' . ($a['ota_reservation_code'] ?? $a['booking_id'] ?? '') . ': ' . $e->getMessage());
+                    continue;   // not acknowledged, so Channex sends it again
+                }
+                [$ast] = Channex::call('POST', 'booking_revisions/' . $rev['id'] . '/ack');
+                if ($ast < 300) {
+                    $acked++;
+                    $done++;
+                }
+            }
+            if (! $acked) {
+                return $done;
+            }
+        }
+        return $done;
+    }
+
+    private function restaurantFor(string $pid): ?Restaurant
+    {
+        static $map = null;
+        $map ??= Restaurant::whereNotNull('settings')->get()->mapWithKeys(fn ($r) => [Channex::propertyId($r) ?: ('none-' . $r->id) => $r]);
+        $r = $pid ? ($map[$pid] ?? null) : null;
+        return Channex::on($r) ? $r : null;
+    }
+
+    /** One booking revision: new, modified or cancelled. One BookSuite stay per room booked. */
+    public function apply(Restaurant $r, array $a): void
+    {
+        $bid = (string) ($a['booking_id'] ?? '');
+        $ota = $this->otaName((string) ($a['ota_name'] ?? 'Booking site'));
+        $code = (string) ($a['ota_reservation_code'] ?? $a['unique_id'] ?? '');
+        $status = $a['status'] ?? 'new';
+        $existing = Stay::where('restaurant_id', $r->id)->where('channex_booking_id', $bid)->get()->keyBy('channex_room_key');
+
+        if ($status === 'cancelled') {
+            foreach ($existing as $s) {
+                if ($s->status !== 'cancelled') {
+                    $s->update(['status' => 'cancelled', 'cancel_reason' => 'Cancelled on ' . $ota]);
+                }
+            }
+            if ($existing->isNotEmpty()) {
+                $first = $existing->first();
+                Push::venue($r, 'Cancelled on ' . $ota . ': ' . $first->name, $first->dates(), ['type' => 'stay', 'id' => $first->id]);
+            }
+            Channex::log($r, 'booking', 'Cancelled: ' . $ota . ' ' . $code . '.');
+            return;
+        }
+
+        $c = (array) ($a['customer'] ?? []);
+        $name = trim(($c['name'] ?? '') . ' ' . ($c['surname'] ?? '')) ?: ('Guest from ' . $ota);
+        $email = filter_var($c['mail'] ?? '', FILTER_VALIDATE_EMAIL) ?: null;
+        $phone = mb_substr((string) ($c['phone'] ?? ''), 0, 40) ?: null;
+        $guest = Guest::match($r, $name, $email, $phone);
+        $rooms = array_values((array) ($a['rooms'] ?? []));
+        $made = [];
+        foreach ($rooms as $i => $room) {
+            $key = $bid . ':' . $i;
+            $type = StayType::where('restaurant_id', $r->id)->where('channex_room_type_id', $room['room_type_id'] ?? '-')->first();
+            if (! $type) {
+                Channex::log($r, 'error', $ota . ' ' . $code . ': a room that isn’t linked to BookSuite (' . ($room['room_type_id'] ?? '?') . ').');
+                continue;
+            }
+            $arrival = CarbonImmutable::parse($room['checkin_date'] ?? $a['arrival_date']);
+            $departure = CarbonImmutable::parse($room['checkout_date'] ?? $a['departure_date']);
+            $occ = (array) ($room['occupancy'] ?? $a['occupancy'] ?? []);
+            $nights = collect((array) ($room['days'] ?? []))->map(fn ($v, $d) => ['date' => $d, 'pence' => (int) round(((float) $v) * 100)])->values()->all();
+            $total = (int) round(((float) ($room['amount'] ?? (count($rooms) === 1 ? ($a['amount'] ?? 0) : 0))) * 100);
+            $s = $existing->get($key);
+            // Keep the same room or cottage if it's still free; otherwise the first free one. None free: save it anyway and warn.
+            $unit = $s && $s->stay_type_id === $type->id && $s->unit && $this->engine->unitFree($s->unit, $arrival, $departure, $s->id) ? $s->unit
+                : $this->engine->freeUnits($type, $arrival, $departure, $s?->id)->first();
+            $fields = [
+                'stay_type_id' => $type->id, 'stay_unit_id' => $unit?->id, 'guest_id' => $guest->id,
+                'status' => 'confirmed', 'source' => 'channel', 'ota_name' => $ota, 'ota_code' => mb_substr($code, 0, 80),
+                'name' => mb_substr($name, 0, 120), 'email' => $email, 'phone' => $phone,
+                'adults' => max(1, (int) ($occ['adults'] ?? 1)), 'children' => (int) ($occ['children'] ?? 0) + (int) ($occ['infants'] ?? 0),
+                'arrival' => $arrival->format('Y-m-d'), 'departure' => $departure->format('Y-m-d'),
+                'eta' => mb_substr((string) ($a['arrival_hour'] ?? ''), 0, 20) ?: null,
+                'room_pence' => $total, 'total_pence' => $total, 'pay_mode' => 'channel', 'nights' => $nights ?: null,
+                'requests' => mb_substr((string) ($a['notes'] ?? ''), 0, 5000) ?: null,
+            ];
+            if ($s) {
+                $s->update($fields);
+            } else {
+                $s = new Stay($fields + ['channex_booking_id' => $bid, 'channex_room_key' => $key, 'paid_pence' => 0]);
+                $s->restaurant_id = $r->id;
+                $s->save();
+            }
+            $made[] = $s;
+            if (! $unit) {
+                Push::venue($r, 'Overbooked: ' . $ota . ' booking with no free room', $type->name . ', ' . $s->dates() . '. Find them a room in Stays.', ['type' => 'stay', 'id' => $s->id]);
+                Channex::log($r, 'error', 'Overbooked: ' . $ota . ' ' . $code . ' (' . $type->name . ', ' . $s->dates() . ') has no free unit.');
+            }
+        }
+        // Fewer rooms than before: cancel the ones no longer in the booking.
+        foreach ($existing as $key => $s) {
+            if ((int) substr((string) $key, strrpos((string) $key, ':') + 1) >= count($rooms) && $s->status !== 'cancelled') {
+                $s->update(['status' => 'cancelled', 'cancel_reason' => 'Removed from the ' . $ota . ' booking']);
+            }
+        }
+        if ($made) {
+            $first = $made[0];
+            $what = ($status === 'modified' ? 'Changed on ' : 'New booking from ') . $ota;
+            Push::venue($r, $what . ': ' . $first->name, $first->dates() . (count($made) > 1 ? ', ' . count($made) . ' rooms' : ''), ['type' => 'stay', 'id' => $first->id]);
+            $to = $r->setting('notify_email') ?: $r->email;
+            if ($to && $status === 'new') {
+                $this->notify->mail($to, $what . ': ' . $first->name . ', ' . $first->dates(), 'mail.stay', ['s' => $first, 'r' => $r, 'kind' => 'venue']);
+            }
+        }
+        Channex::log($r, 'booking', ucfirst($status) . ': ' . $ota . ' ' . $code . ', ' . count($made) . ' room' . (count($made) === 1 ? '' : 's') . '.');
+    }
+
+    private function otaName(string $raw): string
+    {
+        return ['BookingCom' => 'Booking.com', 'Booking.com' => 'Booking.com', 'Airbnb' => 'Airbnb', 'Expedia' => 'Expedia', 'VRBO' => 'Vrbo', 'Agoda' => 'Agoda'][$raw] ?? mb_substr($raw, 0, 40);
+    }
+}

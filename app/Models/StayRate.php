@@ -7,6 +7,18 @@ use Illuminate\Database\Eloquent\Model;
 /** A season's price for a type: applies to nights from date_from to date_to. */
 class StayRate extends Model
 {
+    protected static function booted(): void
+    {
+        $mark = function (StayRate $x) {
+            $t = $x->type;
+            if ($t) {
+                \App\Support\ChannexDirty::mark($t->restaurant_id, $t->id, $x->getOriginal('date_from') && $x->getOriginal('date_from') < $x->date_from ? $x->getOriginal('date_from') : $x->date_from, max((string) $x->date_to, (string) ($x->getOriginal('date_to') ?? $x->date_to)));
+            }
+        };
+        static::saved($mark);
+        static::deleted($mark);
+    }
+
     protected $guarded = ['id'];
 
     protected function casts(): array

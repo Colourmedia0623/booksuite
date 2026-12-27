@@ -7,6 +7,17 @@ use Illuminate\Database\Eloquent\Model;
 /** An actual room, cottage, pod or pitch. */
 class StayUnit extends Model
 {
+    protected static function booted(): void
+    {
+        $mark = fn (StayUnit $u) => \App\Support\ChannexDirty::type($u->restaurant_id, $u->stay_type_id);
+        static::saved(function (StayUnit $u) use ($mark) {
+            if ($u->wasRecentlyCreated || $u->wasChanged(['active', 'housekeeping', 'stay_type_id'])) {
+                $mark($u);
+            }
+        });
+        static::deleted($mark);
+    }
+
     public const BEDS = ['king' => ['King-size bed', 'King-size beds'], 'double' => ['Double bed', 'Double beds'], 'single' => ['Single bed', 'Single beds'], 'sofa' => ['Sofa bed', 'Sofa beds'], 'bunk' => ['Bunk bed', 'Bunk beds']];
     public const HOUSEKEEPING = ['clean' => 'Clean', 'dirty' => 'To clean', 'inspect' => 'To check', 'out' => 'Out of order'];
 
