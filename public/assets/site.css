@@ -780,3 +780,4 @@ a.s2-pill-sm + a.s2-pill-sm { margin-left: 8px; }
 .s2-social { background: var(--cream); border-top: 1px solid var(--line); }
 .s2-social .s2-chan-row li { background: #fff; }
 .s2-chan-row img[src*="socials/google"] { max-height: 26px; }
+.s2-chan-row img.s2-sym { max-height: 28px; }

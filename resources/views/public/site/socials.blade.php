@@ -4,7 +4,7 @@
     <span class="s2-label" data-rv>Your social pages</span>
     <h2 class="s2-display" data-rv>Bookings from <em>your socials.</em></h2>
     <p class="s2-chan-lead" data-rv>{{ $lead ?? 'Every booking, order and shop page has its own link. Put it in your Instagram and TikTok bio, on your Facebook page’s Book now button, on your Google profile and in WhatsApp replies, and guests book in a couple of taps, with no booking fees.' }}</p>
-    <ul class="s2-chan-row" data-rv>@foreach (\App\Support\SiteModules::SOCIALS as [$name, $key])@php $logo = \App\Support\SiteModules::channelLogo($key, 'socials'); @endphp<li title="{{ $name }}">@if ($logo)<img src="{{ asset($logo) }}" alt="{{ $name }}" loading="lazy">@else<span>{{ $name }}</span>@endif</li>@endforeach</ul>
+    <ul class="s2-chan-row" data-rv>@foreach (\App\Support\SiteModules::SOCIALS as [$name, $key, $symbol])@php $logo = \App\Support\SiteModules::channelLogo($key, 'socials'); @endphp<li title="{{ $name }}">@if ($logo)<img src="{{ asset($logo) }}" alt="{{ $symbol ? '' : $name }}" loading="lazy" @class(['s2-sym' => $symbol])>@if ($symbol)<span>{{ $name }}</span>@endif @else<span>{{ $name }}</span>@endif</li>@endforeach</ul>
     <ul class="s2-chan-ticks" data-rv><li>A link for every page</li><li>Book now buttons and link in bio</li><li>Works on any phone</li></ul>
   </div>
 </section>
