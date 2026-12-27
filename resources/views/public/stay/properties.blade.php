@@ -1,7 +1,7 @@
 @extends('layouts.bare')
 @section('title', 'Find a place to stay · ' . $r->name)
 @push('head')<style>:root { {!! $r->widgetVars() !!} }</style>
-@if ($view === 'map')<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" integrity="sha384-c6Rcwz4e4CITMbu/NBmnNS8yN2sC3cUElMEMfP3vqqKFp7GOYaaBBCqmaWBjmkjb" crossorigin="anonymous" referrerpolicy="no-referrer">@endif
+
 @endpush
 @section('content')
 @php
@@ -90,22 +90,7 @@
 @push('scripts')
 @if ($embed)<script>(function () { function h() { if (window.parent !== window) { window.parent.postMessage({ booksuite: 'height', h: document.documentElement.scrollHeight }, '*'); } } addEventListener('load', h); new ResizeObserver(h).observe(document.body); })();</script>@endif
 @if ($view === 'map')
-<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha384-NElt3Op+9NBMCYaef5HxeJmU4Xeard/Lku8ek6hoPTvYkQPh3zLIrJP7KiRocsxO" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-<script>
-(function () {
-  var el = document.getElementById('px-map'); if (!el || !window.L) { return; }
-  var pins = JSON.parse(el.dataset.pins || '[]');
-  var map = L.map(el, { scrollWheelZoom: false });
-  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '&copy; OpenStreetMap contributors' }).addTo(map);
-  var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
-  var b = [];
-  pins.forEach(function (p) {
-    var mk = L.marker([p.lat, p.lng]).addTo(map);
-    mk.bindPopup('<a class="px-pop" href="' + esc(p.url) + '">' + (p.pic ? '<img src="' + esc(p.pic) + '" alt="">' : '') + '<b>' + esc(p.name) + '</b><span>' + esc(p.price) + '</span></a>');
-    b.push([p.lat, p.lng]);
-  });
-  if (b.length) { map.fitBounds(b, { padding: [40, 40], maxZoom: 13 }); } else { map.setView([54.5, -3], 6); }
-})();
-</script>
+<script src="{{ asset('assets/bsmap.js') }}?v={{ @filemtime(public_path('assets/bsmap.js')) }}"></script>
+<script>(function () { var el = document.getElementById('px-map'); if (el && window.BSMap) { BSMap(el, JSON.parse(el.dataset.pins || '[]')); } })();</script>
 @endif
 @endpush
