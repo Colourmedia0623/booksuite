@@ -11,12 +11,15 @@ class SiteModules
         ['Agoda', 'agoda'], ['Trip.com', 'trip'], ['Google Hotels', 'google', 'Hotels'], ['Hostelworld', 'hostelworld'],
     ];
 
-    /** A booking site's logo in public/site/channels/ (svg, png or webp), or null to show its name. */
-    public static function channelLogo(string $key): ?string
+    /** Social pages a business can put its booking links on. Logos in public/site/socials/. */
+    public const SOCIALS = [['Instagram', 'instagram'], ['Facebook', 'facebook'], ['TikTok', 'tiktok'], ['Google', 'google'], ['WhatsApp', 'whatsapp']];
+
+    /** A logo in public/site/{folder}/ (svg, png or webp), or null to show the name. */
+    public static function channelLogo(string $key, string $folder = 'channels'): ?string
     {
         foreach (['svg', 'png', 'webp'] as $ext) {
-            if (is_file(public_path('site/channels/' . $key . '.' . $ext))) {
-                return 'site/channels/' . $key . '.' . $ext;
+            if (is_file(public_path('site/' . $folder . '/' . $key . '.' . $ext))) {
+                return 'site/' . $folder . '/' . $key . '.' . $ext;
             }
         }
         return null;

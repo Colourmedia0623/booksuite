@@ -158,12 +158,15 @@
         <li>Your name, colours and photos</li>
         <li>No booking fees, on any booking</li>
         <li>Add it to your website with one line of code</li>
+        <li>Link it from Instagram, Facebook, TikTok and Google</li>
       </ul>
       <a class="s2-pill s2-pill-line" href="{{ $site }}/contact" data-rv>Book a demo</a>
     </div>
     <div class="s2-direct-pic" data-rv>@include('public.site.ui.phones')</div>
   </div>
 </section>
+
+@include('public.site.socials')
 
 <section class="s2-facts s2-light">
   <div class="s2-wrap s2-facts-in">

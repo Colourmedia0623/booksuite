@@ -39,6 +39,8 @@
 </section>
 @endif
 
+@include('public.site.socials', ['colour' => $m['colour']])
+
 @if (! empty($m['planner']))
 <section class="s2-planner" style="--c:{{ $m['colour'] }}">
   <div class="s2-wrap">
