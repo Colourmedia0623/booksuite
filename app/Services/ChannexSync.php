@@ -108,7 +108,7 @@ class ChannexSync
             'property_id' => $pid,
             'room_type_id' => $t->channex_room_type_id,
             'currency' => \App\Support\Region::currency($r),
-            'sell_mode' => 'per_room',
+            'sell_mode' => $this->perPerson($t) ? 'per_person' : 'per_room',
             'rate_mode' => 'manual',
             'meal_type' => $t->breakfast === 'included' ? 'breakfast' : 'none',
             'options' => $this->options($t, $base),
@@ -126,10 +126,19 @@ class ChannexSync
         return null;
     }
 
-    /** Prices by number of guests: the nightly price covers `included` guests; each guest over that adds the extra-guest price. */
+    /** With an extra-guest charge, the price depends on the number of guests (Channex's per-person mode); otherwise one price for the room. */
+    private function perPerson(StayType $t): bool
+    {
+        return (int) $t->extra_guest_pence > 0 && (int) $t->sleeps > max(1, (int) $t->included);
+    }
+
+    /** Per room: one price. Per person: a price for each number of guests (the nightly price covers `included`; each guest over adds the extra-guest price). */
     private function options(StayType $t, int $base): array
     {
         $sleeps = max(1, min(12, (int) $t->sleeps));
+        if (! $this->perPerson($t)) {
+            return [['occupancy' => $sleeps, 'is_primary' => true, 'rate' => $this->money($base)]];
+        }
         $included = min($sleeps, max(1, (int) $t->included));
         $out = [];
         for ($n = 1; $n <= $sleeps; $n++) {
@@ -211,7 +220,9 @@ class ChannexSync
         $included = min($sleeps, max(1, (int) $t->included));
         $nights = array_map(function ($n) use ($t, $sleeps, $included) {
             $v = ['min_stay_arrival' => $n['min'], 'max_stay' => (int) $t->max_nights, 'closed_to_arrival' => $n['cta'], 'closed_to_departure' => $n['ctd'], 'stop_sell' => $n['stop']];
-            if ($n['pence'] > 0) {
+            if ($n['pence'] > 0 && ! $this->perPerson($t)) {
+                $v['rate'] = $this->money($n['pence']);
+            } elseif ($n['pence'] > 0) {
                 $v['rates'] = [];
                 for ($k = 1; $k <= $sleeps; $k++) {
                     $v['rates'][] = ['occupancy' => $k, 'rate' => $this->money($n['pence'] + max(0, $k - $included) * (int) $t->extra_guest_pence)];
