@@ -2,7 +2,7 @@
 @section('title', __('Google'))
 @section('heading', __('Google'))
 @section('content')
-@php $r = $restaurant; $gUrl = $r->publicUrl() . '?' . http_build_query(['src' => 'google']); @endphp
+@php $r = $restaurant; $gUrl = $r->publicUrl() . '?__(' . http_build_query([')src' => 'google']); @endphp
 <div class="settings">
   @include('app.settings.nav')
   <div>

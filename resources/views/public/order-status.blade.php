@@ -2,7 +2,7 @@
 @section('title', 'Order #' . $o->number . ' · ' . $r->name)
 @push('head')<meta name="robots" content="noindex"><style>:root { {!! $r->widgetVars() !!} }</style>@endpush
 @section('content')
-@php $steps = ['new' => 'Received', 'preparing' => $o->shop_id ? 'Being packed' : 'Being prepared', 'ready' => in_array($o->type, ['collection', 'kiosk'], true) ? 'Ready to collect' : ($o->type === 'post' ? 'Sent' : 'On its way'), 'done' => ['collection' => 'Collected', 'kiosk' => 'Collected', 'delivery' => 'Delivered'][$o->type] ?? 'Served']; $keys = array_keys($steps); $at = array_search($o->status, $keys, true); @endphp
+@php $steps = ['new' => __('Received'), 'preparing' => $o->shop_id ? __('Being packed') : __('Being prepared'), 'ready' => in_array($o->type, ['collection', 'kiosk'], true) ? __('Ready to collect') : ($o->type === 'post' ? __('Sent') : __('On its way')), 'done' => ['collection' => __('Collected'), 'kiosk' => __('Collected'), 'delivery' => __('Delivered')][$o->type] ?? __('Served')]; $keys = array_keys($steps); $at = array_search($o->status, $keys, true); @endphp
 @php
   // Same Modern look as the order page, for collection and delivery orders.
   $modern = in_array($o->type, ['collection', 'delivery', 'post'], true) && $r->orderModern();

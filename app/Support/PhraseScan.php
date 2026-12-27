@@ -77,6 +77,23 @@ class PhraseScan
         return $out;
     }
 
+    /** Messages the controllers show after an action: ->with('ok', '...'), withErrors([... => '...']), abort(403, '...'). */
+    public static function messages(string $text): array
+    {
+        $out = [];
+        $q = "'((?:[^'\\\\]|\\\\.)*)'";
+        preg_match_all("/->with\\(\\s*'(?:ok|error|warn|info|status)'\\s*,\\s*$q\\s*\\)/", $text, $a);
+        preg_match_all("/withErrors\\(\\s*\\[\\s*'[a-z_.]+'\\s*=>\\s*$q\\s*\\]/", $text, $b);
+        preg_match_all("/abort(?:_if|_unless)?\\([^;]*?,\\s*$q\\s*\\)/", $text, $c);
+        foreach (array_merge($a[1], $b[1], $c[1]) as $v) {
+            $v = strtr($v, ["\\'" => "'", '\\\\' => '\\']);
+            if (preg_match('/\\p{L}{2}/u', $v) && mb_strlen($v) <= 400) {
+                $out[] = $v;
+            }
+        }
+        return $out;
+    }
+
     /** Looks like words a person reads, not a code, colour, path or class. */
     private static function label(string $v): bool
     {
@@ -124,6 +141,11 @@ class PhraseScan
             $text = (string) file_get_contents($f);
             foreach (self::fromText($text) as $s) {
                 $found[$area][$s] = true;
+            }
+            if (str_contains(str_replace('\\', '/', $f), '/app/Http/')) {
+                foreach (self::messages($text) as $s) {
+                    $found[self::STAFF][$s] = true;
+                }
             }
             if (preg_match('#/app/(Models|Support)/#', str_replace('\\', '/', $f)) && ! str_ends_with($f, 'SiteModules.php')) {
                 foreach (self::constLabels($text) as $s) {

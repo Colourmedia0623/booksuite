@@ -9,8 +9,8 @@
 @php
   $photo = ($f->space?->photo ? \Illuminate\Support\Facades\Storage::disk('public')->url($f->space->photo) : null) ?: \App\Support\DesignKit::photoUrl($r) ?: $r->diningPhotoUrl();
   $mo = fn ($p) => \App\Models\Booking::money((int) $p, $r); $fd = fn ($d, $x) => $d?->format(\App\Support\Region::fmt($x));
-  $kinds = ['room' => 'Room hire', 'package' => 'Package'] + \App\Models\FunctionExtra::KINDS;
-  $units = ['person' => 'per person', 'item' => 'each', 'day' => 'per day', 'hour' => 'per hour'];
+  $kinds = ['room' => __('Room hire'), 'package' => __('Package')] + \App\Models\FunctionExtra::KINDS;
+  $units = ['person' => __('per person'), 'item' => 'each', 'day' => __('per day'), 'hour' => __('per hour')];
   $q = fn ($i) => rtrim(rtrim(number_format($i->qty, 2, '.', ''), '0'), '.');
   $word = $f->type === 'conference' ? 'delegates' : 'guests';
   $today = $r->wallNow()->startOfDay();

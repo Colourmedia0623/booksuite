@@ -3,7 +3,7 @@
   $S = \App\Support\MailStyle::for($r);
   $fd = fn ($d, $x) => $d?->format(\App\Support\Region::fmt($x));
   $money = fn ($p) => \App\Models\Booking::money((int) $p, $r);
-  $heading = 'Your proposal for ' . $f->title;
+  $heading = __('Your proposal for ') . $f->title;
   $first = $f->payments->whereNull('paid_at')->first();
 @endphp
 @extends('mail.pro', ['r' => $r, 'kicker' => $f->typeLabel(), 'title' => $heading, 'preheader' => $fd($f->date, 'l j F Y') . ' · ' . $f->guests . ' guests · ' . $money($f->total())])

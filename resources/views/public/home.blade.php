@@ -4,7 +4,7 @@
 @php
   $site = config('booksuite.site_url'); $app = config('booksuite.app_url'); $liveDemos = \App\Support\PublicPages::siteDemos();
   $mods = \App\Support\SiteModules::modules(); $secs = \App\Support\SiteModules::sectors();
-  $statement = 'Hotels, restaurants, spas and golf clubs shouldn’t need six systems to look after one guest. BookSuite brings tables, rooms, treatments, tee times, events and members together, so every booking adds to one guest, one bill and one set of reports.';
+  $statement = __('Hotels, restaurants, spas and golf clubs shouldn’t need six systems to look after one guest. BookSuite brings tables, rooms, treatments, tee times, events and members together, so every booking adds to one guest, one bill and one set of reports.');
 @endphp
 @section('bodyclass', 's2-darkhero')
 @section('content')
@@ -19,7 +19,7 @@
 <section class="s2-strip" aria-label="{{ __('The modules') }}">
   <div class="s2-strip-track" data-marquee>
     @php
-      $stripPics = collect([['strip-1', 'Hotels', 'hotels'], ['strip-2', 'Restaurants', 'restaurants'], ['strip-3', 'Spas', 'leisure'], ['strip-4', 'Golf clubs', 'leisure'], ['strip-5', 'Weddings & events', 'wedding-venues'], ['strip-6', 'B&Bs & cottages', 'accommodation']])
+      $stripPics = collect([['strip-1', __('Hotels'), 'hotels'], ['strip-2', __('Restaurants'), 'restaurants'], ['strip-3', __('Spas'), 'leisure'], ['strip-4', __('Golf clubs'), 'leisure'], ['strip-5', __('Weddings & events'), 'wedding-venues'], ['strip-6', __('B&Bs & cottages'), 'accommodation']])
         ->map(fn ($p) => [\App\Support\SiteImages::url($p[0]), $p[1], $p[2]])->filter(fn ($p) => $p[0])->values();
       $tiles = []; $i = 0;
       foreach ($mods as $k => $m) { $tiles[] = ['mod', $k, $m]; if ($i < $stripPics->count()) { $tiles[] = ['pic', $stripPics[$i]]; } $i++; }
@@ -55,12 +55,12 @@
 
 @php
   $scale = [
-    ['A café or deli', 'Quick service, a few tables, click and collect and a stamp card.', ['tables', 'fulfilment', 'loyalty']],
-    ['A restaurant or pub', 'Bookings, the floor, the till, ordering and loyalty.', ['tables', 'fulfilment', 'loyalty']],
-    ['A B&B or holiday lets', 'Rooms or cottages sold direct, with things to do.', ['accommodation', 'activities', 'tables']],
-    ['A country hotel', 'Rooms, restaurants, weddings and a spa.', ['accommodation', 'tables', 'weddings', 'conferencing', 'spa', 'fulfilment']],
-    ['A spa, golf or leisure club', 'Treatments, tee times, courts and members.', ['spa', 'golf', 'facilities', 'memberships', 'tables']],
-    ['A large resort', 'All of it, on one guest list and one bill.', array_keys($mods)],
+    [__('A café or deli'), __('Quick service, a few tables, click and collect and a stamp card.'), ['tables', 'fulfilment', 'loyalty']],
+    [__('A restaurant or pub'), __('Bookings, the floor, the till, ordering and loyalty.'), ['tables', 'fulfilment', 'loyalty']],
+    [__('A B&B or holiday lets'), __('Rooms or cottages sold direct, with things to do.'), ['accommodation', 'activities', 'tables']],
+    [__('A country hotel'), __('Rooms, restaurants, weddings and a spa.'), ['accommodation', 'tables', 'weddings', 'conferencing', 'spa', 'fulfilment']],
+    [__('A spa, golf or leisure club'), __('Treatments, tee times, courts and members.'), ['spa', 'golf', 'facilities', 'memberships', 'tables']],
+    [__('A large resort'), __('All of it, on one guest list and one bill.'), array_keys($mods)],
   ];
 @endphp
 <section class="s2-scale" data-scale>

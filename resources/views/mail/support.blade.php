@@ -2,8 +2,8 @@
   // BookSuite support emails: received (to the person), staff (new request), staff-reply (they replied), answered (our reply).
   $last = collect((array) $s->replies)->last();
   [$heading, $intro] = match ($kind) {
-      'received' => ['We’ve got your request', 'Thanks, ' . $s->name . '. We’ll reply by email. You can follow your request and add more details at the link below.'],
-      'answered' => ['We’ve replied to your request', ''],
+      'received' => [__('We’ve got your request'), __('Thanks, ') . $s->name . __('. We’ll reply by email. You can follow your request and add more details at the link below.')],
+      'answered' => [__('We’ve replied to your request'), ''],
       'staff' => [($s->priority === 'critical' ? 'BUSINESS CRITICAL: ' : '') . 'New support request', $s->name . ' <' . $s->email . '>' . ($s->venue ? ', ' . $s->venue : '')],
       default => [$s->name . ' replied', ''],
   };

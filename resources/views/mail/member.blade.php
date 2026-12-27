@@ -5,11 +5,11 @@
   $money = fn ($p) => \App\Models\Booking::money((int) $p, $r);
   $acct = route('public.account.membership', $r);
   if ($kind === 'welcome') {
-      [$kicker, $heading, $text] = ['Welcome', 'Welcome to ' . $m->plan->name, 'Thank you for joining. Your membership number is ' . $m->number . ' and it runs until ' . $f($m->renews_on, 'j F Y') . ($m->pay_method === 'card' ? ', then renews automatically.' : '.')];
+      [$kicker, $heading, $text] = [__('Welcome'), __('Welcome to ') . $m->plan->name, __('Thank you for joining. Your membership number is ') . $m->number . __(' and it runs until ') . $f($m->renews_on, 'j F Y') . ($m->pay_method === 'card' ? __(', then renews automatically.') : '.')];
   } elseif ($kind === 'renew') {
-      [$kicker, $heading, $text] = ['Membership', 'Your membership renews soon', 'Your ' . $m->plan->name . ' membership renews on ' . $f($m->renews_on, 'l j F') . ' (' . $money($m->price_pence) . ' for the next ' . ($m->plan->period === 'year' ? 'year' : 'month') . '). ' . ($m->pay_method === 'link' ? 'You can pay in your account now.' : 'Please pay at reception on your next visit.')];
+      [$kicker, $heading, $text] = [__('Membership'), __('Your membership renews soon'), __('Your ') . $m->plan->name . __(' membership renews on ') . $f($m->renews_on, 'l j F') . ' (' . $money($m->price_pence) . __(' for the next ') . ($m->plan->period === 'year' ? 'year' : 'month') . '). ' . ($m->pay_method === 'link' ? __('You can pay in your account now.') : __('Please pay at reception on your next visit.'))];
   } else {
-      [$kicker, $heading, $text] = ['Membership', 'Your payment didn’t go through', 'We couldn’t take the payment for your ' . $m->plan->name . ' membership. We’ll try again over the next few days. To avoid losing your membership, please check or change your card in your account.'];
+      [$kicker, $heading, $text] = [__('Membership'), __('Your payment didn’t go through'), __('We couldn’t take the payment for your ') . $m->plan->name . __(' membership. We’ll try again over the next few days. To avoid losing your membership, please check or change your card in your account.')];
   }
 @endphp
 @extends('mail.pro', ['r' => $r, 'kicker' => $kicker, 'title' => $heading, 'preheader' => $heading])

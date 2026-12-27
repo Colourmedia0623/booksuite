@@ -7,8 +7,8 @@
   $money = fn ($p) => \App\Models\Booking::money((int) $p);
   $fmt = fn ($d, $f) => $d->format(\App\Support\Region::fmt($f));
   $live = in_array($kind, ['confirmed', 'requested', 'reminder', 'preorder'], true);
-  $kicker = ['confirmed' => 'Booking confirmation', 'requested' => 'Booking request', 'reminder' => 'Booking reminder', 'preorder' => 'Your set menu',
-    'cancelled_by_you' => 'Cancellation', 'cancelled_by_venue' => 'Cancellation', 'thanks' => 'Thank you'][$kind] ?? '';
+  $kicker = ['confirmed' => __('Booking confirmation'), 'requested' => __('Booking request'), 'reminder' => __('Booking reminder'), 'preorder' => __('Your set menu'),
+    'cancelled_by_you' => __('Cancellation'), 'cancelled_by_venue' => __('Cancellation'), 'thanks' => __('Thank you')][$kind] ?? '';
   $addr = collect([$r->address, $r->town, $r->postcode])->filter()->implode(', ');
   $map = $addr ? 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode($r->name . ', ' . $addr) : null;
   $first = \App\Support\Wording::greetName((string) $b->name);
@@ -46,12 +46,12 @@
 
   @php
     $notes = [];
-    if ($kind === 'requested') { $notes[] = 'This is a request: we’ll email you as soon as it’s confirmed.'; }
-    if ($b->paid === 'refunded') { $notes[] = 'Your deposit of ' . $money($b->deposit_pence) . ' has been refunded. It can take 5–10 working days to reach your account.'; }
-    elseif ($b->paid === 'kept' && $kind === 'cancelled_by_you') { $notes[] = 'As this was less than ' . $r->setting('refund_hours') . ' hours before the booking, the deposit of ' . $money($b->deposit_pence) . ' isn’t refundable.'; }
-    elseif ($b->paid === 'paid' && $live) { $notes[] = ($b->event ? 'Tickets paid: ' : 'Deposit paid: ') . $money($b->deposit_pence) . '.' . ($b->event ? '' : ' Cancel at least ' . $r->setting('refund_hours') . ' hours before for a full refund.'); }
-    if ($kind === 'confirmed' && $b->menu_id && $b->menu) { $notes[] = 'We’re serving our ' . $b->menu->label() . '. Please choose everyone’s food before you come.'; }
-    if ($b->notes && $live && in_array($b->source, \App\Models\Booking::ONLINE, true)) { $notes[] = 'Your notes: “' . \Illuminate\Support\Str::limit($b->notes, 200) . '”'; }
+    if ($kind === 'requested') { $notes[] = __('This is a request: we’ll email you as soon as it’s confirmed.'); }
+    if ($b->paid === 'refunded') { $notes[] = __('Your deposit of ') . $money($b->deposit_pence) . __(' has been refunded. It can take 5–10 working days to reach your account.'); }
+    elseif ($b->paid === 'kept' && $kind === 'cancelled_by_you') { $notes[] = __('As this was less than ') . $r->setting('refund_hours') . __(' hours before the booking, the deposit of ') . $money($b->deposit_pence) . __(' isn’t refundable.'); }
+    elseif ($b->paid === 'paid' && $live) { $notes[] = ($b->event ? __('Tickets paid: ') : __('Deposit paid: ')) . $money($b->deposit_pence) . '.' . ($b->event ? '' : ' Cancel at least ' . $r->setting('refund_hours') . __(' hours before for a full refund.')); }
+    if ($kind === 'confirmed' && $b->menu_id && $b->menu) { $notes[] = __('We’re serving our ') . $b->menu->label() . __('. Please choose everyone’s food before you come.'); }
+    if ($b->notes && $live && in_array($b->source, \App\Models\Booking::ONLINE, true)) { $notes[] = __('Your notes: “') . \Illuminate\Support\Str::limit($b->notes, 200) . '”'; }
     if ($r->setting('policy') && in_array($kind, ['confirmed', 'requested'], true)) { $notes[] = $r->setting('policy'); }
   @endphp
   @if ($notes)

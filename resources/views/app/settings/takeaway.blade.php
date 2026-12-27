@@ -6,7 +6,7 @@
   $r = $restaurant;
   $url = route('public.order', $r);
   $open = $r->ordersOpen('collection') || $r->ordersOpen('delivery');
-  $btn = $s['order_button'] ?: 'Order online';
+  $btn = $s['order_button'] ?: __('Order online');
   $btnStyle = 'display:inline-block;background:' . $r->brand_colour . ';color:' . $r->brandInk() . ';padding:14px 26px;border-radius:999px;font-weight:700;text-decoration:none;font-family:inherit';
 @endphp
 <div class="settings">

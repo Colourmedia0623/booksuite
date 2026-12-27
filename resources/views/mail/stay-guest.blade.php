@@ -9,21 +9,21 @@
   $tables = $s->tableBookings->whereNotIn('status', ['cancelled', 'no_show']);
   $fmt = fn ($d, $f) => $d->format(\App\Support\Region::fmt($f));
   $photo = ($s->type?->photos[0] ?? null) ? \Illuminate\Support\Facades\Storage::disk('public')->url($s->type->photos[0]) : $D['photo'];
-  $guests = $s->adults . ' adult' . ($s->adults === 1 ? '' : 's') . ($s->children ? ', ' . $s->children . ' child' . ($s->children === 1 ? '' : 'ren') : '') . ($s->pets ? ', ' . ($s->pets === 1 ? '1 dog' : $s->pets . ' dogs') : '');
+  $guests = $s->adults . __(' adult') . ($s->adults === 1 ? '' : 's') . ($s->children ? ', ' . $s->children . __(' child') . ($s->children === 1 ? '' : 'ren') : '') . ($s->pets ? ', ' . ($s->pets === 1 ? '1 dog' : $s->pets . __(' dogs')) : '');
   $nights = $s->nightCount();
   $addr = collect([$r->address, $r->town, $r->postcode])->filter()->implode(', ');
   $map = $addr ? 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode($r->name . ', ' . $addr) : null;
   $first = \App\Support\Wording::greetName((string) $s->name);
   $live = in_array($kind, ['confirmed', 'reminder', 'balance', 'deposit_returned'], true);
-  $title = ['balance' => 'Your balance is due', 'deposit_returned' => 'Your deposit is on its way back', 'confirmed' => 'Your stay is confirmed', 'reminder' => 'We’ll see you soon', 'cancelled' => 'Your stay has been cancelled', 'cancelled_by_you' => 'Your stay has been cancelled'][$kind] ?? 'Your stay';
-  $kicker = ['balance' => 'Payment reminder', 'deposit_returned' => 'Damage deposit', 'confirmed' => 'Booking confirmation', 'reminder' => 'Your stay is coming up', 'cancelled' => 'Cancellation', 'cancelled_by_you' => 'Cancellation'][$kind] ?? '';
+  $title = ['balance' => __('Your balance is due'), 'deposit_returned' => __('Your deposit is on its way back'), 'confirmed' => __('Your stay is confirmed'), 'reminder' => __('We’ll see you soon'), 'cancelled' => __('Your stay has been cancelled'), 'cancelled_by_you' => __('Your stay has been cancelled')][$kind] ?? __('Your stay');
+  $kicker = ['balance' => __('Payment reminder'), 'deposit_returned' => __('Damage deposit'), 'confirmed' => __('Booking confirmation'), 'reminder' => __('Your stay is coming up'), 'cancelled' => __('Cancellation'), 'cancelled_by_you' => __('Cancellation')][$kind] ?? '';
   $intro = [
-    'balance' => 'The balance for your stay at ' . $r->name . ', ' . $m(max(0, $s->balance()) + ($s->damage_status === 'due' ? (int) $s->damage_pence : 0)) . ($s->damage_status === 'due' && $s->damage_pence ? ' including the refundable damage deposit' : '') . ', is due by ' . ($s->balance_due_on ? $s->balance_due_on->format(\App\Support\Region::fmt('l j F')) : 'your arrival') . '. You can pay it securely online with the button below.',
-    'deposit_returned' => 'Thank you for staying with us. We’ve returned ' . $m(max(0, $s->damage_held_pence - $s->damage_kept_pence)) . ' of your damage deposit to your card' . ($s->damage_kept_pence ? ' and kept ' . $m($s->damage_kept_pence) . ($s->damage_note ? ': ' . $s->damage_note : '') : '') . '. It can take a few days to show.',
-    'confirmed' => 'Thank you for booking with ' . $r->name . '. Your room is reserved and we look forward to welcoming you.',
-    'reminder' => 'Your stay with us is almost here. Everything you need for your arrival is below.',
-    'cancelled' => 'Your stay with ' . $r->name . ' has been cancelled. If you weren’t expecting this, please get in touch with us.',
-    'cancelled_by_you' => 'As you asked, we’ve cancelled your stay with ' . $r->name . '. We hope to welcome you another time.',
+    'balance' => __('The balance for your stay at ') . $r->name . ', ' . $m(max(0, $s->balance()) + ($s->damage_status === 'due' ? (int) $s->damage_pence : 0)) . ($s->damage_status === 'due' && $s->damage_pence ? __(' including the refundable damage deposit') : '') . ', is due by ' . ($s->balance_due_on ? $s->balance_due_on->format(\App\Support\Region::fmt('l j F')) : __('your arrival')) . __('. You can pay it securely online with the button below.'),
+    'deposit_returned' => __('Thank you for staying with us. We’ve returned ') . $m(max(0, $s->damage_held_pence - $s->damage_kept_pence)) . __(' of your damage deposit to your card') . ($s->damage_kept_pence ? __(' and kept ') . $m($s->damage_kept_pence) . ($s->damage_note ? ': ' . $s->damage_note : '') : '') . '. It can take a few days to show.',
+    'confirmed' => __('Thank you for booking with ') . $r->name . __('. Your room is reserved and we look forward to welcoming you.'),
+    'reminder' => __('Your stay with us is almost here. Everything you need for your arrival is below.'),
+    'cancelled' => __('Your stay with ') . $r->name . __(' has been cancelled. If you weren’t expecting this, please get in touch with us.'),
+    'cancelled_by_you' => __('As you asked, we’ve cancelled your stay with ') . $r->name . __('. We hope to welcome you another time.'),
   ][$kind] ?? '';
   $btn = 'display:inline-block;background:' . $accent . ';color:' . $accentInk . ';text-decoration:none;font-weight:700;font-size:15px;padding:14px 28px;border-radius:8px;font-family:' . $font;
   $btn2 = 'display:inline-block;background:#ffffff;color:' . $ink . ';text-decoration:none;font-weight:600;font-size:14px;padding:12px 22px;border-radius:8px;border:1px solid ' . $line . ';font-family:' . $font;
@@ -96,10 +96,10 @@
   {{-- Good to know --}}
   @php
     $notes = [];
-    if ($s->package?->nonrefundable) { $notes[] = 'This rate is non-refundable.'; }
-    elseif ($until = $s->freeCancelUntil()) { $notes[] = 'Free cancellation until ' . $fmt($until, 'l j F Y') . '.'; }
-    if ($s->pay_mode === 'guarantee') { $notes[] = 'Your card is held to guarantee your stay. It’s only charged if you don’t arrive or cancel late.'; }
-    foreach ($tables as $b) { $notes[] = 'Your table in our restaurant: ' . $fmt($b->starts_at, 'l j F') . ' at ' . $b->starts_at->format('H:i') . ' for ' . $b->party . '.'; }
+    if ($s->package?->nonrefundable) { $notes[] = __('This rate is non-refundable.'); }
+    elseif ($until = $s->freeCancelUntil()) { $notes[] = __('Free cancellation until ') . $fmt($until, 'l j F Y') . '.'; }
+    if ($s->pay_mode === 'guarantee') { $notes[] = __('Your card is held to guarantee your stay. It’s only charged if you don’t arrive or cancel late.'); }
+    foreach ($tables as $b) { $notes[] = __('Your table in our restaurant: ') . $fmt($b->starts_at, 'l j F') . __(' at ') . $b->starts_at->format('H:i') . __(' for ') . $b->party . '.'; }
     if ($s->special) { $notes[] = 'Your requests: ' . implode(', ', (array) $s->special) . '. We’ll do our best.'; }
     if ($kind === 'reminder' && $r->setting('stays_rules')) { $notes[] = $r->setting('stays_rules'); }
   @endphp

@@ -6,7 +6,7 @@
   $m = fn ($p) => \App\Models\Booking::money((int) $p);
   $url = fn ($p) => \Illuminate\Support\Facades\Storage::disk('public')->url($p);
   $keep = ['adults' => $adults, 'children' => $children] + ($code ? ['code' => $code] : []) + ($embed ? ['embed' => 1] : []);
-  $details = collect(['Sleeps ' . $t->sleeps, $t->bedrooms ? $t->bedrooms . ' bedroom' . ($t->bedrooms === 1 ? '' : 's') : null, $t->bathrooms ? $t->bathrooms . ' bathroom' . ($t->bathrooms === 1 ? '' : 's') : null, $t->beds ?: null, $t->breakfast === 'included' ? 'Breakfast included' : ($t->breakfast === 'extra' ? 'Breakfast available' : null), $t->dogsSomewhere() ? 'Dogs welcome' : null])->filter()->implode(' · ');
+  $details = collect([__('Sleeps ') . $t->sleeps, $t->bedrooms ? $t->bedrooms . __(' bedroom') . ($t->bedrooms === 1 ? '' : 's') : null, $t->bathrooms ? $t->bathrooms . __(' bathroom') . ($t->bathrooms === 1 ? '' : 's') : null, $t->beds ?: null, $t->breakfast === 'included' ? __('Breakfast included') : ($t->breakfast === 'extra' ? __('Breakfast available') : null), $t->dogsSomewhere() ? __('Dogs welcome') : null])->filter()->implode(' · ');
   $detailed = $units->filter(fn ($u) => $u->description || $u->features);
   $holiday = ! in_array($t->kind, ['room', 'dorm'], true);
   $calOnly = $embed && request()->boolean('calendar');

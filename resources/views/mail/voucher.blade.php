@@ -4,18 +4,18 @@
   $fmt = fn ($d, $f) => $d->format(\App\Support\Region::fmt($f));
   $vTitle = (collect(\App\Support\DesignKit::resolve($r, 'voucher')['blocks'])->firstWhere('type', 'title')['text'] ?? '') ?: 'Gift voucher';
   if ($kind === 'gift') {
-      $w ??= \App\Support\Wording::email($r, 'voucher_gift', ['name' => $v->recipient_name ?: 'there', 'from' => $v->buyer_name ?: 'Someone', 'restaurant' => $r->name, 'value' => $v->value()]);
+      $w ??= \App\Support\Wording::email($r, 'voucher_gift', ['name' => $v->recipient_name ?: 'there', 'from' => $v->buyer_name ?: __('Someone'), 'restaurant' => $r->name, 'value' => $v->value()]);
       $hi = $v->recipient_name ? \App\Support\Wording::greetName($v->recipient_name) : 'there';
-      $heading = $w['heading']; $text = $w['text']; $kicker = 'A gift for you';
+      $heading = $w['heading']; $text = $w['text']; $kicker = __('A gift for you');
   } elseif ($kind === 'receipt_own') {
       $w ??= \App\Support\Wording::email($r, 'voucher_own', ['name' => $v->buyer_name, 'restaurant' => $r->name, 'value' => $v->value()]);
-      $hi = \App\Support\Wording::greetName((string) $v->buyer_name); $heading = $w['heading']; $text = $w['text']; $kicker = 'Your gift voucher';
+      $hi = \App\Support\Wording::greetName((string) $v->buyer_name); $heading = $w['heading']; $text = $w['text']; $kicker = __('Your gift voucher');
   } elseif ($kind === 'receipt_later') {
-      $hi = \App\Support\Wording::greetName((string) $v->buyer_name); $kicker = 'Order confirmation';
-      $heading = 'Thank you for your order'; $text = 'We’ll email the voucher to ' . ($v->recipient_name ?: $v->recipient_email) . ' on ' . $fmt($v->send_on, 'l j F') . '.';
+      $hi = \App\Support\Wording::greetName((string) $v->buyer_name); $kicker = __('Order confirmation');
+      $heading = __('Thank you for your order'); $text = __('We’ll email the voucher to ') . ($v->recipient_name ?: $v->recipient_email) . __(' on ') . $fmt($v->send_on, 'l j F') . '.';
   } else {
       $hi = \App\Support\Wording::greetName((string) $v->buyer_name); $kicker = 'Order confirmation';
-      $heading = 'Thank you for your order'; $text = 'We’ve emailed the voucher to ' . ($v->recipient_name ?: $v->recipient_email) . '.';
+      $heading = __('Thank you for your order'); $text = __('We’ve emailed the voucher to ') . ($v->recipient_name ?: $v->recipient_email) . '.';
   }
   $show = in_array($kind, ['gift', 'receipt_own'], true) || ! $v->recipient_email;
 @endphp

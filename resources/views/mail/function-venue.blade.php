@@ -3,7 +3,7 @@
   $S = \App\Support\MailStyle::for($r);
   $fd = fn ($d, $x) => $d?->format(\App\Support\Region::fmt($x));
   $money = fn ($x) => \App\Models\Booking::money((int) $x, $r);
-  $heading = $kind === 'paid' ? $f->client_name . ' paid ' . $money($p->amount_pence) : $f->client_name . ' accepted the proposal';
+  $heading = $kind === 'paid' ? $f->client_name . __(' paid ') . $money($p->amount_pence) : $f->client_name . __(' accepted the proposal');
 @endphp
 @extends('mail.pro', ['r' => $r, 'kicker' => $f->typeLabel(), 'title' => $heading, 'preheader' => $f->title])
 @section('body')

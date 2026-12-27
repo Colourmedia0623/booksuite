@@ -124,7 +124,7 @@
           @for ($m = $startMin; $m < $endMin; $m += 60)<span style="left: {{ $pct($m) }}%">{{ sprintf('%02d:00', intdiv($m, 60) % 24) }}</span>@endfor
         </div>
       </div>
-      @php $grouped = $tables->groupBy(fn ($t) => $t->area?->name ?? 'Tables'); @endphp
+      @php $grouped = $tables->groupBy(fn ($t) => $t->area?->name ?? __('Tables')); @endphp
       @foreach ($grouped as $areaName => $list)
         @if ($grouped->count() > 1)<div class="tl-area">{{ $areaName }}</div>@endif
         @foreach ($list as $t)

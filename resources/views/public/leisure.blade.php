@@ -92,7 +92,7 @@
         <div class="done-big bm-done">
           <div class="tick">@include('partials.icon', ['name' => 'check', 'class' => 'big'])</div>
           @php $fmt = \App\Support\Region::fmt('l j F'); @endphp
-          @php $doneMsg = ($paid && $paid->paid) ? $paid->service->name . ($paid->people > 1 ? ' for ' . $paid->people : '') . ' on ' . $paid->starts_at->format($fmt) . ' at ' . $paid->starts_at->format('H:i') . ($paid->staff ? ' with ' . $paid->staff->name : '') . '. Paid ' . $m($paid->price_pence) . ', thank you. We’ve emailed you the details.' : ''; @endphp
+          @php $doneMsg = ($paid && $paid->paid) ? $paid->service->name . ($paid->people > 1 ? __(' for ') . $paid->people : '') . ' on ' . $paid->starts_at->format($fmt) . ' at ' . $paid->starts_at->format('H:i') . ($paid->staff ? __(' with ') . $paid->staff->name : '') . '. Paid ' . $m($paid->price_pence) . ', thank you. We’ve emailed you the details.' : ''; @endphp
           <h2 data-done-title>{{ ($paid && $paid->paid) ? __('You’re booked in') : '' }}</h2>
           <p data-done-msg>{{ $doneMsg }}</p>
           @if ($members)<a class="btn btn-ghost" href="{{ route('public.account.login', $r) }}">{{ __('See it in your account') }}</a>@endif

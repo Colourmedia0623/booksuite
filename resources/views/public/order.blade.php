@@ -1,6 +1,6 @@
 @extends('layouts.bare')
 @php $shop = $shop ?? false; $shopModel = $shopModel ?? null; @endphp
-@php $modesLabel = $shop ? ($shopModel?->name ?: 'Our shop') : ($type === 'table' ? 'Order' : (($modes ?? []) === ['delivery'] ? 'Order for delivery' : (count($modes ?? []) > 1 ? 'Order for collection or delivery' : 'Order for collection'))); @endphp
+@php $modesLabel = $shop ? ($shopModel?->name ?: __('Our shop')) : ($type === 'table' ? __('Order') : (($modes ?? []) === ['delivery'] ? __('Order for delivery') : (count($modes ?? []) > 1 ? __('Order for collection or delivery') : __('Order for collection')))); @endphp
 @section('title', isset($productMeta) ? $productMeta['title'] : ($modesLabel . ' · ' . $r->name))
 @push('head')@isset($productMeta)<meta name="description" content="{{ $productMeta['description'] }}"><meta property="og:title" content="{{ $productMeta['title'] }}">@if ($productMeta['image'])<meta property="og:image" content="{{ $productMeta['image'] }}">@endif @endisset<meta name="csrf-token" content="{{ csrf_token() }}"><style>:root { {!! $r->widgetVars() !!} }</style>@endpush
 @section('content')
@@ -15,7 +15,7 @@
   $todayStr = $r->wallNow()->format('Y-m-d');
   $dayLabel = function ($dt) use ($r, $todayStr) {
       $d = \Carbon\CarbonImmutable::parse($dt);
-      return $dt === $todayStr ? 'Today' : ($dt === \Carbon\CarbonImmutable::parse($todayStr)->addDay()->format('Y-m-d') ? 'Tomorrow' : $d->format('D j M'));
+      return $dt === $todayStr ? __('Today') : ($dt === \Carbon\CarbonImmutable::parse($todayStr)->addDay()->format('Y-m-d') ? __('Tomorrow') : $d->format('D j M'));
   };
   $modern = $type === 'collection' && ! $embed && ($r->orderModern() || isset($collectionPage));
   if ($modern) {

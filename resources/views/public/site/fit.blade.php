@@ -3,7 +3,7 @@
   $j = \App\Support\SiteModules::journey($x['slug']);
   $mods = \App\Support\SiteModules::modules();
   $tag = fn ($k) => $k === 'marketing'
-    ? ['name' => 'Guest marketing', 'colour' => '#d4848a', 'url' => $site . '/marketing']
+    ? ['name' => __('Guest marketing'), 'colour' => '#d4848a', 'url' => $site . '/marketing']
     : ['name' => $mods[$k]['name'], 'colour' => $mods[$k]['colour'], 'url' => $site . '/modules/' . $k];
   $icons = [
     '<path d="M4 7h16v13H4z"/><path d="M4 11h16M9 3v6M15 3v6"/>',

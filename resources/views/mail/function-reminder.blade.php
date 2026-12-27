@@ -3,7 +3,7 @@
   $S = \App\Support\MailStyle::for($r);
   $fd = fn ($d, $x) => $d?->format(\App\Support\Region::fmt($x));
   $money = fn ($x) => \App\Models\Booking::money((int) $x, $r);
-  $title = ['before' => 'Your next payment is coming up', 'due' => 'A payment is due today', 'late' => 'A payment is overdue'][$stage];
+  $title = ['before' => __('Your next payment is coming up'), 'due' => __('A payment is due today'), 'late' => __('A payment is overdue')][$stage];
 @endphp
 @extends('mail.pro', ['r' => $r, 'kicker' => $f->typeLabel(), 'title' => $title, 'preheader' => $p->label . ': ' . $money($p->amount_pence)])
 @section('body')

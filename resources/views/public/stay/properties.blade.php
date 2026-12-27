@@ -56,14 +56,14 @@
 
   @if ($view === 'map')
     @php $pins = $cards->filter(fn ($c) => $c['type']->lat && $c['type']->lng)->map(fn ($c) => ['lat' => $c['type']->lat, 'lng' => $c['type']->lng, 'name' => $c['type']->name, 'url' => $c['hit'] ? $book($c['type'], $c['hit']) : $page($c['type']),
-      'price' => $c['hit'] ? $m($c['hit']['total']) : 'From ' . $m($c['from']) . ' a night', 'pic' => ($c['type']->photos[0] ?? null) ? $url($c['type']->photos[0]) : null])->values(); @endphp
+      'price' => $c['hit'] ? $m($c['hit']['total']) : __('From ') . $m($c['from']) . __(' a night'), 'pic' => ($c['type']->photos[0] ?? null) ? $url($c['type']->photos[0]) : null])->values(); @endphp
     <div class="px-map" id="px-map" data-pins='@json($pins)'></div>
     @if ($pins->count() < $cards->count())<p class="muted" style="text-align:center;font-size:13px">{{ __(':v1 :v2 not on the map yet.', ['v1' => ($cards->count() - $pins->count()), 'v2' => ($cards->count() - $pins->count() === 1 ? 'place' : 'places')]) }}</p>@endif
   @endif
 
   <div class="px-grid">
     @foreach ($cards as $c)
-      @php $t = $c['type']; $facts = collect(['Sleeps ' . $t->sleeps, $t->bedrooms ? $t->bedrooms . ' bedroom' . ($t->bedrooms === 1 ? '' : 's') : null, $t->bathrooms ? $t->bathrooms . ' bathroom' . ($t->bathrooms === 1 ? '' : 's') : null, $t->dogsSomewhere() ? 'Dogs welcome' : null])->filter()->implode(' · '); @endphp
+      @php $t = $c['type']; $facts = collect([__('Sleeps ') . $t->sleeps, $t->bedrooms ? $t->bedrooms . __(' bedroom') . ($t->bedrooms === 1 ? '' : 's') : null, $t->bathrooms ? $t->bathrooms . __(' bathroom') . ($t->bathrooms === 1 ? '' : 's') : null, $t->dogsSomewhere() ? __('Dogs welcome') : null])->filter()->implode(' · '); @endphp
       <article class="px-card">
         <a class="px-img" href="{{ $page($t) }}">@if ($t->photos)<img src="{{ $url($t->photos[0]) }}" alt="{{ $t->name }}" loading="lazy">@else<span class="shc-noimg"></span>@endif
           @if ($t->placeText())<span class="px-place">{{ $t->placeText() }}</span>@endif</a>

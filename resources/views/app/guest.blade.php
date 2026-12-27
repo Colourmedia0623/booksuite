@@ -18,14 +18,14 @@
   $since = collect([$g->created_at, $memberships->min('starts_on'), $ins['bookings']->min('starts_at'), $ins['stayList']->min('arrival'), $leisure->min('starts_at')])->filter()->map(fn ($d) => \Carbon\Carbon::parse($d))->min();
   $current = $memberships->first(fn ($x) => in_array($x->status, ['active', 'past_due', 'pending'], true));
   $premier = $ins['total'] >= 100000 || $ins['visits'] + $ins['stays'] >= 5;
-  $tabs = ['insights' => 'Overview', 'details' => 'Details'];
-  if ($r->allows('members')) { $tabs['membership'] = 'Membership'; }
+  $tabs = ['insights' => __('Overview'), 'details' => __('Details')];
+  if ($r->allows('members')) { $tabs['membership'] = __('Membership'); }
   $tabs['tables'] = 'Tables (' . $ins['bookings']->count() . ')';
   if ($r->allows('stays') || $ins['stayList']->count()) { $tabs['stays'] = 'Stays (' . $ins['stayList']->count() . ')'; }
   if ($leisure->count() || $r->allows('leisure')) { $tabs['leisure'] = 'Spa & leisure (' . $leisure->count() . ')'; }
   if ($functions->count() || $r->allows('occasions')) { $tabs['events'] = 'Events (' . $functions->count() . ')'; }
-  $tabs['spend'] = 'Payments';
-  $tabs['linked'] = 'Linked' . ($dupes->count() + $elsewhere->count() ? ' (' . ($dupes->count() + $elsewhere->count()) . ')' : '');
+  $tabs['spend'] = __('Payments');
+  $tabs['linked'] = __('Linked') . ($dupes->count() + $elsewhere->count() ? ' (' . ($dupes->count() + $elsewhere->count()) . ')' : '');
 @endphp
 <div class="mp-meta">
   <span><small>{{ __('Guest since') }}</small> {{ $fd($since, 'j M Y') }}</span>

@@ -9,11 +9,11 @@
   $params = array_filter(['arrival' => $arrival->format('Y-m-d'), 'nights' => $nights, 'adults' => $adults, 'children' => $children, 'code' => $code, 'embed' => $embed ? 1 : null]);
   $searchUrl = route('public.stay.search', [$r] + $params);
   $rateUrl = fn ($pk = null) => route('public.stay.show', [$r, $t] + $params + ($pk ? ['package' => $pk] : []));
-  $rateName = $package ? $package->name : 'Room only';
-  $guestText = $adults . ' adult' . ($adults === 1 ? '' : 's') . ($children ? ', ' . $children . ' child' . ($children === 1 ? '' : 'ren') : '');
+  $rateName = $package ? $package->name : __('Room only');
+  $guestText = $adults . __(' adult') . ($adults === 1 ? '' : 's') . ($children ? ', ' . $children . __(' child') . ($children === 1 ? '' : 'ren') : '');
   $cancelDays = (int) $r->setting('stays_cancel_days');
   $freeUntil = $cancelDays >= 0 ? $arrival->subDays($cancelDays)->format(\App\Support\Region::fmt('D j M Y')) : null;
-  $rates = collect([['id' => 0, 'pk' => null, 'name' => 'Room only', 'total' => $plain['total'], 'desc' => $t->breakfast === 'included' ? 'Breakfast included.' : null]])
+  $rates = collect([['id' => 0, 'pk' => null, 'name' => __('Room only'), 'total' => $plain['total'], 'desc' => $t->breakfast === 'included' ? __('Breakfast included.') : null]])
     ->concat($packages->map(fn ($x) => ['id' => $x['package']->id, 'pk' => $x['package'], 'name' => $x['package']->name, 'total' => $x['quote']['total'], 'desc' => $x['package']->description]));
   $amen = collect((array) $t->amenities)->map(fn ($a) => \App\Models\StayType::AMENITIES[$a] ?? $a);
   $hasStep2 = $extras->count() || ($t->breakfast === 'extra' && $t->breakfast_pence) || $dining;

@@ -10,15 +10,15 @@
   $locked = $f->planningLocked();
   $closed = in_array($f->status, ['cancelled', 'completed'], true);
   $base = fn ($t) => route('public.proposal', [$r, $f->token, 'tab' => $t]);
-  $tabs = ['plan' => $wd ? 'Dashboard' : 'Your event', 'pay' => 'Payments'];
-  if ($addons->count() || $f->items->where('by_client', true)->count()) { $tabs['extras'] = 'Add-ons'; }
+  $tabs = ['plan' => $wd ? __('Dashboard') : __('Your event'), 'pay' => __('Payments')];
+  if ($addons->count() || $f->items->where('by_client', true)->count()) { $tabs['extras'] = __('Add-ons'); }
   $courses = WeddingPlan::courses($f);
-  if ($f->portal_guests) { $tabs['guests'] = 'Guests'; if ($courses) { $tabs['menu'] = 'Menu'; } $tabs['seating'] = 'Seating'; }
-  if ($wd) { $tabs += ['checklist' => 'Checklist', 'budget' => 'Budget', 'suppliers' => 'Suppliers', 'website' => 'Website']; }
-  $tabs['messages'] = 'Messages';
+  if ($f->portal_guests) { $tabs['guests'] = __('Guests'); if ($courses) { $tabs['menu'] = __('Menu'); } $tabs['seating'] = __('Seating'); }
+  if ($wd) { $tabs += ['checklist' => __('Checklist'), 'budget' => __('Budget'), 'suppliers' => __('Suppliers'), 'website' => __('Website')]; }
+  $tabs['messages'] = __('Messages');
   $tab = $tab && isset($tabs[$tab]) ? $tab : 'plan';
   $plan = WeddingPlan::planner($f);
-  $kinds = ['room' => 'Room hire', 'package' => 'Package'] + \App\Models\FunctionExtra::KINDS;
+  $kinds = ['room' => __('Room hire'), 'package' => __('Package')] + \App\Models\FunctionExtra::KINDS;
   $q = fn ($i) => rtrim(rtrim(number_format($i->qty, 2, '.', ''), '0'), '.');
   $photo = $wd
     // Weddings: the couple's own photo, or the sample roses until they add one.
@@ -247,8 +247,8 @@
         $all = collect(WeddingPlan::checklist($f)); $sort = in_array(request('sort'), ['month', 'category', 'status'], true) ? request('sort') : 'month';
         $doneN = $all->where('done', true)->count();
         $groups = match ($sort) {
-          'category' => $all->groupBy('group')->sortBy(fn ($g, $k) => $k === 'plan' ? -1 : array_search($k, array_keys(WeddingPlan::GROUPS)))->mapWithKeys(fn ($g, $k) => [($k === 'plan' ? 'Planning' : WeddingPlan::GROUPS[$k][0]) => $g->sortBy('month')]),
-          'status' => $all->groupBy(fn ($t) => $t['done'] ? 'Done' : 'To do')->sortKeysDesc()->map(fn ($g) => $g->sortBy('month')),
+          'category' => $all->groupBy('group')->sortBy(fn ($g, $k) => $k === 'plan' ? -1 : array_search($k, array_keys(WeddingPlan::GROUPS)))->mapWithKeys(fn ($g, $k) => [($k === 'plan' ? __('Planning') : WeddingPlan::GROUPS[$k][0]) => $g->sortBy('month')]),
+          'status' => $all->groupBy(fn ($t) => $t['done'] ? __('Done') : __('To do'))->sortKeysDesc()->map(fn ($g) => $g->sortBy('month')),
           default => $all->groupBy('month')->sortKeys()->mapWithKeys(fn ($g, $m) => [\Carbon\CarbonImmutable::parse($m . '-01')->format('F Y') => $g]),
         };
       @endphp

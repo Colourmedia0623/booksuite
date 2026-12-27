@@ -3,8 +3,8 @@
   $r ??= $restaurant;
   $mo ??= fn ($p) => \App\Models\Booking::money((int) $p, $r);
   $f ??= fn ($d, $x) => $d ? \Carbon\Carbon::parse($d)->format(\App\Support\Region::fmt($x)) : null;
-  $payShort ??= ['card' => 'Card, taken automatically', 'link' => 'Pays online by link', 'staff' => 'Pays at reception'];
-  $length ??= fn ($x) => $x->plan?->period === 'year' ? '12 months' : 'Monthly, rolling';
+  $payShort ??= ['card' => __('Card, taken automatically'), 'link' => __('Pays online by link'), 'staff' => __('Pays at reception')];
+  $length ??= fn ($x) => $x->plan?->period === 'year' ? __('12 months') : __('Monthly, rolling');
   $live = in_array($m->status, ['active', 'past_due', 'pending'], true);
   $online ??= false;
 @endphp

@@ -98,7 +98,7 @@
         <label class="field" style="max-width:240px"><span>{{ __('Delivery: minutes’ notice') }}</span><input type="number" name="delivery_lead" min="10" max="300" value="{{ $s['delivery_lead'] }}"></label>
         <p class="muted" style="font-size:13px;margin:0 0 8px">{{ __('Add the areas you deliver to. Use postcode areas (CA), districts (CA1) or sectors (CA1 2), separated by commas. Each zone can have its own fee, minimum order and free-delivery amount.') }}</p>
         <div class="zones" data-zones>
-          @php $zs = $s['delivery_zones'] ?: [['name' => 'Local', 'areas' => '', 'fee' => 250, 'min' => 1500, 'free' => 0]]; @endphp
+          @php $zs = $s['delivery_zones'] ?: [['name' => __('Local'), 'areas' => '', 'fee' => 250, 'min' => 1500, 'free' => 0]]; @endphp
           @foreach ($zs as $i => $z)
             <div class="zone-row" data-zone>
               <input name="zones[{{ $i }}][name]" value="{{ $z['name'] }}" maxlength="60" placeholder="{{ __('Zone name') }}" aria-label="{{ __('Zone name') }}">

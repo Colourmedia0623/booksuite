@@ -3,13 +3,13 @@
   $S = \App\Support\MailStyle::for($r);
   $f = fn ($d, $x) => $d->format(\App\Support\Region::fmt($x));
   $money = fn ($p) => \App\Models\Booking::money((int) $p, $r);
-  $area = \App\Support\Leisure::AREAS[$a->area][0] ?? 'Spa';
+  $area = \App\Support\Leisure::AREAS[$a->area][0] ?? __('Spa');
   $rows = array_filter([
-      'What' => $a->service->name . ($a->people > 1 ? ' for ' . $a->people : ''),
+      'What' => $a->service->name . ($a->people > 1 ? __(' for ') . $a->people : ''),
       'When' => $f($a->starts_at, 'l j F Y') . ', ' . $a->starts_at->format('H:i') . '–' . $a->ends_at->format('H:i'),
       'With' => $a->staff?->name,
       'Where' => $a->room ? ($a->room->site ? $a->room->site . ': ' : '') . $a->room->name : null,
-      'Price' => $a->price_pence ? $money($a->price_pence) . ', pay when you arrive' : 'Included',
+      'Price' => $a->price_pence ? $money($a->price_pence) . __(', pay when you arrive') : __('Included'),
       'Reference' => $a->ref,
   ]);
 @endphp

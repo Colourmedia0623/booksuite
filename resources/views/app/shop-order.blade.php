@@ -7,24 +7,24 @@
   $when = fn ($t) => $t ? \Carbon\Carbon::parse($t)->timezone($tz)->format('j F Y \a\t H:i') : '';
   $part = $part ?? null;
   $parcels = $part ? $o->parcels->where('id', $part->id)->values() : $o->parcels;
-  $state = $o->status === 'cancelled' ? ['Cancelled', 'badge-cancelled'] : ($o->dispatched_at || $o->status === 'done' ? [$o->type === 'post' ? 'Sent' : ($o->type === 'delivery' ? 'Delivered' : 'Collected'), 'badge-confirmed']
-    : ($parcels->whereNotNull('dispatched_at')->count() ? ['Partly sent', 'badge-pending'] : ($o->packed_at ? ['Packed', ''] : ['To pack', 'badge-pending'])));
-  $pay = $o->paid === 'paid' ? ($o->refunded_pence ? ['Part refunded', 'badge-pending'] : ['Paid', 'badge-confirmed']) : ($o->paid === 'refunded' ? ['Refunded', 'badge-cancelled'] : ['To pay', 'badge-pending']);
+  $state = $o->status === 'cancelled' ? [__('Cancelled'), 'badge-cancelled'] : ($o->dispatched_at || $o->status === 'done' ? [$o->type === 'post' ? __('Sent') : ($o->type === 'delivery' ? __('Delivered') : __('Collected')), 'badge-confirmed']
+    : ($parcels->whereNotNull('dispatched_at')->count() ? [__('Partly sent'), 'badge-pending'] : ($o->packed_at ? [__('Packed'), ''] : ['To pack', 'badge-pending'])));
+  $pay = $o->paid === 'paid' ? ($o->refunded_pence ? [__('Part refunded'), 'badge-pending'] : [__('Paid'), 'badge-confirmed']) : ($o->paid === 'refunded' ? [__('Refunded'), 'badge-cancelled'] : [__('To pay'), 'badge-pending']);
   $photos = \App\Models\MenuItem::whereIn('id', $o->items->pluck('menu_item_id')->filter())->get()->keyBy('id');
   $vl = $o->vatLines(); $tax = \App\Support\Region::of($r)['tax'];
   $cust = $o->email ? \App\Models\Guest::where('restaurant_id', $r->id)->whereRaw('LOWER(email) = ?', [strtolower($o->email)])->first() : null;
   $custOrders = $o->email ? \App\Models\Order::where('restaurant_id', $r->id)->whereRaw('LOWER(email) = ?', [strtolower($o->email)])->where('status', '!=', 'pending_payment')->count() : 1;
   // What goes in each box: the sub-orders, or the whole order as one.
-  $boxes = $parcels->count() ? $parcels->map(fn ($p) => ['p' => $p, 'items' => $p->items(), 'title' => 'Sub-order #' . $p->number(), 'service' => $p->service, 'to' => $p->addressLine(), 'msg' => $p->message,
+  $boxes = $parcels->count() ? $parcels->map(fn ($p) => ['p' => $p, 'items' => $p->items(), 'title' => __('Sub-order #') . $p->number(), 'service' => $p->service, 'to' => $p->addressLine(), 'msg' => $p->message,
       'sent' => $p->dispatched_at, 'packed' => $p->packed_at, 'carrier' => $p->carrier, 'tracking' => $p->tracking, 'on' => $p->dispatch_on])
     : collect([['p' => null, 'items' => $o->items, 'title' => null, 'service' => $o->shipping[0]['name'] ?? null, 'to' => null, 'msg' => null, 'sent' => $o->dispatched_at, 'packed' => $o->packed_at, 'carrier' => $o->carrier, 'tracking' => $o->tracking, 'on' => $o->dispatch_on]]);
-  $events = collect([[$o->created_at, 'Order placed' . ($o->shop ? ' in ' . $o->shop->name : '')]]);
-  if ($o->paid === 'paid') { $events->push([$o->placed_at ?? $o->created_at, 'Paid ' . $money($o->dueOnline()) . ($o->stripe_pi ? ' by card' : '')]); }
-  foreach ($parcels as $p) { if ($p->packed_at) { $events->push([$p->packed_at, 'Sub-order ' . $p->number() . ' packed']); } if ($p->dispatched_at) { $events->push([$p->dispatched_at, 'Sub-order ' . $p->number() . ' sent' . ($p->carrier ? ' with ' . $p->carrier : '') . ($p->tracking ? ' (' . $p->tracking . ')' : '')]); } }
+  $events = collect([[$o->created_at, __('Order placed') . ($o->shop ? __(' in ') . $o->shop->name : '')]]);
+  if ($o->paid === 'paid') { $events->push([$o->placed_at ?? $o->created_at, __('Paid ') . $money($o->dueOnline()) . ($o->stripe_pi ? __(' by card') : '')]); }
+  foreach ($parcels as $p) { if ($p->packed_at) { $events->push([$p->packed_at, 'Sub-order ' . $p->number() . ' packed']); } if ($p->dispatched_at) { $events->push([$p->dispatched_at, __('Sub-order ') . $p->number() . __(' sent') . ($p->carrier ? __(' with ') . $p->carrier : '') . ($p->tracking ? ' (' . $p->tracking . ')' : '')]); } }
   if (! $parcels->count() && $o->packed_at) { $events->push([$o->packed_at, 'Packed']); }
-  if (! $parcels->count() && $o->dispatched_at) { $events->push([$o->dispatched_at, 'Sent' . ($o->carrier ? ' with ' . $o->carrier : '') . ($o->tracking ? ' (' . $o->tracking . ')' : '')]); }
+  if (! $parcels->count() && $o->dispatched_at) { $events->push([$o->dispatched_at, __('Sent') . ($o->carrier ? __(' with ') . $o->carrier : '') . ($o->tracking ? ' (' . $o->tracking . ')' : '')]); }
   if ($o->refunded_pence) { $events->push([$o->updated_at, 'Refunded ' . $money($o->refunded_pence) . ($o->refund_note ? ': ' . $o->refund_note : '')]); }
-  if ($o->status === 'cancelled') { $events->push([$o->updated_at, 'Cancelled']); }
+  if ($o->status === 'cancelled') { $events->push([$o->updated_at, __('Cancelled')]); }
   $events = $events->sortByDesc(fn ($e) => \Carbon\Carbon::parse($e[0])->timestamp)->values();
 @endphp
 @section('actions')

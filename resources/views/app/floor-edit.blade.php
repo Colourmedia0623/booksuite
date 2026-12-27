@@ -15,7 +15,7 @@
       }
   }
   $state['presets'] = array_values((array) ($restaurant->settings['table_types'] ?? []));
-  if (! $state['areas']) { $state['areas'][] = ['id' => null, 'key' => 'new', 'name' => 'Restaurant', 'width' => 1000, 'height' => 640]; }
+  if (! $state['areas']) { $state['areas'][] = ['id' => null, 'key' => 'new', 'name' => __('Restaurant'), 'width' => 1000, 'height' => 640]; }
 @endphp
 <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px">
   <nav class="tabs" data-area-tabs></nav>

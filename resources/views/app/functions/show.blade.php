@@ -4,8 +4,8 @@
 @php
   $r = $restaurant; $mo = fn ($p) => \App\Models\Booking::money((int) $p, $r); $fd = fn ($d, $x) => $d?->format(\App\Support\Region::fmt($x));
   $num = fn ($p) => number_format($p / 100, 2, '.', '');
-  $kinds = ['room' => 'Room hire', 'package' => 'Packages'] + \App\Models\FunctionExtra::KINDS;
-  $units = ['person' => 'each person', 'item' => 'each', 'day' => 'a day', 'hour' => 'an hour'];
+  $kinds = ['room' => __('Room hire'), 'package' => __('Packages')] + \App\Models\FunctionExtra::KINDS;
+  $units = ['person' => __('each person'), 'item' => 'each', 'day' => __('a day'), 'hour' => __('an hour')];
   $today = $r->wallNow()->startOfDay();
 @endphp
 @section('actions')

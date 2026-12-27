@@ -3,10 +3,10 @@
 @section('heading', $g->name)
 @php
   $r = $restaurant; $mo = fn ($p) => \App\Models\Booking::money((int) $p, $r); $f = fn ($d, $x) => $d ? \Carbon\Carbon::parse($d)->format(\App\Support\Region::fmt($x)) : null;
-  $payShort = ['card' => 'Card, taken automatically', 'link' => 'Pays online by link', 'staff' => 'Pays at reception'];
-  $length = fn ($x) => $x->plan?->period === 'year' ? '12 months' : 'Monthly, rolling';
+  $payShort = ['card' => __('Card, taken automatically'), 'link' => __('Pays online by link'), 'staff' => __('Pays at reception')];
+  $length = fn ($x) => $x->plan?->period === 'year' ? __('12 months') : __('Monthly, rolling');
   $live = in_array($m->status, ['active', 'past_due', 'pending'], true);
-  $tabs = ['overview' => 'Overview', 'membership' => 'Membership', 'bookings' => 'Bookings', 'payments' => 'Payments', 'notes' => 'Notes'];
+  $tabs = ['overview' => __('Overview'), 'membership' => __('Membership'), 'bookings' => __('Bookings'), 'payments' => __('Payments'), 'notes' => __('Notes')];
   $tab = array_key_exists(request('tab'), $tabs) ? request('tab') : 'membership';
 @endphp
 @section('actions')<a class="btn btn-ghost" href="{{ route('app.members', $r) }}">{{ __('← Members') }}</a>@if (Route::has('app.guests.show'))<a class="btn btn-ghost" href="{{ route('app.guests.show', [$r, $g]) }}">{{ __('Guest profile') }}</a>@endif @endsection

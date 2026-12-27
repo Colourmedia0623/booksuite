@@ -16,17 +16,17 @@
   };
   $kpis = [
     ['Orders', $now['orders'], $before['orders'], 'orders', false, fn ($v) => number_format($v)],
-    ['Sales', $now['sales'], $before['sales'], 'sales', false, $money],
-    ['Items ordered', $now['items'], $before['items'], 'items', false, fn ($v) => number_format($v)],
-    ['Refunds', $now['refunds'], $before['refunds'], 'refunds', true, fn ($v) => $v ? '−' . \App\Models\Booking::money($v) : '£0'],
-    ['Sent or collected', $now['sent'], $before['sent'], 'sent', false, fn ($v) => number_format($v)],
-    ['Order to sent', $now['hours'], $before['hours'], null, true, fn ($v) => $v === null ? '–' : ($v >= 48 ? round($v / 24, 1) . ' days' : $v . ' hours')],
+    [__('Sales'), $now['sales'], $before['sales'], 'sales', false, $money],
+    [__('Items ordered'), $now['items'], $before['items'], 'items', false, fn ($v) => number_format($v)],
+    [__('Refunds'), $now['refunds'], $before['refunds'], 'refunds', true, fn ($v) => $v ? '−' . \App\Models\Booking::money($v) : '£0'],
+    [__('Sent or collected'), $now['sent'], $before['sent'], 'sent', false, fn ($v) => number_format($v)],
+    [__('Order to sent'), $now['hours'], $before['hours'], null, true, fn ($v) => $v === null ? '–' : ($v >= 48 ? round($v / 24, 1) . ' days' : $v . __(' hours'))],
   ];
-  $statusOpts = ['all' => 'All', 'pack' => 'To pack', 'packed' => 'Packed', 'ready' => 'Ready to collect', 'sent' => 'Sent or collected', 'unpaid' => 'Not paid', 'cancelled' => 'Cancelled or refunded'];
+  $statusOpts = ['all' => __('All'), 'pack' => __('To pack'), 'packed' => __('Packed'), 'ready' => __('Ready to collect'), 'sent' => __('Sent or collected'), 'unpaid' => __('Not paid'), 'cancelled' => __('Cancelled or refunded')];
   $tz = $tz ?? config('app.timezone');
   $dateLabel = function ($t) use ($tz) {
       $d = $t->copy()->timezone($tz); $today = now()->timezone($tz);
-      return ($d->isSameDay($today) ? 'Today' : ($d->isSameDay($today->copy()->subDay()) ? 'Yesterday' : $d->format('j M'))) . ' at ' . $d->format('H:i');
+      return ($d->isSameDay($today) ? __('Today') : ($d->isSameDay($today->copy()->subDay()) ? __('Yesterday') : $d->format('j M'))) . __(' at ') . $d->format('H:i');
   };
 @endphp
 @section('actions')
@@ -63,10 +63,10 @@
   @forelse ($orders as $o)
     @php
       $sent = $o->parcels->whereNotNull('dispatched_at')->count();
-      $state = $o->status === 'cancelled' ? ['Cancelled', 'badge-cancelled'] : ($o->dispatched_at || $o->status === 'done' ? [$o->type === 'post' ? 'Sent' : ($o->type === 'delivery' ? 'Delivered' : 'Collected'), 'badge-confirmed']
-        : ($sent ? ['Partly sent ' . $sent . '/' . $o->parcels->count(), 'badge-pending'] : ($o->status === 'ready' ? ['Ready', ''] : ($o->packed_at ? ['Packed', ''] : ['To pack', 'badge-pending']))));
-      $pay = $o->paid === 'paid' ? ($o->refunded_pence ? ['Part refunded', 'badge-pending'] : ['Paid', 'badge-confirmed']) : ($o->paid === 'refunded' ? ['Refunded', 'badge-cancelled'] : ['To pay', 'badge-pending']);
-      $ship = $o->type === 'post' ? (count((array) $o->shipping) > 1 ? count($o->shipping) . ' addresses' : ($o->shipping[0]['name'] ?? 'By post')) : ($o->type === 'delivery' ? 'Local delivery' . ($o->collect_at ? ', ' . $o->collect_at->format('D j M H:i') : '') : 'Collect' . ($o->collect_at ? ', ' . $o->collect_at->format('D j M H:i') : ''));
+      $state = $o->status === 'cancelled' ? [__('Cancelled'), 'badge-cancelled'] : ($o->dispatched_at || $o->status === 'done' ? [$o->type === 'post' ? __('Sent') : ($o->type === 'delivery' ? __('Delivered') : __('Collected')), 'badge-confirmed']
+        : ($sent ? [__('Partly sent ') . $sent . '/' . $o->parcels->count(), 'badge-pending'] : ($o->status === 'ready' ? [__('Ready'), ''] : ($o->packed_at ? ['Packed', ''] : ['To pack', 'badge-pending']))));
+      $pay = $o->paid === 'paid' ? ($o->refunded_pence ? [__('Part refunded'), 'badge-pending'] : [__('Paid'), 'badge-confirmed']) : ($o->paid === 'refunded' ? [__('Refunded'), 'badge-cancelled'] : [__('To pay'), 'badge-pending']);
+      $ship = $o->type === 'post' ? (count((array) $o->shipping) > 1 ? count($o->shipping) . __(' addresses') : ($o->shipping[0]['name'] ?? __('By post'))) : ($o->type === 'delivery' ? __('Local delivery') . ($o->collect_at ? ', ' . $o->collect_at->format('D j M H:i') : '') : 'Collect' . ($o->collect_at ? ', ' . $o->collect_at->format('D j M H:i') : ''));
       $n = (int) $o->items_sum_qty;
     @endphp
     <tr data-href="{{ route('app.shop-orders.show', [$r, $o]) }}" class="{{ $o->parcels->count() ? 'olist-main' : '' }}">
@@ -86,7 +86,7 @@
     @foreach ($o->parcels as $p)
       @php
         $pItems = $p->items(); $pn = (int) $pItems->sum('qty');
-        $ps = $o->status === 'cancelled' ? ['Cancelled', 'badge-cancelled'] : ($p->dispatched_at ? ['Sent', 'badge-confirmed'] : ($p->packed_at ? ['Packed', ''] : ['To pack', 'badge-pending']));
+        $ps = $o->status === 'cancelled' ? [__('Cancelled'), 'badge-cancelled'] : ($p->dispatched_at ? [__('Sent'), 'badge-confirmed'] : ($p->packed_at ? [__('Packed'), ''] : ['To pack', 'badge-pending']));
       @endphp
       <tr data-href="{{ route('app.shop-orders.show', [$r, $o, 'part' => $p->seq]) }}">
         <td><input type="checkbox" name="p[]" value="{{ $p->id }}" aria-label="Tick order {{ $p->number() }}"></td>

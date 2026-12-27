@@ -15,8 +15,8 @@
   $today = $r->wallNow()->format('Y-m-d');
   $last = $r->wallNow()->addYears(2)->subDay()->format('Y-m-d');
   $startParty = max(2, min(500, (int) old('party', $party ?: 10)));
-  $occasions = ['Birthday', 'Anniversary', 'Work do', 'Christmas party', 'Wedding party', 'Christening', 'Wake', 'Reunion'];
-  $times = ['12:00' => 'Lunch', '15:00' => 'Afternoon', '18:00' => 'Early evening', '19:30' => 'Evening'];
+  $occasions = [__('Birthday'), __('Anniversary'), __('Work do'), __('Christmas party'), __('Wedding party'), __('Christening'), __('Wake'), __('Reunion')];
+  $times = ['12:00' => __('Lunch'), '15:00' => __('Afternoon'), '18:00' => __('Early evening'), '19:30' => __('Evening')];
 @endphp
 @unless ($embed ?? false)@include('public.partials.venue-head')@endunless
 <div class="bm bm-full">

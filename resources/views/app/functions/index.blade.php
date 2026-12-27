@@ -4,7 +4,7 @@
 @php $r = $restaurant; $home = $scope === 'wedding' ? 'app.weddings' : 'app.functions'; $wdOnly = $scope === 'wedding';
   $pre = fn ($e) => ['id' => $e->id, 'type' => in_array($e->kind, ['conference', 'wedding', 'party'], true) ? $e->kind : 'party', 'client_name' => $e->name, 'email' => $e->email, 'phone' => $e->phone,
     'date' => $e->date?->format('Y-m-d'), 'starts' => $e->time ? substr($e->time, 0, 5) : '', 'guests' => $e->party,
-    'client_notes' => trim(($e->wants ? 'Asked for: ' . implode(', ', (array) $e->wants) . '. ' : '') . ($e->budget ? 'Budget: ' . $e->budget . '. ' : '') . ($e->message ?? ''))]; $mo = fn ($p) => \App\Models\Booking::money((int) $p, $r); $fd = fn ($d, $x) => $d?->format(\App\Support\Region::fmt($x)); $mgr = auth()->user()->can_($r, 'manager'); @endphp
+    'client_notes' => trim(($e->wants ? __('Asked for: ') . implode(', ', (array) $e->wants) . '. ' : '') . ($e->budget ? 'Budget: ' . $e->budget . '. ' : '') . ($e->message ?? ''))]; $mo = fn ($p) => \App\Models\Booking::money((int) $p, $r); $fd = fn ($d, $x) => $d?->format(\App\Support\Region::fmt($x)); $mgr = auth()->user()->can_($r, 'manager'); @endphp
 @section('actions')
   <a class="btn btn-ghost" href="{{ route($wdOnly ? 'app.weddings.calendar' : 'app.functions.calendar', $r) }}">@include('partials.icon', ['name' => 'calendar']) {{ __('Calendar') }}</a>
   @if ($mgr)<a class="btn btn-ghost" href="{{ route('app.functions.setup', $r) }}">{{ __('Rooms, menus & equipment') }}</a>@endif

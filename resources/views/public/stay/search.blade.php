@@ -7,8 +7,8 @@
   $url = fn ($p) => \Illuminate\Support\Facades\Storage::disk('public')->url($p);
   $nights = $arrival && $departure ? (int) $arrival->diffInDays($departure) : 0;
   $kindsHere = $types->pluck('kind')->unique()->values();
-  $heading = ($kind ?? null) ? \App\Models\StayType::GROUPS[$kind] : ($kindsHere->count() === 1 ? (\App\Models\StayType::GROUPS[$kindsHere[0]] ?? 'Places to stay') : 'Places to stay');
-  $guestsLabel = ($adults + $children) . ' guest' . ($adults + $children === 1 ? '' : 's');
+  $heading = ($kind ?? null) ? \App\Models\StayType::GROUPS[$kind] : ($kindsHere->count() === 1 ? (\App\Models\StayType::GROUPS[$kindsHere[0]] ?? __('Places to stay')) : __('Places to stay'));
+  $guestsLabel = ($adults + $children) . __(' guest') . ($adults + $children === 1 ? '' : 's');
 @endphp
 @unless ($embed ?? false)@include('public.partials.venue-head')@endunless
 <div class="sh{{ ($embed ?? false) ? ' embed' : '' }}{{ ($datesStep ?? false) ? ' sh-full' : '' }}">
@@ -70,7 +70,7 @@
     <div class="sh-basket"><span>{{ __('Your basket:') }} <b>{{ $basketCount }} {{ $basketCount === 1 ? 'room' : 'rooms' }}</b></span><a class="rp-reserve" href="{{ route('public.stay.checkout', [$r] + (($embed ?? false) ? ['embed' => 1] : [])) }}">{{ __('Checkout') }}</a></div>
   @endif
   @foreach ($offers as $o)
-    @php $when = $o->stay_from && $o->stay_to ? ' (' . $o->stay_from->format(\App\Support\Region::fmt('j M')) . ' to ' . $o->stay_to->format(\App\Support\Region::fmt('j M')) . ')' : ''; @endphp
+    @php $when = $o->stay_from && $o->stay_to ? ' (' . $o->stay_from->format(\App\Support\Region::fmt('j M')) . __(' to ') . $o->stay_to->format(\App\Support\Region::fmt('j M')) . ')' : ''; @endphp
     <p class="offerbar sh-msg"><b>{{ $o->name }}</b> {{ __('· :v1:v2:v3. Taken off automatically.', ['v1' => ($o->summary()), 'v2' => ($o->min_nights > 1 ? ' when you stay ' . $o->min_nights . ' nights or more' : ''), 'v3' => ($when)]) }}</p>
   @endforeach
 

@@ -4,24 +4,24 @@
   $m = fn ($p) => \App\Models\Booking::money((int) $p);
   if ($kind === 'ready') {
       $w ??= \App\Support\Wording::email($r, 'order_ready', ['number' => $o->number, 'restaurant' => $r->name]);
-      $kicker = 'Order ready';
+      $kicker = __('Order ready');
   } elseif ($kind === 'sent') {
       $w ??= \App\Support\Wording::email($r, 'order_sent', ['number' => $o->number, 'restaurant' => $r->name]);
-      $kicker = 'On its way';
+      $kicker = __('On its way');
   } elseif ($kind === 'refunded') {
       $w ??= \App\Support\Wording::email($r, 'order_refunded', ['number' => $o->number, 'restaurant' => $r->name]);
-      $kicker = 'Refund';
+      $kicker = __('Refund');
   } else {
       $w ??= \App\Support\Wording::email($r, 'order_placed', ['name' => $o->name, 'number' => $o->number, 'restaurant' => $r->name]);
-      $kicker = 'Order confirmation';
+      $kicker = __('Order confirmation');
   }
-  $how = $o->type === 'kiosk' ? 'We’ll call number ' . $o->number . ' when it’s ready' . ($o->phone ? ', and send you a text.' : '.')
-    : ($o->type === 'collection' ? 'Collect it at ' . ($o->whenLabel() ?? 'the time you chose') . '.'
-    : (isset($parcel) ? 'Part of your order (' . $parcel->number() . ') has been sent' . ($parcel->carrier ? ' with ' . $parcel->carrier : '') . ' to ' . $parcel->addressLine() . '.' . ($parcel->tracking ? ' Tracking: ' . $parcel->tracking . '.' : '')
-    : ($o->type === 'post' ? ($o->dispatched_at ? 'Sent' . ($o->carrier ? ' with ' . $o->carrier : '') . ' to ' : 'We’ll post it to ') . $o->address . ', ' . $o->town . ' ' . $o->postcode . '.' . ($o->tracking ? ' Tracking: ' . $o->tracking . '.' : '')
-    : ($o->type === 'delivery' ? 'We’ll deliver it to ' . $o->address . ', ' . $o->postcode . ' at about ' . ($o->whenLabel() ?? 'the time you chose') . '.'
+  $how = $o->type === 'kiosk' ? __('We’ll call number ') . $o->number . __(' when it’s ready') . ($o->phone ? __(', and send you a text.') : '.')
+    : ($o->type === 'collection' ? __('Collect it at ') . ($o->whenLabel() ?? __('the time you chose')) . '.'
+    : (isset($parcel) ? 'Part of your order (' . $parcel->number() . ') has been sent' . ($parcel->carrier ? __(' with ') . $parcel->carrier : '') . ' to ' . $parcel->addressLine() . '.' . ($parcel->tracking ? ' Tracking: ' . $parcel->tracking . '.' : '')
+    : ($o->type === 'post' ? ($o->dispatched_at ? __('Sent') . ($o->carrier ? __(' with ') . $o->carrier : '') . ' to ' : 'We’ll post it to ') . $o->address . ', ' . $o->town . ' ' . $o->postcode . '.' . ($o->tracking ? ' Tracking: ' . $o->tracking . '.' : '')
+    : ($o->type === 'delivery' ? __('We’ll deliver it to ') . $o->address . ', ' . $o->postcode . __(' at about ') . ($o->whenLabel() ?? __('the time you chose')) . '.'
     : 'We’ll bring it to ' . ($o->table?->name ?? 'your table') . '.'))));
-  $type = ['collection' => 'Collection', 'delivery' => 'Delivery', 'kiosk' => 'Counter', 'table' => 'At your table', 'post' => 'By post'][$o->type] ?? ucfirst((string) $o->type);
+  $type = ['collection' => __('Collection'), 'delivery' => __('Delivery'), 'kiosk' => __('Counter'), 'table' => __('At your table'), 'post' => __('By post')][$o->type] ?? ucfirst((string) $o->type);
 @endphp
 @extends('mail.pro', ['r' => $r, 'kicker' => $kicker, 'title' => $w['heading'], 'preheader' => $w['heading'] . ' · order ' . $o->number])
 @section('body')

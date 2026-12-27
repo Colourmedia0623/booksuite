@@ -4,9 +4,9 @@
   $fmt = fn ($d, $f) => $d->format(\App\Support\Region::fmt($f));
   if ($kind === 'ack') {
       $w ??= \App\Support\Wording::email($r, 'enquiry_ack', ['name' => $e->name, 'party' => $e->party, 'date' => $fmt($e->date, 'l j F'), 'restaurant' => $r->name]);
-      $heading = $w['heading']; $kicker = 'Group enquiry';
+      $heading = $w['heading']; $kicker = __('Group enquiry');
   } else {
-      $heading = 'About your group booking'; $kicker = 'Group booking';
+      $heading = __('About your group booking'); $kicker = __('Group booking');
   }
 @endphp
 @extends('mail.pro', ['r' => $r, 'kicker' => $kicker, 'title' => $heading, 'preheader' => $heading . ': ' . $e->party . ' people, ' . $fmt($e->date, 'D j M')])

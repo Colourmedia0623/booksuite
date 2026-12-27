@@ -4,15 +4,15 @@
   $vhArea = request()->route('area');
   $vhLinks = [];
   $vhStay = $r->allows('lets') && $r->setting('stays_index') === 'properties' ? route('public.properties', $r) : route('public.stay.search', $r);
-  if ($r->setting('stays_on')) $vhLinks[] = ['Stay', $vhStay, request()->routeIs('public.stay.*', 'public.properties')];
+  if ($r->setting('stays_on')) $vhLinks[] = [__('Stay'), $vhStay, request()->routeIs('public.stay.*', 'public.properties')];
   // Dining: not for a cottage agency's pages, unless it has chosen restaurants to offer.
-  if (($r->setting('stays_index') !== 'properties' || $r->setting('stays_outlets')) && $r->diningOutlets()->isNotEmpty()) $vhLinks[] = ['Dine', route('public.dine', $r), request()->routeIs('public.dine')];
+  if (($r->setting('stays_index') !== 'properties' || $r->setting('stays_outlets')) && $r->diningOutlets()->isNotEmpty()) $vhLinks[] = [__('Dine'), route('public.dine', $r), request()->routeIs('public.dine')];
   if ($r->allows('leisure')) {
       foreach (\App\Support\Leisure::enabled($r) as $k) {
           $vhLinks[] = [\App\Support\Leisure::AREAS[$k][0] ?? ucfirst($k), route('public.leisure', [$r, $k]), request()->routeIs('public.leisure') && $vhArea === $k];
       }
   }
-  if ($r->allows('occasions')) $vhLinks[] = ['Weddings & events', route('public.groups', $r), request()->routeIs('public.groups')];
+  if ($r->allows('occasions')) $vhLinks[] = [__('Weddings & events'), route('public.groups', $r), request()->routeIs('public.groups')];
   $vhHome = $r->setting('stays_on') ? $vhStay : $r->publicUrl();
 @endphp
 <header class="vhead">

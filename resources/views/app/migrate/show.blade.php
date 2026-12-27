@@ -79,7 +79,7 @@
           </details>
         @endif
         <p class="muted">{{ __('Your file has been deleted.') }}</p>
-        @php $next = ['guests' => [route('app.guests', $r), 'See your guests'], 'bookings' => [route('app.diary', $r), 'Open the diary'], 'stays' => [route('app.stays', $r), 'Open the stays calendar'], 'vouchers' => [route('app.vouchers', $r), 'See your vouchers'], 'menu' => [route('app.menu', $r), 'Check the menu (hidden until you show it)']][$kind]; @endphp
+        @php $next = ['guests' => [route('app.guests', $r), __('See your guests')], 'bookings' => [route('app.diary', $r), __('Open the diary')], 'stays' => [route('app.stays', $r), __('Open the stays calendar')], 'vouchers' => [route('app.vouchers', $r), __('See your vouchers')], 'menu' => [route('app.menu', $r), __('Check the menu (hidden until you show it)')]][$kind]; @endphp
         <div class="row" style="gap:8px;flex-wrap:wrap"><a class="btn btn-primary" href="{{ $next[0] }}">{{ $next[1] }}</a><a class="btn btn-ghost" href="{{ route('app.settings.migrate', $r) }}">{{ __('Bring something else across') }}</a></div>
       </div>
     @else

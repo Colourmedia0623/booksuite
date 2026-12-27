@@ -25,7 +25,7 @@
   $q = fn ($i) => rtrim(rtrim(number_format($i->qty, 2, '.', ''), '0'), '.');
   $show = fn ($k) => ! $team || $team === $k;
   $timed = collect((array) $f->timeline)->map(fn ($t) => ['time' => $t['time'] ?? '', 'text' => $t['text'] ?? '', 'staff' => ! empty($t['staff'])])
-    ->merge($f->items->whereNotNull('time')->filter(fn ($i) => in_array($i->kind, ['meal', 'refreshment', 'drink', 'package'], true))->map(fn ($i) => ['time' => $i->time, 'text' => $i->name . ' for ' . $q($i), 'staff' => false]))
+    ->merge($f->items->whereNotNull('time')->filter(fn ($i) => in_array($i->kind, ['meal', 'refreshment', 'drink', 'package'], true))->map(fn ($i) => ['time' => $i->time, 'text' => $i->name . __(' for ') . $q($i), 'staff' => false]))
     ->sortBy('time')->values();
   $c = \App\Support\GuestList::counts($f);
   $tables = collect($f->tables());

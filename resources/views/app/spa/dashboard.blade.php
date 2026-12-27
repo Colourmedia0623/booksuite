@@ -3,7 +3,7 @@
 @section('heading', $A['name'] . ' dashboard')
 @php
   $r = $restaurant; $m = fn ($p) => \App\Models\Booking::money((int) $p);
-  $names = ['next' => 'Coming up', 'now' => 'On now', 'arrived' => 'Arrived', 'close' => 'To close off', 'done' => 'Completed', 'noshow' => 'No-shows', 'cancelled' => 'Cancelled'];
+  $names = ['next' => __('Coming up'), 'now' => __('On now'), 'arrived' => __('Arrived'), 'close' => __('To close off'), 'done' => __('Completed'), 'noshow' => __('No-shows'), 'cancelled' => __('Cancelled')];
   $donut = function ($pct, $col) { $C = 2 * M_PI * 40; $p = max(0, min(100, $pct)); return '<svg viewBox="0 0 100 100" width="104" height="104" aria-hidden="true"><circle cx="50" cy="50" r="40" fill="none" stroke="#e6ece6" stroke-width="12"/>' . ($p ? '<circle cx="50" cy="50" r="40" fill="none" stroke="' . $col . '" stroke-width="12" stroke-dasharray="' . round($p / 100 * $C, 2) . ' ' . round($C, 2) . '" transform="rotate(-90 50 50)" stroke-linecap="round"/>' : '') . '<text x="50" y="56" text-anchor="middle" font-size="20" font-weight="700" fill="#1f2a22">' . $p . '%</text></svg>'; };
 @endphp
 @section('actions')

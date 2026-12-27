@@ -5,9 +5,9 @@
   $byTable = $day->groupBy(fn ($g) => $g->table_key ?? '');
   $keys = array_column($tables, 'k');
   $loose = $day->filter(fn ($g) => ! $g->table_key || ! in_array($g->table_key, $keys, true));
-  $chip = fn ($g) => '<span class="st-chip' . ($g->child ? ' kid' : '') . '" data-guest="' . $g->id . '" draggable="true" title="' . e(trim($g->party . ' ' . $g->dietary)) . '">' . e($g->name) . ($g->dietary ? ' <i>' . e(\Illuminate\Support\Str::limit($g->dietary, 18)) . '</i>' : '') . '</span>';
+  $chip = fn ($g) => '<span class="st-chip' . ($g->child ? __(' kid') : '') . '" data-guest="' . $g->id . '" draggable="true" title="' . e(trim($g->party . ' ' . $g->dietary)) . '">' . e($g->name) . ($g->dietary ? ' <i>' . e(\Illuminate\Support\Str::limit($g->dietary, 18)) . '</i>' : '') . '</span>';
 @endphp
-@php $shapes = ['round' => 'Round', 'square' => 'Square', 'rect' => 'Oblong', 'long' => 'Long banquet', 'top' => 'Top table']; @endphp
+@php $shapes = ['round' => __('Round'), 'square' => __('Square'), 'rect' => __('Oblong'), 'long' => __('Long banquet'), 'top' => __('Top table')]; @endphp
 <div class="st" data-seating data-save="{{ $save }}" @if ($locked) data-locked @endif>@csrf
   <div class="st-loose st-zone" data-seat-zone="">
     <div class="st-h"><b>Not seated yet</b><em data-seat-n></em></div>

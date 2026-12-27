@@ -2,8 +2,8 @@
 @section('title', request('for') === 'wedding' ? 'Packages, add-ons & payments' : 'Rooms, menus & equipment')
 @section('heading', request('for') === 'wedding' ? 'Packages, add-ons & payments' : 'Rooms, menus & equipment')
 @php $r = $restaurant; $wd = $r->allows('weddings'); $cf = $r->allows('functions');
-  $legacy = [['label' => 'Deposit', 'type' => 'percent', 'value' => (int) ($r->setting('functions_deposit') ?? 25), 'when' => 'booking', 'days' => 0], ['label' => 'Balance', 'type' => 'rest', 'value' => 0, 'when' => 'before', 'days' => (int) ($r->setting('functions_balance_days') ?? 28)]];
-  $weddingStart = [['label' => 'Deposit to secure the date', 'type' => 'fixed', 'value' => 1000, 'when' => 'booking', 'days' => 0], ['label' => 'Second payment', 'type' => 'percent', 'value' => 50, 'when' => 'before', 'days' => 180], ['label' => 'Final balance', 'type' => 'rest', 'value' => 0, 'when' => 'before', 'days' => 42]];
+  $legacy = [['label' => __('Deposit'), 'type' => 'percent', 'value' => (int) ($r->setting('functions_deposit') ?? 25), 'when' => 'booking', 'days' => 0], ['label' => __('Balance'), 'type' => 'rest', 'value' => 0, 'when' => 'before', 'days' => (int) ($r->setting('functions_balance_days') ?? 28)]];
+  $weddingStart = [['label' => __('Deposit to secure the date'), 'type' => 'fixed', 'value' => 1000, 'when' => 'booking', 'days' => 0], ['label' => __('Second payment'), 'type' => 'percent', 'value' => 50, 'when' => 'before', 'days' => 180], ['label' => __('Final balance'), 'type' => 'rest', 'value' => 0, 'when' => 'before', 'days' => 42]];
   $sched = (array) ($r->setting('functions_schedules') ?: []); $mo = fn ($p) => \App\Models\Booking::money((int) $p, $r); $num = fn ($p) => $p ? number_format($p / 100, 2, '.', '') : ''; $byKind = $extras->groupBy('kind'); @endphp
 @section('actions')<a class="btn btn-ghost" href="{{ route('app.functions', $r) }}">{{ __('← Functions') }}</a>@endsection
 @section('content')
