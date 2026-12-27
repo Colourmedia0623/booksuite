@@ -25,8 +25,8 @@
     <div class="sh-hero bm-hero rm-gallery" data-gallery>
       @forelse ($gallery as $i => $p)<img src="{{ $url($p) }}" alt="{{ $t->name }}" @if ($i) loading="lazy" hidden @endif>@empty<span class="shc-noimg"></span>@endforelse
       @if (count($gallery) > 1)
-        <button type="button" class="rm-nav rm-prev" data-gal="-1" aria-label="Previous photo">‹</button>
-        <button type="button" class="rm-nav rm-next" data-gal="1" aria-label="Next photo">›</button>
+        <button type="button" class="rm-nav rm-prev" data-gal="-1" aria-label="{{ __('Previous photo') }}">‹</button>
+        <button type="button" class="rm-nav rm-next" data-gal="1" aria-label="{{ __('Next photo') }}">›</button>
         <span class="rm-count"><b data-galn>1</b> / {{ count($gallery) }}</span>
       @endif
     </div>
@@ -34,47 +34,47 @@
 
     <div class="bm-side">
       <div class="bm-progress" aria-hidden="true"><i class="on"></i><i></i></div>
-      <h1 class="bm-big">{{ $t->name }}. <span>Choose your dates and who’s coming.</span></h1>
+      <h1 class="bm-big">{{ $t->name }}. <span>{{ __('Choose your dates and who’s coming.') }}</span></h1>
       @if ($types->count() > 1 && $types->count() <= 8)
         <nav class="lz-areas">@foreach ($types as $o)<a class="{{ $o->id === $t->id ? 'on' : '' }}" href="{{ route('public.stay.room', [$r, $o] + $keep) }}">{{ $o->name }}</a>@endforeach</nav>
       @endif
 
       @unless ($calOnly)
       <section class="bm-card">
-        <p class="bm-q"><b>The {{ mb_strtolower($t->noun()) }}.</b> <span>{{ $details }}</span></p>
+        <p class="bm-q"><b>{{ __('The :v1.', ['v1' => (mb_strtolower($t->noun()))]) }}</b> <span>{{ $details }}</span></p>
         @if ($t->placeText())<p class="rm-place">{{ $t->placeText() }}</p>@endif
         @if ($t->summary)<p class="rm-desc"><b>{{ $t->summary }}</b></p>@endif
         @if ($t->description)<p class="rm-desc">{!! nl2br(e($t->description)) !!}</p>@endif
         @if ($t->highlights)<ul class="rm-hl">@foreach ($t->highlights as $h)<li>{{ $h }}</li>@endforeach</ul>@endif
-        @if ($detailed->count())<details class="rm-units"><summary>See the {{ mb_strtolower($t->noun()) }}s ({{ $detailed->count() }})</summary>@endif
+        @if ($detailed->count())<details class="rm-units"><summary>{{ __('See the :v1s (:v2)', ['v1' => (mb_strtolower($t->noun())), 'v2' => ($detailed->count())]) }}</summary>@endif
         @foreach ($detailed as $u)
-          <div class="shq-unit"><b>{{ $u->name }}</b> <small class="muted">Sleeps {{ $u->sleepsUpTo() }}{{ $u->bedsText() ? ' · ' . $u->bedsText() : '' }}</small>@if ($u->description)<p>{{ $u->description }}</p>@endif @if ($u->features)<ul class="roomfeat">@foreach ($u->features as $f)<li>{{ $f }}</li>@endforeach</ul>@endif</div>
+          <div class="shq-unit"><b>{{ $u->name }}</b> <small class="muted">{{ __('Sleeps :v1:v2', ['v1' => ($u->sleepsUpTo()), 'v2' => ($u->bedsText() ? ' · ' . $u->bedsText() : '')]) }}</small>@if ($u->description)<p>{{ $u->description }}</p>@endif @if ($u->features)<ul class="roomfeat">@foreach ($u->features as $f)<li>{{ $f }}</li>@endforeach</ul>@endif</div>
         @endforeach
         @if ($detailed->count())</details>@endif
-        <p class="rm-from">From <b>{{ $m($from) }}</b> a night</p>
+        <p class="rm-from">{{ __('From') }} <b>{{ $m($from) }}</b> {{ __('a night') }}</p>
       </section>
 
       @endunless
       <section class="bm-card">
-        <p class="bm-q"><b>Your stay.</b> <span>Who’s coming, then your dates.</span></p>
+        <p class="bm-q"><b>{{ __('Your stay.') }}</b> <span>{{ __('Who’s coming, then your dates.') }}</span></p>
         @foreach (['adults' => ['Adults', 1, 12], 'children' => ['Children', 0, 8]] as $k => [$label, $min, $max])
           <div class="bm-row"><span>{{ $label }}</span>
             <span class="bm-step"><button type="button" data-rg="{{ $k }}" data-d="-1" data-min="{{ $min }}" data-max="{{ $max }}" aria-label="Fewer {{ strtolower($label) }}">−</button><b data-rgv="{{ $k }}">{{ $k === 'adults' ? $adults : $children }}</b><button type="button" data-rg="{{ $k }}" data-d="1" data-min="{{ $min }}" data-max="{{ $max }}" aria-label="More {{ strtolower($label) }}">+</button></span>
           </div>
         @endforeach
-        @if ($t->sleeps)<p class="muted bm-note" data-toomany hidden>This {{ mb_strtolower($t->noun()) }} sleeps up to {{ $t->sleeps }}.</p>@endif
+        @if ($t->sleeps)<p class="muted bm-note" data-toomany hidden>{{ __('This :v1 sleeps up to :v2.', ['v1' => (mb_strtolower($t->noun())), 'v2' => ($t->sleeps)]) }}</p>@endif
         <div class="sdates-cal rm-cal" data-pagecal></div>
       </section>
 
       @unless ($calOnly)
       @if ($t->breaks || $t->arrival_days || $t->min_nights > 1)
         <section class="bm-card">
-          <p class="bm-q"><b>Stays.</b> <span>How long and when.</span></p>
+          <p class="bm-q"><b>{{ __('Stays.') }}</b> <span>{{ __('How long and when.') }}</span></p>
           <ul class="rm-list">
-            @if ($t->breaks)<li>Short breaks: {{ $t->breaksText() }}{{ $t->breaks_only ? '' : ', or other lengths' }}</li>@endif
-            @if ($t->arrival_days)<li>Arrive on a {{ collect($t->arrival_days)->map(fn ($d) => \App\Models\StayType::DAYS[(int) $d])->implode(' or ') }}</li>@endif
-            @if ($t->min_nights > 1)<li>{{ $t->min_nights }} nights or more{{ $t->gap_fill ? ', or shorter to fill a gap between bookings' : '' }}</li>@endif
-            <li>Some seasons have their own rules: the calendar shows what you can book.</li>
+            @if ($t->breaks)<li>{{ __('Short breaks: :v1:v2', ['v1' => ($t->breaksText()), 'v2' => ($t->breaks_only ? '' : ', or other lengths')]) }}</li>@endif
+            @if ($t->arrival_days)<li>{{ __('Arrive on a :v1', ['v1' => (collect($t->arrival_days)->map(fn ($d) => \App\Models\StayType::DAYS[(int) $d])->implode(' or '))]) }}</li>@endif
+            @if ($t->min_nights > 1)<li>{{ __(':v1 nights or more:v2', ['v1' => ($t->min_nights), 'v2' => ($t->gap_fill ? ', or shorter to fill a gap between bookings' : '')]) }}</li>@endif
+            <li>{{ __('Some seasons have their own rules: the calendar shows what you can book.') }}</li>
           </ul>
         </section>
       @endif
@@ -88,7 +88,7 @@
 
       @if ($fac->count())
         <section class="bm-card">
-          <p class="bm-q"><b>Facilities.</b></p>
+          <p class="bm-q"><b>{{ __('Facilities.') }}</b></p>
           <div class="rm-fac">@foreach ($fac as $g => $list)<div><p class="rm-facg">{{ $g }}</p><ul class="rm-list">@foreach ($list as $v)<li>{{ $v }}</li>@endforeach</ul></div>@endforeach</div>
         </section>
       @elseif ($t->amenities)
@@ -97,38 +97,38 @@
 
       @if ($holiday || $t->check_in || $t->house_rules)
         <section class="bm-card">
-          <p class="bm-q"><b>Good to know.</b></p>
+          <p class="bm-q"><b>{{ __('Good to know.') }}</b></p>
           <ul class="rm-list">
-            @if ($t->check_in)<li>Check-in: {{ $t->check_in }}</li>@endif
-            @if ($t->check_out)<li>Check-out: {{ $t->check_out }}</li>@endif
-            <li>{{ $t->dogsSomewhere() ? 'Dogs welcome' . ($t->max_dogs ? ' (up to ' . $t->max_dogs . ')' : '') . ($t->dog_notes ? ': ' . $t->dog_notes : '') : 'Sorry, no dogs' }}</li>
-            <li>{{ $t->smoking ? 'Smoking allowed' : 'No smoking' }}</li>
+            @if ($t->check_in)<li>{{ __('Check-in: :v1', ['v1' => ($t->check_in)]) }}</li>@endif
+            @if ($t->check_out)<li>{{ __('Check-out: :v1', ['v1' => ($t->check_out)]) }}</li>@endif
+            <li>{{ $t->dogsSomewhere() ? 'Dogs welcome' . ($t->max_dogs ? ' (up to ' . $t->max_dogs . ')' : '') . ($t->dog_notes ? ': ' . $t->dog_notes : '') : __('Sorry, no dogs') }}</li>
+            <li>{{ $t->smoking ? __('Smoking allowed') : __('No smoking') }}</li>
           </ul>
-          @if ($t->house_rules)<p class="rm-facg" style="margin-top:14px">House rules</p><p class="rm-desc">{!! nl2br(e($t->house_rules)) !!}</p>@endif
+          @if ($t->house_rules)<p class="rm-facg" style="margin-top:14px">{{ __('House rules') }}</p><p class="rm-desc">{!! nl2br(e($t->house_rules)) !!}</p>@endif
         </section>
       @endif
 
       @if ($t->nearby || ($t->lat && $t->lng))
         <section class="bm-card">
-          <p class="bm-q"><b>Where it is.</b> @if ($t->placeText())<span>{{ $t->placeText() }}</span>@endif</p>
+          <p class="bm-q"><b>{{ __('Where it is.') }}</b> @if ($t->placeText())<span>{{ $t->placeText() }}</span>@endif</p>
           @if ($t->lat && $t->lng)<div class="rm-map" id="rm-map" data-lat="{{ $t->lat }}" data-lng="{{ $t->lng }}"></div>@endif
           @if ($t->nearby)<ul class="rm-near">@foreach ($t->nearby as $n)<li><span>{{ $n['name'] }}</span><b>{{ $n['distance'] ?? '' }}</b></li>@endforeach</ul>@endif
         </section>
       @endif
 
-      <p class="rm-back"><a href="{{ $backUrl }}">‹ All places to stay</a></p>
+      <p class="rm-back"><a href="{{ $backUrl }}">{{ __('‹ All places to stay') }}</a></p>
       @endunless
     </div>
 
-    <div class="spop scal" id="pop-cal" hidden role="dialog" aria-label="Choose your dates">
-      <div class="scal-head"><button type="button" class="scal-nav" data-step="-1" aria-label="Earlier months">‹</button><p class="scal-hint">Choose your arrival date</p><button type="button" class="scal-nav" data-step="1" aria-label="Later months">›</button></div>
+    <div class="spop scal" id="pop-cal" hidden role="dialog" aria-label="{{ __('Choose your dates') }}">
+      <div class="scal-head"><button type="button" class="scal-nav" data-step="-1" aria-label="{{ __('Earlier months') }}">‹</button><p class="scal-hint">{{ __('Choose your arrival date') }}</p><button type="button" class="scal-nav" data-step="1" aria-label="{{ __('Later months') }}">›</button></div>
       <div class="scal-months"></div>
-      <p class="scal-foot"><span><i class="k-na"></i> Not available</span><span data-pricefor>Prices are a night for {{ $adults + $children }} guest{{ $adults + $children === 1 ? '' : 's' }}</span></p>
+      <p class="scal-foot"><span><i class="k-na"></i> {{ __('Not available') }}</span><span data-pricefor>{{ __('Prices are a night for :v1 :v2', ['v1' => ($adults + $children), 'v2' => ($adults + $children === 1 ? 'guest' : 'guests')]) }}</span></p>
     </div>
     <div class="spop" id="pop-guests" hidden></div>
     <div class="spop" id="pop-code" hidden></div>
 
-    <div class="bm-bar"><span data-barlabel>From {{ $m($from) }} a night</span><button type="button" class="rp-reserve" data-next disabled>Next</button></div>
+    <div class="bm-bar"><span data-barlabel>{{ __('From :v1 a night', ['v1' => ($m($from))]) }}</span><button type="button" class="rp-reserve" data-next disabled>{{ __('Next') }}</button></div>
   </form>
 </div>
 @endsection

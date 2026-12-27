@@ -1,5 +1,5 @@
 @extends('layouts.site')
-@section('title', 'Operations: diary, floor plan, till and ordering · BookSuite')
+@section('title', __('Operations: diary, floor plan, till and ordering · BookSuite'))
 @section('description', 'A live diary and floor plan, a till with staff PINs, table QR ordering, collection orders and stock, all sharing the same picture of the room.')
 @section('content')
 @include('public.site.pillar', ['P' => [

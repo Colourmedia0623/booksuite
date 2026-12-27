@@ -48,6 +48,8 @@ Route::middleware('guest')->group(function () {
     Route::post('/reset', [AuthController::class, 'reset'])->name('password.update');
 });
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
+// The language a member of staff sees BookSuite in.
+Route::post('/my-language', [AuthController::class, 'myLanguage'])->middleware('auth')->name('my-language');
 Route::post('/switch-account', [AuthController::class, 'switchAccount'])->name('switch-account');
 
 /* Diners: booking page (also shown inside the website widget), manage a booking */
@@ -737,6 +739,8 @@ Route::middleware('auth')->group(function () {
         Route::get('/languages', [\App\Http\Controllers\Admin\LanguagesController::class, 'index'])->name('languages');
         Route::post('/languages', [\App\Http\Controllers\Admin\LanguagesController::class, 'save'])->name('languages.save');
         Route::post('/languages/live', [\App\Http\Controllers\Admin\LanguagesController::class, 'live'])->name('languages.live');
+        Route::post('/languages/scan', [\App\Http\Controllers\Admin\LanguagesController::class, 'scan'])->name('languages.scan');
+        Route::post('/languages/ai', [\App\Http\Controllers\Admin\LanguagesController::class, 'ai'])->name('languages.ai');
         Route::get('/languages/export', [\App\Http\Controllers\Admin\LanguagesController::class, 'export'])->name('languages.export');
         Route::post('/languages/import', [\App\Http\Controllers\Admin\LanguagesController::class, 'import'])->name('languages.import');
         Route::get('/site-images', [\App\Http\Controllers\Admin\SiteImagesController::class, 'index'])->name('site-images');

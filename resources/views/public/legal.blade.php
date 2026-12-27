@@ -8,7 +8,7 @@
     <div class="bookcard-body legal-text">
       @foreach (preg_split('/\R{2,}/', trim($text)) as $para)<p>{!! nl2br(e($para)) !!}</p>@endforeach
       <p class="muted" style="font-size:13px">{{ $r->legalLine() }}</p>
-      <p><a href="{{ $r->publicUrl() }}">Back to booking</a></p>
+      <p><a href="{{ $r->publicUrl() }}">{{ __('Back to booking') }}</a></p>
     </div>
   </div>
 </div>

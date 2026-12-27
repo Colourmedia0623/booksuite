@@ -13,20 +13,20 @@
 <section class="acc-card">
   <ul class="mp-lines">
     <li><span>{{ $plan->name }} <small>{{ $m->pay_method === 'card' ? 'Renews every ' . $per . ' by card' : 'One ' . $per }}</small></span><b>{{ $money($m->price_pence) }}</b></li>
-    @if ($join)<li><span>Joining fee <small>Once only</small></span><b>{{ $money($join) }}</b></li>@endif
+    @if ($join)<li><span>{{ __('Joining fee') }} <small>{{ __('Once only') }}</small></span><b>{{ $money($join) }}</b></li>@endif
   </ul>
-  <div class="mp-total"><span>To pay today</span><b>{{ $money($m->price_pence + $join) }}</b></div>
-  @if ($m->pay_method === 'card')<p class="acc-muted" style="margin:6px 0 0">Then {{ $money($m->price_pence) }} a {{ $per }}, taken automatically. Cancel any time from your account.</p>@endif
+  <div class="mp-total"><span>{{ __('To pay today') }}</span><b>{{ $money($m->price_pence + $join) }}</b></div>
+  @if ($m->pay_method === 'card')<p class="acc-muted" style="margin:6px 0 0">{{ __('Then :v1 a :v2, taken automatically. Cancel any time from your account.', ['v1' => ($money($m->price_pence)), 'v2' => ($per)]) }}</p>@endif
 </section>
 <section class="acc-card">
-  <h2 style="margin-top:0;font-size:18px">Payment</h2>
-  <div id="pay-element"><p class="acc-muted" data-pay-loading>Loading the secure payment form…</p></div>
+  <h2 style="margin-top:0;font-size:18px">{{ __('Payment') }}</h2>
+  <div id="pay-element"><p class="acc-muted" data-pay-loading>{{ __('Loading the secure payment form…') }}</p></div>
   <p class="acc-err" id="pay-error" role="alert" hidden></p>
   <div style="display:flex;gap:8px;margin-top:16px;flex-wrap:wrap">
-    <a class="acc-btn ghost" href="{{ route('public.account.membership', $r) }}">← Back</a>
-    <button type="button" class="acc-btn" style="flex:1" id="pay-button" disabled>Pay {{ $money($m->price_pence + $join) }}</button>
+    <a class="acc-btn ghost" href="{{ route('public.account.membership', $r) }}">{{ __('← Back') }}</a>
+    <button type="button" class="acc-btn" style="flex:1" id="pay-button" disabled>{{ __('Pay :v1', ['v1' => ($money($m->price_pence + $join))]) }}</button>
   </div>
-  <p class="acc-muted" style="font-size:13px;margin:10px 0 0">Payments are handled securely by Stripe. Your card details never touch our systems.</p>
+  <p class="acc-muted" style="font-size:13px;margin:10px 0 0">{{ __('Payments are handled securely by Stripe. Your card details never touch our systems.') }}</p>
 </section>
 <style>
 .mp-lines { list-style: none; padding: 0; margin: 0; }

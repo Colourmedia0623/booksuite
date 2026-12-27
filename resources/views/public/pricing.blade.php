@@ -1,43 +1,43 @@
 @extends('layouts.site')
-@section('title', 'Pricing · BookSuite')
+@section('title', __('Pricing · BookSuite'))
 @section('description', 'Simple monthly pricing for BookSuite. No booking fees, no contracts, a free trial with every feature.')
 @section('content')
 <div class="page-head x-banner center" style="{{ \App\Support\SiteImages::banner('banner-pricing', 'home-cta') }}">
-  <p class="eyebrow">Pricing</p>
-  <h1>One flat price. No booking fees.</h1>
-  <p class="sub">Every plan starts with a {{ config('booksuite.trial_days') }}-day free trial with all features. No card needed, no contract, cancel any time.</p>
+  <p class="eyebrow">{{ __('Pricing') }}</p>
+  <h1>{{ __('One flat price. No booking fees.') }}</h1>
+  <p class="sub">{{ __('Every plan starts with a :v1-day free trial with all features. No card needed, no contract, cancel any time.', ['v1' => (config('booksuite.trial_days'))]) }}</p>
 </div>
 <section class="section" style="padding-top:20px">@include('public.plans')
-  <p class="pr-promise"><span>No fee per diner</span><span>No annual contract on monthly plans</span><span>Cancel any time</span><span>Prices on the page</span></p>
+  <p class="pr-promise"><span>{{ __('No fee per diner') }}</span><span>{{ __('No annual contract on monthly plans') }}</span><span>{{ __('Cancel any time') }}</span><span>{{ __('Prices on the page') }}</span></p>
 </section>
 @php $siteUrl = config('booksuite.site_url'); $inc = \App\Support\Addons::included(); @endphp
 <section class="section" style="padding-top:0" id="compare">
-  <h2 class="h-sec center" style="font-size:28px">BookSuite or a booking network?</h2>
-  <p class="center muted" style="max-width:640px;margin:0 auto 22px">Booking networks list you in their app, then charge for every diner they send, usually on a year’s contract. BookSuite is your own system: guests book on your website and your Google listing, and the price doesn’t change with how busy you are.</p>
+  <h2 class="h-sec center" style="font-size:28px">{{ __('BookSuite or a booking network?') }}</h2>
+  <p class="center muted" style="max-width:640px;margin:0 auto 22px">{{ __('Booking networks list you in their app, then charge for every diner they send, usually on a year’s contract. BookSuite is your own system: guests book on your website and your Google listing, and the price doesn’t change with how busy you are.') }}</p>
   <div class="pr-cmp-wrap">
     <table class="pr-cmp">
-      <thead><tr><th></th><th>BookSuite</th><th>A typical booking network</th></tr></thead>
+      <thead><tr><th></th><th>{{ __('BookSuite') }}</th><th>{{ __('A typical booking network') }}</th></tr></thead>
       <tbody>
-        <tr><td>Price</td><td><b>On the page:</b> from £{{ config('booksuite.plans.starter.month') }} a month</td><td>Usually a quote, often from about £150 a month</td></tr>
-        <tr><td>Fee for each diner</td><td><b>None, ever</b></td><td>Often £1 to £2 for each diner from their app or site</td></tr>
-        <tr><td>Contract</td><td><b>Monthly, cancel any time</b></td><td>Often 12 months, renewing automatically</td></tr>
-        <tr><td>Text reminders</td><td><b>Included from Growth</b></td><td>Often an extra monthly charge</td></tr>
-        <tr><td>Rooms, shop, spa, weddings</td><td><b>One system</b>, £{{ config('booksuite.addons.month') }} a month per module, or all included with Pro</td><td>Tables only</td></tr>
-        <tr><td>Your guests</td><td><b>Yours</b>: their details and marketing stay with you</td><td>Diners who book through the app are the network’s customers too</td></tr>
+        <tr><td>{{ __('Price') }}</td><td><b>{{ __('On the page:') }}</b> {{ __('from £:v1 a month', ['v1' => (config('booksuite.plans.starter.month'))]) }}</td><td>{{ __('Usually a quote, often from about £150 a month') }}</td></tr>
+        <tr><td>{{ __('Fee for each diner') }}</td><td><b>{{ __('None, ever') }}</b></td><td>{{ __('Often £1 to £2 for each diner from their app or site') }}</td></tr>
+        <tr><td>{{ __('Contract') }}</td><td><b>{{ __('Monthly, cancel any time') }}</b></td><td>{{ __('Often 12 months, renewing automatically') }}</td></tr>
+        <tr><td>{{ __('Text reminders') }}</td><td><b>{{ __('Included from Growth') }}</b></td><td>{{ __('Often an extra monthly charge') }}</td></tr>
+        <tr><td>{{ __('Rooms, shop, spa, weddings') }}</td><td><b>{{ __('One system') }}</b>{{ __(', £:v1 a month per module, or all included with Pro', ['v1' => (config('booksuite.addons.month'))]) }}</td><td>{{ __('Tables only') }}</td></tr>
+        <tr><td>{{ __('Your guests') }}</td><td><b>{{ __('Yours') }}</b>{{ __(': their details and marketing stay with you') }}</td><td>{{ __('Diners who book through the app are the network’s customers too') }}</td></tr>
       </tbody>
     </table>
   </div>
-  <p class="center muted" style="font-size:13.5px;margin-top:12px">A restaurant seating 400 diners a month through a network at £2 each pays £800 in cover fees on top of its plan. On BookSuite Growth it pays £{{ config('booksuite.plans.growth.month') }}.</p>
+  <p class="center muted" style="font-size:13.5px;margin-top:12px">{{ __('A restaurant seating 400 diners a month through a network at £2 each pays £800 in cover fees on top of its plan. On BookSuite Growth it pays £:v1.', ['v1' => (config('booksuite.plans.growth.month'))]) }}</p>
 </section>
 <section class="section" style="padding-top:0" id="modules">
-  <h2 class="h-sec center" style="font-size:28px">Add the modules you need</h2>
-  <p class="center muted" style="max-width:640px;margin:0 auto 22px">Tables and the Fulfilment and takeaway module come with every plan. On Starter and Growth, add any other module for <b>£{{ config('booksuite.addons.month') }} a month</b>. <b>Pro includes every module</b> at £{{ config('booksuite.plans.pro.month') }} a month. Add or remove them whenever you like.</p>
+  <h2 class="h-sec center" style="font-size:28px">{{ __('Add the modules you need') }}</h2>
+  <p class="center muted" style="max-width:640px;margin:0 auto 22px">{{ __('Tables and the Fulfilment and takeaway module come with every plan. On Starter and Growth, add any other module for') }} <b>{{ __('£:v1 a month', ['v1' => (config('booksuite.addons.month'))]) }}</b>. <b>{{ __('Pro includes every module') }}</b> {{ __('at £:v1 a month. Add or remove them whenever you like.', ['v1' => (config('booksuite.plans.pro.month'))]) }}</p>
   <div class="ad-grid">
-    @foreach (\App\Support\SiteModules::MODULES as $slug => $mm)
+    @foreach (\App\Support\SiteModules::modules() as $slug => $mm)
       @php $key = $slug === 'tables' ? 'catering' : $slug; $isInc = in_array($key, $inc, true); @endphp
-      <a class="ad-mod" href="{{ $siteUrl }}/modules/{{ $slug }}" style="--c:{{ $mm['colour'] }}"><span class="ad-dot"></span><span><b>{{ $mm['name'] }}</b><small>{{ $mm['kicker'] }}</small></span><em>{{ $isInc ? 'Included' : '£' . config('booksuite.addons.month') . '/mo' }}</em></a>
+      <a class="ad-mod" href="{{ $siteUrl }}/modules/{{ $slug }}" style="--c:{{ $mm['colour'] }}"><span class="ad-dot"></span><span><b>{{ $mm['name'] }}</b><small>{{ $mm['kicker'] }}</small></span><em>{{ $isInc ? __('Included') : '£' . config('booksuite.addons.month') . '/mo' }}</em></a>
     @endforeach
-    <div class="ad-mod ad-all"><span class="ad-dot"></span><span><b>All modules</b><small>Included with the Pro plan</small></span><em>Pro</em></div>
+    <div class="ad-mod ad-all"><span class="ad-dot"></span><span><b>{{ __('All modules') }}</b><small>{{ __('Included with the Pro plan') }}</small></span><em>{{ __('Pro') }}</em></div>
   </div>
 </section>
 <style>
@@ -63,10 +63,10 @@
 .ad-all small { color: #d6d3c8; }
 </style>
 <section class="section" style="padding-top:0">
-  <h2 class="h-sec center" style="font-size:28px">Getting set up</h2>
+  <h2 class="h-sec center" style="font-size:28px">{{ __('Getting set up') }}</h2>
   <div class="setup-cards">
     @foreach (config('booksuite.setup') as $so)
-      <div class="setup-card"><h3>{{ $so['name'] }}</h3><p class="setup-amt">{{ $so['price'] ? '£' . $so['price'] . ' one-off' : 'Free' }}</p><p>{{ $so['blurb'] }}</p></div>
+      <div class="setup-card"><h3>{{ $so['name'] }}</h3><p class="setup-amt">{{ $so['price'] ? '£' . $so['price'] . ' one-off' : __('Free') }}</p><p>{{ $so['blurb'] }}</p></div>
     @endforeach
   </div>
 </section>
@@ -78,7 +78,7 @@
 .setup-card p:last-child { margin: 0; color: var(--ink-2, #555); }
 </style>
 <section class="band"><div class="section">
-  <h2 class="h-sec center" style="font-size:28px">Billing questions</h2>
+  <h2 class="h-sec center" style="font-size:28px">{{ __('Billing questions') }}</h2>
   @include('public.partials.faq', ['faqs' => [
     ['Is there really no fee per booking?', 'Really. Whether you take ten bookings a month or a thousand, the price is the same.'],
     ['What happens when the trial ends?', 'Choose a plan to carry on. If you don’t, your account pauses and your data is kept, so you can pick up where you left off.'],

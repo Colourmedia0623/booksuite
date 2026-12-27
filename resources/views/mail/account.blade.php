@@ -9,9 +9,9 @@
 @section('body')
   <tr><td style="padding:34px 40px 30px">
     <h1 style="{{ $S['h1'] }}">{{ $heading }}</h1>
-    <p style="{{ $S['p'] }}">Dear {{ \App\Support\Wording::greetName((string) $g->name) }},</p>
+    <p style="{{ $S['p'] }}">{{ __('Dear :v1,', ['v1' => (\App\Support\Wording::greetName((string) $g->name))]) }}</p>
     <p style="{{ $S['p'] }}">{{ $text }}</p>
     <p style="margin:24px 0 8px"><a href="{{ $url }}" style="{{ $S['btn'] }}">{{ $button }}</a></p>
-    <p style="{{ $S['p'] }};font-size:13px;color:{{ $S['muted'] }}">Or copy this link into your browser: {{ $url }}</p>
+    <p style="{{ $S['p'] }};font-size:13px;color:{{ $S['muted'] }}">{{ __('Or copy this link into your browser: :v1', ['v1' => ($url)]) }}</p>
   </td></tr>
 @endsection

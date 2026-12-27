@@ -1,13 +1,13 @@
 {{-- "What type of business are you?": each type starts with its own modules. Needs nothing; posts "type". --}}
 @php $picked = old('type', $type ?? ''); @endphp
 <fieldset class="bt-pick">
-  <legend>What type of business are you?</legend>
+  <legend>{{ __('What type of business are you?') }}</legend>
   <div class="bt-grid">
     @foreach (\App\Support\BusinessTypes::TYPES as $k => [$name, $hint])
       <label class="bt-opt"><input type="radio" name="type" value="{{ $k }}" required @checked($picked === $k)><span><b>{{ $name }}</b><small>{{ $hint }}</small></span></label>
     @endforeach
   </div>
-  <small class="hint">You start with what you need. Add anything else later, from tables to the spa.</small>
+  <small class="hint">{{ __('You start with what you need. Add anything else later, from tables to the spa.') }}</small>
 </fieldset>
 @once
 <style>

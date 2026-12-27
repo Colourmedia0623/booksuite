@@ -24,21 +24,21 @@
 @section('body')
   <tr><td style="padding:34px 40px 8px">
     <h1 style="margin:0 0 14px;font-size:26px;line-height:1.25;font-weight:700;color:{{ $ink }}">{{ $w['heading'] }}</h1>
-    <p style="margin:0 0 6px;font-size:15px;line-height:1.6">Dear {{ $first }},</p>
+    <p style="margin:0 0 6px;font-size:15px;line-height:1.6">{{ __('Dear :v1,', ['v1' => ($first)]) }}</p>
     @if ($w['text'])<p style="margin:0;font-size:15px;line-height:1.6;white-space:pre-line">{{ $w['text'] }}</p>@endif
   </td></tr>
 
   @if ($kind !== 'thanks')
   <tr><td style="padding:20px 40px 6px">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid {{ $line }};border-radius:10px">
-      @if ($b->event)<tr><td colspan="2" style="padding:16px 20px;border-bottom:1px solid {{ $line }}"><div style="{{ $lbl }}">Event</div><div style="{{ $val }}">{{ $b->event->title }}</div></td></tr>@endif
+      @if ($b->event)<tr><td colspan="2" style="padding:16px 20px;border-bottom:1px solid {{ $line }}"><div style="{{ $lbl }}">{{ __('Event') }}</div><div style="{{ $val }}">{{ $b->event->title }}</div></td></tr>@endif
       <tr>
-        <td width="50%" valign="top" style="padding:18px 20px;border-right:1px solid {{ $line }}"><div style="{{ $lbl }}">Date</div><div style="{{ $val }}">{{ $fmt($b->starts_at, 'l j F Y') }}</div></td>
-        <td width="50%" valign="top" style="padding:18px 20px"><div style="{{ $lbl }}">Time</div><div style="{{ $val }}">{{ $b->starts_at->format('H:i') }}</div>@if ($b->ends_at && ! $b->event)<div style="font-size:13px;color:{{ $muted }}">Table until {{ $b->ends_at->format('H:i') }}</div>@endif</td>
+        <td width="50%" valign="top" style="padding:18px 20px;border-right:1px solid {{ $line }}"><div style="{{ $lbl }}">{{ __('Date') }}</div><div style="{{ $val }}">{{ $fmt($b->starts_at, 'l j F Y') }}</div></td>
+        <td width="50%" valign="top" style="padding:18px 20px"><div style="{{ $lbl }}">{{ __('Time') }}</div><div style="{{ $val }}">{{ $b->starts_at->format('H:i') }}</div>@if ($b->ends_at && ! $b->event)<div style="font-size:13px;color:{{ $muted }}">{{ __('Table until :v1', ['v1' => ($b->ends_at->format('H:i'))]) }}</div>@endif</td>
       </tr>
       <tr>
-        <td valign="top" style="padding:18px 20px;border-top:1px solid {{ $line }};border-right:1px solid {{ $line }}"><div style="{{ $lbl }}">Guests</div><div style="{{ $val }}">{{ $b->party }} {{ $b->party === 1 ? 'person' : 'people' }}</div></td>
-        <td valign="top" style="padding:18px 20px;border-top:1px solid {{ $line }}"><div style="{{ $lbl }}">{{ $b->menu_id && $b->menu ? 'Menu' : 'Booking for' }}</div><div style="{{ $val }}">{{ $b->menu_id && $b->menu ? $b->menu->label() : $b->name }}</div>@if ($b->table?->area && $kind !== 'requested')<div style="font-size:13px;color:{{ $muted }}">{{ $b->table->area->name }}</div>@endif</td>
+        <td valign="top" style="padding:18px 20px;border-top:1px solid {{ $line }};border-right:1px solid {{ $line }}"><div style="{{ $lbl }}">{{ __('Guests') }}</div><div style="{{ $val }}">{{ $b->party }} {{ $b->party === 1 ? 'person' : 'people' }}</div></td>
+        <td valign="top" style="padding:18px 20px;border-top:1px solid {{ $line }}"><div style="{{ $lbl }}">{{ $b->menu_id && $b->menu ? __('Menu') : __('Booking for') }}</div><div style="{{ $val }}">{{ $b->menu_id && $b->menu ? $b->menu->label() : $b->name }}</div>@if ($b->table?->area && $kind !== 'requested')<div style="font-size:13px;color:{{ $muted }}">{{ $b->table->area->name }}</div>@endif</td>
       </tr>
     </table>
   </td></tr>
@@ -57,7 +57,7 @@
   @if ($notes)
   <tr><td style="padding:20px 40px 4px">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:{{ $soft }};border-radius:10px"><tr><td style="padding:16px 20px;font-size:14px;line-height:1.6;color:{{ $ink }}">
-      <div style="font-weight:700;margin-bottom:6px">Good to know</div>
+      <div style="font-weight:700;margin-bottom:6px">{{ __('Good to know') }}</div>
       @foreach ($notes as $n)<div style="margin:3px 0">• {{ $n }}</div>@endforeach
     </td></tr></table>
   </td></tr>
@@ -66,25 +66,25 @@
   <tr><td align="center" style="padding:28px 40px 8px">
     @switch($kind)
       @case('reminder')
-        <a href="{{ $b->manageUrl() }}?confirm=1" style="{{ $btn }}">Yes, I’m coming</a>
-        <div style="height:10px;line-height:10px">&nbsp;</div><a href="{{ $b->manageUrl() }}" style="{{ $btn2 }}">Change or cancel</a>
+        <a href="{{ $b->manageUrl() }}?confirm=1" style="{{ $btn }}">{{ __('Yes, I’m coming') }}</a>
+        <div style="height:10px;line-height:10px">{{ __('') }}</div><a href="{{ $b->manageUrl() }}" style="{{ $btn2 }}">{{ __('Change or cancel') }}</a>
         @break
       @case('preorder')
-        <a href="{{ $b->preorderUrl() }}" style="{{ $btn }}">Choose the food</a>
+        <a href="{{ $b->preorderUrl() }}" style="{{ $btn }}">{{ __('Choose the food') }}</a>
         @break
       @case('confirmed')
       @case('requested')
-        <a href="{{ $b->manageUrl() }}" style="{{ $btn }}">Manage your booking</a>
-        @if ($kind === 'confirmed' && $b->menu_id && $b->menu)<div style="height:10px;line-height:10px">&nbsp;</div><a href="{{ $b->preorderUrl() }}" style="{{ $btn2 }}">Choose the food</a>@endif
-        <div style="font-size:12.5px;color:{{ $muted }};margin-top:12px">Change the time or number of people, or cancel, from your booking page.</div>
+        <a href="{{ $b->manageUrl() }}" style="{{ $btn }}">{{ __('Manage your booking') }}</a>
+        @if ($kind === 'confirmed' && $b->menu_id && $b->menu)<div style="height:10px;line-height:10px">{{ __('') }}</div><a href="{{ $b->preorderUrl() }}" style="{{ $btn2 }}">{{ __('Choose the food') }}</a>@endif
+        <div style="font-size:12.5px;color:{{ $muted }};margin-top:12px">{{ __('Change the time or number of people, or cancel, from your booking page.') }}</div>
         @break
       @case('thanks')
-        @if ($r->setting('review_url'))<p style="margin:0 0 14px;font-size:15px;line-height:1.6;color:{{ $ink }}">If you have a minute, a quick review helps a small business more than you’d think.</p><a href="{{ $r->setting('review_url') }}" style="{{ $btn }}">Leave a review</a><div style="height:10px;line-height:10px">&nbsp;</div>@endif
-        <a href="{{ $r->publicUrl() }}" style="{{ $r->setting('review_url') ? $btn2 : $btn }}">Book your next visit</a>
-        @if ($r->takesTips())<div style="font-size:13px;color:{{ $muted }};margin-top:14px">Want to thank the team? <a href="{{ route('public.tip', [$r, 'src' => 'email', 'b' => $b->token]) }}" style="color:{{ $accent }}">Leave a tip</a></div>@endif
+        @if ($r->setting('review_url'))<p style="margin:0 0 14px;font-size:15px;line-height:1.6;color:{{ $ink }}">{{ __('If you have a minute, a quick review helps a small business more than you’d think.') }}</p><a href="{{ $r->setting('review_url') }}" style="{{ $btn }}">{{ __('Leave a review') }}</a><div style="height:10px;line-height:10px">{{ __('') }}</div>@endif
+        <a href="{{ $r->publicUrl() }}" style="{{ $r->setting('review_url') ? $btn2 : $btn }}">{{ __('Book your next visit') }}</a>
+        @if ($r->takesTips())<div style="font-size:13px;color:{{ $muted }};margin-top:14px">{{ __('Want to thank the team?') }} <a href="{{ route('public.tip', [$r, 'src' => 'email', 'b' => $b->token]) }}" style="color:{{ $accent }}">{{ __('Leave a tip') }}</a></div>@endif
         @break
       @default
-        <a href="{{ $r->publicUrl() }}" style="{{ $btn }}">Book another time</a>
+        <a href="{{ $r->publicUrl() }}" style="{{ $btn }}">{{ __('Book another time') }}</a>
     @endswitch
   </td></tr>
 
@@ -93,7 +93,7 @@
       <div style="font-weight:700;margin-bottom:4px">{{ $r->name }}</div>
       @if ($addr)<div style="color:{{ $muted }}">{{ $addr }}</div>@endif
       @if ($r->phone)<div style="color:{{ $muted }}"><a href="tel:{{ preg_replace('/[^\d+]/', '', $r->phone) }}" style="color:{{ $muted }};text-decoration:none">{{ $r->phone }}</a>@if ($r->email) · <a href="mailto:{{ $r->email }}" style="color:{{ $muted }};text-decoration:none">{{ $r->email }}</a>@endif</div>@endif
-      @if ($map && $live)<div style="margin-top:8px"><a href="{{ $map }}" style="color:{{ $accent }};font-weight:600;text-decoration:none">Get directions →</a></div>@endif
+      @if ($map && $live)<div style="margin-top:8px"><a href="{{ $map }}" style="color:{{ $accent }};font-weight:600;text-decoration:none">{{ __('Get directions →') }}</a></div>@endif
     </td></tr></table>
   </td></tr>
 @endsection

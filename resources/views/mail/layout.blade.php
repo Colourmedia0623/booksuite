@@ -10,7 +10,7 @@
 <tr><td style="background:{{ $brand ?? '#5f6d52' }};padding:22px 28px;color:{{ $brandInk ?? '#ffffff' }};font-size:20px;font-weight:800">{{ $heading }}</td></tr>
 <tr><td style="padding:26px 28px;font-size:15px;line-height:1.6">@yield('body')</td></tr>
 </table>
-<p style="font-size:12px;color:#8e9283;margin:16px 0 0">Sent by BookSuite on behalf of {{ $sender ?? 'your restaurant' }}.</p>
+<p style="font-size:12px;color:#8e9283;margin:16px 0 0">{{ __('Sent by BookSuite on behalf of :v1.', ['v1' => ($sender ?? 'your restaurant')]) }}</p>
 </td></tr></table>
 </body></html>
 @else
@@ -50,7 +50,7 @@
       @if ($addr || $r->phone)<tr><td align="{{ $centred ? 'center' : 'left' }}" style="padding:4px 28px 20px;font-size:13px;color:{{ $s['muted'] }};border-top:1px solid {{ $s['line'] }}"><div style="padding-top:14px">{{ $addr }}@if ($r->phone)<br>{{ $r->phone }}@endif</div></td></tr>@endif
       @break
     @case('website')
-      <tr><td align="{{ $centred ? 'center' : 'left' }}" style="padding:0 28px 22px"><a href="{{ $r->publicUrl() }}" style="{{ $r->emailButton() }}">Book a table</a></td></tr>
+      <tr><td align="{{ $centred ? 'center' : 'left' }}" style="padding:0 28px 22px"><a href="{{ $r->publicUrl() }}" style="{{ $r->emailButton() }}">{{ __('Book a table') }}</a></td></tr>
       @break
     @case('note')
       @if (trim((string) $blk['text']) !== '')<tr><td align="{{ $centred ? 'center' : 'left' }}" style="padding:0 28px 18px;font-size:14px;line-height:1.55;color:{{ $s['ink'] }}">{!! nl2br(e($blk['text'])) !!}</td></tr>@endif
@@ -58,8 +58,8 @@
   @endswitch
 @endforeach
 </table>
-<p style="font-size:12px;color:{{ $outerMuted }};margin:16px 0 0;max-width:560px">{{ $r->legalLine() }}@if ($r->privacyUrl()) · <a href="{{ $r->privacyUrl() }}" style="color:{{ $outerMuted }}">Privacy notice</a>@endif @if (! empty($unsubscribe)) · <a href="{{ $unsubscribe }}" style="color:{{ $outerMuted }}">Unsubscribe from news and offers</a>@endif</p>
-<p style="font-size:12px;color:{{ $outerMuted }};margin:8px 0 0">Sent by BookSuite on behalf of {{ $sender ?? $r->name }}.</p>
+<p style="font-size:12px;color:{{ $outerMuted }};margin:16px 0 0;max-width:560px">{{ $r->legalLine() }}@if ($r->privacyUrl()) · <a href="{{ $r->privacyUrl() }}" style="color:{{ $outerMuted }}">{{ __('Privacy notice') }}</a>@endif @if (! empty($unsubscribe)) · <a href="{{ $unsubscribe }}" style="color:{{ $outerMuted }}">{{ __('Unsubscribe from news and offers') }}</a>@endif</p>
+<p style="font-size:12px;color:{{ $outerMuted }};margin:8px 0 0">{{ __('Sent by BookSuite on behalf of :v1.', ['v1' => ($sender ?? $r->name)]) }}</p>
 </td></tr></table>
 </body></html>
 @endif

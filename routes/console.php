@@ -33,3 +33,7 @@ Schedule::call(function () {
         sleep(2);
     }
 })->dailyAt('03:25')->name('channex-night')->withoutOverlapping(60);
+
+// Translating missing wording with AI, when admin has started it from Languages & wording.
+Schedule::call(fn () => \App\Support\PhraseAi::work(50))->everyMinute()->name('phrase-ai')->withoutOverlapping(10)
+    ->when(fn () => (bool) \App\Support\PhraseAi::state()['langs']);

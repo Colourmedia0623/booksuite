@@ -1,12 +1,12 @@
 @extends('layouts.site')
-@section('title', 'Who BookSuite is for · BookSuite')
+@section('title', __('Who BookSuite is for · BookSuite'))
 @section('description', 'BookSuite suits independent restaurants, cafés, pubs, bars and small groups that want online bookings without per-cover fees.')
 @php $app = config('booksuite.app_url'); @endphp
 @section('content')
 <div class="page-head x-banner" style="{{ \App\Support\SiteImages::banner('who-its-for') }}">
-  <p class="eyebrow">Who it’s for</p>
-  <h1>Built for places with a personality</h1>
-  <p class="sub">BookSuite is made for independent hospitality: owner-run restaurants, neighbourhood cafés, country pubs and small groups that want their own bookings, on their own terms.</p>
+  <p class="eyebrow">{{ __('Who it’s for') }}</p>
+  <h1>{{ __('Built for places with a personality') }}</h1>
+  <p class="sub">{{ __('BookSuite is made for independent hospitality: owner-run restaurants, neighbourhood cafés, country pubs and small groups that want their own bookings, on their own terms.') }}</p>
 </div>
 <section class="section">
   @foreach ([
@@ -22,5 +22,5 @@
     </div>
   @endforeach
 </section>
-<section class="section"><div class="cta-band"><h2>Sound like you?</h2><p>Try BookSuite free for {{ config('booksuite.trial_days') }} days.</p><a class="btn btn-lg btn-white" href="{{ $app }}/signup">Start your free trial</a></div></section>
+<section class="section"><div class="cta-band"><h2>{{ __('Sound like you?') }}</h2><p>{{ __('Try BookSuite free for :v1 days.', ['v1' => (config('booksuite.trial_days'))]) }}</p><a class="btn btn-lg btn-white" href="{{ $app }}/signup">{{ __('Start your free trial') }}</a></div></section>
 @endsection

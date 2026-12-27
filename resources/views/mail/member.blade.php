@@ -16,13 +16,13 @@
 @section('body')
   <tr><td style="padding:34px 40px 30px">
     <h1 style="{{ $S['h1'] }}">{{ $heading }}</h1>
-    <p style="{{ $S['p'] }}">Dear {{ \App\Support\Wording::greetName((string) $m->guest->name) }},</p>
+    <p style="{{ $S['p'] }}">{{ __('Dear :v1,', ['v1' => (\App\Support\Wording::greetName((string) $m->guest->name))]) }}</p>
     <p style="{{ $S['p'] }}">{{ $text }}</p>
     @if ($kind === 'welcome' && $m->plan->benefits())
-      <p style="{{ $S['p'] }};font-weight:700;margin-bottom:4px">What you get</p>
+      <p style="{{ $S['p'] }};font-weight:700;margin-bottom:4px">{{ __('What you get') }}</p>
       <ul style="{{ $S['p'] }};margin-top:0">@foreach ($m->plan->benefits() as $b)<li>{{ $b }}</li>@endforeach</ul>
     @endif
-    <p style="margin:24px 0 8px"><a href="{{ $acct }}" style="{{ $S['btn'] }}">{{ $kind === 'renew' && $m->pay_method === 'link' ? 'Pay in my account' : 'Open my account' }}</a></p>
-    @if ($kind === 'welcome' && ! $m->guest->hasAccount())<p style="{{ $S['p'] }};font-size:13px;color:{{ $S['muted'] }}">New to your account? Use “New here?” with this email address to set your password.</p>@endif
+    <p style="margin:24px 0 8px"><a href="{{ $acct }}" style="{{ $S['btn'] }}">{{ $kind === 'renew' && $m->pay_method === 'link' ? __('Pay in my account') : __('Open my account') }}</a></p>
+    @if ($kind === 'welcome' && ! $m->guest->hasAccount())<p style="{{ $S['p'] }};font-size:13px;color:{{ $S['muted'] }}">{{ __('New to your account? Use “New here?” with this email address to set your password.') }}</p>@endif
   </td></tr>
 @endsection

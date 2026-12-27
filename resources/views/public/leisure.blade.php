@@ -15,77 +15,77 @@
       <div class="sh-hero bm-hero">@if ($photo)<img src="{{ $photo }}" alt="{{ $r->name }}">@else<span class="shc-noimg"></span>@endif</div>
       <div class="bm-side" data-step="pick" @if ($paid && $paid->paid) hidden @endif>
         <div class="bm-progress" aria-hidden="true"><i class="on"></i><i></i></div>
-        <h1 class="bm-big">Book {{ $an }} {{ $A['one'] }}. <span>Choose what, when and who’s coming.</span></h1>
+        <h1 class="bm-big">{{ __('Book :v1 :v2.', ['v1' => ($an), 'v2' => ($A['one'])]) }} <span>{{ __('Choose what, when and who’s coming.') }}</span></h1>
         @if (count($areas) > 1)
           <nav class="lz-areas">@foreach ($areas as $k)<a class="{{ $k === $A['key'] ? 'on' : '' }}" href="{{ route('public.leisure', [$r, $k] + ($embed ? ['embed' => 1] : [])) }}">{{ \App\Support\Leisure::AREAS[$k][0] }}</a>@endforeach</nav>
         @endif
 
         @if ($services->isEmpty())
-          <p class="bm-card">Nothing can be booked online here just now. @if ($r->phone)Please call us on {{ $r->phone }}.@endif</p>
+          <p class="bm-card">{{ __('Nothing can be booked online here just now.') }} @if ($r->phone){{ __('Please call us on :v1.', ['v1' => ($r->phone)]) }}@endif</p>
         @else
         <section class="bm-card">
-          <p class="bm-q"><b>{{ $isSpa ? 'Treatment.' : 'What.' }}</b> <span>What would you like?</span></p>
+          <p class="bm-q"><b>{{ $isSpa ? __('Treatment.') : __('What.') }}</b> <span>{{ __('What would you like?') }}</span></p>
           @foreach ($services->groupBy(fn ($s) => $s->category ?: $A['Many']) as $cat => $list)
             @if ($services->pluck('category')->filter()->unique()->count() > 1)<p class="lz-cat">{{ $cat }}</p>@endif
             @foreach ($list as $s)
               <button type="button" class="dine-pick lz-svc{{ $start && $start->id === $s->id ? ' on' : '' }}" data-svc="{{ $s->id }}" data-max="{{ max(1, $s->max_people) }}" data-name="{{ $s->name }}" data-members="{{ $s->members_only ? 1 : 0 }}">
                 <span><b>{{ $s->name }}</b><small>{{ $s->length() }}{{ $s->description ? ' · ' . \Illuminate\Support\Str::limit($s->description, 90) : '' }}</small></span>
-                <span class="lz-price">@if ($s->members_only)<em>Members</em>@endif{{ $s->price_pence ? $m($s->price_pence) . ($s->per_person ? ' each' : '') : 'Free' }}</span>
+                <span class="lz-price">@if ($s->members_only)<em>{{ __('Members') }}</em>@endif{{ $s->price_pence ? $m($s->price_pence) . ($s->per_person ? ' each' : '') : __('Free') }}</span>
               </button>
             @endforeach
           @endforeach
-          @if ($members)<p class="muted bm-note">Members: <a href="{{ route('public.account.book', $r) }}">sign in to book</a> with your member prices.</p>@endif
+          @if ($members)<p class="muted bm-note">{{ __('Members:') }} <a href="{{ route('public.account.book', $r) }}">{{ __('sign in to book') }}</a> {{ __('with your member prices.') }}</p>@endif
         </section>
 
         <section class="bm-card">
-          <p class="bm-q"><b>Reservation.</b> <span>Pick a time{{ $services->max('max_people') > 1 ? ' and how many' : '' }}.</span></p>
-          <div class="bm-row" data-peoplerow><span>People</span>
-            <span class="bm-step"><button type="button" data-pp="-1" aria-label="One fewer">−</button><b data-people>1</b><button type="button" data-pp="1" aria-label="One more">+</button></span>
+          <p class="bm-q"><b>{{ __('Reservation.') }}</b> <span>{{ __('Pick a time:v1.', ['v1' => ($services->max('max_people') > 1 ? ' and how many' : '')]) }}</span></p>
+          <div class="bm-row" data-peoplerow><span>{{ __('People') }}</span>
+            <span class="bm-step"><button type="button" data-pp="-1" aria-label="{{ __('One fewer') }}">−</button><b data-people>1</b><button type="button" data-pp="1" aria-label="{{ __('One more') }}">+</button></span>
           </div>
           <div class="bm-when">
-            <div class="bm-weekhead"><b data-weektitle></b><span><button type="button" class="bm-icon" data-wk="-1" aria-label="Earlier week">‹</button><button type="button" class="bm-icon" data-wk="1" aria-label="Later week">›</button></span></div>
+            <div class="bm-weekhead"><b data-weektitle></b><span><button type="button" class="bm-icon" data-wk="-1" aria-label="{{ __('Earlier week') }}">‹</button><button type="button" class="bm-icon" data-wk="1" aria-label="{{ __('Later week') }}">›</button></span></div>
             <div class="bm-week" data-week></div>
           </div>
           <div class="bm-timebox">
-            <p class="bm-label">Time</p>
+            <p class="bm-label">{{ __('Time') }}</p>
             <p class="muted" data-msg aria-live="polite"></p>
             <div class="slots bm-slots" data-times></div>
-            <label class="lz-with" data-withbox hidden><span>With</span><select data-with></select></label>
-            <p class="bm-returnby" data-ends hidden>@include('partials.icon', ['name' => 'clock']) Finishes at <b></b></p>
+            <label class="lz-with" data-withbox hidden><span>{{ __('With') }}</span><select data-with></select></label>
+            <p class="bm-returnby" data-ends hidden>@include('partials.icon', ['name' => 'clock']) {{ __('Finishes at') }} <b></b></p>
           </div>
         </section>
 
         <section class="bm-card bm-notescard">
-          @if ($isSpa)<label class="bm-q" for="lz-medical"><b>Health notes</b> <span>Pregnancy, allergies, injuries: anything your therapist should know.</span></label>
+          @if ($isSpa)<label class="bm-q" for="lz-medical"><b>{{ __('Health notes') }}</b> <span>{{ __('Pregnancy, allergies, injuries: anything your therapist should know.') }}</span></label>
           <textarea id="lz-medical" rows="2" maxlength="500" data-medical></textarea>@endif
-          <label class="bm-q" for="lz-notes" @if ($isSpa) style="margin-top:18px" @endif><b>Add any notes</b> <span>Anything you’d like us to know?</span></label>
+          <label class="bm-q" for="lz-notes" @if ($isSpa) style="margin-top:18px" @endif><b>{{ __('Add any notes') }}</b> <span>{{ __('Anything you’d like us to know?') }}</span></label>
           <textarea id="lz-notes" rows="3" maxlength="1000" data-notes></textarea>
         </section>
         @endif
-        <div class="bm-bar" data-reservebar hidden><span data-barlabel>{{ $r->name }}</span><button type="button" class="rp-reserve" data-reserve>Reserve</button></div>
+        <div class="bm-bar" data-reservebar hidden><span data-barlabel>{{ $r->name }}</span><button type="button" class="rp-reserve" data-reserve>{{ __('Reserve') }}</button></div>
       </div>
 
       {{-- Checkout, on the same page as the picture: details, then (when it costs) the card form from Stripe, right here. --}}
       @php $online = \App\Support\Leisure::paysOnline($r, $A['key']); @endphp
       <form class="bm-side lz-check" data-step="details" data-online="{{ $online ? 1 : 0 }}" hidden>
         <div class="bm-progress" aria-hidden="true"><i class="on"></i><i class="on"></i></div>
-        <div class="rp-checkhead"><button type="button" class="rp-backbtn" data-back aria-label="Back">‹</button><h1 class="bm-big">Checkout. <span>Confirm your booking.</span></h1></div>
+        <div class="rp-checkhead"><button type="button" class="rp-backbtn" data-back aria-label="{{ __('Back') }}">‹</button><h1 class="bm-big">{{ __('Checkout.') }} <span>{{ __('Confirm your booking.') }}</span></h1></div>
         <div class="lz-sum">@if ($photo)<img src="{{ $photo }}" alt="">@endif<div><b>{{ $r->name }}</b><small data-chosen></small></div><strong data-sumprice></strong></div>
-        <h2 class="rp-num"><i>1.</i> Your details</h2>
-        <label class="field"><span>Email</span><input name="email" type="email" required autocomplete="email" maxlength="190"></label>
-        <label class="switch rp-news"><input type="checkbox" name="marketing" value="1"> <span>Send me news and offers from {{ $r->name }} by email. I can unsubscribe at any time.</span></label>
+        <h2 class="rp-num"><i>1.</i> {{ __('Your details') }}</h2>
+        <label class="field"><span>{{ __('Email') }}</span><input name="email" type="email" required autocomplete="email" maxlength="190"></label>
+        <label class="switch rp-news"><input type="checkbox" name="marketing" value="1"> <span>{{ __('Send me news and offers from :v1 by email. I can unsubscribe at any time.', ['v1' => ($r->name)]) }}</span></label>
         <div class="grid-2">
-          <label class="field"><span>Name</span><input name="name" required autocomplete="name" maxlength="120"></label>
-          <label class="field"><span>Mobile</span><input name="phone" type="tel" required autocomplete="tel" maxlength="40"></label>
+          <label class="field"><span>{{ __('Name') }}</span><input name="name" required autocomplete="name" maxlength="120"></label>
+          <label class="field"><span>{{ __('Mobile') }}</span><input name="phone" type="tel" required autocomplete="tel" maxlength="40"></label>
         </div>
-        <div class="hp"><label>Leave empty <input name="website" tabindex="-1" autocomplete="off"></label></div>
+        <div class="hp"><label>{{ __('Leave empty') }} <input name="website" tabindex="-1" autocomplete="off"></label></div>
         <section data-paysec hidden>
-          <h2 class="rp-num"><i>2.</i> Payment</h2>
-          <div id="lz-pay" class="pay-element"><p class="muted" data-pay-loading>Loading the secure payment form…</p></div>
+          <h2 class="rp-num"><i>2.</i> {{ __('Payment') }}</h2>
+          <div id="lz-pay" class="pay-element"><p class="muted" data-pay-loading>{{ __('Loading the secure payment form…') }}</p></div>
         </section>
         <p class="notice notice-err" data-err hidden></p>
-        <button class="rp-reserve" data-submit>Confirm booking</button>
-        <p class="rp-agree" data-agree><span>{{ $online ? 'If there’s a charge, you pay it here, securely by Stripe.' : 'Pay when you arrive.' }} </span>Your details go to {{ $r->name }} to manage your booking.@if ($r->privacyUrl()) <a href="{{ $r->privacyUrl() }}" target="_blank" rel="noopener">Privacy notice</a>@endif</p>
+        <button class="rp-reserve" data-submit>{{ __('Confirm booking') }}</button>
+        <p class="rp-agree" data-agree><span>{{ $online ? __('If there’s a charge, you pay it here, securely by Stripe.') : __('Pay when you arrive.') }} </span>{{ __('Your details go to :v1 to manage your booking.', ['v1' => ($r->name)]) }}@if ($r->privacyUrl()) <a href="{{ $r->privacyUrl() }}" target="_blank" rel="noopener">{{ __('Privacy notice') }}</a>@endif</p>
       </form>
 
       <div class="bm-side" data-step="done" @unless ($paid && $paid->paid) hidden @endunless>
@@ -93,18 +93,18 @@
           <div class="tick">@include('partials.icon', ['name' => 'check', 'class' => 'big'])</div>
           @php $fmt = \App\Support\Region::fmt('l j F'); @endphp
           @php $doneMsg = ($paid && $paid->paid) ? $paid->service->name . ($paid->people > 1 ? ' for ' . $paid->people : '') . ' on ' . $paid->starts_at->format($fmt) . ' at ' . $paid->starts_at->format('H:i') . ($paid->staff ? ' with ' . $paid->staff->name : '') . '. Paid ' . $m($paid->price_pence) . ', thank you. We’ve emailed you the details.' : ''; @endphp
-          <h2 data-done-title>{{ ($paid && $paid->paid) ? 'You’re booked in' : '' }}</h2>
+          <h2 data-done-title>{{ ($paid && $paid->paid) ? __('You’re booked in') : '' }}</h2>
           <p data-done-msg>{{ $doneMsg }}</p>
-          @if ($members)<a class="btn btn-ghost" href="{{ route('public.account.login', $r) }}">See it in your account</a>@endif
+          @if ($members)<a class="btn btn-ghost" href="{{ route('public.account.login', $r) }}">{{ __('See it in your account') }}</a>@endif
         </div>
       </div>
       @if ($paid && ! $paid->paid)
-        <div class="bm-side" data-step="unpaid"><p class="notice notice-err">Your payment didn’t go through, so the booking isn’t confirmed. Please choose your time again.</p></div>
+        <div class="bm-side" data-step="unpaid"><p class="notice notice-err">{{ __('Your payment didn’t go through, so the booking isn’t confirmed. Please choose your time again.') }}</p></div>
       @endif
     </div>
   </div>
   @include('public.partials.legal-links')
-  <p class="powered">Bookings by <a href="{{ config('booksuite.site_url') }}" target="_blank" rel="noopener">BookSuite</a></p>
+  <p class="powered">{{ __('Bookings by') }} <a href="{{ config('booksuite.site_url') }}" target="_blank" rel="noopener">{{ __('BookSuite') }}</a></p>
 </div>
 <script>
 /* Booking the spa, golf, courts…: choose what, how many, the day (a week at a time) and a time, then check out. */

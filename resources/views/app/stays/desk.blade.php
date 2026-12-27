@@ -1,7 +1,7 @@
 @extends('layouts.app')
-@section('title', 'Front desk')
-@section('heading', 'Front desk')
-@section('actions')<a class="btn btn-ghost" href="{{ route('app.stays.print', [$restaurant, 'day' => $day->format('Y-m-d'), 'list' => 'arrivals']) }}" target="_blank">Print lists</a>@endsection
+@section('title', __('Front desk'))
+@section('heading', __('Front desk'))
+@section('actions')<a class="btn btn-ghost" href="{{ route('app.stays.print', [$restaurant, 'day' => $day->format('Y-m-d'), 'list' => 'arrivals']) }}" target="_blank">{{ __('Print lists') }}</a>@endsection
 @php
   $r = $restaurant; $m = fn ($p) => \App\Models\Booking::money((int) $p);
   $isToday = $day->format('Y-m-d') === $today->format('Y-m-d');
@@ -15,17 +15,17 @@
 @include('app.stays.nav')
 <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:14px">
   <div class="row" style="gap:6px;align-items:center">
-    <a class="btn btn-ghost btn-sm" href="{{ $q(['day' => $day->subDay()->format('Y-m-d')]) }}" aria-label="Day before">‹</a>
-    <b style="font-size:20px">{{ $isToday ? 'Today, ' : '' }}{{ $day->format(\App\Support\Region::fmt('l j F Y')) }}</b>
-    <a class="btn btn-ghost btn-sm" href="{{ $q(['day' => $day->addDay()->format('Y-m-d')]) }}" aria-label="Day after">›</a>
-    @unless ($isToday)<a class="btn btn-ghost btn-sm" href="{{ route('app.stays.desk', [$r, 'tab' => $tab]) }}">Today</a>@endunless
+    <a class="btn btn-ghost btn-sm" href="{{ $q(['day' => $day->subDay()->format('Y-m-d')]) }}" aria-label="{{ __('Day before') }}">‹</a>
+    <b style="font-size:20px">{{ $isToday ? __('Today, ') : '' }}{{ $day->format(\App\Support\Region::fmt('l j F Y')) }}</b>
+    <a class="btn btn-ghost btn-sm" href="{{ $q(['day' => $day->addDay()->format('Y-m-d')]) }}" aria-label="{{ __('Day after') }}">›</a>
+    @unless ($isToday)<a class="btn btn-ghost btn-sm" href="{{ route('app.stays.desk', [$r, 'tab' => $tab]) }}">{{ __('Today') }}</a>@endunless
   </div>
   <form method="get" class="row" style="gap:6px"><input type="hidden" name="tab" value="{{ $tab }}"><input type="date" name="day" value="{{ $day->format('Y-m-d') }}" onchange="this.form.submit()"></form>
 </div>
 
 <div class="desk-top">
   <div class="card desk-occ">
-    <h2 style="margin-bottom:6px">Rooms tonight</h2>
+    <h2 style="margin-bottom:6px">{{ __('Rooms tonight') }}</h2>
     <div class="row" style="gap:18px;align-items:center;flex-wrap:wrap">
       <svg viewBox="0 0 130 130" width="150" height="150" role="img" aria-label="{{ $occ['booked'] }} booked, {{ $occ['blocked'] }} blocked, {{ $occ['available'] }} available">
         @php $off = 0; @endphp
@@ -37,35 +37,35 @@
         <text x="65" y="82" text-anchor="middle" font-size="11" fill="#5b665d">occupied</text>
       </svg>
       <ul class="desk-key">
-        <li><i style="background:#3f6b52"></i><b>{{ $occ['booked'] }}</b> booked</li>
-        <li><i style="background:#c0822f"></i><b>{{ $occ['blocked'] }}</b> blocked or out of order</li>
-        <li><i style="background:#dfe7df"></i><b>{{ $occ['available'] }}</b> available</li>
-        <li class="muted">{{ $occ['total'] }} rooms in all</li>
+        <li><i style="background:#3f6b52"></i><b>{{ $occ['booked'] }}</b> {{ __('booked') }}</li>
+        <li><i style="background:#c0822f"></i><b>{{ $occ['blocked'] }}</b> {{ __('blocked or out of order') }}</li>
+        <li><i style="background:#dfe7df"></i><b>{{ $occ['available'] }}</b> {{ __('available') }}</li>
+        <li class="muted">{{ __(':v1 rooms in all', ['v1' => ($occ['total'])]) }}</li>
       </ul>
     </div>
   </div>
   <div class="desk-nums">
-    <a class="desk-num" href="{{ $q(['tab' => 'arrivals']) }}"><b>{{ $counts['arrivals'] }}</b><span>Arriving</span></a>
-    <a class="desk-num" href="{{ $q(['tab' => 'departures']) }}"><b>{{ $counts['departures'] }}</b><span>Leaving</span></a>
-    <a class="desk-num" href="{{ $q(['tab' => 'inhouse']) }}"><b>{{ $counts['inhouse'] }}</b><span>In house</span></a>
-    <a class="desk-num{{ $counts['overbookings'] ? ' warn' : '' }}" href="{{ $q(['tab' => 'overbookings']) }}"><b>{{ $counts['overbookings'] }}</b><span>To sort</span></a>
+    <a class="desk-num" href="{{ $q(['tab' => 'arrivals']) }}"><b>{{ $counts['arrivals'] }}</b><span>{{ __('Arriving') }}</span></a>
+    <a class="desk-num" href="{{ $q(['tab' => 'departures']) }}"><b>{{ $counts['departures'] }}</b><span>{{ __('Leaving') }}</span></a>
+    <a class="desk-num" href="{{ $q(['tab' => 'inhouse']) }}"><b>{{ $counts['inhouse'] }}</b><span>{{ __('In house') }}</span></a>
+    <a class="desk-num{{ $counts['overbookings'] ? ' warn' : '' }}" href="{{ $q(['tab' => 'overbookings']) }}"><b>{{ $counts['overbookings'] }}</b><span>{{ __('To sort') }}</span></a>
   </div>
 </div>
 
 <div class="card desk-msgs" style="margin-top:16px" data-deskmsgs>
   <div class="row" style="justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
-    <h2 style="margin:0">Messages @if ($waiting)<span class="tabcount warn" title="Need a reply">{{ $waiting }}</span>@endif</h2>
-    <a class="btn btn-ghost btn-sm" href="{{ route('app.inbox', $r) }}">Open the inbox</a>
+    <h2 style="margin:0">{{ __('Messages') }} @if ($waiting)<span class="tabcount warn" title="{{ __('Need a reply') }}">{{ $waiting }}</span>@endif</h2>
+    <a class="btn btn-ghost btn-sm" href="{{ route('app.inbox', $r) }}">{{ __('Open the inbox') }}</a>
   </div>
   @forelse ($messages as $c)
     @php $lm = $c->messages->first(); @endphp
     <a class="desk-msg{{ $c->needs_staff ? ' needs' : '' }}" href="{{ route('app.inbox', [$r, 'c' => $c->id]) }}">
-      <span class="desk-msg-who"><b>{{ $c->label() }}</b><small class="muted">{{ \App\Models\Conversation::CHANNELS[$c->channel] ?? $c->channel }}{{ $c->guest ? ' · guest profile' : '' }}</small></span>
-      <span class="desk-msg-text">{{ $lm ? ($lm->from === 'guest' ? '' : ($lm->from === 'ai' ? 'Assistant: ' : 'You: ')) . \Illuminate\Support\Str::limit($lm->body, 110) : '' }}</span>
-      <span class="desk-msg-when">@if ($c->needs_staff)<span class="pill pill-warn">Needs a reply</span>@endif<small class="muted">{{ $c->last_at?->timezone($r->timezone)->diffForHumans(short: true) }}</small></span>
+      <span class="desk-msg-who"><b>{{ $c->label() }}</b><small class="muted">{{ \App\Models\Conversation::CHANNELS[$c->channel] ?? $c->channel }}{{ $c->guest ? __(' · guest profile') : '' }}</small></span>
+      <span class="desk-msg-text">{{ $lm ? ($lm->from === 'guest' ? '' : ($lm->from === 'ai' ? __('Assistant: ') : __('You: '))) . \Illuminate\Support\Str::limit($lm->body, 110) : '' }}</span>
+      <span class="desk-msg-when">@if ($c->needs_staff)<span class="pill pill-warn">{{ __('Needs a reply') }}</span>@endif<small class="muted">{{ $c->last_at?->timezone($r->timezone)->diffForHumans(short: true) }}</small></span>
     </a>
   @empty
-    <p class="muted" style="margin:10px 0 0">No messages waiting. Website chats, texts and emails from guests show here as they come in.</p>
+    <p class="muted" style="margin:10px 0 0">{{ __('No messages waiting. Website chats, texts and emails from guests show here as they come in.') }}</p>
   @endforelse
 </div>
 
@@ -76,14 +76,14 @@
   @else
   <div style="overflow-x:auto">
   <table class="dtable desk-table">
-    <tr><th style="text-align:left">Guest</th><th style="text-align:left">Room</th><th style="text-align:left">Dates</th><th style="text-align:right">Guests</th><th style="text-align:right">To pay</th><th style="text-align:left">{{ $tab === 'overbookings' ? 'Problem' : 'Status' }}</th><th></th></tr>
+    <tr><th style="text-align:left">{{ __('Guest') }}</th><th style="text-align:left">{{ __('Room') }}</th><th style="text-align:left">{{ __('Dates') }}</th><th style="text-align:right">{{ __('Guests') }}</th><th style="text-align:right">{{ __('To pay') }}</th><th style="text-align:left">{{ $tab === 'overbookings' ? __('Problem') : __('Status') }}</th><th></th></tr>
     @foreach ($list as $s)
       <tr>
-        <td><a href="{{ route('app.stays.show', [$r, $s]) }}"><b>{{ $s->name }}</b></a>@if ($s->eta && $tab === 'arrivals')<br><small class="muted">Arriving about {{ $s->eta }}</small>@endif @if ($s->special || $s->requests)<br><small class="muted">{{ \Illuminate\Support\Str::limit(implode(' · ', array_filter(array_merge((array) $s->special, [$s->requests]))), 70) }}</small>@endif</td>
+        <td><a href="{{ route('app.stays.show', [$r, $s]) }}"><b>{{ $s->name }}</b></a>@if ($s->eta && $tab === 'arrivals')<br><small class="muted">{{ __('Arriving about :v1', ['v1' => ($s->eta)]) }}</small>@endif @if ($s->special || $s->requests)<br><small class="muted">{{ \Illuminate\Support\Str::limit(implode(' · ', array_filter(array_merge((array) $s->special, [$s->requests]))), 70) }}</small>@endif</td>
         <td>{{ $s->unit?->name ?? '—' }}<br><small class="muted">{{ $s->type?->name }}</small></td>
-        <td>{{ $s->arrival->format(\App\Support\Region::fmt('j M')) }} – {{ $s->departure->format(\App\Support\Region::fmt('j M')) }}<br><small class="muted">{{ $s->nightCount() }} night{{ $s->nightCount() === 1 ? '' : 's' }}</small></td>
+        <td>{{ $s->arrival->format(\App\Support\Region::fmt('j M')) }} – {{ $s->departure->format(\App\Support\Region::fmt('j M')) }}<br><small class="muted">{{ $s->nightCount() }} {{ $s->nightCount() === 1 ? 'night' : 'nights' }}</small></td>
         <td align="right">{{ $s->guests() }}{{ $s->pets ? ' + ' . $s->pets . ' dog' . ($s->pets > 1 ? 's' : '') : '' }}</td>
-        <td align="right">{{ $s->balance() > 0 ? $m($s->balance()) : 'Paid' }}</td>
+        <td align="right">{{ $s->balance() > 0 ? $m($s->balance()) : __('Paid') }}</td>
         <td>@if ($tab === 'overbookings')<span class="pill pill-warn">{{ $s->problem }}</span>@else<span class="pill">{{ \App\Models\Stay::STATUSES[$s->status] ?? $s->status }}</span>@endif</td>
         <td align="right" class="desk-act">
           @if (in_array($tab, ['arrivals', 'overbookings'], true) && (! $s->stay_unit_id || $tab === 'overbookings'))
@@ -91,16 +91,16 @@
             @if ($opts->isNotEmpty())
               <form method="post" action="{{ route('app.stays.assign', [$r, $s]) }}" class="row" style="gap:6px;justify-content:flex-end">@csrf
                 <select name="unit" aria-label="Room for {{ $s->name }}">@foreach ($opts as $u)<option value="{{ $u->id }}">{{ $u->name }}{{ $u->stay_type_id !== $s->stay_type_id ? ' (' . $u->type->name . ')' : '' }}</option>@endforeach</select>
-                <button class="btn btn-primary btn-sm">Assign</button>
+                <button class="btn btn-primary btn-sm">{{ __('Assign') }}</button>
               </form>
-            @else<small class="muted">No room free for those nights</small>@endif
+            @else<small class="muted">{{ __('No room free for those nights') }}</small>@endif
           @elseif ($tab === 'arrivals' && $s->status === 'confirmed' && $s->arrival->format('Y-m-d') <= $today->format('Y-m-d'))
-            <form method="post" action="{{ route('app.stays.status', [$r, $s]) }}">@csrf<input type="hidden" name="do" value="check_in"><button class="btn btn-primary btn-sm">Check in</button></form>
+            <form method="post" action="{{ route('app.stays.status', [$r, $s]) }}">@csrf<input type="hidden" name="do" value="check_in"><button class="btn btn-primary btn-sm">{{ __('Check in') }}</button></form>
           @elseif (in_array($tab, ['departures', 'inhouse'], true) && $s->status === 'checked_in')
-            @if ($s->balance() > 0)<a class="btn btn-ghost btn-sm" href="{{ route('app.stays.show', [$r, $s]) }}#bill">Settle bill</a>
-            @else<form method="post" action="{{ route('app.stays.status', [$r, $s]) }}">@csrf<input type="hidden" name="do" value="check_out"><button class="btn btn-primary btn-sm">Check out</button></form>@endif
+            @if ($s->balance() > 0)<a class="btn btn-ghost btn-sm" href="{{ route('app.stays.show', [$r, $s]) }}#bill">{{ __('Settle bill') }}</a>
+            @else<form method="post" action="{{ route('app.stays.status', [$r, $s]) }}">@csrf<input type="hidden" name="do" value="check_out"><button class="btn btn-primary btn-sm">{{ __('Check out') }}</button></form>@endif
           @else
-            <a class="btn btn-ghost btn-sm" href="{{ route('app.stays.show', [$r, $s]) }}">Open</a>
+            <a class="btn btn-ghost btn-sm" href="{{ route('app.stays.show', [$r, $s]) }}">{{ __('Open') }}</a>
           @endif
         </td>
       </tr>
@@ -112,14 +112,14 @@
 
 <div class="card" style="margin-top:16px">
   <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px">
-    <h2 style="margin:0">Forecast</h2>
+    <h2 style="margin:0">{{ __('Forecast') }}</h2>
     <nav class="tabs" style="margin:0">@foreach ([7 => '7 days', 14 => '14 days', 30 => '30 days'] as $k => $l)<a class="{{ $span === $k ? 'on' : '' }}" href="{{ $q(['span' => $k]) }}">{{ $l }}</a>@endforeach</nav>
   </div>
   <div class="stats" style="margin:14px 0">
-    <div class="stat stat-1"><b>{{ $total['occupancy'] }}%</b><span>Occupancy · {{ $total['sold'] }} of {{ $total['available'] }} room nights</span></div>
-    <div class="stat stat-2"><b>{{ $m($total['revenue']) }}</b><span>Room income on the books</span></div>
-    <div class="stat stat-3"><b>{{ $m($total['adr']) }}</b><span>Average price a night (ADR)</span></div>
-    <div class="stat stat-4"><b>{{ $m($total['revpar']) }}</b><span>Income per room per night (RevPAR)</span></div>
+    <div class="stat stat-1"><b>{{ $total['occupancy'] }}%</b><span>{{ __('Occupancy · :v1 of :v2 room nights', ['v1' => ($total['sold']), 'v2' => ($total['available'])]) }}</span></div>
+    <div class="stat stat-2"><b>{{ $m($total['revenue']) }}</b><span>{{ __('Room income on the books') }}</span></div>
+    <div class="stat stat-3"><b>{{ $m($total['adr']) }}</b><span>{{ __('Average price a night (ADR)') }}</span></div>
+    <div class="stat stat-4"><b>{{ $m($total['revpar']) }}</b><span>{{ __('Income per room per night (RevPAR)') }}</span></div>
   </div>
   @php
     $W = 900; $H = 170; $pad = 42; $n = count($forecast); $bw = ($W - $pad) / max(1, $n);
@@ -138,13 +138,13 @@
   </svg>
   <div style="overflow-x:auto;margin-top:10px">
   <table class="dtable desk-fc">
-    <tr><th style="text-align:left">Night</th><th style="text-align:right">Occupancy</th><th style="text-align:right">Room nights</th><th style="text-align:right">ADR</th><th style="text-align:right">RevPAR</th><th style="text-align:right">Room income</th></tr>
+    <tr><th style="text-align:left">{{ __('Night') }}</th><th style="text-align:right">{{ __('Occupancy') }}</th><th style="text-align:right">{{ __('Room nights') }}</th><th style="text-align:right">{{ __('ADR') }}</th><th style="text-align:right">{{ __('RevPAR') }}</th><th style="text-align:right">{{ __('Room income') }}</th></tr>
     @foreach ($forecast as $f)
       <tr><td><a href="{{ route('app.stays.desk', [$r, 'day' => $f['date']->format('Y-m-d'), 'span' => $span]) }}">{{ $f['date']->format(\App\Support\Region::fmt('D j M')) }}</a></td><td align="right">{{ $f['occupancy'] }}%</td><td align="right">{{ $f['sold'] }} / {{ $f['available'] }}</td><td align="right">{{ $f['sold'] ? $m($f['adr']) : '—' }}</td><td align="right">{{ $m($f['revpar']) }}</td><td align="right">{{ $m($f['revenue']) }}</td></tr>
     @endforeach
   </table>
   </div>
-  <p class="muted" style="font-size:12.5px;margin-bottom:0">Counts confirmed stays only. Nights from Airbnb, Booking.com or Vrbo show as booked on the calendar, but their prices stay with those sites.</p>
+  <p class="muted" style="font-size:12.5px;margin-bottom:0">{{ __('Counts confirmed stays only. Nights from Airbnb, Booking.com or Vrbo show as booked on the calendar, but their prices stay with those sites.') }}</p>
 </div>
 <script>
 // New messages appear without reloading: the panel is fetched again every minute.

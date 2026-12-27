@@ -4,9 +4,9 @@
 <section class="x-sec x-tint" id="try-it">
   <div class="x-wrap x-demo-wrap">
     <div class="x-demo-intro">
-      <span class="x-try">Try it</span>
-      <h2>See the difference</h2>
-      <p class="x-sub">Switch between the old way and BookSuite to see how the same moment plays out.</p>
+      <span class="x-try">{{ __('Try it') }}</span>
+      <h2>{{ __('See the difference') }}</h2>
+      <p class="x-sub">{{ __('Switch between the old way and BookSuite to see how the same moment plays out.') }}</p>
       <div class="x-demo-result" data-demo-result>
         <span>{{ $D['result'][0] }}</span>
         <b data-res-old hidden>{{ $D['result'][1] }}</b><b data-res-new>{{ $D['result'][2] }}</b>
@@ -15,9 +15,9 @@
     <div class="x-demo" data-demo>
       <div class="x-demo-head">
         <p class="x-demo-scn">{{ $D['scenario'] }}</p>
-        <div class="x-demo-seg" role="tablist" aria-label="Compare">
+        <div class="x-demo-seg" role="tablist" aria-label="{{ __('Compare') }}">
           <button type="button" role="tab" data-mode="old" aria-selected="false">{{ \App\Support\Demos::OLD_LABEL }}</button>
-          <button type="button" role="tab" data-mode="new" aria-selected="true" class="on">With BookSuite</button>
+          <button type="button" role="tab" data-mode="new" aria-selected="true" class="on">{{ __('With BookSuite') }}</button>
         </div>
       </div>
       <div class="x-demo-card">
@@ -38,7 +38,7 @@
           </div>
         @endisset
       </div>
-      <button type="button" class="x-demo-replay" data-replay>↻ Play again</button>
+      <button type="button" class="x-demo-replay" data-replay>{{ __('↻ Play again') }}</button>
     </div>
   </div>
 </section>

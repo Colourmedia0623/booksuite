@@ -8,19 +8,19 @@
   @if ($hasAny)
     <div class="pset-grid">
       @if ($main)
-        <label class="pset-tile"><img src="{{ $main }}" alt=""><span class="pset-main">Main</span><span class="pset-rm"><input type="checkbox" name="remove_photo" value="1"> Remove</span></label>
+        <label class="pset-tile"><img src="{{ $main }}" alt=""><span class="pset-main">{{ __('Main') }}</span><span class="pset-rm"><input type="checkbox" name="remove_photo" value="1"> {{ __('Remove') }}</span></label>
       @endif
       @foreach ($extras as [$key, $url])
-        <label class="pset-tile"><img src="{{ $url }}" alt="" loading="lazy"><span class="pset-rm"><input type="checkbox" name="remove_photos[]" value="{{ $key }}"> Remove</span></label>
+        <label class="pset-tile"><img src="{{ $url }}" alt="" loading="lazy"><span class="pset-rm"><input type="checkbox" name="remove_photos[]" value="{{ $key }}"> {{ __('Remove') }}</span></label>
       @endforeach
     </div>
   @endif
   <label class="pset-drop">
     <input type="file" name="photos[]" accept="image/jpeg,image/png,image/webp,image/avif,image/heic,image/heif" multiple data-pset-input>
-    <b>+ Add photos</b> <span class="muted">choose several at once (up to 12) · JPEG, PNG, WebP, AVIF or HEIC, up to 8 MB each</span>
+    <b>{{ __('+ Add photos') }}</b> <span class="muted">{{ __('choose several at once (up to 12) · JPEG, PNG, WebP, AVIF or HEIC, up to 8 MB each') }}</span>
   </label>
   <div class="pset-grid pset-new" data-pset-new hidden></div>
-  <p class="muted" style="font-size:12.5px;margin:6px 0 0">{{ $hasAny ? 'The first picture is the main one. New photos are added after the ones you have; if you remove the main one, the next becomes the main.' : 'The first photo you choose becomes the main one.' }}</p>
+  <p class="muted" style="font-size:12.5px;margin:6px 0 0">{{ $hasAny ? __('The first picture is the main one. New photos are added after the ones you have; if you remove the main one, the next becomes the main.') : __('The first photo you choose becomes the main one.') }}</p>
 </div>
 @once
 <script>

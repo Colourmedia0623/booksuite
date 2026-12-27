@@ -6,15 +6,15 @@
 <meta name="robots" content="noindex">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{{ asset('assets/kiosk.css') }}?v={{ @filemtime(public_path('assets/kiosk.css')) }}">
-<title>Orders · {{ $r->name }}</title>
+<title>{{ __('Orders · :v1', ['v1' => ($r->name)]) }}</title>
 <style>:root { {!! $r->widgetVars() !!} }</style>
 </head>
 <body>
 <div class="ks" data-feed="{{ route('public.kiosk.screen', $token) }}">
   <header class="ks-head">@if ($logo)<img src="{{ $logo }}" alt="">@endif {{ $r->name }}</header>
   <div class="ks-cols">
-    <section class="ks-col"><h2>Being prepared</h2><div class="ks-nums" data-col="preparing">@foreach ($data['preparing'] as $n)<span>{{ $n }}</span>@endforeach</div></section>
-    <section class="ks-col"><h2>Ready to collect</h2><div class="ks-nums" data-col="ready">@foreach ($data['ready'] as $n)<span>{{ $n }}</span>@endforeach</div></section>
+    <section class="ks-col"><h2>{{ __('Being prepared') }}</h2><div class="ks-nums" data-col="preparing">@foreach ($data['preparing'] as $n)<span>{{ $n }}</span>@endforeach</div></section>
+    <section class="ks-col"><h2>{{ __('Ready to collect') }}</h2><div class="ks-nums" data-col="ready">@foreach ($data['ready'] as $n)<span>{{ $n }}</span>@endforeach</div></section>
   </div>
 </div>
 <script>

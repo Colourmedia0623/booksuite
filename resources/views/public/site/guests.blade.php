@@ -1,5 +1,5 @@
 @extends('layouts.site')
-@section('title', 'Guests: online bookings, reminders, deposits and waitlist · BookSuite')
+@section('title', __('Guests: online bookings, reminders, deposits and waitlist · BookSuite'))
 @section('description', 'Take bookings on your website, Google and Instagram, cut no-shows with reminders and deposits, and fill cancellations from a waitlist. No fee per booking.')
 @section('content')
 @include('public.site.pillar', ['P' => [

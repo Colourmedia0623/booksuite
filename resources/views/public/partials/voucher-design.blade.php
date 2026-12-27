@@ -38,13 +38,13 @@
         @switch($b['type'])
           @case('logo')@if ($VD['logo'])<img class="vd-logo" src="{{ $VD['logo'] }}" alt="{{ $r->name }}">@endif @break
           @case('photo')@if ($vl !== 'split' && $vPhoto && ! $loop->first)<img class="vd-photo" style="border-radius:8px" src="{{ $VD['photo'] }}" alt="">@endif @break
-          @case('title')<div class="vd-title">{{ $b['text'] ?: 'Gift voucher' }}</div>@break
-          @case('value')<div class="vd-value">{{ $v->label() }}</div>@if ($v->title)<div class="vd-small">Worth {{ $v->value() }}</div>@endif @break
-          @case('names')@if ($v->recipient_name)<div class="vd-names">For {{ $v->recipient_name }}@if ($v->buyer_name), from {{ $v->buyer_name }}@endif</div>@endif @break
+          @case('title')<div class="vd-title">{{ $b['text'] ?: __('Gift voucher') }}</div>@break
+          @case('value')<div class="vd-value">{{ $v->label() }}</div>@if ($v->title)<div class="vd-small">{{ __('Worth :v1', ['v1' => ($v->value())]) }}</div>@endif @break
+          @case('names')@if ($v->recipient_name)<div class="vd-names">{{ __('For :v1', ['v1' => ($v->recipient_name)]) }}@if ($v->buyer_name){{ __(', from :v1', ['v1' => ($v->buyer_name)]) }}@endif</div>@endif @break
           @case('message')@if ($v->message)<div class="vd-msg">“{{ $v->message }}”</div>@endif @break
-          @case('code')<div class="vd-code">{{ $v->code }}</div>@if ($v->status !== 'active' || $v->balance_pence !== $v->value_pence)<div class="vd-small">{{ $v->statusLabel() }}@if ($v->status === 'active') · {{ $v->balance() }} left @endif</div>@endif @break
-          @case('qr')<div class="vd-qr" data-qr="{{ $v->code }}" title="Staff can scan this to find the voucher"></div>@break
-          @case('expiry')<div class="vd-small">Valid until {{ $v->expires_on->format(\App\Support\Region::fmt('j F Y')) }}</div>@break
+          @case('code')<div class="vd-code">{{ $v->code }}</div>@if ($v->status !== 'active' || $v->balance_pence !== $v->value_pence)<div class="vd-small">{{ $v->statusLabel() }}@if ($v->status === 'active') {{ __('· :v1 left', ['v1' => ($v->balance())]) }} @endif</div>@endif @break
+          @case('qr')<div class="vd-qr" data-qr="{{ $v->code }}" title="{{ __('Staff can scan this to find the voucher') }}"></div>@break
+          @case('expiry')<div class="vd-small">{{ __('Valid until :v1', ['v1' => ($v->expires_on->format(\App\Support\Region::fmt('j F Y')))]) }}</div>@break
           @case('terms')@if (trim((string) $b['text']) !== '')<div class="vd-small">{{ $b['text'] }}</div>@endif @break
           @case('contact')<div class="vd-small">{{ $r->name }} · {{ collect([$r->address, $r->town, $r->postcode])->filter()->implode(', ') }}@if ($r->phone) · {{ $r->phone }}@endif</div>@break
           @case('note')@if (trim((string) $b['text']) !== '')<div class="vd-small">{{ $b['text'] }}</div>@endif @break

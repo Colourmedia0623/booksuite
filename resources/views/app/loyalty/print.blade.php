@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>{{ $x['name'] }} cards · {{ $restaurant->name }}</title>
+<title>{{ __(':v1 cards · :v2', ['v1' => ($x['name']), 'v2' => ($restaurant->name)]) }}</title>
 <style>
   @page { size: A4; margin: 12mm 10mm; }
   * { box-sizing: border-box; }
@@ -29,7 +29,7 @@
 </style>
 </head>
 <body>
-<div class="bar"><span>{{ $cards->count() }} card{{ $cards->count() === 1 ? '' : 's' }} for {{ $restaurant->name }}. Print on card, cut along the dashed lines.</span><button type="button" onclick="window.print()">Print</button></div>
+<div class="bar"><span>{{ __(':v1 :v2 for :v3. Print on card, cut along the dashed lines.', ['v1' => ($cards->count()), 'v2' => ($cards->count() === 1 ? 'card' : 'cards'), 'v3' => ($restaurant->name)]) }}</span><button type="button" onclick="window.print()">{{ __('Print') }}</button></div>
 @php $cols = $x['stamps_needed'] + 1 > 10 ? (int) ceil(($x['stamps_needed'] + 1) / 2) : $x['stamps_needed'] + 1; @endphp
 <div class="sheet">
   @foreach ($cards as $c)
@@ -41,7 +41,7 @@
       @else
         <div class="lc-pts">{{ $summary }}</div>
       @endif
-      <div class="lc-foot"><span>{{ $x['stamps'] ? 'Collect ' . $x['stamps_needed'] . ' stamps: ' . ($x['stamp_reward'] === 'item' ? $x['stamp_reward_text'] : \App\Models\Booking::money($x['stamp_reward_pence'], $restaurant) . ' off') : 'Show this card when you pay' }}</span><span class="lc-code">{{ $c->shownCode() }}</span></div>
+      <div class="lc-foot"><span>{{ $x['stamps'] ? 'Collect ' . $x['stamps_needed'] . ' stamps: ' . ($x['stamp_reward'] === 'item' ? $x['stamp_reward_text'] : \App\Models\Booking::money($x['stamp_reward_pence'], $restaurant) . ' off') : __('Show this card when you pay') }}</span><span class="lc-code">{{ $c->shownCode() }}</span></div>
     </div>
   @endforeach
 </div>

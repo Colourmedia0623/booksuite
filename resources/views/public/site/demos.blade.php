@@ -1,12 +1,12 @@
 @extends('layouts.site')
-@section('title', 'Live demos · BookSuite')
+@section('title', __('Live demos · BookSuite'))
 @section('description', 'Try every part of BookSuite as your customers would: table bookings, online ordering, shops and hampers, rooms, holiday lets, weddings, spa, golf and more.')
 @section('content')
 @php $site = config('booksuite.site_url'); @endphp
 <div class="page-head x-banner center" style="{{ \App\Support\SiteImages::banner('banner-pricing', 'home-cta') }}">
-  <p class="eyebrow">Live demos</p>
-  <h1>Try it as your customers would.</h1>
-  <p class="sub">Every page below is a real BookSuite page from one of our demo businesses. Book a table, fill a hamper or search for a room. Payments are in test mode, so nothing is ever charged.</p>
+  <p class="eyebrow">{{ __('Live demos') }}</p>
+  <h1>{{ __('Try it as your customers would.') }}</h1>
+  <p class="sub">{{ __('Every page below is a real BookSuite page from one of our demo businesses. Book a table, fill a hamper or search for a room. Payments are in test mode, so nothing is ever charged.') }}</p>
 </div>
 <section class="section" style="padding-top:24px">
   <div class="dm-grid">
@@ -20,18 +20,18 @@
         @if ($d['pages'])
           <ul class="dm-list">
             @foreach ($d['pages'] as $pg)
-              <li><a href="{{ $pg[1] }}" target="_blank" rel="noopener"><span>{{ $pg[0] }}@if (! empty($pg[2]))<small class="dm-at"> at {{ $pg[2] }}</small>@endif</span><i aria-hidden="true">↗</i></a></li>
+              <li><a href="{{ $pg[1] }}" target="_blank" rel="noopener"><span>{{ $pg[0] }}@if (! empty($pg[2]))<small class="dm-at"> {{ __('at :v1', ['v1' => ($pg[2])]) }}</small>@endif</span><i aria-hidden="true">↗</i></a></li>
             @endforeach
           </ul>
-          <p class="dm-biz">Demo business: {{ $d['biz']->name }}</p>
+          <p class="dm-biz">{{ __('Demo business: :v1', ['v1' => ($d['biz']->name)]) }}</p>
         @else
-          <p class="dm-soon">A live demo is on its way. <a href="{{ $site }}/contact">Book a demo</a> and we’ll show you round.</p>
+          <p class="dm-soon">{{ __('A live demo is on its way.') }} <a href="{{ $site }}/contact">{{ __('Book a demo') }}</a> {{ __('and we’ll show you round.') }}</p>
         @endif
-        <a class="dm-more" href="{{ $site }}/modules/{{ $slug }}">About {{ $m['name'] }} →</a>
+        <a class="dm-more" href="{{ $site }}/modules/{{ $slug }}">{{ __('About :v1 →', ['v1' => ($m['name'])]) }}</a>
       </article>
     @endforeach
   </div>
-  <p class="center" style="margin-top:28px"><a class="s2-pill s2-pill-light" href="{{ config('booksuite.app_url') }}/signup">Start a free trial</a> <a class="s2-pill s2-pill-line" href="{{ $site }}/contact">Book a demo</a></p>
+  <p class="center" style="margin-top:28px"><a class="s2-pill s2-pill-light" href="{{ config('booksuite.app_url') }}/signup">{{ __('Start a free trial') }}</a> <a class="s2-pill s2-pill-line" href="{{ $site }}/contact">{{ __('Book a demo') }}</a></p>
 </section>
 <style>
 .dm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 20px; align-items: start; }

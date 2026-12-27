@@ -1,26 +1,26 @@
 @extends('layouts.app')
-@section('title', 'Guests')
-@section('heading', 'Guests')
+@section('title', __('Guests'))
+@section('heading', __('Guests'))
 @section('actions')
-  @if (auth()->user()->can_($restaurant, 'manager'))<a class="btn btn-ghost" href="{{ route('app.guests.export', [$restaurant] + request()->query()) }}">@include('partials.icon', ['name' => 'download']) Export CSV</a>@endif
+  @if (auth()->user()->can_($restaurant, 'manager'))<a class="btn btn-ghost" href="{{ route('app.guests.export', [$restaurant] + request()->query()) }}">@include('partials.icon', ['name' => 'download']) {{ __('Export CSV') }}</a>@endif
 @endsection
 @section('content')
 <div class="segchips">
-  <a class="{{ $segment === '' && count($f) === 0 ? 'on' : '' }}" href="{{ route('app.guests', $restaurant) }}">Everyone</a>
+  <a class="{{ $segment === '' && count($f) === 0 ? 'on' : '' }}" href="{{ route('app.guests', $restaurant) }}">{{ __('Everyone') }}</a>
   @foreach (\App\Services\GuestSegments::PRESETS as $k => [$label, $x])<a class="{{ $segment === $k ? 'on' : '' }}" href="{{ route('app.guests', [$restaurant, 'segment' => $k]) }}">{{ $label }}</a>@endforeach
 </div>
 <form class="card" method="get" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding:14px">
   @if ($segment)<input type="hidden" name="segment" value="{{ $segment }}">@endif
-  <div style="position:relative;flex:1;min-width:220px"><input class="input" name="q" value="{{ $q }}" placeholder="Search name, email or phone"></div>
-  <select class="input" name="tag" style="width:auto"><option value="">All tags</option>@foreach (\App\Models\Guest::TAGS as $t)<option @selected($tag === $t)>{{ $t }}</option>@endforeach</select>
-  <select class="input" name="source" style="width:auto"><option value="">Booked any way</option>@foreach (\App\Models\Booking::SOURCES as $k => $l)<option value="{{ $k }}" @selected(($f['source'] ?? '') === $k)>Booked via {{ $l }}</option>@endforeach</select>
-  <select class="input" name="recent" style="width:auto"><option value="">Any time</option>@foreach ([30 => 'Here in the last 30 days', 90 => 'Here in the last 3 months', 365 => 'Here in the last year'] as $k => $l)<option value="{{ $k }}" @selected((int) ($f['recent'] ?? 0) === $k)>{{ $l }}</option>@endforeach</select>
-  <button class="btn btn-primary">Search</button>
-  <span class="muted">{{ number_format($found) }} of {{ number_format($total) }} guests</span>
+  <div style="position:relative;flex:1;min-width:220px"><input class="input" name="q" value="{{ $q }}" placeholder="{{ __('Search name, email or phone') }}"></div>
+  <select class="input" name="tag" style="width:auto"><option value="">{{ __('All tags') }}</option>@foreach (\App\Models\Guest::TAGS as $t)<option @selected($tag === $t)>{{ $t }}</option>@endforeach</select>
+  <select class="input" name="source" style="width:auto"><option value="">{{ __('Booked any way') }}</option>@foreach (\App\Models\Booking::SOURCES as $k => $l)<option value="{{ $k }}" @selected(($f['source'] ?? '') === $k)>{{ __('Booked via :v1', ['v1' => ($l)]) }}</option>@endforeach</select>
+  <select class="input" name="recent" style="width:auto"><option value="">{{ __('Any time') }}</option>@foreach ([30 => 'Here in the last 30 days', 90 => 'Here in the last 3 months', 365 => 'Here in the last year'] as $k => $l)<option value="{{ $k }}" @selected((int) ($f['recent'] ?? 0) === $k)>{{ $l }}</option>@endforeach</select>
+  <button class="btn btn-primary">{{ __('Search') }}</button>
+  <span class="muted">{{ __(':v1 of :v2 guests', ['v1' => (number_format($found)), 'v2' => (number_format($total))]) }}</span>
 </form>
 <div class="card" style="margin-top:16px;padding:8px">
   <table class="dtable">
-    <thead><tr><th>Guest</th><th>Tags</th><th>Visits</th><th>Stays</th><th>No-shows</th><th>Last visit</th></tr></thead>
+    <thead><tr><th>{{ __('Guest') }}</th><th>{{ __('Tags') }}</th><th>{{ __('Visits') }}</th><th>{{ __('Stays') }}</th><th>{{ __('No-shows') }}</th><th>{{ __('Last visit') }}</th></tr></thead>
     <tbody>
       @forelse ($guests as $g)
         <tr onclick="location.href='{{ route('app.guests.show', [$restaurant, $g]) }}'" style="cursor:pointer">
@@ -32,7 +32,7 @@
           <td>{{ $g->last_visit_at?->format(\App\Support\Region::fmt('j M Y')) ?? '—' }}</td>
         </tr>
       @empty
-        <tr><td colspan="6" class="muted" style="padding:30px;text-align:center">No guests yet. Everyone who books is added here automatically.</td></tr>
+        <tr><td colspan="6" class="muted" style="padding:30px;text-align:center">{{ __('No guests yet. Everyone who books is added here automatically.') }}</td></tr>
       @endforelse
     </tbody>
   </table>

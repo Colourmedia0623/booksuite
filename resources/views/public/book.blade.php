@@ -102,7 +102,7 @@
     </div>
   </div>
   @include('public.partials.legal-links')
-  <p class="powered">{{ __('Bookings by') }} <a href="{{ config('booksuite.site_url') }}" target="_blank" rel="noopener">BookSuite</a></p>
+  <p class="powered">{{ __('Bookings by') }} <a href="{{ config('booksuite.site_url') }}" target="_blank" rel="noopener">{{ __('BookSuite') }}</a></p>
 </div>
 @endif
 @endsection

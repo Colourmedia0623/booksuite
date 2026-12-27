@@ -1,31 +1,31 @@
 @extends('layouts.app')
-@section('title', 'Your pages')
-@section('heading', 'Your pages')
+@section('title', __('Your pages'))
+@section('heading', __('Your pages'))
 @php $r = $restaurant; @endphp
 @section('content')
 <div style="max-width:1040px">
-  <p class="muted" style="margin-top:0;max-width:820px">Every page your customers use, for each part of BookSuite you have. Open one to see it as a customer does, or copy its link for your website, emails, social media or a QR code. <b>See the demo</b> opens a demo business’s version, to show someone how it works.</p>
+  <p class="muted" style="margin-top:0;max-width:820px">{{ __('Every page your customers use, for each part of BookSuite you have. Open one to see it as a customer does, or copy its link for your website, emails, social media or a QR code.') }} <b>{{ __('See the demo') }}</b> {{ __('opens a demo business’s version, to show someone how it works.') }}</p>
   @if (session('status'))<p class="notice">{{ session('status') }}</p>@endif
 
   @php $gl = \App\Support\PublicPages::google($r); @endphp
   @if ($gl)
     <section class="card yp-google" id="google">
-      <h2 class="yp-h">@include('partials.icon', ['name' => 'globe']) Put your booking links on Google</h2>
-      <p class="muted yp-about">When people find {{ $r->name }} on Google Search or Maps, these links give them buttons to book or order with you directly: no fees, and the bookings land in BookSuite.</p>
+      <h2 class="yp-h">@include('partials.icon', ['name' => 'globe']) {{ __('Put your booking links on Google') }}</h2>
+      <p class="muted yp-about">{{ __('When people find :v1 on Google Search or Maps, these links give them buttons to book or order with you directly: no fees, and the bookings land in BookSuite.', ['v1' => ($r->name)]) }}</p>
       <ol class="yp-steps">
-        <li>On your phone or computer, sign in to the Google account that manages your business, then search Google for <b>{{ $r->name }}</b>{{ $r->town ? ' ' . $r->town : '' }}. Your business profile appears with editing buttons.</li>
-        <li>Choose <b>Edit profile</b>, then <b>Contact</b>. (On a phone: <b>Edit profile</b>, then scroll to the links.) Some businesses see a separate <b>Bookings</b> button instead.</li>
-        <li>Paste each link below into the box Google names, and press <b>Save</b>. Google may take a few days to check the change.</li>
+        <li>{{ __('On your phone or computer, sign in to the Google account that manages your business, then search Google for') }} <b>{{ $r->name }}</b>{{ __(':v1. Your business profile appears with editing buttons.', ['v1' => ($r->town ? ' ' . $r->town : '')]) }}</li>
+        <li>{{ __('Choose') }} <b>{{ __('Edit profile') }}</b>{{ __(', then') }} <b>{{ __('Contact') }}</b>{{ __('. (On a phone:') }} <b>{{ __('Edit profile') }}</b>{{ __(', then scroll to the links.) Some businesses see a separate') }} <b>{{ __('Bookings') }}</b> {{ __('button instead.') }}</li>
+        <li>{{ __('Paste each link below into the box Google names, and press') }} <b>{{ __('Save') }}</b>{{ __('. Google may take a few days to check the change.') }}</li>
       </ol>
       <ul class="yp-list">
         @foreach ($gl as [$box, $what, $url])
           <li>
             <div class="yp-name"><b>{{ $box }}</b><span class="yp-note" style="background:none;padding:0;color:inherit">{{ $what }}</span><span class="yp-url">{{ preg_replace('#^https?://#', '', $url) }}</span></div>
-            <div class="yp-acts"><button type="button" class="btn btn-ghost btn-sm" data-copy="{{ $url }}">Copy link</button></div>
+            <div class="yp-acts"><button type="button" class="btn btn-ghost btn-sm" data-copy="{{ $url }}">{{ __('Copy link') }}</button></div>
           </li>
         @endforeach
       </ul>
-      <p class="muted" style="font-size:13px;margin:10px 0 0">If Google already shows a booking button from another company, you can choose BookSuite’s link as the one it uses, in the same place. Don’t have a Google business profile yet? Create one free at business.google.com.</p>
+      <p class="muted" style="font-size:13px;margin:10px 0 0">{{ __('If Google already shows a booking button from another company, you can choose BookSuite’s link as the one it uses, in the same place. Don’t have a Google business profile yet? Create one free at business.google.com.') }}</p>
     </section>
   @endif
 
@@ -39,7 +39,7 @@
             @foreach ($m['pages'] as $pg)
               <li>
                 <div class="yp-name"><b>{{ $pg[0] }}</b>@if (! empty($pg[2]))<span class="yp-note">{{ $pg[2] }}</span>@endif<span class="yp-url">{{ preg_replace('#^https?://#', '', $pg[1]) }}</span></div>
-                <div class="yp-acts"><button type="button" class="btn btn-ghost btn-sm" data-copy="{{ $pg[1] }}">Copy link</button><a class="btn btn-sm" href="{{ $pg[1] }}" target="_blank" rel="noopener">Open ↗</a></div>
+                <div class="yp-acts"><button type="button" class="btn btn-ghost btn-sm" data-copy="{{ $pg[1] }}">{{ __('Copy link') }}</button><a class="btn btn-sm" href="{{ $pg[1] }}" target="_blank" rel="noopener">{{ __('Open ↗') }}</a></div>
               </li>
             @endforeach
           </ul>
@@ -49,31 +49,31 @@
         @endif
         @if (! empty($demoPages[$key]['pages']))
           <div class="yp-demo">
-            <span>See the demo <small class="muted">· {{ $demoPages[$key]['biz']->name }}</small></span>
+            <span>{{ __('See the demo') }} <small class="muted">· {{ $demoPages[$key]['biz']->name }}</small></span>
             <span class="yp-demo-links">@foreach ($demoPages[$key]['pages'] as $dp)<a href="{{ $dp[1] }}" target="_blank" rel="noopener">{{ $dp[0] }} ↗</a>@endforeach</span>
           </div>
         @endif
       </section>
     @endforeach
   </div>
-  @if (! $mine)<p class="muted">There are no customer pages yet. They appear here as each part of BookSuite is switched on.</p>@endif
-  <p class="muted" style="font-size:13.5px">Booking forms and buttons to put on your own website are under <a href="{{ route('app.settings.widget', $r) }}">On your website</a>.</p>
+  @if (! $mine)<p class="muted">{{ __('There are no customer pages yet. They appear here as each part of BookSuite is switched on.') }}</p>@endif
+  <p class="muted" style="font-size:13.5px">{{ __('Booking forms and buttons to put on your own website are under') }} <a href="{{ route('app.settings.widget', $r) }}">{{ __('On your website') }}</a>.</p>
 
   @if ($super)
     <form class="card" method="post" action="{{ route('app.pages.demos', $r) }}" style="margin-top:20px">@csrf
-      <h2 style="margin-top:0">Demos for each module <small class="muted">(super admin)</small></h2>
-      <p class="muted" style="margin-top:0">The business whose pages <b>See the demo</b> opens, in every business’s admin. Left on automatic, it’s the first demo business that has the module.</p>
+      <h2 style="margin-top:0">{{ __('Demos for each module') }} <small class="muted">{{ __('(super admin)') }}</small></h2>
+      <p class="muted" style="margin-top:0">{{ __('The business whose pages') }} <b>{{ __('See the demo') }}</b> {{ __('opens, in every business’s admin. Left on automatic, it’s the first demo business that has the module.') }}</p>
       <div class="yp-demo-grid">
         @foreach (\App\Support\Modules::LIST as $key => $mod)
           <label class="field"><span>{{ $mod[0] }}</span>
             <select name="demo[{{ $key }}]">
-              <option value="">Automatic{{ ($demos[$key] ?? null) ? ': ' . $demos[$key]->name : ': none yet' }}</option>
+              <option value="">{{ __('Automatic:v1', ['v1' => (($demos[$key] ?? null) ? ': ' . $demos[$key]->name : ': none yet')]) }}</option>
               @foreach ($allBiz as $b)<option value="{{ $b->id }}" @selected(((json_decode((string) \App\Support\Platform::get('module_demos'), true) ?: [])[$key] ?? null) == $b->id)>{{ $b->name }}</option>@endforeach
             </select>
           </label>
         @endforeach
       </div>
-      <button class="btn btn-primary">Save demos</button>
+      <button class="btn btn-primary">{{ __('Save demos') }}</button>
     </form>
   @endif
 </div>

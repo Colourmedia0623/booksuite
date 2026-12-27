@@ -1,5 +1,5 @@
 @extends('layouts.site')
-@section('title', 'Growth: reports, reviews, vouchers and your brand · BookSuite')
+@section('title', __('Growth: reports, reviews, vouchers and your brand · BookSuite'))
 @section('description', 'See covers, no-shows and where bookings come from, ask happy guests for reviews, sell gift vouchers and put your brand on every email, card and poster.')
 @section('content')
 @include('public.site.pillar', ['P' => [

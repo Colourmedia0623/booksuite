@@ -1,25 +1,25 @@
 @extends('layouts.app')
-@section('title', 'Rota')
-@section('heading', 'Rota')
+@section('title', __('Rota'))
+@section('heading', __('Rota'))
 @php use App\Models\Booking; $r = $restaurant; $wk = $mon->format('Y-m-d'); $today = $r->wallNow()->format('Y-m-d'); $dayHours = []; $dayCost = []; @endphp
-@section('actions')<a class="btn btn-ghost" href="{{ route('app.staff', $r) }}">Staff</a> <a class="btn btn-ghost" href="{{ route('app.rota', [$r, 'week' => $wk, 'print' => 1]) }}" target="_blank" rel="noopener">Print</a>@endsection
+@section('actions')<a class="btn btn-ghost" href="{{ route('app.staff', $r) }}">{{ __('Staff') }}</a> <a class="btn btn-ghost" href="{{ route('app.rota', [$r, 'week' => $wk, 'print' => 1]) }}" target="_blank" rel="noopener">{{ __('Print') }}</a>@endsection
 @section('content')
 @if ($errors->any())<div class="notice notice-warn">{{ $errors->first() }}</div>@endif
 <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:12px">
-  <div class="row" style="gap:6px"><a class="btn btn-ghost btn-sm" href="{{ route('app.rota', [$r, 'week' => $mon->subWeek()->format('Y-m-d')]) }}" aria-label="Previous week">←</a><b style="font-size:18px;padding:0 6px">Week of {{ $mon->format(\App\Support\Region::fmt('j F Y')) }}</b><a class="btn btn-ghost btn-sm" href="{{ route('app.rota', [$r, 'week' => $mon->addWeek()->format('Y-m-d')]) }}" aria-label="Next week">→</a> <a class="btn btn-ghost btn-sm" href="{{ route('app.rota', $r) }}">This week</a></div>
-  <form method="post" action="{{ route('app.rota.copy', $r) }}">@csrf<input type="hidden" name="week" value="{{ $wk }}"><button class="btn btn-ghost btn-sm">Copy last week’s shifts</button></form>
+  <div class="row" style="gap:6px"><a class="btn btn-ghost btn-sm" href="{{ route('app.rota', [$r, 'week' => $mon->subWeek()->format('Y-m-d')]) }}" aria-label="{{ __('Previous week') }}">←</a><b style="font-size:18px;padding:0 6px">{{ __('Week of :v1', ['v1' => ($mon->format(\App\Support\Region::fmt('j F Y')))]) }}</b><a class="btn btn-ghost btn-sm" href="{{ route('app.rota', [$r, 'week' => $mon->addWeek()->format('Y-m-d')]) }}" aria-label="{{ __('Next week') }}">→</a> <a class="btn btn-ghost btn-sm" href="{{ route('app.rota', $r) }}">{{ __('This week') }}</a></div>
+  <form method="post" action="{{ route('app.rota.copy', $r) }}">@csrf<input type="hidden" name="week" value="{{ $wk }}"><button class="btn btn-ghost btn-sm">{{ __('Copy last week’s shifts') }}</button></form>
 </div>
 @if ($staff->isEmpty())
-  <div class="card"><p>Add your team first, in <a href="{{ route('app.staff', $r) }}">Staff</a>.</p></div>
+  <div class="card"><p>{{ __('Add your team first, in') }} <a href="{{ route('app.staff', $r) }}">{{ __('Staff') }}</a>.</p></div>
 @else
 <div class="card rota-wrap" style="padding:0">
   <table class="rota" data-rota data-save="{{ route('app.rota.save', $r) }}" data-del="{{ route('app.rota.delete', $r) }}">
-    <thead><tr><th>Team</th>@foreach ($days as $day)<th class="{{ $day->format('Y-m-d') === $today ? 'today' : '' }}">{{ $day->format('D') }}<small>{{ $day->format(\App\Support\Region::fmt('j M')) }}</small></th>@endforeach<th>Hours</th></tr></thead>
+    <thead><tr><th>{{ __('Team') }}</th>@foreach ($days as $day)<th class="{{ $day->format('Y-m-d') === $today ? 'today' : '' }}">{{ $day->format('D') }}<small>{{ $day->format(\App\Support\Region::fmt('j M')) }}</small></th>@endforeach<th>{{ __('Hours') }}</th></tr></thead>
     <tbody>
       @foreach ($staff as $p)
         @php $hrs = 0; @endphp
         <tr>
-          <th><a href="{{ route('app.staff.show', [$r, $p]) }}">{{ $p->name }}</a><small>{{ $p->job ?: ($p->role === 'manager' ? 'Manager' : '') }}{{ $p->in_tips ? '' : ' · not in tips' }}</small></th>
+          <th><a href="{{ route('app.staff.show', [$r, $p]) }}">{{ $p->name }}</a><small>{{ $p->job ?: ($p->role === 'manager' ? __('Manager') : '') }}{{ $p->in_tips ? '' : __(' · not in tips') }}</small></th>
           @foreach ($days as $day)
             @php $key = $p->id . '|' . $day->format('Y-m-d'); $off = $off[$key] ?? null; $av = $p->availableOn($day->dayOfWeekIso); $list = $shifts[$key] ?? collect(); @endphp
             <td class="{{ $off ? 'is-off' : ($av === 'off' ? 'is-unav' : '') }}" data-cell data-staff="{{ $p->id }}" data-name="{{ $p->name }}" data-date="{{ $day->format('Y-m-d') }}" data-day="{{ $day->format(\App\Support\Region::fmt('D j M')) }}"
@@ -36,30 +36,30 @@
         </tr>
       @endforeach
     </tbody>
-    <tfoot><tr><th>Hours{{ array_sum($dayCost) ? ' · labour' : '' }}</th>@foreach ($days as $day)@php $k = $day->format('Y-m-d'); @endphp<td>{{ isset($dayHours[$k]) ? rtrim(rtrim(number_format($dayHours[$k], 2), '0'), '.') : '–' }}@if (! empty($dayCost[$k]))<small>{{ Booking::money((int) round($dayCost[$k])) }}</small>@endif</td>@endforeach<td><b>{{ rtrim(rtrim(number_format(array_sum($dayHours), 2), '0'), '.') ?: '–' }}</b>@if (array_sum($dayCost))<small>{{ Booking::money((int) round(array_sum($dayCost))) }}</small>@endif</td></tr></tfoot>
+    <tfoot><tr><th>{{ __('Hours:v1', ['v1' => (array_sum($dayCost) ? ' · labour' : '')]) }}</th>@foreach ($days as $day)@php $k = $day->format('Y-m-d'); @endphp<td>{{ isset($dayHours[$k]) ? rtrim(rtrim(number_format($dayHours[$k], 2), '0'), '.') : '–' }}@if (! empty($dayCost[$k]))<small>{{ Booking::money((int) round($dayCost[$k])) }}</small>@endif</td>@endforeach<td><b>{{ rtrim(rtrim(number_format(array_sum($dayHours), 2), '0'), '.') ?: '–' }}</b>@if (array_sum($dayCost))<small>{{ Booking::money((int) round(array_sum($dayCost))) }}</small>@endif</td></tr></tfoot>
   </table>
 </div>
-<p class="muted" style="font-size:13px">Tap a shift to change it, or + to add one. Grey days are when someone is off or not usually available. Each day’s tips are shared between the people on the rota that day.</p>
+<p class="muted" style="font-size:13px">{{ __('Tap a shift to change it, or + to add one. Grey days are when someone is off or not usually available. Each day’s tips are shared between the people on the rota that day.') }}</p>
 @endif
 
 <dialog class="sheet" data-shift-dlg>
   <form method="dialog" data-shift-form>
-    <h2 data-shift-title>Shift</h2>
+    <h2 data-shift-title>{{ __('Shift') }}</h2>
     <p class="notice notice-warn" data-shift-warn hidden></p>
     <input type="hidden" name="id"><input type="hidden" name="staff_id"><input type="hidden" name="date">
     <div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:10px">
       @foreach ([['Lunch', '11:00', '15:00'], ['Dinner', '17:00', '23:00'], ['All day', '10:00', '22:00'], ['Close', '18:00', '00:30']] as [$n, $a, $b])<button type="button" class="btn btn-ghost btn-sm" data-preset="{{ $a }}|{{ $b }}">{{ $n }} {{ $a }}–{{ $b }}</button>@endforeach
     </div>
     <div class="grid-2">
-      <label class="field"><span>Starts</span><input type="time" name="starts" required></label>
-      <label class="field"><span>Ends <small>(after midnight is fine)</small></span><input type="time" name="ends" required></label>
+      <label class="field"><span>{{ __('Starts') }}</span><input type="time" name="starts" required></label>
+      <label class="field"><span>{{ __('Ends') }} <small>{{ __('(after midnight is fine)') }}</small></span><input type="time" name="ends" required></label>
     </div>
     <div class="grid-2">
-      <label class="field"><span>Unpaid break (minutes)</span><input type="number" name="break_minutes" min="0" max="240" value="0"></label>
-      <label class="field"><span>Note <small>(e.g. Bar, Opening)</small></span><input name="note" maxlength="80"></label>
+      <label class="field"><span>{{ __('Unpaid break (minutes)') }}</span><input type="number" name="break_minutes" min="0" max="240" value="0"></label>
+      <label class="field"><span>{{ __('Note') }} <small>{{ __('(e.g. Bar, Opening)') }}</small></span><input name="note" maxlength="80"></label>
     </div>
     <p class="err" data-shift-err hidden></p>
-    <div class="row" style="gap:8px"><button class="btn btn-ghost" value="cancel" formnovalidate>Cancel</button><button type="button" class="btn btn-ghost" data-shift-del hidden>Remove shift</button><button type="button" class="btn btn-primary" data-shift-save>Save</button></div>
+    <div class="row" style="gap:8px"><button class="btn btn-ghost" value="cancel" formnovalidate>{{ __('Cancel') }}</button><button type="button" class="btn btn-ghost" data-shift-del hidden>{{ __('Remove shift') }}</button><button type="button" class="btn btn-primary" data-shift-save>{{ __('Save') }}</button></div>
   </form>
 </dialog>
 @endsection

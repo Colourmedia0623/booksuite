@@ -39,6 +39,6 @@
     </div>
   </div>
   @include('public.partials.legal-links')
-  <p class="powered">{{ __('Bookings by') }} <a href="{{ config('booksuite.site_url') }}">BookSuite</a></p>
+  <p class="powered">{{ __('Bookings by') }} <a href="{{ config('booksuite.site_url') }}">{{ __('BookSuite') }}</a></p>
 </div>
 @endsection

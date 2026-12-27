@@ -26,6 +26,29 @@
     @endforeach
   </div>
 
+  <div class="card" style="margin:16px 0">
+    <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:10px;align-items:start">
+      <div style="max-width:640px"><b>Translate everything missing with AI</b>
+        <p class="muted" style="margin:4px 0 0">Fills in every phrase that has no translation yet. It runs in the background, a batch at a time, and saves drafts for you to check here. Phrases you’ve changed are left alone.</p>
+        @if ($ai['langs'])
+          <p style="margin:8px 0 0"><b>Working on {{ collect($ai['langs'])->map(fn ($c) => $L[$c][0])->implode(', ') }}</b> · {{ number_format($ai['done']) }} done so far @if ($ai['skipped']) · {{ $ai['skipped'] }} left for you (the AI’s version didn’t keep a placeholder or tag) @endif</p>
+        @elseif ($ai['finished'])
+          <p style="margin:8px 0 0">Last run finished {{ \Illuminate\Support\Carbon::parse($ai['finished'])->diffForHumans() }}: {{ number_format($ai['done']) }} translated @if ($ai['skipped']) · {{ $ai['skipped'] }} left for you @endif</p>
+        @endif
+        @if ($ai['error'])<p class="notice notice-warn" style="margin:8px 0 0">Stopped: {{ $ai['error'] }}</p>@endif
+      </div>
+      <form method="post" action="{{ route('admin.languages.scan') }}">@csrf<button class="btn btn-ghost btn-sm">Look for new wording</button></form>
+    </div>
+    @if ($ai['langs'])
+      <form method="post" action="{{ route('admin.languages.ai') }}" style="margin-top:10px">@csrf<input type="hidden" name="stop" value="1"><button class="btn btn-ghost btn-sm">Stop</button></form>
+    @else
+      <form method="post" action="{{ route('admin.languages.ai') }}" class="row" style="gap:12px;flex-wrap:wrap;margin-top:10px;align-items:center">@csrf
+        @foreach ($L as $c => [$name])@if ($c !== 'en')<label class="row" style="gap:6px"><input type="checkbox" name="langs[]" value="{{ $c }}" @checked($stats[$c]['done'] < $stats[$c]['total'])> {{ $name }}</label>@endif @endforeach
+        <button class="btn btn-primary btn-sm">Translate what’s missing</button>
+      </form>
+    @endif
+  </div>
+
   <form method="get" class="card row" style="gap:10px;flex-wrap:wrap;align-items:end;margin:16px 0">
     <input type="hidden" name="lang" value="{{ $loc }}">
     <label class="field" style="margin:0"><span>Area</span><select name="area"><option value="">Everything</option>@foreach ($areas as $a)<option @selected($area === $a)>{{ $a }}</option>@endforeach</select></label>

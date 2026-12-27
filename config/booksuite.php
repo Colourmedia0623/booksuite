@@ -11,6 +11,8 @@ return [
         'key' => env('ANTHROPIC_API_KEY'),
         'model' => env('AI_MODEL', 'claude-haiku-5-5'),
         // Reading a whole menu from a PDF or photo needs a stronger model than the chat.
+        // Translating the wording into other languages.
+        'translate_model' => env('AI_TRANSLATE_MODEL', 'claude-sonnet-5-5'),
         'import_model' => env('AI_IMPORT_MODEL', 'claude-sonnet-5-5'),
     ],
     // Free access given alongside a Green Dining Guide Premium listing uses this plan.

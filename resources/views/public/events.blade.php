@@ -12,7 +12,7 @@
     @php $first = $events->first(fn ($x) => $x->photoUrl())?->photoUrl(); @endphp
     <div class="sh-hero bm-hero">@if ($photo || $first)<img src="{{ $first ?: $photo }}" alt="{{ $r->name }}" data-evhero>@else<span class="shc-noimg"></span>@endif</div>
     <div class="bm-side">
-      <h1 class="bm-big">What’s on. <span>Supper clubs, tastings and evenings worth booking ahead.</span></h1>
+      <h1 class="bm-big">{{ __('What’s on.') }} <span>{{ __('Supper clubs, tastings and evenings worth booking ahead.') }}</span></h1>
       @if ($events->isNotEmpty())
         @foreach ($events->groupBy(fn ($e) => $e->starts_at->format('Y-m')) as $month => $list)
           <section class="bm-card">
@@ -22,22 +22,22 @@
               <a class="dine-pick ev-pick{{ $left ? '' : ' ev-full' }}" href="{{ route('public.event', [$r, $e]) }}" data-pic="{{ $e->photoUrl() ?: $photo }}">
                 <span class="ev-date"><b>{{ $e->starts_at->format('j') }}</b><small>{{ $e->starts_at->format('D') }}</small></span>
                 <span><b>{{ $e->title }}</b><small>{{ $e->starts_at->format('g:ia') }} · {{ $e->price() }}{{ $left && $left <= 10 ? ' · ' . $left . ($left === 1 ? ' place' : ' places') . ' left' : '' }}</small></span>
-                <span class="lz-price">{{ $left ? 'Book' : 'Full' }}</span>
+                <span class="lz-price">{{ $left ? __('Book') : __('Full') }}</span>
               </a>
             @endforeach
           </section>
         @endforeach
       @else
         <section class="bm-card">
-          <p class="bm-q"><b>Nothing coming up just now.</b> <span>New events are added through the year.</span></p>
-          <p style="margin:0"><a class="rp-reserve" style="display:inline-block;width:auto;padding:12px 26px;text-decoration:none" href="{{ $r->publicUrl() }}">Book a table</a></p>
+          <p class="bm-q"><b>{{ __('Nothing coming up just now.') }}</b> <span>{{ __('New events are added through the year.') }}</span></p>
+          <p style="margin:0"><a class="rp-reserve" style="display:inline-block;width:auto;padding:12px 26px;text-decoration:none" href="{{ $r->publicUrl() }}">{{ __('Book a table') }}</a></p>
         </section>
       @endif
-      <p style="margin:0 0 12px"><a href="{{ $r->publicUrl() }}">← Book a table</a></p>
+      <p style="margin:0 0 12px"><a href="{{ $r->publicUrl() }}">{{ __('← Book a table') }}</a></p>
     </div>
   </div>
   @include('public.partials.legal-links')
-  <p class="powered">Bookings by <a href="{{ config('booksuite.site_url') }}">BookSuite</a></p>
+  <p class="powered">{{ __('Bookings by') }} <a href="{{ config('booksuite.site_url') }}">{{ __('BookSuite') }}</a></p>
 </div>
 <style>
 .ev-pick { align-items: center; gap: 14px; }

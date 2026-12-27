@@ -22,6 +22,8 @@ class Langs
         'es' => ['Spanish', 'Español', 'es'],
         'de' => ['German', 'Deutsch', 'de'],
         'it' => ['Italian', 'Italiano', 'it'],
+        'nl' => ['Dutch', 'Nederlands', 'nl'],
+        'pl' => ['Polish', 'Polski', 'pl'],
     ];
 
     /** Words the guest pages' scripts show: sent to the page in window.BS_T. */

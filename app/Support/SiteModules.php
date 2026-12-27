@@ -15,6 +15,23 @@ class SiteModules
     public const SOCIALS = [['Instagram', 'instagram', true], ['Facebook', 'facebook', true], ['TikTok', 'tiktok', false], ['Google', 'google', false], ['YouTube', 'youtube', false], ['WhatsApp', 'whatsapp', false]];   // true: the logo is a symbol, so the name goes beside it
 
     /** A logo in public/site/{folder}/ (svg, png or webp), or null to show the name. */
+    /** The website's words in the visitor's language: every piece of text in $data, through the translations (keys, slugs, colours and mock names stay). */
+    public static function t($data)
+    {
+        if (is_array($data)) {
+            return array_map([self::class, 't'], $data);
+        }
+        if (! is_string($data) || app()->getLocale() === 'en' || $data === '' || $data[0] === '#' || preg_match('/^[a-z0-9\-]+$/', $data)) {
+            return $data;
+        }
+        return __($data);
+    }
+
+    public static function modules(): array { return self::t(self::MODULES); }
+    public static function sectors(): array { return self::t(self::SECTORS); }
+    public static function marketing(): array { return self::t(self::MARKETING); }
+    public static function shared(): array { return self::t(self::SHARED); }
+
     public static function channelLogo(string $key, string $folder = 'channels'): ?string
     {
         foreach (['svg', 'png', 'webp'] as $ext) {
@@ -550,7 +567,7 @@ class SiteModules
 
     public static function journey(string $sector): ?array
     {
-        return self::JOURNEYS[$sector] ?? null;
+        return isset(self::JOURNEYS[$sector]) ? self::t(self::JOURNEYS[$sector]) : null;
     }
 
     /** Guest marketing: only what BookSuite does. */
@@ -572,11 +589,11 @@ class SiteModules
 
     public static function module(string $slug): ?array
     {
-        return isset(self::MODULES[$slug]) ? self::MODULES[$slug] + ['slug' => $slug] : null;
+        return isset(self::MODULES[$slug]) ? self::t(self::MODULES[$slug]) + ['slug' => $slug] : null;
     }
 
     public static function sector(string $slug): ?array
     {
-        return isset(self::SECTORS[$slug]) ? self::SECTORS[$slug] + ['slug' => $slug] : null;
+        return isset(self::SECTORS[$slug]) ? self::t(self::SECTORS[$slug]) + ['slug' => $slug] : null;
     }
 }

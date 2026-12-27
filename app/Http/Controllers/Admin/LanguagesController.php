@@ -75,7 +75,7 @@ class LanguagesController extends Controller
         return view('admin.languages', [
             'loc' => $loc, 'area' => $area, 'q' => $q, 'show' => $show, 'stats' => $stats,
             'rows' => array_slice($rows, ($page - 1) * $per, $per), 'count' => count($rows), 'page' => $page, 'pages' => max(1, (int) ceil(count($rows) / $per)),
-            'areas' => array_keys(Langs::areas()), 'live' => Langs::live(),
+            'areas' => array_keys(Langs::areas()), 'live' => Langs::live(), 'ai' => \App\Support\PhraseAi::state(),
         ]);
     }
 
@@ -123,6 +123,31 @@ class LanguagesController extends Controller
         DB::table('languages')->updateOrInsert(['code' => $code], ['live' => $request->boolean('live'), 'updated_at' => now(), 'created_at' => now()]);
         Cache::forget('langs:live');
         return back()->with('ok', Langs::ALL[$code][0] . ($request->boolean('live') ? ' is now offered to guests.' : ' is no longer offered to guests.'));
+    }
+
+    /** Look through the code again for wording to translate. */
+    public function scan()
+    {
+        $n = \App\Support\PhraseScan::write();
+        return back()->with('ok', number_format($n) . ' phrases found.');
+    }
+
+    /** Start (or stop) filling in every missing translation with AI. */
+    public function ai(Request $request)
+    {
+        if ($request->boolean('stop')) {
+            \App\Support\PhraseAi::stop();
+            return back()->with('ok', 'Stopped. What’s done so far is kept.');
+        }
+        $langs = array_values(array_intersect((array) $request->input('langs', []), array_diff(array_keys(Langs::ALL), ['en'])));
+        if (! $langs) {
+            return back()->withErrors(['langs' => 'Choose at least one language.']);
+        }
+        if (! config('booksuite.ai.key')) {
+            return back()->withErrors(['langs' => 'There’s no AI key on the server yet.']);
+        }
+        \App\Support\PhraseAi::start($langs);
+        return back()->with('ok', 'Translating now. It works in the background a batch at a time; refresh this page to see how far it has got.');
     }
 
     /** Every phrase in every language, for a translator. */

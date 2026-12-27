@@ -13,10 +13,10 @@
     <div class="bm-side">
       <div class="om-brand">@if ($D['logo'])<img src="{{ $D['logo'] }}" alt="{{ $r->name }}" class="bm-logo">@else<span class="sh-name">{{ $r->name }}</span>@endif</div>
       <div class="bm-progress" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i></div>
-      <h1 class="bm-big">Last step. <span>Pay securely, and your order’s on its way.</span></h1>
+      <h1 class="bm-big">{{ __('Last step.') }} <span>{{ __('Pay securely, and your order’s on its way.') }}</span></h1>
 
       <div class="pay-card">
-        <h2 class="pay-head">Your order <small class="muted">{{ $o->label() }}</small>@if ($edit ?? null)<a class="pay-edit" href="{{ $edit }}">Edit</a>@endif</h2>
+        <h2 class="pay-head">{{ __('Your order') }} <small class="muted">{{ $o->label() }}</small>@if ($edit ?? null)<a class="pay-edit" href="{{ $edit }}">{{ __('Edit') }}</a>@endif</h2>
         <ul class="pay-lines">
           @foreach ($o->shownLines() as [$i, $qty, $pence])
             <li>
@@ -27,21 +27,21 @@
               <span>{{ \App\Models\Booking::money($pence) }}</span>
             </li>
           @endforeach
-          @if ($o->delivery_fee_pence > 0)<li><div>Delivery</div><span>{{ \App\Models\Booking::money($o->delivery_fee_pence) }}</span></li>@endif
+          @if ($o->delivery_fee_pence > 0)<li><div>{{ __('Delivery') }}</div><span>{{ \App\Models\Booking::money($o->delivery_fee_pence) }}</span></li>@endif
           @foreach ($o->adjustments() as [$label, $p])<li><div>{{ $label }}</div><span>{{ $p < 0 ? '−' : '' }}{{ \App\Models\Booking::money(abs($p)) }}</span></li>@endforeach
-          @if ($o->tip_pence > 0)<li><div>Tip for the team</div><span>{{ \App\Models\Booking::money($o->tip_pence) }}</span></li>@endif
+          @if ($o->tip_pence > 0)<li><div>{{ __('Tip for the team') }}</div><span>{{ \App\Models\Booking::money($o->tip_pence) }}</span></li>@endif
         </ul>
-        <div class="pay-total"><span>To pay</span><b>{{ \App\Models\Booking::money($o->dueOnline()) }}</b></div>
-        @if ($edit ?? null)<p class="muted" style="font-size:13.5px;margin:8px 0 0">Something not right? <a class="pay-edit-red" href="{{ $edit }}">Edit your basket</a> to change a message, date or address, then check out again.</p>@endif
+        <div class="pay-total"><span>{{ __('To pay') }}</span><b>{{ \App\Models\Booking::money($o->dueOnline()) }}</b></div>
+        @if ($edit ?? null)<p class="muted" style="font-size:13.5px;margin:8px 0 0">{{ __('Something not right?') }} <a class="pay-edit-red" href="{{ $edit }}">{{ __('Edit your basket') }}</a> {{ __('to change a message, date or address, then check out again.') }}</p>@endif
 
-        <h2 style="margin-top:22px">Payment</h2>
-        <div id="pay-element" class="pay-element"><p class="muted" data-pay-loading>Loading the secure payment form…</p></div>
+        <h2 style="margin-top:22px">{{ __('Payment') }}</h2>
+        <div id="pay-element" class="pay-element"><p class="muted" data-pay-loading>{{ __('Loading the secure payment form…') }}</p></div>
         <p class="err" id="pay-error" role="alert" hidden></p>
         <div class="row" style="gap:8px;margin-top:16px">
-          <a class="btn btn-ghost" href="{{ $back }}">← Back to the shop</a>
-          <button type="button" class="btn btn-primary btn-lg" style="flex:1" id="pay-button" disabled>Pay {{ \App\Models\Booking::money($o->dueOnline()) }}</button>
+          <a class="btn btn-ghost" href="{{ $back }}">{{ __('← Back to the shop') }}</a>
+          <button type="button" class="btn btn-primary btn-lg" style="flex:1" id="pay-button" disabled>{{ __('Pay :v1', ['v1' => (\App\Models\Booking::money($o->dueOnline()))]) }}</button>
         </div>
-        <p class="muted pay-safe">Payments are handled securely by Stripe. Your card details never touch our systems.</p>
+        <p class="muted pay-safe">{{ __('Payments are handled securely by Stripe. Your card details never touch our systems.') }}</p>
       </div>
     </div>
   </div>

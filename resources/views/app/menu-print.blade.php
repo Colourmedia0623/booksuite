@@ -128,13 +128,13 @@
 </head>
 <body class="{{ $live && empty($shared) ? 'live-edit' : '' }} frame-{{ $d['frame'] }} rule-{{ $d['rule'] }} t-{{ $ts }} {{ $d['dishcase'] === 'upper' ? 'dish-upper' : '' }} {{ $d['deco'] !== 'none' ? 'has-' . $d['deco'] : '' }} {{ $d['deco'] === 'image' ? 'art-' . $d['art_place'] : '' }}">
 @if (! empty($shared))
-  <div class="bar noprint"><button onclick="window.print()">Print or save as PDF</button><span>{{ $r->name }}: {{ $d['paper'] }} paper, margins “None”, background graphics on.@if (count($pages) > 1) Both sides, flipping on the {{ $d['landscape'] ? 'short' : 'long' }} edge.@endif</span></div>
+  <div class="bar noprint"><button onclick="window.print()">{{ __('Print or save as PDF') }}</button><span>{{ __(':v1: :v2 paper, margins “None”, background graphics on.', ['v1' => ($r->name), 'v2' => ($d['paper'])]) }}@if (count($pages) > 1) {{ __('Both sides, flipping on the :v1 edge.', ['v1' => ($d['landscape'] ? 'short' : 'long')]) }}@endif</span></div>
 @endif
 @unless ($live)
-  <div class="bar noprint"><a href="{{ route('app.menu.prints.edit', [$r, $p]) }}">← Edit design</a><button onclick="window.print()">Print or save as PDF</button><span>Set your printer to “{{ $d['paper'] }}”, margins “None”, and turn on background graphics.@if (count($pages) > 1) Print on both sides, flipping on the {{ $d['landscape'] ? 'short' : 'long' }} edge.@endif</span></div>
+  <div class="bar noprint"><a href="{{ route('app.menu.prints.edit', [$r, $p]) }}">{{ __('← Edit design') }}</a><button onclick="window.print()">{{ __('Print or save as PDF') }}</button><span>{{ __('Set your printer to “:v1”, margins “None”, and turn on background graphics.', ['v1' => ($d['paper'])]) }}@if (count($pages) > 1) {{ __('Print on both sides, flipping on the :v1 edge.', ['v1' => ($d['landscape'] ? 'short' : 'long')]) }}@endif</span></div>
 @endunless
 @foreach ($pages as $pg)
-  @if (count($pages) > 1)<span class="side-tag noprint">{{ $pg['side'] === 'front' ? 'Front' : 'Back' }}</span>@endif
+  @if (count($pages) > 1)<span class="side-tag noprint">{{ $pg['side'] === 'front' ? __('Front') : __('Back') }}</span>@endif
   @include('app.partials.menu-print-sheet')
 @endforeach
 <script>

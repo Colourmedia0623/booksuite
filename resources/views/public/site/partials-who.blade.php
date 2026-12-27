@@ -6,4 +6,4 @@
   $line = $who . ($bits ? ', ' . implode(', ', $bits) : '') . '.';
   if ($co['ico']) { $line .= ' We are registered with the Information Commissioner’s Office, registration number ' . $co['ico'] . '.'; }
 @endphp
-<p>{{ $line }} Email: <a href="mailto:{{ $co['privacy_email'] }}">{{ $co['privacy_email'] }}</a>.</p>
+<p>{{ __(':v1 Email:', ['v1' => ($line)]) }} <a href="mailto:{{ $co['privacy_email'] }}">{{ $co['privacy_email'] }}</a>.</p>

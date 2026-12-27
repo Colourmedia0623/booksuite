@@ -2,7 +2,7 @@
 <html lang="{{ \App\Support\Langs::ALL[app()->getLocale()][2] ?? 'en-GB' }}">
 <head>
 @include('layouts.head')
-<title>@yield('title') · BookSuite</title>
+<title>@yield('title') {{ __('· BookSuite') }}</title>
 @stack('head')
 </head>
 <body class="@yield('bodyclass')">

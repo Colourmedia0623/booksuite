@@ -1,6 +1,6 @@
 @extends('layouts.app')
-@section('title', 'Move to BookSuite')
-@section('heading', 'Move to BookSuite')
+@section('title', __('Move to BookSuite'))
+@section('heading', __('Move to BookSuite'))
 @section('content')
 @php $r = $restaurant; @endphp
 <div class="settings">
@@ -8,30 +8,30 @@
   <div>
     @if ($errors->any())<div class="notice notice-warn">{{ $errors->first() }}</div>@endif
     <div class="card">
-      <h2 style="margin-top:0">Bring your data across from another system</h2>
-      <p>Export a file from your old booking system, till or website (most have an <b>Export</b> or <b>Download CSV</b> button), and upload it here. We match its columns for you, show you exactly what will come across, and nothing is added until you say so.</p>
+      <h2 style="margin-top:0">{{ __('Bring your data across from another system') }}</h2>
+      <p>{{ __('Export a file from your old booking system, till or website (most have an') }} <b>{{ __('Export') }}</b> {{ __('or') }} <b>{{ __('Download CSV') }}</b> {{ __('button), and upload it here. We match its columns for you, show you exactly what will come across, and nothing is added until you say so.') }}</p>
       <ul class="mg-ticks">
-        <li>Nobody is emailed or texted when their details come across</li>
-        <li>Guests already in BookSuite are matched by email or phone, never doubled up</li>
-        <li>Past bookings, cancelled bookings and used-up vouchers are left behind</li>
-        <li>Your file is deleted as soon as it’s imported</li>
+        <li>{{ __('Nobody is emailed or texted when their details come across') }}</li>
+        <li>{{ __('Guests already in BookSuite are matched by email or phone, never doubled up') }}</li>
+        <li>{{ __('Past bookings, cancelled bookings and used-up vouchers are left behind') }}</li>
+        <li>{{ __('Your file is deleted as soon as it’s imported') }}</li>
       </ul>
     </div>
     <form class="card" method="post" action="{{ route('app.settings.migrate.upload', $r) }}" enctype="multipart/form-data">@csrf
-      <h2 style="margin-top:0">1. What’s in the file?</h2>
+      <h2 style="margin-top:0">{{ __('1. What’s in the file?') }}</h2>
       <div class="mg-kinds">
         @foreach ($kinds as $k => [$name, $what])
           <label class="mg-kind"><input type="radio" name="kind" value="{{ $k }}" required @checked(old('kind') === $k)><span><b>{{ $name }}</b><small>{{ $what }}</small></span></label>
         @endforeach
       </div>
-      <h2>2. Choose the file</h2>
-      <label class="field"><span>CSV file, up to 20 MB</span><input type="file" name="file" accept=".csv,.txt,.tsv,text/csv" required></label>
-      <p class="muted" style="font-size:13px;margin-top:-6px">Got an Excel file? Open it and use <b>File, Save as, CSV</b>. Google Sheets: <b>File, Download, CSV</b>. One kind of thing per file: upload guests and bookings separately.</p>
-      <button class="btn btn-primary">Upload and check</button>
+      <h2>{{ __('2. Choose the file') }}</h2>
+      <label class="field"><span>{{ __('CSV file, up to 20 MB') }}</span><input type="file" name="file" accept=".csv,.txt,.tsv,text/csv" required></label>
+      <p class="muted" style="font-size:13px;margin-top:-6px">{{ __('Got an Excel file? Open it and use') }} <b>{{ __('File, Save as, CSV') }}</b>{{ __('. Google Sheets:') }} <b>{{ __('File, Download, CSV') }}</b>{{ __('. One kind of thing per file: upload guests and bookings separately.') }}</p>
+      <button class="btn btn-primary">{{ __('Upload and check') }}</button>
     </form>
     <div class="card">
-      <h2 style="margin-top:0">Would rather we did it?</h2>
-      <p style="margin-bottom:0">Send the export to <a href="mailto:info@booksuite.net">info@booksuite.net</a> and we’ll bring it across for you. On the Pro plan it’s part of setting you up.</p>
+      <h2 style="margin-top:0">{{ __('Would rather we did it?') }}</h2>
+      <p style="margin-bottom:0">{{ __('Send the export to') }} <a href="mailto:info@booksuite.net">{{ __('info@booksuite.net') }}</a> {{ __('and we’ll bring it across for you. On the Pro plan it’s part of setting you up.') }}</p>
     </div>
   </div>
 </div>

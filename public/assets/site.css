@@ -783,3 +783,7 @@ a.s2-pill-sm + a.s2-pill-sm { margin-left: 8px; }
 .s2-chan-row img.s2-sym { max-height: 28px; }
 .s2-chan-row img[src*="socials/tiktok"] { max-height: 26px; }
 .s2-chan-row img[src*="socials/whatsapp"] { max-height: 26px; }
+.s2-langs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 8px 0 18px; font-size: 14px; }
+.s2-langs svg { width: 16px; height: 16px; opacity: .7; }
+.s2-langs a { color: inherit; opacity: .75; text-decoration: none; }
+.s2-langs a.on, .s2-langs a:hover { opacity: 1; text-decoration: underline; }

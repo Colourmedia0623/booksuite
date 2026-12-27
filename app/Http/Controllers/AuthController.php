@@ -139,4 +139,14 @@ class AuthController extends Controller
             ? redirect()->route('login')->with('ok', 'Password changed. You can log in now.')
             : back()->withErrors(['email' => 'That reset link has expired or was already used. Ask for a new one.']);
     }
+
+    /** The language a member of staff sees BookSuite in. */
+    public function myLanguage(Request $request)
+    {
+        $c = (string) $request->input('locale');
+        abort_unless(in_array($c, \App\Http\Middleware\GuestLanguage::allowed($request), true), 422);
+        $request->user()->forceFill(['locale' => $c === 'en' ? null : $c])->save();
+        $request->session()->put('site_lang', $c);
+        return back();
+    }
 }

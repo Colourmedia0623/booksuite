@@ -46,14 +46,14 @@
         @if ($pw0)<div class="sub">{{ $pw0 }}</div>@endif
         @if ($subP)<div class="sub">{{ $subP }}</div>@endif
     @endswitch
-    @if ($menuP && $menuP->is_set && $menuP->set_price_pence && $d['show_prices'])<div class="sub">{{ $money($menuP->set_price_pence) }} per person</div>@endif
+    @if ($menuP && $menuP->is_set && $menuP->set_price_pence && $d['show_prices'])<div class="sub">{{ __(':v1 per person', ['v1' => ($money($menuP->set_price_pence))]) }}</div>@endif
     @if ($pg['side'] === 'front' && $d['intro'])<p class="intro">{{ $d['intro'] }}</p>@endif
   </header>
   @if ($pg['cover'])
     @if ($d['back_text'])<div class="cover-text">{!! nl2br(e($d['back_text'])) !!}</div>@endif
   @else
   <div class="cols">
-    @if ($pg['secs']->isEmpty())<p>Nothing on this side yet. Choose its sections in the design.</p>@endif
+    @if ($pg['secs']->isEmpty())<p>{{ __('Nothing on this side yet. Choose its sections in the design.') }}</p>@endif
     @foreach ($cols as $colSections)
     <div class="col">
     @foreach ($colSections as $sec)
@@ -75,7 +75,7 @@
               @endif
             </div>
             @if ($d['show_desc'] && $it->description)<div class="dd">{{ $it->description }}</div>@endif
-            @if (($d['show_allergens'] && $it->allergens) || ($d['show_kcal'] && $it->kcal))<div class="alg">@if ($d['show_allergens'] && $it->allergens)Contains: {{ collect($it->allergens)->map(fn ($a) => strtolower(\App\Models\MenuItem::ALLERGENS[$a] ?? $a))->implode(', ') }}@endif @if ($d['show_kcal'] && $it->kcal) · {{ $it->kcal }} kcal @endif</div>@endif
+            @if (($d['show_allergens'] && $it->allergens) || ($d['show_kcal'] && $it->kcal))<div class="alg">@if ($d['show_allergens'] && $it->allergens){{ __('Contains: :v1', ['v1' => (collect($it->allergens)->map(fn ($a) => strtolower(\App\Models\MenuItem::ALLERGENS[$a] ?? $a))->implode(', '))]) }}@endif @if ($d['show_kcal'] && $it->kcal) {{ __('· :v1 kcal', ['v1' => ($it->kcal)]) }} @endif</div>@endif
           </div>
         @endforeach
       </section>
@@ -86,7 +86,7 @@
   @endif
   <footer>
     @if ($pg['last'] && $d['show_diet'] && $used->isNotEmpty())<div class="key">@foreach ($used as $k)<span><b>{{ \App\Models\MenuItem::DIETARY[$k][0] ?? '' }}</b> {{ \App\Models\MenuItem::DIETARY[$k][1] ?? '' }}</span>@endforeach</div>@endif
-    @if ($pg['last'] && $d['show_notice'])<p class="notice">Please tell us about any allergies before you order. Information on the 14 major allergens in each dish is available on request.@if ($menuP && $menuP->sections->flatMap->items->contains(fn ($i) => $i->kcal)) Adults need around 2000 kcal a day.@endif</p>@endif
+    @if ($pg['last'] && $d['show_notice'])<p class="notice">{{ __('Please tell us about any allergies before you order. Information on the 14 major allergens in each dish is available on request.') }}@if ($menuP && $menuP->sections->flatMap->items->contains(fn ($i) => $i->kcal)) {{ __('Adults need around 2000 kcal a day.') }}@endif</p>@endif
     @if ($d['footer'])<div>{{ $d['footer'] }}</div>@endif
     @if ($d['deco'] === 'cutlery')<div class="deco-inline" data-deco>@include('partials.menu-print-deco')</div>@endif
   </footer>

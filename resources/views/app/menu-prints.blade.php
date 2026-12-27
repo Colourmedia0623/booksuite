@@ -1,27 +1,27 @@
 @extends('layouts.app')
-@section('title', 'Printable menus')
-@section('heading', 'Printable menus')
+@section('title', __('Printable menus'))
+@section('heading', __('Printable menus'))
 @php use App\Models\MenuPrint; $r = $restaurant; @endphp
-@section('actions')<a class="btn btn-ghost" href="{{ route('app.menu', $r) }}">← Menu</a>@endsection
+@section('actions')<a class="btn btn-ghost" href="{{ route('app.menu', $r) }}">{{ __('← Menu') }}</a>@endsection
 @section('content')
 @if ($prints->isNotEmpty())
   <div class="card" style="padding:8px">
     <table class="dtable">
-      <thead><tr><th>Design</th><th>Menu</th><th>Template</th><th>Changed</th><th></th></tr></thead>
+      <thead><tr><th>{{ __('Design') }}</th><th>{{ __('Menu') }}</th><th>{{ __('Template') }}</th><th>{{ __('Changed') }}</th><th></th></tr></thead>
       @foreach ($prints as $pr)
         <tr><td><a href="{{ route('app.menu.prints.edit', [$r, $pr]) }}"><b>{{ $pr->name }}</b></a></td><td>{{ $pr->menu?->name ?? '—' }}</td><td>{{ MenuPrint::TEMPLATES[$pr->template]['name'] ?? $pr->template }}</td><td>{{ $pr->updated_at->diffForHumans() }}</td>
-          <td style="white-space:nowrap"><a class="btn btn-ghost btn-sm" href="{{ route('app.menu.prints.edit', [$r, $pr]) }}">Edit</a> <a class="btn btn-ghost btn-sm" href="{{ route('app.menu.prints.show', [$r, $pr]) }}" target="_blank" rel="noopener">Print</a></td></tr>
+          <td style="white-space:nowrap"><a class="btn btn-ghost btn-sm" href="{{ route('app.menu.prints.edit', [$r, $pr]) }}">{{ __('Edit') }}</a> <a class="btn btn-ghost btn-sm" href="{{ route('app.menu.prints.show', [$r, $pr]) }}" target="_blank" rel="noopener">{{ __('Print') }}</a></td></tr>
       @endforeach
     </table>
   </div>
 @endif
 <form class="card" method="post" action="{{ route('app.menu.prints.store', $r) }}">@csrf
-  <h2>Make a printable menu</h2>
+  <h2>{{ __('Make a printable menu') }}</h2>
   @if ($menus->isEmpty())
-    <p>Add a menu with some dishes first, in <a href="{{ route('app.menu', $r) }}">Menu</a>.</p>
+    <p>{{ __('Add a menu with some dishes first, in') }} <a href="{{ route('app.menu', $r) }}">{{ __('Menu') }}</a>.</p>
   @else
-    <label class="field" style="max-width:360px"><span>Which menu?</span><select name="menu_id">@foreach ($menus as $m)<option value="{{ $m->id }}">{{ $m->name }}</option>@endforeach</select></label>
-    <div class="field"><span>Start from a template <small>(you can change everything afterwards)</small></span></div>
+    <label class="field" style="max-width:360px"><span>{{ __('Which menu?') }}</span><select name="menu_id">@foreach ($menus as $m)<option value="{{ $m->id }}">{{ $m->name }}</option>@endforeach</select></label>
+    <div class="field"><span>{{ __('Start from a template') }} <small>{{ __('(you can change everything afterwards)') }}</small></span></div>
     @php $fl = MenuPrint::fontLink(array_keys(MenuPrint::WEB_FONTS)); @endphp
     @if ($fl)<link rel="stylesheet" href="{{ $fl }}">@endif
     <div class="tpl-grid">
@@ -34,14 +34,14 @@
             @else
               <span class="tpl-word tpl-{{ $ts }}" style="--df: {{ $disp }}">@if (! empty($t['word2']))<small>{{ $t['word2'] }}</small>@endif<span>{{ $t['word'] ?: $r->name }}</span>@if ($ts === 'festive' && ! empty($t['word2']))@endif</span>
             @endif
-            <i>Starters</i><em></em><em></em><i>Mains</i><em></em><em></em>
+            <i>{{ __('Starters') }}</i><em></em><em></em><i>{{ __('Mains') }}</i><em></em><em></em>
             @if (($t['deco'] ?? 'none') !== 'none')<span class="tpl-deco tpl-deco-{{ $t['deco'] }}" aria-hidden="true"></span>@endif
           </span>
           <span class="tpl-name"><b>{{ $t['name'] }}</b><small>{{ $t['blurb'] }}</small></span>
         </label>
       @endforeach
     </div>
-    <button class="btn btn-primary" style="margin-top:14px">Create and edit</button>
+    <button class="btn btn-primary" style="margin-top:14px">{{ __('Create and edit') }}</button>
   @endif
 </form>
 @endsection

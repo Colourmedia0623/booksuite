@@ -26,7 +26,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>{{ $board->name }} · screen {{ $n }}</title>
+<title>{{ __(':v1 · screen :v2', ['v1' => ($board->name), 'v2' => ($n)]) }}</title>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{{ asset('assets/board.css') }}?v={{ @filemtime(public_path('assets/board.css')) }}">
 <style>
@@ -62,7 +62,7 @@
                   @foreach ($sec->items as $k => $it)
                     @php $sz = $sizeSets[$k]; @endphp
                     <tr class="{{ $it->available ? '' : 'out' }}">
-                      <td><b>{{ $it->name }}</b>@if ($L['dietary'] && $it->dietary)<em class="mb-diet">{{ collect($it->dietary)->map(fn ($d) => MenuItem::DIETARY[$d][0] ?? $d)->implode(' ') }}</em>@endif @if (! $it->available)<i class="mb-out">Sold out</i>@endif</td>
+                      <td><b>{{ $it->name }}</b>@if ($L['dietary'] && $it->dietary)<em class="mb-diet">{{ collect($it->dietary)->map(fn ($d) => MenuItem::DIETARY[$d][0] ?? $d)->implode(' ') }}</em>@endif @if (! $it->available)<i class="mb-out">{{ __('Sold out') }}</i>@endif</td>
                       @if ($sz)@foreach ($common as $c)<td class="mb-p">{{ $money($sz[$c]) }}</td>@endforeach
                       @else<td class="mb-p" colspan="{{ count($common) }}">{{ $money($it->price_pence) }}</td>@endif
                     </tr>
@@ -78,7 +78,7 @@
                     <div class="mb-it">
                       <div class="mb-row"><b class="mb-name">{{ $it->name }}</b><span class="mb-dots"></span><span class="mb-p">{{ $sz ? collect($sz)->map(fn ($p, $k) => $k . ' ' . $money($p))->implode(' · ') : $money($it->price_pence) }}</span></div>
                       @if (($L['descriptions'] && $it->description) || ($L['dietary'] && $it->dietary) || ! $it->available)
-                        <p class="mb-desc">@if (! $it->available)<i class="mb-out">Sold out</i> @endif @if ($L['dietary'] && $it->dietary)<em class="mb-diet">{{ collect($it->dietary)->map(fn ($d) => MenuItem::DIETARY[$d][0] ?? $d)->implode(' ') }}</em> @endif{{ $L['descriptions'] ? $it->description : '' }}</p>
+                        <p class="mb-desc">@if (! $it->available)<i class="mb-out">{{ __('Sold out') }}</i> @endif @if ($L['dietary'] && $it->dietary)<em class="mb-diet">{{ collect($it->dietary)->map(fn ($d) => MenuItem::DIETARY[$d][0] ?? $d)->implode(' ') }}</em> @endif{{ $L['descriptions'] ? $it->description : '' }}</p>
                       @endif
                     </div>
                   </li>

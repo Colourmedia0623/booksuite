@@ -6,7 +6,7 @@
     @if ($where === 'head')<h1>{{ $r->name }}</h1>@else<h2 class="bp-name">{{ $r->name }}</h2>@endif
     @break
   @case('address')
-    <p class="bp-address">{{ collect([$r->address, $r->town])->filter()->implode(', ') ?: 'Book a table' }}</p>
+    <p class="bp-address">{{ collect([$r->address, $r->town])->filter()->implode(', ') ?: __('Book a table') }}</p>
     @break
   @case('links')
     <div class="bp-links">

@@ -10,7 +10,7 @@
   $photoOn = $D['photo'] && collect($D['blocks'])->contains(fn ($b) => $b['type'] === 'photo' && $b['on']);
 @endphp
 <!doctype html>
-<html lang="en-GB"><head><meta charset="utf-8"><title>Poster · {{ $r->name }}</title>
+<html lang="en-GB"><head><meta charset="utf-8"><title>{{ __('Poster · :v1', ['v1' => ($r->name)]) }}</title>
 <meta name="robots" content="noindex">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -36,7 +36,7 @@
   @media print { .bar { display: none; } body { background: #fff; } .page { margin: 0; box-shadow: none; } }
 </style></head>
 <body>
-@unless ($preview)<div class="bar"><b>{{ $paper }} poster</b> · The code opens {{ $url }} <button onclick="window.print()">Print or save as PDF</button></div>@endunless
+@unless ($preview)<div class="bar"><b>{{ __(':v1 poster', ['v1' => ($paper)]) }}</b> {{ __('· The code opens :v1', ['v1' => ($url)]) }} <button onclick="window.print()">{{ __('Print or save as PDF') }}</button></div>@endunless
 <div class="page {{ $layout }}">
   @if ($photoOn && in_array($layout, ['stack', 'split', 'band'], true) && (collect($D['blocks'])->firstWhere('on', true)['type'] ?? null) === 'photo')<img class="photo" src="{{ $D['photo'] }}" alt="">@endif
   <div class="inner">

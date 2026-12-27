@@ -9,10 +9,10 @@
   <div class="sdates">
     <div class="sdates-pic">@if ($pic)<img src="{{ $pic }}" alt="" data-dinepic>@else<span class="shc-noimg"></span>@endif</div>
     <div class="sdates-r">
-      <a class="sdates-back" href="{{ route('public.stay.search', [$r] + ($embed ? ['embed' => 1] : [])) }}" aria-label="Back">‹</a>
-      <h1 class="sdates-h dine-h">Reserve a table. <span>Pick a time, we’ll save you a seat.</span></h1>
+      <a class="sdates-back" href="{{ route('public.stay.search', [$r] + ($embed ? ['embed' => 1] : [])) }}" aria-label="{{ __('Back') }}">‹</a>
+      <h1 class="sdates-h dine-h">{{ __('Reserve a table.') }} <span>{{ __('Pick a time, we’ll save you a seat.') }}</span></h1>
       <div class="dine-box">
-        <p class="dine-q"><b>Restaurant.</b> <span>Where would you like to eat?</span></p>
+        <p class="dine-q"><b>{{ __('Restaurant.') }}</b> <span>{{ __('Where would you like to eat?') }}</span></p>
         @foreach ($outlets as $o)
           <a class="dine-pick" href="{{ route('public.book', [$o] + ($embed ? ['embed' => 1] : [])) }}" data-pic="{{ $o->diningPhotoUrl() }}"><span><b>{{ $o->name }}</b>@if ($o->cuisine ?? null)<small>{{ $o->cuisine }}</small>@endif</span>@if ($o->diningPhotoUrl())<img src="{{ $o->diningPhotoUrl() }}" alt="">@endif</a>
         @endforeach

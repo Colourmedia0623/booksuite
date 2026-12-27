@@ -18,14 +18,14 @@
     <div class="sh-hero bm-hero">@include('public.partials.hero-media', ['fallback' => $D['photo']])</div>
     <div class="bm-side">
       <div class="om-brand">@if ($D['logo'])<img src="{{ $D['logo'] }}" alt="{{ $r->name }}" class="bm-logo">@else<span class="sh-name">{{ $r->name }}</span>@endif</div>
-      <h1 class="bm-big">Our menu. <span>Vegan, vegetarian and gluten-free marked, with every allergen.</span></h1>
+      <h1 class="bm-big">{{ __('Our menu.') }} <span>{{ __('Vegan, vegetarian and gluten-free marked, with every allergen.') }}</span></h1>
 @else
 <div class="bookpage">
 @endif
   <div class="bookcard menucard {{ $modern ? 'om-card' : '' }}" data-menu>
     <div class="bookcard-head">
       <h1>{{ $r->name }}</h1>
-      <p>Menu</p>
+      <p>{{ __('Menu') }}</p>
     </div>
     <div class="bookcard-body">
       @if ($menus->count() > 1)
@@ -33,14 +33,14 @@
       @endif
       <div class="pm-filters">
         @foreach ($usedDiet->intersect(['vegan', 'vegetarian', 'gluten_free', 'dairy_free']) as $dk)
-          <label class="pm-chip"><input type="checkbox" data-diet="{{ $dk }}"> {{ MenuItem::DIETARY[$dk][1] }} only</label>
+          <label class="pm-chip"><input type="checkbox" data-diet="{{ $dk }}"> {{ __(':v1 only', ['v1' => (MenuItem::DIETARY[$dk][1])]) }}</label>
         @endforeach
-        <label class="pm-chip pm-select"><span>Avoid</span>
-          <select data-avoid aria-label="Hide dishes containing an allergen"><option value="">an allergen…</option>@foreach (MenuItem::ALLERGENS as $k => $label)<option value="{{ $k }}">{{ $label }}</option>@endforeach</select></label>
+        <label class="pm-chip pm-select"><span>{{ __('Avoid') }}</span>
+          <select data-avoid aria-label="{{ __('Hide dishes containing an allergen') }}"><option value="">{{ __('an allergen…') }}</option>@foreach (MenuItem::ALLERGENS as $k => $label)<option value="{{ $k }}">{{ $label }}</option>@endforeach</select></label>
       </div>
       @foreach ($menus as $m)
         <div class="pm-menu" id="menu-{{ $m->id }}" data-menu-id="{{ $m->id }}" @unless ($loop->first) hidden @endunless>
-          @if ($m->is_set)<p class="pm-set"><b>{{ $m->setPrice() ? $m->setPrice() : 'Set menu' }}</b> · choose one dish from each course</p>@endif
+          @if ($m->is_set)<p class="pm-set"><b>{{ $m->setPrice() ? $m->setPrice() : __('Set menu') }}</b> {{ __('· choose one dish from each course') }}</p>@endif
           @if ($m->note)<p class="muted">{{ $m->note }}</p>@endif
           @foreach ($m->sections as $sec)
             @continue($sec->items->isEmpty())
@@ -55,7 +55,7 @@
                     <div class="pm-top"><h3>{{ $it->name }}</h3><span class="pm-price">{{ $m->is_set ? ($it->price_pence ? '+' . $it->price() : '') : $it->shownPrice($r) }}</span></div>
                     <div class="pm-tags">
                       @foreach ($it->dietary ?? [] as $dk)<span class="diet" title="{{ MenuItem::DIETARY[$dk][1] ?? $dk }}">{{ MenuItem::DIETARY[$dk][0] ?? $dk }}</span>@endforeach
-                      @unless ($it->available)<span class="pm-out">Sold out today</span>@endunless
+                      @unless ($it->available)<span class="pm-out">{{ __('Sold out today') }}</span>@endunless
                     </div>
                     @if ($it->description)<p>{{ $it->description }}</p>@endif
                     @if ($it->options)
@@ -63,14 +63,14 @@
                         @php $optText = collect($g['choices'])->map(fn ($c) => $c['name'] . ($c['price_pence'] ? ' (+' . \App\Models\Booking::money($c['price_pence']) . ')' : ''))->implode(', '); @endphp
                         {{-- A long list (filling a hamper) folds away; a short one reads inline. --}}
                         @if (count($g['choices']) > 6)
-                          <details class="pm-opts pm-optlist"><summary>{{ $g['name'] }}@if ($g['max']) : choose up to {{ $g['max'] }}@endif <small>({{ count($g['choices']) }} to choose from)</small></summary><ul>@foreach ($g['choices'] as $c)<li><span>{{ $c['name'] }}</span>@if ($c['price_pence'])<span>+{{ \App\Models\Booking::money($c['price_pence']) }}</span>@endif</li>@endforeach</ul></details>
+                          <details class="pm-opts pm-optlist"><summary>{{ $g['name'] }}@if ($g['max']) {{ __(': choose up to :v1', ['v1' => ($g['max'])]) }}@endif <small>{{ __('(:v1 to choose from)', ['v1' => (count($g['choices']))]) }}</small></summary><ul>@foreach ($g['choices'] as $c)<li><span>{{ $c['name'] }}</span>@if ($c['price_pence'])<span>+{{ \App\Models\Booking::money($c['price_pence']) }}</span>@endif</li>@endforeach</ul></details>
                         @else
                           <p class="pm-opts">{{ $g['name'] }}: {{ $optText }}</p>
                         @endif
                       @endforeach
                     @endif
-                    <details class="pm-allergens"><summary>Allergens{{ $it->kcal ? ' · ' . $it->kcal . ' kcal' : '' }}</summary>
-                      <p>{{ $it->allergens ? 'Contains ' . collect($it->allergens)->map(fn ($a) => strtolower(MenuItem::ALLERGENS[$a] ?? $a))->implode(', ') . '.' : 'None of the 14 main allergens are listed for this dish.' }}</p></details>
+                    <details class="pm-allergens"><summary>{{ __('Allergens:v1', ['v1' => ($it->kcal ? ' · ' . $it->kcal . ' kcal' : '')]) }}</summary>
+                      <p>{{ $it->allergens ? 'Contains ' . collect($it->allergens)->map(fn ($a) => strtolower(MenuItem::ALLERGENS[$a] ?? $a))->implode(', ') . '.' : __('None of the 14 main allergens are listed for this dish.') }}</p></details>
                   </div>
                 </article>
               @endforeach
@@ -78,23 +78,23 @@
           @endforeach
         </div>
       @endforeach
-      <p class="pm-empty muted" hidden>No dishes match. Clear the filters to see everything.</p>
+      <p class="pm-empty muted" hidden>{{ __('No dishes match. Clear the filters to see everything.') }}</p>
       <div class="pm-legal">
-        <p><b>Allergies:</b> {{ $r->setting('allergy_statement') ?: 'please tell us about any allergies or intolerances before you order. Our dishes are made in a kitchen that handles all 14 major allergens, and recipes can change, so we can’t promise any dish is completely free of them.' }}</p>
-        @if ($r->accessList() || $r->setting('access_notes'))<p><b>Access:</b> {{ implode(', ', $r->accessList()) }}{{ $r->accessList() && $r->setting('access_notes') ? '. ' : '' }}{{ $r->setting('access_notes') }}</p>@endif
+        <p><b>{{ __('Allergies:') }}</b> {{ $r->setting('allergy_statement') ?: __('please tell us about any allergies or intolerances before you order. Our dishes are made in a kitchen that handles all 14 major allergens, and recipes can change, so we can’t promise any dish is completely free of them.') }}</p>
+        @if ($r->accessList() || $r->setting('access_notes'))<p><b>{{ __('Access:') }}</b> {{ implode(', ', $r->accessList()) }}{{ $r->accessList() && $r->setting('access_notes') ? '. ' : '' }}{{ $r->setting('access_notes') }}</p>@endif
         <p class="pm-key">@foreach ($usedDiet as $dk)<span><span class="diet">{{ MenuItem::DIETARY[$dk][0] }}</span> {{ MenuItem::DIETARY[$dk][1] }}</span>@endforeach</p>
       </div>
       <div class="row" style="justify-content:center;gap:10px;flex-wrap:wrap;margin-top:10px">
-        @if ($r->takesTables())<a class="btn btn-primary btn-lg pm-book" href="{{ $r->publicUrl() }}">Book a table</a>@elseif ($r->mainPublicUrl())<a class="btn btn-primary btn-lg pm-book" href="{{ $r->mainPublicUrl() }}">{{ $r->allows('ordering') ? 'Order online' : 'Book now' }}</a>@endif
-        @if ($r->ordersOpen('collection'))<a class="btn btn-ghost btn-lg" href="{{ route('public.order', $r) }}">Order for collection</a>@endif
+        @if ($r->takesTables())<a class="btn btn-primary btn-lg pm-book" href="{{ $r->publicUrl() }}">{{ __('Book a table') }}</a>@elseif ($r->mainPublicUrl())<a class="btn btn-primary btn-lg pm-book" href="{{ $r->mainPublicUrl() }}">{{ $r->allows('ordering') ? __('Order online') : __('Book now') }}</a>@endif
+        @if ($r->ordersOpen('collection'))<a class="btn btn-ghost btn-lg" href="{{ route('public.order', $r) }}">{{ __('Order for collection') }}</a>@endif
         @foreach ($shops ?? [] as $label => $url)<a class="btn btn-ghost btn-lg" href="{{ $url }}">{{ $label }}</a>@endforeach
-        @if ($r->showsVouchers())<a class="btn btn-ghost btn-lg" href="{{ route('public.vouchers', $r) }}">Gift vouchers</a>@endif
-        @if ($r->phone)<a class="btn btn-ghost btn-lg" href="tel:{{ preg_replace('/[^\d+]/', '', $r->phone) }}">Call {{ $r->phone }}</a>@endif
+        @if ($r->showsVouchers())<a class="btn btn-ghost btn-lg" href="{{ route('public.vouchers', $r) }}">{{ __('Gift vouchers') }}</a>@endif
+        @if ($r->phone)<a class="btn btn-ghost btn-lg" href="tel:{{ preg_replace('/[^\d+]/', '', $r->phone) }}">{{ __('Call :v1', ['v1' => ($r->phone)]) }}</a>@endif
       </div>
     </div>
   </div>
   @include('public.partials.legal-links')
-  <p class="powered">Menu by <a href="{{ config('booksuite.site_url') }}">BookSuite</a></p>
+  <p class="powered">{{ __('Menu by') }} <a href="{{ config('booksuite.site_url') }}">{{ __('BookSuite') }}</a></p>
 @if ($modern)
     </div>
   </div>

@@ -1,6 +1,6 @@
 @extends('layouts.app')
-@section('title', 'Policies & info')
-@section('heading', 'Policies & info')
+@section('title', __('Policies & info'))
+@section('heading', __('Policies & info'))
 @php $r = $restaurant; @endphp
 @section('content')
 <div class="settings">
@@ -8,50 +8,50 @@
   <form method="post" action="{{ route('app.settings.legal.save', $r) }}" data-legal>@csrf
     @if ($errors->any())<div class="notice notice-warn">{{ $errors->first() }}</div>@endif
     <div class="card">
-      <h2>Your privacy notice</h2>
-      <p class="muted" style="margin-top:0">You’re responsible for your guests’ details; BookSuite looks after them for you. Your privacy notice is linked on your booking page, widget, emails, voucher shop and order pages. Use a link to your own website, or write it here and we’ll show it on a page for you.</p>
-      <label class="field"><span>Link to your privacy notice</span><input type="url" name="privacy_url" value="{{ old('privacy_url', $s['privacy_url']) }}" maxlength="300" placeholder="https://yourrestaurant.co.uk/privacy"></label>
-      <label class="field"><span>Or write it here <small>(used if there’s no link)</small></span><textarea name="privacy_text" rows="8" maxlength="20000" data-privacy>{{ old('privacy_text', $s['privacy_text']) }}</textarea></label>
-      <button type="button" class="btn btn-ghost btn-sm" data-template="privacy">Start from our template</button>
-      @if ($r->privacyUrl())<a class="btn btn-ghost btn-sm" href="{{ $r->privacyUrl() }}" target="_blank" rel="noopener">View</a>@endif
+      <h2>{{ __('Your privacy notice') }}</h2>
+      <p class="muted" style="margin-top:0">{{ __('You’re responsible for your guests’ details; BookSuite looks after them for you. Your privacy notice is linked on your booking page, widget, emails, voucher shop and order pages. Use a link to your own website, or write it here and we’ll show it on a page for you.') }}</p>
+      <label class="field"><span>{{ __('Link to your privacy notice') }}</span><input type="url" name="privacy_url" value="{{ old('privacy_url', $s['privacy_url']) }}" maxlength="300" placeholder="{{ __('https://yourrestaurant.co.uk/privacy') }}"></label>
+      <label class="field"><span>{{ __('Or write it here') }} <small>{{ __('(used if there’s no link)') }}</small></span><textarea name="privacy_text" rows="8" maxlength="20000" data-privacy>{{ old('privacy_text', $s['privacy_text']) }}</textarea></label>
+      <button type="button" class="btn btn-ghost btn-sm" data-template="privacy">{{ __('Start from our template') }}</button>
+      @if ($r->privacyUrl())<a class="btn btn-ghost btn-sm" href="{{ $r->privacyUrl() }}" target="_blank" rel="noopener">{{ __('View') }}</a>@endif
     </div>
     <div class="card">
-      <h2>Your booking terms</h2>
-      <label class="field"><span>Link to your terms</span><input type="url" name="terms_url" value="{{ old('terms_url', $s['terms_url']) }}" maxlength="300" placeholder="https://yourrestaurant.co.uk/terms"></label>
-      <label class="field"><span>Or write them here</span><textarea name="terms_text" rows="6" maxlength="20000" data-terms>{{ old('terms_text', $s['terms_text']) }}</textarea></label>
-      <button type="button" class="btn btn-ghost btn-sm" data-template="terms">Start from our template</button>
-      @if ($r->termsUrl())<a class="btn btn-ghost btn-sm" href="{{ $r->termsUrl() }}" target="_blank" rel="noopener">View</a>@endif
-      <h3 style="margin-top:18px">Booking policy</h3>
-      <p class="muted" style="margin-top:0">Your short booking and cancellation policy is set in <a href="{{ route('app.settings.rules', $r) }}">Booking rules</a>@if ($s['policy']): “{{ \Illuminate\Support\Str::limit($s['policy'], 120) }}”@else (not set yet)@endif.</p>
-      <label class="field"><span>Guests must tick to agree to it</span><select name="policy_agree">
-        <option value="never" @selected($s['policy_agree'] === 'never')>Never (just show it)</option>
-        <option value="deposit" @selected($s['policy_agree'] === 'deposit')>When a deposit is needed</option>
-        <option value="always" @selected($s['policy_agree'] === 'always')>Always</option></select></label>
+      <h2>{{ __('Your booking terms') }}</h2>
+      <label class="field"><span>{{ __('Link to your terms') }}</span><input type="url" name="terms_url" value="{{ old('terms_url', $s['terms_url']) }}" maxlength="300" placeholder="{{ __('https://yourrestaurant.co.uk/terms') }}"></label>
+      <label class="field"><span>{{ __('Or write them here') }}</span><textarea name="terms_text" rows="6" maxlength="20000" data-terms>{{ old('terms_text', $s['terms_text']) }}</textarea></label>
+      <button type="button" class="btn btn-ghost btn-sm" data-template="terms">{{ __('Start from our template') }}</button>
+      @if ($r->termsUrl())<a class="btn btn-ghost btn-sm" href="{{ $r->termsUrl() }}" target="_blank" rel="noopener">{{ __('View') }}</a>@endif
+      <h3 style="margin-top:18px">{{ __('Booking policy') }}</h3>
+      <p class="muted" style="margin-top:0">{{ __('Your short booking and cancellation policy is set in') }} <a href="{{ route('app.settings.rules', $r) }}">{{ __('Booking rules') }}</a>@if ($s['policy']): “{{ \Illuminate\Support\Str::limit($s['policy'], 120) }}”@else (not set yet)@endif.</p>
+      <label class="field"><span>{{ __('Guests must tick to agree to it') }}</span><select name="policy_agree">
+        <option value="never" @selected($s['policy_agree'] === 'never')>{{ __('Never (just show it)') }}</option>
+        <option value="deposit" @selected($s['policy_agree'] === 'deposit')>{{ __('When a deposit is needed') }}</option>
+        <option value="always" @selected($s['policy_agree'] === 'always')>{{ __('Always') }}</option></select></label>
     </div>
     <div class="card">
-      <h2>Marketing consent</h2>
-      <p class="muted" style="margin-top:0">If “Ask guests to join your mailing list” is on in Booking rules, guests see an unticked box with these words. We keep a record of who agreed, when and to what wording, and every email has an unsubscribe link.</p>
-      <label class="field"><span>Wording</span><input name="marketing_wording" value="{{ old('marketing_wording', $s['marketing_wording']) }}" maxlength="250" placeholder="{{ $r->marketingWording() }}"></label>
+      <h2>{{ __('Marketing consent') }}</h2>
+      <p class="muted" style="margin-top:0">{{ __('If “Ask guests to join your mailing list” is on in Booking rules, guests see an unticked box with these words. We keep a record of who agreed, when and to what wording, and every email has an unsubscribe link.') }}</p>
+      <label class="field"><span>{{ __('Wording') }}</span><input name="marketing_wording" value="{{ old('marketing_wording', $s['marketing_wording']) }}" maxlength="250" placeholder="{{ $r->marketingWording() }}"></label>
     </div>
     <div class="card">
-      <h2>Business details</h2>
-      <p class="muted" style="margin-top:0">Shown at the bottom of guest emails and on receipts. VAT receipts need your VAT number.</p>
+      <h2>{{ __('Business details') }}</h2>
+      <p class="muted" style="margin-top:0">{{ __('Shown at the bottom of guest emails and on receipts. VAT receipts need your VAT number.') }}</p>
       <div class="grid-2">
-        <label class="field"><span>Legal name</span><input name="legal_name" value="{{ old('legal_name', $s['legal_name']) }}" maxlength="150" placeholder="e.g. The Olive Tree Ltd"></label>
-        <label class="field"><span>Company number <small>(if a company)</small></span><input name="company_no" value="{{ old('company_no', $s['company_no']) }}" maxlength="20"></label>
-        <div class="field"><span>VAT number</span><p class="muted" style="margin:6px 0 0">{{ $s['vat_number'] ?: 'Not set' }} · <a href="{{ route('app.settings.tax', $r) }}">Tax &amp; VAT settings</a></p></div>
-        <label class="field"><span>Registered address <small>(if different)</small></span><input name="registered_address" value="{{ old('registered_address', $s['registered_address']) }}" maxlength="250"></label>
+        <label class="field"><span>{{ __('Legal name') }}</span><input name="legal_name" value="{{ old('legal_name', $s['legal_name']) }}" maxlength="150" placeholder="{{ __('e.g. The Olive Tree Ltd') }}"></label>
+        <label class="field"><span>{{ __('Company number') }} <small>{{ __('(if a company)') }}</small></span><input name="company_no" value="{{ old('company_no', $s['company_no']) }}" maxlength="20"></label>
+        <div class="field"><span>{{ __('VAT number') }}</span><p class="muted" style="margin:6px 0 0">{{ $s['vat_number'] ?: __('Not set') }} · <a href="{{ route('app.settings.tax', $r) }}">{{ __('Tax & VAT settings') }}</a></p></div>
+        <label class="field"><span>{{ __('Registered address') }} <small>{{ __('(if different)') }}</small></span><input name="registered_address" value="{{ old('registered_address', $s['registered_address']) }}" maxlength="250"></label>
       </div>
-      <p class="muted" style="font-size:13px;margin:0">Shows as: {{ $r->legalLine() }}</p>
+      <p class="muted" style="font-size:13px;margin:0">{{ __('Shows as: :v1', ['v1' => ($r->legalLine())]) }}</p>
     </div>
     <div class="card">
-      <h2>Allergies and accessibility</h2>
-      <label class="field"><span>Allergy statement <small>(on your booking page and menu)</small></span><textarea name="allergy_statement" rows="2" maxlength="600" placeholder="Our kitchen handles all 14 major allergens. Please tell us about any allergies when you book and again when you order.">{{ old('allergy_statement', $s['allergy_statement']) }}</textarea></label>
-      <div class="field"><span>Access and facilities</span>
+      <h2>{{ __('Allergies and accessibility') }}</h2>
+      <label class="field"><span>{{ __('Allergy statement') }} <small>{{ __('(on your booking page and menu)') }}</small></span><textarea name="allergy_statement" rows="2" maxlength="600" placeholder="{{ __('Our kitchen handles all 14 major allergens. Please tell us about any allergies when you book and again when you order.') }}">{{ old('allergy_statement', $s['allergy_statement']) }}</textarea></label>
+      <div class="field"><span>{{ __('Access and facilities') }}</span>
         <div class="chips">@foreach (\App\Models\Restaurant::ACCESS as $k => $l)<label class="chip"><input type="checkbox" name="access[]" value="{{ $k }}" @checked(in_array($k, (array) $s['access'], true))> {{ $l }}</label>@endforeach</div></div>
-      <label class="field"><span>Anything else about access <small>(optional)</small></span><input name="access_notes" value="{{ old('access_notes', $s['access_notes']) }}" maxlength="300" placeholder="e.g. One small step at the door; we have a portable ramp."></label>
+      <label class="field"><span>{{ __('Anything else about access') }} <small>{{ __('(optional)') }}</small></span><input name="access_notes" value="{{ old('access_notes', $s['access_notes']) }}" maxlength="300" placeholder="{{ __('e.g. One small step at the door; we have a portable ramp.') }}"></label>
     </div>
-    <button class="btn btn-primary">Save</button>
+    <button class="btn btn-primary">{{ __('Save') }}</button>
   </form>
 </div>
 @php

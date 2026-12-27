@@ -3,7 +3,7 @@
 <html lang="en-GB">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
-<title>{{ $board->name }} · all screens</title>
+<title>{{ __(':v1 · all screens', ['v1' => ($board->name)]) }}</title>
 <style>
   html, body { margin: 0; height: 100%; background: #2b2b2b; font-family: system-ui, sans-serif; }
   .wall { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 3vw 2vw; }
@@ -17,7 +17,7 @@
 <body>
 <div class="wall"><div class="row" data-row>
   @for ($i = 1; $i <= $n; $i++)
-    <div><div class="tv"><div class="clip"><iframe src="{{ $board->screenUrl($i) }}" title="Screen {{ $i }}" loading="eager" scrolling="no"></iframe></div></div><div class="lab">Screen {{ $i }}</div></div>
+    <div><div class="tv"><div class="clip"><iframe src="{{ $board->screenUrl($i) }}" title="Screen {{ $i }}" loading="eager" scrolling="no"></iframe></div></div><div class="lab">{{ __('Screen :v1', ['v1' => ($i)]) }}</div></div>
   @endfor
 </div></div>
 <script>

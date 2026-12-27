@@ -3,7 +3,7 @@
 @if ($cover)<img src="{{ $cover }}" alt="{{ $u->name }}" loading="lazy">@else<span class="noimg" aria-hidden="true"></span>@endif
 <span>
   <b>{{ $u->name }}</b>
-  <small class="muted">Sleeps {{ $u->sleepsUpTo() }}{{ $u->bedsText() ? ' · ' . $u->bedsText() : '' }}</small>
+  <small class="muted">{{ __('Sleeps :v1:v2', ['v1' => ($u->sleepsUpTo()), 'v2' => ($u->bedsText() ? ' · ' . $u->bedsText() : '')]) }}</small>
   @if ($u->description)<p>{{ $u->description }}</p>@endif
   @if ($u->features)<ul class="roomfeat">@foreach ($u->features as $f)<li>{{ $f }}</li>@endforeach</ul>@endif
   <span class="roombadges">@foreach ($u->badges() as $bd)<span class="{{ $bd === 'No dogs' ? 'no' : '' }}">{{ $bd }}</span>@endforeach</span>

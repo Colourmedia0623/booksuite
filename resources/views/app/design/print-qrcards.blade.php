@@ -13,7 +13,7 @@
   $cellW = $layout === 'slim' ? 70 : ($cols === 1 ? 210 : 105);
 @endphp
 <!doctype html>
-<html lang="en-GB"><head><meta charset="utf-8"><title>Table QR cards · {{ $r->name }}</title>
+<html lang="en-GB"><head><meta charset="utf-8"><title>{{ __('Table QR cards · :v1', ['v1' => ($r->name)]) }}</title>
 <meta name="robots" content="noindex">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -40,7 +40,7 @@
   @media print { .bar { display: none; } body { background: #fff; } .sheet { margin: 0; box-shadow: none; } .cell { outline: 1px dashed #ddd; } }
 </style></head>
 <body class="{{ $layout }}">
-@unless ($preview)<div class="bar"><b>{{ $cards->count() }} {{ $cards->count() === 1 ? 'card' : 'cards' }}</b> · Print on thick paper or card, then cut along the dashed lines{{ $layout === 'tent' ? ' and fold in the middle' : '' }}. <button onclick="window.print()">Print</button></div>@endunless
+@unless ($preview)<div class="bar"><b>{{ $cards->count() }} {{ $cards->count() === 1 ? 'card' : 'cards' }}</b> {{ __('· Print on thick paper or card, then cut along the dashed lines:v1.', ['v1' => ($layout === 'tent' ? ' and fold in the middle' : '')]) }} <button onclick="window.print()">{{ __('Print') }}</button></div>@endunless
 @php $perPage = $cols * $rows; @endphp
 @foreach ($cards->chunk($perPage) as $page)
   <div class="sheet">

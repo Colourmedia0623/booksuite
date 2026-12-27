@@ -1,8 +1,8 @@
 @extends('layouts.app')
-@section('title', 'Rooms & stays')
-@section('heading', 'Rooms & stays')
+@section('title', __('Rooms & stays'))
+@section('heading', __('Rooms & stays'))
 @php $r = $restaurant; $m = fn ($p) => \App\Models\Booking::money((int) $p); $to = $from->addDays($days); @endphp
-@section('actions')<a class="btn btn-primary" href="{{ route('app.stays.new', $r) }}">@include('partials.icon', ['name' => 'plus']) New stay</a><script>
+@section('actions')<a class="btn btn-primary" href="{{ route('app.stays.new', $r) }}">@include('partials.icon', ['name' => 'plus']) {{ __('New stay') }}</a><script>
 (function () {
   var tape = document.querySelector('[data-tape]'); if (!tape) { return; }
   var drag = null;
@@ -32,33 +32,33 @@
 @section('content')
 @include('app.stays.nav')
 @if ($types->isEmpty())
-  <div class="card"><h2>Set up your rooms first</h2><p class="muted">Add what guests can book (rooms, cottages, pods, pitches), how many of each, and the prices.</p><a class="btn btn-primary" href="{{ route('app.stays.setup', $r) }}">Set up rooms</a></div>
+  <div class="card"><h2>{{ __('Set up your rooms first') }}</h2><p class="muted">{{ __('Add what guests can book (rooms, cottages, pods, pitches), how many of each, and the prices.') }}</p><a class="btn btn-primary" href="{{ route('app.stays.setup', $r) }}">{{ __('Set up rooms') }}</a></div>
 @else
 <div class="stats" style="margin-bottom:16px">
-  <div class="stat stat-1"><b>{{ $day['arrivals']->count() }}</b><span>Arriving today</span></div>
-  <div class="stat stat-2"><b>{{ $day['departures']->count() }}</b><span>Leaving today</span></div>
-  <div class="stat stat-3"><b>{{ $day['inhouse']->count() }}</b><span>Staying tonight</span></div>
-  <div class="stat stat-4"><b>{{ $types->flatMap->units->count() - $day['inhouse']->count() }}</b><span>Free tonight</span></div>
+  <div class="stat stat-1"><b>{{ $day['arrivals']->count() }}</b><span>{{ __('Arriving today') }}</span></div>
+  <div class="stat stat-2"><b>{{ $day['departures']->count() }}</b><span>{{ __('Leaving today') }}</span></div>
+  <div class="stat stat-3"><b>{{ $day['inhouse']->count() }}</b><span>{{ __('Staying tonight') }}</span></div>
+  <div class="stat stat-4"><b>{{ $types->flatMap->units->count() - $day['inhouse']->count() }}</b><span>{{ __('Free tonight') }}</span></div>
 </div>
 
 @if ($day['arrivals']->count() || $day['departures']->count())
 <div class="grid-2" style="gap:16px;margin-bottom:16px">
-  <div class="card"><h2>Arriving today</h2>
-    @forelse ($day['arrivals'] as $s)<a class="row stayrow" href="{{ route('app.stays.show', [$r, $s]) }}"><span><b>{{ $s->name }}</b> · {{ $s->unit?->name ?? $s->type->name }}<br><small class="muted">{{ $s->guests() }} guest{{ $s->guests() === 1 ? '' : 's' }} · {{ $s->nightCount() }} night{{ $s->nightCount() === 1 ? '' : 's' }}{{ $s->eta ? ' · arriving ' . $s->eta : '' }}</small>@include('app.stays.tags', ['s' => $s])</span><span class="badge {{ $s->status === 'checked_in' ? 'badge-seated' : '' }}">{{ $s->status === 'checked_in' ? 'In' : ($s->balance() > 0 ? $m($s->balance()) . ' to pay' : 'Paid') }}</span></a>@empty<p class="muted">Nobody.</p>@endforelse
+  <div class="card"><h2>{{ __('Arriving today') }}</h2>
+    @forelse ($day['arrivals'] as $s)<a class="row stayrow" href="{{ route('app.stays.show', [$r, $s]) }}"><span><b>{{ $s->name }}</b> · {{ $s->unit?->name ?? $s->type->name }}<br><small class="muted">{{ $s->guests() }} {{ $s->guests() === 1 ? 'guest' : 'guests' }} · {{ $s->nightCount() }} {{ $s->nightCount() === 1 ? 'night' : 'nights' }}{{ $s->eta ? ' · arriving ' . $s->eta : '' }}</small>@include('app.stays.tags', ['s' => $s])</span><span class="badge {{ $s->status === 'checked_in' ? 'badge-seated' : '' }}">{{ $s->status === 'checked_in' ? __('In') : ($s->balance() > 0 ? $m($s->balance()) . ' to pay' : __('Paid')) }}</span></a>@empty<p class="muted">{{ __('Nobody.') }}</p>@endforelse
   </div>
-  <div class="card"><h2>Leaving today</h2>
-    @forelse ($day['departures'] as $s)<a class="row stayrow" href="{{ route('app.stays.show', [$r, $s]) }}"><span><b>{{ $s->name }}</b> · {{ $s->unit?->name ?? $s->type->name }}</span><span class="badge {{ $s->status === 'checked_out' ? 'badge-seated' : '' }}">{{ $s->status === 'checked_out' ? 'Out' : ($s->balance() > 0 ? $m($s->balance()) . ' to pay' : 'Due out') }}</span></a>@empty<p class="muted">Nobody.</p>@endforelse
+  <div class="card"><h2>{{ __('Leaving today') }}</h2>
+    @forelse ($day['departures'] as $s)<a class="row stayrow" href="{{ route('app.stays.show', [$r, $s]) }}"><span><b>{{ $s->name }}</b> · {{ $s->unit?->name ?? $s->type->name }}</span><span class="badge {{ $s->status === 'checked_out' ? 'badge-seated' : '' }}">{{ $s->status === 'checked_out' ? __('Out') : ($s->balance() > 0 ? $m($s->balance()) . ' to pay' : __('Due out')) }}</span></a>@empty<p class="muted">{{ __('Nobody.') }}</p>@endforelse
   </div>
 </div>
 @endif
 
 <form class="row daybar" method="get" style="gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px">
   <a class="btn btn-ghost btn-sm" href="{{ route('app.stays', [$r, 'from' => $from->subDays($days)->format('Y-m-d'), 'days' => $days]) }}">‹</a>
-  <a class="btn btn-ghost btn-sm" href="{{ route('app.stays', [$r, 'days' => $days]) }}">Today</a>
+  <a class="btn btn-ghost btn-sm" href="{{ route('app.stays', [$r, 'days' => $days]) }}">{{ __('Today') }}</a>
   <a class="btn btn-ghost btn-sm" href="{{ route('app.stays', [$r, 'from' => $from->addDays($days)->format('Y-m-d'), 'days' => $days]) }}">›</a>
   <input type="date" name="from" value="{{ $from->format('Y-m-d') }}" onchange="this.form.submit()">
-  <select name="days" onchange="this.form.submit()">@foreach ([7, 14, 21, 30] as $n)<option value="{{ $n }}" @selected($days === $n)>{{ $n }} days</option>@endforeach</select>
-  <small class="muted" style="margin-left:auto">Tap an empty night to book it, or a stay to open it.</small>
+  <select name="days" onchange="this.form.submit()">@foreach ([7, 14, 21, 30] as $n)<option value="{{ $n }}" @selected($days === $n)>{{ __(':v1 days', ['v1' => ($n)]) }}</option>@endforeach</select>
+  <small class="muted" style="margin-left:auto">{{ __('Tap an empty night to book it, or a stay to open it.') }}</small>
 </form>
 
 @php
@@ -86,27 +86,27 @@
           @for ($i = 0; $i < $days; $i++)@php $d = $from->addDays($i); @endphp<a class="tcell{{ $d->equalTo($today) ? ' today' : '' }}{{ in_array($d->dayOfWeekIso, [6, 7]) ? ' wkend' : '' }}" style="grid-column: {{ $col($i) }} / span 2" data-date="{{ $d->format('Y-m-d') }}" href="{{ route('app.stays.new', [$r, 'unit' => $u->id, 'date' => $d->format('Y-m-d')]) }}" aria-label="Book {{ $u->name }} on {{ $d->format(\App\Support\Region::fmt('j M')) }}"></a>@endfor
           @foreach ($stays->get($u->id, collect()) as $s)
             @php [$a, $b, $cutL, $cutR] = $span($s->arrival, $s->departure); $movable = in_array($s->status, ['confirmed', 'awaiting_payment', 'checked_in'], true); @endphp
-            @if ($b > $a)<a class="tbar st-{{ $s->status }}{{ $cutL ? ' cutl' : '' }}{{ $cutR ? ' cutr' : '' }}" style="grid-column: {{ $a }} / {{ $b }}" href="{{ route('app.stays.show', [$r, $s]) }}" title="{{ $s->name }} · {{ $s->dates() }}{{ $movable ? ' · drag to move' : '' }}" @if ($movable) draggable="true" data-stay="{{ $s->id }}" data-nights="{{ $s->nightCount() }}" data-arrival="{{ $s->arrival->format('Y-m-d') }}" data-in="{{ $s->status === 'checked_in' ? 1 : 0 }}" @endif><b>{{ $s->name }}</b><small>{{ $s->guests() }}p{{ $s->pets ? ' · dog' : '' }}{{ $s->balance() > 0 && $s->status !== 'checked_out' ? ' · ' . $m($s->balance()) : '' }}</small></a>@endif
+            @if ($b > $a)<a class="tbar st-{{ $s->status }}{{ $cutL ? ' cutl' : '' }}{{ $cutR ? ' cutr' : '' }}" style="grid-column: {{ $a }} / {{ $b }}" href="{{ route('app.stays.show', [$r, $s]) }}" title="{{ $s->name }} · {{ $s->dates() }}{{ $movable ? ' · drag to move' : '' }}" @if ($movable) draggable="true" data-stay="{{ $s->id }}" data-nights="{{ $s->nightCount() }}" data-arrival="{{ $s->arrival->format('Y-m-d') }}" data-in="{{ $s->status === 'checked_in' ? 1 : 0 }}" @endif><b>{{ $s->name }}</b><small>{{ $s->guests() }}p{{ $s->pets ? __(' · dog') : '' }}{{ $s->balance() > 0 && $s->status !== 'checked_out' ? ' · ' . $m($s->balance()) : '' }}</small></a>@endif
           @endforeach
           @foreach ($blocks->get($u->id, collect()) as $bl)
             @php [$a, $b, $cutL, $cutR] = $span(\Carbon\CarbonImmutable::parse($bl->date_from), \Carbon\CarbonImmutable::parse($bl->date_to)); @endphp
-            @if ($b > $a)<span class="tbar block {{ $bl->source === 'manual' ? 'manual' : 'ext' }}{{ $cutL ? ' cutl' : '' }}{{ $cutR ? ' cutr' : '' }}" style="grid-column: {{ $a }} / {{ $b }}" title="{{ $bl->label() }}"><b>{{ $bl->label() }}</b>@if ($bl->source === 'manual')<form method="post" action="{{ route('app.stays.unblock', [$r, $bl]) }}" onsubmit="return confirm('Reopen these dates?')">@csrf<button aria-label="Reopen">✕</button></form>@endif</span>@endif
+            @if ($b > $a)<span class="tbar block {{ $bl->source === 'manual' ? 'manual' : 'ext' }}{{ $cutL ? ' cutl' : '' }}{{ $cutR ? ' cutr' : '' }}" style="grid-column: {{ $a }} / {{ $b }}" title="{{ $bl->label() }}"><b>{{ $bl->label() }}</b>@if ($bl->source === 'manual')<form method="post" action="{{ route('app.stays.unblock', [$r, $bl]) }}" onsubmit="return confirm('Reopen these dates?')">@csrf<button aria-label="{{ __('Reopen') }}">✕</button></form>@endif</span>@endif
           @endforeach
         </div>
       @endforeach
     @endforeach
   </div>
 </div>
-<p class="muted" style="font-size:12.5px;margin-bottom:0">Drag a booking to another room or other dates to move it. Numbers under each room type: rooms free that night, and the price.</p>
-<p class="muted" style="font-size:12.5px"><span class="legend st-confirmed"></span> Booked <span class="legend st-checked_in"></span> Checked in <span class="legend st-checked_out"></span> Checked out <span class="legend st-awaiting_payment"></span> Waiting for payment <span class="legend ext"></span> Booked elsewhere (calendar sync) <span class="legend manual"></span> Closed</p>
+<p class="muted" style="font-size:12.5px;margin-bottom:0">{{ __('Drag a booking to another room or other dates to move it. Numbers under each room type: rooms free that night, and the price.') }}</p>
+<p class="muted" style="font-size:12.5px"><span class="legend st-confirmed"></span> {{ __('Booked') }} <span class="legend st-checked_in"></span> {{ __('Checked in') }} <span class="legend st-checked_out"></span> {{ __('Checked out') }} <span class="legend st-awaiting_payment"></span> {{ __('Waiting for payment') }} <span class="legend ext"></span> {{ __('Booked elsewhere (calendar sync)') }} <span class="legend manual"></span> {{ __('Closed') }}</p>
 
-<details class="card" style="margin-top:14px"><summary style="cursor:pointer;font-weight:700">Close a room for some dates</summary>
+<details class="card" style="margin-top:14px"><summary style="cursor:pointer;font-weight:700">{{ __('Close a room for some dates') }}</summary>
   <form method="post" action="{{ route('app.stays.block', $r) }}" class="row" style="gap:8px;flex-wrap:wrap;margin-top:10px;align-items:flex-end">@csrf
-    <label class="field" style="margin:0"><span>Room</span><select name="unit">@foreach ($types as $t)@foreach ($t->units as $u)<option value="{{ $u->id }}">{{ $u->name }}</option>@endforeach @endforeach</select></label>
-    <label class="field" style="margin:0"><span>From</span><input type="date" name="from" required value="{{ $today->format('Y-m-d') }}"></label>
-    <label class="field" style="margin:0"><span>Nights</span><input type="number" name="nights" min="1" max="365" value="1" required style="width:80px"></label>
-    <label class="field" style="margin:0"><span>Why</span><input name="note" maxlength="120" placeholder="e.g. Decorating"></label>
-    <button class="btn btn-ghost">Close dates</button>
+    <label class="field" style="margin:0"><span>{{ __('Room') }}</span><select name="unit">@foreach ($types as $t)@foreach ($t->units as $u)<option value="{{ $u->id }}">{{ $u->name }}</option>@endforeach @endforeach</select></label>
+    <label class="field" style="margin:0"><span>{{ __('From') }}</span><input type="date" name="from" required value="{{ $today->format('Y-m-d') }}"></label>
+    <label class="field" style="margin:0"><span>{{ __('Nights') }}</span><input type="number" name="nights" min="1" max="365" value="1" required style="width:80px"></label>
+    <label class="field" style="margin:0"><span>{{ __('Why') }}</span><input name="note" maxlength="120" placeholder="{{ __('e.g. Decorating') }}"></label>
+    <button class="btn btn-ghost">{{ __('Close dates') }}</button>
   </form>
 </details>
 @endif

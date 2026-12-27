@@ -1,7 +1,7 @@
 {{-- "How it fits together": one guest's journey for this kind of venue, each step tagged with its module, and what they all share underneath. Needs $x (the sector) and $site. --}}
 @php
   $j = \App\Support\SiteModules::journey($x['slug']);
-  $mods = \App\Support\SiteModules::MODULES;
+  $mods = \App\Support\SiteModules::modules();
   $tag = fn ($k) => $k === 'marketing'
     ? ['name' => 'Guest marketing', 'colour' => '#d4848a', 'url' => $site . '/marketing']
     : ['name' => $mods[$k]['name'], 'colour' => $mods[$k]['colour'], 'url' => $site . '/modules/' . $k];
@@ -17,7 +17,7 @@
 @if ($j)
 <section class="s2-fit" id="how-it-fits">
   <div class="s2-wrap">
-    <span class="s2-label" data-rv>How it fits together</span>
+    <span class="s2-label" data-rv>{{ __('How it fits together') }}</span>
     <h2 class="s2-display" data-rv>{!! $j['title'] !!}</h2>
     <ol class="s2-fit-stages">
       @foreach ($j['stages'] as $i => [$stage, $items])
@@ -37,12 +37,12 @@
       @endforeach
     </ol>
     <div class="s2-fit-core" data-rv>
-      <b class="s2-fit-core-t">All on one system</b>
-      @foreach (\App\Support\SiteModules::SHARED as $k => [$h, $d])
+      <b class="s2-fit-core-t">{{ __('All on one system') }}</b>
+      @foreach (\App\Support\SiteModules::shared() as $k => [$h, $d])
         <div><svg viewBox="0 0 24 24" aria-hidden="true">{!! $shared[$k] !!}</svg><span><b>{{ $h }}</b>{{ $d }}</span></div>
       @endforeach
     </div>
-    <p class="s2-fit-key" data-rv><span>In this picture:</span>
+    <p class="s2-fit-key" data-rv><span>{{ __('In this picture:') }}</span>
       @foreach ($used as $mk)@php $t = $tag($mk); @endphp<a href="{{ $t['url'] }}" style="--c:{{ $t['colour'] }}">{{ $t['name'] }}</a>@endforeach
     </p>
   </div>
