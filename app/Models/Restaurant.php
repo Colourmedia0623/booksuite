@@ -689,12 +689,15 @@ class Restaurant extends Model
     public function homeUrl(): string
     {
         if ($this->takesTables()) { return route('app.diary', $this); }
-        if ($this->allows('ordering')) { return route('app.orders', $this); }
+        // Ordering comes with every plan, so it's only the home page when collection or delivery is switched on, or nothing else is used.
+        $s = $this->settings ?? [];
+        if ($this->allows('ordering') && (! empty($s['collection_on']) || ! empty($s['delivery_on']))) { return route('app.orders', $this); }
         if ($this->allows('lets')) { return route('app.lets.index', $this); }
         if ($this->hasAccommodation()) { return route('app.stays.desk', $this); }
         if ($this->allows('weddings') && ! $this->allows('functions')) { return route('app.weddings', $this); }
         if ($this->allows('functions')) { return route('app.functions', $this); }
         if (\App\Support\Modules::areas($this)) { return route('app.spa', $this); }
+        if ($this->allows('ordering')) { return route('app.orders', $this); }
         return route('app.hub', $this);
     }
 
