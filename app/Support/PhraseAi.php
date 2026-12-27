@@ -127,6 +127,7 @@ class PhraseAi
             . "- Many items are short labels or fragments of a sentence that sits around a link or a number: translate them so they read naturally in that place, keeping leading or trailing spaces and punctuation.\n"
             . "- Use the words a native speaker in hospitality would expect on a website or app: short, clear and friendly. Don't add explanations.\n"
             . "- If an item is a name, code or something that shouldn't change, return it unchanged.\n\n"
+            . "Call save_translations once with every item.\n\n"
             . "Items (JSON):\n" . json_encode($items, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         $res = Http::timeout(170)->withHeaders(['x-api-key' => $key, 'anthropic-version' => '2023-06-01'])
             ->post('https://api.anthropic.com/v1/messages', [
@@ -139,13 +140,22 @@ class PhraseAi
                         'type' => 'object', 'required' => ['i', 'text'], 'properties' => ['i' => ['type' => 'integer'], 'text' => ['type' => 'string']],
                     ]]]],
                 ]],
-                'tool_choice' => ['type' => 'tool', 'name' => 'save_translations'],
+                'tool_choice' => ['type' => 'auto'],
                 'messages' => [['role' => 'user', 'content' => $prompt]],
             ]);
         if (! $res->successful()) {
             throw new \RuntimeException('The AI service said: ' . ($res->json('error.message') ?: 'error ' . $res->status()));
         }
-        $got = collect(collect($res->json('content'))->firstWhere('type', 'tool_use')['input']['items'] ?? [])->keyBy('i');
+        $content = collect($res->json('content'));
+        $items = $content->firstWhere('type', 'tool_use')['input']['items'] ?? null;
+        if (! is_array($items)) {
+            // Answered in text instead: take the JSON list out of it.
+            $text = $content->where('type', 'text')->pluck('text')->implode("\n");
+            if (preg_match('/\[\s*\{.*\}\s*\]/s', $text, $m)) {
+                $items = json_decode($m[0], true);
+            }
+        }
+        $got = collect(is_array($items) ? $items : [])->filter(fn ($x) => is_array($x) && isset($x['i']))->keyBy('i');
         $ok = 0;
         $bad = [];
         $missed = [];
