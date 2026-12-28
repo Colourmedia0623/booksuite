@@ -17,7 +17,10 @@
     'saveFail' => __('That didn’t save. Check your connection and try again.'), 'uploading' => __('Uploading…'), 'linkPage' => __('Opens'),
     'ownPage' => __('A page you build'), 'pageTitle' => __('Name in the menu'), 'webAddress' => __('Web address'), 'close' => __('Close'),
     'useBrand' => __('Template colour'), 'removePhoto' => __('Delete photo'), 'confirmPhoto' => __('Delete this photo from your website photos?'),
-    'published' => __('Published'), 'otherUrl' => __('Another web address…'), 'pagesGroup' => __('Your pages'), 'bsGroup' => __('BookSuite pages'),
+    'published' => __('Published'), 'items' => __('Items'), 'addItem' => __('Add an item'), 'title' => __('Title'), 'itemText' => __('Words'),
+    'name' => __('Name'), 'quote' => __('What they said'), 'quoteHint' => __('Use real words from guests, with their permission.'), 'layoutGrid' => __('Grid'), 'layoutStrip' => __('Strip, edge to edge'),
+    'layout' => __('Layout'), 'slides' => __('More photos (a slideshow)'), 'drag' => __('Drag to move'), 'dropHere' => __('Drop here'), 'paletteHint' => __('Drag a section into the page, or click to add it at the end.'),
+    'confirmLayout' => __('Replace the sections on your home page with this template’s layout? Your other pages stay as they are.'), 'sigPhoto' => __('Signature image (optional)'), 'sigName' => __('Name, written as a signature'), 'otherUrl' => __('Another web address…'), 'pagesGroup' => __('Your pages'), 'bsGroup' => __('BookSuite pages'),
   ];
   $buttons = collect(SB::BUTTONS)->filter(fn ($l, $k) => SB::target($r, $k))->map(fn ($l) => __($l))->all();
   $fonts = collect(SB::FONTS)->mapWithKeys(fn ($k) => [$k => MenuPrint::FONTS[$k][0] ?? $k])->all();
@@ -69,6 +72,8 @@
           </button>
         @endforeach
       </div>
+      <button type="button" class="btn btn-ghost btn-sm" id="wb-layout" style="margin-top:12px">{{ __('Use this template’s full home page layout') }}</button>
+      <p class="muted" style="font-size:12.5px;margin:4px 0 0">{{ __('Fills your home page with the template’s sections, your photos and wording to change.') }}</p>
       <label class="field" style="margin-top:14px"><span>{{ __('Top line') }} <small class="muted">{{ __('(Kitchen garden template: a thin bar above the menu)') }}</small></span><input data-more="topline" maxlength="120" placeholder="{{ __('e.g. Open every day 9am to 4pm') }}"></label>
       <label class="field" style="margin-top:14px"><span>{{ __('Welcome section style') }}</span><select data-look="hero"><option value="">{{ __('As the template') }}</option>@foreach (SB::HEROES as $hk => $hl)<option value="{{ $hk }}">{{ __($hl) }}</option>@endforeach</select></label>
       <div class="field"><span>{{ __('Accent colour') }}</span>
@@ -210,14 +215,25 @@
 .wb-lib img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .wb-lib .del { position: absolute; top: 4px; right: 4px; border: 0; border-radius: 6px; background: rgba(0, 0, 0, .6); color: #fff; font-size: 11px; padding: 2px 6px; cursor: pointer; }
 .err { color: #b3261e; }
+.wb-grip { cursor: grab; color: var(--ink-3); padding: 2px 4px; font-size: 14px; letter-spacing: -2px; user-select: none; }
+.wb-sec.dragging, .wb-pg.dragging, .wb-item.dragging { opacity: .4; }
+.wb-drop { height: 4px; border-radius: 4px; background: var(--brand, #4f5b37); margin: -1px 0; }
+.wb-pal { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-top: 6px; }
+.wb-pal button { display: flex; align-items: center; gap: 6px; border: 1px dashed var(--line); background: #fff; border-radius: 10px; padding: 8px; font: inherit; font-size: 13px; cursor: grab; text-align: left; color: var(--ink); }
+.wb-pal button:hover { border-color: var(--brand, #4f5b37); background: #f7f9f3; }
+.wb-items { display: flex; flex-direction: column; gap: 6px; margin-bottom: 6px; }
+.wb-item { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; background: #fbfaf7; }
+.wb-item-h { display: flex; align-items: center; gap: 4px; margin-bottom: 4px; }
+.wb-item-h b { flex: 1; font-size: 13px; }
+.wb-item .field { margin-bottom: 6px; }
 @media (max-width: 1000px) { .wb { grid-template-columns: 1fr; } .wb-side, .wb-prev { position: static; max-height: none; } .wb-frame { height: 640px; } }
 </style>
 
 <script>
 (function () {
-  var site = @json($draft), types = @json($types), L = @json($L), btnNames = @json($buttons);
+  var site = @json($draft), types = @json($types), L = @json($L), btnNames = @json($buttons), itemDefs = @json(SB::ITEMS), styles = @json(collect(SB::STYLES)->map(fn ($o) => collect($o)->map(fn ($l) => __($l))));
   var lib = @json($library), pickedOwn = @json(array_values((array) $r->setting('site_photos')));
-  var urls = { save: @json(route('app.website.save', $r)), photo: @json(route('app.website.photo', $r)), delPhoto: @json(route('app.website.photo.remove', $r)) };
+  var urls = { layout: @json(route('app.website.layout', $r)), save: @json(route('app.website.save', $r)), photo: @json(route('app.website.photo', $r)), delPhoto: @json(route('app.website.photo.remove', $r)) };
   var csrf = document.querySelector('meta[name="csrf-token"]') ? document.querySelector('meta[name="csrf-token"]').content : document.querySelector('#wb-prev-form [name=_token]').value;
   var cur = 0, open = null, dirty = false, timer = null;
   var $ = function (s, el) { return (el || document).querySelector(s); }, $$ = function (s, el) { return Array.prototype.slice.call((el || document).querySelectorAll(s)); };
@@ -275,15 +291,22 @@
   function renderPages() {
     var box = $('#wb-pages'); box.innerHTML = '';
     site.pages.forEach(function (p, i) {
-      var row = h('div', { class: 'wb-pg' + (i === cur ? ' on' : ''), onclick: function (e) { if (e.target.closest('button')) return; cur = i; open = null; renderPages(); preview(); } }, [
+      var row = h('div', { class: 'wb-pg' + (i === cur ? ' on' : ''), 'data-i': i, onclick: function (e) { if (e.target.closest('button')) return; cur = i; open = null; renderPages(); preview(); } }, [
+        i > 0 ? h('span', { class: 'wb-grip', title: L.drag, 'aria-hidden': 'true' }, ['⋮⋮']) : null,
         h('b', { text: p.title || L.page }),
         h('small', { text: i === 0 ? L.home : (p.link ? L.linkPage + ': ' + (btnNames[p.link] || p.link) : '/' + p.slug) }),
         i > 0 ? h('button', { type: 'button', class: 'wb-ic', title: L.up, 'aria-label': L.up, disabled: i < 2, onclick: function () { move(site.pages, i, -1); if (cur === i) cur--; else if (cur === i - 1) cur++; renderPages(); changed(); } }, ['↑']) : null,
         i > 0 ? h('button', { type: 'button', class: 'wb-ic', title: L.down, 'aria-label': L.down, disabled: i === site.pages.length - 1, onclick: function () { move(site.pages, i, 1); if (cur === i) cur++; else if (cur === i + 1) cur--; renderPages(); changed(); } }, ['↓']) : null,
         i > 0 ? h('button', { type: 'button', class: 'wb-ic', title: L.remove, 'aria-label': L.remove, onclick: function () { if (!confirm(L.confirmPage)) return; site.pages.splice(i, 1); if (cur >= i) cur = Math.max(0, cur - 1); renderPages(); changed(); } }, ['✕']) : null,
       ]);
+      if (i > 0) dragRow(row, row.querySelector('.wb-grip'), 'page', i);
       box.appendChild(row);
     });
+    dropZone(box, '.wb-pg', function (from, to) {
+      if (from.kind !== 'page') return;
+      to = Math.max(1, to); var keep = site.pages[cur]; var x = site.pages.splice(from.i, 1)[0]; if (to > from.i) to--; site.pages.splice(to, 0, x);
+      cur = site.pages.indexOf(keep); renderPages(); changed(true);
+    }, ['page']);
     var sel = $('#wb-prev-page'); sel.innerHTML = '';
     site.pages.forEach(function (p, i) { if (!p.link) sel.appendChild(h('option', { value: i, selected: i === cur || null, text: p.title })); });
     renderPage();
@@ -318,31 +341,121 @@
     if (!p.sections.length) list.appendChild(h('p', { class: 'muted', text: L.noSections }));
     p.sections.forEach(function (s, i) { list.appendChild(sectionBox(p, s, i)); });
     box.appendChild(list);
-    var add = h('select', { 'aria-label': L.addSection, onchange: function () {
-      if (!this.value) return;
-      var s = { id: sid(), type: this.value, on: true }; (types[this.value].fields || []).forEach(function (f) { s[f] = f === 'photos' || f === 'buttons' ? [] : f === 'count' ? 6 : f === 'map' ? true : f === 'side' ? 'right' : ''; });
-      s.heading = types[this.value].label; p.sections.push(s); open = s.id; renderPage(); changed(true);
-    } }, [h('option', { value: '', text: '+ ' + L.addSection })].concat(Object.keys(types).map(function (k) { return h('option', { value: k, text: types[k].label }); })));
-    box.appendChild(add);
+    dropZone(list, '.wb-sec', function (from, to) {
+      if (from.kind === 'new') { var ns = newSection(from.type); p.sections.splice(to, 0, ns); open = ns.id; }
+      else if (from.kind === 'sec') { var x = p.sections.splice(from.i, 1)[0]; if (to > from.i) to--; p.sections.splice(to, 0, x); }
+      else return;
+      renderPage(); changed(true);
+    }, ['sec', 'new']);
+    box.appendChild(h('h3', { class: 'de-h', style: 'margin-top:16px', text: L.addSection }));
+    box.appendChild(h('p', { class: 'muted', style: 'font-size:12.5px;margin:0', text: L.paletteHint }));
+    var pal = h('div', { class: 'wb-pal' });
+    Object.keys(types).forEach(function (k) {
+      var b = h('button', { type: 'button', draggable: 'true', onclick: function () { var ns = newSection(k); p.sections.push(ns); open = ns.id; renderPage(); changed(true); } }, ['+ ' + types[k].label]);
+      b.addEventListener('dragstart', function (e) { drag = { kind: 'new', type: k }; e.dataTransfer.effectAllowed = 'copy'; e.dataTransfer.setData('text/plain', k); });
+      b.addEventListener('dragend', function () { drag = null; clearDrop(); });
+      pal.appendChild(b);
+    });
+    box.appendChild(pal);
+  }
+  function newSection(type) {
+    var s = { id: sid(), type: type, on: true };
+    (types[type].fields || []).forEach(function (f) { s[f] = f === 'photos' || f === 'buttons' || f === 'items' ? [] : f === 'count' ? 6 : f === 'map' ? true : f === 'side' ? 'right' : f === 'layout' ? 'grid' : f === 'style' ? Object.keys(styles[type] || { '': 1 })[0] : ''; });
+    s.heading = types[type].label;
+    if (itemDefs[type]) s.items = [blankItem(), blankItem(), blankItem()];
+    return s;
+  }
+  function blankItem() { return { title: '', text: '', photo: '', link: '' }; }
+
+  /* Drag and drop: rows carry what they are; a list shows a line where they will land. */
+  var drag = null, dropLine = h('div', { class: 'wb-drop' });
+  function clearDrop() { if (dropLine.parentNode) dropLine.parentNode.removeChild(dropLine); }
+  function dragRow(row, grip, kind, i, extra) {
+    if (!grip) return;
+    grip.addEventListener('mousedown', function () { row.draggable = true; });
+    grip.addEventListener('touchstart', function () { row.draggable = true; }, { passive: true });
+    row.addEventListener('dragstart', function (e) { drag = Object.assign({ kind: kind, i: i }, extra || {}); row.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', kind + i); });
+    row.addEventListener('dragend', function () { row.draggable = false; row.classList.remove('dragging'); drag = null; clearDrop(); });
+  }
+  function dropZone(list, rowSel, onDrop, accept) {
+    var at = function (y) {
+      var rows = $$(rowSel, list).filter(function (x) { return x.parentNode === list; }), n = rows.length;
+      for (var k = 0; k < rows.length; k++) { var b = rows[k].getBoundingClientRect(); if (y < b.top + b.height / 2) { n = k; break; } }
+      return { n: n, rows: rows };
+    };
+    list.addEventListener('dragover', function (e) {
+      if (!drag || accept.indexOf(drag.kind) < 0) return; e.preventDefault(); e.stopPropagation();
+      var a = at(e.clientY); if (a.n < a.rows.length) list.insertBefore(dropLine, a.rows[a.n]); else list.appendChild(dropLine);
+    });
+    list.addEventListener('dragleave', function (e) { if (!list.contains(e.relatedTarget)) clearDrop(); });
+    list.addEventListener('drop', function (e) {
+      if (!drag || accept.indexOf(drag.kind) < 0) return; e.preventDefault(); e.stopPropagation();
+      var a = at(e.clientY), from = drag; drag = null; clearDrop(); onDrop(from, a.n);
+    });
   }
 
   function sectionBox(p, s, i) {
     var t = types[s.type] || { label: s.type, fields: [] };
     var isOpen = open === s.id;
     var box = h('div', { class: 'wb-sec' + (s.on ? '' : ' off') });
-    box.appendChild(h('div', { class: 'wb-sec-h' }, [
+    var head = h('div', { class: 'wb-sec-h' }, [
+      h('span', { class: 'wb-grip', title: L.drag, 'aria-hidden': 'true' }, ['⋮⋮']),
       h('b', { text: t.label + (s.heading && s.heading !== t.label ? ' · ' + s.heading : '') }),
       h('button', { type: 'button', class: 'wb-ic', title: s.on ? L.hidden : L.show, onclick: function () { s.on = !s.on; renderPage(); changed(true); } }, [s.on ? '◉' : '○']),
       h('button', { type: 'button', class: 'wb-ic', title: L.up, 'aria-label': L.up, disabled: i === 0, onclick: function () { move(p.sections, i, -1); renderPage(); changed(true); } }, ['↑']),
       h('button', { type: 'button', class: 'wb-ic', title: L.down, 'aria-label': L.down, disabled: i === p.sections.length - 1, onclick: function () { move(p.sections, i, 1); renderPage(); changed(true); } }, ['↓']),
       h('button', { type: 'button', class: 'wb-ic', title: isOpen ? L.done : L.edit, onclick: function () { open = isOpen ? null : s.id; renderPage(); if (!isOpen) scrollPreview(s.id); } }, [isOpen ? L.done : L.edit]),
       h('button', { type: 'button', class: 'wb-ic', title: L.remove, 'aria-label': L.remove, onclick: function () { if (!confirm(L.confirmSection)) return; p.sections.splice(i, 1); renderPage(); changed(true); } }, ['✕']),
-    ]));
+    ]);
+    box.appendChild(head);
+    dragRow(box, head.querySelector('.wb-grip'), 'sec', i);
     if (!isOpen) return box;
     var b = h('div', { class: 'wb-sec-b' });
     t.fields.forEach(function (f) { b.appendChild(field(s, f)); });
     box.appendChild(b);
     return box;
+  }
+  /* A list section's items: each with its own fields, added, removed and dragged into order. */
+  function itemsField(s) {
+    var defs = itemDefs[s.type] || ['title', 'text'], wrap = h('div', { class: 'field' }, [h('span', { text: L.items })]);
+    var list = h('div', { class: 'wb-items' });
+    s.items.forEach(function (it, k) {
+      var card = h('div', { class: 'wb-item' });
+      var hd = h('div', { class: 'wb-item-h' }, [
+        h('span', { class: 'wb-grip', title: L.drag, 'aria-hidden': 'true' }, ['⋮⋮']),
+        h('b', { text: it.title || (L.items + ' ' + (k + 1)) }),
+        h('button', { type: 'button', class: 'wb-ic', title: L.remove, 'aria-label': L.remove, onclick: function () { s.items.splice(k, 1); renderPage(); changed(true); } }, ['✕']),
+      ]);
+      card.appendChild(hd);
+      dragRow(card, hd.querySelector('.wb-grip'), 'item', k, { sid: s.id });
+      defs.forEach(function (f) {
+        if (f === 'title' || f === 'text') {
+          var lab = s.type === 'quotes' ? (f === 'title' ? L.name : L.quote) : (f === 'title' ? L.title : L.itemText);
+          var inp = h(f === 'text' ? 'textarea' : 'input', { maxlength: f === 'text' ? 600 : 80, rows: f === 'text' ? 3 : null, oninput: function () { it[f] = this.value; if (f === 'title') hd.querySelector('b').textContent = this.value || L.items; changed(); } });
+          inp.value = it[f] || '';
+          card.appendChild(h('label', { class: 'field' }, [h('span', { text: lab }), inp, s.type === 'quotes' && f === 'text' ? h('small', { class: 'muted', text: L.quoteHint }) : null]));
+        } else if (f === 'photo') {
+          var u = it.photo ? urlOf(it.photo) : '';
+          card.appendChild(h('div', { class: 'row', style: 'gap:8px;align-items:center;margin-bottom:6px' }, [
+            u ? h('span', { class: 'wb-thumbs', style: 'margin:0' }, [h('span', {}, [h('img', { src: u, alt: '', style: 'width:44px;height:44px' }), h('button', { type: 'button', 'aria-label': L.remove, onclick: function () { it.photo = ''; renderPage(); changed(true); } }, ['×'])])]) : null,
+            h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onclick: function () { pick(false, it.photo ? [it.photo] : [], function (ps) { it.photo = ps[0] || ''; renderPage(); changed(true); }); } }, [L.choose]),
+          ]));
+        } else if (f === 'link') {
+          var sel = h('select', { onchange: function () { it.link = this.value; changed(true); } }, [h('option', { value: '', text: '— ' + L.link })].concat(
+            site.pages.filter(function (pg) { return !pg.link; }).map(function (pg) { return h('option', { value: '/' + pg.slug, selected: it.link === '/' + pg.slug || null, text: pg.title }); }),
+            Object.keys(btnNames).map(function (k2) { return h('option', { value: k2, selected: it.link === k2 || null, text: btnNames[k2] }); })));
+          card.appendChild(h('label', { class: 'field' }, [h('span', { text: L.link }), sel]));
+        }
+      });
+      list.appendChild(card);
+    });
+    dropZone(list, '.wb-item', function (from, to) {
+      if (from.kind !== 'item' || from.sid !== s.id) return;
+      var x = s.items.splice(from.i, 1)[0]; if (to > from.i) to--; s.items.splice(to, 0, x); renderPage(); changed(true);
+    }, ['item']);
+    wrap.appendChild(list);
+    if (s.items.length < 12) wrap.appendChild(h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onclick: function () { s.items.push(blankItem()); renderPage(); changed(true); } }, ['+ ' + L.addItem]));
+    return wrap;
   }
   function scrollPreview(id) {
     try { var d = $('#wb-iframe').contentDocument, el = d && d.getElementById(id); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) {}
@@ -354,18 +467,21 @@
   }
   function field(s, f) {
     switch (f) {
-      case 'heading': return txt(s, f, L.heading, false, 120);
+      case 'heading': return txt(s, f, s.type === 'sign' ? L.sigName : L.heading, false, 120);
       case 'kicker': return txt(s, f, L.kicker, false, 60);
       case 'text': return txt(s, f, L.text, true, 3000, L.textHint);
       case 'lines': return txt(s, f, L.lines, true, 1000);
       case 'label': return txt(s, f, L.label, false, 40);
       case 'photo': {
         var u = s.photo ? urlOf(s.photo) : '';
-        return h('div', { class: 'field' }, [h('span', { text: L.photo }), h('div', { class: 'wb-thumbs' }, u ? [h('span', {}, [h('img', { src: u, alt: '' }), h('button', { type: 'button', 'aria-label': L.remove, onclick: function () { s.photo = ''; renderPage(); changed(true); } }, ['×'])])] : [h('small', { class: 'muted', text: L.none })]),
+        return h('div', { class: 'field' }, [h('span', { text: s.type === 'sign' ? L.sigPhoto : L.photo }), h('div', { class: 'wb-thumbs' }, u ? [h('span', {}, [h('img', { src: u, alt: '' }), h('button', { type: 'button', 'aria-label': L.remove, onclick: function () { s.photo = ''; renderPage(); changed(true); } }, ['×'])])] : [h('small', { class: 'muted', text: L.none })]),
           h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onclick: function () { pick(false, s.photo ? [s.photo] : [], function (paths) { s.photo = paths[0] || ''; renderPage(); changed(true); }); } }, [L.choose])]);
       }
+      case 'layout': return h('label', { class: 'field' }, [h('span', { text: L.layout }), h('select', { onchange: function () { s.layout = this.value; changed(true); } }, [h('option', { value: 'grid', selected: s.layout !== 'strip' || null, text: L.layoutGrid }), h('option', { value: 'strip', selected: s.layout === 'strip' || null, text: L.layoutStrip })])]);
+      case 'items': return itemsField(s);
+      case 'style': { var o = styles[s.type] || {}; return h('label', { class: 'field' }, [h('span', { text: L.layout }), h('select', { onchange: function () { s.style = this.value; changed(true); } }, Object.keys(o).map(function (k) { return h('option', { value: k, selected: s.style === k || null, text: o[k] }); }))]); }
       case 'photos': {
-        return h('div', { class: 'field' }, [h('span', { text: L.photos }), h('div', { class: 'wb-thumbs' }, s.photos.map(function (ph, k) { return h('span', {}, [h('img', { src: urlOf(ph), alt: '' }), h('button', { type: 'button', 'aria-label': L.remove, onclick: function () { s.photos.splice(k, 1); renderPage(); changed(true); } }, ['×'])]); })),
+        return h('div', { class: 'field' }, [h('span', { text: s.type === 'hero' ? L.slides : L.photos }), h('div', { class: 'wb-thumbs' }, s.photos.map(function (ph, k) { return h('span', {}, [h('img', { src: urlOf(ph), alt: '' }), h('button', { type: 'button', 'aria-label': L.remove, onclick: function () { s.photos.splice(k, 1); renderPage(); changed(true); } }, ['×'])]); })),
           h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onclick: function () { pick(true, s.photos, function (paths) { s.photos = paths; renderPage(); changed(true); }); } }, [L.chooseMany])]);
       }
       case 'buttons': {
@@ -448,6 +564,14 @@
   $$('[data-more]').forEach(function (el) { el.value = site[el.dataset.more] || ''; el.addEventListener('input', function () { site[el.dataset.more] = el.value; changed(); }); });
   $$('[data-social]').forEach(function (el) { el.value = (site.social || {})[el.dataset.social] || ''; el.addEventListener('input', function () { site.social = site.social || {}; site.social[el.dataset.social] = el.value.trim(); changed(); }); });
 
+  $('#wb-layout').addEventListener('click', function () {
+    if (!confirm(L.confirmLayout)) return;
+    var fd = new FormData(); fd.append('template', site.template); fd.append('_token', csrf);
+    fetch(urls.layout, { method: 'POST', body: fd, headers: { 'Accept': 'application/json' }, credentials: 'same-origin' })
+      .then(function (r) { if (!r.ok) throw r; return r.json(); })
+      .then(function (j) { site.pages[0].sections = j.sections; cur = 0; open = null; $('[data-tab=pages]').click(); renderPages(); changed(true); })
+      .catch(function () { alert(L.saveFail); });
+  });
   renderLook(); renderPages(); preview();
 })();
 </script>

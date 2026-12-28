@@ -42,6 +42,16 @@ class WebsiteController extends Controller
         return response()->json(['ok' => true, 'site' => $site, 'saved' => now()->format('H:i')]);
     }
 
+    /** A template's full home page layout, for the editor to put in place of the home page's sections. */
+    public function layout(Request $request, Restaurant $restaurant)
+    {
+        $tpl = (string) $request->input('template');
+        abort_unless(isset(SiteBuilder::TEMPLATES[$tpl]), 422);
+        $draft = SiteBuilder::draft($restaurant);
+        $draft['pages'][0]['sections'] = SiteBuilder::layout($restaurant, $tpl);
+        return response()->json(['sections' => SiteBuilder::normalise($restaurant, $draft)['pages'][0]['sections']]);
+    }
+
     /** The editor's live preview: the draft as it stands, not saved. */
     public function preview(Request $request, Restaurant $restaurant)
     {

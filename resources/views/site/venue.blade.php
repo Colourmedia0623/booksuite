@@ -10,11 +10,16 @@
   $headKey = $site['head'] ?: $t['head']; $bodyKey = $site['body'] ?: $t['body'];
   $head = MenuPrint::FONTS[$headKey][1] ?? MenuPrint::FONTS['jakarta'][1];
   $body = MenuPrint::FONTS[$bodyKey][1] ?? MenuPrint::FONTS['jakarta'][1];
-  $webFonts = array_values(array_filter(array_unique([MenuPrint::WEB_FONTS[$headKey] ?? null, MenuPrint::WEB_FONTS[$bodyKey] ?? null])));
+  $needScript = collect($page['sections'])->contains(fn ($x) => $x['type'] === 'sign' && $x['on'] && ($x['photo'] ?? '') === '');
+  $webFonts = array_values(array_filter(array_unique([MenuPrint::WEB_FONTS[$headKey] ?? null, MenuPrint::WEB_FONTS[$bodyKey] ?? null, $needScript ? MenuPrint::WEB_FONTS['greatvibes'] : null])));
   $heroStyle = $site['hero'] ?: $t['hero'];
   $barHead = ($t['header'] ?? '') === 'bar';
   $panels = ! empty($t['panels']);
   $caps = ! empty($t['caps']);
+  $rail = ($t['header'] ?? '') === 'side';
+  $firstOn = collect($page['sections'])->firstWhere('on', true);
+  $overHero = ($t['header'] ?? '') === 'overlay' && $firstOn && $firstOn['type'] === 'hero' && $heroStyle === 'photo';
+  $mark = fn (string $h) => ! empty($t['watermark']) && $h !== '' ? '<span class="mark" aria-hidden="true">' . e(mb_strtoupper(collect(preg_split('/\s+/', trim($h)))->last())) . '</span>' : '';
   $kick = fn (array $s) => ($s['kicker'] ?? '') !== '' ? '<p class="kicker">' . e($s['kicker']) . '</p>' : '';
   $panel = $t['panel'] ?? $accent; $navBg = $t['nav'] ?? $panel;
   $btnR = ($t['btn_radius'] ?? null) ?? max(6, min($t['radius'], 999));
@@ -215,13 +220,190 @@ p { margin: 0 0 1em; }
 .caps .sh-brand { margin-right: 0; }
 .caps .sec.alt { background: var(--surface); }
 .caps .dish b { text-transform: uppercase; letter-spacing: .08em; font-size: 15px; }
+/* Slideshow welcome */
+.hero-photo .slide { opacity: 0; transition: opacity 1.2s; }
+.hero-photo .slide.on { opacity: 1; }
+/* Photos side by side */
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 24px; }
+.pair img { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; border-radius: min(var(--r), 18px); }
+.sec.tight { padding-top: 0; }
+/* Signature */
+.sign { text-align: center; }
+.sign .kicker { color: var(--ink); }
+.sign .sig { font-family: {!! MenuPrint::FONTS['greatvibes'][1] !!}; font-size: clamp(42px, 6vw, 64px); line-height: 1.1; }
+.sign img { max-height: 110px; width: auto; margin: 0 auto; }
+/* Photo and words on a band */
+.feature { background: var(--surface); }
+.feature .split .pic { aspect-ratio: 4 / 3.4; }
+.sec.feature + .sec.feature { border-top: 1px solid var(--line); }
+/* Highlights */
+.feats { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 34px; text-align: center; }
+.feats img { width: 96px; height: 96px; border-radius: 50%; object-fit: cover; margin: 0 auto 16px; background: var(--surface); }
+.feats b { display: block; font-family: var(--head); font-size: 17px; margin-bottom: 6px; }
+.caps .feats b { text-transform: uppercase; letter-spacing: .1em; font-size: 13.5px; font-weight: 600; }
+.feats p { color: var(--muted); font-size: 15px; margin: 0; }
+/* Tabbed specials */
+.tabs { display: grid; grid-template-columns: 220px 1fr; gap: 40px; align-items: start; }
+.tabs-list { display: flex; flex-direction: column; border-right: 1px solid var(--ink); padding-right: 24px; }
+.tabs-list button { background: none; border: 0; text-align: left; font: inherit; color: var(--muted); padding: 9px 0; cursor: pointer; }
+.caps .tabs-list button { text-transform: uppercase; letter-spacing: .1em; font-size: 12.5px; }
+.tabs-list button.on { color: var(--ink); font-weight: 600; }
+.tab { display: none; grid-template-columns: 1fr 260px; gap: 34px; align-items: center; }
+.tab.on { display: grid; }
+.tab img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: min(var(--r), 18px); }
+.tab h3 { font-size: 24px; }
+.caps .tab h3 { text-transform: uppercase; letter-spacing: .08em; font-weight: 600; }
+.tab p { color: var(--muted); }
+@media (max-width: 800px) { .tabs { grid-template-columns: 1fr; } .tabs-list { flex-direction: row; flex-wrap: wrap; gap: 4px 18px; border: 0; padding: 0; } .tab { grid-template-columns: 1fr; } }
+/* Cards */
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 24px; }
+.cardx { text-decoration: none; display: block; }
+.cardx img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: min(var(--r), 18px); margin-bottom: 14px; }
+.cardx b { display: block; font-family: var(--head); font-size: 19px; margin-bottom: 6px; }
+.caps .cardx b { text-transform: uppercase; letter-spacing: .06em; font-size: 15px; font-weight: 600; }
+.cardx p { color: var(--muted); font-size: 15px; margin: 0; }
+/* Guest words */
+.quotes { min-height: 380px; display: flex; align-items: center; }
+.quotes .q { display: none; max-width: 760px; margin: 0 auto; }
+.quotes .q.on { display: block; }
+.quotes .q p { font-size: clamp(18px, 2vw, 22px); line-height: 1.6; }
+.quotes .q img { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; margin: 0 auto 18px; }
+.quotes .q b { text-transform: uppercase; letter-spacing: .14em; font-size: 12.5px; font-weight: 600; }
+.dots { display: flex; justify-content: center; gap: 8px; margin-top: 22px; }
+.dots button { width: 8px; height: 8px; border-radius: 50%; border: 0; padding: 0; background: rgba(255, 255, 255, .45); cursor: pointer; }
+.dots button.on { background: #fff; }
+/* Booking over a photo */
+.band .booking-box { text-align: left; }
+.band .sec-head p { color: rgba(255, 255, 255, .9); }
+/* Gallery as a strip */
+.strip { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(200px, 1fr); gap: 6px; overflow-x: auto; scroll-snap-type: x mandatory; }
+.strip img { aspect-ratio: 1; object-fit: cover; width: 100%; scroll-snap-align: start; }
+.sec.full .wrap { width: 100%; }
+/* Studio menu: two columns with a line to the price */
+.caps .dishes { grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 6px 60px; }
+.caps .dish { grid-template-columns: auto 1fr auto; align-items: baseline; border: 0; padding: 12px 0; }
+.caps .dish::after { content: ""; grid-row: 1; grid-column: 2; border-bottom: 1px solid var(--line); margin: 0 6px; }
+.caps .dish em { grid-column: 3; grid-row: 1; }
+.caps .dish span { grid-column: 1 / -1; font-size: 14px; }
+/* Capitals for headings */
+.upper h1, .upper h2, .upper h3 { text-transform: uppercase; letter-spacing: .02em; font-weight: 500; }
+/* Side rail (Atelier) */
+.sh.gone { display: none; }
+.has-rail { padding-left: 76px; }
+.rail { position: fixed; left: 0; top: 0; bottom: 0; width: 76px; background: var(--bg); border-right: 1px solid var(--line); z-index: 30; display: flex; flex-direction: column; align-items: center; }
+.rail-menu { margin-top: 22px; background: none; border: 0; cursor: pointer; padding: 8px; display: flex; flex-direction: column; gap: 5px; }
+.rail-menu i { display: block; width: 24px; height: 1.5px; background: var(--ink); }
+.rail-menu i:nth-child(2) { width: 16px; }
+.rail-mono { margin: auto 0; font-family: var(--head); font-size: 34px; text-decoration: none; }
+.rail-mono img { max-width: 48px; height: auto; }
+.rail-book { width: 100%; background: var(--accent); color: var(--on-accent); text-decoration: none; writing-mode: vertical-rl; transform: rotate(180deg); text-align: center; padding: 26px 0; text-transform: uppercase; letter-spacing: .14em; font-size: 11.5px; font-weight: 600; }
+.navover { position: fixed; inset: 0 0 0 76px; background: var(--bg); z-index: 29; display: flex; align-items: center; justify-content: center; }
+.navover[hidden] { display: none; }
+.navover nav { display: flex; flex-direction: column; gap: 14px; text-align: center; }
+.navover a { font-family: var(--head); font-size: clamp(28px, 4vw, 46px); text-decoration: none; text-transform: uppercase; }
+@media (max-width: 760px) {
+  .has-rail { padding-left: 0; padding-top: 60px; }
+  .rail { bottom: auto; right: 0; width: auto; height: 60px; flex-direction: row; border: 0; border-bottom: 1px solid var(--line); padding: 0 10px; }
+  .rail-menu { margin: 0; } .rail-mono { margin: 0 auto; font-size: 26px; }
+  .rail-book { width: auto; writing-mode: horizontal-tb; transform: none; padding: 10px 14px; }
+  .navover { inset: 60px 0 0 0; }
+}
+/* Header over the welcome photo (Suite) */
+.sh.over { position: absolute; left: 0; right: 0; background: transparent; border: 0; color: #fff; }
+.sh.over .sh-brand { letter-spacing: .22em; text-transform: uppercase; font-size: 19px; font-weight: 500; }
+.sh.over nav a { color: #fff; text-transform: uppercase; letter-spacing: .12em; font-size: 12px; }
+.sh.over nav a.on, .sh.over nav a:hover { border-color: #fff; }
+.sh.over .btn { background: #fff; color: #000; border-color: #fff; text-transform: uppercase; letter-spacing: .12em; font-size: 12px; }
+.sh.over .sh-menu { color: #fff; border-color: rgba(255,255,255,.5); }
+@media (max-width: 760px) { .sh.over nav { background: rgba(0,0,0,.85); } }
+.t-suite h1 { font-weight: 400; letter-spacing: 0; }
+.t-suite .hero-photo { align-items: center; text-align: center; }
+.t-suite .hero-photo .wrap { padding: 140px 0 90px; }
+.t-suite .hero-photo .lead { margin: 0 auto; }
+.t-suite .hero-photo .btns { justify-content: center; }
+.t-suite .hero-photo .btn { background: #fff; color: #000; border-color: #fff; }
+.t-suite .btn, .upper .btn { text-transform: uppercase; letter-spacing: .14em; font-size: 12px; padding: 14px 28px; }
+.t-suite h2 { font-weight: 400; }
+/* Words beside round photos (Atelier) */
+.hero-round { position: relative; overflow: hidden; min-height: min(92vh, 820px); display: flex; align-items: center; }
+.hero-round .wrap { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: center; position: relative; z-index: 1; }
+.hero-round .plates { position: relative; aspect-ratio: 1; }
+.hero-round .plates img { position: absolute; border-radius: 50%; object-fit: cover; box-shadow: 0 20px 50px rgba(0,0,0,.12); }
+.hero-round .plates img:first-child { width: 78%; height: 78%; right: 0; bottom: 0; }
+.hero-round .plates img:nth-child(2) { width: 46%; height: 46%; left: 0; top: 0; }
+.hero-round .btn { background: transparent; color: var(--ink); border: 0; border-bottom: 1px solid currentColor; border-radius: 0; padding: 6px 0; }
+.hero-round .btns { gap: 26px; }
+@media (max-width: 800px) { .hero-round .wrap { grid-template-columns: 1fr; } }
+/* Giant faint word behind a section */
+.has-mark { position: relative; overflow: hidden; }
+.has-mark > .wrap { position: relative; z-index: 1; }
+.mark { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-family: var(--head); font-size: clamp(110px, 19vw, 300px); line-height: 1; color: var(--ink); opacity: .045; white-space: nowrap; pointer-events: none; z-index: 0; }
+.hero-round .mark { top: auto; bottom: -4%; left: 62%; }
+/* Times and services */
+.timetable { display: grid; grid-template-columns: 1fr 1.2fr; gap: 50px; align-items: start; }
+.tt-items { display: grid; grid-template-columns: repeat(2, 1fr); gap: 26px 40px; }
+.tt-items b { display: block; font-family: var(--head); font-size: 18px; margin-bottom: 4px; }
+.upper .tt-items b { text-transform: uppercase; }
+.tt-items span { color: var(--muted); font-size: 15px; white-space: pre-line; }
+@media (max-width: 800px) { .timetable { grid-template-columns: 1fr; } }
+/* Menu with photos either side */
+.menu-sides { display: grid; grid-template-columns: 1fr 1.3fr 1fr; gap: 40px; align-items: center; }
+.menu-sides > img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; }
+.menu-sides > img:last-child { margin-top: 120px; }
+.menu-sides .dishes { grid-template-columns: 1fr; text-align: center; gap: 4px; }
+.menu-sides .dish { grid-template-columns: 1fr; border: 0; padding: 10px 0; }
+.menu-sides .dish::after { display: none; }
+.menu-sides .dish em, .menu-sides .dish span { grid-column: 1; grid-row: auto; }
+.menu-sides .btns { justify-content: center; }
+@media (max-width: 900px) { .menu-sides { grid-template-columns: 1fr; } .menu-sides > img { display: none; } }
+/* Booking bar */
+.bookbar { display: grid; grid-template-columns: auto 1fr 1fr auto; gap: 24px; align-items: end; }
+.bookbar h2 { margin: 0; font-size: 22px; }
+.bookbar label { display: flex; flex-direction: column; font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+.bookbar select, .bookbar input { border: 0; border-bottom: 1px solid var(--ink); background: transparent; font: inherit; font-size: 15px; color: var(--ink); padding: 8px 0; text-transform: none; letter-spacing: 0; }
+@media (max-width: 800px) { .bookbar { grid-template-columns: 1fr 1fr; } .bookbar h2, .bookbar .btn { grid-column: 1 / -1; } }
+/* Guest words side by side (Suite) */
+.qcards { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
+.qcards > img { width: 100%; height: 100%; object-fit: cover; min-height: 420px; }
+.qcards .qwrap { background: var(--panel); color: var(--on-panel); padding: clamp(40px, 6vw, 90px); display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 40px; align-content: center; text-align: center; }
+.qcards.nophoto { grid-template-columns: 1fr; }
+.qcards .qc img { width: 100%; max-width: 240px; aspect-ratio: 4 / 5; object-fit: cover; margin: 0 auto 16px; }
+.qcards .qc i { display: block; font-family: var(--head); font-size: 40px; line-height: .6; font-style: normal; margin: 8px 0; }
+.qcards .qc p { font-size: 15.5px; }
+.qcards .qc b { text-transform: uppercase; letter-spacing: .12em; font-size: 11.5px; font-weight: 600; }
+@media (max-width: 800px) { .qcards { grid-template-columns: 1fr; } .qcards > img { min-height: 260px; } }
+/* Banner over a photo, Find us with a photo */
+.banner.photo { background: #222; position: relative; }
+.banner.photo > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.banner.photo::after { content: ""; position: absolute; inset: 0; background: rgba(0,0,0,.45); }
+.banner.photo .wrap { position: relative; z-index: 1; color: #fff; }
+.banner.photo .btn { background: #fff; color: #111; border-color: #fff; }
+.contact-pic { width: 100%; aspect-ratio: 1; object-fit: cover; }
+/* Tall photo strip (Suite) */
+.tall .strip { grid-auto-columns: minmax(220px, 1fr); }
+.tall .strip img { aspect-ratio: 3 / 4; }
+/* Dark centred footer (Atelier) */
+.sf.dark { background: #1e1e1e; color: #b9b9b9; border: 0; text-align: center; }
+.sf.dark .wrap { grid-template-columns: 1fr; justify-items: center; gap: 8px; }
+.sf.dark b { color: #fff; font-size: 28px; text-transform: uppercase; letter-spacing: .04em; }
+.sf.dark a { display: inline-block; margin: 0 8px; }
+.sf.dark a:hover { color: #fff; }
+.sf.dark .sf-base { border-color: rgba(255,255,255,.1); justify-content: center; }
 .empty-sec { border: 2px dashed var(--line); border-radius: var(--r); padding: 30px; text-align: center; color: var(--muted); }
 </style>
 </head>
-<body class="t-{{ $site['template'] }}{{ $panels ? ' panels' : '' }}{{ $caps ? ' caps' : '' }}">
+<body class="t-{{ $site['template'] }}{{ $panels ? ' panels' : '' }}{{ $caps ? ' caps' : '' }}{{ ! empty($t['upper']) ? ' upper' : '' }}{{ $rail ? ' has-rail' : '' }}{{ ! empty($t['tall']) ? ' tall' : '' }}">
 @if (! empty($draftNote))<div class="draft-note">{{ __('Only you can see this: your website isn’t published yet. Publish it in Website.') }}</div>@endif
 @if ($barHead)<div class="sh-top">{{ $site['topline'] ?? '' ?: $r->name . ($r->town ? ' · ' . $r->town : '') }}</div>@endif
-<header @class(['sh', 'bar' => $barHead]) id="top">
+@if ($rail)
+<aside class="rail">
+  <button type="button" class="rail-menu" aria-label="{{ __('Menu') }}" aria-expanded="false" onclick="var o=document.getElementById('navover');o.hidden=!o.hidden;this.setAttribute('aria-expanded',!o.hidden)"><i></i><i></i><i></i></button>
+  <a class="rail-mono" href="{{ $pageHref($site['pages'][0]) }}" @if ($preview) data-page="" @endif>@if ($logo)<img src="{{ $logo }}" alt="{{ $r->name }}">@else{{ mb_strtoupper(mb_substr($r->name, 0, 1)) }}@endif</a>
+  @if ($cta && ($u = SB::target($r, $cta[0])))<a class="rail-book" href="{{ $u }}">{{ $cta[1] }}</a>@endif
+</aside>
+<div class="navover" id="navover" hidden><nav aria-label="{{ $r->name }}">@foreach ($navPages as $np)<a href="{{ $pageHref($np) }}" @if ($preview && empty($np['link'])) data-page="{{ $np['slug'] }}" @endif>{{ $np['title'] }}</a>@endforeach</nav></div>
+@endif
+<header @class(['sh', 'bar' => $barHead, 'over' => $overHero, 'gone' => $rail]) id="top">
   <div class="wrap">
     <a class="sh-brand" href="{{ $pageHref($site['pages'][0]) }}" @if ($preview) data-page="" @endif>@if ($logo)<img src="{{ $logo }}" alt="{{ $r->name }}">@else{{ $r->name }}@endif</a>
     @if (count($navPages) > 1)
@@ -243,8 +425,24 @@ p { margin: 0 0 1em; }
   @switch($s['type'])
     @case('hero')
       @php $hp = $photo ?: $fallbackPhoto; $hs = $heroStyle === 'photo' && ! $hp ? 'band' : $heroStyle; $alt = $hs !== 'band'; @endphp
+      @php if ($hs === 'round') { $alt = true; $plates = array_values(array_unique(array_filter(array_merge($s['photo'] ? [$s['photo']] : [], $s['photos'] ?? [])))); } @endphp
+      @if ($hs === 'round')
+      <section class="hero hero-round" id="{{ $s['id'] }}">
+        {!! $mark($s['heading']) !!}
+        <div class="wrap">
+          <div>{!! $kick($s) !!}@if ($s['heading'] !== '')<h1>{{ $s['heading'] }}</h1>@endif
+            @if ($s['text'] !== '')<div class="lead">{!! $para($s['text']) !!}</div>@endif
+            @if ($s['buttons'])<div class="btns">@foreach ($s['buttons'] as $b)@if ($u = SB::target($r, $b))<a class="btn" href="{{ $u }}">{{ __(SB::BUTTONS[$b]) }}</a>@endif @endforeach</div>@endif</div>
+          <div class="plates">@forelse (array_slice($plates, 0, 2) as $pp)<img src="{{ SB::photoUrl($pp) }}" alt="" @if ($loop->first) fetchpriority="high" @else loading="lazy" @endif>@empty @if ($fallbackPhoto)<img src="{{ $fallbackPhoto }}" alt="">@endif @endforelse</div>
+        </div>
+      </section>
+      @else
       <section class="hero hero-{{ $hs }}" id="{{ $s['id'] }}">
-        @if ($hs === 'photo')<img src="{{ $hp }}" alt="" fetchpriority="high">@endif
+        @if ($hs === 'photo')
+          @php $slides = array_values(array_unique(array_filter(array_merge($s['photo'] ? [$s['photo']] : [], $s['photos'] ?? [])))); @endphp
+          @if (count($slides) > 1)@foreach ($slides as $si => $sp)<img class="slide{{ $si ? '' : ' on' }}" src="{{ SB::photoUrl($sp) }}" alt="" @if ($si) loading="lazy" @else fetchpriority="high" @endif>@endforeach
+          @else<img src="{{ $hp }}" alt="" fetchpriority="high">@endif
+        @endif
         <div class="wrap">
           <div>
             @if ($barHead && $logo)<img class="hero-logo" src="{{ $logo }}" alt="{{ $r->name }}">@endif
@@ -257,6 +455,7 @@ p { margin: 0 0 1em; }
         </div>
         @if ($hs === 'centred' && $hp)<div class="wrap pic"><img src="{{ $hp }}" alt=""></div>@endif
       </section>
+      @endif
       @break
     @case('about')
       <section class="sec{{ $cls }}{{ $panels && $photo ? ' panel-row' : '' }}" id="{{ $s['id'] }}"><div class="wrap {{ $photo ? 'split ' . $s['side'] : 'prose' }}">
@@ -265,7 +464,7 @@ p { margin: 0 0 1em; }
       </div></section>
       @break
     @case('text')
-      <section class="sec{{ $cls }}" id="{{ $s['id'] }}"><div class="wrap prose">{!! $kick($s) !!}@if ($s['heading'] !== '')<h2>{{ $s['heading'] }}</h2>@endif {!! $para($s['text']) !!}</div></section>
+      <section class="sec{{ $cls }}{{ $mark($s['heading']) ? ' has-mark' : '' }}" id="{{ $s['id'] }}">{!! $mark($s['heading']) !!}<div class="wrap prose">{!! $kick($s) !!}@if ($s['heading'] !== '')<h2>{{ $s['heading'] }}</h2>@endif {!! $para($s['text']) !!}</div></section>
       @break
     @case('menu')
       @php
@@ -273,19 +472,22 @@ p { margin: 0 0 1em; }
           ->whereHas('section.menu', fn ($q) => $q->where('visible', true)->where('kind', '!=', 'products'))
           ->orderByRaw('photo is null')->orderBy('sort')->limit($s['count'])->get();
       @endphp
-      <section class="sec{{ $cls }}" id="{{ $s['id'] }}"><div class="wrap">
-        <div class="sec-head">{!! $kick($s) !!}@if ($s['heading'] !== '')<h2>{{ $s['heading'] }}</h2>@endif @if ($s['text'] !== '')<p>{{ $s['text'] }}</p>@endif</div>
+      @php $sides = array_slice($s['photos'] ?? [], 0, 2); @endphp
+      <section class="sec{{ $cls }}{{ $mark($s['heading']) ? ' has-mark' : '' }}" id="{{ $s['id'] }}">{!! $mark($s['heading']) !!}<div class="wrap{{ $sides ? ' menu-sides' : '' }}">
+        @if ($sides)<img src="{{ SB::photoUrl($sides[0]) }}" alt="" loading="lazy"><div>@endif
+        <div class="sec-head" @if ($sides) style="text-align:center;margin:0 auto 20px" @endif>{!! $kick($s) !!}@if ($s['heading'] !== '')<h2>{{ $s['heading'] }}</h2>@endif @if ($s['text'] !== '')<p>{{ $s['text'] }}</p>@endif</div>
         @if ($dishes->isNotEmpty())
           <div class="dishes">@foreach ($dishes as $d)<div class="dish"><b>{{ $d->name }}</b>@if ($d->price())<em>{{ $d->price() }}</em>@endif @if ($d->description)<span>{{ \Illuminate\Support\Str::limit($d->description, 140) }}</span>@endif</div>@endforeach</div>
         @elseif ($preview)<div class="empty-sec">{{ __('Dishes from your visible menus show here.') }}</div>@endif
         <div class="btns"><a class="btn" href="{{ route('public.menu', $r) }}">{{ __('See the full menu') }}</a></div>
+        @if ($sides)</div>@if (isset($sides[1]))<img src="{{ SB::photoUrl($sides[1]) }}" alt="" loading="lazy">@endif @endif
       </div></section>
       @break
     @case('gallery')
       @php $pics = array_map(fn ($p) => SB::photoUrl($p), $s['photos']); @endphp
-      <section class="sec{{ $cls }}" id="{{ $s['id'] }}"><div class="wrap">
+      <section class="sec{{ $cls }}{{ ($s['layout'] ?? '') === 'strip' && $s['heading'] === '' ? ' full' : '' }}" id="{{ $s['id'] }}"><div class="wrap">
         @if ($s['heading'] !== '' || ($s['kicker'] ?? '') !== '')<div class="sec-head">{!! $kick($s) !!}@if ($s['heading'] !== '')<h2>{{ $s['heading'] }}</h2>@endif</div>@endif
-        @if ($pics)<div class="{{ $panels ? 'strip' : 'gallery' }}">@foreach ($pics as $u)<img src="{{ $u }}" alt="" loading="lazy">@endforeach</div>
+        @if ($pics)<div class="{{ $panels || ($s['layout'] ?? '') === 'strip' ? 'strip' : 'gallery' }}">@foreach ($pics as $u)<img src="{{ $u }}" alt="" loading="lazy">@endforeach</div>
         @elseif ($preview)<div class="empty-sec">{{ __('Choose photos for your gallery.') }}</div>@endif
       </div></section>
       @break
@@ -309,14 +511,26 @@ p { margin: 0 0 1em; }
           </ul>
           @if ($addr)<a class="btn line" href="https://www.google.com/maps/search/?api=1&query={{ $mapQ }}" target="_blank" rel="noopener">{{ __('Get directions') }}</a>@endif
         </div>
-        @if ($s['map'] && $addr)
+        @if (($s['photo'] ?? '') !== '')<img class="contact-pic" src="{{ SB::photoUrl($s['photo']) }}" alt="" loading="lazy">
+        @elseif ($s['map'] && $addr)
           <div class="map" data-map="https://www.google.com/maps?q={{ $mapQ }}&output=embed"><div><p>{{ __('The map is from Google Maps, which may set cookies.') }}</p><button class="btn" type="button" onclick="var m=this.closest('.map');m.innerHTML='<iframe loading=lazy referrerpolicy=no-referrer-when-downgrade title=Map src='+JSON.stringify(m.dataset.map)+'></iframe>';m.classList.add('on')">{{ __('Show the map') }}</button></div></div>
         @endif
       </div></section>
       @break
     @case('booking')
+      @if (($s['style'] ?? 'form') === 'bar')
       <section class="sec{{ $cls }}" id="{{ $s['id'] }}"><div class="wrap">
-        <div class="sec-head center" style="text-align:center">@if ($s['heading'] !== '')<h2>{{ $s['heading'] }}</h2>@endif @if ($s['text'] !== '')<p>{{ $s['text'] }}</p>@endif</div>
+        <form class="bookbar" method="get" action="{{ route('public.book', $r) }}" @if ($preview) onsubmit="return false" @endif>
+          @if ($s['heading'] !== '')<h2>{{ $s['heading'] }}</h2>@endif
+          <label>{{ __('Guests') }}<select name="party">@for ($n = 1; $n <= 12; $n++)<option value="{{ $n }}" @selected($n === 2)>{{ $n }} {{ $n === 1 ? __('person') : __('people') }}</option>@endfor</select></label>
+          <label>{{ __('Date') }}<input type="date" name="date" value="{{ $r->wallNow()->format('Y-m-d') }}" min="{{ $r->wallNow()->format('Y-m-d') }}"></label>
+          <button class="btn">{{ __('Book a table') }}</button>
+        </form>
+      </div></section>
+      @break
+      @endif
+      <section class="{{ $photo ? 'band' : 'sec' . $cls }}" id="{{ $s['id'] }}">@if ($photo)<img src="{{ $photo }}" alt="" loading="lazy">@endif<div class="wrap">
+        <div class="sec-head center" style="text-align:center">{!! $kick($s) !!}@if ($s['heading'] !== '')<h2>{{ $s['heading'] }}</h2>@endif @if ($s['text'] !== '')<p>{{ $s['text'] }}</p>@endif</div>
         @if ($preview)<div class="booking-box" style="text-align:center;padding:40px">{{ __('Your booking form shows here.') }}<br><a class="btn" style="margin-top:14px" href="{{ route('public.book', $r) }}" target="_blank">{{ __('Book a table') }}</a></div>
         @else<div class="booking-box"><div data-booksuite="{{ $r->slug }}"></div><noscript><a class="btn" href="{{ route('public.book', $r) }}">{{ __('Book a table') }}</a></noscript></div>@php $needWidget = true; @endphp @endif
       </div></section>
@@ -346,8 +560,64 @@ p { margin: 0 0 1em; }
         <div>@if ($u)<a class="btn" href="{{ $u }}">{{ $s['type'] === 'order' ? __('Order online') : __('Buy a gift voucher') }}</a>@endif</div>
       </div></section>
       @break
+    @case('timetable')
+      <section class="sec{{ $cls }}" id="{{ $s['id'] }}"><div class="wrap timetable">
+        <div>@if ($s['heading'] !== '')<h2>{{ $s['heading'] }}</h2>@endif {!! $para($s['text']) !!}</div>
+        <div class="tt-items">@foreach ($s['items'] as $it)<div><b>{{ $it['title'] }}</b><span>{{ $it['text'] }}</span></div>@endforeach</div>
+      </div></section>
+      @break
+    @case('pair')
+      @if ($s['photos'])<section class="sec{{ $cls }}" id="{{ $s['id'] }}"><div class="wrap pair">@foreach ($s['photos'] as $pp)<img src="{{ SB::photoUrl($pp) }}" alt="" loading="lazy">@endforeach</div></section>
+      @elseif ($preview)<section class="sec" id="{{ $s['id'] }}"><div class="wrap"><div class="empty-sec">{{ __('Choose two or three photos.') }}</div></div></section>@endif
+      @break
+    @case('sign')
+      <section class="sec tight sign" id="{{ $s['id'] }}"><div class="wrap">{!! $kick($s) !!}@if ($photo)<img src="{{ $photo }}" alt="{{ $s['heading'] }}">@elseif ($s['heading'] !== '')<div class="sig">{{ $s['heading'] }}</div>@endif</div></section>
+      @break
+    @case('feature')
+      <section class="sec feature" id="{{ $s['id'] }}"><div class="wrap {{ $photo ? 'split ' . $s['side'] : 'prose' }}">
+        <div>{!! $kick($s) !!}@if ($s['heading'] !== '')<h2>{{ $s['heading'] }}</h2>@endif {!! $para($s['text']) !!}
+          @if ($s['label'] !== '' && $s['link'] !== '')<div class="btns"><a class="btn" href="{{ $btnHref($s['link']) }}" @if ($preview && str_starts_with($s['link'], '/')) data-page="{{ ltrim($s['link'], '/') }}" @endif>{{ $s['label'] }}</a></div>@endif</div>
+        @if ($photo)<div class="pic"><img src="{{ $photo }}" alt="" loading="lazy"></div>@endif
+      </div></section>
+      @break
+    @case('features')
+      <section class="sec{{ $cls }}" id="{{ $s['id'] }}"><div class="wrap">
+        @if ($s['heading'] !== '' || $s['kicker'] !== '')<div class="sec-head">{!! $kick($s) !!}@if ($s['heading'] !== '')<h2>{{ $s['heading'] }}</h2>@endif</div>@endif
+        <div class="feats">@foreach ($s['items'] as $it)<div>@if ($it['photo'])<img src="{{ SB::photoUrl($it['photo']) }}" alt="" loading="lazy">@endif<b>{{ $it['title'] }}</b>@if ($it['text'] !== '')<p>{{ $it['text'] }}</p>@endif</div>@endforeach</div>
+      </div></section>
+      @break
+    @case('tabs')
+      @if ($s['items'])
+      <section class="sec{{ $cls }}" id="{{ $s['id'] }}"><div class="wrap">
+        @if ($s['heading'] !== '')<div class="sec-head"><h2>{{ $s['heading'] }}</h2></div>@endif
+        <div class="tabs" data-tabs>
+          <div class="tabs-list" role="tablist">@foreach ($s['items'] as $ti => $it)<button type="button" role="tab" @class(['on' => ! $ti]) aria-selected="{{ $ti ? 'false' : 'true' }}">{{ $it['title'] }}</button>@endforeach</div>
+          <div>@foreach ($s['items'] as $ti => $it)<div @class(['tab', 'on' => ! $ti]) role="tabpanel"><div><h3>{{ $it['title'] }}</h3>{!! $para($it['text']) !!}</div>@if ($it['photo'])<img src="{{ SB::photoUrl($it['photo']) }}" alt="" loading="lazy">@endif</div>@endforeach</div>
+        </div>
+      </div></section>
+      @endif
+      @break
+    @case('cards')
+      <section class="sec{{ $cls }}" id="{{ $s['id'] }}"><div class="wrap">
+        <div class="sec-head">{!! $kick($s) !!}@if ($s['heading'] !== '')<h2>{{ $s['heading'] }}</h2>@endif @if ($s['text'] !== '')<p>{{ $s['text'] }}</p>@endif</div>
+        <div class="cards">@foreach ($s['items'] as $it)@php $ih = $it['link'] !== '' ? $btnHref($it['link']) : null; @endphp<{{ $ih ? 'a' : 'div' }} class="cardx" @if ($ih) href="{{ $ih }}" @endif>@if ($it['photo'])<img src="{{ SB::photoUrl($it['photo']) }}" alt="" loading="lazy">@endif<b>{{ $it['title'] }}</b>@if ($it['text'] !== '')<p>{{ $it['text'] }}</p>@endif</{{ $ih ? 'a' : 'div' }}>@endforeach</div>
+      </div></section>
+      @break
+    @case('quotes')
+      @if ($s['items'] && ($s['style'] ?? 'rotate') === 'cards')
+      <section class="qcards{{ $photo ? '' : ' nophoto' }}" id="{{ $s['id'] }}">@if ($photo)<img src="{{ $photo }}" alt="" loading="lazy">@endif
+        <div class="qwrap">@if ($s['heading'] !== '')<h2 style="grid-column:1/-1;margin:0">{{ $s['heading'] }}</h2>@endif @foreach ($s['items'] as $it)<div class="qc">@if ($it['photo'])<img src="{{ SB::photoUrl($it['photo']) }}" alt="" loading="lazy">@endif<i>&rdquo;</i><p>{{ $it['text'] }}</p>@if ($it['title'] !== '')<b>{{ $it['title'] }}</b>@endif</div>@endforeach</div>
+      </section>
+      @elseif ($s['items'])
+      <section class="band quotes" id="{{ $s['id'] }}">@if ($photo)<img src="{{ $photo }}" alt="" loading="lazy">@endif<div class="wrap" data-rotate>
+        @if ($s['heading'] !== '')<h2>{{ $s['heading'] }}</h2>@endif
+        @foreach ($s['items'] as $qi => $it)<div @class(['q', 'on' => ! $qi])>@if ($it['photo'])<img src="{{ SB::photoUrl($it['photo']) }}" alt="" loading="lazy">@endif<p>{{ $it['text'] }}</p>@if ($it['title'] !== '')<b>{{ $it['title'] }}</b>@endif</div>@endforeach
+        @if (count($s['items']) > 1)<div class="dots">@foreach ($s['items'] as $qi => $it)<button type="button" @class(['on' => ! $qi]) aria-label="{{ $qi + 1 }}"></button>@endforeach</div>@endif
+      </div></section>
+      @endif
+      @break
     @case('cta')
-      <section class="sec banner" id="{{ $s['id'] }}"><div class="wrap">
+      <section class="sec banner{{ $photo ? ' photo' : '' }}" id="{{ $s['id'] }}">@if ($photo)<img src="{{ $photo }}" alt="" loading="lazy">@endif<div class="wrap">
         {!! $kick($s) !!}
         @if ($s['heading'] !== '')<h2>{{ $s['heading'] }}</h2>@endif
         @if ($s['text'] !== '')<div class="lead">{!! $para($s['text']) !!}</div>@endif
@@ -359,6 +629,19 @@ p { margin: 0 0 1em; }
   <section class="sec"><div class="wrap"><div class="empty-sec">{{ $preview ? __('This page has no sections yet. Add one on the left.') : '' }}</div></div></section>
 @endforelse
 </main>
+@if (($t['footer'] ?? '') === 'dark')
+<footer class="sf dark">
+  <div class="wrap">
+    <b>{{ $r->name }}</b>
+    @if ($r->phone)<span>{{ __('Telephone') }}: <a href="tel:{{ preg_replace('/[^\d+]/', '', $r->phone) }}">{{ $r->phone }}</a></span>@endif
+    @if ($addr)<span>{{ __('Address') }}: {{ $addr }}</span>@endif
+    @if ($r->email)<span>{{ __('Email') }}: <a href="mailto:{{ $r->email }}">{{ $r->email }}</a></span>@endif
+    @if ($site['footer'] !== '')<p>{{ $site['footer'] }}</p>@endif
+    <div>@foreach (['instagram' => 'Instagram', 'facebook' => 'Facebook', 'tiktok' => 'TikTok'] as $sk => $sl)@if (! empty($site['social'][$sk]))<a href="{{ $site['social'][$sk] }}" target="_blank" rel="noopener">{{ $sl }}</a>@endif @endforeach</div>
+    <div class="sf-base"><span>© {{ now()->year }} {{ $r->name }} · @if ($r->privacyUrl())<a href="{{ $r->privacyUrl() }}">{{ __('Privacy') }}</a> · @endif<a href="{{ config('booksuite.site_url') }}" rel="nofollow">{{ __('Website by BookSuite') }}</a></span></div>
+  </div>
+</footer>
+@else
 <footer class="sf">
   <div class="wrap">
     <div><b>{{ $r->name }}</b>@if ($site['footer'] !== '')<p>{{ $site['footer'] }}</p>@endif @if ($addr)<span>{{ $addr }}</span>@endif</div>
@@ -371,6 +654,15 @@ p { margin: 0 0 1em; }
     <div class="sf-base"><span>© {{ now()->year }} {{ $r->name }}</span><span>@if ($r->privacyUrl())<a href="{{ $r->privacyUrl() }}">{{ __('Privacy') }}</a> · @endif <a href="{{ config('booksuite.site_url') }}" rel="nofollow">{{ __('Website by BookSuite') }}</a></span></div>
   </div>
 </footer>
+@endif
+<script>
+/* Slideshow, tabs and rotating guest words. */
+(function () {
+  document.querySelectorAll('.hero-photo').forEach(function (h) { var s = h.querySelectorAll('.slide'), i = 0; if (s.length > 1) setInterval(function () { s[i].classList.remove('on'); i = (i + 1) % s.length; s[i].classList.add('on'); }, 5000); });
+  document.querySelectorAll('[data-tabs]').forEach(function (t) { var b = t.querySelectorAll('.tabs-list button'), p = t.querySelectorAll('.tab'); b.forEach(function (x, i) { x.addEventListener('click', function () { b.forEach(function (y, j) { y.classList.toggle('on', i === j); y.setAttribute('aria-selected', i === j); p[j].classList.toggle('on', i === j); }); }); }); });
+  document.querySelectorAll('[data-rotate]').forEach(function (w) { var q = w.querySelectorAll('.q'), d = w.querySelectorAll('.dots button'), i = 0, go = function (n) { q[i].classList.remove('on'); if (d[i]) d[i].classList.remove('on'); i = n; q[i].classList.add('on'); if (d[i]) d[i].classList.add('on'); }; d.forEach(function (x, n) { x.addEventListener('click', function () { go(n); }); }); if (q.length > 1) setInterval(function () { go((i + 1) % q.length); }, 7000); });
+})();
+</script>
 @if (! empty($needWidget))<script src="{{ rtrim(config('booksuite.app_url'), '/') }}/widget.js" async></script>@endif
 @if ($preview)
 <script>

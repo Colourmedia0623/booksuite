@@ -22,33 +22,58 @@ class SiteBuilder
         'night' => ['name' => 'Night', 'blurb' => 'Dark and moody, gold accents', 'bg' => '#141719', 'surface' => '#1e2225', 'ink' => '#f1efe9', 'muted' => '#b9b4aa', 'accent' => '#d0a85c', 'head' => 'cormorant', 'body' => 'montserrat', 'radius' => 2, 'hero' => 'photo'],
         'kitchen' => ['name' => 'Kitchen garden', 'blurb' => 'Cream and deep green, rust buttons, photos beside green panels', 'bg' => '#fffef9', 'surface' => '#f3f6f1', 'ink' => '#00493b', 'muted' => '#3d6b60', 'accent' => '#9e4916', 'head' => 'palatino', 'body' => 'overlock', 'radius' => 0, 'btn_radius' => 999, 'hero' => 'centred', 'header' => 'bar', 'panel' => '#006350', 'nav' => '#00493b', 'panels' => true],
         'studio' => ['name' => 'Studio', 'blurb' => 'White and charcoal, spaced capitals, full-height photo', 'bg' => '#ffffff', 'surface' => '#ebebeb', 'ink' => '#333333', 'muted' => '#717171', 'accent' => '#333333', 'head' => 'opensans', 'body' => 'opensans', 'radius' => 0, 'hero' => 'photo', 'caps' => true],
+        'atelier' => ['name' => 'Atelier', 'blurb' => 'White, display capitals, a side rail and round plates', 'bg' => '#ffffff', 'surface' => '#fbf9f9', 'ink' => '#1f1f1f', 'muted' => '#5d5d5d', 'accent' => '#1e1e1e', 'head' => 'philosopher', 'body' => 'arimo', 'radius' => 0, 'hero' => 'round', 'header' => 'side', 'upper' => true, 'watermark' => true, 'footer' => 'dark'],
+        'suite' => ['name' => 'Suite', 'blurb' => 'Soft serif over full-screen photos, sand panels', 'bg' => '#ffffff', 'surface' => '#f7f4f0', 'ink' => '#000000', 'muted' => '#5d5d5d', 'accent' => '#000000', 'head' => 'cormorant', 'body' => 'dmsans', 'radius' => 0, 'hero' => 'photo', 'header' => 'overlay', 'panel' => '#e6e0d9', 'tall' => true],
         'bold' => ['name' => 'Bold', 'blurb' => 'Your colour, big type', 'bg' => '#ffffff', 'surface' => '#f2f2ef', 'ink' => '#111111', 'muted' => '#555555', 'accent' => 'brand', 'head' => 'montserrat', 'body' => 'helvetica', 'radius' => 0, 'hero' => 'band'],
     ];
 
-    public const HEROES = ['photo' => 'Photo behind the words', 'split' => 'Photo beside the words', 'centred' => 'Centred, photo below', 'band' => 'Colour band'];
+    public const HEROES = ['photo' => 'Photo behind the words', 'split' => 'Photo beside the words', 'centred' => 'Centred, photo below', 'band' => 'Colour band', 'round' => 'Words beside round photos'];
 
     /** Section types. fields: what can be edited. needs: a feature the venue must have. */
     public const SECTIONS = [
-        'hero' => ['label' => 'Big welcome', 'fields' => ['kicker', 'heading', 'text', 'photo', 'buttons'], 'icon' => 'star'],
+        'hero' => ['label' => 'Big welcome', 'fields' => ['kicker', 'heading', 'text', 'photo', 'photos', 'buttons'], 'icon' => 'star'],
         'about' => ['label' => 'About us', 'fields' => ['kicker', 'heading', 'text', 'photo', 'side'], 'icon' => 'heart'],
         'text' => ['label' => 'Text', 'fields' => ['kicker', 'heading', 'text'], 'icon' => 'type'],
-        'menu' => ['label' => 'Menu highlights', 'fields' => ['kicker', 'heading', 'text', 'count'], 'icon' => 'utensils'],
-        'gallery' => ['label' => 'Photo gallery', 'fields' => ['kicker', 'heading', 'photos'], 'icon' => 'image'],
+        'menu' => ['label' => 'Menu highlights', 'fields' => ['kicker', 'heading', 'text', 'count', 'photos'], 'icon' => 'utensils'],
+        'timetable' => ['label' => 'Times and services', 'fields' => ['heading', 'text', 'items'], 'icon' => 'clock'],
+        'gallery' => ['label' => 'Photo gallery', 'fields' => ['kicker', 'heading', 'photos', 'layout'], 'icon' => 'image'],
+        'pair' => ['label' => 'Photos side by side', 'fields' => ['photos'], 'icon' => 'image'],
+        'feature' => ['label' => 'Photo and words on a band', 'fields' => ['kicker', 'heading', 'text', 'photo', 'side', 'label', 'link'], 'icon' => 'star'],
+        'sign' => ['label' => 'Signature', 'fields' => ['kicker', 'heading', 'photo'], 'icon' => 'type'],
+        'features' => ['label' => 'Highlights', 'fields' => ['kicker', 'heading', 'items'], 'icon' => 'leaf'],
+        'tabs' => ['label' => 'Tabbed specials', 'fields' => ['heading', 'items'], 'icon' => 'list'],
+        'cards' => ['label' => 'Cards', 'fields' => ['kicker', 'heading', 'text', 'items'], 'icon' => 'grid'],
+        'quotes' => ['label' => 'Guest words', 'fields' => ['heading', 'photo', 'items', 'style'], 'icon' => 'msg'],
         'hours' => ['label' => 'Opening times', 'fields' => ['heading', 'lines', 'photo'], 'icon' => 'clock'],
-        'contact' => ['label' => 'Find us', 'fields' => ['heading', 'text', 'map'], 'icon' => 'compass'],
-        'booking' => ['label' => 'Book a table', 'fields' => ['heading', 'text'], 'icon' => 'calendar', 'needs' => 'tables'],
+        'contact' => ['label' => 'Find us', 'fields' => ['heading', 'text', 'map', 'photo'], 'icon' => 'compass'],
+        'booking' => ['label' => 'Book a table', 'fields' => ['kicker', 'heading', 'text', 'photo', 'style'], 'icon' => 'calendar', 'needs' => 'tables'],
         'stay' => ['label' => 'Book a stay', 'fields' => ['heading', 'text'], 'icon' => 'bed', 'needs' => 'stays'],
         'events' => ['label' => 'What’s on', 'fields' => ['heading', 'text'], 'icon' => 'timeline', 'needs' => 'events'],
         'order' => ['label' => 'Order online', 'fields' => ['heading', 'text'], 'icon' => 'bag', 'needs' => 'ordering'],
         'vouchers' => ['label' => 'Gift vouchers', 'fields' => ['heading', 'text'], 'icon' => 'gift', 'needs' => 'vouchers'],
-        'cta' => ['label' => 'Button banner', 'fields' => ['kicker', 'heading', 'text', 'label', 'link'], 'icon' => 'flag'],
+        'cta' => ['label' => 'Button banner', 'fields' => ['kicker', 'heading', 'text', 'label', 'link', 'photo'], 'icon' => 'flag'],
+    ];
+
+    /** What each item of a list section holds. */
+    public const ITEMS = [
+        'features' => ['photo', 'title', 'text'],
+        'tabs' => ['title', 'text', 'photo'],
+        'cards' => ['photo', 'title', 'text', 'link'],
+        'quotes' => ['text', 'title', 'photo'],
+        'timetable' => ['title', 'text'],
+    ];
+
+    /** Second looks some sections can take: section type => [value => label]. */
+    public const STYLES = [
+        'booking' => ['form' => 'The booking form', 'bar' => 'A slim bar: party, date, then the booking page'],
+        'quotes' => ['rotate' => 'One at a time, over the photo', 'cards' => 'Side by side, beside the photo'],
     ];
 
     /** Buttons the welcome section can show. */
     public const BUTTONS = ['book' => 'Book a table', 'stay' => 'Book a stay', 'menu' => 'See the menu', 'order' => 'Order online', 'vouchers' => 'Gift vouchers', 'events' => 'What’s on'];
 
     /** Fonts on offer (keys of MenuPrint::FONTS). */
-    public const FONTS = ['jakarta', 'montserrat', 'helvetica', 'avenir', 'futura', 'opensans', 'overlock', 'playfair', 'cormorant', 'didot', 'georgia', 'garamond', 'palatino', 'kalam'];
+    public const FONTS = ['jakarta', 'montserrat', 'helvetica', 'avenir', 'futura', 'opensans', 'arimo', 'dmsans', 'overlock', 'philosopher', 'playfair', 'cormorant', 'didot', 'georgia', 'garamond', 'palatino', 'kalam'];
 
     /** Paths a site page can't use: BookSuite's own pages on a venue's address. */
     public const RESERVED = ['r', 'b', 'o', 't', 'w', 'p', 'site', 'app', 'login', 'logout', 'register', 'forgot', 'reset-password', 'password', 'admin', 'verify', 'email', 'invite', 'join', 'api', 'storage', 'assets', 'widget', 'widget-js', 'downloads', 'up', 'robots-txt', 'sitemap', 'favicon-ico'];
@@ -104,6 +129,62 @@ class SiteBuilder
         $pages[] = ['slug' => 'contact', 'title' => __('Contact'), 'nav' => true, 'sections' => [$sec('contact', ['heading' => __('Find us'), 'text' => '', 'map' => true]), $sec('hours', ['heading' => __('Opening times'), 'lines' => self::hoursLines($r)])]];
         return ['template' => 'fresh', 'accent' => '', 'head' => '', 'body' => '', 'hero' => '', 'pages' => $pages,
             'social' => ['instagram' => '', 'facebook' => '', 'tiktok' => ''], 'footer' => '', 'topline' => '', 'seo_title' => '', 'seo_description' => ''];
+    }
+
+    /** A full home page in the spirit of a template, with the venue's own details and photos and wording to change. */
+    public static function layout(Restaurant $r, string $template): array
+    {
+        $pics = array_column(self::library($r), 'path');
+        $pic = fn (int $i) => $pics ? $pics[$i % count($pics)] : '';
+        $sec = fn (string $type, array $extra = []) => ['id' => self::id(), 'type' => $type, 'on' => true] + $extra;
+        $book = $r->takesTables();
+        $out = [
+            $sec('hero', ['kicker' => __('Welcome to'), 'heading' => $r->name, 'text' => __('Seasonal food, made here every day.'), 'photo' => $pic(0), 'photos' => array_slice($pics, 0, 3), 'buttons' => array_values(array_filter([$book ? 'book' : null, 'menu']))]),
+            $sec('text', ['kicker' => __('Made with care'), 'heading' => __('Our story'), 'text' => __('Tell guests how it started, who cooks and what you love to serve.')]),
+            $sec('pair', ['photos' => array_slice($pics, 0, 2)]),
+            $sec('sign', ['kicker' => __('Head chef'), 'heading' => __('Your name'), 'photo' => '']),
+            $sec('feature', ['kicker' => __('From our kitchen'), 'heading' => __('Ingredients'), 'text' => __('Where your produce comes from: the farms, growers and suppliers you trust.'), 'photo' => $pic(1), 'side' => 'right', 'label' => __('See the menu'), 'link' => 'menu']),
+            $sec('menu', ['kicker' => __('Something for everyone'), 'heading' => __('Our menu'), 'text' => '', 'count' => 8]),
+            $sec('features', ['kicker' => '', 'heading' => '', 'items' => [
+                ['title' => __('Fresh ingredients'), 'text' => __('Bought in season and cooked the same day.'), 'photo' => '', 'link' => ''],
+                ['title' => __('Made here'), 'text' => __('Breads, sauces and puddings from our own kitchen.'), 'photo' => '', 'link' => ''],
+                ['title' => __('Local suppliers'), 'text' => __('Name the farms and producers you work with.'), 'photo' => '', 'link' => ''],
+                ['title' => __('Every diet'), 'text' => __('Vegan, vegetarian and gluten-free choices every day.'), 'photo' => '', 'link' => ''],
+            ]]),
+        ];
+        if ($book) {
+            $out[] = $sec('booking', ['kicker' => __('Join us'), 'heading' => __('Reservations'), 'text' => __('Choose a day and time, and we’ll see you soon.'), 'photo' => $pic(2)]);
+        }
+        $out[] = $sec('tabs', ['heading' => __('This week’s specials'), 'items' => [
+            ['title' => __('Small plates'), 'text' => __('Describe a special or a dish you are proud of.'), 'photo' => $pic(3), 'link' => ''],
+            ['title' => __('Sunday lunch'), 'text' => __('When it is served and what comes with it.'), 'photo' => $pic(4), 'link' => ''],
+            ['title' => __('Puddings'), 'text' => __('The sweet things guests ask for again.'), 'photo' => $pic(5), 'link' => ''],
+        ]]);
+        $out[] = $sec('gallery', ['kicker' => '', 'heading' => '', 'photos' => array_slice($pics, 0, 8), 'layout' => 'strip']);
+        $out[] = $sec('feature', ['kicker' => __('Meet the team'), 'heading' => __('Our chef'), 'text' => __('A few words about the person behind the food.'), 'photo' => $pic(6), 'side' => 'right', 'label' => $book ? __('Book a table') : '', 'link' => $book ? 'book' : '']);
+        $out[] = $sec('hours', ['heading' => __('Opening times'), 'lines' => self::hoursLines($r), 'photo' => $pic(7)]);
+        $out[] = $sec('contact', ['heading' => __('Find us'), 'text' => '', 'map' => true, 'photo' => '']);
+        // Each template leans on the pieces it was made for.
+        if ($template === 'atelier') {
+            array_splice($out, 2, 0, [$sec('timetable', ['heading' => __('When we serve'), 'text' => __('Lunch, dinner and drinks: the times for each.'), 'items' => [
+                ['title' => __('Lunch'), 'text' => __('Tuesday to Saturday, 12 to 2:30'), 'photo' => '', 'link' => ''],
+                ['title' => __('Dinner'), 'text' => __('Tuesday to Saturday, 6 to 9:30'), 'photo' => '', 'link' => ''],
+                ['title' => __('Sunday'), 'text' => __('12 to 4, roasts and puddings'), 'photo' => '', 'link' => ''],
+                ['title' => __('Bar'), 'text' => __('Open all day from 11'), 'photo' => '', 'link' => ''],
+            ]])]);
+            foreach ($out as &$o) {
+                if ($o['type'] === 'menu') { $o['photos'] = array_slice($pics, 1, 2); }
+                if ($o['type'] === 'booking') { $o['style'] = 'bar'; $o['photo'] = ''; }
+            }
+            unset($o);
+        }
+        if ($template === 'suite') {
+            $out[] = $sec('quotes', ['heading' => '', 'photo' => $pic(2), 'style' => 'cards', 'items' => [
+                ['title' => __('Guest name'), 'text' => __('Paste a few words a guest wrote about their visit.'), 'photo' => '', 'link' => ''],
+                ['title' => __('Guest name'), 'text' => __('Another guest’s words, with their permission.'), 'photo' => '', 'link' => ''],
+            ]]);
+        }
+        return $out;
     }
 
     /** "Monday to Friday: 12:00 to 21:30" lines from the booking times; staff can change them. */
@@ -218,6 +299,14 @@ class SiteBuilder
                         'count' => max(3, min(12, (int) ($s['count'] ?? 6))),
                         'side' => ($s['side'] ?? '') === 'left' ? 'left' : 'right',
                         'map' => (bool) ($s['map'] ?? true),
+                        'layout' => ($s['layout'] ?? '') === 'strip' ? 'strip' : 'grid',
+                        'style' => isset(self::STYLES[$type][$s['style'] ?? '']) ? $s['style'] : array_key_first(self::STYLES[$type] ?? ['' => '']),
+                        'items' => array_values(array_map(fn ($it) => [
+                            'title' => $str($it['title'] ?? '', 80),
+                            'text' => $str($it['text'] ?? '', 600),
+                            'photo' => $photo($it['photo'] ?? ''),
+                            'link' => self::cleanLink((string) ($it['link'] ?? '')),
+                        ], array_filter(array_slice((array) ($s['items'] ?? []), 0, 12), 'is_array'))),
                     };
                 }
                 $page['sections'][] = $sec;

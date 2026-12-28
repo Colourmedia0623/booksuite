@@ -28,6 +28,9 @@ class MenuPrint extends Model
         'pinyon' => ['Pinyon (formal script)', '"Pinyon Script", "Snell Roundhand", cursive'],
         'kalam' => ['Kalam (handwritten)', 'Kalam, "Segoe Print", "Comic Sans MS", cursive'],
         'palatino' => ['Palatino (classic serif)', '"Palatino Linotype", Palatino, "Book Antiqua", "URW Palladio L", Georgia, serif'],
+        'philosopher' => ['Philosopher (display serif)', 'Philosopher, "Trajan Pro", Georgia, serif'],
+        'arimo' => ['Arimo (plain sans)', 'Arimo, "Helvetica Neue", Arial, sans-serif'],
+        'dmsans' => ['DM Sans (modern sans)', '"DM Sans", "Segoe UI", Helvetica, Arial, sans-serif'],
         'opensans' => ['Open Sans (clean sans)', '"Open Sans", "Segoe UI", Helvetica, Arial, sans-serif'],
         'overlock' => ['Overlock (soft sans)', 'Overlock, "Trebuchet MS", "Segoe UI", sans-serif'],
     ];
@@ -43,6 +46,9 @@ class MenuPrint extends Model
         'kalam' => 'Kalam:wght@300;400;700',
         'overlock' => 'Overlock:ital,wght@0,400;0,700;1,400',
         'opensans' => 'Open+Sans:wght@300;400;600;700',
+        'philosopher' => 'Philosopher:wght@400;700',
+        'arimo' => 'Arimo:wght@400;500;700',
+        'dmsans' => 'DM+Sans:wght@400;500;700',
     ];
 
     /** How the top of the menu is set out. */

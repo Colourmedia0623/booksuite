@@ -693,6 +693,7 @@ Route::middleware('auth')->group(function () {
             Route::middleware('feature:website')->prefix('website')->name('website')->group(function () {
                 Route::get('/', [\App\Http\Controllers\App\WebsiteController::class, 'index']);
                 Route::post('/save', [\App\Http\Controllers\App\WebsiteController::class, 'save'])->name('.save');
+                Route::post('/layout', [\App\Http\Controllers\App\WebsiteController::class, 'layout'])->name('.layout');
                 Route::post('/preview', [\App\Http\Controllers\App\WebsiteController::class, 'preview'])->middleware('throttle:240,1,5b1e0c2a')->name('.preview');
                 Route::post('/publish', [\App\Http\Controllers\App\WebsiteController::class, 'publish'])->name('.publish');
                 Route::post('/unpublish', [\App\Http\Controllers\App\WebsiteController::class, 'unpublish'])->name('.unpublish');
