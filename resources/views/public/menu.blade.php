@@ -3,8 +3,11 @@
 @push('head')<meta name="description" content="Menu at {{ $r->name }}{{ $r->town ? ', ' . $r->town : '' }}, with vegan, vegetarian and gluten-free dishes marked and allergen information."><style>:root { {!! $r->widgetVars() !!} }</style>@endpush
 @section('content')
 @if (! empty($preview))
-  <div style="background:#fff4dc;color:#6b4b00;text-align:center;padding:10px 16px;font-size:14px">{{ __('Preview: guests can’t see this menu yet. Switch on Show to guests under Menu when it’s ready.') }}
-    <a href="{{ route('app.menu', $r) }}" style="color:inherit;font-weight:700">{{ __('Go to Menu') }}</a></div>
+  <div style="background:#fff4dc;color:#5c4100;padding:14px 18px;font-size:14px;line-height:1.5">
+    <div style="max-width:760px;margin:0 auto"><b>{{ __('This menu is hidden. Guests can’t see it yet.') }}</b> {{ __('You’re seeing it because you’re signed in to this business.') }}
+      {{ __('To show it: go to Menu, open the menu, check the dishes and prices, then switch on Show to guests and save.') }}
+      <a href="{{ route('app.menu', $r) }}" style="color:inherit;font-weight:700;white-space:nowrap">{{ __('Go to Menu') }} →</a></div>
+  </div>
 @endif
 @php
   use App\Models\MenuItem;

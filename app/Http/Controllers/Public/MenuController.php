@@ -33,7 +33,8 @@ class MenuController extends Controller
             $preview = $menus->isNotEmpty();
         }
         if ($menus->isEmpty()) {
-            return response()->view('public.menu-none', ['r' => $restaurant, 'staff' => $staff], 404);
+            $hidden = $load($restaurant->menus()->where('visible', false))->count();
+            return response()->view('public.menu-none', ['r' => $restaurant, 'staff' => $staff, 'hidden' => $hidden], 404);
         }
         return response()->view('public.menu', ['r' => $restaurant, 'menus' => $menus, 'preview' => $preview, 'shops' => $restaurant->ordersOpen('collection') ? self::shopLinks($restaurant) : []])
             ->header('Cache-Control', $preview || $staff ? 'private, no-store' : 'public, max-age=60');
