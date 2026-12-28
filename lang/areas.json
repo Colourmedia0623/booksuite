@@ -2109,7 +2109,7 @@
         "That domain is already connected to another BookSuite venue.",
         "Domain saved.",
         "Your domain is disconnected. Your website stays at your BookSuite address.",
-        ":v1 points to BookSuite. We’re turning on its secure certificate; it’s usually ready within the hour.",
+        ":v1 points to BookSuite. Next we add its secure certificate; your BookSuite address keeps working meanwhile.",
         ":v1 points to :v2, not to BookSuite yet. Change the record at your domain company, then check again. Changes can take a few hours.",
         "We can’t find :v1 yet. Add the record at your domain company, then check again. Changes can take a few hours.",
         "The website couldn’t be read.",
