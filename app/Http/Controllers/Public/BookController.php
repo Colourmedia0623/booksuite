@@ -41,7 +41,7 @@ class BookController extends Controller
     {
         abort_unless($restaurant->takesTables(), 404);
         return response()
-            ->view('public.book', $this->common($restaurant) + ['embed' => true, 'src' => $request->query('src') === 'gdg' ? 'gdg' : 'widget'])
+            ->view('public.book', $this->common($restaurant) + ['embed' => true, 'inline' => $request->boolean('inline'), 'src' => $request->query('src') === 'gdg' ? 'gdg' : 'widget'])
             ->header('Content-Security-Policy', 'frame-ancestors *')
             ->header('X-Frame-Options', '');
     }

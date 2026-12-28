@@ -36,7 +36,8 @@
   $headBlocks = array_values(array_filter($before, fn ($b) => in_array($b['type'], $headTypes, true)));
   $bodyBefore = array_values(array_filter($before, fn ($b) => ! in_array($b['type'], array_merge($headTypes, ['photo']), true)));
   $photoOn = $D['photo'] && collect($before)->contains(fn ($b) => $b['type'] === 'photo');
-  $layout = $ds['layout'];
+  $inline = ! empty($inline) && $embed; // across a section of a website: guests, date and times side by side, nothing else
+  $layout = $inline ? 'modern' : $ds['layout'];
   $vars = '--bp-bg:' . $ds['bg'] . ';--bp-panel:' . $ds['panel'] . ';--bp-radius:' . $ds['radius'] . 'px;--bp-head:' . $ds['headFont'] . ';--bp-body:' . $ds['bodyFont'] . ';--brand:' . $ds['accent'] . ';--brand-soft:' . $ds['accent'] . '1f;--brand-ink:' . $ds['accentInk'] . ';--w-text:' . $ds['ink'] . ';--bp-bg-ink:' . $ds['bgInk'] . ';';
 @endphp
 @if ($layout === 'modern')

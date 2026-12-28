@@ -47,10 +47,10 @@ class SiteBuilder
         'hours' => ['label' => 'Opening times', 'fields' => ['heading', 'lines', 'photo'], 'icon' => 'clock'],
         'contact' => ['label' => 'Find us', 'fields' => ['heading', 'text', 'map', 'photo'], 'icon' => 'compass'],
         'booking' => ['label' => 'Book a table', 'fields' => ['kicker', 'heading', 'text', 'photo', 'style'], 'icon' => 'calendar', 'needs' => 'tables'],
-        'stay' => ['label' => 'Book a stay', 'fields' => ['heading', 'text'], 'icon' => 'bed', 'needs' => 'stays'],
+        'stay' => ['label' => 'Book a stay', 'fields' => ['kicker', 'heading', 'text', 'style'], 'icon' => 'bed', 'needs' => 'stays'],
         'events' => ['label' => 'What’s on', 'fields' => ['heading', 'text'], 'icon' => 'timeline', 'needs' => 'events'],
         'order' => ['label' => 'Order online', 'fields' => ['heading', 'text'], 'icon' => 'bag', 'needs' => 'ordering'],
-        'vouchers' => ['label' => 'Gift vouchers', 'fields' => ['heading', 'text'], 'icon' => 'gift', 'needs' => 'vouchers'],
+        'vouchers' => ['label' => 'Gift vouchers', 'fields' => ['kicker', 'heading', 'text', 'style'], 'icon' => 'gift', 'needs' => 'vouchers'],
         'cta' => ['label' => 'Button banner', 'fields' => ['kicker', 'heading', 'text', 'label', 'link', 'photo'], 'icon' => 'flag'],
     ];
 
@@ -65,7 +65,9 @@ class SiteBuilder
 
     /** Second looks some sections can take: section type => [value => label]. */
     public const STYLES = [
-        'booking' => ['form' => 'The booking form', 'bar' => 'A slim bar: party, date, then the booking page'],
+        'booking' => ['inline' => 'Across the section: guests, date and times side by side', 'form' => 'The full booking form', 'bar' => 'A slim bar: party, date, then the booking page'],
+        'stay' => ['inline' => 'Across the section: arriving, nights and guests', 'form' => 'The full room search'],
+        'vouchers' => ['row' => 'Across the section: amounts to pick from', 'button' => 'Words and a button'],
         'quotes' => ['rotate' => 'One at a time, over the photo', 'cards' => 'Side by side, beside the photo'],
     ];
 

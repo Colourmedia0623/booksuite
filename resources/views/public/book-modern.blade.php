@@ -6,18 +6,38 @@
   $bodyBefore = collect($bodyBefore)->reject(fn ($b) => ($b['type'] ?? '') === 'info')->all();
   $after = collect($after ?? [])->reject(fn ($b) => ($b['type'] ?? '') === 'info')->all();
 @endphp
-<div class="bm bm-full {{ $embed ? 'embed' : '' }}" style="{{ $vars }}">
+@php $inline = $inline ?? false; @endphp
+@if ($inline)
+<style>
+/* Across a section of a website: no header, photo or footer; guests, date and times side by side. */
+html, body { background: transparent !important; }
+.bm.bm-inline { background: transparent; min-height: 0; padding: 4px 2px; }
+.bm-inline .bm-split { display: block; max-width: none; }
+.bm-inline .bm-side { max-width: none; padding: 0; }
+.bm-inline #bm-who { display: grid; grid-template-columns: minmax(190px, .75fr) minmax(0, 1.35fr) minmax(0, 1.6fr); grid-template-rows: auto 1fr; gap: 0 44px; background: transparent; border: 0; border-radius: 0; padding: 0; margin: 0; align-items: start; }
+.bm-inline #bm-who > .bm-q { display: none; }
+.bm-inline #bm-who > .bm-row { grid-column: 1; grid-row: 1; border: 0; padding: 0; flex-direction: column; align-items: flex-start; gap: 12px; }
+.bm-inline #bm-who > .bm-note { grid-column: 1; grid-row: 2; }
+.bm-inline #bm-who > .bm-when { grid-column: 2; grid-row: 1 / span 2; border: 0; padding: 0; }
+.bm-inline #bm-who > .bm-timebox { grid-column: 3; grid-row: 1 / span 2; }
+.bm-inline .bm-label, .bm-inline .bm-row > span:first-child { text-transform: uppercase; letter-spacing: .1em; font-size: 12px; font-weight: 600; color: var(--ink-3); margin-top: 0; }
+.bm-inline .bm-slots .slot { padding: 9px 14px; font-size: 14px; }
+.bm-inline .bm-bar { margin-top: 18px; }
+@media (max-width: 860px) { .bm-inline #bm-who { grid-template-columns: 1fr; gap: 20px; } .bm-inline #bm-who > * { grid-column: 1 !important; grid-row: auto !important; } }
+</style>
+@endif
+<div class="bm bm-full {{ $embed ? 'embed' : '' }} {{ $inline ? 'bm-inline' : '' }}" style="{{ $vars }}">
   @if (trim((string) $r->setting('booking_notice')))<div class="rp-notice">{{ $r->setting('booking_notice') }}</div>@endif
-  <header class="sh-top">@if ($D['logo'])<img src="{{ $D['logo'] }}" alt="{{ $r->name }}" class="bm-logo">@else<span class="sh-name">{{ $r->name }}</span>@endif</header>
+  @unless ($inline)<header class="sh-top">@if ($D['logo'])<img src="{{ $D['logo'] }}" alt="{{ $r->name }}" class="bm-logo">@else<span class="sh-name">{{ $r->name }}</span>@endif</header>@endunless
   <div class="bm-wrap" data-party-start="{{ $startParty }}" data-book data-slots="{{ route('public.slots', $r) }}" data-post="{{ route('public.create', $r) }}" data-src="{{ $embed ? ($src ?? 'widget') : (request('src') === 'google' ? 'google' : 'online') }}" data-min="{{ $minDate }}" data-max="{{ $maxDate }}" data-weekstart="{{ $ws }}">
     @unless ($live)
       <p class="sh-msg" style="text-align:center;font-size:17px">{{ __('Online booking isn’t available right now.') }}@if ($r->phone) {{ __('Please call us on') }} <a href="tel:{{ preg_replace('/[^\d+]/', '', $r->phone) }}">{{ $r->phone }}</a>.@endif</p>
     @else
     <div class="bm-split" data-step="pick">
-      <div class="sh-hero bm-hero">@include('public.partials.hero-media', ['fallback' => $hero])</div>
+      @unless ($inline)<div class="sh-hero bm-hero">@include('public.partials.hero-media', ['fallback' => $hero])</div>@endunless
       <div class="bm-side">
-        <div class="bm-progress" aria-hidden="true"><i class="on"></i><i></i></div>
-        <h1 class="bm-big">{{ __('Reserve a table.') }} <span>{{ __('Pick a time, we’ll save you a seat.') }}</span></h1>
+        @unless ($inline)<div class="bm-progress" aria-hidden="true"><i class="on"></i><i></i></div>@endunless
+        <h1 class="bm-big" @if ($inline) hidden @endif>{{ __('Reserve a table.') }} <span>{{ __('Pick a time, we’ll save you a seat.') }}</span></h1>
 
         <section class="bm-card" id="bm-who">
           <p class="bm-q"><b>{{ __('Reservation.') }}</b> <span>{{ __('Pick a time and party size.') }}</span></p>
@@ -45,12 +65,12 @@
           </div>
         </section>
 
-        <section class="bm-card bm-notescard">
+        <section class="bm-card bm-notescard" @if ($inline) hidden @endif>
           <label class="bm-q" for="bm-notes-early"><b>{{ __('Add any notes') }}</b> <span>{{ __('Allergies, dietary needs, an occasion, a high chair…') }}</span></label>
           <textarea id="bm-notes-early" rows="3" maxlength="1000" data-earlynotes></textarea>
         </section>
         <div class="bm-bar" data-reservebar hidden><span>{{ $r->name }}</span><button type="button" class="rp-reserve" data-reserve>{{ __('Reserve') }}</button></div>
-        @foreach ($bodyBefore as $b)@include('public.partials.book-block', ['b' => $b, 'where' => 'body'])@endforeach
+        @unless ($inline)@foreach ($bodyBefore as $b)@include('public.partials.book-block', ['b' => $b, 'where' => 'body'])@endforeach @endunless
       </div>
     </div>
 
@@ -90,9 +110,9 @@
       <a class="btn btn-ghost" data-done-link href="#">{{ __('View or cancel your booking') }}</a>
     </div>
     @endunless
-    @if ($after)<div class="bp-after bm-after">@foreach ($after as $b)@include('public.partials.book-block', ['b' => $b, 'where' => 'body'])@endforeach</div>@endif
+    @if ($after && ! $inline)<div class="bp-after bm-after">@foreach ($after as $b)@include('public.partials.book-block', ['b' => $b, 'where' => 'body'])@endforeach</div>@endif
   </div>
-  @include('public.partials.legal-links')
+  @unless ($inline)@include('public.partials.legal-links')@endunless
   <p class="powered">{{ __('Bookings by') }} <a href="{{ config('booksuite.site_url') }}" target="_blank" rel="noopener">{{ __('BookSuite') }}</a></p>
 </div>
 @push('scripts')

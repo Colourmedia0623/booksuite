@@ -4,6 +4,9 @@
 @section('content')
 @php
   $amounts = $r->voucherAmounts(); $exp = $r->voucherExperiences(); $first = old('choice', $exp ? 'e0' : ($amounts[1] ?? $amounts[0] ?? 'custom'));
+  // A choice made on the venue's website (?choice=2500 or ?choice=e1) comes in already picked.
+  $asked = (string) request('choice');
+  if (! old('choice') && $asked !== '' && (in_array((int) $asked, $amounts, true) && ctype_digit($asked) || (preg_match('/^e(\d+)$/', $asked, $em) && isset($exp[(int) $em[1]])) || ($asked === 'custom' && $r->setting('voucher_custom')))) { $first = ctype_digit($asked) ? (int) $asked : $asked; }
   // Modern: the booking page's look, with the venue's photo filling the left.
   $modern = $r->orderModern() || (\App\Support\DesignKit::resolve($r, 'booking')['style']['layout'] ?? '') === 'modern';
   if ($modern) {

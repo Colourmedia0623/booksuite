@@ -310,7 +310,9 @@ p { margin: 0 0 1em; }
   .navover { inset: 60px 0 0 0; }
 }
 /* Header over the welcome photo (Suite) */
-.sh.over { position: absolute; left: 0; right: 0; background: transparent; border: 0; color: #fff; }
+.sh.over { position: absolute; top: auto; left: 0; right: 0; background: transparent; border: 0; color: #fff; z-index: 20; }
+.sh.over .sh-brand img { filter: brightness(0) invert(1); }
+.sh.over .sh-brand { color: #fff; }
 .sh.over .sh-brand { letter-spacing: .22em; text-transform: uppercase; font-size: 19px; font-weight: 500; }
 .sh.over nav a { color: #fff; text-transform: uppercase; letter-spacing: .12em; font-size: 12px; }
 .sh.over nav a.on, .sh.over nav a:hover { border-color: #fff; }
@@ -390,6 +392,22 @@ p { margin: 0 0 1em; }
 .sf.dark a { display: inline-block; margin: 0 8px; }
 .sf.dark a:hover { color: #fff; }
 .sf.dark .sf-base { border-color: rgba(255,255,255,.1); justify-content: center; }
+/* Booking across the section */
+.booking-inline { width: 100%; }
+.booking-box.wide { max-width: none; padding: 22px 26px; }
+.inline-ph { display: grid; grid-template-columns: .8fr 1.4fr 1.6fr; gap: 40px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 22px 0; }
+.inline-ph b { display: block; text-transform: uppercase; letter-spacing: .1em; font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+.staybar { grid-template-columns: repeat(4, minmax(0, 1fr)) auto; }
+@media (max-width: 800px) { .staybar { grid-template-columns: 1fr 1fr; } .staybar .btn { grid-column: 1 / -1; } }
+/* Gift vouchers across the section */
+.vrow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: 50px; align-items: center; }
+.vchips { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.vchip { display: flex; flex-direction: column; gap: 4px; padding: 18px; border: 1px solid var(--line); border-radius: min(var(--r), 16px); text-decoration: none; background: var(--bg); transition: border-color .15s, transform .15s; }
+.sec.alt .vchip { background: var(--bg); }
+.vchip:hover { border-color: var(--accent); transform: translateY(-2px); }
+.vchip b { font-family: var(--head); font-size: 22px; font-weight: 600; }
+.vchip span { color: var(--muted); font-size: 13.5px; }
+@media (max-width: 800px) { .vrow { grid-template-columns: 1fr; gap: 20px; } }
 .empty-sec { border: 2px dashed var(--line); border-radius: var(--r); padding: 30px; text-align: center; color: var(--muted); }
 </style>
 </head>
@@ -520,6 +538,16 @@ p { margin: 0 0 1em; }
       </div></section>
       @break
     @case('booking')
+      @if (($s['style'] ?? 'form') === 'inline')
+      <section class="{{ $photo ? 'band' : 'sec' . $cls }}" id="{{ $s['id'] }}">@if ($photo)<img src="{{ $photo }}" alt="" loading="lazy">@endif<div class="wrap">
+        <div class="sec-head">{!! $kick($s) !!}@if ($s['heading'] !== '')<h2>{{ $s['heading'] }}</h2>@endif @if ($s['text'] !== '')<p>{{ $s['text'] }}</p>@endif</div>
+        <div class="{{ $photo ? 'booking-box wide' : 'booking-inline' }}">
+          @if ($preview)<div class="inline-ph"><div><b>{{ __('Guests') }}</b><span>− 2 +</span></div><div><b>{{ __('Date') }}</b><span>{{ __('This week’s days') }}</span></div><div><b>{{ __('Time') }}</b><span>12:00 · 12:30 · 13:00 · 19:00 · 19:30</span></div></div>
+          @else<div data-booksuite="{{ $r->slug }}" data-booksuite-layout="inline"></div><noscript><a class="btn" href="{{ route('public.book', $r) }}">{{ __('Book a table') }}</a></noscript>@php $needWidget = true; @endphp @endif
+        </div>
+      </div></section>
+      @break
+      @endif
       @if (($s['style'] ?? 'form') === 'bar')
       <section class="sec{{ $cls }}" id="{{ $s['id'] }}"><div class="wrap">
         <form class="bookbar" method="get" action="{{ route('public.book', $r) }}" @if ($preview) onsubmit="return false" @endif>
@@ -538,6 +566,19 @@ p { margin: 0 0 1em; }
       </div></section>
       @break
     @case('stay')
+      @if (($s['style'] ?? 'inline') === 'inline')
+      <section class="sec{{ $cls }}" id="{{ $s['id'] }}"><div class="wrap">
+        <div class="sec-head">{!! $kick($s) !!}@if ($s['heading'] !== '')<h2>{{ $s['heading'] }}</h2>@endif @if ($s['text'] !== '')<p>{{ $s['text'] }}</p>@endif</div>
+        <form class="bookbar staybar" method="get" action="{{ route('public.stay.search', $r) }}" @if ($preview) onsubmit="return false" @endif>
+          <label>{{ __('Arriving') }}<input type="date" name="arrival" value="{{ $r->wallNow()->format('Y-m-d') }}" min="{{ $r->wallNow()->format('Y-m-d') }}"></label>
+          <label>{{ __('Nights') }}<select name="nights">@for ($n = 1; $n <= 14; $n++)<option value="{{ $n }}" @selected($n === 2)>{{ $n }} {{ $n === 1 ? __('night') : __('nights') }}</option>@endfor</select></label>
+          <label>{{ __('Adults') }}<select name="adults">@for ($n = 1; $n <= 10; $n++)<option value="{{ $n }}" @selected($n === 2)>{{ $n }}</option>@endfor</select></label>
+          <label>{{ __('Children') }}<select name="children">@for ($n = 0; $n <= 8; $n++)<option value="{{ $n }}">{{ $n }}</option>@endfor</select></label>
+          <button class="btn">{{ __('Check availability') }}</button>
+        </form>
+      </div></section>
+      @break
+      @endif
       <section class="sec{{ $cls }}" id="{{ $s['id'] }}"><div class="wrap">
         <div class="sec-head center" style="text-align:center">@if ($s['heading'] !== '')<h2>{{ $s['heading'] }}</h2>@endif @if ($s['text'] !== '')<p>{{ $s['text'] }}</p>@endif</div>
         @if ($preview)<div class="booking-box" style="text-align:center;padding:40px">{{ __('Your room search shows here.') }}</div>
@@ -554,8 +595,21 @@ p { margin: 0 0 1em; }
         <div class="btns"><a class="btn line" href="{{ route('public.events', $r) }}">{{ __('All events') }}</a></div>
       </div></section>
       @break
-    @case('order')
     @case('vouchers')
+      @if (($s['style'] ?? 'row') === 'row' && ($vu = SB::target($r, 'vouchers')))
+      @php $vAmounts = $r->voucherAmounts(); $vExp = $r->voucherExperiences(); @endphp
+      <section class="sec{{ $cls }}" id="{{ $s['id'] }}"><div class="wrap vrow">
+        <div>{!! $kick($s) !!}@if ($s['heading'] !== '')<h2>{{ $s['heading'] }}</h2>@endif @if ($s['text'] !== ''){!! $para($s['text']) !!}@endif</div>
+        <div class="vchips">
+          @foreach (array_slice($vExp, 0, 3) as $vi => [$vt, $vp])<a class="vchip" href="{{ $vu }}?choice=e{{ $vi }}"><b>{{ $vt }}</b><span>{{ \App\Models\Booking::money($vp) }}</span></a>@endforeach
+          @foreach (array_slice($vAmounts, 0, 5) as $vp)<a class="vchip" href="{{ $vu }}?choice={{ $vp }}"><b>{{ \App\Models\Booking::money($vp) }}</b><span>{{ __('to spend') }}</span></a>@endforeach
+          @if ($r->setting('voucher_custom'))<a class="vchip" href="{{ $vu }}?choice=custom"><b>{{ __('Your amount') }}</b><span>{{ __('you choose') }}</span></a>@endif
+          @if (! $vExp && ! $vAmounts && ! $r->setting('voucher_custom'))<a class="btn" href="{{ $vu }}">{{ __('Buy a gift voucher') }}</a>@endif
+        </div>
+      </div></section>
+      @break
+      @endif
+    @case('order')
       @php $u = SB::target($r, $s['type']); @endphp
       <section class="sec{{ $cls }}" id="{{ $s['id'] }}"><div class="wrap cols" style="align-items:center">
         <div>@if ($s['heading'] !== '')<h2>{{ $s['heading'] }}</h2>@endif @if ($s['text'] !== ''){!! $para($s['text']) !!}@endif</div>

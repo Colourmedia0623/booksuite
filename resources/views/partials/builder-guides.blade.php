@@ -49,8 +49,17 @@
     <p class="bg-note">{{ __('If the form looks cut off, use a button instead and link it to your booking page:') }} <code>{{ $bsLink }}</code>. {{ __('On GoDaddy Managed WordPress, use the WordPress plugin.') }}</p>
   </details>
 </div>
+<div class="bg-tip">
+  <p><b>{{ __('Across a section of your page') }}</b> {{ __('Want the booking form in one row, with no header or footer, so it fits a section of your page? Add data-booksuite-layout="inline":') }}</p>
+  <pre><code>{{ '<div data-booksuite="' . $bsVenue . '" data-booksuite-layout="inline"></div>' }}</code></pre>
+  <p>{{ __('Rooms in one row (arriving, nights and guests):') }}</p>
+  <pre><code>{{ '<div data-booksuite-stay="' . $bsVenue . '" data-booksuite-layout="inline"></div>' }}</code></pre>
+  <p class="muted">{{ __('Both need the same widget.js line as above, once per page.') }}</p>
+</div>
 @once
 <style>
+.bg-tip { margin-top: 14px; border: 1px dashed #d9d3c8; border-radius: 14px; padding: 14px 16px; font-size: 14.5px; }
+.bg-tip pre { background: #f5f2ec; border-radius: 10px; padding: 10px 12px; overflow-x: auto; font-size: 13px; margin: 6px 0 10px; }
 .bg-guides { display: grid; gap: 10px; }
 .bg-g { border: 1px solid #e4e0d7; border-radius: 14px; background: #fff; }
 .bg-g summary { list-style: none; display: flex; align-items: center; gap: 12px; padding: 12px 14px; cursor: pointer; }

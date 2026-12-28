@@ -17,6 +17,27 @@
     f.setAttribute('allow', 'payment');
     return f;
   }
+  // Rooms across a section: arriving, nights and guests in a row, drawn in the page's own font; opens the room search.
+  function stayBar(el) {
+    var slug = el.getAttribute('data-booksuite-stay'), colour = el.getAttribute('data-colour') || '#1f2420';
+    var today = new Date().toISOString().slice(0, 10);
+    var f = document.createElement('form');
+    f.style.cssText = 'display:flex;flex-wrap:wrap;gap:18px 28px;align-items:flex-end;font:inherit;color:inherit;background:transparent';
+    var line = 'font:inherit;font-size:16px;padding:9px 0;border:0;border-bottom:1px solid currentColor;background:transparent;color:inherit;width:100%;border-radius:0';
+    var field = function (label, html) { return '<label style="display:flex;flex-direction:column;gap:6px;flex:1 1 150px;font-size:12px;letter-spacing:.1em;text-transform:uppercase;opacity:.85">' + label + html + '</label>'; };
+    var sel = function (name, opts, v) { return '<select name="' + name + '" style="' + line + '">' + opts.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === v ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>'; };
+    var nums = function (a, b, one, many) { var o = []; for (var i = a; i <= b; i++) { o.push([i, i + ' ' + (i === 1 ? one : many)]); } return o; };
+    f.innerHTML = field('Arriving', '<input type="date" name="arrival" min="' + today + '" value="' + today + '" style="' + line + '">')
+      + field('Nights', sel('nights', nums(1, 14, 'night', 'nights'), 2))
+      + field('Adults', sel('adults', nums(1, 10, 'adult', 'adults'), 2))
+      + field('Children', sel('children', nums(0, 8, 'child', 'children'), 0))
+      + '<button style="font:inherit;font-weight:600;font-size:13px;letter-spacing:.12em;text-transform:uppercase;border:0;padding:15px 28px;background:' + colour + ';color:#fff;cursor:pointer;flex:0 0 auto">Check availability</button>';
+    f.addEventListener('submit', function (e) {
+      e.preventDefault();
+      location.href = base + '/r/' + encodeURIComponent(slug) + '/stay?' + new URLSearchParams(new FormData(f)).toString();
+    });
+    el.appendChild(f);
+  }
   // A search box drawn on the page itself: it opens the results (on the page in data-target, or on BookSuite).
   function searchBox(el) {
     var slug = el.getAttribute('data-booksuite-search'), target = el.getAttribute('data-target'), colour = el.getAttribute('data-colour') || '#2f5d50';
@@ -40,9 +61,21 @@
   }
   function inline() {
     var els = document.querySelectorAll('[data-booksuite]:not([data-bs-done])');
-    for (var i = 0; i < els.length; i++) { els[i].setAttribute('data-bs-done', '1'); els[i].appendChild(frame(els[i].getAttribute('data-booksuite'), els[i].getAttribute('data-src') === 'gdg' ? '?src=gdg' : '')); }
+    for (var i = 0; i < els.length; i++) {
+      els[i].setAttribute('data-bs-done', '1');
+      // data-booksuite-layout="inline": guests, date and times side by side across the section, with no header or footer.
+      var inl = els[i].getAttribute('data-booksuite-layout') === 'inline', q = [];
+      if (els[i].getAttribute('data-src') === 'gdg') { q.push('src=gdg'); }
+      if (inl) { q.push('inline=1'); }
+      var fr = frame(els[i].getAttribute('data-booksuite'), q.length ? '?' + q.join('&') : '');
+      if (inl) { fr.style.minHeight = '300px'; }
+      els[i].appendChild(fr);
+    }
     var rs = document.querySelectorAll('[data-booksuite-stay]:not([data-bs-done])');
-    for (var j = 0; j < rs.length; j++) { rs[j].setAttribute('data-bs-done', '1'); rs[j].appendChild(frame(rs[j].getAttribute('data-booksuite-stay'), '', true)); }
+    for (var j = 0; j < rs.length; j++) {
+      rs[j].setAttribute('data-bs-done', '1');
+      if (rs[j].getAttribute('data-booksuite-layout') === 'inline') { stayBar(rs[j]); } else { rs[j].appendChild(frame(rs[j].getAttribute('data-booksuite-stay'), '', true)); }
+    }
     // Holiday properties: the list with its filters (taking any search in this page's address), one property's calendar, a search box.
     var ps = document.querySelectorAll('[data-booksuite-properties]:not([data-bs-done])');
     for (var p = 0; p < ps.length; p++) {
