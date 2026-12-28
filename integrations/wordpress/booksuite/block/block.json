@@ -1,0 +1,17 @@
+{
+  "$schema": "https://schemas.wp.org/trunk/block.json",
+  "apiVersion": 3,
+  "name": "booksuite/booking",
+  "title": "BookSuite booking",
+  "category": "widgets",
+  "icon": "calendar-alt",
+  "description": "Your BookSuite booking form, booking button, takeaway ordering or chat.",
+  "keywords": ["booking", "reservation", "table", "rooms", "takeaway"],
+  "textdomain": "booksuite",
+  "attributes": {
+    "show": { "type": "string", "default": "tables" },
+    "venue": { "type": "string", "default": "" },
+    "label": { "type": "string", "default": "" }
+  },
+  "supports": { "html": false, "align": ["wide", "full"] }
+}

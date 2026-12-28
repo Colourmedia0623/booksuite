@@ -23,6 +23,11 @@
       <div class="code">&lt;a href="{{ $r->publicUrl() }}" data-booksuite-button="{{ $r->slug }}"&gt;Book a table&lt;/a&gt;
 &lt;script src="{{ route('widget.js') }}" async&gt;&lt;/script&gt;</div>
     </div>
+    <div class="card" id="builders">
+      <h2>{{ __('Add it to WordPress, Wix, Squarespace or GoDaddy') }}</h2>
+      <p>{{ __('Step-by-step help for each website builder. Your venue code is') }} <b>{{ $r->slug }}</b>.</p>
+      @include('partials.builder-guides', ['slug' => $r->slug])
+    </div>
     @if ($r->allows('stays'))
     <div class="card" id="rooms">
       <h2>{{ __('Room booking on your website') }}</h2>
