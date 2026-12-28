@@ -6,8 +6,10 @@
   $heroVid = (string) $r->setting($pre . 'hero_video');
   $rawPics = array_values(array_filter((array) $r->setting($pre . 'hero_photos')));
   $focusKey = $pre . 'hero_focus';
-  if ($pre !== '' && $heroVid === '' && ! $rawPics) {
+  $heroIg = (string) $r->setting($pre . 'hero_instagram');
+  if ($pre !== '' && $heroIg === '' && $heroVid === '' && ! $rawPics) {
       $focusKey = 'hero_focus';
+      $heroIg = (string) $r->setting('hero_instagram');
       $heroVid = (string) $r->setting('hero_video');
       $rawPics = array_values(array_filter((array) $r->setting('hero_photos')));
   }
@@ -17,9 +19,16 @@
   $heroPics = array_map(fn ($p) => $disk->url($p), $rawPics);
   if ($fallback && ! $heroPics) { $heroPics = [$fallback]; }
   // A collection's page shows the collection's own photo.
-  if (! empty($only)) { $heroVid = ''; $heroPics = array_values((array) $only); }
+  if (! empty($only)) { $heroVid = ''; $heroIg = ''; $heroPics = array_values((array) $only); }
 @endphp
-@if ($heroVid)
+@if ($heroIg)
+  <div class="hero-ig" style="height:100%;min-height:360px;display:flex;align-items:center;justify-content:center;overflow:auto;padding:24px;background:var(--brand-soft, #f3f1ec)">
+    <blockquote class="instagram-media" data-instgrm-permalink="{{ $heroIg }}" data-instgrm-version="14" style="background:#fff;border:0;border-radius:12px;margin:0 auto;max-width:480px;min-width:280px;width:100%;padding:0">
+      <a href="{{ $heroIg }}" target="_blank" rel="noopener" style="display:block;padding:40px 20px;text-align:center">{{ __('View this post on Instagram') }}</a>
+    </blockquote>
+  </div>
+  @once<script async src="https://www.instagram.com/embed.js"></script>@endonce
+@elseif ($heroVid)
   <video class="hero-vid" style="{{ $fpos('_video') }}" src="{{ $disk->url($heroVid) }}" @if ($heroPics) poster="{{ $heroPics[0] }}" @endif autoplay muted loop playsinline aria-label="{{ $r->name }}"></video>
 @elseif (count($heroPics) > 1)
   <div class="hero-show" data-hero-show aria-label="{{ $r->name }}">

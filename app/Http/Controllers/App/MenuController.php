@@ -36,10 +36,16 @@ class MenuController extends Controller
             'menu_hero_order' => 'nullable|array', 'menu_hero_order.*' => 'string',
             'menu_hero_video' => 'nullable|file|mimetypes:video/mp4,video/webm,video/quicktime|max:40960',
             'remove_menu_hero_video' => 'nullable|boolean',
+            'menu_hero_instagram' => 'nullable|string|max:300',
             'menu_hero_focus' => 'nullable|array', 'menu_hero_focus.*' => ['nullable', 'regex:/^\d{1,3}(\.\d+)? \d{1,3}(\.\d+)?$/'],
         ], ['menu_hero_photos.*.mimes' => 'Photos must be JPG, PNG or WebP images.', 'menu_hero_photos.*.max' => 'Each photo must be 8MB or smaller.',
             'menu_hero_video.mimetypes' => 'The video must be an MP4, WebM or MOV file.', 'menu_hero_video.max' => 'The video must be 40MB or smaller.']);
         $s = $restaurant->settings ?? [];
+        $ig = \App\Support\InstagramPost::normalise($d['menu_hero_instagram'] ?? null);
+        if (trim((string) ($d['menu_hero_instagram'] ?? '')) !== '' && ! $ig) {
+            return back()->withErrors(['menu_hero_instagram' => __('That doesn’t look like a link to an Instagram post. Open the post, choose Copy link, and paste it here.')])->withInput();
+        }
+        $s['menu_hero_instagram'] = (string) $ig;
         $disk = \Illuminate\Support\Facades\Storage::disk('public');
         $pics = array_values(array_filter((array) ($s['menu_hero_photos'] ?? [])));
         $order = array_values(array_filter((array) ($d['menu_hero_order'] ?? []), fn ($p) => in_array($p, $pics, true)));

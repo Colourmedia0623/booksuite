@@ -77,6 +77,9 @@
         </script>
         @if ($heroVideo)<label class="check" style="margin-top:8px"><input type="checkbox" name="remove_hero_video" value="1"> {{ __('Remove video') }}</label>@endif</div>
     </div>
+    <label class="field" style="margin-top:12px"><span>{{ __('Or show an Instagram post') }} <small class="muted">{{ __('(paste the link to a post or reel; it shows instead of the photos and video on your booking, order and voucher pages. Leave empty to use the photos.)') }}</small></span>
+      <input class="input" type="url" name="hero_instagram" value="{{ old('hero_instagram', $s['hero_instagram'] ?? '') }}" placeholder="https://www.instagram.com/p/…"></label>
+    @error('hero_instagram')<p class="err">{{ $message }}</p>@enderror
   </div>
   <div class="card">
     <h2>{{ __('Colours and fonts') }}</h2>

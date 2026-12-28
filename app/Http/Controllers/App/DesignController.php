@@ -46,11 +46,16 @@ class DesignController extends Controller
             'hero_remove' => 'nullable|array', 'hero_remove.*' => 'string', 'hero_order' => 'nullable|array', 'hero_order.*' => 'string',
             'hero_video' => 'nullable|file|mimetypes:video/mp4,video/webm,video/quicktime|max:40960',
             'remove_hero_video' => 'nullable|boolean',
+            'hero_instagram' => 'nullable|string|max:300',
             'brand_colour' => array_merge(['required'], $hex),
             'w_text' => array_merge(['required'], $hex),
             'font_head' => 'required|in:' . implode(',', array_keys(MenuPrint::FONTS)),
             'font_body' => 'required|in:' . implode(',', array_keys(MenuPrint::FONTS)),
         ], ['logo.mimes' => 'The logo must be a PNG, JPG or WebP image.', 'photo.mimes' => 'The photo must be a JPG, PNG or WebP image.', 'hero_photos.*.mimes' => 'Slideshow photos must be JPG, PNG or WebP images.', 'hero_photos.*.max' => 'Each slideshow photo must be under 8MB.', 'hero_video.mimetypes' => 'The video must be an MP4, WebM or MOV file.', 'hero_video.max' => 'The video must be under 40MB.', 'hero_photos.max' => 'Add up to 8 slideshow photos.']);
+        $ig = \App\Support\InstagramPost::normalise($d['hero_instagram'] ?? null);
+        if (trim((string) ($d['hero_instagram'] ?? '')) !== '' && ! $ig) {
+            return back()->withErrors(['hero_instagram' => __('That doesn’t look like a link to an Instagram post. Open the post, choose Copy link, and paste it here.')])->withInput();
+        }
         $s = $restaurant->settings ?? [];
         foreach (['logo', 'photo'] as $k) {
             if ($request->boolean('remove_' . $k) && ! empty($s[$k])) {
@@ -81,6 +86,7 @@ class DesignController extends Controller
             if (! empty($s['hero_video'])) { Storage::disk('public')->delete($s['hero_video']); }
             $s['hero_video'] = $request->file('hero_video')->store('brand/' . $restaurant->id . '/hero', 'public');
         }
+        $s['hero_instagram'] = (string) $ig;
         $s['w_text'] = $d['w_text'];
         $s['font_head'] = $d['font_head'];
         $s['font_body'] = $d['font_body'];

@@ -3,7 +3,8 @@
   $disk = \Illuminate\Support\Facades\Storage::disk('public');
   $mPics = array_values(array_filter((array) $r->setting('menu_hero_photos')));
   $mVid = (string) $r->setting('menu_hero_video');
-  $own = $mPics || $mVid !== '';
+  $mIg = (string) $r->setting('menu_hero_instagram');
+  $own = $mPics || $mVid !== '' || $mIg !== '';
   $brandPics = array_values(array_filter((array) $r->setting('hero_photos')));
   $brandVid = (string) $r->setting('hero_video');
   $classic = $r->setting('menu_layout') === 'classic';
@@ -12,7 +13,7 @@
 @endphp
 <details class="card" style="margin-bottom:16px" @if ($errors->has('menu_hero_photos.*') || $errors->has('menu_hero_video')) open @endif>
   <summary style="cursor:pointer;font-weight:700">{{ __('Pictures or video beside your menu') }}
-    <small class="muted" style="font-weight:400">· {{ $own ? __('Your menu’s own') : __('Using your Brand pictures') }}</small></summary>
+    <small class="muted" style="font-weight:400">· {{ $mIg !== '' ? __('Showing an Instagram post') : ($own ? __('Your menu’s own') : __('Using your Brand pictures')) }}</small></summary>
   <div style="margin-top:12px">
     @if ($classic)
       <p class="notice notice-warn" style="margin:0 0 12px">{{ __('Your menu page uses the Plain card layout, so these don’t show yet. Choose Photo beside the menu under Page layout (top right).') }}</p>
@@ -67,6 +68,9 @@
           @endif
         </div>
       </div>
+      <label class="field" style="margin-top:12px"><span>{{ __('Or show an Instagram post') }} <small class="muted">{{ __('(paste the link to a post or reel; it shows instead of the photos and video. Leave empty to use the photos.)') }}</small></span>
+        <input class="input" type="url" name="menu_hero_instagram" value="{{ old('menu_hero_instagram', $mIg) }}" placeholder="https://www.instagram.com/p/…"></label>
+      @error('menu_hero_instagram')<p class="notice notice-warn">{{ $message }}</p>@enderror
       @error('menu_hero_photos.*')<p class="notice notice-warn">{{ $message }}</p>@enderror
       @error('menu_hero_video')<p class="notice notice-warn">{{ $message }}</p>@enderror
       <button class="btn btn-primary btn-sm" style="margin-top:10px">{{ __('Save pictures') }}</button>
