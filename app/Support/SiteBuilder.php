@@ -352,8 +352,15 @@ class SiteBuilder
     /** Photos the venue can use: ones it uploaded here or to its brand and menus. */
     public static function ownPhoto(Restaurant $r, string $path): bool
     {
-        return $path !== '' && ! str_contains($path, '..') && (str_starts_with($path, 'site/' . $r->id . '/') || str_starts_with($path, 'brand/' . $r->id . '/'))
-            && preg_match('/\.(jpe?g|png|webp)$/i', $path);
+        if ($path === '' || str_contains($path, '..') || ! preg_match('/\.(jpe?g|png|webp)$/i', $path)) {
+            return false;
+        }
+        foreach (['site/', 'brand/', 'menu/', 'stays/'] as $dir) {
+            if (str_starts_with($path, $dir . $r->id . '/')) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Every photo the venue can pick: its website uploads, then its brand and menu photos. */
@@ -366,10 +373,34 @@ class SiteBuilder
             array_filter([(string) ($s['photo'] ?? '')]),
             (array) ($s['hero_photos'] ?? []),
             (array) ($s['menu_hero_photos'] ?? []),
+            // Photos already uploaded elsewhere in BookSuite: dishes, events and rooms.
+            \App\Models\MenuItem::where('restaurant_id', $r->id)->whereNotNull('photo')->orderByDesc('id')->limit(40)->pluck('photo')->all(),
+            $r->events()->whereNotNull('photo')->limit(12)->pluck('photo')->all(),
+            self::stayPhotos($r),
         );
         // Only photos still on disk: settings can name a photo that was since removed.
         $all = array_values(array_unique(array_filter($all, fn ($p) => self::ownPhoto($r, (string) $p) && $disk->exists((string) $p))));
         return array_map(fn ($p) => ['path' => $p, 'url' => $disk->url($p)], $all);
+    }
+
+    /** Room and cottage photos, when the venue has accommodation. */
+    private static function stayPhotos(Restaurant $r): array
+    {
+        try {
+            if (! \Illuminate\Support\Facades\Schema::hasTable('stay_types')) {
+                return [];
+            }
+            $out = [];
+            foreach (\Illuminate\Support\Facades\DB::table('stay_types')->where('restaurant_id', $r->id)->limit(12)->get() as $row) {
+                foreach (['photo', 'photos'] as $col) {
+                    $v = $row->{$col} ?? null;
+                    $out = array_merge($out, is_string($v) && str_starts_with(trim($v), '[') ? (array) json_decode($v, true) : array_filter([(string) $v]));
+                }
+            }
+            return array_values(array_filter($out, 'is_string'));
+        } catch (\Throwable) {
+            return [];
+        }
     }
 
     public static function photoUrl(string $path): string

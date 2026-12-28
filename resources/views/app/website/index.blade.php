@@ -72,6 +72,7 @@
           </button>
         @endforeach
       </div>
+      <p style="font-size:13px;margin:8px 0 0"><a href="{{ config('booksuite.site_url') }}/templates" target="_blank" rel="noopener">{{ __('See every template live') }} →</a></p>
       <button type="button" class="btn btn-ghost btn-sm" id="wb-layout" style="margin-top:12px">{{ __('Use this template’s full home page layout') }}</button>
       <p class="muted" style="font-size:12.5px;margin:4px 0 0">{{ __('Fills your home page with the template’s sections, your photos and wording to change.') }}</p>
       <label class="field" style="margin-top:14px"><span>{{ __('Top line') }} <small class="muted">{{ __('(Kitchen garden template: a thin bar above the menu)') }}</small></span><input data-more="topline" maxlength="120" placeholder="{{ __('e.g. Open every day 9am to 4pm') }}"></label>

@@ -56,6 +56,13 @@ class SiteController extends Controller
 
     public function marketing() { return view('public.site.marketing'); }
 
+    /** Website templates, each with a live demo. */
+    public function templates()
+    {
+        $list = collect(\App\Support\SiteBuilder::TEMPLATES)->filter(fn ($t, $k) => \App\Http\Controllers\Public\VenueSiteController::demoVenue($k));
+        return view('public.site.templates', ['templates' => $list]);
+    }
+
     public function feature(string $feature)
     {
         $f = \App\Support\Features::get($feature);

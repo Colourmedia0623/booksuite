@@ -25,10 +25,11 @@
   $btnR = ($t['btn_radius'] ?? null) ?? max(6, min($t['radius'], 999));
   $dark = \App\Models\Restaurant::luminance($t['bg']) < 0.3;
   $preview = $preview ?? false;
+  $demo = $demo ?? null;
   $onHost = ! $preview && request()->attributes->get('venue_host') === $r->id;
   $logo = DesignKit::logoUrl($r);
   $fallbackPhoto = SB::anyPhoto($r);
-  $pageHref = fn (array $p) => $preview ? '#' : (! empty($p['link']) ? (SB::target($r, $p['link']) ?? '#') : SB::pageUrl($r, $p['slug'], $onHost));
+  $pageHref = fn (array $p) => $preview || ($demo && empty($p['link'])) ? '#' : (! empty($p['link']) ? (SB::target($r, $p['link']) ?? '#') : SB::pageUrl($r, $p['slug'], $onHost));
   $btnHref = function (string $link) use ($r, $preview, $onHost) {
       if (isset(SB::BUTTONS[$link])) { return SB::target($r, $link) ?? '#'; }
       if (str_starts_with($link, '/')) { return $preview ? '#' : SB::pageUrl($r, ltrim($link, '/'), $onHost); }
@@ -49,7 +50,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{ $title }}</title>
 @if ($desc)<meta name="description" content="{{ $desc }}">@endif
-@if ($preview)<meta name="robots" content="noindex">@endif
+@if ($preview || $demo)<meta name="robots" content="noindex">@endif
 <meta property="og:title" content="{{ $title }}">
 @if ($fallbackPhoto)<meta property="og:image" content="{{ url($fallbackPhoto) }}">@endif
 @if ($onHost && $canonical = SB::address($r))<link rel="canonical" href="{{ $canonical }}/{{ $page['slug'] }}">@endif
@@ -393,6 +394,7 @@ p { margin: 0 0 1em; }
 </style>
 </head>
 <body class="t-{{ $site['template'] }}{{ $panels ? ' panels' : '' }}{{ $caps ? ' caps' : '' }}{{ ! empty($t['upper']) ? ' upper' : '' }}{{ $rail ? ' has-rail' : '' }}{{ ! empty($t['tall']) ? ' tall' : '' }}">
+@if ($demo)<div class="draft-note" style="background:#1f2420;color:#fff">{{ __(':v1 template, shown with a BookSuite demo business.', ['v1' => __(SB::TEMPLATES[$demo]['name'])]) }} <a href="{{ config('booksuite.site_url') }}/templates" style="color:#fff">{{ __('All templates') }}</a> · <a href="{{ config('booksuite.site_url') }}/modules/website" style="color:#fff">{{ __('Get your own website') }}</a></div>@endif
 @if (! empty($draftNote))<div class="draft-note">{{ __('Only you can see this: your website isn’t published yet. Publish it in Website.') }}</div>@endif
 @if ($barHead)<div class="sh-top">{{ $site['topline'] ?? '' ?: $r->name . ($r->town ? ' · ' . $r->town : '') }}</div>@endif
 @if ($rail)
