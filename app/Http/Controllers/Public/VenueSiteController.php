@@ -58,7 +58,7 @@ class VenueSiteController extends Controller
         $site['hero'] = $site['head'] = $site['body'] = $site['accent'] = '';
         $site['topline'] = $r->name . ($r->town ? ' · ' . $r->town : '');
         $site['pages'] = [['slug' => '', 'title' => __('Home'), 'nav' => true, 'sections' => SiteBuilder::layout($r, $template)]];
-        foreach (['menu', 'book', 'vouchers'] as $k) {
+        foreach (['menu', 'order', 'book', 'vouchers'] as $k) {
             if (SiteBuilder::target($r, $k)) {
                 $site['pages'][] = ['slug' => 'go-' . $k, 'title' => __(SiteBuilder::BUTTONS[$k]), 'nav' => true, 'link' => $k, 'sections' => []];
             }

@@ -17,8 +17,9 @@
       $d = \Carbon\CarbonImmutable::parse($dt);
       return $dt === $todayStr ? __('Today') : ($dt === \Carbon\CarbonImmutable::parse($todayStr)->addDay()->format('Y-m-d') ? __('Tomorrow') : $d->format('D j M'));
   };
-  // Ordering for collection runs across the page like the menu (three columns of dishes) unless the venue picked another look; shops keep theirs.
-  $wide = $type === 'collection' && ! $embed && ! $shop && ! isset($collectionPage) && in_array((string) $r->setting('order_layout'), ['', 'auto', 'wide'], true);
+  // From the venue's website (?site=1), or when the venue chose it: across the page like the menu, three columns of dishes. Shops keep their own look.
+  $fromSite = request()->boolean('site');
+  $wide = $type === 'collection' && ! $embed && ! $shop && ! isset($collectionPage) && ($fromSite || $r->setting('order_layout') === 'wide');
   $modern = ! $wide && $type === 'collection' && ! $embed && ($r->orderModern() || isset($collectionPage));
   if ($modern || $wide) {
     $D = \App\Support\DesignKit::resolve($r, 'booking'); $ds = $D['style'];
@@ -28,7 +29,7 @@
 @if ($wide)
 @include('public.partials.omw-css')
 <div class="omw" style="{{ $vars }}">
-  <header class="omw-top"><a href="{{ $r->mainPublicUrl() ?: $r->publicUrl() }}" style="text-decoration:none;color:inherit">@if ($D['logo'])<img src="{{ $D['logo'] }}" alt="{{ $r->name }}">@else<span class="sh-name">{{ $r->name }}</span>@endif</a><a class="btn btn-ghost" href="{{ route('public.menu', $r) }}">{{ __('Full menu') }}</a></header>
+  <header class="omw-top"><a href="{{ ($fromSite ? \App\Support\SiteBuilder::address($r) : null) ?: ($r->mainPublicUrl() ?: $r->publicUrl()) }}" style="text-decoration:none;color:inherit">@if ($D['logo'])<img src="{{ $D['logo'] }}" alt="{{ $r->name }}">@else<span class="sh-name">{{ $r->name }}</span>@endif</a><a class="btn btn-ghost" href="{{ route('public.menu', $r) }}">{{ __('Full menu') }}</a></header>
   <div class="omw-wrap">
     <p class="omw-kick">{{ $r->name }}</p>
     <h1>{{ $modesLabel }}</h1>

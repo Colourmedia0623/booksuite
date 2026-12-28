@@ -41,8 +41,9 @@
       @csrf
       <h2>{{ __('How the page looks') }}</h2>
       <label class="field"><span>{{ __('Page layout') }}</span><select name="order_layout">
-        <option value="auto" @selected($s['order_layout'] === 'auto')>{{ __('Across the page, like your menu: three columns of dishes (recommended)') }}</option>
+        <option value="auto" @selected($s['order_layout'] === 'auto')>{{ __('Match my booking page (recommended)') }}</option>
         <option value="standard" @selected($s['order_layout'] === 'standard')>{{ __('Standard: your menu in a card') }}</option>
+        <option value="wide" @selected($s['order_layout'] === 'wide')>{{ __('Across the page, like your menu: three columns of dishes') }}</option>
         <option value="modern" @selected($s['order_layout'] === 'modern')>{{ __('Modern: big photo beside, like your booking page') }}</option>
       </select><small class="muted">{{ __('Modern uses the photo, colours and fonts from your') }} <a href="{{ route('app.design.edit', [$r, 'booking']) }}">{{ __('booking page design') }}</a> and <a href="{{ route('app.design.brand', $r) }}">{{ __('Brand kit') }}</a>{{ __('. On your own website the menu always shows in the standard layout, to fit your page.') }}</small></label>
       <label class="field"><span>{{ __('Note at the top of the page') }} <small>{{ __('(optional)') }}</small></span><input name="order_note" value="{{ old('order_note', $s['order_note']) }}" maxlength="300" placeholder="{{ __('e.g. Collection from 5pm. Free poppadoms over £25') }}"></label>

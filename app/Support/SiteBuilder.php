@@ -424,7 +424,7 @@ class SiteBuilder
             'book' => $r->takesTables() ? route('public.book', $r) : null,
             'stay' => self::has($r, 'stays') ? route('public.stay.search', $r) : null,
             'menu' => route('public.menu', $r),
-            'order' => self::has($r, 'ordering') ? route('public.order', $r) : null,
+            'order' => self::has($r, 'ordering') ? route('public.order', [$r, 'site' => 1]) : null,
             'vouchers' => $r->allows('vouchers') ? route('public.vouchers', $r) : null,
             'events' => $r->allows('events') ? route('public.events', $r) : null,
             default => null,
