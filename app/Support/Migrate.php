@@ -189,10 +189,10 @@ class Migrate
                     'model' => config('booksuite.ai.model'),
                     'max_tokens' => 1500,
                     'tools' => [['name' => 'match_columns', 'description' => 'Which column of the file holds each field.', 'input_schema' => ['type' => 'object', 'properties' => $props]]],
-                    'tool_choice' => ['type' => 'tool', 'name' => 'match_columns'],
-                    'messages' => [['role' => 'user', 'content' => "A business is moving its " . self::KINDS[$kind][0] . " to a new system from a CSV export. Match each field to the column that holds it. Use each column once at most, and null where no column fits. Only use a full-name column for the name when there are no separate first and last name columns.\n\nFields:\n$fields\n\nColumns, with examples:\n$cols"]],
+                    'tool_choice' => AiTool::CHOICE,
+                    'messages' => [['role' => 'user', 'content' => "A business is moving its " . self::KINDS[$kind][0] . " to a new system from a CSV export. Match each field to the column that holds it. Use each column once at most, and null where no column fits. Only use a full-name column for the name when there are no separate first and last name columns.\n\nFields:\n$fields\n\nColumns, with examples:\n$cols\n\nCall match_columns with your answer."]],
                 ]);
-            $in = collect($res->json('content'))->firstWhere('type', 'tool_use')['input'] ?? null;
+            $in = AiTool::input($res->json('content'), 'match_columns');
             if (! $res->successful() || ! is_array($in)) {
                 return $guess;
             }

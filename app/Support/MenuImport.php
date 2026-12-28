@@ -107,8 +107,8 @@ TXT;
                 'model' => config('booksuite.ai.import_model') ?: config('booksuite.ai.model'),
                 'max_tokens' => 32000,
                 'tools' => [$tool],
-                'tool_choice' => ['type' => 'tool', 'name' => 'save_menu'],
-                'messages' => [['role' => 'user', 'content' => [$file, ['type' => 'text', 'text' => $prompt]]]],
+                'tool_choice' => AiTool::CHOICE,
+                'messages' => [['role' => 'user', 'content' => [$file, ['type' => 'text', 'text' => $prompt . "\n\nCall save_menu once with the whole menu."]]]],
             ]);
         if (! $res->successful()) {
             Log::warning('Menu import refused', ['status' => $res->status(), 'body' => mb_substr($res->body(), 0, 300)]);
@@ -121,7 +121,7 @@ TXT;
             }
             throw new MenuImportError('We couldn’t read that menu just now. Please try again in a minute.');
         }
-        $input = collect($res->json('content'))->firstWhere('type', 'tool_use')['input'] ?? null;
+        $input = AiTool::input($res->json('content'), 'save_menu');
         if (! is_array($input) || empty($input['readable']) || empty($input['sections'])) {
             throw new MenuImportError('We couldn’t find a menu in that file. Try a clearer PDF or photo.');
         }
