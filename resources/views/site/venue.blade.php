@@ -29,9 +29,22 @@
   $onHost = ! $preview && request()->attributes->get('venue_host') === $r->id;
   $logo = DesignKit::logoUrl($r);
   $fallbackPhoto = SB::anyPhoto($r);
-  $pageHref = fn (array $p) => $preview || ($demo && empty($p['link'])) ? '#' : (! empty($p['link']) ? (SB::target($r, $p['link']) ?? '#') : SB::pageUrl($r, $p['slug'], $onHost));
-  $btnHref = function (string $link) use ($r, $preview, $onHost) {
-      if (isset(SB::BUTTONS[$link])) { return SB::target($r, $link) ?? '#'; }
+  // Links to booking, rooms or vouchers go to that section of the site when it has one (on this page: just scroll to it).
+  $anchors = [];
+  foreach ($site['pages'] as $ap) {
+      if (! empty($ap['link'])) { continue; }
+      foreach ($ap['sections'] as $as) {
+          $key = ['booking' => 'book', 'stay' => 'stay', 'vouchers' => 'vouchers'][$as['type']] ?? null;
+          if ($key && $as['on'] && ! isset($anchors[$key])) {
+              $anchors[$key] = $ap['slug'] === $page['slug'] ? '#' . $as['id'] : (($preview || $demo) ? null : SB::pageUrl($r, $ap['slug'], request()->attributes->get('venue_host') === $r->id) . '#' . $as['id']);
+          }
+      }
+  }
+  $anchors = array_filter($anchors);
+  $go = fn (string $key) => $anchors[$key] ?? SB::target($r, $key);
+  $pageHref = fn (array $p) => ($preview && empty($anchors[$p['link'] ?? ''])) || ($demo && empty($p['link'])) ? '#' : (! empty($p['link']) ? ($go($p['link']) ?? '#') : SB::pageUrl($r, $p['slug'], $onHost));
+  $btnHref = function (string $link) use ($r, $preview, $onHost, $go) {
+      if (isset(SB::BUTTONS[$link])) { return $go($link) ?? '#'; }
       if (str_starts_with($link, '/')) { return $preview ? '#' : SB::pageUrl($r, ltrim($link, '/'), $onHost); }
       return $link ?: '#';
   };
@@ -60,6 +73,7 @@
 :root { --bg: {{ $t['bg'] }}; --surface: {{ $t['surface'] }}; --ink: {{ $t['ink'] }}; --muted: {{ $t['muted'] }}; --accent: {{ $accent }}; --on-accent: {{ $onAccent }}; --r: {{ $t['radius'] }}px; --btn-r: {{ $btnR }}px; --panel: {{ $panel }}; --on-panel: {{ DesignKit::on($panel) }}; --nav: {{ $navBg }}; --head: {!! $head !!}; --body: {!! $body !!}; --line: {{ $dark ? 'rgba(255,255,255,.12)' : 'rgba(0,0,0,.09)' }}; }
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
+main > section[id] { scroll-margin-top: 76px; }
 body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 17px; line-height: 1.6; -webkit-font-smoothing: antialiased; }
 img { max-width: 100%; display: block; }
 a { color: inherit; }
@@ -419,7 +433,7 @@ p { margin: 0 0 1em; }
 <aside class="rail">
   <button type="button" class="rail-menu" aria-label="{{ __('Menu') }}" aria-expanded="false" onclick="var o=document.getElementById('navover');o.hidden=!o.hidden;this.setAttribute('aria-expanded',!o.hidden)"><i></i><i></i><i></i></button>
   <a class="rail-mono" href="{{ $pageHref($site['pages'][0]) }}" @if ($preview) data-page="" @endif>@if ($logo)<img src="{{ $logo }}" alt="{{ $r->name }}">@else{{ mb_strtoupper(mb_substr($r->name, 0, 1)) }}@endif</a>
-  @if ($cta && ($u = SB::target($r, $cta[0])))<a class="rail-book" href="{{ $u }}">{{ $cta[1] }}</a>@endif
+  @if ($cta && ($u = $go($cta[0])))<a class="rail-book" href="{{ $u }}">{{ $cta[1] }}</a>@endif
 </aside>
 <div class="navover" id="navover" hidden><nav aria-label="{{ $r->name }}">@foreach ($navPages as $np)<a href="{{ $pageHref($np) }}" @if ($preview && empty($np['link'])) data-page="{{ $np['slug'] }}" @endif>{{ $np['title'] }}</a>@endforeach</nav></div>
 @endif
@@ -432,7 +446,7 @@ p { margin: 0 0 1em; }
     </nav>
     <button class="sh-menu" type="button" aria-expanded="false" onclick="var h=this.closest('.sh');h.classList.toggle('open');this.setAttribute('aria-expanded',h.classList.contains('open'))">{{ __('Menu') }}</button>
     @endif
-    @if ($cta && ($u = SB::target($r, $cta[0])))<a class="btn" href="{{ $u }}">{{ $cta[1] }}</a>@endif
+    @if ($cta && ($u = $go($cta[0])))<a class="btn" href="{{ $u }}">{{ $cta[1] }}</a>@endif
   </div>
 </header>
 <main>
@@ -452,7 +466,7 @@ p { margin: 0 0 1em; }
         <div class="wrap">
           <div>{!! $kick($s) !!}@if ($s['heading'] !== '')<h1>{{ $s['heading'] }}</h1>@endif
             @if ($s['text'] !== '')<div class="lead">{!! $para($s['text']) !!}</div>@endif
-            @if ($s['buttons'])<div class="btns">@foreach ($s['buttons'] as $b)@if ($u = SB::target($r, $b))<a class="btn" href="{{ $u }}">{{ __(SB::BUTTONS[$b]) }}</a>@endif @endforeach</div>@endif</div>
+            @if ($s['buttons'])<div class="btns">@foreach ($s['buttons'] as $b)@if ($u = $go($b))<a class="btn" href="{{ $u }}">{{ __(SB::BUTTONS[$b]) }}</a>@endif @endforeach</div>@endif</div>
           <div class="plates">@forelse (array_slice($plates, 0, 2) as $pp)<img src="{{ SB::photoUrl($pp) }}" alt="" @if ($loop->first) fetchpriority="high" @else loading="lazy" @endif>@empty @if ($fallbackPhoto)<img src="{{ $fallbackPhoto }}" alt="">@endif @endforelse</div>
         </div>
       </section>
@@ -469,7 +483,7 @@ p { margin: 0 0 1em; }
             {!! $kick($s) !!}
             @if ($s['heading'] !== '')<h1>{{ $s['heading'] }}</h1>@endif
             @if ($s['text'] !== '')<div class="lead">{!! $para($s['text']) !!}</div>@endif
-            @if ($s['buttons'])<div class="btns">@foreach ($s['buttons'] as $bi => $b)@if ($u = SB::target($r, $b))<a class="btn{{ $bi ? ' line' : '' }}" href="{{ $u }}">{{ __(SB::BUTTONS[$b]) }}</a>@endif @endforeach</div>@endif
+            @if ($s['buttons'])<div class="btns">@foreach ($s['buttons'] as $bi => $b)@if ($u = $go($b))<a class="btn{{ $bi ? ' line' : '' }}" href="{{ $u }}">{{ __(SB::BUTTONS[$b]) }}</a>@endif @endforeach</div>@endif
           </div>
           @if ($hs === 'split' && $hp)<div class="pic"><img src="{{ $hp }}" alt="" fetchpriority="high"></div>@endif
         </div>
@@ -727,7 +741,9 @@ document.addEventListener('click', function (e) {
   var a = e.target.closest('a');
   if (!a) return;
   if (a.hasAttribute('data-page')) { e.preventDefault(); parent.postMessage({ bsSitePage: a.getAttribute('data-page') }, location.origin); return; }
-  if (a.getAttribute('href') === '#') e.preventDefault(); else a.target = '_blank';
+  var href = a.getAttribute('href') || '';
+  if (href.charAt(0) === '#') { if (href === '#') e.preventDefault(); return; } // a section of this page: scroll to it
+  a.target = '_blank';
 });
 </script>
 @endif
