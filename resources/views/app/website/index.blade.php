@@ -69,6 +69,7 @@
           </button>
         @endforeach
       </div>
+      <label class="field" style="margin-top:14px"><span>{{ __('Top line') }} <small class="muted">{{ __('(Kitchen garden template: a thin bar above the menu)') }}</small></span><input data-more="topline" maxlength="120" placeholder="{{ __('e.g. Open every day 9am to 4pm') }}"></label>
       <label class="field" style="margin-top:14px"><span>{{ __('Welcome section style') }}</span><select data-look="hero"><option value="">{{ __('As the template') }}</option>@foreach (SB::HEROES as $hk => $hl)<option value="{{ $hk }}">{{ __($hl) }}</option>@endforeach</select></label>
       <div class="field"><span>{{ __('Accent colour') }}</span>
         <div class="row" style="gap:8px;align-items:center"><input type="color" data-look="accent" value="{{ \App\Support\DesignKit::brand($r) }}" style="width:52px;height:38px;padding:2px"><label class="row" style="gap:6px;align-items:center;margin:0"><input type="checkbox" id="wb-accent-tpl"> {{ __('Use the template’s colour') }}</label></div>

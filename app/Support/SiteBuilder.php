@@ -20,6 +20,7 @@ class SiteBuilder
         'bistro' => ['name' => 'Bistro', 'blurb' => 'Cream paper, serif type, claret', 'bg' => '#f6f0e6', 'surface' => '#fffaf2', 'ink' => '#2d2620', 'muted' => '#6b5f53', 'accent' => '#8c2f2f', 'head' => 'playfair', 'body' => 'georgia', 'radius' => 4, 'hero' => 'photo'],
         'garden' => ['name' => 'Garden', 'blurb' => 'Sage and cream, soft corners', 'bg' => '#f1f4ec', 'surface' => '#ffffff', 'ink' => '#2f3a2c', 'muted' => '#5d6a57', 'accent' => '#5f6d52', 'head' => 'cormorant', 'body' => 'avenir', 'radius' => 22, 'hero' => 'centred'],
         'night' => ['name' => 'Night', 'blurb' => 'Dark and moody, gold accents', 'bg' => '#141719', 'surface' => '#1e2225', 'ink' => '#f1efe9', 'muted' => '#b9b4aa', 'accent' => '#d0a85c', 'head' => 'cormorant', 'body' => 'montserrat', 'radius' => 2, 'hero' => 'photo'],
+        'kitchen' => ['name' => 'Kitchen garden', 'blurb' => 'Cream and deep green, rust buttons, photos beside green panels', 'bg' => '#fffef9', 'surface' => '#f3f6f1', 'ink' => '#00493b', 'muted' => '#3d6b60', 'accent' => '#9e4916', 'head' => 'palatino', 'body' => 'overlock', 'radius' => 0, 'btn_radius' => 999, 'hero' => 'centred', 'header' => 'bar', 'panel' => '#006350', 'nav' => '#00493b', 'panels' => true],
         'bold' => ['name' => 'Bold', 'blurb' => 'Your colour, big type', 'bg' => '#ffffff', 'surface' => '#f2f2ef', 'ink' => '#111111', 'muted' => '#555555', 'accent' => 'brand', 'head' => 'montserrat', 'body' => 'helvetica', 'radius' => 0, 'hero' => 'band'],
     ];
 
@@ -32,7 +33,7 @@ class SiteBuilder
         'text' => ['label' => 'Text', 'fields' => ['heading', 'text'], 'icon' => 'type'],
         'menu' => ['label' => 'Menu highlights', 'fields' => ['heading', 'text', 'count'], 'icon' => 'utensils'],
         'gallery' => ['label' => 'Photo gallery', 'fields' => ['heading', 'photos'], 'icon' => 'image'],
-        'hours' => ['label' => 'Opening times', 'fields' => ['heading', 'lines'], 'icon' => 'clock'],
+        'hours' => ['label' => 'Opening times', 'fields' => ['heading', 'lines', 'photo'], 'icon' => 'clock'],
         'contact' => ['label' => 'Find us', 'fields' => ['heading', 'text', 'map'], 'icon' => 'compass'],
         'booking' => ['label' => 'Book a table', 'fields' => ['heading', 'text'], 'icon' => 'calendar', 'needs' => 'tables'],
         'stay' => ['label' => 'Book a stay', 'fields' => ['heading', 'text'], 'icon' => 'bed', 'needs' => 'stays'],
@@ -46,7 +47,7 @@ class SiteBuilder
     public const BUTTONS = ['book' => 'Book a table', 'stay' => 'Book a stay', 'menu' => 'See the menu', 'order' => 'Order online', 'vouchers' => 'Gift vouchers', 'events' => 'What’s on'];
 
     /** Fonts on offer (keys of MenuPrint::FONTS). */
-    public const FONTS = ['jakarta', 'montserrat', 'helvetica', 'avenir', 'futura', 'playfair', 'cormorant', 'didot', 'georgia', 'garamond', 'kalam'];
+    public const FONTS = ['jakarta', 'montserrat', 'helvetica', 'avenir', 'futura', 'overlock', 'playfair', 'cormorant', 'didot', 'georgia', 'garamond', 'palatino', 'kalam'];
 
     /** Paths a site page can't use: BookSuite's own pages on a venue's address. */
     public const RESERVED = ['r', 'b', 'o', 't', 'w', 'p', 'site', 'app', 'login', 'logout', 'register', 'forgot', 'reset-password', 'password', 'admin', 'verify', 'email', 'invite', 'join', 'api', 'storage', 'assets', 'widget', 'widget-js', 'downloads', 'up', 'robots-txt', 'sitemap', 'favicon-ico'];
@@ -101,7 +102,7 @@ class SiteBuilder
         }
         $pages[] = ['slug' => 'contact', 'title' => __('Contact'), 'nav' => true, 'sections' => [$sec('contact', ['heading' => __('Find us'), 'text' => '', 'map' => true]), $sec('hours', ['heading' => __('Opening times'), 'lines' => self::hoursLines($r)])]];
         return ['template' => 'fresh', 'accent' => '', 'head' => '', 'body' => '', 'hero' => '', 'pages' => $pages,
-            'social' => ['instagram' => '', 'facebook' => '', 'tiktok' => ''], 'footer' => '', 'seo_title' => '', 'seo_description' => ''];
+            'social' => ['instagram' => '', 'facebook' => '', 'tiktok' => ''], 'footer' => '', 'topline' => '', 'seo_title' => '', 'seo_description' => ''];
     }
 
     /** "Monday to Friday: 12:00 to 21:30" lines from the booking times; staff can change them. */
@@ -175,6 +176,7 @@ class SiteBuilder
             'hero' => isset(self::HEROES[$in['hero'] ?? '']) ? $in['hero'] : '',
             'social' => [],
             'footer' => $str($in['footer'] ?? '', 400),
+            'topline' => $str($in['topline'] ?? '', 120),
             'seo_title' => $str($in['seo_title'] ?? '', 70),
             'seo_description' => $str($in['seo_description'] ?? '', 170),
             'pages' => [],

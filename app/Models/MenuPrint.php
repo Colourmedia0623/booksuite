@@ -27,6 +27,8 @@ class MenuPrint extends Model
         'greatvibes' => ['Great Vibes (flowing script)', '"Great Vibes", "Snell Roundhand", cursive'],
         'pinyon' => ['Pinyon (formal script)', '"Pinyon Script", "Snell Roundhand", cursive'],
         'kalam' => ['Kalam (handwritten)', 'Kalam, "Segoe Print", "Comic Sans MS", cursive'],
+        'palatino' => ['Palatino (classic serif)', '"Palatino Linotype", Palatino, "Book Antiqua", "URW Palladio L", Georgia, serif'],
+        'overlock' => ['Overlock (soft sans)', 'Overlock, "Trebuchet MS", "Segoe UI", sans-serif'],
     ];
 
     /** Web fonts, loaded only when a design uses them. */
@@ -38,6 +40,7 @@ class MenuPrint extends Model
         'greatvibes' => 'Great+Vibes',
         'pinyon' => 'Pinyon+Script',
         'kalam' => 'Kalam:wght@300;400;700',
+        'overlock' => 'Overlock:ital,wght@0,400;0,700;1,400',
     ];
 
     /** How the top of the menu is set out. */

@@ -12,6 +12,10 @@
   $body = MenuPrint::FONTS[$bodyKey][1] ?? MenuPrint::FONTS['jakarta'][1];
   $webFonts = array_values(array_filter(array_unique([MenuPrint::WEB_FONTS[$headKey] ?? null, MenuPrint::WEB_FONTS[$bodyKey] ?? null])));
   $heroStyle = $site['hero'] ?: $t['hero'];
+  $barHead = ($t['header'] ?? '') === 'bar';
+  $panels = ! empty($t['panels']);
+  $panel = $t['panel'] ?? $accent; $navBg = $t['nav'] ?? $panel;
+  $btnR = ($t['btn_radius'] ?? null) ?? max(6, min($t['radius'], 999));
   $dark = \App\Models\Restaurant::luminance($t['bg']) < 0.3;
   $preview = $preview ?? false;
   $onHost = ! $preview && request()->attributes->get('venue_host') === $r->id;
@@ -45,7 +49,7 @@
 @if ($logo)<link rel="icon" href="{{ $logo }}">@endif
 @if ($webFonts)<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?{{ implode('&', array_map(fn ($f) => 'family=' . $f, $webFonts)) }}&display=swap" rel="stylesheet">@endif
 <style>
-:root { --bg: {{ $t['bg'] }}; --surface: {{ $t['surface'] }}; --ink: {{ $t['ink'] }}; --muted: {{ $t['muted'] }}; --accent: {{ $accent }}; --on-accent: {{ $onAccent }}; --r: {{ $t['radius'] }}px; --head: {!! $head !!}; --body: {!! $body !!}; --line: {{ $dark ? 'rgba(255,255,255,.12)' : 'rgba(0,0,0,.09)' }}; }
+:root { --bg: {{ $t['bg'] }}; --surface: {{ $t['surface'] }}; --ink: {{ $t['ink'] }}; --muted: {{ $t['muted'] }}; --accent: {{ $accent }}; --on-accent: {{ $onAccent }}; --r: {{ $t['radius'] }}px; --btn-r: {{ $btnR }}px; --panel: {{ $panel }}; --on-panel: {{ DesignKit::on($panel) }}; --nav: {{ $navBg }}; --head: {!! $head !!}; --body: {!! $body !!}; --line: {{ $dark ? 'rgba(255,255,255,.12)' : 'rgba(0,0,0,.09)' }}; }
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
 body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 17px; line-height: 1.6; -webkit-font-smoothing: antialiased; }
@@ -56,7 +60,7 @@ h1 { font-size: clamp(38px, 6vw, 72px); }
 h2 { font-size: clamp(28px, 3.6vw, 44px); }
 p { margin: 0 0 1em; }
 .wrap { width: min(1120px, 100% - 40px); margin: 0 auto; }
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 13px 24px; border-radius: max(6px, min(var(--r), 999px)); background: var(--accent); color: var(--on-accent); text-decoration: none; font-weight: 600; font-size: 15.5px; border: 2px solid var(--accent); transition: transform .15s; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 13px 24px; border-radius: var(--btn-r); background: var(--accent); color: var(--on-accent); text-decoration: none; font-weight: 600; font-size: 15.5px; border: 2px solid var(--accent); transition: transform .15s; }
 .btn:hover { transform: translateY(-1px); }
 .btn.line { background: transparent; color: inherit; border-color: currentColor; }
 .btns { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
@@ -156,12 +160,44 @@ p { margin: 0 0 1em; }
 .sf-base a { display: inline; }
 @media (max-width: 700px) { .sf .wrap { grid-template-columns: 1fr; } }
 .draft-note { background: #fff4d6; color: #5a4300; text-align: center; padding: 8px 14px; font-size: 14px; font-family: system-ui, sans-serif; }
+/* Header with a top line and a centred menu bar */
+.sh.bar { background: var(--nav); color: #fff; border: 0; }
+.sh-top { background: var(--panel); color: var(--on-panel); text-align: center; font-size: 13.5px; padding: 7px 16px; letter-spacing: .01em; }
+.sh.bar .wrap { min-height: 54px; justify-content: center; }
+.sh.bar .sh-brand { display: none; }
+.sh.bar nav { margin: 0 auto; gap: 26px; }
+.sh.bar nav a { color: #fff; opacity: .92; font-size: 14.5px; }
+.sh.bar nav a.on, .sh.bar nav a:hover { border-color: #fff; }
+.sh.bar .btn { padding: 8px 16px; font-size: 14px; }
+.sh.bar .sh-menu { color: #fff; border-color: rgba(255,255,255,.4); margin-right: auto; }
+@media (max-width: 760px) { .sh.bar nav { background: var(--nav); } .sh.bar .sh-brand { display: flex; color: #fff; } }
+.hero-logo { max-height: 150px; width: auto; margin: 0 auto 18px; }
+/* Opening times over a photo */
+.band { position: relative; color: #fff; text-align: center; padding: clamp(70px, 9vw, 120px) 0; background: #222; }
+.band > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.band::after { content: ""; position: absolute; inset: 0; background: rgba(0, 0, 0, .45); }
+.band .wrap { position: relative; z-index: 1; }
+.band .hours { margin: 0 auto; }
+.band .hours li { border-color: rgba(255, 255, 255, .25); }
+.band .hours li span:last-child { color: rgba(255, 255, 255, .9); }
+/* Panels: a photo beside a coloured panel, a coloured band with a card */
+.panels .sec.panel-row { padding: clamp(28px, 4vw, 44px) 0; background: var(--bg); }
+.panels .panel-row .split { gap: 0; align-items: stretch; width: min(1400px, 100% - 40px); }
+.panels .panel-row .split > div:not(.pic) { background: var(--panel); color: var(--on-panel); padding: clamp(36px, 5vw, 70px) clamp(28px, 6vw, 100px); display: flex; flex-direction: column; justify-content: center; }
+.panels .panel-row .split .pic { border-radius: 0; aspect-ratio: auto; min-height: 340px; }
+.panels .panel-row .btn { background: var(--accent); border-color: var(--accent); }
+.panels .sec.green { background: var(--panel); }
+.panels .sec.green .cols { background: var(--bg); padding: clamp(28px, 5vw, 60px); gap: 40px; }
+.panels .strip { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(200px, 1fr); gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; }
+.panels .strip img { aspect-ratio: 1; object-fit: cover; width: 100%; scroll-snap-align: start; }
+.panels h2 { font-weight: 400; }
 .empty-sec { border: 2px dashed var(--line); border-radius: var(--r); padding: 30px; text-align: center; color: var(--muted); }
 </style>
 </head>
-<body>
+<body class="t-{{ $site['template'] }}{{ $panels ? ' panels' : '' }}">
 @if (! empty($draftNote))<div class="draft-note">{{ __('Only you can see this: your website isn’t published yet. Publish it in Website.') }}</div>@endif
-<header class="sh" id="top">
+@if ($barHead)<div class="sh-top">{{ $site['topline'] ?? '' ?: $r->name . ($r->town ? ' · ' . $r->town : '') }}</div>@endif
+<header @class(['sh', 'bar' => $barHead]) id="top">
   <div class="wrap">
     <a class="sh-brand" href="{{ $pageHref($site['pages'][0]) }}" @if ($preview) data-page="" @endif>@if ($logo)<img src="{{ $logo }}" alt="{{ $r->name }}">@else{{ $r->name }}@endif</a>
     @if (count($navPages) > 1)
@@ -187,6 +223,7 @@ p { margin: 0 0 1em; }
         @if ($hs === 'photo')<img src="{{ $hp }}" alt="" fetchpriority="high">@endif
         <div class="wrap">
           <div>
+            @if ($barHead && $logo)<img class="hero-logo" src="{{ $logo }}" alt="{{ $r->name }}">@endif
             @if ($s['heading'] !== '')<h1>{{ $s['heading'] }}</h1>@endif
             @if ($s['text'] !== '')<div class="lead">{!! $para($s['text']) !!}</div>@endif
             @if ($s['buttons'])<div class="btns">@foreach ($s['buttons'] as $bi => $b)@if ($u = SB::target($r, $b))<a class="btn{{ $bi ? ' line' : '' }}" href="{{ $u }}">{{ __(SB::BUTTONS[$b]) }}</a>@endif @endforeach</div>@endif
@@ -197,7 +234,7 @@ p { margin: 0 0 1em; }
       </section>
       @break
     @case('about')
-      <section class="sec{{ $cls }}" id="{{ $s['id'] }}"><div class="wrap {{ $photo ? 'split ' . $s['side'] : 'prose' }}">
+      <section class="sec{{ $cls }}{{ $panels && $photo ? ' panel-row' : '' }}" id="{{ $s['id'] }}"><div class="wrap {{ $photo ? 'split ' . $s['side'] : 'prose' }}">
         <div>@if ($s['heading'] !== '')<h2>{{ $s['heading'] }}</h2>@endif {!! $para($s['text']) !!}</div>
         @if ($photo)<div class="pic"><img src="{{ $photo }}" alt="" loading="lazy"></div>@endif
       </div></section>
@@ -223,20 +260,20 @@ p { margin: 0 0 1em; }
       @php $pics = array_map(fn ($p) => SB::photoUrl($p), $s['photos']); @endphp
       <section class="sec{{ $cls }}" id="{{ $s['id'] }}"><div class="wrap">
         @if ($s['heading'] !== '')<div class="sec-head"><h2>{{ $s['heading'] }}</h2></div>@endif
-        @if ($pics)<div class="gallery">@foreach ($pics as $u)<img src="{{ $u }}" alt="" loading="lazy">@endforeach</div>
+        @if ($pics)<div class="{{ $panels ? 'strip' : 'gallery' }}">@foreach ($pics as $u)<img src="{{ $u }}" alt="" loading="lazy">@endforeach</div>
         @elseif ($preview)<div class="empty-sec">{{ __('Choose photos for your gallery.') }}</div>@endif
       </div></section>
       @break
     @case('hours')
       @php $rows = collect(preg_split('/\r?\n/', $s['lines']))->map('trim')->filter()->map(fn ($l) => str_contains($l, ':') && preg_match('/^([^:]{1,40}):\s*(.+)$/u', $l, $m) ? [$m[1], $m[2]] : [$l, '']); @endphp
-      <section class="sec{{ $cls }}" id="{{ $s['id'] }}"><div class="wrap">
+      <section class="{{ $photo ? 'band' : 'sec' . $cls }}" id="{{ $s['id'] }}">@if ($photo)<img src="{{ $photo }}" alt="" loading="lazy">@endif<div class="wrap">
         @if ($s['heading'] !== '')<h2>{{ $s['heading'] }}</h2>@endif
         @if ($rows->isNotEmpty())<ul class="hours">@foreach ($rows as [$a, $b])<li><span>{{ $a }}</span><span>{{ $b }}</span></li>@endforeach</ul>
         @elseif ($preview)<div class="empty-sec">{{ __('Add your opening times, one line a day.') }}</div>@endif
       </div></section>
       @break
     @case('contact')
-      <section class="sec{{ $cls }}" id="{{ $s['id'] }}"><div class="wrap cols">
+      <section class="sec{{ $panels ? ' green' : $cls }}" id="{{ $s['id'] }}"><div class="wrap cols">
         <div>
           @if ($s['heading'] !== '')<h2>{{ $s['heading'] }}</h2>@endif
           @if ($s['text'] !== ''){!! $para($s['text']) !!}@endif
