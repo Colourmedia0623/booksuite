@@ -1,6 +1,6 @@
 <div class="plans">
   @foreach ($plans as $key => $p)
-    <div class="plan {{ ! empty($p['popular']) ? 'pop' : '' }}">
+    <div class="plan {{ ! empty($p['popular']) ? 'pop' : '' }}" data-plan="{{ $key }}" data-all="{{ \App\Support\Addons::coversAll($key) ? 1 : 0 }}" role="button" tabindex="0" aria-pressed="false" aria-controls="modules">
       <h3>{{ $p['name'] }}</h3>
       <div class="price">£{{ $p['month'] }}<small>{{ __('/month') }}</small></div>
       <p class="muted">{{ $p['blurb'] }}</p>

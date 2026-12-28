@@ -14,6 +14,19 @@
   @include('public.plans')
   <p class="pr-promise"><span>{{ __('No fee per diner') }}</span><span>{{ __('No annual contract on monthly plans') }}</span><span>{{ __('Cancel any time') }}</span><span>{{ __('Prices on the page') }}</span></p>
 </section>
+<section class="section" style="padding-top:0" id="modules">
+  <h2 class="h-sec center" style="font-size:28px">{{ __('Add the modules you need') }}</h2>
+  <p class="center muted" style="max-width:640px;margin:0 auto 22px">{{ __('Tables and the Fulfilment and takeaway module come with every plan. On Starter and Growth, add any other module for') }} <b>{{ __('£:v1 a month', ['v1' => (config('booksuite.addons.month'))]) }}</b>. <b>{{ __('Pro includes every module') }}</b> {{ __('at £:v1 a month. Add or remove them whenever you like.', ['v1' => (config('booksuite.plans.pro.month'))]) }}</p>
+  <p class="ad-for" id="mods-for" aria-live="polite">@foreach ($plans as $pk => $pp)<span data-for="{{ $pk }}" hidden>{{ \App\Support\Addons::coversAll($pk) ? __('Showing :v1: every module is included.', ['v1' => $pp['name']]) : __('Showing :v1: Tables and Fulfilment are included; add any other module for £:v2 a month.', ['v1' => $pp['name'], 'v2' => config('booksuite.addons.month')]) }}</span>@endforeach</p>
+  @php $siteUrl = config('booksuite.site_url'); $inc = \App\Support\Addons::included(); @endphp
+  <div class="ad-grid">
+    @foreach (\App\Support\SiteModules::modules() as $slug => $mm)
+      @php $key = $slug === 'tables' ? 'catering' : $slug; $isInc = in_array($key, $inc, true); @endphp
+      <a class="ad-mod{{ $isInc ? ' on' : '' }}" data-inc="{{ $isInc ? 1 : 0 }}" href="{{ $siteUrl }}/modules/{{ $slug }}" style="--c:{{ $mm['colour'] }}"><span class="ad-dot"></span><span><b>{{ $mm['name'] }}</b><small>{{ $mm['kicker'] }}</small></span><em><i class="y">{{ __('Included') }}</i><i class="n">£{{ config('booksuite.addons.month') }}/mo</i></em></a>
+    @endforeach
+    <div class="ad-mod ad-all" data-inc="0"><span class="ad-dot"></span><span><b>{{ __('All modules') }}</b><small>{{ __('Included with the Pro plan') }}</small></span><em>{{ __('Pro') }}</em></div>
+  </div>
+</section>
 @php $siteUrl = config('booksuite.site_url'); $inc = \App\Support\Addons::included(); @endphp
 <section class="section" style="padding-top:0" id="compare">
   <h2 class="h-sec center" style="font-size:28px">{{ __('BookSuite or a booking network?') }}</h2>
@@ -32,17 +45,6 @@
     </table>
   </div>
   <p class="center muted" style="font-size:13.5px;margin-top:12px">{{ __('A restaurant seating 400 diners a month through a network at £2 each pays £800 in cover fees on top of its plan. On BookSuite Growth it pays £:v1.', ['v1' => (config('booksuite.plans.growth.month'))]) }}</p>
-</section>
-<section class="section" style="padding-top:0" id="modules">
-  <h2 class="h-sec center" style="font-size:28px">{{ __('Add the modules you need') }}</h2>
-  <p class="center muted" style="max-width:640px;margin:0 auto 22px">{{ __('Tables and the Fulfilment and takeaway module come with every plan. On Starter and Growth, add any other module for') }} <b>{{ __('£:v1 a month', ['v1' => (config('booksuite.addons.month'))]) }}</b>. <b>{{ __('Pro includes every module') }}</b> {{ __('at £:v1 a month. Add or remove them whenever you like.', ['v1' => (config('booksuite.plans.pro.month'))]) }}</p>
-  <div class="ad-grid">
-    @foreach (\App\Support\SiteModules::modules() as $slug => $mm)
-      @php $key = $slug === 'tables' ? 'catering' : $slug; $isInc = in_array($key, $inc, true); @endphp
-      <a class="ad-mod" href="{{ $siteUrl }}/modules/{{ $slug }}" style="--c:{{ $mm['colour'] }}"><span class="ad-dot"></span><span><b>{{ $mm['name'] }}</b><small>{{ $mm['kicker'] }}</small></span><em>{{ $isInc ? __('Included') : '£' . config('booksuite.addons.month') . '/mo' }}</em></a>
-    @endforeach
-    <div class="ad-mod ad-all"><span class="ad-dot"></span><span><b>{{ __('All modules') }}</b><small>{{ __('Included with the Pro plan') }}</small></span><em>{{ __('Pro') }}</em></div>
-  </div>
 </section>
 <style>
 .pr-promise { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 26px; margin: 18px 0 0; font-weight: 600; }
@@ -65,6 +67,19 @@
 .ad-mod em { font-style: normal; font-weight: 700; white-space: nowrap; }
 .ad-all { background: #2b2f27; color: #fff; border-color: #2b2f27; --c: #c49a55; }
 .ad-all small { color: #d6d3c8; }
+.plans .plan[data-plan] { cursor: pointer; transition: border-color .15s, box-shadow .15s, transform .15s; }
+.plans .plan[data-plan]:hover { border-color: #9aa58a; }
+.plans .plan[data-plan]:focus-visible { outline: 3px solid #9aa58a; outline-offset: 3px; }
+.plans .plan.sel { border-color: #4f5b37; box-shadow: 0 0 0 2px #4f5b37, 0 18px 40px rgba(43,47,39,.12); }
+.ad-for { text-align: center; font-weight: 600; margin: -8px auto 18px; min-height: 1.4em; }
+.ad-mod em .y, .ad-mod.on em .n { display: none; }
+.ad-mod.on em .y { display: inline; color: #4f7a4a; }
+.ad-mod.on em .y::before { content: '✓ '; }
+.ad-mod { transition: background .15s, border-color .15s, opacity .15s; }
+.ad-mod.on:not(.ad-all) { background: #f1f4ec; border-color: #cbd5bd; }
+.ad-mod.ad-all em .y, .ad-mod.ad-all em .n { display: none; }
+.ad-grid.all .ad-all { box-shadow: 0 0 0 2px #c49a55; }
+
 </style>
 <section class="section" style="padding-top:0">
   <h2 class="h-sec center" style="font-size:28px">{{ __('Getting set up') }}</h2>
@@ -95,4 +110,26 @@
     ['Are deposits charged a fee by BookSuite?', 'No. Deposits go straight to your own Stripe account. Stripe charges its standard card fees; we take nothing.'],
   ]])
 </div></section>
+<script>
+(function () {
+  var cards = [].slice.call(document.querySelectorAll('.plans .plan[data-plan]'));
+  var grid = document.querySelector('.ad-grid'), note = document.getElementById('mods-for');
+  if (!cards.length || !grid) return;
+  var mods = [].slice.call(grid.querySelectorAll('.ad-mod[data-inc]'));
+  function pick(card) {
+    var all = card.getAttribute('data-all') === '1', key = card.getAttribute('data-plan');
+    cards.forEach(function (c) { var on = c === card; c.classList.toggle('sel', on); c.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+    mods.forEach(function (m) { m.classList.toggle('on', all || m.getAttribute('data-inc') === '1'); });
+    grid.classList.toggle('all', all);
+    if (note) [].forEach.call(note.querySelectorAll('[data-for]'), function (s) { s.hidden = s.getAttribute('data-for') !== key; });
+  }
+  cards.forEach(function (c) {
+    c.addEventListener('click', function (e) { if (!e.target.closest('a')) pick(c); });
+    c.addEventListener('keydown', function (e) {
+      if ((e.key === 'Enter' || e.key === ' ') && e.target === c) { e.preventDefault(); pick(c); }
+    });
+  });
+  pick(cards.filter(function (c) { return c.classList.contains('pop'); })[0] || cards[0]);
+})();
+</script>
 @endsection
