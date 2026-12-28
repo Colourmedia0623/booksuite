@@ -13,13 +13,46 @@
   use App\Models\MenuItem;
   $usedDiet = $menus->flatMap(fn ($m) => $m->sections->flatMap(fn ($s) => $s->items->flatMap(fn ($i) => $i->dietary ?? [])))->unique()->values();
   // The shop's look by default: the venue's photo filling the left, the menu on the right. A venue can pick the plain card instead.
-  $modern = $r->setting('menu_layout') !== 'classic';
-  if ($modern) {
+  // Across the page (the default): three columns of dishes. Or the photo beside the menu, or the plain card.
+  $wide = ! in_array($r->setting('menu_layout'), ['modern', 'classic'], true);
+  $modern = $r->setting('menu_layout') === 'modern';
+  if ($modern || $wide) {
     $D = \App\Support\DesignKit::resolve($r, 'booking'); $ds = $D['style'];
     $vars = '--bp-bg:' . $ds['bg'] . ';--bp-panel:' . $ds['panel'] . ';--bp-radius:' . $ds['radius'] . 'px;--bp-head:' . $ds['headFont'] . ';--bp-body:' . $ds['bodyFont'] . ';--brand:' . $ds['accent'] . ';--brand-soft:' . $ds['accent'] . '1f;--brand-ink:' . $ds['accentInk'] . ';--w-text:' . $ds['ink'] . ';';
   }
 @endphp
-@if ($modern)
+@if ($wide)
+<style>
+.omw { --ink: #1f2420; background: var(--bp-bg, #f7f4f0); color: var(--ink); min-height: 100vh; font-family: var(--bp-body); }
+.omw-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: min(1180px, 100% - 40px); margin: 0 auto; padding: 22px 0; }
+.omw-top img { max-height: 52px; width: auto; }
+.omw-top .sh-name { font-family: var(--bp-head); font-size: 22px; font-weight: 700; }
+.omw-wrap { width: min(1180px, 100% - 40px); margin: 0 auto; padding: 30px 0 60px; }
+.omw-kick { text-transform: uppercase; letter-spacing: .16em; font-size: 13px; font-weight: 600; color: #6a6d66; margin: 0 0 10px; }
+.omw h1 { font-family: var(--bp-head); font-weight: 400; font-size: clamp(34px, 4.6vw, 52px); margin: 0 0 6px; letter-spacing: -.01em; }
+.omw-lead { color: #6a6d66; margin: 0 0 26px; }
+.omw .menucard { background: transparent; box-shadow: none; border: 0; max-width: none; padding: 0; margin: 0; }
+.omw .menucard > .bookcard-head { display: none; }
+.omw .bookcard-body { padding: 0; }
+.omw .pm-sec { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); column-gap: 44px; margin-top: 40px; }
+.omw .pm-sec > :not(.pm-item) { grid-column: 1 / -1; }
+.omw .pm-sec > h2 { font-family: var(--bp-head); font-weight: 400; font-size: 30px; margin: 0 0 6px; }
+.omw .pm-item { padding: 20px 0 18px; border-bottom: 1px solid rgba(0, 0, 0, .1); flex-direction: row-reverse; align-items: flex-start; background: transparent; }
+.omw .pm-item img { width: 72px; height: 72px; border-radius: 6px; }
+.omw .pm-top h3 { font-family: var(--bp-head); font-weight: 500; font-size: 19px; }
+.omw .pm-price { font-weight: 700; white-space: nowrap; }
+.omw .pm-body p { color: #5d6159; font-size: 15px; line-height: 1.55; }
+.omw .pm-tabs { justify-content: flex-start; }
+.omw .pm-legal { margin-top: 40px; }
+.omw .row:has(.pm-book) { justify-content: flex-start !important; }
+</style>
+<div class="omw" style="{{ $vars }}">
+  <header class="omw-top"><a href="{{ $r->mainPublicUrl() ?: $r->publicUrl() }}" style="text-decoration:none;color:inherit">@if ($D['logo'])<img src="{{ $D['logo'] }}" alt="{{ $r->name }}">@else<span class="sh-name">{{ $r->name }}</span>@endif</a>@if ($r->takesTables())<a class="btn btn-primary" href="{{ $r->publicUrl() }}">{{ __('Book a table') }}</a>@endif</header>
+  <div class="omw-wrap">
+    <p class="omw-kick">{{ $r->name }}</p>
+    <h1>{{ __('Our menu') }}</h1>
+    <p class="omw-lead">{{ __('Vegan, vegetarian and gluten-free marked, with every allergen.') }}</p>
+@elseif ($modern)
 <div class="bm bm-full om" style="{{ $vars }}">
   <div class="bm-split">
     <div class="sh-hero bm-hero">@include('public.partials.hero-media', ['fallback' => $D['photo'], 'prefix' => 'menu_'])</div>
@@ -102,7 +135,10 @@
   </div>
   @include('public.partials.legal-links')
   <p class="powered">{{ __('Menu by') }} <a href="{{ config('booksuite.site_url') }}">{{ __('BookSuite') }}</a></p>
-@if ($modern)
+@if ($wide)
+  </div>
+</div>
+@elseif ($modern)
     </div>
   </div>
 </div>

@@ -91,7 +91,7 @@ class MenuController extends Controller
     /** How the public menu page looks: the venue's photo beside the menu (default), or a plain card. */
     public function layout(Request $request, Restaurant $restaurant)
     {
-        $d = $request->validate(['menu_layout' => 'required|in:modern,classic']);
+        $d = $request->validate(['menu_layout' => 'required|in:wide,modern,classic']);
         $restaurant->settings = array_merge($restaurant->settings ?? [], ['menu_layout' => $d['menu_layout']]);
         $restaurant->save();
         return back()->with('ok', 'Menu page layout saved.');

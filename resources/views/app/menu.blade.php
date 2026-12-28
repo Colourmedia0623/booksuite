@@ -10,7 +10,8 @@
       <div class="mini-pop" style="right:0;left:auto">
         <form method="post" action="{{ route('app.menu.layout', $r) }}">@csrf
           <p class="lbl" style="margin:0 0 6px">{{ __('Your public menu page') }}</p>
-          <label class="check"><input type="radio" name="menu_layout" value="modern" @checked($r->setting('menu_layout') !== 'classic')> {{ __('Photo beside the menu, like your shop (default)') }}</label>
+          <label class="check"><input type="radio" name="menu_layout" value="wide" @checked(! in_array($r->setting('menu_layout'), ['modern', 'classic'], true))> {{ __('Across the page: three columns of dishes (default)') }}</label>
+          <label class="check"><input type="radio" name="menu_layout" value="modern" @checked($r->setting('menu_layout') === 'modern')> {{ __('Photo beside the menu, like your shop') }}</label>
           <label class="check"><input type="radio" name="menu_layout" value="classic" @checked($r->setting('menu_layout') === 'classic')> {{ __('Plain card') }}</label>
           <button class="btn btn-primary btn-sm" style="margin-top:8px">{{ __('Save') }}</button>
         </form>
