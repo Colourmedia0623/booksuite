@@ -50,7 +50,7 @@ class SiteBuilder
         'booking' => ['label' => 'Book a table', 'fields' => ['kicker', 'heading', 'text', 'photo', 'style'], 'icon' => 'calendar', 'needs' => 'tables'],
         'stay' => ['label' => 'Book a stay', 'fields' => ['kicker', 'heading', 'text', 'style'], 'icon' => 'bed', 'needs' => 'stays'],
         'events' => ['label' => 'What’s on', 'fields' => ['heading', 'text'], 'icon' => 'timeline', 'needs' => 'events'],
-        'order' => ['label' => 'Order online', 'fields' => ['heading', 'text'], 'icon' => 'bag', 'needs' => 'ordering'],
+        'order' => ['label' => 'Order online', 'fields' => ['kicker', 'heading', 'text', 'style'], 'icon' => 'bag', 'needs' => 'ordering'],
         'vouchers' => ['label' => 'Gift vouchers', 'fields' => ['kicker', 'heading', 'text', 'style'], 'icon' => 'gift', 'needs' => 'vouchers'],
         'cta' => ['label' => 'Button banner', 'fields' => ['kicker', 'heading', 'text', 'label', 'link', 'photo'], 'icon' => 'flag'],
     ];
@@ -68,7 +68,8 @@ class SiteBuilder
     public const STYLES = [
         'booking' => ['inline' => 'Across the section: guests, date and times side by side', 'form' => 'The full booking form', 'bar' => 'A slim bar: party, date, then the booking page'],
         'stay' => ['inline' => 'Across the section: arriving, nights and guests', 'form' => 'The full room search'],
-        'vouchers' => ['row' => 'Across the section: amounts to pick from', 'button' => 'Words and a button'],
+        'vouchers' => ['row' => 'Across the section: amounts to pick from', 'embed' => 'On the page: the full voucher form', 'button' => 'Words and a button'],
+        'order' => ['inline' => 'On the page: the order menu, basket and checkout', 'button' => 'Words and a button'],
         'quotes' => ['rotate' => 'One at a time, over the photo', 'cards' => 'Side by side, beside the photo'],
     ];
 

@@ -34,7 +34,7 @@
   foreach ($site['pages'] as $ap) {
       if (! empty($ap['link'])) { continue; }
       foreach ($ap['sections'] as $as) {
-          $key = ['booking' => 'book', 'stay' => 'stay', 'vouchers' => 'vouchers', 'fullmenu' => 'menu'][$as['type']] ?? null;
+          $key = ['booking' => 'book', 'stay' => 'stay', 'vouchers' => 'vouchers', 'fullmenu' => 'menu', 'order' => ($as['style'] ?? '') === 'inline' ? 'order' : null][$as['type']] ?? null;
           if ($key && $as['on'] && ! isset($anchors[$key])) {
               $anchors[$key] = $ap['slug'] === $page['slug'] ? '#' . $as['id'] : (($preview || $demo) ? null : SB::pageUrl($r, $ap['slug'], request()->attributes->get('venue_host') === $r->id) . '#' . $as['id']);
           }
@@ -408,6 +408,7 @@ p { margin: 0 0 1em; }
 .sf.dark .sf-base { border-color: rgba(255,255,255,.1); justify-content: center; }
 /* Booking across the section */
 .booking-inline { width: 100%; }
+.order-inline iframe { border-top: 1px solid var(--line) !important; border-bottom: 1px solid var(--line) !important; }
 .booking-box.wide { max-width: none; padding: 22px 26px; }
 .inline-ph { display: grid; grid-template-columns: .8fr 1.4fr 1.6fr; gap: 40px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 22px 0; }
 .inline-ph b { display: block; text-transform: uppercase; letter-spacing: .1em; font-size: 12px; color: var(--muted); margin-bottom: 8px; }
@@ -633,6 +634,14 @@ p { margin: 0 0 1em; }
       </div></section>
       @break
     @case('vouchers')
+      @if (($s['style'] ?? 'row') === 'embed' && SB::target($r, 'vouchers'))
+      <section class="sec{{ $cls }}" id="{{ $s['id'] }}"><div class="wrap">
+        <div class="sec-head">{!! $kick($s) !!}@if ($s['heading'] !== '')<h2>{{ $s['heading'] }}</h2>@endif @if ($s['text'] !== '')<p>{{ $s['text'] }}</p>@endif</div>
+        @if ($preview)<div class="empty-sec">{{ __('Your voucher form shows here: amounts and experiences, who it’s for, and payment.') }}</div>
+        @else<div data-booksuite-vouchers="{{ $r->slug }}"></div><noscript><a class="btn" href="{{ SB::target($r, 'vouchers') }}">{{ __('Buy a gift voucher') }}</a></noscript>@php $needWidget = true; @endphp @endif
+      </div></section>
+      @break
+      @endif
       @if (($s['style'] ?? 'row') === 'row' && ($vu = SB::target($r, 'vouchers')))
       @php $vAmounts = $r->voucherAmounts(); $vExp = $r->voucherExperiences(); @endphp
       <section class="sec{{ $cls }}" id="{{ $s['id'] }}"><div class="wrap vrow">
@@ -647,6 +656,14 @@ p { margin: 0 0 1em; }
       @break
       @endif
     @case('order')
+      @if (($s['style'] ?? 'inline') === 'inline' && SB::target($r, 'order'))
+      <section class="sec{{ $cls }}" id="{{ $s['id'] }}"><div class="wrap">
+        <div class="sec-head">{!! $kick($s) !!}@if ($s['heading'] !== '')<h2>{{ $s['heading'] }}</h2>@endif @if ($s['text'] !== '')<p>{{ $s['text'] }}</p>@endif</div>
+        @if ($preview)<div class="empty-sec">{{ __('Your order menu shows here: dishes in three columns, with the basket and checkout.') }}</div>
+        @else<div class="order-inline" data-booksuite-order="{{ $r->slug }}" data-booksuite-layout="inline"></div><noscript><a class="btn" href="{{ SB::target($r, 'order') }}">{{ __('Order online') }}</a></noscript>@php $needWidget = true; @endphp @endif
+      </div></section>
+      @break
+      @endif
       @php $u = SB::target($r, $s['type']); @endphp
       <section class="sec{{ $cls }}" id="{{ $s['id'] }}"><div class="wrap cols" style="align-items:center">
         <div>@if ($s['heading'] !== '')<h2>{{ $s['heading'] }}</h2>@endif @if ($s['text'] !== ''){!! $para($s['text']) !!}@endif</div>

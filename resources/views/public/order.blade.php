@@ -19,7 +19,7 @@
   };
   // From the venue's website (?site=1), or when the venue chose it: across the page like the menu, three columns of dishes. Shops keep their own look.
   $fromSite = request()->boolean('site');
-  $wide = $type === 'collection' && ! $embed && ! $shop && ! isset($collectionPage) && ($fromSite || $r->setting('order_layout') === 'wide');
+  $wide = $type === 'collection' && ! $shop && ! isset($collectionPage) && ($fromSite || ($r->setting('order_layout') === 'wide' && ! $embed));
   $modern = ! $wide && $type === 'collection' && ! $embed && ($r->orderModern() || isset($collectionPage));
   if ($modern || $wide) {
     $D = \App\Support\DesignKit::resolve($r, 'booking'); $ds = $D['style'];
@@ -28,12 +28,17 @@
 @endphp
 @if ($wide)
 @include('public.partials.omw-css')
-<div class="omw" style="{{ $vars }}">
+<div class="omw {{ $embed ? 'embed' : '' }}" style="{{ $vars }}">
+  @if ($embed)
+  <style>.omw.embed { background: transparent; min-height: 0; } .omw.embed .omw-wrap { width: calc(100% - 12px); padding: 6px 0 90px; } .omw.embed .basket-bar { position: sticky; bottom: 10px; }</style>
+  <div class="omw-wrap">
+  @else
   <header class="omw-top"><a href="{{ ($fromSite ? \App\Support\SiteBuilder::address($r) : null) ?: ($r->mainPublicUrl() ?: $r->publicUrl()) }}" style="text-decoration:none;color:inherit">@if ($D['logo'])<img src="{{ $D['logo'] }}" alt="{{ $r->name }}">@else<span class="sh-name">{{ $r->name }}</span>@endif</a><a class="btn btn-ghost" href="{{ route('public.menu', $r) }}">{{ __('Full menu') }}</a></header>
   <div class="omw-wrap">
     <p class="omw-kick">{{ $r->name }}</p>
     <h1>{{ $modesLabel }}</h1>
     <p class="omw-lead">{{ __('Choose your food, we’ll have it ready.') }}</p>
+  @endif
 @elseif ($modern)
 <div class="bm bm-full om" style="{{ $vars }}">
   <div class="bm-split">

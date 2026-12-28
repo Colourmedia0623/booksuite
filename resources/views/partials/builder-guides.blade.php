@@ -54,7 +54,11 @@
   <pre><code>{{ '<div data-booksuite="' . $bsVenue . '" data-booksuite-layout="inline"></div>' }}</code></pre>
   <p>{{ __('Rooms in one row (arriving, nights and guests):') }}</p>
   <pre><code>{{ '<div data-booksuite-stay="' . $bsVenue . '" data-booksuite-layout="inline"></div>' }}</code></pre>
-  <p class="muted">{{ __('Both need the same widget.js line as above, once per page.') }}</p>
+  <p>{{ __('Order online, on the page (dishes, basket and checkout):') }}</p>
+  <pre><code>{{ '<div data-booksuite-order="' . $bsVenue . '" data-booksuite-layout="inline"></div>' }}</code></pre>
+  <p>{{ __('Gift vouchers, on the page:') }}</p>
+  <pre><code>{{ '<div data-booksuite-vouchers="' . $bsVenue . '"></div>' }}</code></pre>
+  <p class="muted">{{ __('Each needs the same widget.js line as above, once per page.') }}</p>
 </div>
 @once
 <style>

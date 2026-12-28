@@ -94,7 +94,17 @@
     for (var n = 0; n < ss.length; n++) { ss[n].setAttribute('data-bs-done', '1'); searchBox(ss[n]); }
     // Takeaway: <div data-booksuite-order="slug"></div> shows the menu to order from.
     var os = document.querySelectorAll('[data-booksuite-order]:not([data-bs-done])');
-    for (var o = 0; o < os.length; o++) { os[o].setAttribute('data-bs-done', '1'); os[o].appendChild(page('/r/' + encodeURIComponent(os[o].getAttribute('data-booksuite-order')) + '/order?embed=1', 'Order online', 820)); }
+    for (var o = 0; o < os.length; o++) {
+      os[o].setAttribute('data-bs-done', '1');
+      // data-booksuite-layout="inline": the order menu across the section, three columns of dishes, in a panel that scrolls (so the basket and checkout stay in view).
+      var oin = os[o].getAttribute('data-booksuite-layout') === 'inline';
+      var of = page('/r/' + encodeURIComponent(os[o].getAttribute('data-booksuite-order')) + '/order?embed=1' + (oin ? '&site=1' : ''), 'Order online', oin ? 600 : 820);
+      if (oin) { of.setAttribute('data-fixed', '1'); of.style.height = 'min(860px, 85vh)'; of.setAttribute('scrolling', 'yes'); }
+      os[o].appendChild(of);
+    }
+    // Gift vouchers on the page: <div data-booksuite-vouchers="slug"></div>. Paying opens the secure payment page in the whole window.
+    var vs = document.querySelectorAll('[data-booksuite-vouchers]:not([data-bs-done])');
+    for (var v = 0; v < vs.length; v++) { vs[v].setAttribute('data-bs-done', '1'); vs[v].appendChild(page('/r/' + encodeURIComponent(vs[v].getAttribute('data-booksuite-vouchers')) + '/vouchers?embed=1', 'Gift vouchers', 640)); }
     var gs = document.querySelectorAll('[data-booksuite-group]:not([data-bs-done])');
     for (var k = 0; k < gs.length; k++) { gs[k].setAttribute('data-bs-done', '1'); gs[k].appendChild(frame(gs[k].getAttribute('data-booksuite-group'), '', 'group')); }
   }
@@ -120,7 +130,7 @@
   window.addEventListener('message', function (e) {
     if (e.origin !== base || !e.data || e.data.booksuite !== 'height') { return; }
     var fs = document.querySelectorAll('iframe[src^="' + base + '"]');
-    for (var i = 0; i < fs.length; i++) { if (fs[i].contentWindow === e.source) { fs[i].style.height = (e.data.h + 8) + 'px'; fs[i].style.minHeight = '0'; } }
+    for (var i = 0; i < fs.length; i++) { if (fs[i].contentWindow === e.source && !fs[i].hasAttribute('data-fixed')) { fs[i].style.height = (e.data.h + 8) + 'px'; fs[i].style.minHeight = '0'; } }
   });
   // The chat bubble: <div data-booksuite-chat="slug"></div> anywhere on the page.
   function chat() {

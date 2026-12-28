@@ -8,7 +8,8 @@
   $asked = (string) request('choice');
   if (! old('choice') && $asked !== '' && (in_array((int) $asked, $amounts, true) && ctype_digit($asked) || (preg_match('/^e(\d+)$/', $asked, $em) && isset($exp[(int) $em[1]])) || ($asked === 'custom' && $r->setting('voucher_custom')))) { $first = ctype_digit($asked) ? (int) $asked : $asked; }
   // Modern: the booking page's look, with the venue's photo filling the left.
-  $modern = $r->orderModern() || (\App\Support\DesignKit::resolve($r, 'booking')['style']['layout'] ?? '') === 'modern';
+  $embed = $embed ?? false;
+  $modern = ! $embed && ($r->orderModern() || (\App\Support\DesignKit::resolve($r, 'booking')['style']['layout'] ?? '') === 'modern');
   if ($modern) {
     $D = \App\Support\DesignKit::resolve($r, 'booking'); $ds = $D['style'];
     $vars = '--bp-bg:' . $ds['bg'] . ';--bp-panel:' . $ds['panel'] . ';--bp-radius:' . $ds['radius'] . 'px;--bp-head:' . $ds['headFont'] . ';--bp-body:' . $ds['bodyFont'] . ';--brand:' . $ds['accent'] . ';--brand-soft:' . $ds['accent'] . '1f;--brand-ink:' . $ds['accentInk'] . ';--w-text:' . $ds['ink'] . ';';
@@ -22,7 +23,22 @@
       <div class="om-brand">@if ($D['logo'])<img src="{{ $D['logo'] }}" alt="{{ $r->name }}" class="bm-logo">@else<span class="sh-name">{{ $r->name }}</span>@endif</div>
       <h1 class="bm-big">{{ __('Give a gift voucher.') }} <span>{{ __('For a meal at :v1, sent by email.', ['v1' => ($r->name)]) }}</span></h1>
 @else
-<div class="bookpage">
+<div class="bookpage {{ $embed ? 'vembed' : '' }}">
+@endif
+@if ($embed)
+<style>
+/* On the venue's website: just the form, across the section, on the page's own background. */
+html, body { background: transparent !important; }
+.vembed { padding: 0 !important; max-width: none !important; }
+.vembed .bookcard { max-width: none; box-shadow: none; border: 0; background: transparent; margin: 0; }
+.vembed .bookcard-head, .vembed .powered, .vembed .legal-links, .vembed .vback { display: none; }
+.vembed .bookcard-body { padding: 4px 2px 10px; }
+.vembed .vchoices { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+.vembed [data-them] .grid-2, .vembed form > .grid-2 { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+.vembed form > button { max-width: 360px; }
+body:has(.vembed) .lang-pick { display: none !important; }
+</style>
+<script>(function () { function h() { if (window.parent !== window) { window.parent.postMessage({ booksuite: 'height', h: document.documentElement.scrollHeight }, '*'); } } addEventListener('load', h); new ResizeObserver(h).observe(document.body); })();</script>
 @endif
   <div class="bookcard {{ $modern ? 'om-card' : '' }}">
     <div class="bookcard-head"><h1>{{ $r->name }}</h1><p>{{ __('Gift vouchers') }}</p></div>
@@ -32,7 +48,7 @@
       @else
         @if (request('cancelled'))<div class="notice notice-warn">{{ __('Payment cancelled. Nothing has been charged.') }}</div>@endif
         @if ($errors->any())<div class="notice notice-warn">{{ $errors->first() }}</div>@endif
-        <form method="post" action="{{ route('public.vouchers.buy', $r) }}" data-vform>@csrf
+        <form method="post" action="{{ route('public.vouchers.buy', $r) }}" data-vform @if ($embed) target="_top" @endif>@csrf
           <div class="step-title"><i>1</i> {{ __('Choose a voucher') }}</div>
           <div class="vchoices">
             @foreach ($exp as $i => [$title, $pence])
@@ -81,7 +97,7 @@
           })();
         </script>
       @endif
-      <p style="text-align:center;margin-top:16px"><a href="{{ $r->publicUrl() }}">{{ __('Book a table instead') }}</a>@if ($r->allows('ordering')) · <a href="{{ route('public.order', $r) }}">{{ __('Order food') }}</a>@endif</p>
+      <p class="vback" style="text-align:center;margin-top:16px"><a href="{{ $r->publicUrl() }}">{{ __('Book a table instead') }}</a>@if ($r->allows('ordering')) · <a href="{{ route('public.order', $r) }}">{{ __('Order food') }}</a>@endif</p>
     </div>
   </div>
   @include('public.partials.legal-links')

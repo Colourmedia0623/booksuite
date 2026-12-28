@@ -14,7 +14,10 @@ class VoucherController extends Controller
     public function form(Restaurant $restaurant)
     {
         $sells = $restaurant->sellsVouchers();
-        return view('public.vouchers', ['r' => $restaurant, 'on' => $sells || $restaurant->showsVouchers(), 'demo' => ! $sells && $restaurant->showsVouchers()]);
+        // ?embed=1: the voucher form on the venue's own website (the gift voucher widget).
+        $embed = request()->boolean('embed');
+        $resp = response()->view('public.vouchers', ['r' => $restaurant, 'on' => $sells || $restaurant->showsVouchers(), 'demo' => ! $sells && $restaurant->showsVouchers(), 'embed' => $embed]);
+        return $embed ? $resp->header('Content-Security-Policy', 'frame-ancestors *')->header('X-Frame-Options', '') : $resp;
     }
 
     public function buy(Request $request, Restaurant $restaurant, Payments $payments)
