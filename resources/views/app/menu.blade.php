@@ -40,6 +40,7 @@
       <summary style="cursor:pointer;font-weight:700">{{ __('Upload a menu as a PDF or photo') }}</summary>
       <div style="margin-top:12px">@include('app.partials.menu-import-form')</div>
     </details>
+    @include('app.partials.menu-media')
   @endif
 
   <div class="menu-layout">

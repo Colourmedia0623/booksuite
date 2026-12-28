@@ -547,6 +547,7 @@ Route::middleware('auth')->group(function () {
             Route::post('/menu/import', [\App\Http\Controllers\App\MenuImportController::class, 'store'])->middleware('throttle:6,10,c4c09f1b')->name('menu.import');
             Route::get('/menu/import/{id}', [\App\Http\Controllers\App\MenuImportController::class, 'show'])->where('id', '[A-Za-z0-9]{24}')->name('menu.import.show');
             Route::post('/menu/layout', [\App\Http\Controllers\App\MenuController::class, 'layout'])->name('menu.layout');
+            Route::post('/menu/media', [\App\Http\Controllers\App\MenuController::class, 'media'])->name('menu.media');
             Route::post('/menu/menus', [\App\Http\Controllers\App\MenuController::class, 'storeMenu'])->name('menu.store');
             Route::post('/menu/menus/{menu}', [\App\Http\Controllers\App\MenuController::class, 'updateMenu'])->name('menu.update');
             Route::post('/menu/menus/{menu}/delete', [\App\Http\Controllers\App\MenuController::class, 'destroyMenu'])->name('menu.destroy');

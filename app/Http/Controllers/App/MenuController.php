@@ -27,6 +27,51 @@ class MenuController extends Controller
         return view('app.menu', ['menus' => $menus, 'menu' => $menu, 'others' => $others, 'allSections' => $this->sections($restaurant, false)]);
     }
 
+    /** Pictures or a video beside the public menu (Photo beside the menu layout). Without any, the menu page uses the business's Design photos. */
+    public function media(Request $request, Restaurant $restaurant)
+    {
+        $d = $request->validate([
+            'menu_hero_photos' => 'nullable|array|max:8', 'menu_hero_photos.*' => 'file|mimes:jpg,jpeg,png,webp|max:8192',
+            'menu_hero_remove' => 'nullable|array', 'menu_hero_remove.*' => 'string',
+            'menu_hero_order' => 'nullable|array', 'menu_hero_order.*' => 'string',
+            'menu_hero_video' => 'nullable|file|mimetypes:video/mp4,video/webm,video/quicktime|max:40960',
+            'remove_menu_hero_video' => 'nullable|boolean',
+        ], ['menu_hero_photos.*.mimes' => 'Photos must be JPG, PNG or WebP images.', 'menu_hero_photos.*.max' => 'Each photo must be 8MB or smaller.',
+            'menu_hero_video.mimetypes' => 'The video must be an MP4, WebM or MOV file.', 'menu_hero_video.max' => 'The video must be 40MB or smaller.']);
+        $s = $restaurant->settings ?? [];
+        $disk = \Illuminate\Support\Facades\Storage::disk('public');
+        $pics = array_values(array_filter((array) ($s['menu_hero_photos'] ?? [])));
+        $order = array_values(array_filter((array) ($d['menu_hero_order'] ?? []), fn ($p) => in_array($p, $pics, true)));
+        if ($order) {
+            $pics = array_values(array_unique(array_merge($order, $pics)));
+        }
+        foreach ((array) ($d['menu_hero_remove'] ?? []) as $p) {
+            if (in_array($p, $pics, true)) {
+                $disk->delete($p);
+                $pics = array_values(array_diff($pics, [$p]));
+            }
+        }
+        foreach ((array) $request->file('menu_hero_photos', []) as $f) {
+            if (count($pics) < 8) {
+                $pics[] = $f->store('brand/' . $restaurant->id . '/menu', 'public');
+            }
+        }
+        $s['menu_hero_photos'] = $pics;
+        if ($request->boolean('remove_menu_hero_video') && ! empty($s['menu_hero_video'])) {
+            $disk->delete($s['menu_hero_video']);
+            $s['menu_hero_video'] = '';
+        }
+        if ($request->hasFile('menu_hero_video')) {
+            if (! empty($s['menu_hero_video'])) {
+                $disk->delete($s['menu_hero_video']);
+            }
+            $s['menu_hero_video'] = $request->file('menu_hero_video')->store('brand/' . $restaurant->id . '/menu', 'public');
+        }
+        $restaurant->settings = $s;
+        $restaurant->save();
+        return back()->with('ok', 'Menu page pictures saved.');
+    }
+
     /** How the public menu page looks: the venue's photo beside the menu (default), or a plain card. */
     public function layout(Request $request, Restaurant $restaurant)
     {

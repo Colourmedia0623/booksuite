@@ -1,8 +1,15 @@
 {{-- The big panel on Modern pages: a looping video, a fading slideshow, or one photo. Needs $r; $fallback is the single photo. --}}
 @php
   $disk = \Illuminate\Support\Facades\Storage::disk('public');
-  $heroVid = (string) $r->setting('hero_video');
-  $heroPics = array_map(fn ($p) => $disk->url($p), array_values(array_filter((array) $r->setting('hero_photos'))));
+  // A page can have its own pictures ($prefix, e.g. 'menu_'); without any it uses the business's Design ones.
+  $pre = $prefix ?? '';
+  $heroVid = (string) $r->setting($pre . 'hero_video');
+  $rawPics = array_values(array_filter((array) $r->setting($pre . 'hero_photos')));
+  if ($pre !== '' && $heroVid === '' && ! $rawPics) {
+      $heroVid = (string) $r->setting('hero_video');
+      $rawPics = array_values(array_filter((array) $r->setting('hero_photos')));
+  }
+  $heroPics = array_map(fn ($p) => $disk->url($p), $rawPics);
   if ($fallback && ! $heroPics) { $heroPics = [$fallback]; }
   // A collection's page shows the collection's own photo.
   if (! empty($only)) { $heroVid = ''; $heroPics = array_values((array) $only); }
