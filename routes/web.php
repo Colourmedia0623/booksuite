@@ -180,6 +180,7 @@ Route::post('/r/{restaurant}/vouchers', [\App\Http\Controllers\Public\VoucherCon
 Route::get('/v/{token}', [\App\Http\Controllers\Public\VoucherController::class, 'show'])->name('public.voucher');
 Route::get('/m/{print}', [\App\Http\Controllers\App\MenuPrintController::class, 'shared'])->middleware('signed')->name('public.menu.print');
 Route::get('/r/{restaurant}/menu', [\App\Http\Controllers\Public\MenuController::class, 'show'])->name('public.menu');
+Route::get('/r/{restaurant}/site/{page?}', [\App\Http\Controllers\Public\VenueSiteController::class, 'show'])->where('page', '[a-z0-9-]+')->name('public.site');
 Route::get('/r/{restaurant}/events', [\App\Http\Controllers\Public\EventController::class, 'index'])->name('public.events');
 Route::get('/r/{restaurant}/events/{event}', [\App\Http\Controllers\Public\EventController::class, 'show'])->name('public.event');
 Route::post('/r/{restaurant}/events/{event}', [\App\Http\Controllers\Public\EventController::class, 'book'])->middleware('throttle:10,10,0518cc8a')->name('public.event.book');
@@ -689,6 +690,19 @@ Route::middleware('auth')->group(function () {
             Route::post('/settings/deposits/connect-existing', [SettingsController::class, 'connectExisting'])->name('settings.connect.existing');
             Route::post('/settings/deposits/disconnect', [SettingsController::class, 'disconnectStripe'])->name('settings.disconnect');
             Route::post('/settings/deposits/dashboard', [SettingsController::class, 'stripeDashboard'])->name('settings.stripe');
+            Route::middleware('feature:website')->prefix('website')->name('website')->group(function () {
+                Route::get('/', [\App\Http\Controllers\App\WebsiteController::class, 'index']);
+                Route::post('/save', [\App\Http\Controllers\App\WebsiteController::class, 'save'])->name('.save');
+                Route::post('/preview', [\App\Http\Controllers\App\WebsiteController::class, 'preview'])->middleware('throttle:240,1,5b1e0c2a')->name('.preview');
+                Route::post('/publish', [\App\Http\Controllers\App\WebsiteController::class, 'publish'])->name('.publish');
+                Route::post('/unpublish', [\App\Http\Controllers\App\WebsiteController::class, 'unpublish'])->name('.unpublish');
+                Route::post('/photo', [\App\Http\Controllers\App\WebsiteController::class, 'photo'])->middleware('throttle:60,10,0c7d9e31')->name('.photo');
+                Route::post('/photo/remove', [\App\Http\Controllers\App\WebsiteController::class, 'removePhoto'])->name('.photo.remove');
+                Route::post('/address', [\App\Http\Controllers\App\WebsiteController::class, 'address'])->name('.address');
+                Route::post('/domain', [\App\Http\Controllers\App\WebsiteController::class, 'domain'])->middleware('throttle:20,10,a4f1c9d2')->name('.domain');
+                Route::post('/domain/check', [\App\Http\Controllers\App\WebsiteController::class, 'checkDomain'])->middleware('throttle:30,10,6e2b8f17')->name('.domain.check');
+                Route::post('/domain/remove', [\App\Http\Controllers\App\WebsiteController::class, 'removeDomain'])->name('.domain.remove');
+            });
             Route::get('/design', [\App\Http\Controllers\App\DesignController::class, 'index'])->name('design');
             Route::get('/design/brand', [\App\Http\Controllers\App\DesignController::class, 'brand'])->name('design.brand');
             Route::post('/design/brand', [\App\Http\Controllers\App\DesignController::class, 'saveBrand'])->name('design.brand.save');

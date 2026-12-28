@@ -42,6 +42,7 @@ class Restaurant extends Model
         'golf' => ['Golf (module)', 'Tee times across one or more courses, lessons, simulators and bays'],
         'facilities' => ['Facilities (module)', 'Tennis, padel and squash courts, archery and shooting, the gym, pool and classes'],
         'activities' => ['Activities (module)', 'Fishing, bikes, guided walks, paddleboarding and other bookable activities'],
+        'website' => ['Website (module)', 'The venue’s own website: templates, pages and sections, photos, menu highlights and booking built in, at its BookSuite address or its own domain'],
         'assistant' => ['AI assistant (extra)', 'Answers guests in the website chat and by text, checks tables and rooms, and hands over to staff'],
     ];
 

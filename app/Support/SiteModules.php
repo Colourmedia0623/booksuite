@@ -224,6 +224,18 @@ class SiteModules
             ],
             'list' => ['Any activity', 'Places per session', 'Guides and instructors', 'Per-person prices', 'Online booking', 'Charge to room'],
         ],
+        'website' => [
+            'name' => 'Website', 'colour' => '#3f6474', 'mock' => 'website',
+            'kicker' => 'Your own website, booking built in',
+            'title' => 'A website that books tables while you sleep',
+            'lead' => 'Pick a template, add your words and photos, and publish. Your menu, opening times and booking form are already there, and it lives at your BookSuite address or your own domain.',
+            'points' => [
+                ['Templates you make your own', 'Five starting looks in solid colours. Change the colour, the fonts and the welcome photo, then move sections up and down, hide them or add more.'],
+                ['Your menu and booking, already in', 'Menu highlights come from the menus you keep in BookSuite, so prices stay right. The booking form, room search, events and gift vouchers drop in as sections.'],
+                ['Your address or your domain', 'Publish at yourname.booksuite.net straight away, then connect your own domain. We show you the one DNS record to add and check it for you.'],
+            ],
+            'list' => ['Five templates', 'Pages and sections', 'Live preview', 'Phone preview', 'Your photos', 'Menu highlights', 'Booking form built in', 'Opening times', 'Map and directions', 'Events and vouchers', 'Your own domain', 'Search titles and descriptions'],
+        ],
     ];
 
     /** slug => kind of venue, with the modules it usually runs. */

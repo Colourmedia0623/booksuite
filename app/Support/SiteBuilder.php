@@ -1,0 +1,365 @@
+<?php
+
+namespace App\Support;
+
+use App\Models\Restaurant;
+use Illuminate\Support\Facades\Storage;
+
+/**
+ * The Website module: a venue's own website, built from templates and sections, alongside its booking pages.
+ * The draft is what staff edit; publishing copies it to the live site, served at the venue's
+ * BookSuite address (name.booksuite.net) and, once its DNS points here, at its own domain.
+ *
+ * Settings: site_draft, site_live (arrays), site_on (published), site_domain, site_domain_ok (DNS checked), site_domain_at.
+ */
+class SiteBuilder
+{
+    /** Starter looks. accent "brand" means the venue's own colour. Solid colours only. */
+    public const TEMPLATES = [
+        'fresh' => ['name' => 'Fresh', 'blurb' => 'White and bright, your colour on buttons', 'bg' => '#ffffff', 'surface' => '#f4f5f1', 'ink' => '#1f2420', 'muted' => '#5d6459', 'accent' => 'brand', 'head' => 'jakarta', 'body' => 'jakarta', 'radius' => 16, 'hero' => 'split'],
+        'bistro' => ['name' => 'Bistro', 'blurb' => 'Cream paper, serif type, claret', 'bg' => '#f6f0e6', 'surface' => '#fffaf2', 'ink' => '#2d2620', 'muted' => '#6b5f53', 'accent' => '#8c2f2f', 'head' => 'playfair', 'body' => 'georgia', 'radius' => 4, 'hero' => 'photo'],
+        'garden' => ['name' => 'Garden', 'blurb' => 'Sage and cream, soft corners', 'bg' => '#f1f4ec', 'surface' => '#ffffff', 'ink' => '#2f3a2c', 'muted' => '#5d6a57', 'accent' => '#5f6d52', 'head' => 'cormorant', 'body' => 'avenir', 'radius' => 22, 'hero' => 'centred'],
+        'night' => ['name' => 'Night', 'blurb' => 'Dark and moody, gold accents', 'bg' => '#141719', 'surface' => '#1e2225', 'ink' => '#f1efe9', 'muted' => '#b9b4aa', 'accent' => '#d0a85c', 'head' => 'cormorant', 'body' => 'montserrat', 'radius' => 2, 'hero' => 'photo'],
+        'bold' => ['name' => 'Bold', 'blurb' => 'Your colour, big type', 'bg' => '#ffffff', 'surface' => '#f2f2ef', 'ink' => '#111111', 'muted' => '#555555', 'accent' => 'brand', 'head' => 'montserrat', 'body' => 'helvetica', 'radius' => 0, 'hero' => 'band'],
+    ];
+
+    public const HEROES = ['photo' => 'Photo behind the words', 'split' => 'Photo beside the words', 'centred' => 'Centred, photo below', 'band' => 'Colour band'];
+
+    /** Section types. fields: what can be edited. needs: a feature the venue must have. */
+    public const SECTIONS = [
+        'hero' => ['label' => 'Big welcome', 'fields' => ['heading', 'text', 'photo', 'buttons'], 'icon' => 'star'],
+        'about' => ['label' => 'About us', 'fields' => ['heading', 'text', 'photo', 'side'], 'icon' => 'heart'],
+        'text' => ['label' => 'Text', 'fields' => ['heading', 'text'], 'icon' => 'type'],
+        'menu' => ['label' => 'Menu highlights', 'fields' => ['heading', 'text', 'count'], 'icon' => 'utensils'],
+        'gallery' => ['label' => 'Photo gallery', 'fields' => ['heading', 'photos'], 'icon' => 'image'],
+        'hours' => ['label' => 'Opening times', 'fields' => ['heading', 'lines'], 'icon' => 'clock'],
+        'contact' => ['label' => 'Find us', 'fields' => ['heading', 'text', 'map'], 'icon' => 'compass'],
+        'booking' => ['label' => 'Book a table', 'fields' => ['heading', 'text'], 'icon' => 'calendar', 'needs' => 'tables'],
+        'stay' => ['label' => 'Book a stay', 'fields' => ['heading', 'text'], 'icon' => 'bed', 'needs' => 'stays'],
+        'events' => ['label' => 'What’s on', 'fields' => ['heading', 'text'], 'icon' => 'timeline', 'needs' => 'events'],
+        'order' => ['label' => 'Order online', 'fields' => ['heading', 'text'], 'icon' => 'bag', 'needs' => 'ordering'],
+        'vouchers' => ['label' => 'Gift vouchers', 'fields' => ['heading', 'text'], 'icon' => 'gift', 'needs' => 'vouchers'],
+        'cta' => ['label' => 'Button banner', 'fields' => ['heading', 'text', 'label', 'link'], 'icon' => 'flag'],
+    ];
+
+    /** Buttons the welcome section can show. */
+    public const BUTTONS = ['book' => 'Book a table', 'stay' => 'Book a stay', 'menu' => 'See the menu', 'order' => 'Order online', 'vouchers' => 'Gift vouchers', 'events' => 'What’s on'];
+
+    /** Fonts on offer (keys of MenuPrint::FONTS). */
+    public const FONTS = ['jakarta', 'montserrat', 'helvetica', 'avenir', 'futura', 'playfair', 'cormorant', 'didot', 'georgia', 'garamond', 'kalam'];
+
+    /** Paths a site page can't use: BookSuite's own pages on a venue's address. */
+    public const RESERVED = ['r', 'b', 'o', 't', 'w', 'p', 'site', 'app', 'login', 'logout', 'register', 'forgot', 'reset-password', 'password', 'admin', 'verify', 'email', 'invite', 'join', 'api', 'storage', 'assets', 'widget', 'widget-js', 'downloads', 'up', 'robots-txt', 'sitemap', 'favicon-ico'];
+
+    public static function template(array $site): array
+    {
+        return self::TEMPLATES[$site['template'] ?? 'fresh'] ?? self::TEMPLATES['fresh'];
+    }
+
+    /** What the venue can show: features the section types need. */
+    public static function has(Restaurant $r, string $need): bool
+    {
+        return match ($need) {
+            'tables' => $r->takesTables(),
+            'stays' => (bool) $r->setting('stays_on') && $r->allows('stays'),
+            'events' => $r->allows('events'),
+            'ordering' => $r->allows('ordering') && ($r->setting('collection_on') || $r->setting('delivery_on')),
+            'vouchers' => $r->allows('vouchers'),
+            default => true,
+        };
+    }
+
+    /** Section types this venue can add. */
+    public static function sectionTypes(Restaurant $r): array
+    {
+        return array_filter(self::SECTIONS, fn ($s) => empty($s['needs']) || self::has($r, $s['needs']));
+    }
+
+    /** A first draft from what BookSuite already knows: name, intro, photos, menus, hours, address. */
+    public static function starter(Restaurant $r): array
+    {
+        $intro = trim((string) ($r->setting('booking_intro') ?: $r->setting('intro') ?: ''));
+        $sec = fn (string $type, array $extra = []) => ['id' => self::id(), 'type' => $type, 'on' => true] + $extra;
+        $buttons = array_keys(array_filter(['book' => $r->takesTables(), 'stay' => self::has($r, 'stays'), 'menu' => $r->menus()->where('visible', true)->exists(), 'order' => self::has($r, 'ordering')]));
+        $home = [
+            $sec('hero', ['heading' => $r->name, 'text' => $intro ?: __('Welcome. Book a table, see the menu or come and find us.'), 'photo' => '', 'buttons' => array_slice($buttons, 0, 3)]),
+            $sec('about', ['heading' => __('About us'), 'text' => __('Tell guests who you are: the food, the people and what makes a visit special.'), 'photo' => '', 'side' => 'right']),
+        ];
+        if ($r->menus()->where('visible', true)->exists()) {
+            $home[] = $sec('menu', ['heading' => __('From the menu'), 'text' => '', 'count' => 6]);
+        }
+        if ($r->takesTables()) {
+            $home[] = $sec('booking', ['heading' => __('Book a table'), 'text' => __('Choose a day and time, and we’ll see you soon.')]);
+        } elseif (self::has($r, 'stays')) {
+            $home[] = $sec('stay', ['heading' => __('Stay with us'), 'text' => '']);
+        }
+        $home[] = $sec('hours', ['heading' => __('Opening times'), 'lines' => self::hoursLines($r)]);
+        $home[] = $sec('contact', ['heading' => __('Find us'), 'text' => '', 'map' => true]);
+        $pages = [['slug' => '', 'title' => __('Home'), 'nav' => true, 'sections' => $home]];
+        if ($r->menus()->where('visible', true)->exists()) {
+            $pages[] = ['slug' => 'our-menu', 'title' => __('Menu'), 'nav' => true, 'link' => 'menu', 'sections' => []];
+        }
+        $pages[] = ['slug' => 'contact', 'title' => __('Contact'), 'nav' => true, 'sections' => [$sec('contact', ['heading' => __('Find us'), 'text' => '', 'map' => true]), $sec('hours', ['heading' => __('Opening times'), 'lines' => self::hoursLines($r)])]];
+        return ['template' => 'fresh', 'accent' => '', 'head' => '', 'body' => '', 'hero' => '', 'pages' => $pages,
+            'social' => ['instagram' => '', 'facebook' => '', 'tiktok' => ''], 'footer' => '', 'seo_title' => '', 'seo_description' => ''];
+    }
+
+    /** "Monday to Friday: 12:00 to 21:30" lines from the booking times; staff can change them. */
+    public static function hoursLines(Restaurant $r): string
+    {
+        $days = [1 => __('Monday'), 2 => __('Tuesday'), 3 => __('Wednesday'), 4 => __('Thursday'), 5 => __('Friday'), 6 => __('Saturday'), 7 => __('Sunday')];
+        $by = [];
+        foreach ($r->periods as $p) {
+            $by[$p->weekday][] = substr((string) $p->first_booking, 0, 5) . '–' . substr((string) $p->last_booking, 0, 5);
+        }
+        if (! $by) {
+            return '';
+        }
+        $out = [];
+        foreach ($days as $n => $d) {
+            $out[] = $d . ': ' . (isset($by[$n]) ? implode(', ', $by[$n]) : __('Closed'));
+        }
+        return implode("\n", $out);
+    }
+
+    public static function id(): string
+    {
+        return 's' . substr(bin2hex(random_bytes(5)), 0, 8);
+    }
+
+    public static function draft(Restaurant $r): array
+    {
+        $d = $r->setting('site_draft');
+        return is_array($d) && ! empty($d['pages']) ? self::normalise($r, $d) : self::starter($r);
+    }
+
+    public static function live(Restaurant $r): ?array
+    {
+        if (! $r->setting('site_on') || ! $r->allows('website')) {
+            return null;
+        }
+        $l = $r->setting('site_live');
+        return is_array($l) && ! empty($l['pages']) ? $l : null;
+    }
+
+    /** A page by its path ('' for home), or null. */
+    public static function page(array $site, string $slug): ?array
+    {
+        foreach ($site['pages'] as $p) {
+            if ($p['slug'] === $slug && empty($p['link'])) {
+                return $p;
+            }
+        }
+        return null;
+    }
+
+    /** Paths of the live site's own pages, for the venue's address to answer. */
+    public static function slugs(Restaurant $r): array
+    {
+        $l = self::live($r);
+        return $l ? array_values(array_filter(array_map(fn ($p) => empty($p['link']) ? $p['slug'] : '', $l['pages']))) : [];
+    }
+
+    /** Cleans a draft from the editor: known fields only, plain text, safe links, photos of this venue. */
+    public static function normalise(Restaurant $r, array $in): array
+    {
+        $str = fn ($v, int $max) => mb_substr(trim(strip_tags((string) $v)), 0, $max);
+        $hex = fn ($v) => preg_match('/^#[0-9a-fA-F]{6}$/', (string) $v) ? strtolower($v) : '';
+        $photo = fn ($v) => self::ownPhoto($r, (string) $v) ? (string) $v : '';
+        $types = self::sectionTypes($r);
+        $out = [
+            'template' => isset(self::TEMPLATES[$in['template'] ?? '']) ? $in['template'] : 'fresh',
+            'accent' => $hex($in['accent'] ?? ''),
+            'head' => in_array($in['head'] ?? '', self::FONTS, true) ? $in['head'] : '',
+            'body' => in_array($in['body'] ?? '', self::FONTS, true) ? $in['body'] : '',
+            'hero' => isset(self::HEROES[$in['hero'] ?? '']) ? $in['hero'] : '',
+            'social' => [],
+            'footer' => $str($in['footer'] ?? '', 400),
+            'seo_title' => $str($in['seo_title'] ?? '', 70),
+            'seo_description' => $str($in['seo_description'] ?? '', 170),
+            'pages' => [],
+        ];
+        foreach (['instagram', 'facebook', 'tiktok'] as $s) {
+            $u = trim((string) ($in['social'][$s] ?? ''));
+            $out['social'][$s] = preg_match('#^https://([a-z0-9-]+\.)*(' . ($s === 'facebook' ? 'facebook\.com|fb\.com' : $s . '\.com') . ')(/|$)#i', $u) ? mb_substr($u, 0, 200) : '';
+        }
+        $seen = [];
+        foreach (array_slice((array) ($in['pages'] ?? []), 0, 12) as $i => $p) {
+            $slug = $i === 0 ? '' : self::slug((string) ($p['slug'] ?? $p['title'] ?? ''));
+            if ($i > 0 && ($slug === '' || in_array($slug, $seen, true) || ! self::slugFree($slug))) {
+                $slug = self::slug(($p['title'] ?? 'page') . '-' . ($i + 1));
+            }
+            $seen[] = $slug;
+            $page = ['slug' => $slug, 'title' => $str($p['title'] ?? '', 40) ?: ($i === 0 ? __('Home') : __('Page')), 'nav' => (bool) ($p['nav'] ?? true), 'sections' => []];
+            $link = (string) ($p['link'] ?? '');
+            if ($i > 0 && isset(self::BUTTONS[$link])) {
+                $page['link'] = $link; // a menu entry that opens a BookSuite page: the menu, booking, vouchers…
+            }
+            foreach (array_slice((array) ($p['sections'] ?? []), 0, 30) as $s) {
+                $type = (string) ($s['type'] ?? '');
+                if (! isset($types[$type])) {
+                    continue;
+                }
+                $sec = ['id' => preg_match('/^s[a-z0-9]{4,12}$/', (string) ($s['id'] ?? '')) ? $s['id'] : self::id(), 'type' => $type, 'on' => (bool) ($s['on'] ?? true)];
+                foreach ($types[$type]['fields'] as $f) {
+                    $sec[$f] = match ($f) {
+                        'heading' => $str($s['heading'] ?? '', 120),
+                        'text' => $str($s['text'] ?? '', 3000),
+                        'lines' => $str($s['lines'] ?? '', 1000),
+                        'label' => $str($s['label'] ?? '', 40),
+                        'link' => self::cleanLink((string) ($s['link'] ?? '')),
+                        'photo' => $photo($s['photo'] ?? ''),
+                        'photos' => array_values(array_filter(array_map($photo, array_slice((array) ($s['photos'] ?? []), 0, 24)))),
+                        'buttons' => array_values(array_intersect(array_keys(self::BUTTONS), (array) ($s['buttons'] ?? []))),
+                        'count' => max(3, min(12, (int) ($s['count'] ?? 6))),
+                        'side' => ($s['side'] ?? '') === 'left' ? 'left' : 'right',
+                        'map' => (bool) ($s['map'] ?? true),
+                    };
+                }
+                $page['sections'][] = $sec;
+            }
+            $out['pages'][] = $page;
+        }
+        if (! $out['pages']) {
+            $out['pages'][] = ['slug' => '', 'title' => __('Home'), 'nav' => true, 'sections' => []];
+        }
+        return $out;
+    }
+
+    public static function slug(string $v): string
+    {
+        return trim(substr(preg_replace('/[^a-z0-9]+/', '-', strtolower(\Illuminate\Support\Str::ascii($v))), 0, 40), '-');
+    }
+
+    /** Not BookSuite's own path on the venue's address (menu, order, stay, booking pages…). */
+    public static function slugFree(string $slug): bool
+    {
+        if (in_array($slug, self::RESERVED, true)) {
+            return false;
+        }
+        foreach (\Illuminate\Support\Facades\Route::getRoutes() as $route) {
+            $uri = $route->uri();
+            if (preg_match('#^r/\{restaurant\}/([a-z][a-z0-9-]*)#', $uri, $m) && $m[1] === $slug) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** A button's link: a page of this site ("/contact"), a BookSuite page ("book"), a web address, a phone or an email. */
+    public static function cleanLink(string $v): string
+    {
+        $v = trim($v);
+        if (isset(self::BUTTONS[$v]) || preg_match('#^/[a-z0-9-]{0,40}$#', $v) || preg_match('#^(tel:\+?[0-9 ]{5,20}|mailto:[^\s<>"]{3,120})$#', $v)) {
+            return $v;
+        }
+        return preg_match('#^https?://[^\s<>"]{3,300}$#i', $v) ? $v : '';
+    }
+
+    /** Photos the venue can use: ones it uploaded here or to its brand and menus. */
+    public static function ownPhoto(Restaurant $r, string $path): bool
+    {
+        return $path !== '' && ! str_contains($path, '..') && (str_starts_with($path, 'site/' . $r->id . '/') || str_starts_with($path, 'brand/' . $r->id . '/'))
+            && preg_match('/\.(jpe?g|png|webp)$/i', $path);
+    }
+
+    /** Every photo the venue can pick: its website uploads, then its brand and menu photos. */
+    public static function library(Restaurant $r): array
+    {
+        $disk = Storage::disk('public');
+        $s = $r->settings ?? [];
+        $all = array_merge(
+            (array) ($s['site_photos'] ?? []),
+            array_filter([(string) ($s['photo'] ?? '')]),
+            (array) ($s['hero_photos'] ?? []),
+            (array) ($s['menu_hero_photos'] ?? []),
+        );
+        $all = array_values(array_unique(array_filter($all, fn ($p) => self::ownPhoto($r, (string) $p))));
+        return array_map(fn ($p) => ['path' => $p, 'url' => $disk->url($p)], $all);
+    }
+
+    public static function photoUrl(string $path): string
+    {
+        return $path !== '' ? Storage::disk('public')->url($path) : '';
+    }
+
+    /** The first photo to fall back on when a section has none. */
+    public static function anyPhoto(Restaurant $r): string
+    {
+        $lib = self::library($r);
+        return $lib[0]['url'] ?? '';
+    }
+
+    /** Where a BookSuite page lives, for buttons and menu entries. */
+    public static function target(Restaurant $r, string $key): ?string
+    {
+        return match ($key) {
+            'book' => $r->takesTables() ? route('public.book', $r) : null,
+            'stay' => self::has($r, 'stays') ? route('public.stay.search', $r) : null,
+            'menu' => route('public.menu', $r),
+            'order' => self::has($r, 'ordering') ? route('public.order', $r) : null,
+            'vouchers' => $r->allows('vouchers') ? route('public.vouchers', $r) : null,
+            'events' => $r->allows('events') ? route('public.events', $r) : null,
+            default => null,
+        };
+    }
+
+    /** A link to a page of the site: "/contact" on the venue's address, /r/{slug}/site/contact elsewhere. */
+    public static function pageUrl(Restaurant $r, string $slug, bool $onHost): string
+    {
+        return $onHost ? '/' . $slug : route('public.site', [$r, $slug === '' ? null : $slug]);
+    }
+
+    /** The address guests use: own domain when it's checked, else the BookSuite address. */
+    public static function address(Restaurant $r): ?string
+    {
+        $d = (string) $r->setting('site_domain');
+        if ($d !== '' && $r->setting('site_domain_ok')) {
+            return 'https://' . $d;
+        }
+        return $r->ownAddress();
+    }
+
+    /** "www.example.co.uk" from whatever was typed: no scheme, path, port or trailing dot. */
+    public static function cleanDomain(string $v): string
+    {
+        $v = strtolower(trim($v));
+        $v = preg_replace('#^[a-z]+://#', '', $v);
+        $v = preg_replace('#[/?:\#].*$#', '', $v);
+        return rtrim($v, '.');
+    }
+
+    public static function validDomain(string $d): bool
+    {
+        $base = parse_url(config('booksuite.app_url'), PHP_URL_HOST);
+        $site = parse_url(config('booksuite.site_url'), PHP_URL_HOST);
+        return (bool) preg_match('/^(?=.{4,190}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}$/', $d)
+            && ! filter_var($d, FILTER_VALIDATE_IP)
+            && ! ($base && ($d === $base || str_ends_with($d, '.' . $base)))
+            && ! ($site && ($d === $site || str_ends_with($d, '.' . $site)));
+    }
+
+    /** The addresses this server answers on: what a domain must point to. */
+    public static function serverIps(): array
+    {
+        $base = parse_url(config('booksuite.app_url'), PHP_URL_HOST);
+        $ips = $base ? (gethostbynamel($base) ?: []) : [];
+        if ($extra = config('booksuite.server_ip')) {
+            $ips[] = $extra;
+        }
+        return array_values(array_unique($ips));
+    }
+
+    /** Does the domain point here? [ok, what we found]. */
+    public static function checkDns(string $domain): array
+    {
+        $want = self::serverIps();
+        $found = @gethostbynamel($domain) ?: [];
+        $cname = '';
+        foreach (@dns_get_record($domain, DNS_CNAME) ?: [] as $rec) {
+            $cname = rtrim((string) ($rec['target'] ?? ''), '.');
+        }
+        $ok = $want && $found && ! array_diff($found, $want);
+        return [$ok, $found, $cname];
+    }
+}

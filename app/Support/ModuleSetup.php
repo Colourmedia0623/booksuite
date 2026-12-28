@@ -81,6 +81,13 @@ class ModuleSetup
                     ['Print some cards', 'Cards with a number and QR code, and boxes to stamp by hand.', $r->loyaltyCards()->where('kind', 'printed')->exists(), $rt('app.loyalty') . '#print'],
                     ['Use a card at the till', 'Open a bill, tap Loyalty, then scan the card or type its number.', \App\Models\LoyaltyMove::where('restaurant_id', $r->id)->exists(), $rt('app.till')],
                 ];
+            case 'website':
+                return [
+                    ['Choose a template', 'Pick a look, then your colour and fonts.', ! empty($s['site_draft']), $rt('app.website')],
+                    ['Add your words and photos', 'Write your welcome and about us, and choose photos for each section.', ! empty($s['site_photos']), $rt('app.website')],
+                    ['Publish your website', 'It goes live at your BookSuite address.', ! empty($s['site_on']), $rt('app.website')],
+                    ['Connect your own domain', 'Optional: show it at your own domain, like www.yourvenue.co.uk.', ! empty($s['site_domain_ok']), $rt('app.website')],
+                ];
             case 'memberships':
                 return [
                     ['Create your membership plans', 'Prices, what’s included and member prices.', $r->membershipPlans()->exists(), $rt('app.members.plans')],

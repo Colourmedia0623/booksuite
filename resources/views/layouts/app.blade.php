@@ -29,6 +29,7 @@
         @php $inboxCount = \App\Models\Conversation::where('restaurant_id', $r->id)->where('status', 'open')->where('needs_staff', true)->count(); @endphp
         <a class="{{ $is('app.inbox') }}" href="{{ route('app.inbox', $r) }}">@include('partials.icon', ['name' => 'msg']) {{ __('Inbox') }} @if ($inboxCount)<span class="navcount" title="{{ __('Need a reply') }}">{{ $inboxCount }}</span>@endif</a>
         <a class="{{ $is('app.pages') }}" href="{{ route('app.pages', $r) }}">@include('partials.icon', ['name' => 'globe']) {{ __('Your pages') }}</a>
+        @if ($r->allows('website') && $mgr)<a class="{{ request()->routeIs('app.website*') ? 'on' : '' }}" href="{{ route('app.website', $r) }}">@include('partials.icon', ['name' => 'browser']) {{ __('Website') }}</a>@endif
         <div class="nav-sec">{{ $r->takesTables() ? __('Dining') : __('Menu') }}</div>
         @if ($r->takesTables())
         <a class="{{ $is('app.diary') }}" href="{{ route('app.diary', $r) }}">@include('partials.icon', ['name' => 'calendar']) {{ __('Calendar') }} @if ($pendingCount)<span class="count" title="{{ __('To confirm') }}">{{ $pendingCount }}</span>@endif</a>

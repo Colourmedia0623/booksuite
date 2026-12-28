@@ -6,6 +6,12 @@
 <div style="max-width:1040px">
   <p class="muted" style="margin-top:0;max-width:820px">{{ __('Every page your customers use, for each part of BookSuite you have. Open one to see it as a customer does, or copy its link for your website, emails, social media or a QR code.') }} <b>{{ __('See the demo') }}</b> {{ __('opens a demo business’s version, to show someone how it works.') }}</p>
   @if (session('status'))<p class="notice">{{ session('status') }}</p>@endif
+  @php $wsLive = \App\Support\SiteBuilder::live($r) !== null; @endphp
+  <div class="notice" style="max-width:820px">@include('partials.icon', ['name' => 'browser'])
+    @if ($wsLive)<span>{{ __('Your website is live at') }} <a href="{{ \App\Support\SiteBuilder::address($r) }}" target="_blank" rel="noopener">{{ preg_replace('#^https://#', '', (string) \App\Support\SiteBuilder::address($r)) }}</a>. <a href="{{ route('app.website', $r) }}">{{ __('Edit it') }}</a></span>
+    @elseif ($r->allows('website'))<span>{{ __('No website yet? Build one with your menu and booking form built in.') }} <a href="{{ route('app.website', $r) }}">{{ __('Open Website') }}</a></span>
+    @else<span>{{ __('No website yet? The Website module builds one with your menu and booking form built in, at your own address.') }} <a href="{{ route('app.settings.modules', $r) }}">{{ __('See modules') }}</a></span>@endif
+  </div>
 
   @php $gl = \App\Support\PublicPages::google($r); @endphp
   @if ($gl)

@@ -38,6 +38,8 @@ class Modules
             ['facilities'], ['tennis', 'archery', 'club']],
         'activities' => ['Activities', 'Fishing, bikes, guided walks, paddleboarding and anything else guests can book, with guides and kit.', 'compass',
             ['activities'], ['activities']],
+        'website' => ['Website', 'Your own website alongside your booking pages: templates, pages and sections you edit, your photos and menu, booking built in, at your BookSuite address or your own domain.', 'browser',
+            ['website'], []],
     ];
 
     /** Not part of a module: sold on its own. */
