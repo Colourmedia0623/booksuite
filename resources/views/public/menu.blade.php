@@ -2,6 +2,10 @@
 @section('title', 'Menu · ' . $r->name)
 @push('head')<meta name="description" content="Menu at {{ $r->name }}{{ $r->town ? ', ' . $r->town : '' }}, with vegan, vegetarian and gluten-free dishes marked and allergen information."><style>:root { {!! $r->widgetVars() !!} }</style>@endpush
 @section('content')
+@if (! empty($preview))
+  <div style="background:#fff4dc;color:#6b4b00;text-align:center;padding:10px 16px;font-size:14px">{{ __('Preview: guests can’t see this menu yet. Switch on Show to guests under Menu when it’s ready.') }}
+    <a href="{{ route('app.menu', $r) }}" style="color:inherit;font-weight:700">{{ __('Go to Menu') }}</a></div>
+@endif
 @php
   use App\Models\MenuItem;
   $usedDiet = $menus->flatMap(fn ($m) => $m->sections->flatMap(fn ($s) => $s->items->flatMap(fn ($i) => $i->dietary ?? [])))->unique()->values();

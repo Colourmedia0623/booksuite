@@ -21,10 +21,21 @@ class MenuController extends Controller
 
     public function show(Restaurant $restaurant)
     {
-        $menus = $restaurant->menus()->where('visible', true)->where('kind', '!=', 'products')->with('sections.items')->get()
+        // Staff of the business also see menus that are still hidden, to check them before guests do.
+        $staff = auth()->user()?->roleAt($restaurant) !== null;
+        $load = fn ($q) => $q->where('kind', '!=', 'products')->with('sections.items')->get()
             ->each(fn ($m) => $m->sections->each(fn ($s) => $s->setRelation('items', $s->items->filter(fn ($i) => $i->on_menu_page)->values())))
             ->filter(fn ($m) => $m->sections->sum(fn ($s) => $s->items->count()) > 0)->values();
-        abort_if($menus->isEmpty(), 404);
-        return response()->view('public.menu', ['r' => $restaurant, 'menus' => $menus, 'shops' => $restaurant->ordersOpen('collection') ? self::shopLinks($restaurant) : []])->header('Cache-Control', 'public, max-age=60');
+        $menus = $load($restaurant->menus()->where('visible', true));
+        $preview = false;
+        if ($menus->isEmpty() && $staff) {
+            $menus = $load($restaurant->menus());
+            $preview = $menus->isNotEmpty();
+        }
+        if ($menus->isEmpty()) {
+            return response()->view('public.menu-none', ['r' => $restaurant, 'staff' => $staff], 404);
+        }
+        return response()->view('public.menu', ['r' => $restaurant, 'menus' => $menus, 'preview' => $preview, 'shops' => $restaurant->ordersOpen('collection') ? self::shopLinks($restaurant) : []])
+            ->header('Cache-Control', $preview || $staff ? 'private, no-store' : 'public, max-age=60');
     }
 }
