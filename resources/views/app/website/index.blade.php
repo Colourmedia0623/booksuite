@@ -90,10 +90,11 @@
 
     <div class="wb-pane" data-pane="address" hidden>
       <h3 class="de-h">{{ __('Your BookSuite address') }}</h3>
-      <p class="muted" style="font-size:14px">{{ __('Ready straight away, with a secure certificate. Your booking, menu and order pages live here too.') }}</p>
+      <p class="muted" style="font-size:14px">{{ __('Ready within minutes, with a secure certificate. Your booking, menu and order pages live here too.') }}</p>
       <form method="post" action="{{ route('app.website.address', $r) }}" class="field">@csrf
         <div class="wb-addr"><span>https://</span><input name="subdomain" value="{{ old('subdomain', $r->setting('subdomain') ?: $suggest) }}" pattern="[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?" maxlength="40" required aria-label="{{ __('Your address') }}"><span>.{{ parse_url(config('booksuite.app_url'), PHP_URL_HOST) }}</span></div>
         @error('subdomain')<small class="err">{{ $message }}</small>@enderror
+        @if ($address && ! $addressSecure)<small class="muted" style="display:block;margin-top:6px">{{ __('Adding the secure certificate for this address, usually within 10 minutes.') }}</small>@endif
         <button class="btn btn-ghost btn-sm" style="margin-top:8px">{{ $address ? __('Change address') : __('Save address') }}</button>
         @if ($address)<small class="muted" style="display:block;margin-top:6px">{{ __('Changing it stops the old address working, so update any links and QR codes.') }}</small>@endif
       </form>
@@ -108,7 +109,7 @@
         </form>
       @else
         @php $isWww = str_starts_with($domain, 'www.'); $bare = preg_replace('/^www\./', '', $domain); @endphp
-        <p><b>{{ $domain }}</b> @if ($domainOk)<span class="pill pill-ok">{{ __('Connected') }}</span>@else<span class="pill">{{ __('Waiting for DNS') }}</span>@endif</p>
+        <p><b>{{ $domain }}</b> @if ($domainOk && $domainSecure)<span class="pill pill-ok">{{ __('Connected') }}</span>@elseif ($domainOk)<span class="pill">{{ __('Adding secure certificate') }}</span>@else<span class="pill">{{ __('Waiting for DNS') }}</span>@endif</p>
         @unless ($domainOk)
           <p class="muted" style="font-size:14px">{{ __('At the company you bought the domain from (GoDaddy, 123 Reg, IONOS, Namecheap, Squarespace Domains…), open the DNS settings and add this record:') }}</p>
           <table class="wb-dns"><thead><tr><th>{{ __('Type') }}</th><th>{{ __('Name / host') }}</th><th>{{ __('Value / points to') }}</th></tr></thead><tbody>
@@ -117,7 +118,8 @@
           @if ($isWww)<p class="muted" style="font-size:13px">{{ __('Also want :v1 without www? Add the same A record with the name @, or set your domain company to forward it to :v2.', ['v1' => $bare, 'v2' => $domain]) }}</p>@endif
           <p class="muted" style="font-size:13px">{{ __('Remove any other A or CNAME record with the same name first. Changes usually show within an hour, sometimes up to a day. If your domain also has email, leave the MX records alone.') }}</p>
         @else
-          <p class="muted" style="font-size:14px">{{ __('Guests see your website at :v1. Booking, menu and order pages open at your BookSuite address.', ['v1' => 'https://' . $domain]) }}</p>
+          @if ($domainSecure)<p class="muted" style="font-size:14px">{{ __('Guests see your website at :v1. Booking, menu and order pages open at your BookSuite address.', ['v1' => 'https://' . $domain]) }}</p>
+          @else<p class="muted" style="font-size:14px">{{ __('Your DNS is right. We’re adding a secure certificate for :v1, usually within 10 minutes. Refresh this page to check.', ['v1' => $domain]) }}</p>@endif
         @endunless
         <div class="row" style="gap:8px">
           <form method="post" action="{{ route('app.website.domain.check', $r) }}">@csrf<button class="btn btn-ghost btn-sm">{{ $domainOk ? __('Check again') : __('Check DNS now') }}</button></form>

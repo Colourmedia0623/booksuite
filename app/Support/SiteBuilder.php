@@ -350,6 +350,17 @@ class SiteBuilder
         return array_values(array_unique($ips));
     }
 
+    /** Has the server's certificate script set up a secure certificate for this address? */
+    public static function secure(string $host): bool
+    {
+        static $ready = null;
+        if ($ready === null) {
+            $f = storage_path('app/site-certs.txt');
+            $ready = is_readable($f) ? array_filter(array_map('trim', file($f))) : [];
+        }
+        return in_array(strtolower($host), $ready, true);
+    }
+
     /** Does the domain point here? [ok, what we found]. */
     public static function checkDns(string $domain): array
     {
