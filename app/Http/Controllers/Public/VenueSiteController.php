@@ -30,17 +30,18 @@ class VenueSiteController extends Controller
 
     /** Demo businesses that show off each template, best fit first. */
     public const DEMO_VENUES = [
-        'fresh' => [57, 17, 16, 8], 'bistro' => [17, 16, 57, 8], 'garden' => [57, 8, 16, 17], 'night' => [17, 16, 8, 57], 'kitchen' => [57, 16, 8, 17],
-        'studio' => [16, 17, 57, 8], 'atelier' => [17, 16, 57, 8], 'suite' => [8, 16, 17, 57], 'bold' => [16, 17, 57, 8],
+        'fresh' => [17, 8, 16], 'bistro' => [17, 8, 16], 'garden' => [8, 16, 17], 'night' => [17, 8, 16], 'kitchen' => [57, 8, 17, 16],
+        'studio' => [17, 8, 16], 'atelier' => [17, 8, 16], 'suite' => [8, 16, 17], 'bold' => [16, 17, 8],
     ];
 
-    /** The demo business for a template: the first on its list that is still a demo. */
+    /** The demo business for a template: the first on its list with enough photos already in BookSuite to show it off. */
     public static function demoVenue(string $template): ?Restaurant
     {
+        static $cache = [];
         foreach (self::DEMO_VENUES[$template] ?? [] as $id) {
-            $r = Restaurant::find($id);
-            if ($r && \App\Support\DemoReset::has($r)) {
-                return $r;
+            $cache[$id] ??= ($r = Restaurant::find($id)) && count(SiteBuilder::library($r)) >= 4 ? $r : false;
+            if ($cache[$id]) {
+                return $cache[$id];
             }
         }
         return null;
