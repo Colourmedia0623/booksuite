@@ -21,6 +21,7 @@ class SiteBuilder
         'garden' => ['name' => 'Garden', 'blurb' => 'Sage and cream, soft corners', 'bg' => '#f1f4ec', 'surface' => '#ffffff', 'ink' => '#2f3a2c', 'muted' => '#5d6a57', 'accent' => '#5f6d52', 'head' => 'cormorant', 'body' => 'avenir', 'radius' => 22, 'hero' => 'centred'],
         'night' => ['name' => 'Night', 'blurb' => 'Dark and moody, gold accents', 'bg' => '#141719', 'surface' => '#1e2225', 'ink' => '#f1efe9', 'muted' => '#b9b4aa', 'accent' => '#d0a85c', 'head' => 'cormorant', 'body' => 'montserrat', 'radius' => 2, 'hero' => 'photo'],
         'kitchen' => ['name' => 'Kitchen garden', 'blurb' => 'Cream and deep green, rust buttons, photos beside green panels', 'bg' => '#fffef9', 'surface' => '#f3f6f1', 'ink' => '#00493b', 'muted' => '#3d6b60', 'accent' => '#9e4916', 'head' => 'palatino', 'body' => 'overlock', 'radius' => 0, 'btn_radius' => 999, 'hero' => 'centred', 'header' => 'bar', 'panel' => '#006350', 'nav' => '#00493b', 'panels' => true],
+        'studio' => ['name' => 'Studio', 'blurb' => 'White and charcoal, spaced capitals, full-height photo', 'bg' => '#ffffff', 'surface' => '#ebebeb', 'ink' => '#333333', 'muted' => '#717171', 'accent' => '#333333', 'head' => 'opensans', 'body' => 'opensans', 'radius' => 0, 'hero' => 'photo', 'caps' => true],
         'bold' => ['name' => 'Bold', 'blurb' => 'Your colour, big type', 'bg' => '#ffffff', 'surface' => '#f2f2ef', 'ink' => '#111111', 'muted' => '#555555', 'accent' => 'brand', 'head' => 'montserrat', 'body' => 'helvetica', 'radius' => 0, 'hero' => 'band'],
     ];
 
@@ -28,11 +29,11 @@ class SiteBuilder
 
     /** Section types. fields: what can be edited. needs: a feature the venue must have. */
     public const SECTIONS = [
-        'hero' => ['label' => 'Big welcome', 'fields' => ['heading', 'text', 'photo', 'buttons'], 'icon' => 'star'],
-        'about' => ['label' => 'About us', 'fields' => ['heading', 'text', 'photo', 'side'], 'icon' => 'heart'],
-        'text' => ['label' => 'Text', 'fields' => ['heading', 'text'], 'icon' => 'type'],
-        'menu' => ['label' => 'Menu highlights', 'fields' => ['heading', 'text', 'count'], 'icon' => 'utensils'],
-        'gallery' => ['label' => 'Photo gallery', 'fields' => ['heading', 'photos'], 'icon' => 'image'],
+        'hero' => ['label' => 'Big welcome', 'fields' => ['kicker', 'heading', 'text', 'photo', 'buttons'], 'icon' => 'star'],
+        'about' => ['label' => 'About us', 'fields' => ['kicker', 'heading', 'text', 'photo', 'side'], 'icon' => 'heart'],
+        'text' => ['label' => 'Text', 'fields' => ['kicker', 'heading', 'text'], 'icon' => 'type'],
+        'menu' => ['label' => 'Menu highlights', 'fields' => ['kicker', 'heading', 'text', 'count'], 'icon' => 'utensils'],
+        'gallery' => ['label' => 'Photo gallery', 'fields' => ['kicker', 'heading', 'photos'], 'icon' => 'image'],
         'hours' => ['label' => 'Opening times', 'fields' => ['heading', 'lines', 'photo'], 'icon' => 'clock'],
         'contact' => ['label' => 'Find us', 'fields' => ['heading', 'text', 'map'], 'icon' => 'compass'],
         'booking' => ['label' => 'Book a table', 'fields' => ['heading', 'text'], 'icon' => 'calendar', 'needs' => 'tables'],
@@ -40,14 +41,14 @@ class SiteBuilder
         'events' => ['label' => 'What’s on', 'fields' => ['heading', 'text'], 'icon' => 'timeline', 'needs' => 'events'],
         'order' => ['label' => 'Order online', 'fields' => ['heading', 'text'], 'icon' => 'bag', 'needs' => 'ordering'],
         'vouchers' => ['label' => 'Gift vouchers', 'fields' => ['heading', 'text'], 'icon' => 'gift', 'needs' => 'vouchers'],
-        'cta' => ['label' => 'Button banner', 'fields' => ['heading', 'text', 'label', 'link'], 'icon' => 'flag'],
+        'cta' => ['label' => 'Button banner', 'fields' => ['kicker', 'heading', 'text', 'label', 'link'], 'icon' => 'flag'],
     ];
 
     /** Buttons the welcome section can show. */
     public const BUTTONS = ['book' => 'Book a table', 'stay' => 'Book a stay', 'menu' => 'See the menu', 'order' => 'Order online', 'vouchers' => 'Gift vouchers', 'events' => 'What’s on'];
 
     /** Fonts on offer (keys of MenuPrint::FONTS). */
-    public const FONTS = ['jakarta', 'montserrat', 'helvetica', 'avenir', 'futura', 'overlock', 'playfair', 'cormorant', 'didot', 'georgia', 'garamond', 'palatino', 'kalam'];
+    public const FONTS = ['jakarta', 'montserrat', 'helvetica', 'avenir', 'futura', 'opensans', 'overlock', 'playfair', 'cormorant', 'didot', 'georgia', 'garamond', 'palatino', 'kalam'];
 
     /** Paths a site page can't use: BookSuite's own pages on a venue's address. */
     public const RESERVED = ['r', 'b', 'o', 't', 'w', 'p', 'site', 'app', 'login', 'logout', 'register', 'forgot', 'reset-password', 'password', 'admin', 'verify', 'email', 'invite', 'join', 'api', 'storage', 'assets', 'widget', 'widget-js', 'downloads', 'up', 'robots-txt', 'sitemap', 'favicon-ico'];
@@ -206,6 +207,7 @@ class SiteBuilder
                 foreach ($types[$type]['fields'] as $f) {
                     $sec[$f] = match ($f) {
                         'heading' => $str($s['heading'] ?? '', 120),
+                        'kicker' => $str($s['kicker'] ?? '', 60),
                         'text' => $str($s['text'] ?? '', 3000),
                         'lines' => $str($s['lines'] ?? '', 1000),
                         'label' => $str($s['label'] ?? '', 40),
@@ -276,7 +278,8 @@ class SiteBuilder
             (array) ($s['hero_photos'] ?? []),
             (array) ($s['menu_hero_photos'] ?? []),
         );
-        $all = array_values(array_unique(array_filter($all, fn ($p) => self::ownPhoto($r, (string) $p))));
+        // Only photos still on disk: settings can name a photo that was since removed.
+        $all = array_values(array_unique(array_filter($all, fn ($p) => self::ownPhoto($r, (string) $p) && $disk->exists((string) $p))));
         return array_map(fn ($p) => ['path' => $p, 'url' => $disk->url($p)], $all);
     }
 

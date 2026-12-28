@@ -8,7 +8,7 @@
   $L = [
     'home' => __('Home'), 'page' => __('Page'), 'newPage' => __('New page'), 'up' => __('Move up'), 'down' => __('Move down'), 'remove' => __('Remove'),
     'edit' => __('Edit'), 'done' => __('Done'), 'show' => __('Show'), 'hidden' => __('Hidden'), 'inMenu' => __('In the menu'),
-    'heading' => __('Heading'), 'text' => __('Text'), 'textHint' => __('Leave a blank line between paragraphs.'), 'photo' => __('Photo'), 'photos' => __('Photos'),
+    'heading' => __('Heading'), 'kicker' => __('Small label above the heading'), 'text' => __('Text'), 'textHint' => __('Leave a blank line between paragraphs.'), 'photo' => __('Photo'), 'photos' => __('Photos'),
     'choose' => __('Choose photo'), 'chooseMany' => __('Add photos'), 'none' => __('None: use your first photo'), 'buttons' => __('Buttons'),
     'side' => __('Photo side'), 'left' => __('Left'), 'right' => __('Right'), 'count' => __('Dishes to show'), 'lines' => __('One line a day, e.g. Monday: 12:00–22:00'),
     'map' => __('Show a map'), 'label' => __('Button words'), 'link' => __('Button goes to'), 'linkHint' => __('A page of your site, a BookSuite page, or a web address.'),
@@ -355,6 +355,7 @@
   function field(s, f) {
     switch (f) {
       case 'heading': return txt(s, f, L.heading, false, 120);
+      case 'kicker': return txt(s, f, L.kicker, false, 60);
       case 'text': return txt(s, f, L.text, true, 3000, L.textHint);
       case 'lines': return txt(s, f, L.lines, true, 1000);
       case 'label': return txt(s, f, L.label, false, 40);

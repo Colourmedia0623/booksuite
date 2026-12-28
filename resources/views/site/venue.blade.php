@@ -14,6 +14,8 @@
   $heroStyle = $site['hero'] ?: $t['hero'];
   $barHead = ($t['header'] ?? '') === 'bar';
   $panels = ! empty($t['panels']);
+  $caps = ! empty($t['caps']);
+  $kick = fn (array $s) => ($s['kicker'] ?? '') !== '' ? '<p class="kicker">' . e($s['kicker']) . '</p>' : '';
   $panel = $t['panel'] ?? $accent; $navBg = $t['nav'] ?? $panel;
   $btnR = ($t['btn_radius'] ?? null) ?? max(6, min($t['radius'], 999));
   $dark = \App\Models\Restaurant::luminance($t['bg']) < 0.3;
@@ -191,10 +193,32 @@ p { margin: 0 0 1em; }
 .panels .strip { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(200px, 1fr); gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; }
 .panels .strip img { aspect-ratio: 1; object-fit: cover; width: 100%; scroll-snap-align: start; }
 .panels h2 { font-weight: 400; }
+.kicker { text-transform: uppercase; letter-spacing: .16em; font-size: 12.5px; font-weight: 600; color: var(--accent); margin: 0 0 10px; }
+.hero-photo .kicker, .hero-band .kicker, .banner .kicker, .panels .panel-row .kicker { color: inherit; opacity: .85; }
+/* Studio: spaced capitals, centred sections, square buttons */
+.caps h1, .caps h2 { text-transform: uppercase; letter-spacing: .12em; font-weight: 600; }
+.caps h1 { font-size: clamp(34px, 6.5vw, 84px); letter-spacing: .18em; }
+.caps h2 { font-size: clamp(26px, 3vw, 40px); }
+.caps { font-weight: 300; }
+.caps .kicker { color: var(--ink); font-weight: 400; letter-spacing: .1em; font-size: 12px; }
+.caps .sec-head, .caps .prose { text-align: center; margin-left: auto; margin-right: auto; }
+.caps .btn { text-transform: uppercase; letter-spacing: .16em; font-size: 12px; font-weight: 600; padding: 15px 30px; }
+.caps .hero-photo { align-items: center; text-align: center; }
+.caps .hero-photo .wrap { padding: 140px 0 100px; }
+.caps .hero-photo .lead { margin: 0 auto; }
+.caps .hero-photo .btns { justify-content: center; }
+.caps .hero-photo .btn { background: #fff; color: #222; border-color: #fff; }
+.caps .hero-photo .btn.line { background: transparent; color: #fff; }
+.caps .sh { border-bottom: 1px solid var(--line); }
+.caps .sh nav a { text-transform: uppercase; letter-spacing: .12em; font-size: 12.5px; font-weight: 600; }
+.caps .sh nav { margin: 0 auto; }
+.caps .sh-brand { margin-right: 0; }
+.caps .sec.alt { background: var(--surface); }
+.caps .dish b { text-transform: uppercase; letter-spacing: .08em; font-size: 15px; }
 .empty-sec { border: 2px dashed var(--line); border-radius: var(--r); padding: 30px; text-align: center; color: var(--muted); }
 </style>
 </head>
-<body class="t-{{ $site['template'] }}{{ $panels ? ' panels' : '' }}">
+<body class="t-{{ $site['template'] }}{{ $panels ? ' panels' : '' }}{{ $caps ? ' caps' : '' }}">
 @if (! empty($draftNote))<div class="draft-note">{{ __('Only you can see this: your website isn’t published yet. Publish it in Website.') }}</div>@endif
 @if ($barHead)<div class="sh-top">{{ $site['topline'] ?? '' ?: $r->name . ($r->town ? ' · ' . $r->town : '') }}</div>@endif
 <header @class(['sh', 'bar' => $barHead]) id="top">
@@ -224,6 +248,7 @@ p { margin: 0 0 1em; }
         <div class="wrap">
           <div>
             @if ($barHead && $logo)<img class="hero-logo" src="{{ $logo }}" alt="{{ $r->name }}">@endif
+            {!! $kick($s) !!}
             @if ($s['heading'] !== '')<h1>{{ $s['heading'] }}</h1>@endif
             @if ($s['text'] !== '')<div class="lead">{!! $para($s['text']) !!}</div>@endif
             @if ($s['buttons'])<div class="btns">@foreach ($s['buttons'] as $bi => $b)@if ($u = SB::target($r, $b))<a class="btn{{ $bi ? ' line' : '' }}" href="{{ $u }}">{{ __(SB::BUTTONS[$b]) }}</a>@endif @endforeach</div>@endif
@@ -235,12 +260,12 @@ p { margin: 0 0 1em; }
       @break
     @case('about')
       <section class="sec{{ $cls }}{{ $panels && $photo ? ' panel-row' : '' }}" id="{{ $s['id'] }}"><div class="wrap {{ $photo ? 'split ' . $s['side'] : 'prose' }}">
-        <div>@if ($s['heading'] !== '')<h2>{{ $s['heading'] }}</h2>@endif {!! $para($s['text']) !!}</div>
+        <div>{!! $kick($s) !!}@if ($s['heading'] !== '')<h2>{{ $s['heading'] }}</h2>@endif {!! $para($s['text']) !!}</div>
         @if ($photo)<div class="pic"><img src="{{ $photo }}" alt="" loading="lazy"></div>@endif
       </div></section>
       @break
     @case('text')
-      <section class="sec{{ $cls }}" id="{{ $s['id'] }}"><div class="wrap prose">@if ($s['heading'] !== '')<h2>{{ $s['heading'] }}</h2>@endif {!! $para($s['text']) !!}</div></section>
+      <section class="sec{{ $cls }}" id="{{ $s['id'] }}"><div class="wrap prose">{!! $kick($s) !!}@if ($s['heading'] !== '')<h2>{{ $s['heading'] }}</h2>@endif {!! $para($s['text']) !!}</div></section>
       @break
     @case('menu')
       @php
@@ -249,7 +274,7 @@ p { margin: 0 0 1em; }
           ->orderByRaw('photo is null')->orderBy('sort')->limit($s['count'])->get();
       @endphp
       <section class="sec{{ $cls }}" id="{{ $s['id'] }}"><div class="wrap">
-        <div class="sec-head">@if ($s['heading'] !== '')<h2>{{ $s['heading'] }}</h2>@endif @if ($s['text'] !== '')<p>{{ $s['text'] }}</p>@endif</div>
+        <div class="sec-head">{!! $kick($s) !!}@if ($s['heading'] !== '')<h2>{{ $s['heading'] }}</h2>@endif @if ($s['text'] !== '')<p>{{ $s['text'] }}</p>@endif</div>
         @if ($dishes->isNotEmpty())
           <div class="dishes">@foreach ($dishes as $d)<div class="dish"><b>{{ $d->name }}</b>@if ($d->price())<em>{{ $d->price() }}</em>@endif @if ($d->description)<span>{{ \Illuminate\Support\Str::limit($d->description, 140) }}</span>@endif</div>@endforeach</div>
         @elseif ($preview)<div class="empty-sec">{{ __('Dishes from your visible menus show here.') }}</div>@endif
@@ -259,7 +284,7 @@ p { margin: 0 0 1em; }
     @case('gallery')
       @php $pics = array_map(fn ($p) => SB::photoUrl($p), $s['photos']); @endphp
       <section class="sec{{ $cls }}" id="{{ $s['id'] }}"><div class="wrap">
-        @if ($s['heading'] !== '')<div class="sec-head"><h2>{{ $s['heading'] }}</h2></div>@endif
+        @if ($s['heading'] !== '' || ($s['kicker'] ?? '') !== '')<div class="sec-head">{!! $kick($s) !!}@if ($s['heading'] !== '')<h2>{{ $s['heading'] }}</h2>@endif</div>@endif
         @if ($pics)<div class="{{ $panels ? 'strip' : 'gallery' }}">@foreach ($pics as $u)<img src="{{ $u }}" alt="" loading="lazy">@endforeach</div>
         @elseif ($preview)<div class="empty-sec">{{ __('Choose photos for your gallery.') }}</div>@endif
       </div></section>
@@ -323,6 +348,7 @@ p { margin: 0 0 1em; }
       @break
     @case('cta')
       <section class="sec banner" id="{{ $s['id'] }}"><div class="wrap">
+        {!! $kick($s) !!}
         @if ($s['heading'] !== '')<h2>{{ $s['heading'] }}</h2>@endif
         @if ($s['text'] !== '')<div class="lead">{!! $para($s['text']) !!}</div>@endif
         @if ($s['label'] !== '' && $s['link'] !== '')<div class="btns" style="justify-content:center"><a class="btn" href="{{ $btnHref($s['link']) }}" @if (str_starts_with($s['link'], 'http')) rel="noopener" @endif @if ($preview && str_starts_with($s['link'], '/')) data-page="{{ ltrim($s['link'], '/') }}" @endif>{{ $s['label'] }}</a></div>@endif
