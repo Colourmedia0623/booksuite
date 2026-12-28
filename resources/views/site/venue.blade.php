@@ -537,7 +537,7 @@ p { margin: 0 0 1em; }
         @if ($dishes->isNotEmpty())
           <div class="dishes">@foreach ($dishes as $d)<div class="dish"><b>{{ $d->name }}</b>@if ($d->price())<em>{{ $d->price() }}</em>@endif @if ($d->description)<span>{{ \Illuminate\Support\Str::limit($d->description, 140) }}</span>@endif</div>@endforeach</div>
         @elseif ($preview)<div class="empty-sec">{{ __('Dishes from your visible menus show here.') }}</div>@endif
-        <div class="btns"><a class="btn" href="{{ route('public.menu', $r) }}">{{ __('See the full menu') }}</a></div>
+        <div class="btns"><a class="btn" href="{{ $go('menu') }}">{{ __('See the full menu') }}</a></div>
         @if ($sides)</div>@if (isset($sides[1]))<img src="{{ SB::photoUrl($sides[1]) }}" alt="" loading="lazy">@endif @endif
       </div></section>
       @break

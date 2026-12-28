@@ -148,7 +148,7 @@ class SiteBuilder
             $sec('pair', ['photos' => array_slice($pics, 0, 2)]),
             $sec('sign', ['kicker' => __('Head chef'), 'heading' => __('Your name'), 'photo' => '']),
             $sec('feature', ['kicker' => __('From our kitchen'), 'heading' => __('Ingredients'), 'text' => __('Where your produce comes from: the farms, growers and suppliers you trust.'), 'photo' => $pic(1), 'side' => 'right', 'label' => __('See the menu'), 'link' => 'menu']),
-            $sec('menu', ['kicker' => __('Something for everyone'), 'heading' => __('Our menu'), 'text' => '', 'count' => 8]),
+            $sec('fullmenu', ['kicker' => __('Something for everyone'), 'heading' => __('Our menu'), 'text' => __('Vegan, vegetarian and gluten-free marked, with every allergen.')]),
             $sec('features', ['kicker' => '', 'heading' => '', 'items' => [
                 ['title' => __('Fresh ingredients'), 'text' => __('Bought in season and cooked the same day.'), 'photo' => '', 'link' => ''],
                 ['title' => __('Made here'), 'text' => __('Breads, sauces and puddings from our own kitchen.'), 'photo' => '', 'link' => ''],
