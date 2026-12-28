@@ -147,7 +147,7 @@ class WebsiteController extends Controller
         [$ok, $found] = SiteBuilder::checkDns($domain);
         $this->put($r, ['site_domain_ok' => $ok, 'site_domain_at' => $ok ? now()->toIso8601String() : null]);
         if ($ok) {
-            return back()->with('wb_tab', 'address')->with('ok', trim($prefix . ' ' . __(':v1 points to BookSuite. We’re turning on its secure certificate; it’s usually ready within the hour.', ['v1' => $domain])));
+            return back()->with('wb_tab', 'address')->with('ok', trim($prefix . ' ' . __(':v1 points to BookSuite. Next we add its secure certificate; your BookSuite address keeps working meanwhile.', ['v1' => $domain])));
         }
         return back()->with('wb_tab', 'address')->with('ok', trim($prefix . ' ' . ($found
             ? __(':v1 points to :v2, not to BookSuite yet. Change the record at your domain company, then check again. Changes can take a few hours.', ['v1' => $domain, 'v2' => implode(', ', $found)])
