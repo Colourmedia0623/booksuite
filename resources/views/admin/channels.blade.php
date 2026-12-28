@@ -28,7 +28,7 @@
   <div class="card">
     <h2 style="margin-top:0">Businesses with rooms or holiday lets</h2>
     @if (! $ready)<p class="muted">Add the Channex key first.</p>@endif
-    <table class="table">
+    <table class="dtable" style="width:100%">
       <thead><tr><th>Business</th><th>Status</th><th>Last full update</th><th></th></tr></thead>
       <tbody>
       @forelse ($businesses as $b)
@@ -54,13 +54,16 @@
 
   <div class="card">
     <h2 style="margin-top:0">Recent activity</h2>
-    <table class="table"><tbody>
+    <div style="overflow-x:auto"><table class="dtable chan-log" style="width:100%;table-layout:fixed"><colgroup><col style="width:92px"><col style="width:150px"><col style="width:64px"><col></colgroup><tbody>
       @forelse ($log as $l)
         <tr><td style="white-space:nowrap" class="muted">{{ \Carbon\Carbon::parse($l->created_at)->format('j M H:i') }}</td><td>{{ $l->restaurant_id ? ($names[$l->restaurant_id] ?? '') : 'All' }}</td><td><span class="pill" @if ($l->kind === 'error') style="background:#fbe9e7;color:#b3412e" @endif>{{ $l->kind }}</span></td><td>{{ $l->message }}</td></tr>
       @empty
         <tr><td class="muted">Nothing yet.</td></tr>
       @endforelse
-    </tbody></table>
+    </tbody></table></div>
   </div>
 </div>
+@push('head')<style>
+  .chan-log td { vertical-align: top; overflow-wrap: anywhere; font-size: 14px; }
+</style>@endpush
 @endsection
