@@ -719,7 +719,7 @@ p { margin: 0 0 1em; }
   document.querySelectorAll('[data-rotate]').forEach(function (w) { var q = w.querySelectorAll('.q'), d = w.querySelectorAll('.dots button'), i = 0, go = function (n) { q[i].classList.remove('on'); if (d[i]) d[i].classList.remove('on'); i = n; q[i].classList.add('on'); if (d[i]) d[i].classList.add('on'); }; d.forEach(function (x, n) { x.addEventListener('click', function () { go(n); }); }); if (q.length > 1) setInterval(function () { go((i + 1) % q.length); }, 7000); });
 })();
 </script>
-@if (! empty($needWidget))<script src="{{ rtrim(config('booksuite.app_url'), '/') }}/widget.js" async></script>@endif
+@if (! empty($needWidget))<script src="{{ rtrim(config('booksuite.app_url'), '/') }}/widget.js?v={{ @filemtime(resource_path('views/public/widget-js.blade.php')) }}" async></script>@endif
 @if ($preview)
 <script>
 /* In the editor's preview: page links switch the page being edited instead of leaving. */
