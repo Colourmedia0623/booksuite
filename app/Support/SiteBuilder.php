@@ -159,6 +159,12 @@ class SiteBuilder
         if ($book) {
             $out[] = $sec('booking', ['kicker' => __('Join us'), 'heading' => __('Reservations'), 'text' => __('Choose a day and time, and we’ll see you soon.'), 'photo' => $pic(2)]);
         }
+        if (self::has($r, 'ordering')) {
+            $out[] = $sec('order', ['kicker' => __('Takeaway'), 'heading' => __('Order online'), 'text' => __('Choose your food, we’ll have it ready.'), 'style' => 'inline']);
+        }
+        if ($r->allows('vouchers')) {
+            $out[] = $sec('vouchers', ['kicker' => __('The perfect present'), 'heading' => __('Gift vouchers'), 'text' => __('Sent by email, or printed at home.'), 'style' => 'embed']);
+        }
         $out[] = $sec('tabs', ['heading' => __('This week’s specials'), 'items' => [
             ['title' => __('Small plates'), 'text' => __('Describe a special or a dish you are proud of.'), 'photo' => $pic(3), 'link' => ''],
             ['title' => __('Sunday lunch'), 'text' => __('When it is served and what comes with it.'), 'photo' => $pic(4), 'link' => ''],
