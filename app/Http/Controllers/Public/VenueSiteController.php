@@ -65,6 +65,6 @@ class VenueSiteController extends Controller
         }
         $site = SiteBuilder::normalise($r, $site);
         return response()->view('site.venue', ['r' => $r, 'site' => $site, 'page' => $site['pages'][0], 'demo' => $template])
-            ->header('X-Robots-Tag', 'noindex')->header('Cache-Control', 'public, max-age=300');
+            ->header('X-Robots-Tag', 'noindex')->header('Cache-Control', 'public, max-age=60');
     }
 }

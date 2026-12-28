@@ -14,7 +14,7 @@ html, body { background: transparent !important; }
 .bm.bm-inline { background: transparent; min-height: 0; padding: 4px 2px; }
 .bm-inline .bm-split { display: block; max-width: none; }
 .bm-inline .bm-side { max-width: none; padding: 0; }
-.bm-inline #bm-who { display: grid; grid-template-columns: minmax(190px, .75fr) minmax(0, 1.35fr) minmax(0, 1.6fr); grid-template-rows: auto 1fr; gap: 0 44px; background: transparent; border: 0; border-radius: 0; padding: 0; margin: 0; align-items: start; }
+.bm-inline #bm-who { display: grid; grid-template-columns: minmax(160px, .55fr) minmax(340px, 1.45fr) minmax(0, 1.5fr); grid-template-rows: auto 1fr; gap: 0 44px; background: transparent; border: 0; border-radius: 0; padding: 0; margin: 0; align-items: start; }
 .bm-inline #bm-who > .bm-q { display: none; }
 .bm-inline #bm-who > .bm-row { grid-column: 1; grid-row: 1; border: 0; padding: 0; flex-direction: column; align-items: flex-start; gap: 12px; }
 .bm-inline #bm-who > .bm-note { grid-column: 1; grid-row: 2; }
@@ -23,6 +23,8 @@ html, body { background: transparent !important; }
 .bm-inline .bm-label, .bm-inline .bm-row > span:first-child { text-transform: uppercase; letter-spacing: .1em; font-size: 12px; font-weight: 600; color: var(--ink-3); margin-top: 0; }
 .bm-inline .bm-slots .slot { padding: 9px 14px; font-size: 14px; }
 .bm-inline .bm-bar { margin-top: 18px; }
+.bm-inline .bm-week { gap: 2px; }
+body:has(.bm-inline) .lang-pick, body:has(.bm-inline) .lp, body:has(.bm-inline) [data-lang-pick] { display: none !important; }
 @media (max-width: 860px) { .bm-inline #bm-who { grid-template-columns: 1fr; gap: 20px; } .bm-inline #bm-who > * { grid-column: 1 !important; grid-row: auto !important; } }
 </style>
 @endif
@@ -113,7 +115,7 @@ html, body { background: transparent !important; }
     @if ($after && ! $inline)<div class="bp-after bm-after">@foreach ($after as $b)@include('public.partials.book-block', ['b' => $b, 'where' => 'body'])@endforeach</div>@endif
   </div>
   @unless ($inline)@include('public.partials.legal-links')@endunless
-  <p class="powered">{{ __('Bookings by') }} <a href="{{ config('booksuite.site_url') }}" target="_blank" rel="noopener">{{ __('BookSuite') }}</a></p>
+  @unless ($inline)<p class="powered">{{ __('Bookings by') }} <a href="{{ config('booksuite.site_url') }}" target="_blank" rel="noopener">{{ __('BookSuite') }}</a></p>@endunless
 </div>
 @push('scripts')
 <script>
