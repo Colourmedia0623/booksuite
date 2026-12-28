@@ -5,20 +5,25 @@
   $pre = $prefix ?? '';
   $heroVid = (string) $r->setting($pre . 'hero_video');
   $rawPics = array_values(array_filter((array) $r->setting($pre . 'hero_photos')));
+  $focusKey = $pre . 'hero_focus';
   if ($pre !== '' && $heroVid === '' && ! $rawPics) {
+      $focusKey = 'hero_focus';
       $heroVid = (string) $r->setting('hero_video');
       $rawPics = array_values(array_filter((array) $r->setting('hero_photos')));
   }
+  $focusMap = (array) $r->setting($focusKey);
+  $fpos = fn ($k) => isset($focusMap[$k]) ? 'object-position:' . str_replace(' ', '% ', $focusMap[$k]) . '%' : '';
+  $heroPos = array_map($fpos, $rawPics);
   $heroPics = array_map(fn ($p) => $disk->url($p), $rawPics);
   if ($fallback && ! $heroPics) { $heroPics = [$fallback]; }
   // A collection's page shows the collection's own photo.
   if (! empty($only)) { $heroVid = ''; $heroPics = array_values((array) $only); }
 @endphp
 @if ($heroVid)
-  <video class="hero-vid" src="{{ $disk->url($heroVid) }}" @if ($heroPics) poster="{{ $heroPics[0] }}" @endif autoplay muted loop playsinline aria-label="{{ $r->name }}"></video>
+  <video class="hero-vid" style="{{ $fpos('_video') }}" src="{{ $disk->url($heroVid) }}" @if ($heroPics) poster="{{ $heroPics[0] }}" @endif autoplay muted loop playsinline aria-label="{{ $r->name }}"></video>
 @elseif (count($heroPics) > 1)
   <div class="hero-show" data-hero-show aria-label="{{ $r->name }}">
-    @foreach ($heroPics as $i => $u)<img src="{{ $u }}" alt="{{ $i === 0 ? $r->name : '' }}" class="{{ $i === 0 ? 'on' : '' }}" @if ($i > 0) loading="lazy" @endif>@endforeach
+    @foreach ($heroPics as $i => $u)<img style="{{ $heroPos[$i] ?? '' }}" src="{{ $u }}" alt="{{ $i === 0 ? $r->name : '' }}" class="{{ $i === 0 ? 'on' : '' }}" @if ($i > 0) loading="lazy" @endif>@endforeach
     <div class="hero-dots">@foreach ($heroPics as $i => $u)<button type="button" class="{{ $i === 0 ? 'on' : '' }}" aria-label="Photo {{ $i + 1 }}"></button>@endforeach</div>
   </div>
   @once<script>
@@ -32,7 +37,7 @@
   });
   </script>@endonce
 @elseif ($heroPics)
-  <img src="{{ $heroPics[0] }}" alt="{{ $r->name }}">
+  <img style="{{ $heroPos[0] ?? '' }}" src="{{ $heroPics[0] }}" alt="{{ $r->name }}">
 @else
   <span class="shc-noimg"></span>
 @endif

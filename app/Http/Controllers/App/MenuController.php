@@ -36,6 +36,7 @@ class MenuController extends Controller
             'menu_hero_order' => 'nullable|array', 'menu_hero_order.*' => 'string',
             'menu_hero_video' => 'nullable|file|mimetypes:video/mp4,video/webm,video/quicktime|max:40960',
             'remove_menu_hero_video' => 'nullable|boolean',
+            'menu_hero_focus' => 'nullable|array', 'menu_hero_focus.*' => ['nullable', 'regex:/^\d{1,3}(\.\d+)? \d{1,3}(\.\d+)?$/'],
         ], ['menu_hero_photos.*.mimes' => 'Photos must be JPG, PNG or WebP images.', 'menu_hero_photos.*.max' => 'Each photo must be 8MB or smaller.',
             'menu_hero_video.mimetypes' => 'The video must be an MP4, WebM or MOV file.', 'menu_hero_video.max' => 'The video must be 40MB or smaller.']);
         $s = $restaurant->settings ?? [];
@@ -67,6 +68,15 @@ class MenuController extends Controller
             }
             $s['menu_hero_video'] = $request->file('menu_hero_video')->store('brand/' . $restaurant->id . '/menu', 'public');
         }
+        // Where each picture should stay in view ("x y" in percent), keyed by its path; '_video' for the video.
+        $focus = [];
+        foreach ((array) ($d['menu_hero_focus'] ?? []) as $k => $v) {
+            if ($v && (in_array($k, $pics, true) || ($k === '_video' && ! empty($s['menu_hero_video'])))) {
+                [$x, $y] = array_map(fn ($n) => max(0, min(100, round((float) $n))), explode(' ', $v));
+                $focus[$k] = $x . ' ' . $y;
+            }
+        }
+        $s['menu_hero_focus'] = $focus;
         $restaurant->settings = $s;
         $restaurant->save();
         return back()->with('ok', 'Menu page pictures saved.');
