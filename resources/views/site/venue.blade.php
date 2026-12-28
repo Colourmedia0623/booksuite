@@ -158,7 +158,6 @@ p { margin: 0 0 1em; }
 .draft-note { background: #fff4d6; color: #5a4300; text-align: center; padding: 8px 14px; font-size: 14px; font-family: system-ui, sans-serif; }
 .empty-sec { border: 2px dashed var(--line); border-radius: var(--r); padding: 30px; text-align: center; color: var(--muted); }
 </style>
-@include('partials.analytics')
 </head>
 <body>
 @if (! empty($draftNote))<div class="draft-note">{{ __('Only you can see this: your website isn’t published yet. Publish it in Website.') }}</div>@endif
@@ -320,6 +319,9 @@ document.addEventListener('click', function (e) {
   if (a.getAttribute('href') === '#') e.preventDefault(); else a.target = '_blank';
 });
 </script>
+@endif
+@if (! $preview && preg_match('/^G-[A-Z0-9]{4,14}$/', (string) $r->setting('ga4_id')))
+@include('partials.analytics', ['gaId' => $r->setting('ga4_id'), 'gaWho' => $r->name, 'gaPill' => true, 'gaPolicy' => rtrim(config('booksuite.site_url', 'https://booksuite.co.uk'), '/') . '/cookies'])
 @endif
 </body>
 </html>
