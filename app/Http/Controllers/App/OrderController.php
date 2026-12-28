@@ -84,7 +84,7 @@ class OrderController extends Controller
             'zones.*.fee' => 'nullable|numeric|min:0|max:100', 'zones.*.min' => 'nullable|numeric|min:0|max:1000', 'zones.*.free' => 'nullable|numeric|min:0|max:1000',
             'kiosk_on' => 'nullable|boolean', 'kiosk_pay' => 'nullable|in:counter,card,either', 'kiosk_dine' => 'nullable|in:ask,eatin,takeaway', 'kiosk_idle' => 'nullable|integer|min:30|max:600', 'kiosk_reset' => 'nullable|boolean',
             'order_pay' => 'required|in:online,later,either', 'collection_lead' => 'required|integer|min:5|max:240', 'order_note' => 'nullable|string|max:300',
-            'order_layout' => 'nullable|in:auto,standard,modern',
+            'order_layout' => 'nullable|in:auto,wide,standard,modern',
         ]);
         $times = \App\Support\OrderTimes::fromRequest($request);
         $restaurant->settings = array_merge($restaurant->settings ?? [], [

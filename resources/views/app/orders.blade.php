@@ -132,7 +132,7 @@
       @endif
       @unless ($stripeReady)<p class="muted" style="font-size:13px">{{ __('Card payments need Stripe connected (Settings → Deposits). Until then, orders are paid at the end.') }}</p>@endunless
       <label class="field"><span>{{ __('Order page layout') }}</span><select name="order_layout">
-        <option value="auto" @selected(($s['order_layout'] ?? 'auto') === 'auto')>{{ __('Match my booking page (recommended)') }}</option>
+        <option value="auto" @selected(($s['order_layout'] ?? 'auto') === 'auto')>{{ __('Across the page, like your menu: three columns of dishes (recommended)') }}</option>
         <option value="standard" @selected(($s['order_layout'] ?? 'auto') === 'standard')>{{ __('Standard: your menu in a card') }}</option>
         <option value="modern" @selected(($s['order_layout'] ?? 'auto') === 'modern')>{{ __('Modern: big photo beside, like your booking page') }}</option>
       </select><small class="muted">{{ __('Modern uses the photo, colours and fonts of your booking page design. It applies to the collection and delivery page, not table or room ordering.') }}</small></label>

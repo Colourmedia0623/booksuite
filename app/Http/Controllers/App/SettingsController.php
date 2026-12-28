@@ -242,7 +242,7 @@ class SettingsController extends Controller
             $restaurant->save();
             return back()->with('ok', 'Collection times saved.');
         }
-        $d = $request->validate(['order_layout' => 'required|in:auto,standard,modern', 'order_note' => 'nullable|string|max:300', 'order_button' => 'nullable|string|max:40']);
+        $d = $request->validate(['order_layout' => 'required|in:auto,wide,standard,modern', 'order_note' => 'nullable|string|max:300', 'order_button' => 'nullable|string|max:40']);
         $restaurant->settings = array_merge($restaurant->settings ?? [], ['order_layout' => $d['order_layout'], 'order_note' => (string) ($d['order_note'] ?? ''), 'order_button' => trim((string) ($d['order_button'] ?? '')) ?: 'Order online']);
         $restaurant->save();
         return back()->with('ok', 'Takeaway page saved.');

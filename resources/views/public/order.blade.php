@@ -17,13 +17,23 @@
       $d = \Carbon\CarbonImmutable::parse($dt);
       return $dt === $todayStr ? __('Today') : ($dt === \Carbon\CarbonImmutable::parse($todayStr)->addDay()->format('Y-m-d') ? __('Tomorrow') : $d->format('D j M'));
   };
-  $modern = $type === 'collection' && ! $embed && ($r->orderModern() || isset($collectionPage));
-  if ($modern) {
+  // Ordering for collection runs across the page like the menu (three columns of dishes) unless the venue picked another look; shops keep theirs.
+  $wide = $type === 'collection' && ! $embed && ! $shop && ! isset($collectionPage) && in_array((string) $r->setting('order_layout'), ['', 'auto', 'wide'], true);
+  $modern = ! $wide && $type === 'collection' && ! $embed && ($r->orderModern() || isset($collectionPage));
+  if ($modern || $wide) {
     $D = \App\Support\DesignKit::resolve($r, 'booking'); $ds = $D['style'];
     $vars = '--bp-bg:' . $ds['bg'] . ';--bp-panel:' . $ds['panel'] . ';--bp-radius:' . $ds['radius'] . 'px;--bp-head:' . $ds['headFont'] . ';--bp-body:' . $ds['bodyFont'] . ';--brand:' . $ds['accent'] . ';--brand-soft:' . $ds['accent'] . '1f;--brand-ink:' . $ds['accentInk'] . ';--w-text:' . $ds['ink'] . ';';
   }
 @endphp
-@if ($modern)
+@if ($wide)
+@include('public.partials.omw-css')
+<div class="omw" style="{{ $vars }}">
+  <header class="omw-top"><a href="{{ $r->mainPublicUrl() ?: $r->publicUrl() }}" style="text-decoration:none;color:inherit">@if ($D['logo'])<img src="{{ $D['logo'] }}" alt="{{ $r->name }}">@else<span class="sh-name">{{ $r->name }}</span>@endif</a><a class="btn btn-ghost" href="{{ route('public.menu', $r) }}">{{ __('Full menu') }}</a></header>
+  <div class="omw-wrap">
+    <p class="omw-kick">{{ $r->name }}</p>
+    <h1>{{ $modesLabel }}</h1>
+    <p class="omw-lead">{{ __('Choose your food, we’ll have it ready.') }}</p>
+@elseif ($modern)
 <div class="bm bm-full om" style="{{ $vars }}">
   <div class="bm-split">
     <div class="sh-hero bm-hero">@include('public.partials.hero-media', ['fallback' => $D['photo'], 'only' => isset($collectionPage) ? ($collectionPage->gallery() ?: null) : null])</div>
@@ -307,7 +317,10 @@
   </div>
   @include('public.partials.legal-links')
   <p class="powered">{{ __('Ordering by') }} <a href="{{ config('booksuite.site_url') }}">{{ __('BookSuite') }}</a></p>
-@if ($modern)
+@if ($wide)
+  </div>
+</div>
+@elseif ($modern)
     </div>
   </div>
 </div>
