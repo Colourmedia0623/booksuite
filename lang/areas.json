@@ -392,6 +392,7 @@
         ": choose up to :v1",
         "(:v1 to choose from)",
         "Allergens:v1",
+        "Contains :v1.",
         "None of the 14 main allergens are listed for this dish.",
         "No dishes match. Clear the filters to see everything.",
         "Allergies:",

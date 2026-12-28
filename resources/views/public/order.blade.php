@@ -85,12 +85,12 @@
       @else
         @if ($r->setting('order_note'))<div class="notice notice-info">{{ $r->setting('order_note') }}</div>@endif
         @if ($myoLink)<a class="myo-cta" href="{{ $myoLink }}"><span><b>{{ __('Make your own :v1', ['v1' => ($shopModel->myo()['base'])]) }}</b><small>{{ __('Choose a :v1, then fill it with your favourites', ['v1' => ($shopModel->myo()['bases'])]) }}</small></span><span aria-hidden="true">→</span></a>@endif
-        @if ($menus->count() > 1)<div class="pm-tabs">@foreach ($menus as $m)<button type="button" data-tab="{{ $m->id }}" class="{{ $loop->first ? 'on' : '' }}">{{ $m->name }}</button>@endforeach</div>@endif
+        @if ($menus->count() > 1)<div class="pm-tabs">@foreach ($menus as $m)<button type="button" data-tab="{{ $m->id }}" class="{{ $loop->first ? 'on' : '' }}"><!--keep-->{{ $m->name }}<!--/keep--></button>@endforeach</div>@endif
         @foreach ($menus as $m)
           <div class="pm-menu" data-menu-id="{{ $m->id }}" @unless ($loop->first) hidden @endunless>
             @foreach ($m->sections as $sec)
               @continue($sec->items->isEmpty())
-              <section class="pm-sec">@if ($sec->photoUrl() && ! isset($collectionPage))<img class="pm-secpic" src="{{ $sec->photoUrl() }}" alt="{{ $sec->name }}" loading="lazy">@endif<h2>{{ $sec->name }}</h2>
+              <section class="pm-sec">@if ($sec->photoUrl() && ! isset($collectionPage))<img class="pm-secpic" src="{{ $sec->photoUrl() }}" alt="{{ $sec->name }}" loading="lazy">@endif<h2><!--keep-->{{ $sec->name }}<!--/keep--></h2>
                 @foreach ($sec->items as $it)
                   @include('public.partials.pm-item')
                 @endforeach

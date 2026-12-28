@@ -36,7 +36,7 @@
     </div>
     <div class="bookcard-body">
       @if ($menus->count() > 1)
-        <div class="pm-tabs" role="tablist">@foreach ($menus as $m)<button type="button" role="tab" data-tab="{{ $m->id }}" class="{{ $loop->first ? 'on' : '' }}">{{ $m->name }}</button>@endforeach</div>
+        <div class="pm-tabs" role="tablist">@foreach ($menus as $m)<button type="button" role="tab" data-tab="{{ $m->id }}" class="{{ $loop->first ? 'on' : '' }}"><!--keep-->{{ $m->name }}<!--/keep--></button>@endforeach</div>
       @endif
       <div class="pm-filters">
         @foreach ($usedDiet->intersect(['vegan', 'vegetarian', 'gluten_free', 'dairy_free']) as $dk)
@@ -48,36 +48,36 @@
       @foreach ($menus as $m)
         <div class="pm-menu" id="menu-{{ $m->id }}" data-menu-id="{{ $m->id }}" @unless ($loop->first) hidden @endunless>
           @if ($m->is_set)<p class="pm-set"><b>{{ $m->setPrice() ? $m->setPrice() : __('Set menu') }}</b> {{ __('· choose one dish from each course') }}</p>@endif
-          @if ($m->note)<p class="muted">{{ $m->note }}</p>@endif
+          @if ($m->note)<p class="muted"><!--keep-->{{ $m->note }}<!--/keep--></p>@endif
           @foreach ($m->sections as $sec)
             @continue($sec->items->isEmpty())
             <section class="pm-sec">
               @if ($sec->photoUrl())<img class="pm-secpic" src="{{ $sec->photoUrl() }}" alt="{{ $sec->name }}" loading="lazy">@endif
-              <h2>{{ $sec->name }}</h2>
-              @if ($sec->note)<p class="muted pm-note">{{ $sec->note }}</p>@endif
+              <h2><!--keep-->{{ $sec->name }}<!--/keep--></h2>
+              @if ($sec->note)<p class="muted pm-note"><!--keep-->{{ $sec->note }}<!--/keep--></p>@endif
               @foreach ($sec->items as $it)
                 <article class="pm-item {{ $it->available ? '' : 'soldout' }}" data-dietary="{{ implode(' ', $it->dietary ?? []) }}" data-allergens="{{ implode(' ', $it->allergens ?? []) }}">
                   @if ($it->photoUrl())<img src="{{ $it->photoUrl() }}" alt="{{ $it->name }}" loading="lazy">@endif
                   <div class="pm-body">
-                    <div class="pm-top"><h3>{{ $it->name }}</h3><span class="pm-price">{{ $m->is_set ? ($it->price_pence ? '+' . $it->price() : '') : $it->shownPrice($r) }}</span></div>
+                    <div class="pm-top"><h3><!--keep-->{{ $it->name }}<!--/keep--></h3><span class="pm-price">{{ $m->is_set ? ($it->price_pence ? '+' . $it->price() : '') : $it->shownPrice($r) }}</span></div>
                     <div class="pm-tags">
-                      @foreach ($it->dietary ?? [] as $dk)<span class="diet" title="{{ MenuItem::DIETARY[$dk][1] ?? $dk }}">{{ MenuItem::DIETARY[$dk][0] ?? $dk }}</span>@endforeach
+                      @foreach ($it->dietary ?? [] as $dk)<span class="diet" title="{{ __(MenuItem::DIETARY[$dk][1] ?? $dk) }}">{{ MenuItem::DIETARY[$dk][0] ?? $dk }}</span>@endforeach
                       @unless ($it->available)<span class="pm-out">{{ __('Sold out today') }}</span>@endunless
                     </div>
-                    @if ($it->description)<p>{{ $it->description }}</p>@endif
+                    @if ($it->description)<p><!--keep-->{{ $it->description }}<!--/keep--></p>@endif
                     @if ($it->options)
                       @foreach ($it->options as $g)
                         @php $optText = collect($g['choices'])->map(fn ($c) => $c['name'] . ($c['price_pence'] ? ' (+' . \App\Models\Booking::money($c['price_pence']) . ')' : ''))->implode(', '); @endphp
                         {{-- A long list (filling a hamper) folds away; a short one reads inline. --}}
                         @if (count($g['choices']) > 6)
-                          <details class="pm-opts pm-optlist"><summary>{{ $g['name'] }}@if ($g['max']) {{ __(': choose up to :v1', ['v1' => ($g['max'])]) }}@endif <small>{{ __('(:v1 to choose from)', ['v1' => (count($g['choices']))]) }}</small></summary><ul>@foreach ($g['choices'] as $c)<li><span>{{ $c['name'] }}</span>@if ($c['price_pence'])<span>+{{ \App\Models\Booking::money($c['price_pence']) }}</span>@endif</li>@endforeach</ul></details>
+                          <details class="pm-opts pm-optlist"><summary><!--keep-->{{ $g['name'] }}<!--/keep-->@if ($g['max']) {{ __(': choose up to :v1', ['v1' => ($g['max'])]) }}@endif <small>{{ __('(:v1 to choose from)', ['v1' => (count($g['choices']))]) }}</small></summary><ul>@foreach ($g['choices'] as $c)<li><span><!--keep-->{{ $c['name'] }}<!--/keep--></span>@if ($c['price_pence'])<span>+{{ \App\Models\Booking::money($c['price_pence']) }}</span>@endif</li>@endforeach</ul></details>
                         @else
-                          <p class="pm-opts">{{ $g['name'] }}: {{ $optText }}</p>
+                          <p class="pm-opts"><!--keep-->{{ $g['name'] }}<!--/keep-->: <!--keep-->{{ $optText }}<!--/keep--></p>
                         @endif
                       @endforeach
                     @endif
                     <details class="pm-allergens"><summary>{{ __('Allergens:v1', ['v1' => ($it->kcal ? ' · ' . $it->kcal . ' kcal' : '')]) }}</summary>
-                      <p>{{ $it->allergens ? 'Contains ' . collect($it->allergens)->map(fn ($a) => strtolower(MenuItem::ALLERGENS[$a] ?? $a))->implode(', ') . '.' : __('None of the 14 main allergens are listed for this dish.') }}</p></details>
+                      <p>{{ $it->allergens ? __('Contains :v1.', ['v1' => collect($it->allergens)->map(fn ($a) => mb_strtolower(__(MenuItem::ALLERGENS[$a] ?? $a)))->implode(', ')]) : __('None of the 14 main allergens are listed for this dish.') }}</p></details>
                   </div>
                 </article>
               @endforeach
@@ -89,7 +89,7 @@
       <div class="pm-legal">
         <p><b>{{ __('Allergies:') }}</b> {{ $r->setting('allergy_statement') ?: __('please tell us about any allergies or intolerances before you order. Our dishes are made in a kitchen that handles all 14 major allergens, and recipes can change, so we can’t promise any dish is completely free of them.') }}</p>
         @if ($r->accessList() || $r->setting('access_notes'))<p><b>{{ __('Access:') }}</b> {{ implode(', ', $r->accessList()) }}{{ $r->accessList() && $r->setting('access_notes') ? '. ' : '' }}{{ $r->setting('access_notes') }}</p>@endif
-        <p class="pm-key">@foreach ($usedDiet as $dk)<span><span class="diet">{{ MenuItem::DIETARY[$dk][0] }}</span> {{ MenuItem::DIETARY[$dk][1] }}</span>@endforeach</p>
+        <p class="pm-key">@foreach ($usedDiet as $dk)<span><span class="diet">{{ MenuItem::DIETARY[$dk][0] }}</span> {{ __(MenuItem::DIETARY[$dk][1]) }}</span>@endforeach</p>
       </div>
       <div class="row" style="justify-content:center;gap:10px;flex-wrap:wrap;margin-top:10px">
         @if ($r->takesTables())<a class="btn btn-primary btn-lg pm-book" href="{{ $r->publicUrl() }}">{{ __('Book a table') }}</a>@elseif ($r->mainPublicUrl())<a class="btn btn-primary btn-lg pm-book" href="{{ $r->mainPublicUrl() }}">{{ $r->allows('ordering') ? __('Order online') : __('Book now') }}</a>@endif

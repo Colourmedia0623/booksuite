@@ -9,7 +9,8 @@ use Illuminate\Http\Response;
 /**
  * The last step for pages in another language: any piece of text on the page (or a placeholder, label, title or
  * alt text) that is a known English phrase is swapped for its translation. Catches wording that comes from data
- * rather than the templates, such as the website's module descriptions. Scripts and styles are left alone.
+ * rather than the templates, such as the website's module descriptions. Scripts and styles are left alone,
+ * and so is a business's own wording marked <!--keep-->…<!--/keep--> (dish names, descriptions), which stays in its own language.
  */
 class TranslatePage
 {
@@ -35,7 +36,7 @@ class TranslatePage
 
     private static function walk(string $html): string
     {
-        $chunks = preg_split('#(<(?:script|style|textarea|pre|code)\b[^>]*>.*?</(?:script|style|textarea|pre|code)>)#is', $html, -1, PREG_SPLIT_DELIM_CAPTURE);
+        $chunks = preg_split('#(<(?:script|style|textarea|pre|code)\b[^>]*>.*?</(?:script|style|textarea|pre|code)>|<!--keep-->.*?<!--/keep-->)#is', $html, -1, PREG_SPLIT_DELIM_CAPTURE);
         foreach ($chunks as $k => $c) {
             if ($k % 2 === 0) {
                 $chunks[$k] = self::chunk($c);
