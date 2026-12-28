@@ -35,6 +35,7 @@ class SiteBuilder
         'about' => ['label' => 'About us', 'fields' => ['kicker', 'heading', 'text', 'photo', 'side'], 'icon' => 'heart'],
         'text' => ['label' => 'Text', 'fields' => ['kicker', 'heading', 'text'], 'icon' => 'type'],
         'menu' => ['label' => 'Menu highlights', 'fields' => ['kicker', 'heading', 'text', 'count', 'photos'], 'icon' => 'utensils'],
+        'fullmenu' => ['label' => 'Full menu', 'fields' => ['kicker', 'heading', 'text'], 'icon' => 'utensils'],
         'timetable' => ['label' => 'Times and services', 'fields' => ['heading', 'text', 'items'], 'icon' => 'clock'],
         'gallery' => ['label' => 'Photo gallery', 'fields' => ['kicker', 'heading', 'photos', 'layout'], 'icon' => 'image'],
         'pair' => ['label' => 'Photos side by side', 'fields' => ['photos'], 'icon' => 'image'],
@@ -126,7 +127,7 @@ class SiteBuilder
         $home[] = $sec('contact', ['heading' => __('Find us'), 'text' => '', 'map' => true]);
         $pages = [['slug' => '', 'title' => __('Home'), 'nav' => true, 'sections' => $home]];
         if ($r->menus()->where('visible', true)->exists()) {
-            $pages[] = ['slug' => 'our-menu', 'title' => __('Menu'), 'nav' => true, 'link' => 'menu', 'sections' => []];
+            $pages[] = ['slug' => 'our-menu', 'title' => __('Menu'), 'nav' => true, 'sections' => [$sec('fullmenu', ['kicker' => $r->name, 'heading' => __('Our menu'), 'text' => __('Vegan, vegetarian and gluten-free marked, with every allergen.')])]];
         }
         $pages[] = ['slug' => 'contact', 'title' => __('Contact'), 'nav' => true, 'sections' => [$sec('contact', ['heading' => __('Find us'), 'text' => '', 'map' => true]), $sec('hours', ['heading' => __('Opening times'), 'lines' => self::hoursLines($r)])]];
         return ['template' => 'fresh', 'accent' => '', 'head' => '', 'body' => '', 'hero' => '', 'pages' => $pages,

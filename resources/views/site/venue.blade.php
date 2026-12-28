@@ -34,7 +34,7 @@
   foreach ($site['pages'] as $ap) {
       if (! empty($ap['link'])) { continue; }
       foreach ($ap['sections'] as $as) {
-          $key = ['booking' => 'book', 'stay' => 'stay', 'vouchers' => 'vouchers'][$as['type']] ?? null;
+          $key = ['booking' => 'book', 'stay' => 'stay', 'vouchers' => 'vouchers', 'fullmenu' => 'menu'][$as['type']] ?? null;
           if ($key && $as['on'] && ! isset($anchors[$key])) {
               $anchors[$key] = $ap['slug'] === $page['slug'] ? '#' . $as['id'] : (($preview || $demo) ? null : SB::pageUrl($r, $ap['slug'], request()->attributes->get('venue_host') === $r->id) . '#' . $as['id']);
           }
@@ -422,6 +422,29 @@ p { margin: 0 0 1em; }
 .vchip b { font-family: var(--head); font-size: 22px; font-weight: 600; }
 .vchip span { color: var(--muted); font-size: 13.5px; }
 @media (max-width: 800px) { .vrow { grid-template-columns: 1fr; gap: 20px; } }
+/* Full menu on the page */
+.fm-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+.fm-tabs button { font: inherit; font-size: 14.5px; border: 1px solid var(--line); background: transparent; color: var(--ink); padding: 9px 18px; border-radius: 999px; cursor: pointer; }
+.fm-tabs button.on { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.fm-sec { margin-top: 38px; }
+.fm-sec h3 { font-size: clamp(22px, 2.4vw, 30px); font-weight: 400; padding-bottom: 10px; border-bottom: 1px solid var(--ink); margin-bottom: 4px; }
+.upper .fm-sec h3, .caps .fm-sec h3 { font-size: 20px; }
+.fm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); column-gap: 44px; }
+.fm-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px; padding: 18px 0; border-bottom: 1px solid var(--line); align-items: start; }
+.fm-item img { width: 72px; height: 72px; object-fit: cover; border-radius: min(var(--r), 8px); }
+.fm-top { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
+.fm-top b { font-family: var(--head); font-size: 19px; font-weight: 500; }
+.caps .fm-top b { text-transform: uppercase; letter-spacing: .06em; font-size: 14.5px; font-weight: 600; }
+.fm-top em { font-style: normal; font-weight: 700; white-space: nowrap; }
+.fm-tags { display: flex; gap: 4px; margin-top: 6px; }
+.fm-tags span { font-size: 10.5px; font-weight: 700; padding: 2px 6px; border-radius: 4px; background: var(--surface); color: var(--muted); letter-spacing: .04em; }
+.sec.alt .fm-tags span { background: var(--bg); }
+.fm-item p { color: var(--muted); font-size: 15px; margin: 6px 0 4px; }
+.fm-all { font-size: 12.5px; color: var(--muted); }
+.fm-all summary { cursor: pointer; }
+.fm-out { color: var(--accent); font-weight: 600; }
+.fm-item.soldout .fm-top { opacity: .55; }
+.fm-note { color: var(--muted); font-size: 14px; }
 .empty-sec { border: 2px dashed var(--line); border-radius: var(--r); padding: 30px; text-align: center; color: var(--muted); }
 </style>
 </head>
@@ -630,6 +653,46 @@ p { margin: 0 0 1em; }
         <div>@if ($u)<a class="btn" href="{{ $u }}">{{ $s['type'] === 'order' ? __('Order online') : __('Buy a gift voucher') }}</a>@endif</div>
       </div></section>
       @break
+    @case('fullmenu')
+      @php
+        $fmMenus = $r->menus()->where('visible', true)->where('kind', '!=', 'products')->with('sections.items')->get()
+          ->each(fn ($m) => $m->sections->each(fn ($sx) => $sx->setRelation('items', $sx->items->filter(fn ($i) => $i->on_menu_page)->values())))
+          ->filter(fn ($m) => $m->sections->sum(fn ($sx) => $sx->items->count()) > 0)->values();
+      @endphp
+      <section class="sec{{ $cls }}" id="{{ $s['id'] }}"><div class="wrap" data-fm>
+        <div class="sec-head">{!! $kick($s) !!}@if ($s['heading'] !== '')<h2>{{ $s['heading'] }}</h2>@endif @if ($s['text'] !== '')<p>{{ $s['text'] }}</p>@endif</div>
+        @if ($fmMenus->count() > 1)<div class="fm-tabs" role="tablist">@foreach ($fmMenus as $fmi => $m)<button type="button" role="tab" @class(['on' => ! $fmi]) aria-selected="{{ $fmi ? 'false' : 'true' }}">{{ $m->name }}</button>@endforeach</div>@endif
+        @forelse ($fmMenus as $fmi => $m)
+          <div class="fm-menu" @if ($fmi) hidden @endif>
+            @if ($m->note)<p class="fm-note">{{ $m->note }}</p>@endif
+            @foreach ($m->sections as $sx)
+              @continue($sx->items->isEmpty())
+              <div class="fm-sec">
+                <h3>{{ $sx->name }}</h3>
+                @if ($sx->note)<p class="fm-note">{{ $sx->note }}</p>@endif
+                <div class="fm-grid">
+                  @foreach ($sx->items as $it)
+                    <article @class(['fm-item', 'soldout' => ! $it->available])>
+                      <div>
+                        <div class="fm-top"><b>{{ $it->name }}</b><em>{{ $m->is_set ? ($it->price_pence ? '+' . $it->price() : '') : $it->shownPrice($r) }}</em></div>
+                        @if ($it->dietary)<div class="fm-tags">@foreach ($it->dietary as $dk)<span title="{{ \App\Models\MenuItem::DIETARY[$dk][1] ?? $dk }}">{{ \App\Models\MenuItem::DIETARY[$dk][0] ?? $dk }}</span>@endforeach</div>@endif
+                        @if ($it->description)<p>{{ $it->description }}</p>@endif
+                        @unless ($it->available)<small class="fm-out">{{ __('Sold out today') }}</small>@endunless
+                        <details class="fm-all"><summary>{{ __('Allergens') }}</summary><span>{{ $it->allergens ? __('Contains') . ' ' . collect($it->allergens)->map(fn ($a) => strtolower(\App\Models\MenuItem::ALLERGENS[$a] ?? $a))->implode(', ') . '.' : __('None of the 14 major allergens listed.') }}</span></details>
+                      </div>
+                      @if ($it->photoUrl())<img src="{{ $it->photoUrl() }}" alt="" loading="lazy">@endif
+                    </article>
+                  @endforeach
+                </div>
+              </div>
+            @endforeach
+          </div>
+        @empty
+          @if ($preview)<div class="empty-sec">{{ __('Your visible menus show here in full.') }}</div>@endif
+        @endforelse
+        @if ($fmMenus->isNotEmpty())<p class="fm-note" style="margin-top:22px">{{ $r->setting('allergy_statement') ?: __('Please tell us about any allergies before you order.') }}</p>@endif
+      </div></section>
+      @break
     @case('timetable')
       <section class="sec{{ $cls }}" id="{{ $s['id'] }}"><div class="wrap timetable">
         <div>@if ($s['heading'] !== '')<h2>{{ $s['heading'] }}</h2>@endif {!! $para($s['text']) !!}</div>
@@ -730,6 +793,7 @@ p { margin: 0 0 1em; }
 (function () {
   document.querySelectorAll('.hero-photo').forEach(function (h) { var s = h.querySelectorAll('.slide'), i = 0; if (s.length > 1) setInterval(function () { s[i].classList.remove('on'); i = (i + 1) % s.length; s[i].classList.add('on'); }, 5000); });
   document.querySelectorAll('[data-tabs]').forEach(function (t) { var b = t.querySelectorAll('.tabs-list button'), p = t.querySelectorAll('.tab'); b.forEach(function (x, i) { x.addEventListener('click', function () { b.forEach(function (y, j) { y.classList.toggle('on', i === j); y.setAttribute('aria-selected', i === j); p[j].classList.toggle('on', i === j); }); }); }); });
+  document.querySelectorAll('[data-fm]').forEach(function (w) { var b = w.querySelectorAll('.fm-tabs button'), m = w.querySelectorAll('.fm-menu'); b.forEach(function (x, i) { x.addEventListener('click', function () { b.forEach(function (y, j) { y.classList.toggle('on', i === j); y.setAttribute('aria-selected', i === j); m[j].hidden = i !== j; }); }); }); });
   document.querySelectorAll('[data-rotate]').forEach(function (w) { var q = w.querySelectorAll('.q'), d = w.querySelectorAll('.dots button'), i = 0, go = function (n) { q[i].classList.remove('on'); if (d[i]) d[i].classList.remove('on'); i = n; q[i].classList.add('on'); if (d[i]) d[i].classList.add('on'); }; d.forEach(function (x, n) { x.addEventListener('click', function () { go(n); }); }); if (q.length > 1) setInterval(function () { go((i + 1) % q.length); }, 7000); });
 })();
 </script>

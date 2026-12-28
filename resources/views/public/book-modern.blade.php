@@ -23,7 +23,10 @@ html, body { background: transparent !important; }
 .bm-inline .bm-label, .bm-inline .bm-row > span:first-child { text-transform: uppercase; letter-spacing: .1em; font-size: 12px; font-weight: 600; color: var(--ink-3); margin-top: 0; }
 .bm-inline .bm-slots .slot { padding: 9px 14px; font-size: 14px; }
 .bm-inline .bm-bar { margin-top: 18px; }
-.bm-inline .bm-week { gap: 2px; }
+.bm-inline .bm-week, .bm-inline .bm-weekhead { display: none; }
+.bm-inline .bm-monthpop { position: static; display: block; box-shadow: none; border: 0; padding: 0; margin: 0; width: auto; background: transparent; }
+.bm-inline .bm-monthpop[hidden] { display: block; }
+.bm-inline .bm-cal { padding: 0; box-shadow: none; border: 0; background: transparent; max-width: 380px; }
 body:has(.bm-inline) .lang-pick, body:has(.bm-inline) .lp, body:has(.bm-inline) [data-lang-pick] { display: none !important; }
 @media (max-width: 860px) { .bm-inline #bm-who { grid-template-columns: 1fr; gap: 20px; } .bm-inline #bm-who > * { grid-column: 1 !important; grid-row: auto !important; } }
 </style>
@@ -170,10 +173,13 @@ body:has(.bm-inline) .lang-pick, body:has(.bm-inline) .lp, body:has(.bm-inline) 
   window.bmPick = pick;
   week.addEventListener('click', function (e) { var b = e.target.closest('.bm-day'); if (b && !b.disabled) { window.bmPicked = true; pick(b.dataset.d); } });
   root.querySelectorAll('[data-wk]').forEach(function (b) { b.addEventListener('click', function () { wk.setUTCDate(wk.getUTCDate() + 7 * +b.dataset.wk); drawWeek(); }); });
+  // Across a website section: the whole month always shows, in place of the week.
+  var monthAlways = !!root.closest('.bm-inline');
+  if (monthAlways) { pop.hidden = false; shown = date.value.slice(0, 7); draw(); }
   mbtn.addEventListener('click', function () { pop.hidden = !pop.hidden; mbtn.setAttribute('aria-expanded', String(!pop.hidden)); if (!pop.hidden) { shown = date.value.slice(0, 7); draw(); } });
   grid.addEventListener('click', function (e) {
     var b = e.target.closest('.scal-d'); if (!b || b.disabled) { return; }
-    pop.hidden = true; mbtn.setAttribute('aria-expanded', 'false');
+    if (!monthAlways) { pop.hidden = true; mbtn.setAttribute('aria-expanded', 'false'); }
     window.bmPicked = true; pick(b.dataset.d);
   });
   // Notes typed on the first step go with the booking.
