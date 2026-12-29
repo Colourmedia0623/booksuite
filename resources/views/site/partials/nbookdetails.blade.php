@@ -12,7 +12,7 @@
   $bdAgree = $bdPolicy !== '' && $r->setting('policy_agree') !== 'never' && ($r->setting('policy_agree') !== 'deposit' || $bdDeposit);
   $bdBack = ($bookingUrl('book') ?? '#') . '?party=' . $bdParty . '&date=' . $bdDate;
 @endphp
-<div class="nstep" data-nbookdetails data-fake="{{ ($demo || $preview) ? 1 : 0 }}" data-post="{{ $demo || $preview ? '' : SB::pageUrl($r, $page['slug'], $onHost) }}">
+<div class="nstep" data-nbookdetails data-fake="{{ ($demo || $preview) ? 1 : 0 }}" data-post="{{ $demo || $preview ? '' : \App\Support\SiteBuilder::pageUrl($r, $page['slug'], $onHost) }}">
   <div class="nstep-sum">
     <div><span class="nb-lbl">{{ __('Your table') }}</span>
       <b>{{ $bdParty === 1 ? __('1 person') : __(':v1 people', ['v1' => $bdParty]) }} · {{ $bdWhen?->translatedFormat('l j F') }} · {{ $bdWhen?->format(app()->getLocale() === 'en' ? 'g:ia' : 'H:i') }}</b></div>

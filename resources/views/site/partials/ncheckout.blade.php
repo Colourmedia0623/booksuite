@@ -18,7 +18,7 @@
   $coSym = preg_replace('/[0-9.,\s]/u', '', \App\Models\Booking::money(100)) ?: '£';
   $coBack = $bookingUrl('order') ?? '#';
 @endphp
-<div class="nstep" data-ncheckout data-key="bs-site-cart-{{ $r->id }}" data-sym="{{ $coSym }}" data-fake="{{ ($demo || $preview) ? 1 : 0 }}" data-post="{{ $demo || $preview ? '' : SB::pageUrl($r, $page['slug'], $onHost) }}" data-days="{{ json_encode($coModes) }}">
+<div class="nstep" data-ncheckout data-key="bs-site-cart-{{ $r->id }}" data-sym="{{ $coSym }}" data-fake="{{ ($demo || $preview) ? 1 : 0 }}" data-post="{{ $demo || $preview ? '' : \App\Support\SiteBuilder::pageUrl($r, $page['slug'], $onHost) }}" data-days="{{ json_encode($coModes) }}">
   <div class="co-empty" data-empty hidden><p>{{ __('Your basket is empty.') }}</p><a class="btn" href="{{ $coBack }}">{{ __('See what’s on the menu') }}</a></div>
   <div class="co-grid" data-full hidden>
     <form class="mform" data-coform>

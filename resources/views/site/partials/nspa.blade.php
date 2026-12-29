@@ -15,7 +15,7 @@
     @foreach (array_slice($spAreas, 0, $spLimit) as $ak)
       @php $A = \App\Support\Leisure::area($r, $ak); $cnt = $r->spaServices()->where('area', $ak)->where('active', true)->count(); $ap = $spPhotos[$ak] ?? null; @endphp
       <a class="sp-area" href="{{ $spPage }}#area-{{ $ak }}">
-        @if ($ap)<img src="{{ SB::photoUrl($ap) }}" alt="" loading="lazy">@endif
+        @if ($ap)<img src="{{ \App\Support\SiteBuilder::photoUrl($ap) }}" alt="" loading="lazy">@endif
         <b>{{ __($A['name']) }}</b><span>{{ __($A['eg']) }}</span>@if ($cnt)<small>{{ $cnt }} {{ $cnt === 1 ? __($A['one']) : __($A['many']) }}</small>@endif
       </a>
     @endforeach

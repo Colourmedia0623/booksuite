@@ -35,7 +35,7 @@
       $q = ['type' => $t->id, 'arrival' => $rmArr?->format('Y-m-d'), 'nights' => $rmNights, 'adults' => $rmAdults, 'children' => $rmKids];
     @endphp
     <article class="nr-card {{ $rmArr && ! $hit ? 'nr-off' : '' }}">
-      @if ($pic)<img src="{{ SB::photoUrl($pic) }}" alt="" loading="lazy">@elseif ($fallbackPhoto)<img src="{{ $fallbackPhoto }}" alt="" loading="lazy">@endif
+      @if ($pic)<img src="{{ \App\Support\SiteBuilder::photoUrl($pic) }}" alt="" loading="lazy">@elseif ($fallbackPhoto)<img src="{{ $fallbackPhoto }}" alt="" loading="lazy">@endif
       <div class="nr-body">
         <h3>{{ $t->name }}</h3>
         <p class="nr-meta">{{ __('Sleeps :v1', ['v1' => $t->sleeps]) }}@foreach (array_slice((array) $t->amenities, 0, 4) as $am) · {{ __(\App\Models\StayType::AMENITIES[$am] ?? $am) }}@endforeach</p>

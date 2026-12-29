@@ -13,7 +13,7 @@
   @if (request('sent') === '1')
     <div class="nstep-done"><h3>{{ __('Thank you, your enquiry is with us') }}</h3><p>{{ __('We’ll reply by email soon.') }}</p></div>
   @else
-  <form class="mform" method="post" action="{{ $gqFake ? '#' : SB::pageUrl($r, $page['slug'], $onHost) }}" data-gqform @if ($gqFake) onsubmit="event.preventDefault();this.querySelector('.mform-demo').hidden=false" @endif>
+  <form class="mform" method="post" action="{{ $gqFake ? '#' : \App\Support\SiteBuilder::pageUrl($r, $page['slug'], $onHost) }}" data-gqform @if ($gqFake) onsubmit="event.preventDefault();this.querySelector('.mform-demo').hidden=false" @endif>
     @unless ($gqFake)@csrf @endunless
     <input type="hidden" name="gq" value="1">
     @if ($errors->any())<p class="mform-err" role="alert">{{ $errors->first() }}</p>@endif

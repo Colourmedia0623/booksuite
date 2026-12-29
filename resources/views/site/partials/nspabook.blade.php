@@ -13,7 +13,7 @@
 @if (! $sbSvc)
   <p class="mform-ok">{{ __('Choose a treatment first.') }} <a href="{{ $sbBack }}">{{ __('See them all') }}</a></p>
 @else
-<div class="nstep" data-nspa data-slots="{{ $bsUrl(route('public.leisure.slots', $r)) }}" data-service="{{ $sbSvc->id }}" data-fake="{{ $sbFake ? 1 : 0 }}" data-post="{{ $sbFake ? '' : SB::pageUrl($r, $page['slug'], $onHost) }}">
+<div class="nstep" data-nspa data-slots="{{ $bsUrl(route('public.leisure.slots', $r)) }}" data-service="{{ $sbSvc->id }}" data-fake="{{ $sbFake ? 1 : 0 }}" data-post="{{ $sbFake ? '' : \App\Support\SiteBuilder::pageUrl($r, $page['slug'], $onHost) }}">
   <div class="nstep-sum">
     <div><span class="nb-lbl">{{ __(\App\Support\Leisure::area($r, $sbSvc->area)['name']) }}</span><b>{{ $sbSvc->name }}</b>
       <p class="nstep-small" style="margin-top:4px">{{ $sbSvc->duration_min }} {{ __('minutes') }}@if ($sbSvc->price_pence) · {{ \App\Models\Booking::money((int) $sbSvc->price_pence) }}{{ $sbSvc->per_person ? ' ' . __('each') : '' }}@endif</p></div>

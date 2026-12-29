@@ -22,7 +22,7 @@
     <div><span class="nb-lbl">{{ __('Your voucher') }}</span><b>{{ $vcCustom ? __('Your own amount') : ($vcTitle ? $vcTitle . ' · ' : '') . \App\Models\Booking::money($vcPence) . ($vcTitle ? '' : ' ' . __('to spend')) }}</b></div>
     <a class="btn line" href="{{ $vcBack }}">{{ __('Change') }}</a>
   </div>
-  <form class="mform" method="post" action="{{ $vcFake ? '#' : SB::pageUrl($r, $page['slug'], $onHost) }}" data-vform @if ($vcFake) onsubmit="event.preventDefault();this.querySelector('.mform-demo').hidden=false" @endif>
+  <form class="mform" method="post" action="{{ $vcFake ? '#' : \App\Support\SiteBuilder::pageUrl($r, $page['slug'], $onHost) }}" data-vform @if ($vcFake) onsubmit="event.preventDefault();this.querySelector('.mform-demo').hidden=false" @endif>
     @unless ($vcFake)@csrf @endunless
     <input type="hidden" name="choice" value="{{ $vcChoice }}">
     @if ($errors->any())<p class="mform-err" role="alert">{{ $errors->first() }}</p>@endif

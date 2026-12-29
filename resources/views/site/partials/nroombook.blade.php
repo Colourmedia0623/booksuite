@@ -19,7 +19,7 @@
 @else
 <div class="nstep">
   <div class="nstep-sum rb-sum">
-    @if ($rbPic)<img src="{{ SB::photoUrl($rbPic) }}" alt="">@endif
+    @if ($rbPic)<img src="{{ \App\Support\SiteBuilder::photoUrl($rbPic) }}" alt="">@endif
     <div><span class="nb-lbl">{{ __('Your stay') }}</span>
       <b>{{ $rbType->name }}</b>
       <p class="nstep-small">{{ $rbArr->translatedFormat('D j M') }} – {{ $rbArr->addDays($rbNights)->translatedFormat('D j M Y') }} · {{ $rbNights === 1 ? __('1 night') : __(':v1 nights', ['v1' => $rbNights]) }} · {{ $rbAdults + $rbKids }} {{ ($rbAdults + $rbKids) === 1 ? __('guest') : __('guests') }}@if ($rbQuote && empty($rbQuote['problem'])) · <b>{{ \App\Models\Booking::money((int) $rbQuote['total']) }}</b>@endif</p>
@@ -27,7 +27,7 @@
     </div>
     <a class="btn line" href="{{ $rbBack }}">{{ __('Change') }}</a>
   </div>
-  <form class="mform" method="post" action="{{ $rbFake ? '#' : SB::pageUrl($r, $page['slug'], $onHost) }}" @if ($rbFake) onsubmit="event.preventDefault();this.querySelector('.mform-demo').hidden=false" @endif>
+  <form class="mform" method="post" action="{{ $rbFake ? '#' : \App\Support\SiteBuilder::pageUrl($r, $page['slug'], $onHost) }}" @if ($rbFake) onsubmit="event.preventDefault();this.querySelector('.mform-demo').hidden=false" @endif>
     @unless ($rbFake)@csrf @endunless
     <input type="hidden" name="type" value="{{ $rbType->id }}"><input type="hidden" name="arrival" value="{{ $rbArr->format('Y-m-d') }}"><input type="hidden" name="nights" value="{{ $rbNights }}"><input type="hidden" name="adults" value="{{ $rbAdults }}"><input type="hidden" name="children" value="{{ $rbKids }}">
     @if ($errors->any())<p class="mform-err" role="alert">{{ $errors->first() }}</p>@endif
