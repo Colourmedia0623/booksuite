@@ -126,6 +126,29 @@ class VenueSiteController extends Controller
     }
 
     /** A live demo of a template, built from a demo business's own menu and photos each time. Nothing is saved. */
+    /**
+     * The demos' "add another room" and "remove": rooms collect in this browser's basket for the demo business, so
+     * the multi-room flow can be tried. Nothing is booked (the demos' booking buttons stay switched off).
+     */
+    public function demoPost(Request $request, string $template, string $page)
+    {
+        abort_unless(isset(SiteBuilder::TEMPLATES[$template]), 404);
+        $r = self::demoVenue($template);
+        abort_unless($r && (SiteBuilder::BOOKING_PAGES[$page] ?? '') === 'stay', 404);
+        $back = route('site.template', [$template, $page]);
+        if ($request->filled('add_room') && $request->filled('type')) {
+            $type = $r->stayTypes()->where('active', true)->findOrFail((int) $request->input('type'));
+            app()->call([app(StayController::class), 'addToBasket'], ['restaurant' => $r, 'type' => $type]);
+            return redirect()->to($back . '?' . http_build_query(['arrival' => $request->input('arrival'), 'nights' => $request->input('nights'), 'adults' => $request->input('adults'), 'children' => $request->input('children', 0), 'added' => 1]));
+        }
+        if ($request->has('basket_remove')) {
+            $list = (array) session('stay_basket.' . $r->id, []);
+            unset($list[(int) $request->input('basket_remove')]);
+            session(['stay_basket.' . $r->id => array_values($list)]);
+        }
+        return redirect()->to($back);
+    }
+
     public function demo(string $template, ?string $page = null)
     {
         abort_unless(isset(SiteBuilder::TEMPLATES[$template]), 404);
@@ -152,6 +175,6 @@ class VenueSiteController extends Controller
         $p = $page === null ? $site['pages'][0] : SiteBuilder::bookingPage($r, $site, $page);
         abort_unless($p, 404);
         return response()->view('site.venue', ['r' => $r, 'site' => $site, 'page' => $p, 'demo' => $template])
-            ->header('X-Robots-Tag', 'noindex')->header('Cache-Control', 'public, max-age=60');
+            ->header('X-Robots-Tag', 'noindex')->header('Cache-Control', 'private, max-age=0');
     }
 }

@@ -43,8 +43,8 @@
     </div>
     <a class="btn line" href="{{ $rbBack }}">{{ __('Change') }}</a>
   </div>
-  <form class="mform" method="post" action="{{ $rbFake ? '#' : \App\Support\SiteBuilder::pageUrl($r, $page['slug'], $onHost) }}" @if ($rbFake) onsubmit="event.preventDefault();this.querySelector('.mform-demo').hidden=false" @endif>
-    @unless ($rbFake)@csrf @endunless
+  <form class="mform" method="post" action="{{ $rbFake ? '#' : \App\Support\SiteBuilder::pageUrl($r, $page['slug'], $onHost) }}" @if ($rbFake) onsubmit="if (event.submitter && event.submitter.name === 'add_room') { return true; } event.preventDefault(); this.querySelector('.mform-demo').hidden = false" @endif>
+    @csrf
     <input type="hidden" name="type" value="{{ $rbType->id }}"><input type="hidden" name="arrival" value="{{ $rbArr->format('Y-m-d') }}"><input type="hidden" name="nights" value="{{ $rbNights }}"><input type="hidden" name="adults" value="{{ $rbAdults }}"><input type="hidden" name="children" value="{{ $rbKids }}">
     @if ($errors->any())<p class="mform-err" role="alert">{{ $errors->first() }}</p>@endif
     <div class="mform-row">
@@ -111,7 +111,7 @@
     <p class="nstep-small">{{ __('If there’s anything to pay now, you’ll pay securely on the next page.') }}</p>
     <div class="btns">
       <button class="btn" type="submit" @disabled($rbQuote && ! empty($rbQuote['problem']))>{{ count((array) session('stay_basket.' . $r->id, [])) ? __('Book these rooms') : __('Book this room') }}</button>
-      <button class="btn line" type="submit" name="add_room" value="1" formnovalidate @disabled($rbQuote && ! empty($rbQuote['problem']))>{{ __('+ Add another room to this booking') }}</button>
+      <button class="btn line" type="submit" name="add_room" value="1" formnovalidate @if ($demo) formaction="{{ route('site.template', [$demo, $page['slug']]) }}" @endif @disabled($rbQuote && ! empty($rbQuote['problem']))>{{ __('+ Add another room to this booking') }}</button>
     </div>
     @if ($rbFake)<p class="mform-demo" hidden>{{ __('This is a demo, so no room was booked.') }}</p>@endif
   </form>

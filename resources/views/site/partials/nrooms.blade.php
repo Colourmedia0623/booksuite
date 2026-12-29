@@ -32,12 +32,12 @@
       return $t && $a ? ['i' => $i, 'name' => $t->name, 'when' => $a->translatedFormat('D j M') . ' · ' . ((int) $b['nights'] === 1 ? __('1 night') : __(':v1 nights', ['v1' => (int) $b['nights']])) . ' · ' . ((int) $b['adults'] + (int) ($b['children'] ?? 0)) . ' ' . __('guests')] : null;
   })->filter()->values();
 @endphp
-@if ($rmBasket->isNotEmpty() && ! $preview && ! $demo)
+@if ($rmBasket->isNotEmpty() && ! $preview)
   <div class="nr-basket">
     <span class="nb-lbl">{{ __('Your booking so far') }}</span>
     @if (request('added'))<p class="nstep-small">{{ __('Added. Choose another room below, or check out.') }}</p>@endif
     @foreach ($rmBasket as $b)
-      <form method="post" action="{{ $rmPage }}" class="nr-bline">@csrf<input type="hidden" name="basket_remove" value="{{ $b['i'] }}"><span><b>{{ $b['name'] }}</b> · {{ $b['when'] }}</span><button class="btn line" type="submit">{{ __('Remove') }}</button></form>
+      <form method="post" action="{{ $demo ? route('site.template', [$demo, \App\Support\SiteBuilder::bookingSlug('stay')]) : $rmPage }}" class="nr-bline">@csrf<input type="hidden" name="basket_remove" value="{{ $b['i'] }}"><span><b>{{ $b['name'] }}</b> · {{ $b['when'] }}</span><button class="btn line" type="submit">{{ __('Remove') }}</button></form>
     @endforeach
     <a class="btn" href="{{ $rmPage }}?basket=1">{{ __('Check out with :v1', ['v1' => $rmBasket->count() === 1 ? __('1 room') : __(':v1 rooms', ['v1' => $rmBasket->count()])]) }}</a>
   </div>
