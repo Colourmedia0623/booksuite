@@ -76,6 +76,13 @@ class SiteBuilder
     /** Buttons the welcome section can show. */
     public const BUTTONS = ['book' => 'Book a table', 'stay' => 'Book a stay', 'menu' => 'See the menu', 'order' => 'Order online', 'vouchers' => 'Gift vouchers', 'events' => 'What’s on'];
 
+    /**
+     * Pages every template site has for BookSuite's booking pages, in the template's own header and footer:
+     * path => what it shows. A page of the venue's own at the same path comes first. BookSuite's standard pages
+     * (/r/{venue}/menu and the rest) keep their own looks, for businesses that don't use a template.
+     */
+    public const BOOKING_PAGES = ['book-a-table' => 'book', 'rooms' => 'stay', 'our-menu' => 'menu', 'order-online' => 'order', 'gift-vouchers' => 'vouchers', 'whats-on' => 'events'];
+
     /** Fonts on offer (keys of MenuPrint::FONTS). */
     public const FONTS = ['jakarta', 'montserrat', 'helvetica', 'avenir', 'futura', 'opensans', 'arimo', 'dmsans', 'overlock', 'philosopher', 'playfair', 'cormorant', 'didot', 'georgia', 'garamond', 'palatino', 'kalam'];
 
@@ -246,11 +253,55 @@ class SiteBuilder
         return null;
     }
 
-    /** Paths of the live site's own pages, for the venue's address to answer. */
+    /** Paths of the live site's own pages and its booking pages, for the venue's address to answer. */
     public static function slugs(Restaurant $r): array
     {
         $l = self::live($r);
-        return $l ? array_values(array_filter(array_map(fn ($p) => empty($p['link']) ? $p['slug'] : '', $l['pages']))) : [];
+        if (! $l) {
+            return [];
+        }
+        $own = array_filter(array_map(fn ($p) => empty($p['link']) ? $p['slug'] : '', $l['pages']));
+        $booking = array_keys(array_filter(self::BOOKING_PAGES, fn ($k) => self::offers($r, $k)));
+        return array_values(array_unique(array_merge($own, $booking)));
+    }
+
+    /** Does the venue offer this booking page: tables, rooms, a menu with dishes on it, ordering, vouchers, events? */
+    public static function offers(Restaurant $r, string $key): bool
+    {
+        static $menus = [];
+        if ($key === 'menu') {
+            return $menus[$r->id] ??= $r->menus()->where('visible', true)->exists();
+        }
+        return self::target($r, $key) !== null;
+    }
+
+    /** The site path of a booking page ('our-menu' for the menu), or null. */
+    public static function bookingSlug(string $key): ?string
+    {
+        return array_search($key, self::BOOKING_PAGES, true) ?: null;
+    }
+
+    /**
+     * A booking page of a template site: the template's header and footer around the booking form, menu,
+     * order page, vouchers or events, in the looks made for websites. Null when the venue doesn't offer it.
+     */
+    public static function bookingPage(Restaurant $r, array $site, string $slug): ?array
+    {
+        $key = self::BOOKING_PAGES[$slug] ?? null;
+        if (! $key || ! self::offers($r, $key)) {
+            return null;
+        }
+        $s = match ($key) {
+            'book' => ['type' => 'booking', 'kicker' => $r->name, 'heading' => __('Book a table'), 'text' => __('Choose a day and time, and we’ll see you soon.'), 'style' => 'inline'],
+            'stay' => ['type' => 'stay', 'kicker' => $r->name, 'heading' => __('Stay with us'), 'text' => __('Choose your dates to see the rooms that are free.'), 'style' => 'form'],
+            'menu' => ['type' => 'fullmenu', 'kicker' => $r->name, 'heading' => __('Our menu'), 'text' => __('Vegan, vegetarian and gluten-free marked, with every allergen.')],
+            'order' => ['type' => 'order', 'kicker' => $r->name, 'heading' => __('Order online'), 'text' => __('Choose your food, then a time to collect it.'), 'style' => 'inline'],
+            'vouchers' => ['type' => 'vouchers', 'kicker' => __('The perfect present'), 'heading' => __('Gift vouchers'), 'text' => __('Sent by email, or printed at home.'), 'style' => 'embed'],
+            'events' => ['type' => 'events', 'heading' => __('What’s on'), 'text' => ''],
+        };
+        $n = self::normalise($r, ['template' => $site['template'] ?? 'fresh', 'pages' => [['sections' => [$s + ['on' => true]]]]]);
+        $sections = $n['pages'][0]['sections'];
+        return $sections ? ['slug' => $slug, 'title' => __(self::BUTTONS[$key]), 'nav' => false, 'booking' => $key, 'sections' => $sections] : null;
     }
 
     /** Cleans a draft from the editor: known fields only, plain text, safe links, photos of this venue. */

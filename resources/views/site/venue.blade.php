@@ -29,20 +29,31 @@
   $onHost = ! $preview && request()->attributes->get('venue_host') === $r->id;
   $logo = DesignKit::logoUrl($r);
   $fallbackPhoto = SB::anyPhoto($r);
-  // Links to booking, rooms or vouchers go to that section of the site when it has one (on this page: just scroll to it).
+  // Buttons for booking, rooms, the menu, ordering or vouchers scroll to that section when this page has one.
+  // Otherwise they, and the menu entries for them, open the site's own page for it: this template's header and
+  // footer around the booking form, menu, order page or vouchers in the looks made for websites.
   $anchors = [];
-  foreach ($site['pages'] as $ap) {
-      if (! empty($ap['link'])) { continue; }
-      foreach ($ap['sections'] as $as) {
-          $key = ['booking' => 'book', 'stay' => 'stay', 'vouchers' => 'vouchers', 'fullmenu' => 'menu', 'order' => ($as['style'] ?? '') === 'inline' ? 'order' : null][$as['type']] ?? null;
-          if ($key && $as['on'] && ! isset($anchors[$key])) {
-              $anchors[$key] = $ap['slug'] === $page['slug'] ? '#' . $as['id'] : (($preview || $demo) ? null : SB::pageUrl($r, $ap['slug'], request()->attributes->get('venue_host') === $r->id) . '#' . $as['id']);
-          }
+  foreach ($page['sections'] as $as) {
+      $key = ['booking' => 'book', 'stay' => 'stay', 'vouchers' => 'vouchers', 'fullmenu' => 'menu', 'order' => ($as['style'] ?? '') === 'inline' ? 'order' : null][$as['type']] ?? null;
+      if ($key && $as['on'] && ! isset($anchors[$key])) {
+          $anchors[$key] = '#' . $as['id'];
       }
   }
-  $anchors = array_filter($anchors);
-  $go = fn (string $key) => $anchors[$key] ?? SB::target($r, $key);
-  $pageHref = fn (array $p) => ($preview && empty($anchors[$p['link'] ?? ''])) || ($demo && empty($p['link'])) ? '#' : (! empty($p['link']) ? ($go($p['link']) ?? '#') : SB::pageUrl($r, $p['slug'], $onHost));
+  $bookingUrl = function (string $key) use ($r, $preview, $demo, $onHost) {
+      $slug = SB::bookingSlug($key);
+      if (! $slug || ! SB::offers($r, $key)) { return null; }
+      if ($demo) { return route('site.template', [$demo, $slug]); }
+      return $preview ? null : SB::pageUrl($r, $slug, $onHost);
+  };
+  $go = fn (string $key) => $anchors[$key] ?? $bookingUrl($key) ?? SB::target($r, $key);
+  $homeHref = $demo ? route('site.template', $demo) : ($preview ? '#' : SB::pageUrl($r, '', $onHost));
+  $pageHref = function (array $p) use ($r, $preview, $demo, $onHost, $anchors, $bookingUrl, $homeHref) {
+      if (! empty($p['link'])) {
+          return $bookingUrl($p['link']) ?? ($preview ? ($anchors[$p['link']] ?? '#') : (SB::target($r, $p['link']) ?? '#'));
+      }
+      if ($p['slug'] === '') { return $homeHref; }
+      return ($preview || $demo) ? '#' : SB::pageUrl($r, $p['slug'], $onHost);
+  };
   $btnHref = function (string $link) use ($r, $preview, $onHost, $go) {
       if (isset(SB::BUTTONS[$link])) { return $go($link) ?? '#'; }
       if (str_starts_with($link, '/')) { return $preview ? '#' : SB::pageUrl($r, ltrim($link, '/'), $onHost); }
@@ -466,7 +477,7 @@ p { margin: 0 0 1em; }
     <a class="sh-brand" href="{{ $pageHref($site['pages'][0]) }}" @if ($preview) data-page="" @endif>@if ($logo)<img src="{{ $logo }}" alt="{{ $r->name }}">@else{{ $r->name }}@endif</a>
     @if (count($navPages) > 1)
     <nav aria-label="{{ $r->name }}">
-      @foreach ($navPages as $np)<a href="{{ $pageHref($np) }}" @class(['on' => empty($np['link']) && $np['slug'] === $page['slug']]) @if ($preview && empty($np['link'])) data-page="{{ $np['slug'] }}" @endif>{{ $np['title'] }}</a>@endforeach
+      @foreach ($navPages as $np)<a href="{{ $pageHref($np) }}" @class(['on' => empty($np['link']) ? $np['slug'] === $page['slug'] : ($page['booking'] ?? '') === $np['link']]) @if ($preview && empty($np['link'])) data-page="{{ $np['slug'] }}" @endif>{{ $np['title'] }}</a>@endforeach
     </nav>
     <button class="sh-menu" type="button" aria-expanded="false" onclick="var h=this.closest('.sh');h.classList.toggle('open');this.setAttribute('aria-expanded',h.classList.contains('open'))">{{ __('Menu') }}</button>
     @endif

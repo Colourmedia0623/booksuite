@@ -25,7 +25,7 @@ class SplitDomains
         if ($path === 'robots.txt') {
             return $next($request); // Each domain answers its own.
         }
-        $isSitePage = in_array($path, self::SITE_PATHS, true) || (bool) preg_match('#^(features|modules|for|templates)/[a-z0-9-]+$#', $path) || $path === 'templates' || $path === 'marketing' || (bool) preg_match('#^support(/[A-Za-z0-9/-]*)?$#', $path);
+        $isSitePage = in_array($path, self::SITE_PATHS, true) || (bool) preg_match('#^(features|modules|for|templates)/[a-z0-9-]+$#', $path) || (bool) preg_match('#^templates/[a-z]+/[a-z-]+$#', $path) || $path === 'templates' || $path === 'marketing' || (bool) preg_match('#^support(/[A-Za-z0-9/-]*)?$#', $path);
         if (str_starts_with($host, 'www.')) {
             $target = in_array(substr($host, 4), [$site], true) && $isSitePage ? config('booksuite.site_url') : config('booksuite.app_url');
             return redirect()->away($target . $request->getRequestUri(), 301);

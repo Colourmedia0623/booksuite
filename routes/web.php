@@ -32,7 +32,7 @@ Route::get('/modules/{module}', [SiteController::class, 'module'])->where('modul
 Route::get('/for/{sector}', [SiteController::class, 'sector'])->where('sector', '[a-z-]+')->name('site.sector');
 Route::get('/marketing', [SiteController::class, 'marketing'])->name('site.marketing');
 Route::get('/templates', [SiteController::class, 'templates'])->name('site.templates');
-Route::get('/templates/{template}', [\App\Http\Controllers\Public\VenueSiteController::class, 'demo'])->where('template', '[a-z]+')->name('site.template');
+Route::get('/templates/{template}/{page?}', [\App\Http\Controllers\Public\VenueSiteController::class, 'demo'])->where(['template' => '[a-z]+', 'page' => '[a-z-]+'])->name('site.template');
 Route::get('/features/{feature}', [SiteController::class, 'feature'])->where('feature', '[a-z0-9-]+')->name('feature');
 Route::post('/contact', [SiteController::class, 'contact'])->middleware('throttle:5,10,ac425945')->name('contact.send');
 Route::get('/sitemap.xml', [SiteController::class, 'sitemap']);

@@ -13,9 +13,9 @@
   use App\Models\MenuItem;
   $usedDiet = $menus->flatMap(fn ($m) => $m->sections->flatMap(fn ($s) => $s->items->flatMap(fn ($i) => $i->dietary ?? [])))->unique()->values();
   // The shop's look by default: the venue's photo filling the left, the menu on the right. A venue can pick the plain card instead.
-  // Across the page (the default): three columns of dishes. Or the photo beside the menu, or the plain card.
-  $wide = ! in_array($r->setting('menu_layout'), ['modern', 'classic'], true);
-  $modern = $r->setting('menu_layout') === 'modern';
+  // The photo beside the menu (the default), the plain card, or across the page in three columns of dishes.
+  $wide = $r->setting('menu_layout') === 'wide';
+  $modern = ! in_array($r->setting('menu_layout'), ['classic', 'wide'], true);
   if ($modern || $wide) {
     $D = \App\Support\DesignKit::resolve($r, 'booking'); $ds = $D['style'];
     $vars = '--bp-bg:' . $ds['bg'] . ';--bp-panel:' . $ds['panel'] . ';--bp-radius:' . $ds['radius'] . 'px;--bp-head:' . $ds['headFont'] . ';--bp-body:' . $ds['bodyFont'] . ';--brand:' . $ds['accent'] . ';--brand-soft:' . $ds['accent'] . '1f;--brand-ink:' . $ds['accentInk'] . ';--w-text:' . $ds['ink'] . ';';

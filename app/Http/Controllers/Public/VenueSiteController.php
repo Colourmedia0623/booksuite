@@ -22,7 +22,7 @@ class VenueSiteController extends Controller
                 return redirect()->to($restaurant->publicUrl());
             }
         }
-        $p = SiteBuilder::page($site, (string) $page);
+        $p = SiteBuilder::page($site, (string) $page) ?? SiteBuilder::bookingPage($restaurant, $site, (string) $page);
         abort_unless($p, 404);
         return response()->view('site.venue', ['r' => $restaurant, 'site' => $site, 'page' => $p, 'draftNote' => $draftNote])
             ->header('Cache-Control', $draftNote ? 'private, no-store' : 'private, max-age=0');
@@ -48,7 +48,7 @@ class VenueSiteController extends Controller
     }
 
     /** A live demo of a template, built from a demo business's own menu and photos each time. Nothing is saved. */
-    public function demo(string $template)
+    public function demo(string $template, ?string $page = null)
     {
         abort_unless(isset(SiteBuilder::TEMPLATES[$template]), 404);
         $r = self::demoVenue($template);
@@ -59,12 +59,14 @@ class VenueSiteController extends Controller
         $site['topline'] = $r->name . ($r->town ? ' · ' . $r->town : '');
         $site['pages'] = [['slug' => '', 'title' => __('Home'), 'nav' => true, 'sections' => SiteBuilder::layout($r, $template)]];
         foreach (['menu', 'order', 'book', 'vouchers'] as $k) {
-            if (SiteBuilder::target($r, $k)) {
+            if (SiteBuilder::offers($r, $k)) {
                 $site['pages'][] = ['slug' => 'go-' . $k, 'title' => __(SiteBuilder::BUTTONS[$k]), 'nav' => true, 'link' => $k, 'sections' => []];
             }
         }
         $site = SiteBuilder::normalise($r, $site);
-        return response()->view('site.venue', ['r' => $r, 'site' => $site, 'page' => $site['pages'][0], 'demo' => $template])
+        $p = $page === null ? $site['pages'][0] : SiteBuilder::bookingPage($r, $site, $page);
+        abort_unless($p, 404);
+        return response()->view('site.venue', ['r' => $r, 'site' => $site, 'page' => $p, 'demo' => $template])
             ->header('X-Robots-Tag', 'noindex')->header('Cache-Control', 'public, max-age=60');
     }
 }
