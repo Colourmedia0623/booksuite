@@ -756,6 +756,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/businesses/new', [AdminController::class, 'newBusiness'])->name('business.new');
         Route::post('/businesses', [AdminController::class, 'createBusiness'])->name('business.store');
         Route::post('/restaurants/{restaurant}/welcome', [AdminController::class, 'welcome'])->name('welcome');
+        Route::delete('/restaurants/{restaurant}', [AdminController::class, 'destroy'])->middleware('throttle:10,10')->name('destroy');
         Route::post('/restaurants/{restaurant}/demo', [\App\Http\Controllers\DemoController::class, 'save'])->name('demo.save');
         Route::post('/restaurants/{restaurant}/demo/stop', [\App\Http\Controllers\DemoController::class, 'forget'])->name('demo.forget');
         Route::post('/restaurants/{restaurant}/test-payments', [\App\Http\Controllers\DemoController::class, 'test'])->name('demo.test');

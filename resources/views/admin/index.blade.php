@@ -17,7 +17,8 @@
       @foreach ($restaurants as $r)
         <tr>
           <td><b><a href="{{ route('app.diary', $r) }}">{{ $r->name }}</a></b><div class="muted" style="font-size:13px">{{ $r->town }} · <a href="{{ $r->publicUrl() }}" target="_blank">booking page</a></div>
-            <form method="post" action="{{ route('admin.welcome', $r) }}" style="margin-top:6px" onsubmit="return confirm('Email the owner of {{ addslashes($r->name) }} a link to choose a password and log in?')">@csrf<button class="btn btn-ghost btn-sm">Email login link</button></form></td>
+            <form method="post" action="{{ route('admin.welcome', $r) }}" style="margin-top:6px" onsubmit="return confirm('Email the owner of {{ addslashes($r->name) }} a link to choose a password and log in?')">@csrf<button class="btn btn-ghost btn-sm">Email login link</button></form>
+            <form method="post" action="{{ route('admin.destroy', $r) }}" style="margin-top:6px" onsubmit="var n = prompt('This removes {{ addslashes($r->name) }} and everything in it: bookings, guests, menus, settings and website. It can’t be undone.\n\nType the business name to confirm:'); if (n === null) return false; this.confirm_name.value = n; return true;">@csrf @method('DELETE')<input type="hidden" name="confirm_name"><button class="btn btn-ghost btn-sm" style="color:#9b3d45">Remove</button></form></td>
           <td>
             @if (\App\Support\DemoReset::has($r))<span class="badge badge-confirmed">Demo</span>@endif
             @if ($r->setting('stripe_test'))<span class="badge badge-pending">Test payments</span>@endif

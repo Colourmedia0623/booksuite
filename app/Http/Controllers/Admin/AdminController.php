@@ -143,4 +143,35 @@ class AdminController extends Controller
         $restaurant->save();
         return back()->with('ok', $restaurant->name . ($restaurant->comped ? ' now has free access.' : ' no longer has free access.'));
     }
+
+    /**
+     * Removes a business and everything in it (bookings, guests, menus, settings, website). Can't be undone.
+     * The admin types the business's name to confirm. Not for a paying business (cancel its plan first),
+     * the template demos, the demo that resets itself, or the channel manager's test property.
+     */
+    public function destroy(Request $request, Restaurant $restaurant)
+    {
+        $why = match (true) {
+            $restaurant->subscribed('default') => 'is paying for a plan. Cancel the plan first.',
+            in_array($restaurant->id, array_merge(...array_values(\App\Http\Controllers\Public\VenueSiteController::DEMO_VENUES)), true) => 'shows the website templates.',
+            \App\Support\DemoReset::has($restaurant) => 'is a demo. Stop the demo first (Change).',
+            $restaurant->id === 30 => 'is the channel manager’s test property.',
+            default => null,
+        };
+        if ($why) {
+            return back()->withErrors(['remove' => $restaurant->name . ' can’t be removed: it ' . $why]);
+        }
+        if (trim((string) $request->input('confirm_name')) !== $restaurant->name) {
+            return back()->withErrors(['remove' => 'Type the business’s name exactly to remove it. Nothing was removed.']);
+        }
+        $name = $restaurant->name;
+        try {
+            \Illuminate\Support\Facades\DB::transaction(fn () => $restaurant->delete());
+        } catch (\Throwable $e) {
+            report($e);
+            return back()->withErrors(['remove' => 'Couldn’t remove ' . $name . ': something else still uses it. Nothing was removed.']);
+        }
+        \Illuminate\Support\Facades\Log::info('Admin removed a business', ['id' => $restaurant->id, 'name' => $name, 'by' => $request->user()?->id]);
+        return redirect()->route('admin.index')->with('ok', $name . ' has been removed.');
+    }
 }
