@@ -51,11 +51,12 @@
       $pic = collect((array) $t->photos)->first();
       $from = min((int) $t->price_pence, (int) ($t->weekend_pence ?: $t->price_pence));
       $q = ['type' => $t->id, 'arrival' => $rmArr?->format('Y-m-d'), 'nights' => $rmNights, 'adults' => $rmAdults, 'children' => $rmKids];
+      $view = $rmPage . '?' . http_build_query(['view' => $t->id, 'adults' => $rmAdults, 'children' => $rmKids]);
     @endphp
     <article class="nr-card {{ $rmArr && ! $hit ? 'nr-off' : '' }}">
-      @if ($pic)<img src="{{ \App\Support\SiteBuilder::photoUrl($pic) }}" alt="" loading="lazy">@elseif ($fallbackPhoto)<img src="{{ $fallbackPhoto }}" alt="" loading="lazy">@endif
+      <a href="{{ $view }}" class="nr-pic">@if ($pic)<img src="{{ \App\Support\SiteBuilder::photoUrl($pic) }}" alt="{{ $t->name }}" loading="lazy">@elseif ($fallbackPhoto)<img src="{{ $fallbackPhoto }}" alt="{{ $t->name }}" loading="lazy">@endif</a>
       <div class="nr-body">
-        <h3>{{ $t->name }}</h3>
+        <h3><a href="{{ $view }}">{{ $t->name }}</a></h3>
         <p class="nr-meta">{{ __('Sleeps :v1', ['v1' => $t->sleeps]) }}@foreach (array_slice((array) $t->amenities, 0, 4) as $am) · {{ __(\App\Models\StayType::AMENITIES[$am] ?? $am) }}@endforeach</p>
         @if ($t->description)<p>{{ \Illuminate\Support\Str::limit(strip_tags((string) $t->description), 170) }}</p>@endif
         <div class="nr-foot">
@@ -72,11 +73,12 @@
                 @foreach ($alts as $o)<a class="btn line" href="{{ $rmPage }}?{{ http_build_query(array_merge($q, ['nights' => $o['nights']])) }}">{{ $o['break'] ?: ($o['nights'] === 1 ? __('1 night') : __(':v1 nights', ['v1' => $o['nights']])) }} · {{ preg_replace('/\.00$/', '', \App\Models\Booking::money((int) $o['total'])) }}</a>@endforeach
               </div>
             @else
-              <span class="nr-price nr-note">{{ $hit && ! empty($hit['quote']['problem']) ? $hit['quote']['problem'] : ($t->sleeps < $rmAdults + $rmKids ? __('Sleeps up to :v1', ['v1' => $t->sleeps]) : __('Not available from this day. Try another date.')) }}</span>
+              <span class="nr-price nr-note">{{ $hit && ! empty($hit['quote']['problem']) ? $hit['quote']['problem'] : ($t->sleeps < $rmAdults + $rmKids ? __('Sleeps up to :v1', ['v1' => $t->sleeps]) : __('Not available from this day.')) }}</span>
+              @if ($t->sleeps >= $rmAdults + $rmKids)<a class="btn line" href="{{ $view }}#dates">{{ __('See available dates') }}</a>@endif
             @endif
           @else
             <span class="nr-price">{{ __('From') }} <b>{{ \App\Models\Booking::money($from) }}</b> {{ __('a night') }}</span>
-            <a class="btn line" href="{{ $rmPage }}#dates" data-pick-dates>{{ __('Check dates') }}</a>
+            <a class="btn line" href="{{ $view }}#dates">{{ __('See dates and prices') }}</a>
           @endif
         </div>
       </div>
@@ -92,7 +94,11 @@
 .nr-bline .btn { padding: 7px 14px; font-size: 13.5px; }
 .nr-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 26px; }
 .nr-card { background: var(--surface); border-radius: min(var(--r), 16px); overflow: hidden; display: flex; flex-direction: column; }
-.nr-card img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+.nr-card img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; display: block; transition: transform .3s; }
+.nr-pic { display: block; overflow: hidden; }
+.nr-pic:hover img { transform: scale(1.03); }
+.nr-body h3 a { color: inherit; text-decoration: none; }
+.nr-body h3 a:hover { text-decoration: underline; }
 .nr-body { padding: 20px 22px 22px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
 .nr-body h3 { margin: 0; font-size: 24px; font-weight: 500; }
 .nr-body p { margin: 0; color: var(--muted); line-height: 1.55; font-size: 15px; }

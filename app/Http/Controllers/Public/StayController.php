@@ -88,7 +88,8 @@ class StayController extends Controller
         foreach ($days as $d => $p) {
             $out[$d] = $p === null ? null : preg_replace('/\.00$/', '', \App\Support\Region::money($p, $restaurant));
         }
-        return response()->json(['days' => $out, 'arrive' => $type && $start->lt($end) ? (object) $this->engine->arrivals($type, $start, $end) : (object) []])->header('Cache-Control', 'no-store');
+        // Public prices and free days: a venue's website on its own domain reads them for its own room pages.
+        return response()->json(['days' => $out, 'arrive' => $type && $start->lt($end) ? (object) $this->engine->arrivals($type, $start, $end) : (object) []])->header('Cache-Control', 'no-store')->header('Access-Control-Allow-Origin', '*');
     }
 
     /** The stays that can start on a date in one type: each departure with its nights and price. */
@@ -103,7 +104,7 @@ class StayController extends Controller
         foreach ($res['options'] as $d => $o) {
             $opts[$d] = ['nights' => $o['nights'], 'total' => preg_replace('/\.00$/', '', \App\Support\Region::money($o['total'], $restaurant)), 'break' => $o['break'], 'gap' => $o['gap']];
         }
-        return response()->json(['options' => (object) $opts, 'note' => $res['note']])->header('Cache-Control', 'no-store');
+        return response()->json(['options' => (object) $opts, 'note' => $res['note']])->header('Cache-Control', 'no-store')->header('Access-Control-Allow-Origin', '*');
     }
 
     /**

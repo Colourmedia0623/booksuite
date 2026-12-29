@@ -644,6 +644,11 @@ p { margin: 0 0 1em; }
         @include('site.partials.nroombook')
       </div></section>
       @break
+    @case('roomview')
+      <section class="sec{{ $cls }}" id="{{ $s['id'] }}"><div class="wrap">
+        @include('site.partials.nroomview')
+      </div></section>
+      @break
     @case('roomcheckout')
       <section class="sec{{ $cls }}" id="{{ $s['id'] }}"><div class="wrap">
         <div class="sec-head">@if ($s['heading'] !== '')<h2>{{ $s['heading'] }}</h2>@endif</div>
