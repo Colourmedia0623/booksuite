@@ -103,8 +103,8 @@
 .shp-card:hover .shp-pic img { transform: scale(1.04); }
 .shp-pic em { position: absolute; top: 10px; left: 10px; background: var(--ink); color: var(--bg); font-style: normal; font-size: 12px; padding: 4px 8px; }
 .shp-card b { font-family: var(--head); font-weight: 500; font-size: 19px; margin-top: 10px; line-height: 1.3; }
-.shp-price { color: var(--muted); margin: 0; }
-.shp-add { align-self: center; margin-top: 4px; border: 1px solid var(--accent); background: transparent; color: var(--accent); padding: 10px 18px; font: inherit; font-size: 12.5px; text-transform: uppercase; letter-spacing: .12em; cursor: pointer; text-decoration: none; border-radius: var(--btn-r, 0); }
+.shp-price { color: var(--muted); margin: 0 0 8px; }
+.shp-add { align-self: center; margin-top: auto; border: 1px solid var(--accent); background: transparent; color: var(--accent); padding: 10px 18px; font: inherit; font-size: 12.5px; text-transform: uppercase; letter-spacing: .12em; cursor: pointer; text-decoration: none; border-radius: var(--btn-r, 0); }
 .shp-add:hover, .shp-add.done { background: var(--accent); color: var(--on-accent); }
 .shp-out { color: var(--muted); font-size: 14px; margin-top: 8px; }
 .shp-pages { display: flex; justify-content: center; gap: 6px; margin-top: 34px; }
