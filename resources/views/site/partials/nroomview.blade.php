@@ -4,7 +4,7 @@
   picking one opens the site's booking step for it.
 --}}
 @php
-  $rvType = $r->stayTypes()->where('active', true)->find((int) request('view'));
+  $rvType = \App\Support\SiteBuilder::stayTypes($r)->find((int) request('view'));
   $rvBack = $bookingUrl('stay') ?? '#';
   $rvAdults = max(1, min(10, (int) request('adults', 2)));
   $rvKids = max(0, min(8, (int) request('children', 0)));

@@ -3,7 +3,7 @@
   shows the price for the stay and "Book", which opens the site's own next page for the guest's details.
 --}}
 @php
-  $rmTypes = $r->stayTypes()->where('active', true)->get();
+  $rmTypes = \App\Support\SiteBuilder::stayTypes($r)->get();
   $rmToday = $r->wallNow()->startOfDay();
   $rmArr = null;
   try { $rmArr = request('arrival') ? \Carbon\CarbonImmutable::createFromFormat('!Y-m-d', (string) request('arrival'), 'UTC') : null; } catch (\Throwable) { $rmArr = null; }

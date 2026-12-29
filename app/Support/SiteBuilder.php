@@ -93,6 +93,18 @@ class SiteBuilder
     /** Paths a site page can't use: BookSuite's own pages on a venue's address. */
     public const RESERVED = ['r', 'b', 'o', 't', 'w', 'p', 'site', 'app', 'login', 'logout', 'register', 'forgot', 'reset-password', 'password', 'admin', 'verify', 'email', 'invite', 'join', 'api', 'storage', 'assets', 'widget', 'widget-js', 'downloads', 'up', 'robots-txt', 'sitemap', 'favicon-ico'];
 
+    /**
+     * The stays a website shows. The Suite demo is a hotel, so it shows its rooms only (no cottages, huts or apartments).
+     */
+    public static function stayTypes(Restaurant $r)
+    {
+        $q = $r->stayTypes()->where('active', true);
+        if (request()->attributes->get('site_rooms_only') && $r->stayTypes()->where('active', true)->where('kind', 'room')->exists()) {
+            $q->where('kind', 'room');
+        }
+        return $q;
+    }
+
     public static function template(array $site): array
     {
         return self::TEMPLATES[$site['template'] ?? 'fresh'] ?? self::TEMPLATES['fresh'];
@@ -159,11 +171,11 @@ class SiteBuilder
         if (self::has($r, 'stays') && ($template === 'suite' || ! $book)) {
             $food = $book;
             $spa = self::has($r, 'leisure');
-            $kinds = $r->stayTypes()->where('active', true)->pluck('kind')->unique()->values()->all();
+            $kinds = self::stayTypes($r)->pluck('kind')->unique()->values()->all();
             $placeWord = count($kinds) === 1 ? (\App\Models\StayType::GROUPS[$kinds[0]] ?? 'Rooms & suites') : ($food ? 'Rooms & suites' : 'Places to stay');
             // Rooms' photos lead; the food photos go with the restaurant; the spa's own photo with the spa.
             // The rooms' own photos (each room type's pictures), so a dining shot filed with the rooms doesn't lead.
-            $typePics = $r->stayTypes()->where('active', true)->get()->flatMap(fn ($t) => (array) $t->photos)->all();
+            $typePics = self::stayTypes($r)->get()->flatMap(fn ($t) => (array) $t->photos)->all();
             $rp = array_values(array_intersect($typePics, $pics)) ?: array_values(array_filter($pics, fn ($x) => str_starts_with($x, 'stays/')));
             $fp = array_values(array_filter($pics, fn ($x) => str_starts_with($x, 'menu/')));
             $op = array_values(array_diff($pics, $rp, $fp));
@@ -332,7 +344,7 @@ class SiteBuilder
     /** What the places to stay are called: "Cottages" when every one is a cottage, "Our rooms" for a hotel, else "Places to stay". */
     public static function placesWord(Restaurant $r): string
     {
-        $kinds = $r->stayTypes()->where('active', true)->pluck('kind')->unique()->values()->all();
+        $kinds = self::stayTypes($r)->pluck('kind')->unique()->values()->all();
         if (count($kinds) === 1 && $kinds[0] !== 'room') {
             return __(\App\Models\StayType::GROUPS[$kinds[0]] ?? 'Places to stay');
         }

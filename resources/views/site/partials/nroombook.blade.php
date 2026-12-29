@@ -5,7 +5,7 @@
   BookSuite makes the booking (and takes any payment on the secure payment page), through this page's address.
 --}}
 @php
-  $rbType = $r->stayTypes()->where('active', true)->find((int) request('type'));
+  $rbType = \App\Support\SiteBuilder::stayTypes($r)->find((int) request('type'));
   $rbArr = null;
   try { $rbArr = \Carbon\CarbonImmutable::createFromFormat('!Y-m-d', (string) request('arrival'), 'UTC'); } catch (\Throwable) { $rbArr = null; }
   $rbNights = max(1, min(30, (int) request('nights', 2)));
