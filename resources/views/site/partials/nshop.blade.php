@@ -23,7 +23,7 @@
       ->when($fC, fn ($c) => $c->filter(fn ($i) => in_array($fC, $i->cols, true)))
       ->when($fQ !== '', fn ($c) => $c->filter(fn ($i) => str_contains(mb_strtolower($i->name . ' ' . $i->description), mb_strtolower($fQ))))
       ->when($fP !== '', fn ($c) => $c->filter(function ($i) use ($fP) { $p = (int) $i->price_pence; return match ($fP) { 'u15' => $p < 1500, '15-25' => $p >= 1500 && $p <= 2500, '25-50' => $p > 2500 && $p <= 5000, 'o50' => $p > 5000, default => true }; }));
-  $list = match ($fS) { 'low' => $list->sortBy('price_pence'), 'high' => $list->sortByDesc('price_pence'), 'az' => $list->sortBy(fn ($i) => mb_strtolower($i->name)), default => $list }->values();
+  $list = (match ($fS) { 'low' => $list->sortBy('price_pence'), 'high' => $list->sortByDesc('price_pence'), 'az' => $list->sortBy(fn ($i) => mb_strtolower($i->name)), default => $list })->values();
   $per = 15; $pages = max(1, (int) ceil($list->count() / $per)); $pg = max(1, min($pages, (int) request('page', 1)));
   $shown = $list->slice(($pg - 1) * $per, $per)->values();
   $here = $bookingUrl('shop') ?? '#';
