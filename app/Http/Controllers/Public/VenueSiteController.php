@@ -132,15 +132,22 @@ class VenueSiteController extends Controller
     }
 
     /** Demo businesses that show off each template, best fit first. */
+    /** Demo businesses found by their address (made after the others). */
+    public const DEMO_SLUGS = ['salon' => 'wren-rose-hair'];
+
     public const DEMO_VENUES = [
         'fresh' => [17, 8, 16], 'bistro' => [17, 8, 16], 'garden' => [8, 16, 17], 'night' => [17, 8, 16], 'kitchen' => [57, 8, 17, 16],
-        'studio' => [17, 8, 16], 'atelier' => [17, 8, 16], 'suite' => [8, 16, 17], 'bold' => [16, 17, 8],
+        'studio' => [17, 8, 16], 'atelier' => [17, 8, 16], 'suite' => [8, 16, 17], 'bold' => [16, 17, 8], 'salon' => [8, 17, 16],
     ];
 
     /** The demo business for a template: the first on its list with enough photos already in BookSuite to show it off. */
     public static function demoVenue(string $template): ?Restaurant
     {
         static $cache = [];
+        if (isset(self::DEMO_SLUGS[$template])) {
+            $byslug = Restaurant::where('slug', self::DEMO_SLUGS[$template])->first();
+            if ($byslug) { return $byslug; }
+        }
         foreach (self::DEMO_VENUES[$template] ?? [] as $id) {
             $cache[$id] ??= ($r = Restaurant::find($id)) && count(SiteBuilder::library($r)) >= 4 ? $r : false;
             if ($cache[$id]) {
@@ -218,6 +225,10 @@ class VenueSiteController extends Controller
         $hotel = SiteBuilder::has($r, 'stays') && ($template === 'suite' || ! $r->takesTables());
         $kinds = $hotel ? SiteBuilder::stayTypes($r)->pluck('kind')->unique()->values()->all() : [];
         $stayLabel = count($kinds) === 1 && ($kinds[0] ?? '') !== 'room' ? (\App\Models\StayType::GROUPS[$kinds[0]] ?? 'Rooms') : ($r->takesTables() ? 'Rooms' : 'Places to stay');
+        // A salon (all appointments): book, the shop, gift vouchers, contact; the header button books.
+        if (SiteBuilder::salonOnly($r)) {
+            $keys = ['shop' => 'Shop', 'vouchers' => 'Gift vouchers', 'contact' => 'Contact'];
+        } else
         $keys = $hotel ? array_filter(['stay' => $stayLabel, 'packages' => 'Packages', 'spa' => 'Spa', 'menu' => $r->takesTables() ? 'Restaurant' : null, 'vouchers' => 'Gift vouchers', 'contact' => 'Contact'])
             : array_combine($k5 = ['menu', 'order', 'vouchers', 'groups', 'contact'], array_map(fn ($k) => SiteBuilder::BUTTONS[$k], $k5)); // "Book a table" is the button in the header
         foreach ($keys as $k => $label) {

@@ -8,6 +8,9 @@
   $spAreas = $r->allows('leisure') ? array_values(array_filter(\App\Support\Leisure::enabled($r), fn ($k) => ! in_array($k, $spOff, true))) : [];
   $spPage = $bookingUrl('spa') ?? '#';
   $spLimit = $limit ?? null;
+  // One area only (a hair salon): its services as a list, not a single area card; the limit caps how many show.
+  $spCap = $spLimit && count($spAreas) === 1 ? $spLimit : null;
+  if ($spCap) { $spLimit = null; }
   $spPhotos = (array) ($r->setting('leisure_photos') ?: []);
 @endphp
 @if ($spLimit)
@@ -24,10 +27,10 @@
 @else
   @if (count($spAreas) > 1)<div class="fm-tabs sp-jump">@foreach ($spAreas as $ak)<a href="#area-{{ $ak }}" class="sp-tab">{{ __(\App\Support\Leisure::area($r, $ak)['name']) }}</a>@endforeach</div>@endif
   @foreach ($spAreas as $ak)
-    @php $A = \App\Support\Leisure::area($r, $ak); $svcs = $r->spaServices()->where('area', $ak)->where('active', true)->orderBy('category')->orderBy('sort')->orderBy('name')->get(); @endphp
+    @php $A = \App\Support\Leisure::area($r, $ak); $svcs = $r->spaServices()->where('area', $ak)->where('active', true)->orderBy('category')->orderBy('sort')->orderBy('name')->get(); $spMore = $spCap && $svcs->count() > $spCap; if ($spCap) { $svcs = $svcs->take($spCap); } @endphp
     @continue($svcs->isEmpty())
     <div class="fm-sec" id="area-{{ $ak }}">
-      <h3>{{ __($A['name']) }}</h3>
+      @unless ($spCap)<h3>{{ __($A['name']) }}</h3>@endunless
       <div class="fm-grid">
         @foreach ($svcs as $sv)
           <article class="fm-item">
@@ -40,6 +43,7 @@
           </article>
         @endforeach
       </div>
+      @if ($spMore)<p style="margin-top:18px"><a class="btn line" href="{{ $spPage }}">{{ __('See all services') }}</a></p>@endif
     </div>
   @endforeach
   @if (! $spAreas)<p class="lead">{{ __('Nothing to book online just now.') }}</p>@endif

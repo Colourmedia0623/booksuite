@@ -11,7 +11,7 @@
   $head = MenuPrint::FONTS[$headKey][1] ?? MenuPrint::FONTS['jakarta'][1];
   $body = MenuPrint::FONTS[$bodyKey][1] ?? MenuPrint::FONTS['jakarta'][1];
   $needScript = collect($page['sections'])->contains(fn ($x) => $x['type'] === 'sign' && $x['on'] && ($x['photo'] ?? '') === '');
-  $webFonts = array_values(array_filter(array_unique([MenuPrint::WEB_FONTS[$headKey] ?? null, MenuPrint::WEB_FONTS[$bodyKey] ?? null, $needScript ? MenuPrint::WEB_FONTS['greatvibes'] : null])));
+  $webFonts = array_values(array_filter(array_unique([MenuPrint::WEB_FONTS[$headKey] ?? null, MenuPrint::WEB_FONTS[$bodyKey] ?? null, ($needScript || ! empty($t['script'])) ? MenuPrint::WEB_FONTS['greatvibes'] : null])));
   $heroStyle = $site['hero'] ?: $t['hero'];
   $barHead = ($t['header'] ?? '') === 'bar';
   $panels = ! empty($t['panels']);
@@ -66,7 +66,7 @@
   $navPages = array_values(array_filter($site['pages'], fn ($p) => $p['nav']));
   // The header's button: a hotel (Suite with rooms) books stays; otherwise a table, then a stay, then ordering.
   $hotelSite = ($site['template'] ?? '') === 'suite' && SB::has($r, 'stays');
-  $cta = $hotelSite ? ['stay', __('Book a stay')] : ($r->takesTables() ? ['book', __('Book a table')] : (SB::has($r, 'stays') ? ['stay', __('Book a stay')] : (SB::has($r, 'ordering') ? ['order', __('Order online')] : null)));
+  $cta = $hotelSite ? ['stay', __('Book a stay')] : (SB::salonOnly($r) ? ['spa', SB::label($r, 'spa')] : null) ?? ($r->takesTables() ? ['book', __('Book a table')] : (SB::has($r, 'stays') ? ['stay', __('Book a stay')] : (SB::has($r, 'ordering') ? ['order', __('Order online')] : null)));
   // The header button already goes there: no menu link to the same booking page as well.
   if ($cta) { $navPages = array_values(array_filter($navPages, fn ($p) => ($p['link'] ?? null) !== $cta[0] || $p['title'] !== $cta[1])); }
   $title = $page['slug'] === '' ? ($site['seo_title'] ?: $r->name) : $page['title'] . ' · ' . $r->name;
@@ -362,6 +362,16 @@ p { margin: 0 0 1em; }
 .sh.over .btn { background: #fff; color: #000; border-color: #fff; text-transform: uppercase; letter-spacing: .12em; font-size: 12px; }
 .sh.over .sh-menu { color: #fff; border-color: rgba(255,255,255,.5); }
 @media (max-width: 760px) { .sh.over nav { background: rgba(0,0,0,.85); } }
+/* Salon: blush and ivory, a script word over each heading, coral outline buttons */
+.t-salon h1, .t-salon h2, .t-salon h3 { font-weight: 400; letter-spacing: 0; }
+.t-salon .kicker { font-family: "Great Vibes", cursive; text-transform: none; letter-spacing: 0; font-size: 34px; font-weight: 400; line-height: 1.1; color: var(--accent); margin-bottom: 4px; }
+.t-salon .hero-photo .kicker, .t-salon .hero-band .kicker { color: inherit; opacity: 1; }
+.t-salon .btn { background: transparent; color: var(--accent); border: 1px solid var(--accent); text-transform: uppercase; letter-spacing: .16em; font-size: 12px; padding: 15px 30px; }
+.t-salon .btn:hover { background: var(--accent); color: var(--on-accent); }
+.t-salon .sh .btn, .t-salon .sp-go, .t-salon .pk-book { background: var(--accent); color: var(--on-accent); }
+.t-salon .sec-head { text-align: center; } .t-salon .sec-head p { margin-left: auto; margin-right: auto; }
+.t-salon .hero-split { background: var(--surface); }
+.t-salon .fm-sec h3 { text-align: center; }
 .t-suite h1 { font-weight: 400; letter-spacing: 0; }
 .t-suite .hero-photo { align-items: center; text-align: center; }
 .t-suite .hero-photo .wrap { padding: 140px 0 90px; }
@@ -518,7 +528,7 @@ p { margin: 0 0 1em; }
         <div class="wrap">
           <div>{!! $kick($s) !!}@if ($s['heading'] !== '')<h1>{{ $s['heading'] }}</h1>@endif
             @if ($s['text'] !== '')<div class="lead">{!! $para($s['text']) !!}</div>@endif
-            @if ($s['buttons'])<div class="btns">@foreach ($s['buttons'] as $b)@if ($u = $go($b))<a class="btn" href="{{ $u }}">{{ __(SB::BUTTONS[$b]) }}</a>@endif @endforeach</div>@endif</div>
+            @if ($s['buttons'])<div class="btns">@foreach ($s['buttons'] as $b)@if ($u = $go($b))<a class="btn" href="{{ $u }}">{{ SB::label($r, $b) }}</a>@endif @endforeach</div>@endif</div>
           <div class="plates">@forelse (array_slice($plates, 0, 2) as $pp)<img src="{{ SB::photoUrl($pp) }}" alt="" @if ($loop->first) fetchpriority="high" @else loading="lazy" @endif>@empty @if ($fallbackPhoto)<img src="{{ $fallbackPhoto }}" alt="">@endif @endforelse</div>
         </div>
       </section>
@@ -535,7 +545,7 @@ p { margin: 0 0 1em; }
             {!! $kick($s) !!}
             @if ($s['heading'] !== '')<h1>{{ $s['heading'] }}</h1>@endif
             @if ($s['text'] !== '')<div class="lead">{!! $para($s['text']) !!}</div>@endif
-            @if ($s['buttons'])<div class="btns">@foreach ($s['buttons'] as $bi => $b)@if ($u = $go($b))<a class="btn{{ $bi ? ' line' : '' }}" href="{{ $u }}">{{ __(SB::BUTTONS[$b]) }}</a>@endif @endforeach</div>@endif
+            @if ($s['buttons'])<div class="btns">@foreach ($s['buttons'] as $bi => $b)@if ($u = $go($b))<a class="btn{{ $bi ? ' line' : '' }}" href="{{ $u }}">{{ SB::label($r, $b) }}</a>@endif @endforeach</div>@endif
           </div>
           @if ($hs === 'split' && $hp)<div class="pic"><img src="{{ $hp }}" alt="" fetchpriority="high"></div>@endif
         </div>
@@ -672,6 +682,12 @@ p { margin: 0 0 1em; }
     @case('packageview')
       <section class="sec{{ $cls }}" id="{{ $s['id'] }}"><div class="wrap">
         @include('site.partials.npackageview')
+      </div></section>
+      @break
+    @case('products')
+      <section class="sec{{ $cls }}" id="{{ $s['id'] }}"><div class="wrap">
+        <div class="sec-head">{!! $kick($s) !!}@if ($s['heading'] !== '')<h2>{{ $s['heading'] }}</h2>@endif @if ($s['text'] !== '')<p>{{ $s['text'] }}</p>@endif</div>
+        @include('site.partials.nproducts', ['limit' => $s['count'] ?? 8])
       </div></section>
       @break
     @case('spacheckout')

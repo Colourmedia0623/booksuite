@@ -24,6 +24,7 @@ class SiteBuilder
         'studio' => ['name' => 'Studio', 'blurb' => 'White and charcoal, spaced capitals, full-height photo', 'bg' => '#ffffff', 'surface' => '#ebebeb', 'ink' => '#333333', 'muted' => '#717171', 'accent' => '#333333', 'head' => 'opensans', 'body' => 'opensans', 'radius' => 0, 'hero' => 'photo', 'caps' => true],
         'atelier' => ['name' => 'Atelier', 'blurb' => 'White, display capitals, a side rail and round plates', 'bg' => '#ffffff', 'surface' => '#fbf9f9', 'ink' => '#1f1f1f', 'muted' => '#5d5d5d', 'accent' => '#1e1e1e', 'head' => 'philosopher', 'body' => 'arimo', 'radius' => 0, 'hero' => 'round', 'header' => 'side', 'upper' => true, 'watermark' => true, 'footer' => 'dark'],
         'suite' => ['name' => 'Suite', 'blurb' => 'Soft serif over full-screen photos, sand panels', 'bg' => '#ffffff', 'surface' => '#f7f4f0', 'ink' => '#000000', 'muted' => '#5d5d5d', 'accent' => '#000000', 'head' => 'cormorant', 'body' => 'dmsans', 'radius' => 0, 'hero' => 'photo', 'header' => 'overlay', 'panel' => '#e6e0d9', 'tall' => true],
+        'salon' => ['name' => 'Salon', 'blurb' => 'Blush and ivory, soft serif, script touches, coral outlines', 'bg' => '#fbf8f6', 'surface' => '#f6ece7', 'ink' => '#2f2724', 'muted' => '#6f625d', 'accent' => '#c96f4f', 'head' => 'cormorant', 'body' => 'dmsans', 'radius' => 0, 'hero' => 'split', 'script' => true, 'btn_radius' => 0],
         'bold' => ['name' => 'Bold', 'blurb' => 'Your colour, big type', 'bg' => '#ffffff', 'surface' => '#f2f2ef', 'ink' => '#111111', 'muted' => '#555555', 'accent' => 'brand', 'head' => 'montserrat', 'body' => 'helvetica', 'radius' => 0, 'hero' => 'band'],
     ];
 
@@ -50,6 +51,7 @@ class SiteBuilder
         'form' => ['label' => 'Message form', 'fields' => ['kicker', 'heading', 'text'], 'icon' => 'mail'],
         'groups' => ['label' => 'Group and party enquiry', 'fields' => ['kicker', 'heading', 'text'], 'icon' => 'users'],
         'rooms' => ['label' => 'Rooms', 'fields' => ['kicker', 'heading', 'text', 'count'], 'icon' => 'bed', 'needs' => 'stays'],
+        'products' => ['label' => 'Products from the shop', 'fields' => ['kicker', 'heading', 'text', 'count'], 'icon' => 'bag', 'needs' => 'shop'],
         'packages' => ['label' => 'Packages', 'fields' => ['kicker', 'heading', 'text', 'count'], 'icon' => 'gift', 'needs' => 'packages'],
         'spa' => ['label' => 'Spa and leisure', 'fields' => ['kicker', 'heading', 'text', 'count'], 'icon' => 'heart', 'needs' => 'leisure'],
         'booking' => ['label' => 'Book a table', 'fields' => ['kicker', 'heading', 'text', 'photo', 'style'], 'icon' => 'calendar', 'needs' => 'tables'],
@@ -79,7 +81,7 @@ class SiteBuilder
     ];
 
     /** Buttons the welcome section can show. */
-    public const BUTTONS = ['book' => 'Book a table', 'stay' => 'Book a stay', 'menu' => 'See the menu', 'order' => 'Order online', 'vouchers' => 'Gift vouchers', 'events' => 'What’s on', 'groups' => 'Groups & parties', 'spa' => 'Spa & leisure', 'packages' => 'Packages', 'contact' => 'Contact us'];
+    public const BUTTONS = ['book' => 'Book a table', 'stay' => 'Book a stay', 'menu' => 'See the menu', 'order' => 'Order online', 'vouchers' => 'Gift vouchers', 'events' => 'What’s on', 'groups' => 'Groups & parties', 'spa' => 'Spa & leisure', 'packages' => 'Packages', 'shop' => 'Shop', 'contact' => 'Contact us'];
 
     /**
      * Pages every template site has for BookSuite's booking pages, in the template's own header and footer:
@@ -122,6 +124,7 @@ class SiteBuilder
             'vouchers' => $r->allows('vouchers'),
             'leisure' => $r->allows('leisure') && (bool) \App\Support\Leisure::enabled($r),
             'packages' => $r->allows('packages') && self::has($r, 'stays') && $r->stayPackages()->where('active', true)->exists(),
+            'shop' => $r->allows('shop') && $r->shops()->where('visible', true)->exists() && $r->menus()->where('kind', 'products')->where('visible', true)->exists(),
             default => true,
         };
     }
@@ -222,6 +225,31 @@ class SiteBuilder
             }
             $hotel[] = $sec('contact', ['heading' => __('Find us'), 'text' => '', 'map' => true, 'photo' => '']);
             return $hotel;
+        }
+        // A salon (all appointments, no tables or rooms): services first, the team, products from the shop.
+        if (self::salonOnly($r)) {
+            $shop = self::has($r, 'shop');
+            $salon = [
+                $sec('hero', ['kicker' => __('Hair studio'), 'heading' => $r->name, 'text' => __('Cuts, colour and styling in a calm, light studio. Book online in a minute.'), 'photo' => $pic(0), 'photos' => array_slice($pics, 0, 3), 'buttons' => array_values(array_filter(['spa', $shop ? 'shop' : 'contact']))]),
+                $sec('text', ['kicker' => __('Welcome'), 'heading' => __('About the studio'), 'text' => __('Tell clients what you love doing, who you are and what a visit feels like.')]),
+                $sec('spa', ['kicker' => __('Our menu'), 'heading' => __('Services and prices'), 'text' => __('Choose a service to see the free times. Book one, or several together.'), 'count' => 12]),
+                $sec('feature', ['kicker' => __('Colour'), 'heading' => __('Colour that suits you'), 'text' => __('Tints, balayage and glossing, mixed for you after a chat about what you want.'), 'photo' => $pic(1), 'side' => 'right', 'label' => self::label($r, 'spa'), 'link' => 'spa']),
+            ];
+            if ($shop) {
+                $salon[] = $sec('products', ['kicker' => __('Take it home'), 'heading' => __('Our favourite products'), 'text' => __('The same care and styling products we use in the studio.'), 'count' => 8]);
+            }
+            $salon[] = $sec('feature', ['kicker' => __('The team'), 'heading' => __('Meet your stylists'), 'text' => __('A few words about the people behind the chair, and what each loves to do.'), 'photo' => $pic(2), 'side' => 'left', 'label' => '', 'link' => '']);
+            $salon[] = $sec('quotes', ['heading' => '', 'photo' => $pic(3), 'style' => 'cards', 'items' => [
+                ['title' => __('Client name'), 'text' => __('Paste a few words a client wrote about their visit.'), 'photo' => '', 'link' => ''],
+                ['title' => __('Client name'), 'text' => __('Another client’s words, with their permission.'), 'photo' => '', 'link' => ''],
+            ]]);
+            $salon[] = $sec('gallery', ['kicker' => '', 'heading' => '', 'photos' => array_slice($pics, 0, 8), 'layout' => 'strip']);
+            if ($r->allows('vouchers')) {
+                $salon[] = $sec('cta', ['kicker' => __('A lovely present'), 'heading' => __('Gift vouchers'), 'text' => __('For any service or product, sent by email.'), 'label' => __('Buy a gift voucher'), 'link' => 'vouchers', 'photo' => '']);
+            }
+            $salon[] = $sec('hours', ['heading' => __('Opening times'), 'lines' => self::hoursLines($r), 'photo' => $pic(4)]);
+            $salon[] = $sec('contact', ['heading' => __('Find us'), 'text' => '', 'map' => true, 'photo' => '']);
+            return $salon;
         }
         $out = [
             $sec('hero', ['kicker' => __('Welcome to'), 'heading' => $r->name, 'text' => __('Seasonal food, made here every day.'), 'photo' => $pic(0), 'photos' => array_slice($pics, 0, 3), 'buttons' => array_values(array_filter([$book ? 'book' : null, 'menu']))]),
@@ -394,7 +422,7 @@ class SiteBuilder
             $step = ['type' => 'checkout', 'kicker' => '', 'heading' => __('Your order'), 'text' => ''];
         }
         if ($step) {
-            return ['slug' => $slug, 'title' => __(self::BUTTONS[$key]), 'nav' => false, 'booking' => $key, 'step' => true, 'sections' => [['id' => 's' . substr(md5($slug), 0, 8), 'on' => true] + $step]];
+            return ['slug' => $slug, 'title' => self::label($r, $key), 'nav' => false, 'booking' => $key, 'step' => true, 'sections' => [['id' => 's' . substr(md5($slug), 0, 8), 'on' => true] + $step]];
         }
         $s = match ($key) {
             'contact' => [
@@ -404,7 +432,8 @@ class SiteBuilder
             ],
             'book' => ['type' => 'booking', 'kicker' => '', 'heading' => __('Book a table'), 'text' => __('Choose a day and time, and we’ll see you soon.'), 'style' => 'inline'],
             'stay' => ['type' => 'rooms', 'kicker' => '', 'heading' => self::placesWord($r), 'text' => __('Choose your dates to see the rooms that are free, and the price for your stay.')],
-            'spa' => ['type' => 'spa', 'kicker' => '', 'heading' => __('Spa and leisure'), 'text' => __('Treatments, sessions and facilities. Choose one to see the free times and book.')],
+            'spa' => self::salonOnly($r) ? ['type' => 'spa', 'kicker' => '', 'heading' => __('Book an appointment'), 'text' => __('Choose a service to see the free times. Book one, or several together.')]
+                : ['type' => 'spa', 'kicker' => '', 'heading' => __('Spa and leisure'), 'text' => __('Treatments, sessions and facilities. Choose one to see the free times and book.')],
             'menu' => ['type' => 'fullmenu', 'kicker' => '', 'heading' => __('Our menu'), 'text' => __('Vegan, vegetarian and gluten-free marked, with every allergen.')],
             'order' => ['type' => 'order', 'kicker' => '', 'heading' => __('Order online'), 'text' => __('Choose your food, then a time to collect it.'), 'style' => 'inline'],
             'vouchers' => ['type' => 'vouchers', 'kicker' => __('The perfect present'), 'heading' => __('Gift vouchers'), 'text' => __('Sent by email, or printed at home.'), 'style' => 'embed'],
@@ -415,7 +444,7 @@ class SiteBuilder
         $list = isset($s['type']) ? [$s] : $s;
         $n = self::normalise($r, ['template' => $site['template'] ?? 'fresh', 'pages' => [['sections' => array_map(fn ($x) => $x + ['on' => true], $list)]]]);
         $sections = $n['pages'][0]['sections'];
-        return $sections ? ['slug' => $slug, 'title' => __(self::BUTTONS[$key]), 'nav' => false, 'booking' => $key, 'sections' => $sections] : null;
+        return $sections ? ['slug' => $slug, 'title' => self::label($r, $key), 'nav' => false, 'booking' => $key, 'sections' => $sections] : null;
     }
 
     /** Cleans a draft from the editor: known fields only, plain text, safe links, photos of this venue. */
@@ -636,9 +665,25 @@ class SiteBuilder
             'events' => $r->allows('events') ? route('public.events', $r) : null,
             'spa' => self::has($r, 'leisure') ? route('public.leisure', $r) : null,
             'packages' => self::has($r, 'packages') ? route('public.packages', $r) : null,
+            'shop' => self::has($r, 'shop') ? route('public.shop', $r) : null,
             'groups' => $r->takesTables() || $r->allows('occasions') || $r->allows('functions') || $r->allows('weddings') ? route('public.groups', $r) : null,
             default => null,
         };
+    }
+
+    /** A business that's all appointments (a hair salon, a beauty room): no tables, no rooms, only Hair & beauty. */
+    public static function salonOnly(Restaurant $r): bool
+    {
+        return ! $r->takesTables() && ! self::has($r, 'stays') && self::has($r, 'leisure') && \App\Support\Leisure::enabled($r) === ['salon'];
+    }
+
+    /** A button's words: "Book an appointment" for a salon's spa page, otherwise the usual. */
+    public static function label(Restaurant $r, string $key): string
+    {
+        if ($key === 'spa' && self::salonOnly($r)) {
+            return __('Book an appointment');
+        }
+        return __(self::BUTTONS[$key] ?? $key);
     }
 
     /** A link to a page of the site: "/contact" on the venue's address, /r/{slug}/site/contact elsewhere. */
