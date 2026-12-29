@@ -661,6 +661,12 @@ p { margin: 0 0 1em; }
         @include('site.partials.nspa', ['limit' => ! empty($page['booking']) ? null : ($s['count'] ?? 8)])
       </div></section>
       @break
+    @case('packages')
+      <section class="sec{{ $cls }}" id="{{ $s['id'] }}"><div class="wrap">
+        <div class="sec-head">{!! $kick($s) !!}@if ($s['heading'] !== '')<h2>{{ $s['heading'] }}</h2>@endif @if ($s['text'] !== '')<p>{{ $s['text'] }}</p>@endif</div>
+        @include('site.partials.npackages', ['limit' => ! empty($page['booking']) ? null : ($s['count'] ?? 3)])
+      </div></section>
+      @break
     @case('spabook')
       <section class="sec{{ $cls }}" id="{{ $s['id'] }}"><div class="wrap">
         <div class="sec-head">@if ($s['heading'] !== '')<h2>{{ $s['heading'] }}</h2>@endif</div>

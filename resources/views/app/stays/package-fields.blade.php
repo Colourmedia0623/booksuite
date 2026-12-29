@@ -19,4 +19,20 @@
 </div>
 <p style="margin:4px 0 6px;font-weight:700;font-size:13.5px">{{ __('Rooms') }} <small class="muted">{{ __('(none ticked: all rooms)') }}</small></p>
 <div class="row" style="gap:12px;flex-wrap:wrap;margin-bottom:10px">@foreach ($types as $t)<label><input type="checkbox" name="type_ids[]" value="{{ $t->id }}" @checked(in_array($t->id, (array) $p->type_ids))> {{ $t->name }}</label>@endforeach</div>
+@if ($r->allows('packages'))
+  <p style="margin:10px 0 6px;font-weight:700;font-size:13.5px">{{ __('Package card') }} <small class="muted">{{ __('(how it shows on your packages page and website)') }}</small></p>
+  <div class="grid-2">
+    <label class="field"><span>{{ __('Ribbon') }}</span><select name="badge"><option value="">{{ __('None') }}</option>@foreach (\App\Models\StayPackage::BADGES as $bk => $bl)<option value="{{ $bk }}" @selected(old('badge', $p->badge) === $bk)>{{ __($bl) }}</option>@endforeach</select></label>
+    <label class="switch" style="align-self:end;margin-bottom:12px"><input type="hidden" name="gift" value="0"><input type="checkbox" name="gift" value="1" @checked(old('gift', $p->gift ?? true))> {{ __('Show “Buy as a gift voucher”') }}</label>
+    <label class="field"><span>{{ __('From price a person') }} <small>{{ __('(optional; empty: worked out from your room prices, for two sharing)') }}</small></span><input type="number" step="0.01" min="0" name="price" value="{{ old('price', $p->price_pence ? number_format($p->price_pence / 100, 2, '.', '') : '') }}"></label>
+    <label class="field"><span>{{ __('Usual price a person') }} <small>{{ __('(optional; shown crossed out, with the saving)') }}</small></span><input type="number" step="0.01" min="0" name="was" value="{{ old('was', $p->was_pence ? number_format($p->was_pence / 100, 2, '.', '') : '') }}"></label>
+  </div>
+  <p class="muted" style="font-size:13px;margin:0 0 6px">{{ __('What’s included lists the nights, breakfast and the extras above by itself. Add anything else here, such as use of the spa or late check-out.') }}</p>
+  @php $pl = array_values((array) old('lines', $p->lines ?? [])); @endphp
+  <div style="display:grid;gap:6px;margin-bottom:12px">
+    @for ($i = 0; $i < max(4, count($pl) + 1) && $i < 8; $i++)
+      <div class="row" style="gap:6px"><select name="lines[{{ $i }}][icon]" style="width:auto" aria-label="{{ __('Picture') }}"><option value="">{{ __('Picture: guess') }}</option>@foreach (\App\Models\StayPackage::ICONS as $ik => $il)<option value="{{ $ik }}" @selected(($pl[$i]['icon'] ?? '') === $ik)>{{ __($il) }}</option>@endforeach</select><input class="input" name="lines[{{ $i }}][text]" maxlength="160" value="{{ $pl[$i]['text'] ?? '' }}" placeholder="{{ $i === 0 ? __('e.g. Use of the spa from 2pm on the day you arrive') : '' }}" style="flex:1"></div>
+    @endfor
+  </div>
+@endif
 <label class="switch" style="margin-bottom:12px"><input type="checkbox" name="active" value="1" @checked($p->active ?? true)> {{ __('On') }}</label>

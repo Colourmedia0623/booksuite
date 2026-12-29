@@ -28,7 +28,7 @@
           @if ($pic)<img src="{{ \App\Support\SiteBuilder::photoUrl($pic) }}" alt="">@endif
           <div class="rc-in">
             <span class="nb-lbl">{{ __('Room :v1', ['v1' => $i + 1]) }}</span>
-            <b>{{ $t->name }}</b>
+            <b>{{ $t->name }}</b>@if ($it['package'] ?? null)<span class="nstep-small">{{ __('Package: :v1', ['v1' => $it['package']->name]) }}</span>@endif
             <span class="nstep-small">{{ $it['arrival']->translatedFormat('D j M') }} – {{ $it['departure']->translatedFormat('D j M Y') }} · {{ (int) $it['d']['nights'] === 1 ? __('1 night') : __(':v1 nights', ['v1' => (int) $it['d']['nights']]) }} · {{ $g }} {{ $g === 1 ? __('guest') : __('guests') }}</span>
             @php $xs = collect($it['quote']['extras'] ?? [])->filter(fn ($x) => ($x['pence'] ?? 0) != 0); @endphp
             @if ($xs->isNotEmpty())<span class="nstep-small">{{ $xs->map(fn ($x) => ($x['qty'] ?? 1) > 1 ? $x['qty'] . ' × ' . $x['name'] : $x['name'])->implode(' · ') }}</span>@endif
@@ -36,7 +36,7 @@
           </div>
           <div class="rc-side">
             <b>{{ $rcMoney((int) $it['quote']['total']) }}</b>
-            <a class="rc-remove" href="{{ $rcBack }}?{{ http_build_query(['type' => $t->id, 'arrival' => $it['arrival']->format('Y-m-d'), 'nights' => (int) $it['d']['nights'], 'adults' => (int) $it['d']['adults'], 'children' => (int) ($it['d']['children'] ?? 0), 'edit' => $i]) }}">{{ __('Edit') }}</a>
+            <a class="rc-remove" href="{{ $rcBack }}?{{ http_build_query(['type' => $t->id, 'arrival' => $it['arrival']->format('Y-m-d'), 'nights' => (int) $it['d']['nights'], 'adults' => (int) $it['d']['adults'], 'children' => (int) ($it['d']['children'] ?? 0), 'edit' => $i] + (! empty($it['d']['package']) ? ['package' => (int) $it['d']['package']] : [])) }}">{{ __('Edit') }}</a>
             <button class="rc-remove" type="submit" form="rc-rm-{{ $i }}">{{ __('Remove') }}</button>
           </div>
         </div>

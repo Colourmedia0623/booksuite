@@ -50,6 +50,7 @@ class SiteBuilder
         'form' => ['label' => 'Message form', 'fields' => ['kicker', 'heading', 'text'], 'icon' => 'mail'],
         'groups' => ['label' => 'Group and party enquiry', 'fields' => ['kicker', 'heading', 'text'], 'icon' => 'users'],
         'rooms' => ['label' => 'Rooms', 'fields' => ['kicker', 'heading', 'text', 'count'], 'icon' => 'bed', 'needs' => 'stays'],
+        'packages' => ['label' => 'Packages', 'fields' => ['kicker', 'heading', 'text', 'count'], 'icon' => 'gift', 'needs' => 'packages'],
         'spa' => ['label' => 'Spa and leisure', 'fields' => ['kicker', 'heading', 'text', 'count'], 'icon' => 'heart', 'needs' => 'leisure'],
         'booking' => ['label' => 'Book a table', 'fields' => ['kicker', 'heading', 'text', 'photo', 'style'], 'icon' => 'calendar', 'needs' => 'tables'],
         'stay' => ['label' => 'Book a stay', 'fields' => ['kicker', 'heading', 'text', 'style'], 'icon' => 'bed', 'needs' => 'stays'],
@@ -78,14 +79,14 @@ class SiteBuilder
     ];
 
     /** Buttons the welcome section can show. */
-    public const BUTTONS = ['book' => 'Book a table', 'stay' => 'Book a stay', 'menu' => 'See the menu', 'order' => 'Order online', 'vouchers' => 'Gift vouchers', 'events' => 'What’s on', 'groups' => 'Groups & parties', 'spa' => 'Spa & leisure', 'contact' => 'Contact us'];
+    public const BUTTONS = ['book' => 'Book a table', 'stay' => 'Book a stay', 'menu' => 'See the menu', 'order' => 'Order online', 'vouchers' => 'Gift vouchers', 'events' => 'What’s on', 'groups' => 'Groups & parties', 'spa' => 'Spa & leisure', 'packages' => 'Packages', 'contact' => 'Contact us'];
 
     /**
      * Pages every template site has for BookSuite's booking pages, in the template's own header and footer:
      * path => what it shows. A page of the venue's own at the same path comes first. BookSuite's standard pages
      * (/r/{venue}/menu and the rest) keep their own looks, for businesses that don't use a template.
      */
-    public const BOOKING_PAGES = ['book-a-table' => 'book', 'rooms' => 'stay', 'our-menu' => 'menu', 'order-online' => 'order', 'gift-vouchers' => 'vouchers', 'whats-on' => 'events', 'groups-and-parties' => 'groups', 'spa-and-leisure' => 'spa', 'contact' => 'contact'];
+    public const BOOKING_PAGES = ['book-a-table' => 'book', 'rooms' => 'stay', 'our-menu' => 'menu', 'order-online' => 'order', 'gift-vouchers' => 'vouchers', 'whats-on' => 'events', 'groups-and-parties' => 'groups', 'spa-and-leisure' => 'spa', 'packages' => 'packages', 'contact' => 'contact'];
 
     /** Fonts on offer (keys of MenuPrint::FONTS). */
     public const FONTS = ['jakarta', 'montserrat', 'helvetica', 'avenir', 'futura', 'opensans', 'arimo', 'dmsans', 'overlock', 'philosopher', 'playfair', 'cormorant', 'didot', 'georgia', 'garamond', 'palatino', 'kalam'];
@@ -120,6 +121,7 @@ class SiteBuilder
             'ordering' => $r->allows('ordering') && ($r->setting('collection_on') || $r->setting('delivery_on')),
             'vouchers' => $r->allows('vouchers'),
             'leisure' => $r->allows('leisure') && (bool) \App\Support\Leisure::enabled($r),
+            'packages' => $r->allows('packages') && self::has($r, 'stays') && $r->stayPackages()->where('active', true)->exists(),
             default => true,
         };
     }
@@ -191,6 +193,9 @@ class SiteBuilder
                 $sec('text', ['kicker' => __('A warm welcome'), 'heading' => $food ? __('About the hotel') : __('About us'), 'text' => $food ? __('Tell guests what makes a stay here special: the setting, the rooms, the people and the little touches.') : __('Tell guests what makes a stay here special: the setting, the views, what’s nearby and the little touches.')]),
                 $sec('rooms', ['kicker' => __('Stay'), 'heading' => __($placeWord), 'text' => __('Each one is different. Choose your dates to see what’s free and the price for your stay.'), 'count' => 3]),
             ];
+            if (self::has($r, 'packages')) {
+                $hotel[] = $sec('packages', ['kicker' => __('Breaks'), 'heading' => __('Packages'), 'text' => __('Everything in one price. Choose a package, then your dates.'), 'count' => 3]);
+            }
             if (self::has($r, 'leisure')) {
                 $hotel[] = $sec('feature', ['kicker' => __('Relax'), 'heading' => __('The spa'), 'text' => __('Treatments, a pool and time to unwind. Book a treatment, or a day in the spa, for yourself or as a gift.'), 'photo' => $spaPic, 'side' => 'right', 'label' => __('Spa and leisure'), 'link' => 'spa']);
                 $hotel[] = $sec('spa', ['kicker' => __('Facilities'), 'heading' => __('Spa, leisure and activities'), 'text' => '', 'count' => 8]);
@@ -400,6 +405,7 @@ class SiteBuilder
             'order' => ['type' => 'order', 'kicker' => '', 'heading' => __('Order online'), 'text' => __('Choose your food, then a time to collect it.'), 'style' => 'inline'],
             'vouchers' => ['type' => 'vouchers', 'kicker' => __('The perfect present'), 'heading' => __('Gift vouchers'), 'text' => __('Sent by email, or printed at home.'), 'style' => 'embed'],
             'events' => ['type' => 'events', 'heading' => __('What’s on'), 'text' => ''],
+            'packages' => ['type' => 'packages', 'kicker' => '', 'heading' => __('Packages'), 'text' => __('Breaks with everything in one price. Choose a package, then your dates.')],
             'groups' => ['type' => 'groups', 'kicker' => '', 'heading' => __('Groups and parties'), 'text' => __('Birthdays, get-togethers, private dining and more. Tell us what you have in mind and we’ll come back to you with ideas and prices.')],
         };
         $list = isset($s['type']) ? [$s] : $s;
@@ -625,6 +631,7 @@ class SiteBuilder
             'vouchers' => $r->allows('vouchers') ? route('public.vouchers', $r) : null,
             'events' => $r->allows('events') ? route('public.events', $r) : null,
             'spa' => self::has($r, 'leisure') ? route('public.leisure', $r) : null,
+            'packages' => self::has($r, 'packages') ? route('public.packages', $r) : null,
             'groups' => $r->takesTables() || $r->allows('occasions') || $r->allows('functions') || $r->allows('weddings') ? route('public.groups', $r) : null,
             default => null,
         };

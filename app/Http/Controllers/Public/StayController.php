@@ -111,6 +111,18 @@ class StayController extends Controller
      * The property index: every property, filtered by dates (with flexible dates and a choice of nights), guests,
      * bedrooms, dogs, area and facilities, with the price for the dates chosen, as a list or a map.
      */
+    /** The packages page (Packages module): every package on a card, to book or to buy as a gift voucher. */
+    public function packages(Request $request, Restaurant $restaurant)
+    {
+        abort_unless($restaurant->allows('packages') && $restaurant->allows('stays'), 404);
+        $today = $restaurant->wallNow()->startOfDay();
+        $packages = $this->open($restaurant) ? $restaurant->stayPackages()->where('active', true)->orderBy('sort')->orderBy('id')->get()
+            ->filter(fn ($p) => ! $p->stay_to || $p->stay_to->gte($today))->values() : collect();
+        $embed = $this->embed($request);
+        return $this->framed(response()->view('public.packages', ['r' => $restaurant, 'packages' => $packages, 'embed' => $embed,
+            'giftOn' => $restaurant->showsVouchers()]), $embed);
+    }
+
     public function properties(Request $request, Restaurant $restaurant)
     {
         abort_unless($restaurant->allows('lets'), 404);

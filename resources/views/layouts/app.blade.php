@@ -90,6 +90,7 @@
             <a class="{{ $is('app.stays.offers') }}" href="{{ route('app.stays.offers', $r) }}">@include('partials.icon', ['name' => 'gift']) {{ __('Offers & packages') }}</a>
           @endif
           <a href="{{ route('public.stay.search', $r) }}" target="_blank" rel="noopener">@include('partials.icon', ['name' => 'globe']) {{ __('Room booking page') }}</a>
+          @if ($r->allows('packages'))<a href="{{ route('public.packages', $r) }}" target="_blank" rel="noopener">@include('partials.icon', ['name' => 'gift']) {{ __('Packages page') }}</a>@endif
           @if ($mgr)<a href="{{ route('app.settings.widget', $r) }}#rooms">@include('partials.icon', ['name' => 'code']) {{ __('On your website') }}</a>@endif
         @endif
         @if ($r->allows('functions'))

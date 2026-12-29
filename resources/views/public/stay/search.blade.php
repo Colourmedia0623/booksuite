@@ -28,7 +28,7 @@
   <form method="get" action="{{ route('public.stay.search', $r) }}" @if ($datesStep ?? false) data-page="1" @endif class="sbar{{ ($datesStep ?? false) ? ' sbar-page' : '' }}" id="sbar" data-cal="{{ route('public.stay.calendar', $r) }}" data-options="{{ route('public.stay.options', $r) }}" data-weekstart="{{ \App\Support\Region::weekStart($r) }}" data-today="{{ $r->wallNow()->format('Y-m-d') }}" data-last="{{ $r->wallNow()->addDays($ahead)->format('Y-m-d') }}">
     @if ($embed ?? false)<input type="hidden" name="embed" value="1">@endif
     <input type="hidden" name="arrival" value="{{ $arrival?->format('Y-m-d') }}"><input type="hidden" name="nights" value="{{ $nights ?: 2 }}">
-    <input type="hidden" name="adults" value="{{ $adults }}"><input type="hidden" name="children" value="{{ $children }}"><input type="hidden" name="code" value="{{ $code }}">@if ($kind ?? null)<input type="hidden" name="kind" value="{{ $kind }}">@endif
+    <input type="hidden" name="adults" value="{{ $adults }}"><input type="hidden" name="children" value="{{ $children }}"><input type="hidden" name="code" value="{{ $code }}">@if (ctype_digit((string) request('package')))<input type="hidden" name="package" value="{{ (int) request('package') }}">@endif @if ($kind ?? null)<input type="hidden" name="kind" value="{{ $kind }}">@endif
     @if ($types->count() > 1)
       <label class="sbar-type"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M3 20v-8l9-6 9 6v8M9 20v-5h6v5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
         <select name="type" aria-label="{{ __('Room type') }}" onchange="if (this.form.arrival.value) { this.form.submit(); } else if (window.bsCal) { bsCal.reload(); }"><option value="">{{ $heading }}</option>@foreach ($types->filter(fn ($t) => ! ($kind ?? null) || $t->kind === $kind) as $t)<option value="{{ $t->id }}" @selected($only?->id === $t->id)>{{ $t->name }}</option>@endforeach</select></label>
@@ -129,6 +129,8 @@
     </div>
   @else
   <h1 class="sh-h">{{ $only ? $only->name : $heading }}</h1>
+  @php $pkChosen = ctype_digit((string) request('package')) ? $packages->firstWhere('id', (int) request('package')) : null; @endphp
+  @if ($pkChosen)<p class="sh-sub"><b>{{ __('Package: :v1', ['v1' => $pkChosen->name]) }}</b> · {{ $searched ? __('Choose a room to book it with the package.') : __('Choose your dates to see the price.') }}</p>@endif
   @if ($searched)<p class="sh-sub">{{ __(':v1 to :v2 · :v3 :v4 · :v5', ['v1' => ($arrival->format(\App\Support\Region::fmt('D j M'))), 'v2' => ($departure->format(\App\Support\Region::fmt('D j M Y'))), 'v3' => ($nights), 'v4' => ($nights === 1 ? 'night' : 'nights'), 'v5' => ($guestsLabel)]) }}@if ($only) · <a href="{{ route('public.stay.search', [$r, 'arrival' => $arrival->format('Y-m-d'), 'nights' => $nights, 'adults' => $adults, 'children' => $children] + (($embed ?? false) ? ['embed' => 1] : [])) }}">{{ __('See all') }}</a>@endif</p>@endif
 
   <div class="sh-grid">
@@ -136,7 +138,7 @@
     @php
       $t = $c['type']; $hit = $c['hit']; $q = $hit['quote'] ?? null;
       $pics = array_merge((array) $t->photos, $c['units']->flatMap(fn ($u) => (array) $u->photos)->all());
-      $link = fn ($extra = []) => route('public.stay.show', [$r, $t, 'arrival' => $arrival?->format('Y-m-d'), 'nights' => $nights, 'adults' => $adults, 'children' => $children] + ($code ? ['code' => $code] : []) + (($embed ?? false) ? ['embed' => 1] : []) + $extra);
+      $link = fn ($extra = []) => route('public.stay.show', [$r, $t, 'arrival' => $arrival?->format('Y-m-d'), 'nights' => $nights, 'adults' => $adults, 'children' => $children] + ($code ? ['code' => $code] : []) + (($embed ?? false) ? ['embed' => 1] : []) + $extra + (ctype_digit((string) request('package')) ? ['package' => (int) request('package')] : []));
       $ok = $searched && $hit && ! $q['problem'];
     @endphp
     <article class="shc{{ $searched && ! $ok ? ' off' : '' }}">

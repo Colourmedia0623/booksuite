@@ -97,6 +97,10 @@ class PublicPages
             case 'accommodation':
                 $p[] = ['Book a room', route('public.stay.search', $r)];
                 break;
+            case 'packages':
+                $p[] = ['Packages', route('public.packages', $r)];
+                $a[] = ['Your packages', route('app.stays.offers', $r) . '#packages'];
+                break;
             case 'lets':
                 $p[] = ['Search the properties', route('public.properties', $r)];
                 $a[] = ['Website and widgets', route('app.lets.widgets', $r)];

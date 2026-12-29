@@ -3,16 +3,25 @@
   shows the price for the stay and "Book", which opens the site's own next page for the guest's details.
 --}}
 @php
-  $rmTypes = \App\Support\SiteBuilder::stayTypes($r)->get();
+  // A package chosen on the packages page: only the rooms it's for, priced with the package.
+  $rmPkg = $r->allows('packages') && ctype_digit((string) request('package')) ? $r->stayPackages()->where('active', true)->find((int) request('package')) : null;
+  $rmTypes = \App\Support\SiteBuilder::stayTypes($r)->when($rmPkg && $rmPkg->type_ids, fn ($q) => $q->whereIn('id', (array) $rmPkg->type_ids))->get();
   $rmToday = $r->wallNow()->startOfDay();
   $rmArr = null;
   try { $rmArr = request('arrival') ? \Carbon\CarbonImmutable::createFromFormat('!Y-m-d', (string) request('arrival'), 'UTC') : null; } catch (\Throwable) { $rmArr = null; }
   if ($rmArr && $rmArr->lt($rmToday)) { $rmArr = null; }
-  $rmNights = max(1, min(30, (int) request('nights', 2)));
+  $rmNights = max(1, min(30, (int) request('nights', $rmPkg ? max(1, (int) $rmPkg->min_nights) : 2)));
   $rmAdults = max(1, min(10, (int) request('adults', 2)));
   $rmKids = max(0, min(8, (int) request('children', 0)));
   $rmFound = $rmArr && ! ($full ?? false) ? app(\App\Services\StayEngine::class)->search($r, $rmArr, $rmArr->addDays($rmNights), $rmAdults, $rmKids)->keyBy(fn ($x) => $x['type']->id) : collect();
   $rmPage = $bookingUrl('stay') ?? '#';
+  if ($rmPkg && $rmArr) {
+      $rmEngine = app(\App\Services\StayEngine::class);
+      $rmFound = $rmFound->map(function ($x) use ($rmPkg, $rmEngine, $rmArr, $rmNights, $rmAdults, $rmKids) {
+          $q = $rmEngine->packageFits($rmPkg, $x['type'], $rmArr, $rmNights) ? $rmEngine->quote($x['type'], $rmArr, $rmArr->addDays($rmNights), $rmAdults, $rmKids, [], false, 0, ['package' => $rmPkg]) : null;
+          return $q && empty($q['offer']['error']) ? ['quote' => $q] + $x : null;
+      })->filter();
+  }
   $rmLimit = $limit ?? null;
   $rmCards = $rmLimit ? $rmTypes->take($rmLimit) : $rmTypes;
 @endphp
@@ -22,8 +31,10 @@
   <label>{{ __('Nights') }}<select name="nights">@for ($n = 1; $n <= 14; $n++)<option value="{{ $n }}" @selected($n === $rmNights)>{{ $n }} {{ $n === 1 ? __('night') : __('nights') }}</option>@endfor</select></label>
   <label>{{ __('Adults') }}<select name="adults">@for ($n = 1; $n <= 10; $n++)<option value="{{ $n }}" @selected($n === $rmAdults)>{{ $n }}</option>@endfor</select></label>
   <label>{{ __('Children') }}<select name="children">@for ($n = 0; $n <= 8; $n++)<option value="{{ $n }}" @selected($n === $rmKids)>{{ $n }}</option>@endfor</select></label>
+  @if ($rmPkg)<input type="hidden" name="package" value="{{ $rmPkg->id }}">@endif
   <button class="btn">{{ __('Check availability') }}</button>
 </form>
+@if ($rmPkg)<p class="nr-for"><b>{{ __('Package: :v1', ['v1' => $rmPkg->name]) }}</b> · {{ $rmArr ? __('Choose a room to book it with the package.') : __('Choose your dates to see the price.') }}@if ($rmPkg->min_nights > 1) {{ __('Stays of :v1 nights or more.', ['v1' => $rmPkg->min_nights]) }}@endif · <a href="{{ $rmPage }}">{{ __('Rooms without the package') }}</a></p>@endif
 @php
   // Rooms already chosen for this booking (BookSuite's basket, up to six rooms), shown above the cards.
   $rmBasket = collect((array) session('stay_basket.' . $r->id, []))->map(function ($b, $i) use ($r) {
@@ -50,7 +61,7 @@
       $hit = $rmFound->get($t->id);
       $pic = collect((array) $t->photos)->first();
       $from = min((int) $t->price_pence, (int) ($t->weekend_pence ?: $t->price_pence));
-      $q = ['type' => $t->id, 'arrival' => $rmArr?->format('Y-m-d'), 'nights' => $rmNights, 'adults' => $rmAdults, 'children' => $rmKids];
+      $q = ['type' => $t->id, 'arrival' => $rmArr?->format('Y-m-d'), 'nights' => $rmNights, 'adults' => $rmAdults, 'children' => $rmKids] + ($rmPkg ? ['package' => $rmPkg->id] : []);
       $view = $rmPage . '?' . http_build_query(['view' => $t->id, 'adults' => $rmAdults, 'children' => $rmKids]);
     @endphp
     <article class="nr-card {{ $rmArr && ! $hit ? 'nr-off' : '' }}">

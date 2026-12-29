@@ -15,7 +15,11 @@
   $rbNights = max(1, min(30, (int) request('nights', 2)));
   $rbAdults = max(1, min(10, (int) request('adults', 2)));
   $rbKids = max(0, min(8, (int) request('children', 0)));
-  $rbQuote = $rbType && $rbArr ? app(\App\Services\StayEngine::class)->quote($rbType, $rbArr, $rbArr->addDays($rbNights), $rbAdults, $rbKids) : null;
+  // A package (Packages module) chosen on the packages page, or kept from the room being changed.
+  $rbPkgId = request('package', $rbPrev['package'] ?? null);
+  $rbPkg = $r->allows('packages') && ctype_digit((string) $rbPkgId) ? $r->stayPackages()->where('active', true)->find((int) $rbPkgId) : null;
+  $rbQuote = $rbType && $rbArr ? app(\App\Services\StayEngine::class)->quote($rbType, $rbArr, $rbArr->addDays($rbNights), $rbAdults, $rbKids, [], false, 0, $rbPkg ? ['package' => $rbPkg] : []) : null;
+  if ($rbPkg && $rbQuote && ! empty($rbQuote['offer']['error'])) { $rbQuote['problem'] = $rbQuote['offer']['error']; }
   $rbBack = ($bookingUrl('stay') ?? '#') . ($rbArr ? '?' . http_build_query(['arrival' => $rbArr->format('Y-m-d'), 'nights' => $rbNights, 'adults' => $rbAdults, 'children' => $rbKids]) : '');
   $rbPic = $rbType ? collect((array) $rbType->photos)->first() : null;
   // The extras, as on BookSuite's own room page: breakfast, add-ons (marked sold out when their stock has gone),
@@ -55,7 +59,7 @@
   <div class="nstep-sum rb-sum">
     @if ($rbPic)<img src="{{ \App\Support\SiteBuilder::photoUrl($rbPic) }}" alt="">@endif
     <div><span class="nb-lbl">{{ __('Your stay') }}</span>
-      <b>{{ $rbType->name }}</b>
+      <b>{{ $rbType->name }}</b>@if ($rbPkg) <span class="nstep-small">· {{ __('Package: :v1', ['v1' => $rbPkg->name]) }}</span>@endif
       <p class="nstep-small">{{ $rbArr->translatedFormat('D j M') }} – {{ $rbArr->addDays($rbNights)->translatedFormat('D j M Y') }} · {{ $rbNights === 1 ? __('1 night') : __(':v1 nights', ['v1' => $rbNights]) }} · {{ $rbAdults + $rbKids }} {{ ($rbAdults + $rbKids) === 1 ? __('guest') : __('guests') }}@if ($rbQuote && empty($rbQuote['problem'])) · <b>{{ \App\Models\Booking::money((int) $rbQuote['total']) }}</b>@endif</p>
       @if ($rbQuote && ! empty($rbQuote['problem']))<p class="mform-err" style="margin-top:8px">{{ $rbQuote['problem'] }}</p>@endif
     </div>
@@ -68,7 +72,7 @@
   </div>
   <form class="mform" method="post" action="{{ $demo ? route('site.template', [$demo, $page['slug']]) : ($preview ? '#' : \App\Support\SiteBuilder::pageUrl($r, $page['slug'], $onHost)) }}" @if ($preview && ! $demo) onsubmit="event.preventDefault()" @endif>
     @csrf
-    <input type="hidden" name="type" value="{{ $rbType->id }}"><input type="hidden" name="arrival" value="{{ $rbArr->format('Y-m-d') }}"><input type="hidden" name="nights" value="{{ $rbNights }}"><input type="hidden" name="adults" value="{{ $rbAdults }}"><input type="hidden" name="children" value="{{ $rbKids }}"><input type="hidden" name="add_room" value="1">@if ($rbEdit !== null)<input type="hidden" name="edit" value="{{ $rbEdit }}">@endif
+    <input type="hidden" name="type" value="{{ $rbType->id }}"><input type="hidden" name="arrival" value="{{ $rbArr->format('Y-m-d') }}"><input type="hidden" name="nights" value="{{ $rbNights }}"><input type="hidden" name="adults" value="{{ $rbAdults }}"><input type="hidden" name="children" value="{{ $rbKids }}"><input type="hidden" name="add_room" value="1">@if ($rbPkg)<input type="hidden" name="package" value="{{ $rbPkg->id }}">@endif@if ($rbEdit !== null)<input type="hidden" name="edit" value="{{ $rbEdit }}">@endif
     @if ($errors->any())<p class="mform-err" role="alert">{{ $errors->first() }}</p>@endif
     @if (($rbType->breakfast === 'extra' && $rbType->breakfast_pence) || $rbExtras->isNotEmpty() || $rbDine)
       <div class="rb-extras">

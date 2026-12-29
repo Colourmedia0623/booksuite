@@ -24,8 +24,8 @@
   </details>
 </div>
 
-<div class="card">
-  <h2>{{ __('Packages') }}</h2>
+<div class="card" id="packages">
+  <div class="row" style="justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2 style="margin:0">{{ __('Packages') }}</h2>@if ($r->allows('packages'))<a class="btn btn-ghost btn-sm" href="{{ route('public.packages', $r) }}" target="_blank" rel="noopener">{{ __('Packages page') }}</a>@endif</div>
   @forelse ($packages as $p)
     @php $u = $pkgUsed->get($p->id); @endphp
     <details class="unitrow"><summary>@if ($p->photo)<img src="{{ asset('storage/' . $p->photo) }}" alt="" style="width:36px;height:24px;object-fit:cover;border-radius:4px;vertical-align:middle;margin-right:6px">@endif<b>{{ $p->name }}</b>{{ $p->discount ? ' · save ' . rtrim(rtrim(number_format($p->discount, 2), '0'), '.') . '%' : '' }}@if (! $p->active) <span class="badge">{{ __('Off') }}</span>@endif <small class="muted">{{ $u ? '· ' . $u->n . ' booked, ' . $m($u->total) : '' }}</small></summary>

@@ -110,6 +110,7 @@ Route::get('/owner/{token}', [\App\Http\Controllers\Public\OwnerPortalController
 Route::post('/owner/{token}/block', [\App\Http\Controllers\Public\OwnerPortalController::class, 'block'])->where('token', '[A-Za-z0-9]{40,64}')->middleware('throttle:20,10,9c5e2f60')->name('owner.block');
 Route::post('/owner/{token}/block/{block}/delete', [\App\Http\Controllers\Public\OwnerPortalController::class, 'unblock'])->where('token', '[A-Za-z0-9]{40,64}')->whereNumber('block')->middleware('throttle:20,10,721147eb')->name('owner.unblock');
 Route::get('/r/{restaurant}/properties', [\App\Http\Controllers\Public\StayController::class, 'properties'])->name('public.properties');
+Route::get('/r/{restaurant}/packages', [\App\Http\Controllers\Public\StayController::class, 'packages'])->name('public.packages');
 Route::get('/r/{restaurant}/stay/options', [\App\Http\Controllers\Public\StayController::class, 'options'])->middleware('throttle:120,1,bb983489')->name('public.stay.options');
 Route::get('/r/{restaurant}/stay/calendar', [\App\Http\Controllers\Public\StayController::class, 'calendar'])->middleware('throttle:120,1,9429d6ba')->name('public.stay.calendar');
 Route::get('/r/{restaurant}/stay/room/{type}', [\App\Http\Controllers\Public\StayController::class, 'room'])->whereNumber('type')->name('public.stay.room');

@@ -78,10 +78,13 @@ class StayOffersController extends Controller
             'discount' => 'nullable|numeric|min:0|max:90', 'min_nights' => 'nullable|integer|min:1|max:60',
             'stay_from' => 'nullable|date', 'stay_to' => 'nullable|date|after_or_equal:stay_from',
             'photo' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:6144',
+            'badge' => 'nullable|in:' . implode(',', array_keys(StayPackage::BADGES)), 'price' => 'nullable|numeric|min:0|max:100000', 'was' => 'nullable|numeric|min:0|max:100000',
+            'lines' => 'nullable|array|max:8', 'lines.*.icon' => 'nullable|in:' . implode(',', array_keys(StayPackage::ICONS)), 'lines.*.text' => 'nullable|string|max:160',
         ]);
         $valid = $restaurant->stayExtras()->pluck('id')->all();
         $includes = collect($d['includes'] ?? [])->filter(fn ($q, $id) => $q > 0 && in_array((int) $id, $valid, true))->mapWithKeys(fn ($q, $id) => [(int) $id => (int) $q])->all();
-        if (! $includes && ! $request->boolean('breakfast')) {
+        $hasLines = collect($d['lines'] ?? [])->contains(fn ($l) => trim((string) ($l['text'] ?? '')) !== '');
+        if (! $includes && ! $request->boolean('breakfast') && ! $hasLines) {
             return back()->withErrors(['includes' => 'Choose at least one extra (or breakfast) for the package to include.'])->withInput();
         }
         $package ??= new StayPackage();
@@ -91,6 +94,15 @@ class StayOffersController extends Controller
             'min_nights' => max(1, (int) ($d['min_nights'] ?? 1)), 'stay_from' => $d['stay_from'] ?? null, 'stay_to' => $d['stay_to'] ?? null,
             'active' => $request->boolean('active', true),
         ]);
+        // The package card (Packages module).
+        if ($restaurant->allows('packages')) {
+            $package->fill([
+                'badge' => $d['badge'] ?? null, 'gift' => $request->boolean('gift', true),
+                'price_pence' => isset($d['price']) && $d['price'] !== '' && $d['price'] > 0 ? (int) round($d['price'] * 100) : null,
+                'was_pence' => isset($d['was']) && $d['was'] !== '' && $d['was'] > 0 ? (int) round($d['was'] * 100) : null,
+                'lines' => collect($d['lines'] ?? [])->filter(fn ($l) => trim((string) ($l['text'] ?? '')) !== '')->map(fn ($l) => ['icon' => $l['icon'] ?? '', 'text' => trim($l['text'])])->values()->all() ?: null,
+            ]);
+        }
         if (! $package->exists) {
             $package->restaurant_id = $restaurant->id;
         }

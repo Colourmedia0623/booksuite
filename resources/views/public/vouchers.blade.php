@@ -60,7 +60,7 @@ body:has(.vembed) .lang-pick { display: none !important; }
               <label class="vchoice"><input type="radio" name="choice" value="{{ $p }}" @checked((string) $first === (string) $p)><b>{{ \App\Models\Booking::money($p) }}</b><span>{{ __('to spend') }}</span></label>
             @endforeach
             @if ($r->setting('voucher_custom'))
-              <label class="vchoice"><input type="radio" name="choice" value="custom" @checked($first === 'custom')><b>{{ __('Your amount') }}</b><span class="row" style="gap:4px">@cur<input class="input" type="number" name="custom" min="10" max="500" step="1" value="{{ old('custom') }}" style="width:90px;height:36px" aria-label="{{ __('Amount in pounds') }}"></span></label>
+              <label class="vchoice"><input type="radio" name="choice" value="custom" @checked($first === 'custom')><b>{{ __('Your amount') }}</b><span class="row" style="gap:4px">@cur<input class="input" type="number" name="custom" min="10" max="500" step="1" value="{{ old('custom', ctype_digit((string) request('amount')) && (int) request('amount') >= 10 && (int) request('amount') <= 500 ? (int) request('amount') : '') }}" style="width:90px;height:36px" aria-label="{{ __('Amount in pounds') }}"></span></label>
             @endif
           </div>
           <div class="step-title" style="margin-top:20px"><i>2</i> {{ __('Who is it for?') }}</div>
@@ -73,7 +73,7 @@ body:has(.vembed) .lang-pick { display: none !important; }
               <label class="field"><span>{{ __('Their name') }}</span><input name="recipient_name" value="{{ old('recipient_name') }}" maxlength="120"></label>
               <label class="field"><span>{{ __('Their email') }}</span><input type="email" name="recipient_email" value="{{ old('recipient_email') }}" maxlength="190"></label>
             </div>
-            <label class="field"><span>{{ __('Your message') }} <small>{{ __('(optional)') }}</small></span><textarea name="message" rows="2" maxlength="500" placeholder="{{ __('Happy birthday! Have a lovely meal on us.') }}">{{ old('message') }}</textarea></label>
+            <label class="field"><span>{{ __('Your message') }} <small>{{ __('(optional)') }}</small></span><textarea name="message" rows="2" maxlength="500" placeholder="{{ __('Happy birthday! Have a lovely meal on us.') }}">{{ old('message', request('for') ? __('For our :v1 package. Enjoy!', ['v1' => mb_substr((string) request('for'), 0, 80)]) : '') }}</textarea></label>
             <label class="field"><span>{{ __('Send it on') }} <small>{{ __('(leave empty to send straight away)') }}</small></span><input type="date" name="send_on" min="{{ now()->toDateString() }}" value="{{ old('send_on') }}"></label>
           </div>
           <div class="step-title" style="margin-top:12px"><i>3</i> {{ __('Your details') }}</div>

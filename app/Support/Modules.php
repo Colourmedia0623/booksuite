@@ -38,6 +38,8 @@ class Modules
             ['facilities'], ['tennis', 'archery', 'club']],
         'activities' => ['Activities', 'Fishing, bikes, guided walks, paddleboarding and anything else guests can book, with guides and kit.', 'compass',
             ['activities'], ['activities']],
+        'packages' => ['Packages', 'Break packages for rooms and stays: dinner, bed and breakfast, spa breaks and more, on cards with what’s included, a price a person and a ribbon, on a packages page and your website, booked or bought as a gift voucher.', 'gift',
+            ['packages'], []],
         'website' => ['Website', 'Your own website alongside your booking pages: templates, pages and sections you edit, your photos and menu, booking built in, at your BookSuite address or your own domain.', 'browser',
             ['website'], []],
     ];
