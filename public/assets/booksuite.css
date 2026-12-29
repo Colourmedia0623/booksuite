@@ -2513,8 +2513,9 @@ select.fn-st { padding: 7px 12px; font-size: 13px; cursor: pointer; }
 .lt-stats .card { margin: 0; display: flex; flex-direction: column; gap: 4px; } .lt-stats span { font-size: 13px; color: var(--ink-3, #6f7468); } .lt-stats b { font-size: 24px; font-weight: 600; }
 .lt-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
 .lt-card { margin: 0; padding: 0; overflow: hidden; display: flex; flex-direction: column; }
-.lt-img { position: relative; display: block; aspect-ratio: 16 / 10; background: #eeece8; }
-.lt-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.lt-grid > .lt-card { margin: 0 !important; }
+.lt-img { position: relative; display: block; height: 190px; flex: none; overflow: hidden; background: #eeece8; }
+.lt-img img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
 .lt-tag { position: absolute; left: 10px; top: 10px; background: #fff; border-radius: 99px; padding: 3px 10px; font-size: 12px; } .lt-tag.on { background: var(--brand, #2f5d50); color: #fff; }
 .lt-body { padding: 12px 14px 14px; } .lt-body h3 { margin: 0 0 2px; font-size: 16px; } .lt-body h3 a { color: inherit; text-decoration: none; }
 .lt-body .muted { margin: 0 0 8px; font-size: 13px; }
