@@ -17,7 +17,7 @@
   $rmCards = $rmLimit ? $rmTypes->take($rmLimit) : $rmTypes;
 @endphp
 @unless ($rmLimit)
-<form class="bookbar staybar nr-bar" method="get" action="{{ $rmPage }}" @if ($preview) onsubmit="return false" @endif>
+<form class="bookbar staybar nr-bar" id="dates" method="get" action="{{ $rmPage }}" @if ($preview) onsubmit="return false" @endif>
   <label>{{ __('Arriving') }}<input type="date" name="arrival" value="{{ ($rmArr ?? $rmToday)->format('Y-m-d') }}" min="{{ $rmToday->format('Y-m-d') }}" max="{{ $rmToday->addDays(max(30, (int) $r->setting('stays_ahead_days') ?: 365))->format('Y-m-d') }}"></label>
   <label>{{ __('Nights') }}<select name="nights">@for ($n = 1; $n <= 14; $n++)<option value="{{ $n }}" @selected($n === $rmNights)>{{ $n }} {{ $n === 1 ? __('night') : __('nights') }}</option>@endfor</select></label>
   <label>{{ __('Adults') }}<select name="adults">@for ($n = 1; $n <= 10; $n++)<option value="{{ $n }}" @selected($n === $rmAdults)>{{ $n }}</option>@endfor</select></label>
@@ -44,13 +44,21 @@
           @if ($rmArr && $hit && empty($hit['quote']['problem']))
             <span class="nr-price"><b>{{ \App\Models\Booking::money((int) $hit['quote']['total']) }}</b> {{ $rmNights === 1 ? __('for 1 night') : __('for :v1 nights', ['v1' => $rmNights]) }}</span>
             <a class="btn" href="{{ $rmPage }}?{{ http_build_query($q) }}">{{ __('Book') }}</a>
-          @elseif ($rmArr && $hit)
-            <span class="nr-price nr-note">{{ $hit['quote']['problem'] }}</span>
           @elseif ($rmArr)
-            <span class="nr-price nr-note">{{ __('Not available for these dates') }}</span>
+            @php
+              // Not for exactly these nights (a weekend-only cottage, a minimum stay…): the stays that do work from this day.
+              $alts = $t->sleeps >= $rmAdults + $rmKids ? array_slice(app(\App\Services\StayEngine::class)->options($t, $rmArr, $rmAdults, $rmKids)['options'] ?? [], 0, 3, true) : [];
+            @endphp
+            @if ($alts)
+              <div class="nr-alts"><span class="nr-note">{{ __('From :v1 you can stay:', ['v1' => $rmArr->translatedFormat('D j M')]) }}</span>
+                @foreach ($alts as $o)<a class="btn line" href="{{ $rmPage }}?{{ http_build_query(array_merge($q, ['nights' => $o['nights']])) }}">{{ $o['break'] ?: ($o['nights'] === 1 ? __('1 night') : __(':v1 nights', ['v1' => $o['nights']])) }} · {{ preg_replace('/\.00$/', '', \App\Models\Booking::money((int) $o['total'])) }}</a>@endforeach
+              </div>
+            @else
+              <span class="nr-price nr-note">{{ $hit && ! empty($hit['quote']['problem']) ? $hit['quote']['problem'] : ($t->sleeps < $rmAdults + $rmKids ? __('Sleeps up to :v1', ['v1' => $t->sleeps]) : __('Not available from this day. Try another date.')) }}</span>
+            @endif
           @else
             <span class="nr-price">{{ __('From') }} <b>{{ \App\Models\Booking::money($from) }}</b> {{ __('a night') }}</span>
-            <a class="btn line" href="{{ $rmPage }}">{{ __('Check dates') }}</a>
+            <a class="btn line" href="{{ $rmPage }}#dates" data-pick-dates>{{ __('Check dates') }}</a>
           @endif
         </div>
       </div>
@@ -72,6 +80,18 @@
 .nr-price b { font-size: 20px; }
 .nr-note { color: var(--muted); font-size: 14px; }
 .nr-off { opacity: .6; }
+.nr-off:has(.nr-alts) { opacity: 1; }
+.nr-alts { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; width: 100%; }
+.nr-alts .nr-note { width: 100%; }
+.nr-alts .btn { padding: 9px 14px; font-size: 14px; }
 @media (max-width: 860px) { .nr-bar { grid-template-columns: 1fr 1fr; } }
 </style>
+<script>
+// "Check dates": straight to the dates, with the calendar open.
+document.addEventListener('DOMContentLoaded', function () {
+  function openCal() { var bar = document.getElementById('dates'); if (!bar) { return false; } bar.scrollIntoView({ block: 'center' }); setTimeout(function () { var b = bar.querySelector('.bsdate-btn'); if (b) { b.click(); } else { var i = bar.querySelector('input[type=date]'); if (i) { i.focus(); } } }, 350); return true; }
+  document.querySelectorAll('[data-pick-dates]').forEach(function (a) { a.addEventListener('click', function (e) { if (document.getElementById('dates')) { e.preventDefault(); openCal(); } }); });
+  if (location.hash === '#dates') { setTimeout(openCal, 300); }
+});
+</script>
 @endonce
