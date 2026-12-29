@@ -27,6 +27,12 @@
     <label class="field"><span>{{ __('From price a person') }} <small>{{ __('(optional; empty: worked out from your room prices, for two sharing)') }}</small></span><input type="number" step="0.01" min="0" name="price" value="{{ old('price', $p->price_pence ? number_format($p->price_pence / 100, 2, '.', '') : '') }}"></label>
     <label class="field"><span>{{ __('Usual price a person') }} <small>{{ __('(optional; shown crossed out, with the saving)') }}</small></span><input type="number" step="0.01" min="0" name="was" value="{{ old('was', $p->was_pence ? number_format($p->was_pence / 100, 2, '.', '') : '') }}"></label>
   </div>
+  @php $pkSpa = $r->spaServices()->where('active', true)->orderBy('sort')->orderBy('name')->get(); @endphp
+  @if ($pkSpa->isNotEmpty())
+    <p style="margin:10px 0 6px;font-weight:700;font-size:13.5px">{{ __('Treatments guests choose') }} <small class="muted">{{ __('(each guest picks at checkout; their choices go on the booking)') }}</small></p>
+    <label class="field" style="max-width:260px"><span>{{ __('Treatments each guest') }}</span><select name="treatments_each">@for ($n = 0; $n <= 3; $n++)<option value="{{ $n }}" @selected((int) old('treatments_each', $p->treatments_each) === $n)>{{ $n === 0 ? __('None') : $n }}</option>@endfor</select></label>
+    <div class="row" style="gap:6px 14px;flex-wrap:wrap;margin-bottom:12px">@foreach ($pkSpa as $sv)<label><input type="checkbox" name="treatment_ids[]" value="{{ $sv->id }}" @checked(in_array($sv->id, (array) old('treatment_ids', $p->treatment_ids ?? [])))> {{ $sv->name }} <small class="muted">{{ $sv->duration_min }} min</small></label>@endforeach</div>
+  @endif
   <p class="muted" style="font-size:13px;margin:0 0 6px">{{ __('What’s included lists the nights, breakfast and the extras above by itself. Add anything else here, such as use of the spa or late check-out.') }}</p>
   @php $pl = array_values((array) old('lines', $p->lines ?? [])); @endphp
   <div style="display:grid;gap:6px;margin-bottom:12px">

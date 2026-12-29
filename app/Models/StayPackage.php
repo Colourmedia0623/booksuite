@@ -11,7 +11,7 @@ class StayPackage extends Model
 
     protected function casts(): array
     {
-        return ['type_ids' => 'array', 'includes' => 'array', 'lines' => 'array', 'gift' => 'boolean', 'stay_from' => 'immutable_date', 'stay_to' => 'immutable_date', 'active' => 'boolean', 'nonrefundable' => 'boolean', 'breakfast' => 'boolean', 'discount' => 'float'];
+        return ['type_ids' => 'array', 'includes' => 'array', 'lines' => 'array', 'treatment_ids' => 'array', 'gift' => 'boolean', 'stay_from' => 'immutable_date', 'stay_to' => 'immutable_date', 'active' => 'boolean', 'nonrefundable' => 'boolean', 'breakfast' => 'boolean', 'discount' => 'float'];
     }
 
     public function restaurant() { return $this->belongsTo(Restaurant::class); }
@@ -52,6 +52,10 @@ class StayPackage extends Model
             $q = (int) ($this->includes[$x->id] ?? 1);
             $out[] = [self::iconFor($x->name), ($q > 1 ? $q . ' × ' : '') . $x->name];
         }
+        if ($this->treatments_each > 0 && $this->treatmentChoices()->isNotEmpty()) {
+            $mins = $this->treatmentChoices()->pluck('duration_min')->unique();
+            $out[] = ['spa', __('Choose :v1 × :v2 treatment each', ['v1' => (int) $this->treatments_each, 'v2' => $mins->count() === 1 ? $mins->first() . '-minute' : __('spa')])];
+        }
         foreach ((array) $this->lines as $l) {
             $text = trim((string) ($l['text'] ?? ''));
             if ($text !== '') {
@@ -59,6 +63,15 @@ class StayPackage extends Model
             }
         }
         return $out;
+    }
+
+    /** The treatments guests choose from (Packages module), in the venue's order. */
+    public function treatmentChoices()
+    {
+        if (! $this->treatment_ids || ! $this->restaurant) {
+            return collect();
+        }
+        return $this->relationLoaded('choices') ? $this->getRelation('choices') : tap($this->restaurant->spaServices()->where('active', true)->whereIn('id', (array) $this->treatment_ids)->orderBy('sort')->orderBy('name')->get(), fn ($c) => $this->setRelation('choices', $c));
     }
 
     /** What's included, grouped under headings for the details panel and the package page: [heading => [[icon, text]]]. */
@@ -69,7 +82,14 @@ class StayPackage extends Model
         foreach ($this->included() as $line) {
             $out[$names[$line[0]] ?? $names['tick']][] = $line;
         }
-        return array_replace(array_intersect_key(array_flip(array_values($names)), $out), $out);
+        $out = array_replace(array_intersect_key(array_flip(array_values($names)), $out), $out);
+        if ($this->treatments_each > 0 && $this->treatmentChoices()->isNotEmpty()) {
+            $choices = $this->treatmentChoices()->map(fn ($x) => ['spa', $x->name . ' (' . $x->duration_min . ' min)'])->all();
+            $at = array_search(__('Treatments'), array_keys($out), true);
+            $out = $at === false ? $out + [__('Treatment choices') => $choices]
+                : array_slice($out, 0, $at + 1, true) + [__('Treatment choices') => $choices] + array_slice($out, $at + 1, null, true);
+        }
+        return $out;
     }
 
     /** The chips at the top of a card: nights, meals, treatments. */

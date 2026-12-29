@@ -517,7 +517,32 @@ class StayController extends Controller
     public function checkout(Request $request, Restaurant $restaurant, Payments $payments, StayMail $mail)
     {
         abort_unless($this->open($restaurant), 404);
-        $g = $request->validate($this->guestRules() + ['room_names' => 'nullable|array|max:6', 'room_names.*' => 'nullable|string|max:120'], self::MESSAGES);
+        $g = $request->validate($this->guestRules() + ['room_names' => 'nullable|array|max:6', 'room_names.*' => 'nullable|string|max:120',
+            'guests' => 'nullable|array|max:6', 'guests.*' => 'array|max:10', 'guests.*.*.name' => 'nullable|string|max:80', 'guests.*.*.treat' => 'nullable|array|max:3', 'guests.*.*.treat.*' => 'nullable|integer'], self::MESSAGES);
+        // Each guest's name and the treatments they chose for a package: kept on that room's booking for the team.
+        if (! empty($g['guests'])) {
+            $list = (array) session($this->basketKey($restaurant), []);
+            foreach ($list as $i => $raw) {
+                $pkg = ! empty($raw['package']) ? $restaurant->stayPackages()->find((int) $raw['package']) : null;
+                $choices = $pkg ? $pkg->treatmentChoices()->keyBy('id') : collect();
+                $lines = [];
+                foreach ((array) ($g['guests'][$i] ?? []) as $n => $guest) {
+                    $name = trim((string) ($guest['name'] ?? '')) ?: ((int) $n === 0 ? trim((string) ($g['room_names'][$i] ?? '')) : '') ?: 'Guest ' . ((int) $n + 1);
+                    $picked = collect((array) ($guest['treat'] ?? []))->map(fn ($id) => $choices->get((int) $id)?->name)->filter();
+                    if ($pkg && $pkg->treatments_each > 0 && $choices->isNotEmpty() && $picked->count() < $pkg->treatments_each) {
+                        throw ValidationException::withMessages(['guests' => 'Please choose ' . ($pkg->treatments_each === 1 ? 'a treatment' : $pkg->treatments_each . ' treatments') . ' for ' . $name . '.']);
+                    }
+                    $lines[] = $name . ($picked->isNotEmpty() ? ' (' . $picked->implode(', ') . ')' : '');
+                }
+                if ($lines) {
+                    $note = 'Guests' . ($choices->isNotEmpty() ? ' and treatments' : '') . ': ' . implode('; ', $lines);
+                    $kept = collect(preg_split('/\R/', (string) ($raw['requests'] ?? '')))->reject(fn ($l) => str_starts_with($l, 'Guests'))->implode("\n");
+                    $list[$i]['requests'] = mb_substr(trim($kept . "\n" . $note), 0, 1000);
+                }
+            }
+            session([$this->basketKey($restaurant) => $list]);
+        }
+        unset($g['guests']);
         // A name for each room (the website's checkout): who's staying in it.
         if (! empty($g['room_names'])) {
             $list = (array) session($this->basketKey($restaurant), []);

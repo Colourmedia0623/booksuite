@@ -79,11 +79,12 @@ class StayOffersController extends Controller
             'stay_from' => 'nullable|date', 'stay_to' => 'nullable|date|after_or_equal:stay_from',
             'photo' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:6144',
             'badge' => 'nullable|in:' . implode(',', array_keys(StayPackage::BADGES)), 'price' => 'nullable|numeric|min:0|max:100000', 'was' => 'nullable|numeric|min:0|max:100000',
+            'treatments_each' => 'nullable|integer|min:0|max:3', 'treatment_ids' => 'nullable|array|max:40', 'treatment_ids.*' => 'integer',
             'lines' => 'nullable|array|max:8', 'lines.*.icon' => 'nullable|in:' . implode(',', array_keys(StayPackage::ICONS)), 'lines.*.text' => 'nullable|string|max:160',
         ]);
         $valid = $restaurant->stayExtras()->pluck('id')->all();
         $includes = collect($d['includes'] ?? [])->filter(fn ($q, $id) => $q > 0 && in_array((int) $id, $valid, true))->mapWithKeys(fn ($q, $id) => [(int) $id => (int) $q])->all();
-        $hasLines = collect($d['lines'] ?? [])->contains(fn ($l) => trim((string) ($l['text'] ?? '')) !== '');
+        $hasLines = collect($d['lines'] ?? [])->contains(fn ($l) => trim((string) ($l['text'] ?? '')) !== '') || (! empty($d['treatment_ids']) && (int) ($d['treatments_each'] ?? 0) > 0);
         if (! $includes && ! $request->boolean('breakfast') && ! $hasLines) {
             return back()->withErrors(['includes' => 'Choose at least one extra (or breakfast) for the package to include.'])->withInput();
         }
@@ -100,6 +101,8 @@ class StayOffersController extends Controller
                 'badge' => $d['badge'] ?? null, 'gift' => $request->boolean('gift', true),
                 'price_pence' => isset($d['price']) && $d['price'] !== '' && $d['price'] > 0 ? (int) round($d['price'] * 100) : null,
                 'was_pence' => isset($d['was']) && $d['was'] !== '' && $d['was'] > 0 ? (int) round($d['was'] * 100) : null,
+                'treatments_each' => (int) ($d['treatments_each'] ?? 0),
+                'treatment_ids' => array_values(array_intersect(array_map('intval', $d['treatment_ids'] ?? []), $restaurant->spaServices()->pluck('id')->all())) ?: null,
                 'lines' => collect($d['lines'] ?? [])->filter(fn ($l) => trim((string) ($l['text'] ?? '')) !== '')->map(fn ($l) => ['icon' => $l['icon'] ?? '', 'text' => trim($l['text'])])->values()->all() ?: null,
             ]);
         }
