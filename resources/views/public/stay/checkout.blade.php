@@ -14,7 +14,7 @@
   $freeUntil = $cancelDays >= 0 ? collect($items)->min(fn ($i) => $i['arrival'])->subDays($cancelDays)->format(\App\Support\Region::fmt('D j M Y')) : null;
 @endphp
 @unless ($embed ?? false)@include('public.partials.venue-head')@endunless
-<style>.rp-rname { display: grid; gap: 4px; margin-top: 10px; font-size: 14px; } .rp-rname input { padding: 10px 12px; border: 1px solid #e0dbd3; border-radius: 10px; font: inherit; } .rp-bitem > div { min-width: 0; flex: 1; }</style>
+<style>.rp-rname { display: grid; gap: 4px; margin-top: 10px; font-size: 14px; } .rp-rname input { padding: 10px 12px; border: 1px solid #e0dbd3; border-radius: 10px; font: inherit; } .rp-bitem > div { min-width: 0; flex: 1; } .rp-bitem .rc-tlbl small, .rp-rname small { display: inline; } .rp-bitem .rc-guest .rc-name span { font-size: 14px; }</style>
 <div class="rp{{ $embed ? ' embed' : '' }}">
   @if ($r->setting('stays_notice'))<div class="rp-notice">{{ $r->setting('stays_notice') }}</div>@endif
   <div class="rp-wide">

@@ -5,7 +5,9 @@
   Needs: $r, $items (the booking's rooms), $moreAction (where to send it), $moreHidden (extra hidden field name, or null).
 --}}
 @php
-  $mrExtras = $r->stayExtras()->where('active', true)->where('price_pence', '>', 0)->orderBy('sort')->orderBy('id')->get();
+  // Not the extras every room's package already includes.
+  $mrInPkg = collect($items)->map(fn ($it) => array_keys((array) (($it['package'] ?? null)?->includes ?? [])))->reduce(fn ($c, $k) => $c === null ? $k : array_intersect($c, $k));
+  $mrExtras = $r->stayExtras()->where('active', true)->where('price_pence', '>', 0)->whereNotIn('id', array_map('intval', $mrInPkg ?? []))->orderBy('sort')->orderBy('id')->get();
   $mrMoney = fn ($p) => preg_replace('/\.00$/', '', \App\Models\Booking::money((int) $p));
 @endphp
 @if ($mrExtras->isNotEmpty() && count($items))
