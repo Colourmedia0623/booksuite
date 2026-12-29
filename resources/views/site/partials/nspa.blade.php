@@ -27,7 +27,7 @@
 @else
   @if (count($spAreas) > 1)<div class="fm-tabs sp-jump">@foreach ($spAreas as $ak)<a href="#area-{{ $ak }}" class="sp-tab">{{ __(\App\Support\Leisure::area($r, $ak)['name']) }}</a>@endforeach</div>@endif
   @foreach ($spAreas as $ak)
-    @php $A = \App\Support\Leisure::area($r, $ak); $svcs = $r->spaServices()->where('area', $ak)->where('active', true)->orderBy('category')->orderBy('sort')->orderBy('name')->get(); $spMore = $spCap && $svcs->count() > $spCap; if ($spCap) { $svcs = $svcs->take($spCap); } @endphp
+    @php $A = \App\Support\Leisure::area($r, $ak); $svcs = $r->spaServices()->where('area', $ak)->where('active', true)->orderBy('sort')->orderBy('category')->orderBy('name')->get(); $spMore = $spCap && $svcs->count() > $spCap; if ($spCap) { $svcs = $svcs->take($spCap); } @endphp
     @continue($svcs->isEmpty())
     <div class="fm-sec" id="area-{{ $ak }}">
       @unless ($spCap)<h3>{{ __($A['name']) }}</h3>@endunless

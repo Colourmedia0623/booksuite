@@ -369,7 +369,7 @@ p { margin: 0 0 1em; }
 .t-salon .btn { background: transparent; color: var(--accent); border: 1px solid var(--accent); text-transform: uppercase; letter-spacing: .16em; font-size: 12px; padding: 15px 30px; }
 .t-salon .btn:hover { background: var(--accent); color: var(--on-accent); }
 .t-salon .sh .btn, .t-salon .sp-go, .t-salon .pk-book { background: var(--accent); color: var(--on-accent); }
-.t-salon .sec-head { text-align: center; } .t-salon .sec-head p { margin-left: auto; margin-right: auto; }
+.t-salon .sec-head { text-align: center; margin-left: auto; margin-right: auto; } .t-salon .sec-head p { margin-left: auto; margin-right: auto; }
 .t-salon .hero-split { background: var(--surface); }
 .t-salon .fm-sec h3 { text-align: center; }
 .t-suite h1 { font-weight: 400; letter-spacing: 0; }
