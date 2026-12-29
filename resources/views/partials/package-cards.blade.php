@@ -22,7 +22,12 @@
     @php $from = $pk->fromPence(); $was = $pk->was_pence && $from && $pk->was_pence > $from ? (int) $pk->was_pence : null; $gift = $pk->gift ? $giftHref($pk, $from) : null; @endphp
     <article class="pk-card {{ $pk->badge ? 'pk-has-badge' : '' }}">
       @if ($pk->badge && isset(\App\Models\StayPackage::BADGES[$pk->badge]))<div class="pk-badge pk-b-{{ $pk->badge }}">{{ __(\App\Models\StayPackage::BADGES[$pk->badge]) }}</div>@endif
-      @if ($pk->photo)<img class="pk-img" src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($pk->photo) }}" alt="" loading="lazy">@endif
+      @if ($pk->photo)<img class="pk-img" src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($pk->photo) }}" alt="" loading="lazy">
+      @else
+        {{-- No picture yet: a plain panel with the package's main thing (a treatment, a meal, a drink or a night), so every card lines up. --}}
+        @php $lead = collect($pk->included())->pluck(0); $lead = $lead->contains('spa') ? 'spa' : ($lead->contains('meal') ? 'meal' : ($lead->contains('drink') ? 'drink' : 'night')); @endphp
+        <div class="pk-img pk-art pk-art-{{ $lead }}" aria-hidden="true">{!! str_replace(['width="17"', 'height="17"', 'stroke-width="1.7"'], ['width="64"', 'height="64"', 'stroke-width="1.2"'], $pkSvg($lead)) !!}</div>
+      @endif
       <div class="pk-in">
         <h3>{{ $pk->name }}</h3>
         <div class="pk-chips">@foreach ($pk->chips() as [$ic, $txt])<span>{!! $pkSvg($ic) !!}{{ $txt }}</span>@endforeach</div>
@@ -66,6 +71,8 @@
 .pk-b-new { background: #1f5f5b; color: #fff; }
 .pk-b-limited { background: #8e2b2b; color: #fff; }
 .pk-img { width: 100%; height: 190px; object-fit: cover; display: block; }
+.pk-art { display: grid; place-items: center; background: #2f3a44; color: #efe6d8; border-bottom: 34px solid #6b4a33; height: 156px; }
+.pk-art-spa { background: #3d4f4a; } .pk-art-meal { background: #2f3a44; } .pk-art-drink { background: #4a2f3d; } .pk-art-night { background: #2b3550; }
 .pk-in { display: flex; flex-direction: column; gap: 10px; padding: 20px 22px 22px; flex: 1; }
 .pk-in h3 { margin: 0; font-size: 22px; line-height: 1.2; font-weight: 500; color: var(--pk-ink); }
 .pk-chips { display: flex; flex-wrap: wrap; gap: 6px; }
