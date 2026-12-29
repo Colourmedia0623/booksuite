@@ -60,14 +60,6 @@
     @csrf
     <input type="hidden" name="type" value="{{ $rbType->id }}"><input type="hidden" name="arrival" value="{{ $rbArr->format('Y-m-d') }}"><input type="hidden" name="nights" value="{{ $rbNights }}"><input type="hidden" name="adults" value="{{ $rbAdults }}"><input type="hidden" name="children" value="{{ $rbKids }}">
     @if ($errors->any())<p class="mform-err" role="alert">{{ $errors->first() }}</p>@endif
-    <div class="mform-row">
-      <label><span>{{ __('First name') }}</span><input name="first_name" required maxlength="60" autocomplete="given-name" value="{{ old('first_name') }}"></label>
-      <label><span>{{ __('Last name') }}</span><input name="last_name" required maxlength="60" autocomplete="family-name" value="{{ old('last_name') }}"></label>
-    </div>
-    <div class="mform-row">
-      <label><span>{{ __('Email') }}</span><input name="email" type="email" required maxlength="190" autocomplete="email" value="{{ old('email') }}"></label>
-      <label><span>{{ __('Mobile') }}</span><input name="phone" type="tel" required maxlength="40" autocomplete="tel" value="{{ old('phone') }}"></label>
-    </div>
     @if (($rbType->breakfast === 'extra' && $rbType->breakfast_pence) || $rbExtras->isNotEmpty() || $rbDine)
       <div class="rb-extras">
         <h3>{{ __('Enhance your stay') }}</h3>
@@ -106,6 +98,14 @@
         <p class="rb-total" data-xtotal hidden></p>
       </div>
     @endif
+    <div class="mform-row">
+      <label><span>{{ __('First name') }}</span><input name="first_name" required maxlength="60" autocomplete="given-name" value="{{ old('first_name') }}"></label>
+      <label><span>{{ __('Last name') }}</span><input name="last_name" required maxlength="60" autocomplete="family-name" value="{{ old('last_name') }}"></label>
+    </div>
+    <div class="mform-row">
+      <label><span>{{ __('Email') }}</span><input name="email" type="email" required maxlength="190" autocomplete="email" value="{{ old('email') }}"></label>
+      <label><span>{{ __('Mobile') }}</span><input name="phone" type="tel" required maxlength="40" autocomplete="tel" value="{{ old('phone') }}"></label>
+    </div>
     @if ($rbCot)<label class="mform-check"><input type="checkbox" name="cot" value="1" @checked(old('cot'))> <span>{{ __('We need a cot') }}</span></label>@endif
     @if ($rbType->dogsSomewhere())
       <div class="mform-row">
