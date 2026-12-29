@@ -172,6 +172,7 @@ p { margin: 0 0 1em; }
 .map { border-radius: var(--r); overflow: hidden; background: var(--surface); min-height: 300px; display: grid; place-items: center; text-align: center; padding: 20px; border: 1px solid var(--line); }
 .map iframe { border: 0; width: 100%; height: 340px; display: block; }
 .map.on { padding: 0; }
+[hidden] { display: none !important; }
 .smap { border-radius: var(--r); overflow: hidden; background: var(--surface); min-height: 360px; height: 100%; border: 1px solid var(--line); }
 .mform { display: grid; gap: 16px; max-width: 760px; }
 .mform-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }

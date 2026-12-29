@@ -27,6 +27,7 @@
   }
   $rbOpts = $r->stayRequestOptions();
   $rbPetFee = (int) $r->setting('stays_pet_fee');
+  $rbSym = preg_replace('/[0-9.,\s]/u', '', \App\Models\Booking::money(100)) ?: '£';
   $rbMoney = fn (int $p) => preg_replace('/\.00$/', '', \App\Models\Booking::money($p));
 @endphp
 @if (! $rbType || ! $rbArr)
@@ -128,7 +129,7 @@
 <script>
 document.addEventListener('DOMContentLoaded', function () {
   var ex = document.querySelector('.rb-extras'); if (!ex) { return; }
-  var sym = @json(preg_replace('/[0-9.,\s]/u', '', \App\Models\Booking::money(100)) ?: '£'), base = {{ (int) ($rbQuote['total'] ?? 0) }};
+  var sym = @json($rbSym), base = {{ (int) ($rbQuote['total'] ?? 0) }};
   function money(p) { return sym + (p % 100 ? (p / 100).toFixed(2) : String(p / 100)); }
   function total() {
     var add = 0;
