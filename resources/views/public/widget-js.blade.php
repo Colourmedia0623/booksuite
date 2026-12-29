@@ -67,6 +67,10 @@
       var inl = els[i].getAttribute('data-booksuite-layout') === 'inline', q = [];
       if (els[i].getAttribute('data-src') === 'gdg') { q.push('src=gdg'); }
       if (inl) { q.push('inline=1'); }
+      // Arriving from a "guests and date" bar: start the booking form on that party size and day.
+      var pq = new URLSearchParams(location.search), pp = pq.get('party'), pd = pq.get('date');
+      if (pp && /^[0-9]{1,3}$/.test(pp)) { q.push('party=' + pp); }
+      if (pd && /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(pd)) { q.push('date=' + pd); }
       var fr = frame(els[i].getAttribute('data-booksuite'), q.length ? '?' + q.join('&') : '');
       if (inl) { fr.style.minHeight = '300px'; }
       els[i].appendChild(fr);

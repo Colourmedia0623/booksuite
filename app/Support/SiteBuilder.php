@@ -165,7 +165,8 @@ class SiteBuilder
             ]]),
         ];
         if ($book) {
-            $out[] = $sec('booking', ['kicker' => __('Join us'), 'heading' => __('Reservations'), 'text' => __('Choose a day and time, and we’ll see you soon.'), 'photo' => $pic(2)]);
+            // A slim bar (guests and date) that opens the site's own Book a table page.
+            $out[] = $sec('booking', ['kicker' => __('Join us'), 'heading' => __('Reservations'), 'text' => __('Choose a day and time, and we’ll see you soon.'), 'photo' => '', 'style' => 'bar']);
         }
         $out[] = $sec('tabs', ['heading' => __('This week’s specials'), 'items' => [
             ['title' => __('Small plates'), 'text' => __('Describe a special or a dish you are proud of.'), 'photo' => $pic(3), 'link' => ''],

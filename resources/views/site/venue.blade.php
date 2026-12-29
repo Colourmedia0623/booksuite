@@ -632,7 +632,7 @@ p { margin: 0 0 1em; }
       @endif
       @if (($s['style'] ?? 'form') === 'bar')
       <section class="sec{{ $cls }}" id="{{ $s['id'] }}"><div class="wrap">
-        <form class="bookbar" method="get" action="{{ route('public.book', $r) }}" @if ($preview) onsubmit="return false" @endif>
+        <form class="bookbar" method="get" action="{{ $bookingUrl('book') ?? route('public.book', $r) }}" @if ($preview) onsubmit="return false" @endif>
           @if ($s['heading'] !== '')<h2>{{ $s['heading'] }}</h2>@endif
           <label>{{ __('Guests') }}<select name="party">@for ($n = 1; $n <= 12; $n++)<option value="{{ $n }}" @selected($n === 2)>{{ $n }} {{ $n === 1 ? __('person') : __('people') }}</option>@endfor</select></label>
           <label>{{ __('Date') }}<input type="date" name="date" value="{{ $r->wallNow()->format('Y-m-d') }}" min="{{ $r->wallNow()->format('Y-m-d') }}"></label>
