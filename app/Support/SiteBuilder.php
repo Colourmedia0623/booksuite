@@ -329,6 +329,16 @@ class SiteBuilder
         return self::target($r, $key) !== null;
     }
 
+    /** What the places to stay are called: "Cottages" when every one is a cottage, "Our rooms" for a hotel, else "Places to stay". */
+    public static function placesWord(Restaurant $r): string
+    {
+        $kinds = $r->stayTypes()->where('active', true)->pluck('kind')->unique()->values()->all();
+        if (count($kinds) === 1 && $kinds[0] !== 'room') {
+            return __(\App\Models\StayType::GROUPS[$kinds[0]] ?? 'Places to stay');
+        }
+        return $r->takesTables() || $kinds === ['room'] ? __('Our rooms') : __('Places to stay');
+    }
+
     /** The site path of a booking page ('our-menu' for the menu), or null. */
     public static function bookingSlug(string $key): ?string
     {
@@ -368,7 +378,7 @@ class SiteBuilder
                 ['type' => 'hours', 'heading' => __('Opening times'), 'lines' => self::hoursLines($r)],
             ],
             'book' => ['type' => 'booking', 'kicker' => '', 'heading' => __('Book a table'), 'text' => __('Choose a day and time, and we’ll see you soon.'), 'style' => 'inline'],
-            'stay' => ['type' => 'rooms', 'kicker' => '', 'heading' => __('Our rooms'), 'text' => __('Choose your dates to see the rooms that are free, and the price for your stay.')],
+            'stay' => ['type' => 'rooms', 'kicker' => '', 'heading' => self::placesWord($r), 'text' => __('Choose your dates to see the rooms that are free, and the price for your stay.')],
             'spa' => ['type' => 'spa', 'kicker' => '', 'heading' => __('Spa and leisure'), 'text' => __('Treatments, sessions and facilities. Choose one to see the free times and book.')],
             'menu' => ['type' => 'fullmenu', 'kicker' => '', 'heading' => __('Our menu'), 'text' => __('Vegan, vegetarian and gluten-free marked, with every allergen.')],
             'order' => ['type' => 'order', 'kicker' => '', 'heading' => __('Order online'), 'text' => __('Choose your food, then a time to collect it.'), 'style' => 'inline'],
