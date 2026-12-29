@@ -628,6 +628,31 @@ p { margin: 0 0 1em; }
         @include('site.partials.nbookdetails')
       </div></section>
       @break
+    @case('rooms')
+      <section class="sec{{ $cls }}" id="{{ $s['id'] }}"><div class="wrap">
+        <div class="sec-head">{!! $kick($s) !!}@if ($s['heading'] !== '')<h2>{{ $s['heading'] }}</h2>@endif @if ($s['text'] !== '')<p>{{ $s['text'] }}</p>@endif</div>
+        @include('site.partials.nrooms', ['limit' => ! empty($page['booking']) ? null : ($s['count'] ?? 3)])
+        @if (empty($page['booking']) && ($ru = $bookingUrl('stay')))<div class="btns" style="margin-top:26px"><a class="btn line" href="{{ $ru }}">{{ __('See all rooms and prices') }}</a></div>@endif
+      </div></section>
+      @break
+    @case('roombook')
+      <section class="sec{{ $cls }}" id="{{ $s['id'] }}"><div class="wrap">
+        <div class="sec-head">@if ($s['heading'] !== '')<h2>{{ $s['heading'] }}</h2>@endif</div>
+        @include('site.partials.nroombook')
+      </div></section>
+      @break
+    @case('spa')
+      <section class="sec{{ $cls }}" id="{{ $s['id'] }}"><div class="wrap">
+        <div class="sec-head">{!! $kick($s) !!}@if ($s['heading'] !== '')<h2>{{ $s['heading'] }}</h2>@endif @if ($s['text'] !== '')<p>{{ $s['text'] }}</p>@endif</div>
+        @include('site.partials.nspa', ['limit' => ! empty($page['booking']) ? null : ($s['count'] ?? 8)])
+      </div></section>
+      @break
+    @case('spabook')
+      <section class="sec{{ $cls }}" id="{{ $s['id'] }}"><div class="wrap">
+        <div class="sec-head">@if ($s['heading'] !== '')<h2>{{ $s['heading'] }}</h2>@endif</div>
+        @include('site.partials.nspabook')
+      </div></section>
+      @break
     @case('groups')
       <section class="sec{{ $cls }}" id="{{ $s['id'] }}"><div class="wrap">
         <div class="sec-head">{!! $kick($s) !!}@if ($s['heading'] !== '')<h2>{{ $s['heading'] }}</h2>@endif @if ($s['text'] !== '')<p>{{ $s['text'] }}</p>@endif</div>
@@ -676,7 +701,7 @@ p { margin: 0 0 1em; }
       @if (in_array($s['style'] ?? 'inline', ['inline', 'form'], true))
       <section class="sec{{ $cls }}" id="{{ $s['id'] }}"><div class="wrap">
         <div class="sec-head">{!! $kick($s) !!}@if ($s['heading'] !== '')<h2>{{ $s['heading'] }}</h2>@endif @if ($s['text'] !== '')<p>{{ $s['text'] }}</p>@endif</div>
-        <form class="bookbar staybar" method="get" action="{{ $bsUrl(route('public.stay.search', $r)) }}" @if ($preview) onsubmit="return false" @endif>
+        <form class="bookbar staybar" method="get" action="{{ $bookingUrl('stay') ?? $bsUrl(route('public.stay.search', $r)) }}" @if ($preview) onsubmit="return false" @endif>
           <label>{{ __('Arriving') }}<input type="date" name="arrival" value="{{ $r->wallNow()->format('Y-m-d') }}" min="{{ $r->wallNow()->format('Y-m-d') }}"></label>
           <label>{{ __('Nights') }}<select name="nights">@for ($n = 1; $n <= 14; $n++)<option value="{{ $n }}" @selected($n === 2)>{{ $n }} {{ $n === 1 ? __('night') : __('nights') }}</option>@endfor</select></label>
           <label>{{ __('Adults') }}<select name="adults">@for ($n = 1; $n <= 10; $n++)<option value="{{ $n }}" @selected($n === 2)>{{ $n }}</option>@endfor</select></label>

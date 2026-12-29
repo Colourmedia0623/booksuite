@@ -44,6 +44,14 @@ class VenueSiteController extends Controller
         $slug = (string) $page;
         $p = SiteBuilder::page($site, $slug) ?? SiteBuilder::bookingPage($restaurant, $site, $slug);
         abort_unless($p, 404);
+        // A room: BookSuite makes the stay booking (and opens any payment), exactly as from its own room page.
+        if (($p['booking'] ?? '') === 'stay' && $request->filled('type')) {
+            $type = $restaurant->stayTypes()->where('active', true)->findOrFail((int) $request->input('type'));
+            return app()->call([app(StayController::class), 'book'], ['restaurant' => $restaurant, 'type' => $type]);
+        }
+        if ($request->expectsJson() && ($p['booking'] ?? '') === 'spa') {
+            return app()->call([app(LeisureController::class), 'book'], ['restaurant' => $restaurant]);
+        }
         // The next-step pages: BookSuite makes the booking or takes the order, exactly as on its own pages.
         if ($request->expectsJson() && ($p['booking'] ?? '') === 'book') {
             return app()->call([app(BookController::class), 'book'], ['restaurant' => $restaurant]);
@@ -110,7 +118,8 @@ class VenueSiteController extends Controller
         $site['hero'] = $site['head'] = $site['body'] = $site['accent'] = '';
         $site['topline'] = $r->name . ($r->town ? ' · ' . $r->town : '');
         $site['pages'] = [['slug' => '', 'title' => __('Home'), 'nav' => true, 'sections' => SiteBuilder::layout($r, $template)]];
-        foreach (['menu', 'order', 'book', 'vouchers', 'groups', 'contact'] as $k) {
+        $keys = SiteBuilder::has($r, 'stays') && $template === 'suite' ? ['stay', 'spa', 'menu', 'book', 'vouchers', 'contact'] : ['menu', 'order', 'book', 'vouchers', 'groups', 'contact'];
+        foreach ($keys as $k) {
             if (SiteBuilder::offers($r, $k)) {
                 $site['pages'][] = ['slug' => 'go-' . $k, 'title' => __(SiteBuilder::BUTTONS[$k]), 'nav' => true, 'link' => $k, 'sections' => []];
             }

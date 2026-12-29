@@ -87,7 +87,8 @@ class LeisureController extends Controller
             }
             $out['message'] = $s->members_only ? 'This is for members. Sign in to your account to book it.' : 'Nothing free that day.';
         }
-        return response()->json($out)->header('Cache-Control', 'no-store');
+        // Free times are public: a venue's website on its own domain reads them to draw its booking page.
+        return response()->json($out)->header('Cache-Control', 'no-store')->header('Access-Control-Allow-Origin', '*');
     }
 
     public function book(Request $request, Restaurant $restaurant)

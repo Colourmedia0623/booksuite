@@ -1,0 +1,77 @@
+{{--
+  Rooms on the website itself: every room type as a card. With dates chosen (the bar above the cards), each card
+  shows the price for the stay and "Book", which opens the site's own next page for the guest's details.
+--}}
+@php
+  $rmTypes = $r->stayTypes()->where('active', true)->get();
+  $rmToday = $r->wallNow()->startOfDay();
+  $rmArr = null;
+  try { $rmArr = request('arrival') ? \Carbon\CarbonImmutable::createFromFormat('!Y-m-d', (string) request('arrival'), 'UTC') : null; } catch (\Throwable) { $rmArr = null; }
+  if ($rmArr && $rmArr->lt($rmToday)) { $rmArr = null; }
+  $rmNights = max(1, min(30, (int) request('nights', 2)));
+  $rmAdults = max(1, min(10, (int) request('adults', 2)));
+  $rmKids = max(0, min(8, (int) request('children', 0)));
+  $rmFound = $rmArr && ! ($full ?? false) ? app(\App\Services\StayEngine::class)->search($r, $rmArr, $rmArr->addDays($rmNights), $rmAdults, $rmKids)->keyBy(fn ($x) => $x['type']->id) : collect();
+  $rmPage = $bookingUrl('stay') ?? '#';
+  $rmLimit = $limit ?? null;
+  $rmCards = $rmLimit ? $rmTypes->take($rmLimit) : $rmTypes;
+@endphp
+@unless ($rmLimit)
+<form class="bookbar staybar nr-bar" method="get" action="{{ $rmPage }}" @if ($preview) onsubmit="return false" @endif>
+  <label>{{ __('Arriving') }}<input type="date" name="arrival" value="{{ ($rmArr ?? $rmToday)->format('Y-m-d') }}" min="{{ $rmToday->format('Y-m-d') }}" max="{{ $rmToday->addDays(max(30, (int) $r->setting('stays_ahead_days') ?: 365))->format('Y-m-d') }}"></label>
+  <label>{{ __('Nights') }}<select name="nights">@for ($n = 1; $n <= 14; $n++)<option value="{{ $n }}" @selected($n === $rmNights)>{{ $n }} {{ $n === 1 ? __('night') : __('nights') }}</option>@endfor</select></label>
+  <label>{{ __('Adults') }}<select name="adults">@for ($n = 1; $n <= 10; $n++)<option value="{{ $n }}" @selected($n === $rmAdults)>{{ $n }}</option>@endfor</select></label>
+  <label>{{ __('Children') }}<select name="children">@for ($n = 0; $n <= 8; $n++)<option value="{{ $n }}" @selected($n === $rmKids)>{{ $n }}</option>@endfor</select></label>
+  <button class="btn">{{ __('Check availability') }}</button>
+</form>
+@if ($rmArr)<p class="nr-for">{{ __(':v1 to :v2 · :v3', ['v1' => $rmArr->translatedFormat('D j M'), 'v2' => $rmArr->addDays($rmNights)->translatedFormat('D j M Y'), 'v3' => ($rmAdults + $rmKids) . ' ' . (($rmAdults + $rmKids) === 1 ? __('guest') : __('guests'))]) }}</p>@endif
+@endunless
+<div class="nr-grid">
+  @foreach ($rmCards as $t)
+    @php
+      $hit = $rmFound->get($t->id);
+      $pic = collect((array) $t->photos)->first();
+      $from = min((int) $t->price_pence, (int) ($t->weekend_pence ?: $t->price_pence));
+      $q = ['type' => $t->id, 'arrival' => $rmArr?->format('Y-m-d'), 'nights' => $rmNights, 'adults' => $rmAdults, 'children' => $rmKids];
+    @endphp
+    <article class="nr-card {{ $rmArr && ! $hit ? 'nr-off' : '' }}">
+      @if ($pic)<img src="{{ SB::photoUrl($pic) }}" alt="" loading="lazy">@elseif ($fallbackPhoto)<img src="{{ $fallbackPhoto }}" alt="" loading="lazy">@endif
+      <div class="nr-body">
+        <h3>{{ $t->name }}</h3>
+        <p class="nr-meta">{{ __('Sleeps :v1', ['v1' => $t->sleeps]) }}@foreach (array_slice((array) $t->amenities, 0, 4) as $am) · {{ __(\App\Models\StayType::AMENITIES[$am] ?? $am) }}@endforeach</p>
+        @if ($t->description)<p>{{ \Illuminate\Support\Str::limit(strip_tags((string) $t->description), 170) }}</p>@endif
+        <div class="nr-foot">
+          @if ($rmArr && $hit && empty($hit['quote']['problem']))
+            <span class="nr-price"><b>{{ \App\Models\Booking::money((int) $hit['quote']['total']) }}</b> {{ $rmNights === 1 ? __('for 1 night') : __('for :v1 nights', ['v1' => $rmNights]) }}</span>
+            <a class="btn" href="{{ $rmPage }}?{{ http_build_query($q) }}">{{ __('Book') }}</a>
+          @elseif ($rmArr && $hit)
+            <span class="nr-price nr-note">{{ $hit['quote']['problem'] }}</span>
+          @elseif ($rmArr)
+            <span class="nr-price nr-note">{{ __('Not available for these dates') }}</span>
+          @else
+            <span class="nr-price">{{ __('From') }} <b>{{ \App\Models\Booking::money($from) }}</b> {{ __('a night') }}</span>
+            <a class="btn line" href="{{ $rmPage }}">{{ __('Check dates') }}</a>
+          @endif
+        </div>
+      </div>
+    </article>
+  @endforeach
+</div>
+@once
+<style>
+.nr-bar { grid-template-columns: repeat(4, 1fr) auto; margin-bottom: 18px; }
+.nr-for { color: var(--muted); margin: 0 0 22px; }
+.nr-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 26px; }
+.nr-card { background: var(--surface); border-radius: min(var(--r), 16px); overflow: hidden; display: flex; flex-direction: column; }
+.nr-card img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+.nr-body { padding: 20px 22px 22px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+.nr-body h3 { margin: 0; font-size: 24px; font-weight: 500; }
+.nr-body p { margin: 0; color: var(--muted); line-height: 1.55; font-size: 15px; }
+.nr-meta { font-size: 13.5px !important; text-transform: uppercase; letter-spacing: .06em; }
+.nr-foot { margin-top: auto; padding-top: 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.nr-price b { font-size: 20px; }
+.nr-note { color: var(--muted); font-size: 14px; }
+.nr-off { opacity: .6; }
+@media (max-width: 860px) { .nr-bar { grid-template-columns: 1fr 1fr; } }
+</style>
+@endonce

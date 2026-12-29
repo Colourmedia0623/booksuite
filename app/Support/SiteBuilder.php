@@ -49,6 +49,8 @@ class SiteBuilder
         'contact' => ['label' => 'Find us', 'fields' => ['heading', 'text', 'map', 'photo'], 'icon' => 'compass'],
         'form' => ['label' => 'Message form', 'fields' => ['kicker', 'heading', 'text'], 'icon' => 'mail'],
         'groups' => ['label' => 'Group and party enquiry', 'fields' => ['kicker', 'heading', 'text'], 'icon' => 'users'],
+        'rooms' => ['label' => 'Rooms', 'fields' => ['kicker', 'heading', 'text', 'count'], 'icon' => 'bed', 'needs' => 'stays'],
+        'spa' => ['label' => 'Spa and leisure', 'fields' => ['kicker', 'heading', 'text', 'count'], 'icon' => 'heart', 'needs' => 'leisure'],
         'booking' => ['label' => 'Book a table', 'fields' => ['kicker', 'heading', 'text', 'photo', 'style'], 'icon' => 'calendar', 'needs' => 'tables'],
         'stay' => ['label' => 'Book a stay', 'fields' => ['kicker', 'heading', 'text', 'style'], 'icon' => 'bed', 'needs' => 'stays'],
         'events' => ['label' => 'What’s on', 'fields' => ['heading', 'text'], 'icon' => 'timeline', 'needs' => 'events'],
@@ -76,14 +78,14 @@ class SiteBuilder
     ];
 
     /** Buttons the welcome section can show. */
-    public const BUTTONS = ['book' => 'Book a table', 'stay' => 'Book a stay', 'menu' => 'See the menu', 'order' => 'Order online', 'vouchers' => 'Gift vouchers', 'events' => 'What’s on', 'groups' => 'Groups & parties', 'contact' => 'Contact us'];
+    public const BUTTONS = ['book' => 'Book a table', 'stay' => 'Book a stay', 'menu' => 'See the menu', 'order' => 'Order online', 'vouchers' => 'Gift vouchers', 'events' => 'What’s on', 'groups' => 'Groups & parties', 'spa' => 'Spa & leisure', 'contact' => 'Contact us'];
 
     /**
      * Pages every template site has for BookSuite's booking pages, in the template's own header and footer:
      * path => what it shows. A page of the venue's own at the same path comes first. BookSuite's standard pages
      * (/r/{venue}/menu and the rest) keep their own looks, for businesses that don't use a template.
      */
-    public const BOOKING_PAGES = ['book-a-table' => 'book', 'rooms' => 'stay', 'our-menu' => 'menu', 'order-online' => 'order', 'gift-vouchers' => 'vouchers', 'whats-on' => 'events', 'groups-and-parties' => 'groups', 'contact' => 'contact'];
+    public const BOOKING_PAGES = ['book-a-table' => 'book', 'rooms' => 'stay', 'our-menu' => 'menu', 'order-online' => 'order', 'gift-vouchers' => 'vouchers', 'whats-on' => 'events', 'groups-and-parties' => 'groups', 'spa-and-leisure' => 'spa', 'contact' => 'contact'];
 
     /** Fonts on offer (keys of MenuPrint::FONTS). */
     public const FONTS = ['jakarta', 'montserrat', 'helvetica', 'avenir', 'futura', 'opensans', 'arimo', 'dmsans', 'overlock', 'philosopher', 'playfair', 'cormorant', 'didot', 'georgia', 'garamond', 'palatino', 'kalam'];
@@ -105,6 +107,7 @@ class SiteBuilder
             'events' => $r->allows('events'),
             'ordering' => $r->allows('ordering') && ($r->setting('collection_on') || $r->setting('delivery_on')),
             'vouchers' => $r->allows('vouchers'),
+            'leisure' => $r->allows('leisure') && (bool) \App\Support\Leisure::enabled($r),
             default => true,
         };
     }
@@ -151,6 +154,34 @@ class SiteBuilder
         $pic = fn (int $i) => $pics ? $pics[$i % count($pics)] : '';
         $sec = fn (string $type, array $extra = []) => ['id' => self::id(), 'type' => $type, 'on' => true] + $extra;
         $book = $r->takesTables();
+        // Suite with rooms: a hotel's site. Rooms first, then the spa and leisure, the restaurant and the rest.
+        if ($template === 'suite' && self::has($r, 'stays')) {
+            $hotel = [
+                $sec('hero', ['kicker' => __('Welcome to'), 'heading' => $r->name, 'text' => __('Rooms, a spa and a restaurant, all under one roof.'), 'photo' => $pic(0), 'photos' => array_slice($pics, 0, 3), 'buttons' => array_values(array_filter(['stay', self::has($r, 'leisure') ? 'spa' : null, $book ? 'book' : null]))]),
+                $sec('stay', ['kicker' => '', 'heading' => __('Stay with us'), 'text' => '', 'style' => 'inline']),
+                $sec('text', ['kicker' => __('A warm welcome'), 'heading' => __('About the hotel'), 'text' => __('Tell guests what makes a stay here special: the setting, the rooms, the people and the little touches.')]),
+                $sec('rooms', ['kicker' => __('Stay'), 'heading' => __('Rooms and suites'), 'text' => __('Every room is different. Choose your dates to see what’s free and the price for your stay.'), 'count' => 3]),
+            ];
+            if (self::has($r, 'leisure')) {
+                $hotel[] = $sec('feature', ['kicker' => __('Relax'), 'heading' => __('The spa'), 'text' => __('Treatments, a pool and time to unwind. Book a treatment, or a day in the spa, for yourself or as a gift.'), 'photo' => $pic(3), 'side' => 'right', 'label' => __('Spa and leisure'), 'link' => 'spa']);
+                $hotel[] = $sec('spa', ['kicker' => __('Facilities'), 'heading' => __('Spa, leisure and activities'), 'text' => '', 'count' => 8]);
+            }
+            $hotel[] = $sec('feature', ['kicker' => __('Eat and drink'), 'heading' => __('The restaurant'), 'text' => __('Breakfast, lunch and dinner, with seasonal food from local growers. Open to hotel guests and visitors.'), 'photo' => $pic(4), 'side' => 'left', 'label' => __('See the menu'), 'link' => 'menu']);
+            $hotel[] = $sec('menu', ['kicker' => __('From the kitchen'), 'heading' => __('On the menu'), 'text' => '', 'count' => 6]);
+            if ($book) {
+                $hotel[] = $sec('booking', ['kicker' => '', 'heading' => __('Reservations'), 'text' => '', 'photo' => '', 'style' => 'bar']);
+            }
+            $hotel[] = $sec('gallery', ['kicker' => '', 'heading' => '', 'photos' => array_slice($pics, 0, 8), 'layout' => 'strip']);
+            $hotel[] = $sec('quotes', ['heading' => '', 'photo' => $pic(2), 'style' => 'cards', 'items' => [
+                ['title' => __('Guest name'), 'text' => __('Paste a few words a guest wrote about their stay.'), 'photo' => '', 'link' => ''],
+                ['title' => __('Guest name'), 'text' => __('Another guest’s words, with their permission.'), 'photo' => '', 'link' => ''],
+            ]]);
+            if ($r->allows('vouchers')) {
+                $hotel[] = $sec('vouchers', ['kicker' => __('The perfect present'), 'heading' => __('Gift vouchers'), 'text' => __('A stay, a spa day or dinner, sent by email.'), 'style' => 'row']);
+            }
+            $hotel[] = $sec('contact', ['heading' => __('Find us'), 'text' => '', 'map' => true, 'photo' => '']);
+            return $hotel;
+        }
         $out = [
             $sec('hero', ['kicker' => __('Welcome to'), 'heading' => $r->name, 'text' => __('Seasonal food, made here every day.'), 'photo' => $pic(0), 'photos' => array_slice($pics, 0, 3), 'buttons' => array_values(array_filter([$book ? 'book' : null, 'menu']))]),
             $sec('text', ['kicker' => __('Made with care'), 'heading' => __('Our story'), 'text' => __('Tell guests how it started, who cooks and what you love to serve.')]),
@@ -296,6 +327,10 @@ class SiteBuilder
             $step = ['type' => 'bookdetails', 'kicker' => '', 'heading' => __('Your details'), 'text' => ''];
         } elseif ($key === 'vouchers' && preg_match('/^(e\d+|\d+|custom)$/', (string) request('choice'))) {
             $step = ['type' => 'vouchercheckout', 'kicker' => '', 'heading' => __('Your gift voucher'), 'text' => ''];
+        } elseif ($key === 'stay' && (int) request('type') && preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) request('arrival'))) {
+            $step = ['type' => 'roombook', 'kicker' => '', 'heading' => __('Book your room'), 'text' => ''];
+        } elseif ($key === 'spa' && (int) request('service')) {
+            $step = ['type' => 'spabook', 'kicker' => '', 'heading' => __('Book a treatment'), 'text' => ''];
         } elseif ($key === 'order' && request('checkout')) {
             $step = ['type' => 'checkout', 'kicker' => '', 'heading' => __('Your order'), 'text' => ''];
         }
@@ -309,7 +344,8 @@ class SiteBuilder
                 ['type' => 'hours', 'heading' => __('Opening times'), 'lines' => self::hoursLines($r)],
             ],
             'book' => ['type' => 'booking', 'kicker' => '', 'heading' => __('Book a table'), 'text' => __('Choose a day and time, and we’ll see you soon.'), 'style' => 'inline'],
-            'stay' => ['type' => 'stay', 'kicker' => '', 'heading' => __('Stay with us'), 'text' => __('Choose your dates to see the rooms that are free.'), 'style' => 'form'],
+            'stay' => ['type' => 'rooms', 'kicker' => '', 'heading' => __('Our rooms'), 'text' => __('Choose your dates to see the rooms that are free, and the price for your stay.')],
+            'spa' => ['type' => 'spa', 'kicker' => '', 'heading' => __('Spa and leisure'), 'text' => __('Treatments, sessions and facilities. Choose one to see the free times and book.')],
             'menu' => ['type' => 'fullmenu', 'kicker' => '', 'heading' => __('Our menu'), 'text' => __('Vegan, vegetarian and gluten-free marked, with every allergen.')],
             'order' => ['type' => 'order', 'kicker' => '', 'heading' => __('Order online'), 'text' => __('Choose your food, then a time to collect it.'), 'style' => 'inline'],
             'vouchers' => ['type' => 'vouchers', 'kicker' => __('The perfect present'), 'heading' => __('Gift vouchers'), 'text' => __('Sent by email, or printed at home.'), 'style' => 'embed'],
@@ -538,6 +574,7 @@ class SiteBuilder
             'order' => self::has($r, 'ordering') ? route('public.order', [$r, 'site' => 1]) : null,
             'vouchers' => $r->allows('vouchers') ? route('public.vouchers', $r) : null,
             'events' => $r->allows('events') ? route('public.events', $r) : null,
+            'spa' => self::has($r, 'leisure') ? route('public.leisure', $r) : null,
             'groups' => $r->takesTables() || $r->allows('occasions') || $r->allows('functions') || $r->allows('weddings') ? route('public.groups', $r) : null,
             default => null,
         };
