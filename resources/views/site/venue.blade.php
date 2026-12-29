@@ -267,6 +267,12 @@ p { margin: 0 0 1em; }
 /* Slideshow welcome */
 .hero-photo .slide { opacity: 0; transition: opacity 1.2s; }
 .hero-photo .slide.on { opacity: 1; }
+.hs-arrow { position: absolute; top: 50%; transform: translateY(-50%); z-index: 2; background: none; border: 0; color: #fff; font-size: 54px; line-height: 1; padding: 10px 18px; cursor: pointer; opacity: .8; font-family: Georgia, serif; }
+.hs-arrow:hover { opacity: 1; } .hs-prev { left: 12px; } .hs-next { right: 12px; }
+.hs-dots { position: absolute; left: 0; right: 0; bottom: 26px; z-index: 2; display: flex; justify-content: center; gap: 10px; }
+.hs-dots button { width: 11px; height: 11px; border-radius: 50%; border: 1.5px solid #fff; background: transparent; padding: 0; cursor: pointer; }
+.hs-dots button.on { background: #fff; }
+@media (max-width: 700px) { .hs-arrow { display: none; } }
 /* Photos side by side */
 .pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 24px; }
 .pair img { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; border-radius: min(var(--r), 18px); }
@@ -371,6 +377,12 @@ p { margin: 0 0 1em; }
 .t-salon .sh .btn, .t-salon .sp-go, .t-salon .pk-book { background: var(--accent); color: var(--on-accent); }
 .t-salon .sec-head { text-align: center; margin-left: auto; margin-right: auto; } .t-salon .sec-head p { margin-left: auto; margin-right: auto; }
 .t-salon .hero-split { background: var(--surface); }
+.t-salon .hero-photo { text-align: center; } .t-salon .hero-photo .wrap > div { margin: 0 auto; max-width: 760px; }
+.t-salon .hero-photo h1 { font-size: clamp(46px, 7vw, 92px); font-weight: 400; color: #fff; }
+.t-salon .hero-photo .kicker { color: #fff; } .t-salon .hero-photo .lead { color: rgba(255,255,255,.9); margin-left: auto; margin-right: auto; }
+.t-salon .hero-photo .btns { justify-content: center; }
+.t-salon .hero-photo .btn { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.t-salon .hero-photo .btn.line { background: transparent; border-color: #fff; color: #fff; }
 .t-salon .fm-sec h3 { text-align: center; }
 .t-suite h1 { font-weight: 400; letter-spacing: 0; }
 .t-suite .hero-photo { align-items: center; text-align: center; }
@@ -537,6 +549,8 @@ p { margin: 0 0 1em; }
         @if ($hs === 'photo')
           @php $slides = array_values(array_unique(array_filter(array_merge($s['photo'] ? [$s['photo']] : [], $s['photos'] ?? [])))); @endphp
           @if (count($slides) > 1)@foreach ($slides as $si => $sp)<img class="slide{{ $si ? '' : ' on' }}" src="{{ SB::photoUrl($sp) }}" alt="" @if ($si) loading="lazy" @else fetchpriority="high" @endif>@endforeach
+            <button type="button" class="hs-arrow hs-prev" data-hs="-1" aria-label="{{ __('Previous photo') }}">‹</button><button type="button" class="hs-arrow hs-next" data-hs="1" aria-label="{{ __('Next photo') }}">›</button>
+            <div class="hs-dots">@foreach ($slides as $si => $sp)<button type="button" data-hsd="{{ $si }}" @class(['on' => ! $si]) aria-label="{{ __('Photo :v1', ['v1' => $si + 1]) }}"></button>@endforeach</div>
           @else<img src="{{ $hp }}" alt="" fetchpriority="high">@endif
         @endif
         <div class="wrap">
@@ -949,7 +963,14 @@ p { margin: 0 0 1em; }
 <script>
 /* Slideshow, tabs and rotating guest words. */
 (function () {
-  document.querySelectorAll('.hero-photo').forEach(function (h) { var s = h.querySelectorAll('.slide'), i = 0; if (s.length > 1) setInterval(function () { s[i].classList.remove('on'); i = (i + 1) % s.length; s[i].classList.add('on'); }, 5000); });
+  // Welcome photos that slide: on their own every 6 seconds, or with the arrows and dots.
+  document.querySelectorAll('.hero-photo').forEach(function (h) {
+    var s = h.querySelectorAll('.slide'), d = h.querySelectorAll('[data-hsd]'), i = 0, t = null; if (s.length < 2) return;
+    function show(n) { s[i].classList.remove('on'); if (d[i]) d[i].classList.remove('on'); i = (n + s.length) % s.length; s[i].classList.add('on'); if (d[i]) d[i].classList.add('on'); }
+    function auto() { clearInterval(t); t = setInterval(function () { show(i + 1); }, 6000); }
+    h.addEventListener('click', function (e) { var a = e.target.closest('[data-hs]'), b = e.target.closest('[data-hsd]'); if (a) { show(i + +a.dataset.hs); auto(); } else if (b) { show(+b.dataset.hsd); auto(); } });
+    auto();
+  });
   document.querySelectorAll('[data-tabs]').forEach(function (t) { var b = t.querySelectorAll('.tabs-list button'), p = t.querySelectorAll('.tab'); b.forEach(function (x, i) { x.addEventListener('click', function () { b.forEach(function (y, j) { y.classList.toggle('on', i === j); y.setAttribute('aria-selected', i === j); p[j].classList.toggle('on', i === j); }); }); }); });
   document.querySelectorAll('[data-fm]').forEach(function (w) { var b = w.querySelectorAll('.fm-tabs button'), m = w.querySelectorAll('.fm-menu'); b.forEach(function (x, i) { x.addEventListener('click', function () { b.forEach(function (y, j) { y.classList.toggle('on', i === j); y.setAttribute('aria-selected', i === j); m[j].hidden = i !== j; }); }); }); });
   document.querySelectorAll('[data-rotate]').forEach(function (w) { var q = w.querySelectorAll('.q'), d = w.querySelectorAll('.dots button'), i = 0, go = function (n) { q[i].classList.remove('on'); if (d[i]) d[i].classList.remove('on'); i = n; q[i].classList.add('on'); if (d[i]) d[i].classList.add('on'); }; d.forEach(function (x, n) { x.addEventListener('click', function () { go(n); }); }); if (q.length > 1) setInterval(function () { go((i + 1) % q.length); }, 7000); });

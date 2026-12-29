@@ -24,7 +24,7 @@ class SiteBuilder
         'studio' => ['name' => 'Studio', 'blurb' => 'White and charcoal, spaced capitals, full-height photo', 'bg' => '#ffffff', 'surface' => '#ebebeb', 'ink' => '#333333', 'muted' => '#717171', 'accent' => '#333333', 'head' => 'opensans', 'body' => 'opensans', 'radius' => 0, 'hero' => 'photo', 'caps' => true],
         'atelier' => ['name' => 'Atelier', 'blurb' => 'White, display capitals, a side rail and round plates', 'bg' => '#ffffff', 'surface' => '#fbf9f9', 'ink' => '#1f1f1f', 'muted' => '#5d5d5d', 'accent' => '#1e1e1e', 'head' => 'philosopher', 'body' => 'arimo', 'radius' => 0, 'hero' => 'round', 'header' => 'side', 'upper' => true, 'watermark' => true, 'footer' => 'dark'],
         'suite' => ['name' => 'Suite', 'blurb' => 'Soft serif over full-screen photos, sand panels', 'bg' => '#ffffff', 'surface' => '#f7f4f0', 'ink' => '#000000', 'muted' => '#5d5d5d', 'accent' => '#000000', 'head' => 'cormorant', 'body' => 'dmsans', 'radius' => 0, 'hero' => 'photo', 'header' => 'overlay', 'panel' => '#e6e0d9', 'tall' => true],
-        'salon' => ['name' => 'Salon', 'blurb' => 'Blush and ivory, soft serif, script touches, coral outlines', 'bg' => '#fbf8f6', 'surface' => '#f6ece7', 'ink' => '#2f2724', 'muted' => '#6f625d', 'accent' => '#c96f4f', 'head' => 'cormorant', 'body' => 'dmsans', 'radius' => 0, 'hero' => 'split', 'script' => true, 'btn_radius' => 0, 'panel' => '#efe1da'],
+        'salon' => ['name' => 'Salon', 'blurb' => 'Blush and ivory, soft serif, script touches, coral outlines', 'bg' => '#fbf8f6', 'surface' => '#f6ece7', 'ink' => '#2f2724', 'muted' => '#6f625d', 'accent' => '#c96f4f', 'head' => 'cormorant', 'body' => 'dmsans', 'radius' => 0, 'hero' => 'photo', 'script' => true, 'btn_radius' => 0, 'panel' => '#efe1da', 'tall' => true],
         'bold' => ['name' => 'Bold', 'blurb' => 'Your colour, big type', 'bg' => '#ffffff', 'surface' => '#f2f2ef', 'ink' => '#111111', 'muted' => '#555555', 'accent' => 'brand', 'head' => 'montserrat', 'body' => 'helvetica', 'radius' => 0, 'hero' => 'band'],
     ];
 
@@ -230,8 +230,14 @@ class SiteBuilder
         // A salon (all appointments, no tables or rooms): services first, the team, products from the shop.
         if (self::salonOnly($r)) {
             $shop = self::has($r, 'shop');
+            // The welcome photos (banners) slide at the top; the other photos are for the rest of the page.
+            $heroPics = array_values(array_filter((array) $r->setting('hero_photos'), fn ($p) => in_array($p, $pics, true)));
+            if ($heroPics) {
+                $rest = array_values(array_diff($pics, $heroPics)) ?: $pics;
+                $pic = fn (int $i) => $rest[$i % count($rest)];
+            }
             $salon = [
-                $sec('hero', ['kicker' => __('Hair studio'), 'heading' => $r->name, 'text' => __('Cuts, colour and styling in a calm, light studio. Book online in a minute.'), 'photo' => $pic(0), 'photos' => array_slice($pics, 0, 3), 'buttons' => array_values(array_filter(['spa', $shop ? 'shop' : 'contact']))]),
+                $sec('hero', ['kicker' => __('Hair studio'), 'heading' => $r->name, 'text' => __('Cuts, colour and styling in a calm, light studio. Book online in a minute.'), 'photo' => $heroPics[0] ?? $pic(0), 'photos' => $heroPics ?: array_slice($pics, 0, 3), 'buttons' => array_values(array_filter(['spa', $shop ? 'shop' : 'contact']))]),
                 $sec('text', ['kicker' => __('Welcome'), 'heading' => __('About the studio'), 'text' => __('Tell clients what you love doing, who you are and what a visit feels like.')]),
                 $sec('spa', ['kicker' => __('Our menu'), 'heading' => __('Services and prices'), 'text' => __('Choose a service to see the free times. Book one, or several together.'), 'count' => 12]),
                 $sec('feature', ['kicker' => __('Colour'), 'heading' => __('Colour that suits you'), 'text' => __('Tints, balayage and glossing, mixed for you after a chat about what you want.'), 'photo' => $pic(1), 'side' => 'right', 'label' => self::label($r, 'spa'), 'link' => 'spa']),
@@ -244,7 +250,7 @@ class SiteBuilder
                 ['title' => __('Client name'), 'text' => __('Paste a few words a client wrote about their visit.'), 'photo' => '', 'link' => ''],
                 ['title' => __('Client name'), 'text' => __('Another client’s words, with their permission.'), 'photo' => '', 'link' => ''],
             ]]);
-            $salon[] = $sec('gallery', ['kicker' => '', 'heading' => '', 'photos' => array_slice($pics, 0, 8), 'layout' => 'strip']);
+            $salon[] = $sec('gallery', ['kicker' => '', 'heading' => '', 'photos' => array_slice($rest ?? $pics, 0, 8), 'layout' => 'strip']);
             if ($r->allows('vouchers')) {
                 $salon[] = $sec('cta', ['kicker' => __('A lovely present'), 'heading' => __('Gift vouchers'), 'text' => __('For any service or product, sent by email.'), 'label' => __('Buy a gift voucher'), 'link' => 'vouchers', 'photo' => '']);
             }
