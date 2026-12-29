@@ -138,13 +138,13 @@
       if (fs[i].contentWindow) { fs[i].contentWindow.postMessage({ booksuite: 'view', top: -rc.top, h: vh }, base); }
       if (rc.top < vh - 80 && rc.bottom > 120) { seen = fs[i]; }
     }
-    if (fbar) { var st = seen && fstate.win === seen.contentWindow ? fstate : null; fbar.hidden = !(st && st.show); }
+    if (fbar) { var st = seen && fstate.win === seen.contentWindow ? fstate : null; fbar.style.display = st && st.show ? 'flex' : 'none'; }
   }
   function floatBar(f, d) {
     fstate = { win: f.contentWindow, show: d.show };
     if (!fbar) {
       fbar = document.createElement('div'); fbar.className = 'booksuite-basket';
-      fbar.style.cssText = 'position:fixed;left:0;right:0;bottom:14px;z-index:2147483000;display:flex;justify-content:center;padding:0 12px;pointer-events:none';
+      fbar.style.cssText = 'position:fixed;left:0;right:0;bottom:14px;z-index:2147483000;display:none;justify-content:center;padding:0 12px;pointer-events:none';
       fbar.innerHTML = '<button type="button" style="pointer-events:auto;width:min(700px,100%);border:0;cursor:pointer;padding:18px 22px;font-size:18px;font-weight:700;box-shadow:0 10px 30px rgba(0,0,0,.22)"></button>';
       fbar.firstChild.onclick = function () { if (fstate.win) { fstate.win.postMessage({ booksuite: 'openBasket' }, base); } };
       document.body.appendChild(fbar);
