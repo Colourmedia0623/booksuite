@@ -127,4 +127,111 @@ class LeisureController extends Controller
             'text' => $s->name . ($a->people > 1 ? ' for ' . $a->people : '') . ' on ' . $a->starts_at->format($f) . ' at ' . $a->starts_at->format('H:i') . ($a->staff ? ' with ' . $a->staff->name : '') . '. We’ve emailed you the details.'
                 . ($a->price_pence ? ' Pay when you arrive.' : '')]);
     }
+
+    private function basketKey(Restaurant $r): string
+    {
+        return 'spa_basket.' . $r->id;
+    }
+
+    /**
+     * The treatments waiting in the guest's booking (the website's spa basket), each with its service and price:
+     * [i, service, at, people, staff (name or null), price]. Ones whose service has gone are left out.
+     */
+    public function basket(Restaurant $r): array
+    {
+        $areas = $this->areas($r);
+        $out = [];
+        foreach ((array) session($this->basketKey($r), []) as $i => $b) {
+            $s = $r->spaServices()->where('active', true)->whereIn('area', $areas)->find((int) ($b['service'] ?? 0));
+            if (! $s) {
+                continue;
+            }
+            $people = max(1, (int) ($b['people'] ?? 1));
+            $out[] = ['i' => $i, 'service' => $s, 'at' => CarbonImmutable::createFromFormat('!Y-m-d H:i', $b['start'], 'UTC'), 'people' => $people,
+                'staff' => $b['staff_name'] ?? null, 'staff_id' => $b['staff_id'] ?? null, 'price' => (int) $s->price_pence * ($s->per_person ? $people : 1)];
+        }
+        return $out;
+    }
+
+    /** "Add to booking": one treatment at one time goes into the guest's booking, to book with others in one go. */
+    public function addToBasket(Request $request, Restaurant $restaurant)
+    {
+        $areas = $this->areas($restaurant);
+        $d = $request->validate(['service' => 'required|integer', 'start' => 'required|date_format:Y-m-d H:i', 'people' => 'nullable|integer|min:1|max:50', 'staff_id' => 'nullable|integer']);
+        $s = $restaurant->spaServices()->where('active', true)->whereIn('area', $areas)->findOrFail((int) $d['service']);
+        $at = CarbonImmutable::createFromFormat('!Y-m-d H:i', $d['start'], 'UTC');
+        $people = max(1, min(max(1, (int) $s->max_people), (int) ($d['people'] ?? 1)));
+        $ok = collect($this->diary->slots($restaurant, $s, $at->format('Y-m-d'), $people))->firstWhere('time', $at->format('H:i'));
+        if (! $ok) {
+            throw ValidationException::withMessages(['start' => 'Sorry, that time has just gone. Please choose another.']);
+        }
+        $list = (array) session($this->basketKey($restaurant), []);
+        if (count($list) >= 8) {
+            throw ValidationException::withMessages(['start' => 'You can book up to 8 treatments at once online.']);
+        }
+        $staff = $s->needs === 'facility' || empty($d['staff_id']) ? null : collect($ok['staff'] ?? [])->firstWhere('id', (int) $d['staff_id']);
+        $list[] = ['service' => $s->id, 'start' => $d['start'], 'people' => $people, 'staff_id' => $staff['id'] ?? null, 'staff_name' => $staff['name'] ?? null];
+        session([$this->basketKey($restaurant) => $list]);
+        $items = $this->basket($restaurant);
+        return response()->json(['ok' => true, 'count' => count($items), 'total' => \App\Models\Booking::money(array_sum(array_column($items, 'price')), $restaurant),
+            'added' => $s->name . ' · ' . $at->format(\App\Support\Region::fmt('D j M')) . ' at ' . $at->format('H:i') . ($people > 1 ? ' · ' . $people . ' people' : '') . ($staff ? ' · with ' . $staff['name'] : '')]);
+    }
+
+    public function removeFromBasket(Request $request, Restaurant $restaurant)
+    {
+        $list = (array) session($this->basketKey($restaurant), []);
+        unset($list[(int) $request->input('spa_remove')]);
+        session([$this->basketKey($restaurant) => array_values($list)]);
+        return back();
+    }
+
+    /**
+     * Books every treatment in the guest's booking (all or none), then takes one payment for them all when the
+     * venue takes payment online, or sends the confirmations.
+     */
+    public function checkoutBasket(Request $request, Restaurant $restaurant)
+    {
+        if ($request->filled('website')) {
+            return response()->json(['ok' => true]); // a bot
+        }
+        $d = $request->validate(['name' => 'required|string|max:120', 'email' => 'required|email|max:190', 'phone' => 'required|string|max:40',
+            'notes' => 'nullable|string|max:1000', 'medical' => 'nullable|string|max:500', 'marketing' => 'nullable|boolean']);
+        $items = $this->basket($restaurant);
+        if (! $items) {
+            throw ValidationException::withMessages(['name' => 'Your booking is empty. Choose a treatment first.']);
+        }
+        $g = Guest::match($restaurant, $d['name'], $d['email'], $d['phone']);
+        if ($request->boolean('marketing') && ! $g->marketing_opt_in) {
+            $g->update(['marketing_opt_in' => true]);
+        }
+        $made = \Illuminate\Support\Facades\DB::transaction(function () use ($restaurant, $items, $d, $g) {
+            $out = [];
+            foreach ($items as $it) {
+                $s = $it['service'];
+                $ok = collect($this->diary->slots($restaurant, $s, $it['at']->format('Y-m-d'), $it['people']))->firstWhere('time', $it['at']->format('H:i'));
+                if (! $ok) {
+                    throw ValidationException::withMessages(['name' => 'Sorry, ' . $s->name . ' at ' . $it['at']->format('H:i') . ' on ' . $it['at']->format(\App\Support\Region::fmt('D j M')) . ' has just gone. Please remove it and choose another time.']);
+                }
+                $staff = $s->needs === 'facility' ? null : (collect($ok['staff'])->firstWhere('id', (int) ($it['staff_id'] ?? 0)) ?? ($ok['staff'][0] ?? null));
+                $out[] = $this->diary->book($restaurant, $s, ['start' => $it['at']->format('Y-m-d H:i'), 'staff_id' => $staff['id'] ?? null, 'people' => $it['people'], 'name' => $d['name'], 'email' => $d['email'],
+                    'phone' => $d['phone'], 'guest_id' => $g->id, 'notes' => $d['notes'] ?? null, 'medical' => $d['medical'] ?? null], null, 'online')->load('service', 'staff', 'room');
+            }
+            return $out;
+        });
+        session()->forget($this->basketKey($restaurant));
+        $toPay = collect($made)->filter(fn ($a) => $a->price_pence > 0 && ! $a->paid && Leisure::paysOnline($restaurant, $a->service->area));
+        if ($toPay->isNotEmpty()) {
+            $el = app(\App\Services\Payments::class)->leisureElements($toPay->values(), route('public.leisure', [$restaurant, $toPay->first()->service->area]));
+            if ($el) {
+                collect($made)->diff($toPay)->each(fn ($a) => \App\Support\LeisureMail::booked($a));
+                return response()->json(['pay' => $el + ['amount' => \App\Models\Booking::money((int) $toPay->sum('price_pence'), $restaurant)]]);
+            }
+        }
+        foreach ($made as $a) {
+            \App\Support\LeisureMail::booked($a);
+        }
+        $f = \App\Support\Region::fmt('D j M');
+        return response()->json(['ok' => true, 'title' => 'You’re booked in', 'lines' => array_map(fn ($a) => $a->service->name . ($a->people > 1 ? ' for ' . $a->people : '') . ' · ' . $a->starts_at->format($f) . ' at ' . $a->starts_at->format('H:i') . ($a->staff ? ' with ' . $a->staff->name : ''), $made),
+            'text' => 'We’ve emailed you the details.' . (collect($made)->sum('price_pence') > 0 && $toPay->isEmpty() ? ' Pay when you arrive.' : '')]);
+    }
 }

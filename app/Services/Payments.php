@@ -341,17 +341,21 @@ class Payments
      * Payment fields on the leisure page itself (spa, golf, courts…): a Checkout Session for an appointment,
      * shown with Stripe Elements. Null if Stripe won't make one.
      */
-    public function leisureElements(\App\Models\SpaAppointment $a, string $back): ?array
+    public function leisureElements(\App\Models\SpaAppointment|\Illuminate\Support\Collection $appts, string $back): ?array
     {
+        // One appointment, or several booked together (the website's spa basket): one payment for them all.
+        $list = $appts instanceof \App\Models\SpaAppointment ? collect([$appts]) : $appts->values();
+        $a = $list->first();
         $r = $a->restaurant;
+        $ids = $list->pluck('id')->implode(',');
         try {
             $s = $this->stripe($r)->checkout->sessions->create([
                 'mode' => 'payment',
                 'customer_email' => $a->email ?: null,
-                'line_items' => [['quantity' => 1, 'price_data' => ['currency' => \App\Support\Region::stripeCurrency($r), 'unit_amount' => (int) $a->price_pence,
-                    'product_data' => ['name' => $a->service->name . ($a->people > 1 ? ' for ' . $a->people : '') . ', ' . $r->name, 'description' => $a->starts_at->format(\App\Support\Region::fmt('D j M')) . ' at ' . $a->starts_at->format('H:i')]]]],
-                'payment_intent_data' => [...$this->route($r), 'description' => $a->service->name . ', ' . $r->name, 'metadata' => ['spa_appointment_id' => $a->id]],
-                'metadata' => ['spa_appointment_id' => $a->id, 'kind' => 'leisure'],
+                'line_items' => $list->map(fn ($x) => ['quantity' => 1, 'price_data' => ['currency' => \App\Support\Region::stripeCurrency($r), 'unit_amount' => (int) $x->price_pence,
+                    'product_data' => ['name' => $x->service->name . ($x->people > 1 ? ' for ' . $x->people : '') . ', ' . $r->name, 'description' => $x->starts_at->format(\App\Support\Region::fmt('D j M')) . ' at ' . $x->starts_at->format('H:i')]]])->all(),
+                'payment_intent_data' => [...$this->route($r), 'description' => ($list->count() > 1 ? $list->count() . ' bookings' : $a->service->name) . ', ' . $r->name, 'metadata' => ['spa_appointment_id' => $a->id, 'spa_appointment_ids' => $ids]],
+                'metadata' => ['spa_appointment_id' => $a->id, 'spa_appointment_ids' => $ids, 'kind' => 'leisure'],
                 'expires_at' => time() + 31 * 60,
                 'ui_mode' => 'elements',
                 'return_url' => $back . (str_contains($back, '?') ? '&' : '?') . 'paid=' . $a->token . '&session_id={CHECKOUT_SESSION_ID}',
@@ -360,7 +364,7 @@ class Payments
             report($e);
             return null;
         }
-        $a->update(['stripe_session' => $s->id]);
+        $list->each(fn ($x) => $x->update(['stripe_session' => $s->id]));
         return ['secret' => $s->client_secret, 'pk' => $this->publishable($r), 'account' => $this->direct($r) ? $r->connect_id : null];
     }
 
@@ -368,6 +372,19 @@ class Payments
     public function markLeisurePaid(array|object $session): ?\App\Models\SpaAppointment
     {
         $session = (array) (is_object($session) && method_exists($session, 'toArray') ? $session->toArray() : $session);
+        // Several appointments paid together: each is marked paid in turn.
+        $ids = array_filter(array_map('intval', explode(',', (string) ($session['metadata']['spa_appointment_ids'] ?? ''))));
+        if (count($ids) > 1) {
+            $first = null;
+            foreach ($ids as $id) {
+                $one = $session;
+                $one['metadata']['spa_appointment_ids'] = '';
+                $one['metadata']['spa_appointment_id'] = $id;
+                $m = $this->markLeisurePaid($one);
+                $first ??= $m;
+            }
+            return $first;
+        }
         $a = \App\Models\SpaAppointment::find((int) ($session['metadata']['spa_appointment_id'] ?? 0));
         if (! $a || $a->paid || ($session['payment_status'] ?? '') !== 'paid' || $a->stripe_session !== ($session['id'] ?? null)) {
             return null;

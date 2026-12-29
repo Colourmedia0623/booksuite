@@ -81,6 +81,17 @@ class VenueSiteController extends Controller
             $type = $restaurant->stayTypes()->where('active', true)->findOrFail((int) $request->input('type'));
             return app()->call([app(StayController::class), 'book'], ['restaurant' => $restaurant, 'type' => $type]);
         }
+        // The spa basket: add a treatment, take one off, or book them all.
+        if (($p['booking'] ?? '') === 'spa' && $request->filled('spa_add')) {
+            return app()->call([app(LeisureController::class), 'addToBasket'], ['restaurant' => $restaurant]);
+        }
+        if (($p['booking'] ?? '') === 'spa' && $request->has('spa_remove')) {
+            app()->call([app(LeisureController::class), 'removeFromBasket'], ['restaurant' => $restaurant]);
+            return redirect()->to(SiteBuilder::pageUrl($restaurant, $slug, $request->attributes->get('venue_host') === $restaurant->id) . '?checkout=1');
+        }
+        if (($p['booking'] ?? '') === 'spa' && $request->filled('spa_checkout')) {
+            return app()->call([app(LeisureController::class), 'checkoutBasket'], ['restaurant' => $restaurant]);
+        }
         if ($request->expectsJson() && ($p['booking'] ?? '') === 'spa') {
             return app()->call([app(LeisureController::class), 'book'], ['restaurant' => $restaurant]);
         }
@@ -148,7 +159,18 @@ class VenueSiteController extends Controller
     {
         abort_unless(isset(SiteBuilder::TEMPLATES[$template]), 404);
         $r = self::demoVenue($template);
-        abort_unless($r && (SiteBuilder::BOOKING_PAGES[$page] ?? '') === 'stay', 404);
+        abort_unless($r && in_array(SiteBuilder::BOOKING_PAGES[$page] ?? '', ['stay', 'spa'], true), 404);
+        // The demo's spa basket: add and remove (the demo books nothing).
+        if ((SiteBuilder::BOOKING_PAGES[$page] ?? '') === 'spa') {
+            request()->attributes->set('site_rooms_only', $template === 'suite');
+            if ($request->filled('spa_add')) {
+                return app()->call([app(LeisureController::class), 'addToBasket'], ['restaurant' => $r]);
+            }
+            if ($request->has('spa_remove')) {
+                app()->call([app(LeisureController::class), 'removeFromBasket'], ['restaurant' => $r]);
+            }
+            return redirect()->to(route('site.template', [$template, $page]) . '?checkout=1');
+        }
         request()->attributes->set('site_rooms_only', $template === 'suite');
         $back = route('site.template', [$template, $page]);
         if ($request->filled('add_room') && $request->filled('type')) {
