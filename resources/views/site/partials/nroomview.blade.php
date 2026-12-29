@@ -38,7 +38,7 @@
         <ul class="rv-fac">@foreach ((array) $rvType->amenities as $am)<li>{{ __(\App\Models\StayType::AMENITIES[$am] ?? $am) }}</li>@endforeach</ul>
       @endif
     </div>
-    <aside class="rv-book" id="dates" data-rvbook data-cal="{{ $bsUrl(route('public.stay.calendar', $r)) }}" data-opts="{{ $bsUrl(route('public.stay.options', $r)) }}" data-type="{{ $rvType->id }}" data-month="{{ $rvToday }}" data-go="{{ $rvBack }}">
+    <aside class="rv-book mform" id="dates" data-rvbook data-cal="{{ $bsUrl(route('public.stay.calendar', $r)) }}" data-opts="{{ $bsUrl(route('public.stay.options', $r)) }}" data-type="{{ $rvType->id }}" data-month="{{ $rvToday }}" data-go="{{ $rvBack }}">
       <h3>{{ __('Check availability') }}</h3>
       <div class="mform-row">
         <label><span>{{ __('Adults') }}</span><select data-adults>@for ($n = 1; $n <= max(1, min(10, $rvType->sleeps)); $n++)<option value="{{ $n }}" @selected($n === min($rvAdults, $rvType->sleeps))>{{ $n }}</option>@endfor</select></label>
@@ -64,7 +64,7 @@
 .rv-info p { line-height: 1.65; }
 .rv-from b { font-size: 22px; }
 .rv-hl, .rv-fac { columns: 2; padding-left: 18px; line-height: 1.8; }
-.rv-book { position: sticky; top: 90px; padding: 22px; border: 1px solid var(--line); border-radius: min(var(--r), 16px); background: var(--surface); display: grid; gap: 14px; }
+.rv-book { max-width: none; position: sticky; top: 90px; padding: 22px; border: 1px solid var(--line); border-radius: min(var(--r), 16px); background: var(--surface); display: grid; gap: 14px; }
 .rv-book h3 { margin: 0; font-size: 22px; font-weight: 500; }
 .rv-cal header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
 .rv-cal header button { border: 0; background: transparent; font-size: 22px; cursor: pointer; color: var(--ink); padding: 2px 10px; }
