@@ -55,7 +55,16 @@
     <div class="wb-pane" data-pane="pages">
       <div class="wb-pages" id="wb-pages"></div>
       <div class="row" style="gap:6px;margin:8px 0 18px;flex-wrap:wrap">
-        <button type="button" class="btn btn-ghost btn-sm" id="wb-add-page">+ {{ __('Page') }}</button>
+        <select id="wb-add-page" class="btn-sm wb-addsel" aria-label="{{ __('Add a page') }}">
+          <option value="">+ {{ __('Add a page…') }}</option>
+          <option value="blank">{{ __('Blank page') }}</option>
+          <option value="about">{{ __('About us') }}</option>
+          <option value="gallery">{{ __('Gallery') }}</option>
+          <option value="team">{{ __('Meet the team') }}</option>
+          <option value="private">{{ __('Private dining & parties') }}</option>
+          <option value="faq">{{ __('Questions & answers') }}</option>
+          <option value="contact">{{ __('Contact') }}</option>
+        </select>
         <select id="wb-add-link" class="btn-sm" aria-label="{{ __('Add a menu link to a BookSuite page') }}"><option value="">+ {{ __('Menu link to…') }}</option>@foreach ($buttons as $bk => $bl)<option value="{{ $bk }}">{{ $bl }}</option>@endforeach</select>
       </div>
       <div id="wb-page-edit"></div>
@@ -143,7 +152,7 @@
 
   <div class="wb-prev">
     <div class="wb-prev-bar">
-      <select id="wb-prev-page" aria-label="{{ __('Page shown in the preview') }}"></select>
+      <div class="row" style="gap:6px"><select id="wb-prev-page" aria-label="{{ __('Page shown in the preview') }}"></select><button type="button" class="btn btn-ghost btn-sm" id="wb-prev-add">+ {{ __('Add a page') }}</button></div>
       <div class="wb-dev" role="group" aria-label="{{ __('Preview size') }}"><button type="button" class="on" data-dev="desk">{{ __('Computer') }}</button><button type="button" data-dev="phone">{{ __('Phone') }}</button></div>
     </div>
     <div class="wb-frame" id="wb-frame"><iframe name="wbprev" id="wb-iframe" title="{{ __('Website preview') }}"></iframe></div>
@@ -194,6 +203,7 @@
 .wb-checks { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 14px; }
 .wb-checks label { display: flex; gap: 6px; align-items: center; }
 .wb-prev { position: sticky; top: 12px; }
+.wb-addsel { font-weight: 600; }
 .wb-prev-bar { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 8px; align-items: center; }
 .wb-dev { display: flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
 .wb-dev button { border: 0; background: #fff; font: inherit; font-size: 13px; padding: 7px 12px; cursor: pointer; }
@@ -314,10 +324,25 @@
   }
   $('#wb-prev-page').addEventListener('change', function () { cur = +this.value; open = null; renderPages(); preview(); });
   function uniqueSlug(base) { var s = slugify(base) || 'page', n = 1, t = s; while (site.pages.some(function (p) { return p.slug === t; })) t = s + '-' + (++n); return t; }
-  $('#wb-add-page').addEventListener('click', function () {
-    site.pages.push({ slug: uniqueSlug(L.newPage), title: L.newPage, nav: true, sections: [{ id: sid(), type: 'text', on: true, heading: L.newPage, text: '' }] });
-    cur = site.pages.length - 1; open = site.pages[cur].sections[0].id; renderPages(); changed(true);
-  });
+  // Ready-made pages: each starts with sections that suit it (only kinds this business can use), to fill in or change.
+  var PRESETS = {
+    blank: [L.newPage, [['text', { heading: L.newPage, text: '' }]]],
+    about: [@json(__('About us')), [['about', { heading: @json(__('Our story')), text: @json(__('Tell guests who you are: the food, the people and what makes a visit special.')), side: 'right' }], ['features', { heading: @json(__('What we care about')), items: [] }], ['gallery', { heading: '', photos: [] }]]],
+    gallery: [@json(__('Gallery')), [['gallery', { heading: @json(__('Gallery')), photos: [] }]]],
+    team: [@json(__('Meet the team')), [['text', { heading: @json(__('Meet the team')), text: @json(__('The people who look after you.')) }], ['cards', { heading: '', items: [] }]]],
+    private: [@json(__('Private dining & parties')), [['about', { heading: @json(__('Private dining & parties')), text: @json(__('Birthdays, celebrations and work dos: tell us what you have in mind.')), side: 'right' }], ['groups', { heading: @json(__('Tell us about your event')), text: '' }]]],
+    faq: [@json(__('Questions & answers')), [['text', { heading: @json(__('Questions & answers')), text: '' }], ['cards', { heading: '', items: [] }]]],
+    contact: [@json(__('Contact')), [['contact', { heading: @json(__('Find us')), text: '', map: true }], ['form', { kicker: @json(__('Get in touch')), heading: @json(__('Send us a message')), text: '' }], ['hours', { heading: @json(__('Opening times')), lines: @json(SB::hoursLines($r)) }]]]
+  };
+  function addPage(kind) {
+    var pr = PRESETS[kind] || PRESETS.blank;
+    var secs = pr[1].filter(function (x) { return types[x[0]]; }).map(function (x) { return Object.assign({ id: sid(), type: x[0], on: true }, JSON.parse(JSON.stringify(x[1]))); });
+    if (!secs.length) secs = [{ id: sid(), type: 'text', on: true, heading: pr[0], text: '' }];
+    site.pages.push({ slug: uniqueSlug(pr[0]), title: pr[0], nav: true, sections: secs });
+    cur = site.pages.length - 1; open = secs[0].id; $('[data-tab=pages]').click(); renderPages(); changed(true);
+  }
+  $('#wb-add-page').addEventListener('change', function () { if (!this.value) return; addPage(this.value); this.value = ''; });
+  $('#wb-prev-add').addEventListener('click', function () { $('[data-tab=pages]').click(); var a = $('#wb-add-page'); a.focus(); if (a.showPicker) { try { a.showPicker(); } catch (e) {} } });
   $('#wb-add-link').addEventListener('change', function () {
     if (!this.value) return;
     site.pages.push({ slug: uniqueSlug('go-' + this.value), title: btnNames[this.value], nav: true, link: this.value, sections: [] });
