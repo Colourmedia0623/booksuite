@@ -17,6 +17,8 @@
 .co-qty button { width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; font-size: 16px; line-height: 1; }
 .co-total { display: flex; justify-content: space-between; font-size: 18px; }
 .co-seg { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; padding: 4px; gap: 4px; }
+.mform .co-seg { justify-self: start; }
+.nstep-sum .nb-lbl { margin-bottom: 4px; }
 .co-seg label { display: block !important; cursor: pointer; }
 .co-seg input { position: absolute; opacity: 0; width: 1px !important; }
 .co-seg span { display: block; padding: 9px 18px; border-radius: 999px; font-size: 14.5px; color: var(--ink); }
