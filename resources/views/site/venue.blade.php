@@ -644,6 +644,12 @@ p { margin: 0 0 1em; }
         @include('site.partials.nroombook')
       </div></section>
       @break
+    @case('roomcheckout')
+      <section class="sec{{ $cls }}" id="{{ $s['id'] }}"><div class="wrap">
+        <div class="sec-head">@if ($s['heading'] !== '')<h2>{{ $s['heading'] }}</h2>@endif</div>
+        @include('site.partials.nroomcheckout')
+      </div></section>
+      @break
     @case('spa')
       <section class="sec{{ $cls }}" id="{{ $s['id'] }}"><div class="wrap">
         <div class="sec-head">{!! $kick($s) !!}@if ($s['heading'] !== '')<h2>{{ $s['heading'] }}</h2>@endif @if ($s['text'] !== '')<p>{{ $s['text'] }}</p>@endif</div>

@@ -45,6 +45,24 @@ class VenueSiteController extends Controller
         $p = SiteBuilder::page($site, $slug) ?? SiteBuilder::bookingPage($restaurant, $site, $slug);
         abort_unless($p, 404);
         // A room: BookSuite makes the stay booking (and opens any payment), exactly as from its own room page.
+        if (($p['booking'] ?? '') === 'stay') {
+            $rooms = SiteBuilder::pageUrl($restaurant, $slug, $request->attributes->get('venue_host') === $restaurant->id);
+            // Another room for the same booking (BookSuite's basket); then back to the rooms on the site.
+            if ($request->filled('add_room') && $request->filled('type')) {
+                $type = $restaurant->stayTypes()->where('active', true)->findOrFail((int) $request->input('type'));
+                app()->call([app(StayController::class), 'addToBasket'], ['restaurant' => $restaurant, 'type' => $type]);
+                return redirect()->to($rooms . '?' . http_build_query(['arrival' => $request->input('arrival'), 'nights' => $request->input('nights'), 'adults' => $request->input('adults'), 'children' => $request->input('children', 0), 'added' => 1]));
+            }
+            if ($request->has('basket_remove')) {
+                $list = (array) session('stay_basket.' . $restaurant->id, []);
+                unset($list[(int) $request->input('basket_remove')]);
+                session(['stay_basket.' . $restaurant->id => array_values($list)]);
+                return back();
+            }
+            if ($request->filled('checkout_basket')) {
+                return app()->call([app(StayController::class), 'checkout'], ['restaurant' => $restaurant]);
+            }
+        }
         if (($p['booking'] ?? '') === 'stay' && $request->filled('type')) {
             $type = $restaurant->stayTypes()->where('active', true)->findOrFail((int) $request->input('type'));
             return app()->call([app(StayController::class), 'book'], ['restaurant' => $restaurant, 'type' => $type]);

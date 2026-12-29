@@ -24,6 +24,24 @@
   <label>{{ __('Children') }}<select name="children">@for ($n = 0; $n <= 8; $n++)<option value="{{ $n }}" @selected($n === $rmKids)>{{ $n }}</option>@endfor</select></label>
   <button class="btn">{{ __('Check availability') }}</button>
 </form>
+@php
+  // Rooms already chosen for this booking (BookSuite's basket, up to six rooms), shown above the cards.
+  $rmBasket = collect((array) session('stay_basket.' . $r->id, []))->map(function ($b, $i) use ($r) {
+      $t = $r->stayTypes()->find((int) ($b['type_id'] ?? 0));
+      try { $a = \Carbon\CarbonImmutable::createFromFormat('!Y-m-d', (string) ($b['arrival'] ?? '')); } catch (\Throwable) { $a = null; }
+      return $t && $a ? ['i' => $i, 'name' => $t->name, 'when' => $a->translatedFormat('D j M') . ' · ' . ((int) $b['nights'] === 1 ? __('1 night') : __(':v1 nights', ['v1' => (int) $b['nights']])) . ' · ' . ((int) $b['adults'] + (int) ($b['children'] ?? 0)) . ' ' . __('guests')] : null;
+  })->filter()->values();
+@endphp
+@if ($rmBasket->isNotEmpty() && ! $preview && ! $demo)
+  <div class="nr-basket">
+    <span class="nb-lbl">{{ __('Your booking so far') }}</span>
+    @if (request('added'))<p class="nstep-small">{{ __('Added. Choose another room below, or check out.') }}</p>@endif
+    @foreach ($rmBasket as $b)
+      <form method="post" action="{{ $rmPage }}" class="nr-bline">@csrf<input type="hidden" name="basket_remove" value="{{ $b['i'] }}"><span><b>{{ $b['name'] }}</b> · {{ $b['when'] }}</span><button class="btn line" type="submit">{{ __('Remove') }}</button></form>
+    @endforeach
+    <a class="btn" href="{{ $rmPage }}?basket=1">{{ __('Check out with :v1', ['v1' => $rmBasket->count() === 1 ? __('1 room') : __(':v1 rooms', ['v1' => $rmBasket->count()])]) }}</a>
+  </div>
+@endif
 @if ($rmArr)<p class="nr-for">{{ __(':v1 to :v2 · :v3', ['v1' => $rmArr->translatedFormat('D j M'), 'v2' => $rmArr->addDays($rmNights)->translatedFormat('D j M Y'), 'v3' => ($rmAdults + $rmKids) . ' ' . (($rmAdults + $rmKids) === 1 ? __('guest') : __('guests'))]) }}</p>@endif
 @endunless
 <div class="nr-grid">
@@ -69,6 +87,9 @@
 <style>
 .nr-bar { grid-template-columns: repeat(4, 1fr) auto; margin-bottom: 18px; }
 .nr-for { color: var(--muted); margin: 0 0 22px; }
+.nr-basket { display: grid; gap: 10px; padding: 18px 20px; border: 1px solid var(--line); border-radius: min(var(--r), 14px); background: var(--surface); margin-bottom: 22px; justify-items: start; }
+.nr-bline { display: flex; gap: 14px; align-items: center; justify-content: space-between; width: 100%; }
+.nr-bline .btn { padding: 7px 14px; font-size: 13.5px; }
 .nr-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 26px; }
 .nr-card { background: var(--surface); border-radius: min(var(--r), 16px); overflow: hidden; display: flex; flex-direction: column; }
 .nr-card img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }

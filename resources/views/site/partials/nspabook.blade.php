@@ -28,6 +28,7 @@
   </div>
   <form class="mform" data-form hidden style="margin-top:22px">
     <p class="mform-ok" data-chosen></p>
+    <label data-withbox hidden><span>{{ __('With') }}</span><select data-with></select></label>
     <div class="mform-row">
       <label><span>{{ __('Your name') }}</span><input name="name" required maxlength="120" autocomplete="name"></label>
       <label><span>{{ __('Mobile') }}</span><input name="phone" type="tel" required maxlength="40" autocomplete="tel"></label>
@@ -41,7 +42,7 @@
     <button class="btn" type="submit" data-go>{{ __('Book') }}</button>
     @if ($sbFake)<p class="mform-demo" data-demo hidden>{{ __('This is a demo, so nothing was booked.') }}</p>@endif
   </form>
-  <div class="nstep-done" data-done hidden><h3 data-dtitle></h3><p data-dmsg></p></div>
+  <div class="nstep-done" data-done hidden><h3 data-dtitle></h3><p data-dmsg></p><div class="btns"><a class="btn" href="{{ request()->fullUrl() }}">{{ __('Book another time') }}</a><a class="btn line" href="{{ $sbBack }}">{{ __('Book another treatment') }}</a></div></div>
 </div>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
@@ -54,7 +55,7 @@ document.addEventListener('DOMContentLoaded', function () {
       if (n !== seq) { return; }
       if (!(d.slots || []).length && d.next && !jumped) { jumped = true; day.value = d.next; day.dispatchEvent(new Event('change')); return; }
       msg.textContent = (d.slots || []).length ? '' : (d.message || 'Nothing free that day.');
-      (d.slots || []).forEach(function (s) { var b = document.createElement('button'); b.type = 'button'; b.textContent = s.time; b.onclick = function () { chosen = s.time; times.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); }); form.hidden = false; form.querySelector('[data-chosen]').textContent = new Date(day.value + 'T12:00:00').toLocaleDateString(document.documentElement.lang || 'en-GB', { weekday: 'long', day: 'numeric', month: 'long' }) + ' at ' + s.time + (ppl && +ppl.value > 1 ? ' · ' + ppl.value + ' people' : ''); form.scrollIntoView({ block: 'nearest' }); }; times.appendChild(b); });
+      (d.slots || []).forEach(function (s) { var b = document.createElement('button'); b.type = 'button'; b.textContent = s.time; b.onclick = function () { chosen = s.time; var wb = form.querySelector('[data-withbox]'), ws = form.querySelector('[data-with]'), st = s.staff || []; wb.hidden = st.length < 2; ws.innerHTML = '<option value="">Anyone free</option>' + st.map(function (x) { return '<option value="' + x.id + '">' + x.name.replace(/</g, '&lt;') + '</option>'; }).join(''); times.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); }); form.hidden = false; form.querySelector('[data-chosen]').textContent = new Date(day.value + 'T12:00:00').toLocaleDateString(document.documentElement.lang || 'en-GB', { weekday: 'long', day: 'numeric', month: 'long' }) + ' at ' + s.time + (ppl && +ppl.value > 1 ? ' · ' + ppl.value + ' people' : ''); form.scrollIntoView({ block: 'nearest' }); }; times.appendChild(b); });
     }).catch(function () { if (n === seq) { msg.textContent = 'Couldn’t load times. Please try again.'; } });
   }
   day.addEventListener('change', function () { jumped = true; load(); });
@@ -83,6 +84,7 @@ document.addEventListener('DOMContentLoaded', function () {
     if (box.dataset.fake === '1') { form.querySelector('[data-demo]').hidden = false; return; }
     var d = {}; new FormData(form).forEach(function (v, k) { d[k] = v; });
     d.service = +box.dataset.service; d.start = day.value + ' ' + chosen; d.people = ppl ? +ppl.value : 1; btn.disabled = true;
+    var wsel = form.querySelector('[data-with]'); if (wsel && wsel.value) { d.staff_id = +wsel.value; }
     var tok = document.querySelector('meta[name=csrf-token]');
     fetch(box.dataset.post, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': tok ? tok.content : '', 'X-Requested-With': 'XMLHttpRequest' }, body: JSON.stringify(d) })
       .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })

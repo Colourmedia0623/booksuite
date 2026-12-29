@@ -109,7 +109,10 @@
     <label class="mform-check"><input type="checkbox" name="news" value="1" @checked(old('news'))> <span>{{ __('Send me news and offers by email. I can unsubscribe at any time.') }}</span></label>
     <label class="mform-check"><input type="checkbox" name="terms" value="1" required> <span>{{ __('I agree to the booking terms.') }}@if ($r->termsUrl()) <a href="{{ $r->termsUrl() }}" target="_blank" rel="noopener">{{ __('Read them') }}</a>@endif</span></label>
     <p class="nstep-small">{{ __('If there’s anything to pay now, you’ll pay securely on the next page.') }}</p>
-    <button class="btn" type="submit" @disabled($rbQuote && ! empty($rbQuote['problem']))>{{ __('Book this room') }}</button>
+    <div class="btns">
+      <button class="btn" type="submit" @disabled($rbQuote && ! empty($rbQuote['problem']))>{{ count((array) session('stay_basket.' . $r->id, [])) ? __('Book these rooms') : __('Book this room') }}</button>
+      <button class="btn line" type="submit" name="add_room" value="1" formnovalidate @disabled($rbQuote && ! empty($rbQuote['problem']))>{{ __('+ Add another room to this booking') }}</button>
+    </div>
     @if ($rbFake)<p class="mform-demo" hidden>{{ __('This is a demo, so no room was booked.') }}</p>@endif
   </form>
 </div>
