@@ -103,6 +103,25 @@ class OrderController extends Controller
         ])->header('X-Robots-Tag', $type === 'table' ? 'noindex' : 'all');
     }
 
+    /** Back from PayPal: take the payment, then on to the order's page (or the website page the guest came from). */
+    public function paypalReturn(Request $request, string $token, \App\Services\PayPal $paypal)
+    {
+        $o = Order::where('token', $token)->with('restaurant')->firstOrFail();
+        $id = (string) $request->query('token');
+        $done = preg_match('/^[A-Z0-9]{5,40}$/', $id) ? $paypal->captureOrder($o, $id) : null;
+        $back = $this->safeBack($o->restaurant, (string) $request->query('back')) ?? $o->url();
+        return redirect()->to($back . (str_contains($back, '?') ? '&' : '?') . ($done ? 'paid=1' : 'cancelled=1'));
+    }
+
+    /** A page to come back to after paying: only the venue's own website or BookSuite address. */
+    private function safeBack(Restaurant $r, string $url): ?string
+    {
+        $host = strtolower((string) parse_url($url, PHP_URL_HOST));
+        if ($host === '' || ! str_starts_with($url, 'https://')) { return null; }
+        $ok = array_filter([parse_url((string) \App\Support\SiteBuilder::address($r), PHP_URL_HOST), parse_url((string) $r->ownAddress(), PHP_URL_HOST), parse_url((string) config('booksuite.app_url'), PHP_URL_HOST), parse_url((string) config('booksuite.site_url'), PHP_URL_HOST)]);
+        return in_array($host, array_map('strtolower', $ok), true) ? mb_substr($url, 0, 500) : null;
+    }
+
     /** From the reminder email: their unpaid shop order, back in the basket to finish. */
     public function resume(Restaurant $restaurant, string $token)
     {
@@ -297,7 +316,7 @@ class OrderController extends Controller
             'email' => 'nullable|email|max:190',
             'time' => 'nullable|string|max:5', 'date' => 'nullable|date_format:Y-m-d',
             'notes' => 'nullable|string|max:500',
-            'pay' => 'required|in:online,later',
+            'pay' => 'required|in:online,later,paypal',
             'tip_percent' => 'nullable|numeric|min:0|max:30',
         ]);
         $type = $d['type'];
@@ -396,8 +415,15 @@ class OrderController extends Controller
             }
             $guest['collect_at'] = $day . ' ' . $d['time'] . ':00';
         }
-        $mode = $restaurant->takesOrderPayments() ? $restaurant->setting('order_pay') : 'later';
-        $payNow = $mode === 'online' || ($mode === 'either' && $d['pay'] === 'online');
+        // Paying now: by card into the venue's Stripe account, or with PayPal into its PayPal account.
+        $card = $restaurant->takesOrderPayments();
+        $pp = \App\Services\PayPal::ready($restaurant) && in_array($type, ['collection', 'delivery'], true);
+        $mode = ($card || $pp) ? $restaurant->setting('order_pay') : 'later';
+        $want = $d['pay'];
+        if ($want === 'paypal' && ! $pp) { $want = 'online'; }
+        if ($want === 'online' && ! $card) { $want = $pp ? 'paypal' : 'later'; }
+        if ($mode === 'online' && $want === 'later') { $want = $card ? 'online' : 'paypal'; }
+        $payNow = $mode === 'online' || ($mode === 'either' && $want !== 'later');
         // Sent by post: paid now by card, whatever the takeaway's own setting (nobody's coming in to pay).
         if ($type === 'post' && $restaurant->takesOrderPayments()) { $payNow = true; }
         [$lines, $total] = $orders->price($restaurant, $d['cart'], false, false, in_array($type, ['collection', 'delivery', 'post'], true));
@@ -501,6 +527,16 @@ class OrderController extends Controller
         if (in_array($type, ['post', 'delivery'], true) && ($request->boolean('save_addresses') || ! empty($newAccount)) && ($me = ($newAccount ?? null) ?: app(AccountController::class)->current($request, $restaurant))) {
             $send = ! empty($multiDrops) ? array_values($multiDrops) : [! empty($oneDrop) ? $oneDrop : ['name' => $guest['name'] ?? $me->name, 'address' => $guest['address'] ?? '', 'town' => $guest['town'] ?? '', 'postcode' => $guest['postcode'] ?? '']];
             foreach ($send as $a) { $me->rememberAddress($a); }
+        }
+        if ($payNow && $want === 'paypal' && $type !== 'post') {
+            try {
+                $back = (string) $request->header('X-BS-Back', '');
+                return response()->json(['redirect' => app(\App\Services\PayPal::class)->orderCheckout($o->load('restaurant'), $this->safeBack($restaurant, $back) ?? $o->url())]);
+            } catch (\Throwable $e) {
+                report($e);
+                $o->delete();
+                throw ValidationException::withMessages(['pay' => 'PayPal isn’t working just now. Please try again, or choose another way to pay.']);
+            }
         }
         if ($payNow) {
             try {

@@ -76,6 +76,7 @@ Route::post('/r/{restaurant}/order/quote', [\App\Http\Controllers\Public\OrderCo
 Route::get('/t/{code}', [\App\Http\Controllers\Public\OrderController::class, 'table'])->name('public.order.table');
 Route::get('/o/{token}', [\App\Http\Controllers\Public\OrderController::class, 'status'])->name('public.order.status');
 Route::get('/o/{token}/pay', [\App\Http\Controllers\Public\OrderController::class, 'pay'])->name('public.order.pay');
+Route::get('/o/{token}/paypal', [\App\Http\Controllers\Public\OrderController::class, 'paypalReturn'])->middleware('throttle:30,10,8e3c5a19')->name('public.order.paypal');
 Route::get('/s/{token}/wall', [\App\Http\Controllers\Public\BoardController::class, 'wall'])->name('public.board.wall');
 Route::get('/s/{token}/{n}', [\App\Http\Controllers\Public\BoardController::class, 'show'])->whereNumber('n')->name('public.board');
 Route::get('/s/{token}/{n}/v', [\App\Http\Controllers\Public\BoardController::class, 'ping'])->whereNumber('n')->middleware('throttle:120,1,12f9c202')->name('public.board.ping');
@@ -693,6 +694,8 @@ Route::middleware('auth')->group(function () {
             Route::post('/settings/deposits/connect-existing', [SettingsController::class, 'connectExisting'])->name('settings.connect.existing');
             Route::post('/settings/deposits/disconnect', [SettingsController::class, 'disconnectStripe'])->name('settings.disconnect');
             Route::post('/settings/deposits/dashboard', [SettingsController::class, 'stripeDashboard'])->name('settings.stripe');
+            Route::post('/settings/deposits/paypal', [SettingsController::class, 'savePayPal'])->middleware('throttle:10,10,4b1d7e2a')->name('settings.paypal');
+            Route::post('/settings/deposits/paypal/remove', [SettingsController::class, 'removePayPal'])->name('settings.paypal.remove');
             Route::middleware('feature:website')->prefix('website')->name('website')->group(function () {
                 Route::get('/', [\App\Http\Controllers\App\WebsiteController::class, 'index']);
                 Route::post('/save', [\App\Http\Controllers\App\WebsiteController::class, 'save'])->name('.save');

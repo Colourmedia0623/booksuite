@@ -48,6 +48,7 @@ class SiteBuilder
         'hours' => ['label' => 'Opening times', 'fields' => ['heading', 'lines', 'photo'], 'icon' => 'clock'],
         'contact' => ['label' => 'Find us', 'fields' => ['heading', 'text', 'map', 'photo'], 'icon' => 'compass'],
         'form' => ['label' => 'Message form', 'fields' => ['kicker', 'heading', 'text'], 'icon' => 'mail'],
+        'groups' => ['label' => 'Group and party enquiry', 'fields' => ['kicker', 'heading', 'text'], 'icon' => 'users'],
         'booking' => ['label' => 'Book a table', 'fields' => ['kicker', 'heading', 'text', 'photo', 'style'], 'icon' => 'calendar', 'needs' => 'tables'],
         'stay' => ['label' => 'Book a stay', 'fields' => ['kicker', 'heading', 'text', 'style'], 'icon' => 'bed', 'needs' => 'stays'],
         'events' => ['label' => 'What’s on', 'fields' => ['heading', 'text'], 'icon' => 'timeline', 'needs' => 'events'],
@@ -75,14 +76,14 @@ class SiteBuilder
     ];
 
     /** Buttons the welcome section can show. */
-    public const BUTTONS = ['book' => 'Book a table', 'stay' => 'Book a stay', 'menu' => 'See the menu', 'order' => 'Order online', 'vouchers' => 'Gift vouchers', 'events' => 'What’s on', 'contact' => 'Contact us'];
+    public const BUTTONS = ['book' => 'Book a table', 'stay' => 'Book a stay', 'menu' => 'See the menu', 'order' => 'Order online', 'vouchers' => 'Gift vouchers', 'events' => 'What’s on', 'groups' => 'Groups & parties', 'contact' => 'Contact us'];
 
     /**
      * Pages every template site has for BookSuite's booking pages, in the template's own header and footer:
      * path => what it shows. A page of the venue's own at the same path comes first. BookSuite's standard pages
      * (/r/{venue}/menu and the rest) keep their own looks, for businesses that don't use a template.
      */
-    public const BOOKING_PAGES = ['book-a-table' => 'book', 'rooms' => 'stay', 'our-menu' => 'menu', 'order-online' => 'order', 'gift-vouchers' => 'vouchers', 'whats-on' => 'events', 'contact' => 'contact'];
+    public const BOOKING_PAGES = ['book-a-table' => 'book', 'rooms' => 'stay', 'our-menu' => 'menu', 'order-online' => 'order', 'gift-vouchers' => 'vouchers', 'whats-on' => 'events', 'groups-and-parties' => 'groups', 'contact' => 'contact'];
 
     /** Fonts on offer (keys of MenuPrint::FONTS). */
     public const FONTS = ['jakarta', 'montserrat', 'helvetica', 'avenir', 'futura', 'opensans', 'arimo', 'dmsans', 'overlock', 'philosopher', 'playfair', 'cormorant', 'didot', 'georgia', 'garamond', 'palatino', 'kalam'];
@@ -313,6 +314,7 @@ class SiteBuilder
             'order' => ['type' => 'order', 'kicker' => '', 'heading' => __('Order online'), 'text' => __('Choose your food, then a time to collect it.'), 'style' => 'inline'],
             'vouchers' => ['type' => 'vouchers', 'kicker' => __('The perfect present'), 'heading' => __('Gift vouchers'), 'text' => __('Sent by email, or printed at home.'), 'style' => 'embed'],
             'events' => ['type' => 'events', 'heading' => __('What’s on'), 'text' => ''],
+            'groups' => ['type' => 'groups', 'kicker' => '', 'heading' => __('Groups and parties'), 'text' => __('Birthdays, get-togethers, private dining and more. Tell us what you have in mind and we’ll come back to you with ideas and prices.')],
         };
         $list = isset($s['type']) ? [$s] : $s;
         $n = self::normalise($r, ['template' => $site['template'] ?? 'fresh', 'pages' => [['sections' => array_map(fn ($x) => $x + ['on' => true], $list)]]]);
@@ -536,6 +538,7 @@ class SiteBuilder
             'order' => self::has($r, 'ordering') ? route('public.order', [$r, 'site' => 1]) : null,
             'vouchers' => $r->allows('vouchers') ? route('public.vouchers', $r) : null,
             'events' => $r->allows('events') ? route('public.events', $r) : null,
+            'groups' => $r->takesTables() || $r->allows('occasions') || $r->allows('functions') || $r->allows('weddings') ? route('public.groups', $r) : null,
             default => null,
         };
     }

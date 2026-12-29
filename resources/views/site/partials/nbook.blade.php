@@ -12,7 +12,7 @@
   <div class="nb-col">
     <span class="nb-lbl">{{ __('Guests') }}</span>
     <div class="nb-party"><button type="button" data-p="-1" aria-label="{{ __('Fewer guests') }}">−</button><b data-pn aria-live="polite">2</b><button type="button" data-p="1" aria-label="{{ __('More guests') }}">+</button></div>
-    @if ($r->allows('occasions') || $r->allows('functions') || $r->takesTables())<a class="nb-more" href="{{ $bsUrl(route('public.groups', $r)) }}">{{ __('More than :v1, or planning a party? Send a group enquiry', ['v1' => $nbMaxParty]) }}</a>@endif
+    @if ($r->allows('occasions') || $r->allows('functions') || $r->takesTables())<a class="nb-more" href="{{ $bookingUrl('groups') ?? $bsUrl(route('public.groups', $r)) }}">{{ __('More than :v1, or planning a party? Send a group enquiry', ['v1' => $nbMaxParty]) }}</a>@endif
   </div>
   <div class="nb-col nb-calcol"><div class="nb-cal" data-cal></div></div>
   <div class="nb-col">

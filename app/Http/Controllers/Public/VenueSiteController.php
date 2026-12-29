@@ -54,6 +54,12 @@ class VenueSiteController extends Controller
         if (($p['booking'] ?? '') === 'vouchers' && $request->filled('choice')) {
             return app()->call([app(VoucherController::class), 'buy'], ['restaurant' => $restaurant]);
         }
+        // A group or party enquiry: BookSuite takes it (staff reply from Enquiries); the guest stays on the site.
+        if ($request->filled('gq') && collect($p['sections'])->contains(fn ($s) => $s['type'] === 'groups' && $s['on'])) {
+            app()->call([app(EnquiryController::class), 'send'], ['restaurant' => $restaurant]);
+            $back = SiteBuilder::pageUrl($restaurant, $slug, $request->attributes->get('venue_host') === $restaurant->id);
+            return redirect()->to($back . '?sent=1#enquiry');
+        }
         abort_unless(collect($p['sections'])->contains(fn ($s) => $s['type'] === 'form' && $s['on']), 404);
         $back = SiteBuilder::pageUrl($restaurant, $slug, $request->attributes->get('venue_host') === $restaurant->id);
         if ($request->filled('website')) { // bots fill hidden fields
@@ -104,7 +110,7 @@ class VenueSiteController extends Controller
         $site['hero'] = $site['head'] = $site['body'] = $site['accent'] = '';
         $site['topline'] = $r->name . ($r->town ? ' · ' . $r->town : '');
         $site['pages'] = [['slug' => '', 'title' => __('Home'), 'nav' => true, 'sections' => SiteBuilder::layout($r, $template)]];
-        foreach (['menu', 'order', 'book', 'vouchers', 'contact'] as $k) {
+        foreach (['menu', 'order', 'book', 'vouchers', 'groups', 'contact'] as $k) {
             if (SiteBuilder::offers($r, $k)) {
                 $site['pages'][] = ['slug' => 'go-' . $k, 'title' => __(SiteBuilder::BUTTONS[$k]), 'nav' => true, 'link' => $k, 'sections' => []];
             }

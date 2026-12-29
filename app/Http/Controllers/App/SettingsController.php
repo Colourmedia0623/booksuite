@@ -425,6 +425,35 @@ class SettingsController extends Controller
         return back()->with('ok', 'Stripe is disconnected. Bookings go through without card payments until you connect again.');
     }
 
+    /** The venue's own PayPal account: the Client ID and Secret of a PayPal REST app (the Secret is kept encrypted). */
+    public function savePayPal(Request $request, Restaurant $restaurant, \App\Services\PayPal $paypal)
+    {
+        $d = $request->validate(['client_id' => 'required|string|max:200', 'secret' => 'required|string|max:200', 'live' => 'nullable|boolean']);
+        $live = $request->boolean('live');
+        try {
+            $ok = $paypal->check(trim($d['client_id']), trim($d['secret']), $live);
+        } catch (\Throwable $e) {
+            $ok = false;
+        }
+        if (! $ok) {
+            return back()->with('warn', __('PayPal didn’t accept those details. Check the Client ID and Secret, and whether they’re for live or sandbox (test) payments.'));
+        }
+        $settings = $restaurant->settings ?? [];
+        $settings['paypal_client_id'] = trim($d['client_id']);
+        $settings['paypal_secret'] = \Illuminate\Support\Facades\Crypt::encryptString(trim($d['secret']));
+        $settings['paypal_live'] = $live;
+        $restaurant->forceFill(['settings' => $settings])->save();
+        return back()->with('ok', __('PayPal connected. Guests can now pay with PayPal at checkout.'));
+    }
+
+    public function removePayPal(Restaurant $restaurant)
+    {
+        $settings = $restaurant->settings ?? [];
+        unset($settings['paypal_client_id'], $settings['paypal_secret'], $settings['paypal_live']);
+        $restaurant->forceFill(['settings' => $settings])->save();
+        return back()->with('ok', __('PayPal disconnected.'));
+    }
+
     public function stripeDashboard(Restaurant $restaurant, Payments $payments)
     {
         try {

@@ -36,6 +36,21 @@
           </div>
         @endif
       </div>
+      <div class="card">
+        <div class="card-head"><h2>{{ __('Your PayPal account') }}</h2>@if (\App\Services\PayPal::ready($r))<span class="badge badge-confirmed">{{ $r->setting('paypal_live') ? __('Connected') : __('Connected (sandbox)') }}</span>@endif</div>
+        @if (\App\Services\PayPal::ready($r))
+          <p>{{ __('Guests can pay with PayPal at checkout on your website. Payments go straight into your own PayPal account.') }}</p>
+          <form method="post" action="{{ route('app.settings.paypal.remove', $r) }}" data-confirm="Disconnect PayPal? Guests won’t see the PayPal option until you connect again.">@csrf<button class="btn btn-ghost">{{ __('Disconnect PayPal') }}</button></form>
+        @else
+          <p>{{ __('Let guests pay with PayPal on your website, straight into your own PayPal Business account. In PayPal’s developer dashboard (developer.paypal.com), make a REST app under Apps & Credentials, then paste its Client ID and Secret here. The Secret is stored encrypted.') }}</p>
+          <form method="post" action="{{ route('app.settings.paypal', $r) }}" class="grid-2" style="gap:12px;align-items:end">@csrf
+            <label class="field"><span>{{ __('Client ID') }}</span><input name="client_id" required maxlength="200" autocomplete="off"></label>
+            <label class="field"><span>{{ __('Secret') }}</span><input name="secret" type="password" required maxlength="200" autocomplete="off"></label>
+            <label class="check"><input type="checkbox" name="live" value="1" checked> <span>{{ __('Live payments (untick for PayPal sandbox test details)') }}</span></label>
+            <div><button class="btn btn-primary">{{ __('Connect PayPal') }}</button></div>
+          </form>
+        @endif
+      </div>
       <form class="card" method="post" action="{{ route('app.settings.rules', $r) }}">@csrf
         @foreach ($restaurant->durationBands() as $i => $b)<input type="hidden" name="bands[{{ $i }}][upto]" value="{{ $b['upto'] }}"><input type="hidden" name="bands[{{ $i }}][minutes]" value="{{ $b['minutes'] }}">@endforeach
         @foreach (['interval', 'max_party', 'lead', 'days_ahead', 'pacing', 'reminder_hours', 'notify_email', 'policy'] as $k)<input type="hidden" name="{{ $k }}" value="{{ $s[$k] }}">@endforeach

@@ -35,8 +35,10 @@
   var LANG = document.documentElement.lang || 'en-GB';
   function token() { var m = document.querySelector('meta[name=csrf-token]'); return m ? m.content : ''; }
   function nice(hm) { var h = +hm.slice(0, 2), m = hm.slice(3, 5); if (LANG.slice(0, 2) !== 'en') { return hm.slice(0, 5); } return ((h % 12) || 12) + (m === '00' ? '' : ':' + m) + (h < 12 ? 'am' : 'pm'); }
-  function send(url, data) {
-    return fetch(url, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': token(), 'X-Requested-With': 'XMLHttpRequest' }, body: JSON.stringify(data) })
+  function send(url, data, back) {
+    var h = { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': token(), 'X-Requested-With': 'XMLHttpRequest' };
+    if (back) { h['X-BS-Back'] = back; }
+    return fetch(url, { method: 'POST', credentials: 'same-origin', headers: h, body: JSON.stringify(data) })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, j: j }; }); });
   }
   function errText(j) { return j.error || (j.errors ? Object.values(j.errors)[0][0] : '') || j.message || 'Something went wrong. Please try again.'; }
@@ -111,16 +113,22 @@
         var d = formData(f);
         d.cart = lines.map(function (l) { return { id: l.id, qty: l.qty, opts: l.opts || [], notes: '' }; });
         btn.disabled = true;
-        send(box.dataset.post, d).then(function (res) {
+        send(box.dataset.post, d, location.origin + location.pathname + '?checkout=1').then(function (res) {
           if (res.ok && res.j.redirect) {
+            if (d.pay !== 'later') { location.href = res.j.redirect; return; }
             lines = []; save();
-            if (d.pay === 'online') { location.href = res.j.redirect; return; }
             box.querySelector('[data-full]').hidden = true;
             var dn = box.querySelector('[data-done]'); dn.hidden = false; dn.querySelector('[data-dmanage]').href = res.j.redirect; dn.scrollIntoView({ block: 'center' }); return;
           }
           err.textContent = errText(res.j); err.hidden = false; btn.disabled = false;
         }).catch(function () { err.textContent = 'No connection. Please try again.'; err.hidden = false; btn.disabled = false; });
       });
+      // Back from paying: the order is in, so the basket starts again.
+      if (box.querySelector('[data-done]').dataset.paid === '1') { lines = []; save(); box.querySelector('[data-empty]').hidden = true; box.querySelector('[data-full]').hidden = true; box.querySelector('[data-dmanage]').hidden = true; return; }
+      // The button says what happens next: send, pay by card, or go to PayPal.
+      function label() { var p = (f.querySelector('input[name=pay]:checked') || f.querySelector('input[name=pay]') || {}).value || 'later'; btn.textContent = btn.getAttribute('data-l-' + p) || btn.textContent; }
+      f.addEventListener('change', function (e) { if (e.target.name === 'pay') { label(); } });
+      label();
       drawLines(); drawDays();
     });
   });

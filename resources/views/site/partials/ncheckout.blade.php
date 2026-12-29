@@ -7,8 +7,14 @@
   $coModes = [];
   if ($r->ordersOpen('collection') && ($cd = $r->orderDays('collection'))) { $coModes['collection'] = $cd; }
   if ($r->ordersOpen('delivery') && ($dd = $r->orderDays('delivery'))) { $coModes['delivery'] = $dd; }
-  $coPay = $r->setting('order_pay');
-  if (! $r->takesOrderPayments()) { $coPay = 'later'; }
+  // Ways to pay: by card into the venue's Stripe account, with PayPal into its PayPal account, or when collecting.
+  $coCard = $r->takesOrderPayments();
+  $coPP = \App\Services\PayPal::ready($r);
+  $coPay = ($coCard || $coPP) ? $r->setting('order_pay') : 'later';
+  $coWays = [];
+  if ($coPay !== 'later' && $coCard) { $coWays['online'] = __('Pay now by card'); }
+  if ($coPay !== 'later' && $coPP) { $coWays['paypal'] = __('Pay with PayPal'); }
+  if ($coPay !== 'online' || ! $coWays) { $coWays['later'] = __('Pay when you collect'); }
   $coSym = preg_replace('/[0-9.,\s]/u', '', \App\Models\Booking::money(100)) ?: '£';
   $coBack = $bookingUrl('order') ?? '#';
 @endphp
@@ -34,11 +40,11 @@
       </div>
       <label><span>{{ __('Email') }}</span><input name="email" type="email" required maxlength="190" autocomplete="email"></label>
       <label><span>{{ __('Notes for the kitchen (optional)') }}</span><textarea name="notes" rows="2" maxlength="500"></textarea></label>
-      @if ($coPay === 'either')
-        <div class="co-seg"><label><input type="radio" name="pay" value="online" checked> <span>{{ __('Pay now by card') }}</span></label><label><input type="radio" name="pay" value="later"> <span>{{ __('Pay when you collect') }}</span></label></div>
-      @else<input type="hidden" name="pay" value="{{ $coPay === 'online' ? 'online' : 'later' }}">@endif
+      @if (count($coWays) > 1)
+        <div><span class="nb-lbl">{{ __('How would you like to pay?') }}</span><div class="co-seg co-pay">@foreach ($coWays as $wk => $wl)<label><input type="radio" name="pay" value="{{ $wk }}" @checked($loop->first)> <span>{{ $wl }}</span></label>@endforeach</div></div>
+      @else<input type="hidden" name="pay" value="{{ array_key_first($coWays) }}">@endif
       <p class="mform-err" data-err role="alert" hidden></p>
-      <button class="btn" type="submit" data-go @disabled(! $coModes)>{{ $coPay === 'later' ? __('Send order') : __('Pay and send order') }}</button>
+      <button class="btn" type="submit" data-go data-l-online="{{ __('Pay and send order') }}" data-l-paypal="{{ __('Continue to PayPal') }}" data-l-later="{{ __('Send order') }}" @disabled(! $coModes)>{{ __('Send order') }}</button>
       @if ($demo || $preview)<p class="mform-demo" data-demo hidden>{{ __('This is a demo, so no order was sent.') }}</p>@endif
     </form>
     <aside class="co-basket">
@@ -49,6 +55,7 @@
       <a class="btn line" href="{{ $coBack }}">{{ __('Add more') }}</a>
     </aside>
   </div>
-  <div class="nstep-done" data-done hidden><h3>{{ __('Thank you, your order is in') }}</h3><p>{{ __('We’ve emailed your confirmation.') }}</p><a class="btn line" data-dmanage href="#">{{ __('Follow your order') }}</a></div>
+  @if (request('cancelled'))<p class="mform-err" role="alert" style="margin-bottom:16px">{{ __('The payment wasn’t finished, so your order hasn’t been sent. Your basket is still here.') }}</p>@endif
+  <div class="nstep-done" data-done @if (! request('paid')) hidden @endif data-paid="{{ request('paid') ? 1 : 0 }}"><h3>{{ __('Thank you, your order is in') }}</h3><p>{{ __('We’ve emailed your confirmation.') }}</p><a class="btn line" data-dmanage href="#">{{ __('Follow your order') }}</a></div>
 </div>
 @include('site.partials.nstep')
