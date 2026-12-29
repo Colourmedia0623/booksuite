@@ -628,6 +628,12 @@ p { margin: 0 0 1em; }
         @include('site.partials.nbookdetails')
       </div></section>
       @break
+    @case('vouchercheckout')
+      <section class="sec{{ $cls }}" id="{{ $s['id'] }}"><div class="wrap">
+        <div class="sec-head">@if ($s['heading'] !== '')<h2>{{ $s['heading'] }}</h2>@endif</div>
+        @include('site.partials.nvoucher')
+      </div></section>
+      @break
     @case('checkout')
       <section class="sec{{ $cls }}" id="{{ $s['id'] }}"><div class="wrap">
         <div class="sec-head">@if ($s['heading'] !== '')<h2>{{ $s['heading'] }}</h2>@endif</div>
@@ -692,7 +698,7 @@ p { margin: 0 0 1em; }
       @break
     @case('vouchers')
       @if (in_array($s['style'] ?? 'row', ['row', 'embed'], true) && ($vu = SB::target($r, 'vouchers')))
-      @php $vu = $bsUrl($vu); $vAll = ($s['style'] ?? 'row') === 'embed'; @endphp
+      @php $vu = $bookingUrl('vouchers') ?? $bsUrl($vu); $vAll = ($s['style'] ?? 'row') === 'embed'; @endphp
       @php $vAmounts = $r->voucherAmounts(); $vExp = $r->voucherExperiences(); @endphp
       <section class="sec{{ $cls }}" id="{{ $s['id'] }}"><div class="wrap vrow">
         <div>{!! $kick($s) !!}@if ($s['heading'] !== '')<h2>{{ $s['heading'] }}</h2>@endif @if ($s['text'] !== ''){!! $para($s['text']) !!}@endif</div>

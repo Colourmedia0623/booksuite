@@ -51,6 +51,9 @@ class VenueSiteController extends Controller
         if ($request->expectsJson() && ($p['booking'] ?? '') === 'order') {
             return app()->call([app(OrderController::class), 'place'], ['restaurant' => $restaurant]);
         }
+        if (($p['booking'] ?? '') === 'vouchers' && $request->filled('choice')) {
+            return app()->call([app(VoucherController::class), 'buy'], ['restaurant' => $restaurant]);
+        }
         abort_unless(collect($p['sections'])->contains(fn ($s) => $s['type'] === 'form' && $s['on']), 404);
         $back = SiteBuilder::pageUrl($restaurant, $slug, $request->attributes->get('venue_host') === $restaurant->id);
         if ($request->filled('website')) { // bots fill hidden fields

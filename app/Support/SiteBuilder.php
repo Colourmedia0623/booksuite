@@ -293,6 +293,8 @@ class SiteBuilder
         $step = null;
         if ($key === 'book' && preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) request('date')) && preg_match('/^\d{2}:\d{2}$/', (string) request('time')) && (int) request('party') >= 1) {
             $step = ['type' => 'bookdetails', 'kicker' => '', 'heading' => __('Your details'), 'text' => ''];
+        } elseif ($key === 'vouchers' && preg_match('/^(e\d+|\d+|custom)$/', (string) request('choice'))) {
+            $step = ['type' => 'vouchercheckout', 'kicker' => '', 'heading' => __('Your gift voucher'), 'text' => ''];
         } elseif ($key === 'order' && request('checkout')) {
             $step = ['type' => 'checkout', 'kicker' => '', 'heading' => __('Your order'), 'text' => ''];
         }
