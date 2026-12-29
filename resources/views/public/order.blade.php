@@ -336,6 +336,8 @@
 @if ($embed)<style>body { background: transparent; } .bookpage { padding-top: 0; min-height: 0; }
 /* Inside a website that floats the basket at the bottom of the screen: no bar here, and pop-ups open where the guest is looking. */
 html.bs-float .basket-bar { display: none !important; }
+@if ($fromSite)/* Inside a BookSuite website template: the site's own footer has the address and links. */
+.legal-links, .powered, .lang-pick, [data-lang-pick] { display: none !important; }@endif
 html.bs-float dialog[open] { position: fixed; top: calc(var(--bs-vt, 0px) + 12px) !important; bottom: auto !important; margin: 0 auto !important; max-height: calc(var(--bs-vh, 100vh) - 24px) !important; overflow: auto; }
 </style>
 <script>(function () {
