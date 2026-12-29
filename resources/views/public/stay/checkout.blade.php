@@ -50,7 +50,11 @@
           @include('public.stay.pay-after', ['terms' => null])
         </div>
         <aside class="rp-sum">
-          @foreach ($items as $it)<p class="rp-sumline"><span>{{ $it['type']->name }} · {{ $it['arrival']->format(\App\Support\Region::fmt('j M')) }}</span><span>{{ $m($it['quote']['total']) }}</span></p>@endforeach
+          @foreach ($items as $it)
+            @php $own = collect($it['quote']['extras'] ?? [])->filter(fn ($x) => is_numeric($x['id'] ?? null) && ($x['pence'] ?? 0) > 0); @endphp
+            <p class="rp-sumline"><span>{{ $it['type']->name }} · {{ $it['arrival']->format(\App\Support\Region::fmt('j M')) }}</span><span>{{ $m($it['quote']['total'] - $own->sum('pence')) }}</span></p>
+            @foreach ($own as $x)<p class="rp-sumline" style="font-size:14px"><span>+ {{ ($x['qty'] ?? 1) > 1 ? $x['qty'] . ' × ' : '' }}{{ $x['name'] }}</span><span>{{ $m($x['pence']) }}</span></p>@endforeach
+          @endforeach
           @include('public.stay.voucher-box')
           <p class="rp-vline" data-vline hidden>{{ __('Gift voucher') }} <span data-vamount></span></p>
           <p class="rp-total">{{ __('Total') }} <b data-grand>{{ $m($grand) }}</b></p>

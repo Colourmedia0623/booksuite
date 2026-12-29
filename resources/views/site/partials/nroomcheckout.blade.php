@@ -95,7 +95,12 @@
       <b class="rc-title">{{ __('Price summary') }}</b>
       @foreach ($rcItems as $it)
         @php $gg = (int) $it['d']['adults'] + (int) ($it['d']['children'] ?? 0); $nn = (int) $it['d']['nights']; @endphp
-        <div class="rc-line"><span>{{ ($it['package'] ?? null)?->name ?? $it['type']->name }}<small>{{ $it['type']->name }} · {{ $gg }} {{ $gg === 1 ? __('person') : __('people') }}, {{ $nn === 1 ? __('1 night') : __(':v1 nights', ['v1' => $nn]) }}</small></span><b>{{ $rcMoney((int) $it['quote']['total']) }}</b></div>
+        @php
+          // Extras the guest added themselves (not the package's own lines): each on its own line under the room.
+          $own = collect($it['quote']['extras'] ?? [])->filter(fn ($x) => is_numeric($x['id'] ?? null) && ($x['pence'] ?? 0) > 0);
+        @endphp
+        <div class="rc-line"><span>{{ ($it['package'] ?? null)?->name ?? $it['type']->name }}<small>{{ $it['type']->name }} · {{ $gg }} {{ $gg === 1 ? __('person') : __('people') }}, {{ $nn === 1 ? __('1 night') : __(':v1 nights', ['v1' => $nn]) }}</small></span><b>{{ $rcMoney((int) $it['quote']['total'] - (int) $own->sum('pence')) }}</b></div>
+        @foreach ($own as $x)<div class="rc-line rc-xline"><span>+ {{ ($x['qty'] ?? 1) > 1 ? $x['qty'] . ' × ' : '' }}{{ $x['name'] }}</span><b>{{ $rcMoney((int) $x['pence']) }}</b></div>@endforeach
       @endforeach
       <div class="rc-line rc-tot"><span>{{ __('Total') }}</span><b>{{ $rcMoney($rcTotal) }}</b></div>
     </div>
@@ -118,6 +123,7 @@
 .rc-grid span { display: block; font-size: 13px; opacity: .7; } .rc-grid b { display: block; font-size: 15px; } .rc-grid small { display: block; font-size: 13px; opacity: .7; }
 .rc-change { font-size: 14px; color: inherit; }
 .rc-line { display: flex; justify-content: space-between; gap: 10px; } .rc-line small { display: block; font-size: 13px; opacity: .7; }
+.rc-xline { font-size: 14.5px; } .rc-xline b { font-weight: 500; }
 .rc-tot { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 4px; font-size: 20px; }
 @media (max-width: 900px) { .rc-layout { grid-template-columns: 1fr; } .rc-sum { position: static; order: -1; } }
 .rc-h { margin: 8px 0 0; font-size: 22px; font-weight: 500; }
