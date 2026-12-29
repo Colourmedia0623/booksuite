@@ -28,12 +28,25 @@
   $rbOpts = $r->stayRequestOptions();
   $rbPetFee = (int) $r->setting('stays_pet_fee');
   $rbSym = preg_replace('/[0-9.,\s]/u', '', \App\Models\Booking::money(100)) ?: '£';
+  // Rooms already added to this booking (BookSuite's basket): shown above this room, so the guest can see them.
+  $rbBasket = collect((array) session('stay_basket.' . $r->id, []))->map(function ($b) use ($r) {
+      $t = $r->stayTypes()->find((int) ($b['type_id'] ?? 0));
+      try { $a = \Carbon\CarbonImmutable::createFromFormat('!Y-m-d', (string) ($b['arrival'] ?? '')); } catch (\Throwable) { $a = null; }
+      return $t && $a ? $t->name . ' · ' . $a->translatedFormat('D j M') . ' · ' . ((int) $b['nights'] === 1 ? __('1 night') : __(':v1 nights', ['v1' => (int) $b['nights']])) . ' · ' . ((int) $b['adults'] + (int) ($b['children'] ?? 0)) . ' ' . __('guests') : null;
+  })->filter()->values();
   $rbMoney = fn (int $p) => preg_replace('/\.00$/', '', \App\Models\Booking::money($p));
 @endphp
 @if (! $rbType || ! $rbArr)
   <p class="mform-ok">{{ __('Choose your dates and a room first.') }} <a href="{{ $rbBack }}">{{ __('See the rooms') }}</a></p>
 @else
 <div class="nstep rb-page">
+  @if ($rbBasket->isNotEmpty())
+    <div class="nr-basket rb-already">
+      <span class="nb-lbl">{{ __('Already in this booking') }}</span>
+      @foreach ($rbBasket as $line)<p style="margin:0"><b>{{ $line }}</b></p>@endforeach
+      <p class="nstep-small" style="margin:0">{{ __('This room is added to them when you book, or add it and choose another.') }}</p>
+    </div>
+  @endif
   <div class="nstep-sum rb-sum">
     @if ($rbPic)<img src="{{ \App\Support\SiteBuilder::photoUrl($rbPic) }}" alt="">@endif
     <div><span class="nb-lbl">{{ __('Your stay') }}</span>
@@ -109,6 +122,7 @@
     <label class="mform-check"><input type="checkbox" name="news" value="1" @checked(old('news'))> <span>{{ __('Send me news and offers by email. I can unsubscribe at any time.') }}</span></label>
     <label class="mform-check"><input type="checkbox" name="terms" value="1" required> <span>{{ __('I agree to the booking terms.') }}@if ($r->termsUrl()) <a href="{{ $r->termsUrl() }}" target="_blank" rel="noopener">{{ __('Read them') }}</a>@endif</span></label>
     <p class="nstep-small">{{ __('If there’s anything to pay now, you’ll pay securely on the next page.') }}</p>
+    @if ($errors->any())<p class="mform-err" role="alert" data-rberr>{{ $errors->first() }}</p>@endif
     <div class="btns">
       <button class="btn" type="submit" @disabled($rbQuote && ! empty($rbQuote['problem']))>{{ count((array) session('stay_basket.' . $r->id, [])) ? __('Book these rooms') : __('Book this room') }}</button>
       <button class="btn line" type="submit" name="add_room" value="1" formnovalidate @if ($demo) formaction="{{ route('site.template', [$demo, $page['slug']]) }}" @endif @disabled($rbQuote && ! empty($rbQuote['problem']))>{{ __('+ Add another room to this booking') }}</button>
@@ -120,6 +134,7 @@
 .rb-extras { display: grid; gap: 14px; padding: 22px; border: 1px solid var(--line); border-radius: min(var(--r), 14px); background: var(--surface); }
 .rb-extras h3 { margin: 0; font-size: 22px; font-weight: 500; }
 .rb-page, .rb-page > .mform { max-width: none; }
+.rb-already { display: grid; gap: 8px; padding: 18px 20px; border: 1px solid var(--line); border-radius: min(var(--r), 14px); background: var(--surface); margin-bottom: 18px; }
 .rb-xgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
 @media (max-width: 900px) { .rb-xgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 560px) { .rb-xgrid { grid-template-columns: 1fr; } }
@@ -134,6 +149,8 @@
 .rb-sum { justify-content: flex-start; } .rb-sum img { width: 120px; height: 90px; object-fit: cover; border-radius: min(var(--r), 10px); } .rb-sum > div { flex: 1; } .rb-sum p { margin: 4px 0 0; }</style>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
+  // A problem with the last try (a room that's just gone, say): show it where the guest is looking.
+  var er = document.querySelector('[data-rberr]'); if (er) { er.scrollIntoView({ block: 'center' }); }
   var ex = document.querySelector('.rb-extras'); if (!ex) { return; }
   var sym = @json($rbSym), base = {{ (int) ($rbQuote['total'] ?? 0) }};
   function money(p) { return sym + (p % 100 ? (p / 100).toFixed(2) : String(p / 100)); }
