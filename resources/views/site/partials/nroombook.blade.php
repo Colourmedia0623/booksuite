@@ -72,7 +72,7 @@
   </div>
   <form class="mform" method="post" action="{{ $demo ? route('site.template', [$demo, $page['slug']]) : ($preview ? '#' : \App\Support\SiteBuilder::pageUrl($r, $page['slug'], $onHost)) }}" @if ($preview && ! $demo) onsubmit="event.preventDefault()" @endif>
     @csrf
-    <input type="hidden" name="type" value="{{ $rbType->id }}"><input type="hidden" name="arrival" value="{{ $rbArr->format('Y-m-d') }}"><input type="hidden" name="nights" value="{{ $rbNights }}"><input type="hidden" name="adults" value="{{ $rbAdults }}"><input type="hidden" name="children" value="{{ $rbKids }}"><input type="hidden" name="add_room" value="1">@if ($rbPkg)<input type="hidden" name="package" value="{{ $rbPkg->id }}">@endif@if ($rbEdit !== null)<input type="hidden" name="edit" value="{{ $rbEdit }}">@endif
+    <input type="hidden" name="type" value="{{ $rbType->id }}"><input type="hidden" name="arrival" value="{{ $rbArr->format('Y-m-d') }}"><input type="hidden" name="nights" value="{{ $rbNights }}"><input type="hidden" name="adults" value="{{ $rbAdults }}"><input type="hidden" name="children" value="{{ $rbKids }}"><input type="hidden" name="add_room" value="1">@if ($rbPkg)<input type="hidden" name="package" value="{{ $rbPkg->id }}">@endif @if ($rbEdit !== null)<input type="hidden" name="edit" value="{{ $rbEdit }}">@endif
     @if ($errors->any())<p class="mform-err" role="alert">{{ $errors->first() }}</p>@endif
     @if (($rbType->breakfast === 'extra' && $rbType->breakfast_pence) || $rbExtras->isNotEmpty() || $rbDine)
       <div class="rb-extras">
