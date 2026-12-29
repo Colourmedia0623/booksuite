@@ -1,5 +1,7 @@
 {{--
-  Booking a room on the website's own page: the room and dates chosen on the rooms page, then the guest's details.
+  Choosing a room on the website's own page: the room and dates chosen on the rooms page, then its extras and requests.
+  "Book this room" puts it in the booking and goes to checkout (every room, a name for each, then the guest's details);
+  "Add another room" puts it in the booking and goes back to the rooms.
   BookSuite makes the booking (and takes any payment on the secure payment page), through this page's address.
 --}}
 @php
@@ -11,7 +13,6 @@
   $rbKids = max(0, min(8, (int) request('children', 0)));
   $rbQuote = $rbType && $rbArr ? app(\App\Services\StayEngine::class)->quote($rbType, $rbArr, $rbArr->addDays($rbNights), $rbAdults, $rbKids) : null;
   $rbBack = ($bookingUrl('stay') ?? '#') . ($rbArr ? '?' . http_build_query(['arrival' => $rbArr->format('Y-m-d'), 'nights' => $rbNights, 'adults' => $rbAdults, 'children' => $rbKids]) : '');
-  $rbFake = $demo || $preview;
   $rbPic = $rbType ? collect((array) $rbType->photos)->first() : null;
   // The extras, as on BookSuite's own room page: breakfast, add-ons (marked sold out when their stock has gone),
   // a table in the restaurant, a cot, dogs, requests and dietary needs.
@@ -44,7 +45,7 @@
     <div class="nr-basket rb-already">
       <span class="nb-lbl">{{ __('Already in this booking') }}</span>
       @foreach ($rbBasket as $line)<p style="margin:0"><b>{{ $line }}</b></p>@endforeach
-      <p class="nstep-small" style="margin:0">{{ __('This room is added to them when you book, or add it and choose another.') }}</p>
+      <p class="nstep-small" style="margin:0">{{ __('This room will be added to them.') }}</p>
     </div>
   @endif
   <div class="nstep-sum rb-sum">
@@ -56,9 +57,9 @@
     </div>
     <a class="btn line" href="{{ $rbBack }}">{{ __('Change') }}</a>
   </div>
-  <form class="mform" method="post" action="{{ $rbFake ? '#' : \App\Support\SiteBuilder::pageUrl($r, $page['slug'], $onHost) }}" @if ($rbFake) onsubmit="if (event.submitter && event.submitter.name === 'add_room') { return true; } event.preventDefault(); this.querySelector('.mform-demo').hidden = false" @endif>
+  <form class="mform" method="post" action="{{ $demo ? route('site.template', [$demo, $page['slug']]) : ($preview ? '#' : \App\Support\SiteBuilder::pageUrl($r, $page['slug'], $onHost)) }}" @if ($preview && ! $demo) onsubmit="event.preventDefault()" @endif>
     @csrf
-    <input type="hidden" name="type" value="{{ $rbType->id }}"><input type="hidden" name="arrival" value="{{ $rbArr->format('Y-m-d') }}"><input type="hidden" name="nights" value="{{ $rbNights }}"><input type="hidden" name="adults" value="{{ $rbAdults }}"><input type="hidden" name="children" value="{{ $rbKids }}">
+    <input type="hidden" name="type" value="{{ $rbType->id }}"><input type="hidden" name="arrival" value="{{ $rbArr->format('Y-m-d') }}"><input type="hidden" name="nights" value="{{ $rbNights }}"><input type="hidden" name="adults" value="{{ $rbAdults }}"><input type="hidden" name="children" value="{{ $rbKids }}"><input type="hidden" name="add_room" value="1">
     @if ($errors->any())<p class="mform-err" role="alert">{{ $errors->first() }}</p>@endif
     @if (($rbType->breakfast === 'extra' && $rbType->breakfast_pence) || $rbExtras->isNotEmpty() || $rbDine)
       <div class="rb-extras">
@@ -98,14 +99,6 @@
         <p class="rb-total" data-xtotal hidden></p>
       </div>
     @endif
-    <div class="mform-row">
-      <label><span>{{ __('First name') }}</span><input name="first_name" required maxlength="60" autocomplete="given-name" value="{{ old('first_name') }}"></label>
-      <label><span>{{ __('Last name') }}</span><input name="last_name" required maxlength="60" autocomplete="family-name" value="{{ old('last_name') }}"></label>
-    </div>
-    <div class="mform-row">
-      <label><span>{{ __('Email') }}</span><input name="email" type="email" required maxlength="190" autocomplete="email" value="{{ old('email') }}"></label>
-      <label><span>{{ __('Mobile') }}</span><input name="phone" type="tel" required maxlength="40" autocomplete="tel" value="{{ old('phone') }}"></label>
-    </div>
     @if ($rbCot)<label class="mform-check"><input type="checkbox" name="cot" value="1" @checked(old('cot'))> <span>{{ __('We need a cot') }}</span></label>@endif
     @if ($rbType->dogsSomewhere())
       <div class="mform-row">
@@ -119,15 +112,12 @@
     <label><span>{{ __('Allergies or dietary needs (optional)') }}</span><input name="dietary" maxlength="300" value="{{ old('dietary') }}" placeholder="{{ __('e.g. one vegan, one coeliac') }}"></label>
     <label><span>{{ __('Arriving around (optional)') }}</span><input name="eta" maxlength="20" placeholder="{{ __('e.g. 4pm') }}" value="{{ old('eta') }}"></label>
     <label><span>{{ __('Anything we should know? (optional)') }}</span><textarea name="requests" rows="3" maxlength="1000">{{ old('requests') }}</textarea></label>
-    <label class="mform-check"><input type="checkbox" name="news" value="1" @checked(old('news'))> <span>{{ __('Send me news and offers by email. I can unsubscribe at any time.') }}</span></label>
-    <label class="mform-check"><input type="checkbox" name="terms" value="1" required> <span>{{ __('I agree to the booking terms.') }}@if ($r->termsUrl()) <a href="{{ $r->termsUrl() }}" target="_blank" rel="noopener">{{ __('Read them') }}</a>@endif</span></label>
-    <p class="nstep-small">{{ __('If there’s anything to pay now, you’ll pay securely on the next page.') }}</p>
     @if ($errors->any())<p class="mform-err" role="alert" data-rberr>{{ $errors->first() }}</p>@endif
-    <div class="btns">
-      <button class="btn" type="submit" @disabled($rbQuote && ! empty($rbQuote['problem']))>{{ count((array) session('stay_basket.' . $r->id, [])) ? __('Book these rooms') : __('Book this room') }}</button>
-      <button class="btn line" type="submit" name="add_room" value="1" formnovalidate @if ($demo) formaction="{{ route('site.template', [$demo, $page['slug']]) }}" @endif @disabled($rbQuote && ! empty($rbQuote['problem']))>{{ __('+ Add another room to this booking') }}</button>
+    <div class="btns rb-btns">
+      <button class="btn" type="submit" name="go" value="checkout" @disabled($rbQuote && ! empty($rbQuote['problem']))>{{ $rbBasket->isNotEmpty() ? __('Book these rooms') : __('Book this room') }}</button>
+      <button class="btn line" type="submit" name="go" value="more" @disabled($rbQuote && ! empty($rbQuote['problem']))>{{ __('+ Add another room') }}</button>
     </div>
-    @if ($rbFake)<p class="mform-demo" hidden>{{ __('This is a demo, so no room was booked.') }}</p>@endif
+    <p class="nstep-small">{{ __('Next you’ll see every room in your booking, add a name for each, then your details.') }}</p>
   </form>
 </div>
 <style>

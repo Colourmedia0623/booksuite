@@ -51,13 +51,16 @@ class VenueSiteController extends Controller
             if ($request->filled('add_room') && $request->filled('type')) {
                 $type = $restaurant->stayTypes()->where('active', true)->findOrFail((int) $request->input('type'));
                 app()->call([app(StayController::class), 'addToBasket'], ['restaurant' => $restaurant, 'type' => $type]);
+                if ($request->input('go') === 'checkout') {
+                    return redirect()->to($rooms . '?basket=1');
+                }
                 return redirect()->to($rooms . '?' . http_build_query(['arrival' => $request->input('arrival'), 'nights' => $request->input('nights'), 'adults' => $request->input('adults'), 'children' => $request->input('children', 0), 'added' => 1]));
             }
             if ($request->has('basket_remove')) {
                 $list = (array) session('stay_basket.' . $restaurant->id, []);
                 unset($list[(int) $request->input('basket_remove')]);
                 session(['stay_basket.' . $restaurant->id => array_values($list)]);
-                return back();
+                return $request->input('then') === 'basket' && $list ? redirect()->to($rooms . '?basket=1') : redirect()->to($rooms);
             }
             if ($request->filled('checkout_basket')) {
                 return app()->call([app(StayController::class), 'checkout'], ['restaurant' => $restaurant]);
@@ -139,12 +142,18 @@ class VenueSiteController extends Controller
         if ($request->filled('add_room') && $request->filled('type')) {
             $type = $r->stayTypes()->where('active', true)->findOrFail((int) $request->input('type'));
             app()->call([app(StayController::class), 'addToBasket'], ['restaurant' => $r, 'type' => $type]);
+            if ($request->input('go') === 'checkout') {
+                return redirect()->to($back . '?basket=1');
+            }
             return redirect()->to($back . '?' . http_build_query(['arrival' => $request->input('arrival'), 'nights' => $request->input('nights'), 'adults' => $request->input('adults'), 'children' => $request->input('children', 0), 'added' => 1]));
         }
         if ($request->has('basket_remove')) {
             $list = (array) session('stay_basket.' . $r->id, []);
             unset($list[(int) $request->input('basket_remove')]);
             session(['stay_basket.' . $r->id => array_values($list)]);
+            if ($request->input('then') === 'basket' && $list) {
+                return redirect()->to($back . '?basket=1');
+            }
         }
         return redirect()->to($back);
     }

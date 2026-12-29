@@ -319,6 +319,12 @@ class StayController extends Controller
         return $items;
     }
 
+    /** The rooms in the guest's booking, checked and priced again, for the website's own checkout page. */
+    public function siteBasket(Restaurant $r): array
+    {
+        return $this->basket($r);
+    }
+
     /** "Add another room": keeps this room in the basket and goes back to choose another. */
     public function addToBasket(Request $request, Restaurant $restaurant, StayType $type)
     {
@@ -358,7 +364,20 @@ class StayController extends Controller
     public function checkout(Request $request, Restaurant $restaurant, Payments $payments, StayMail $mail)
     {
         abort_unless($this->open($restaurant), 404);
-        $g = $request->validate($this->guestRules(), self::MESSAGES);
+        $g = $request->validate($this->guestRules() + ['room_names' => 'nullable|array|max:6', 'room_names.*' => 'nullable|string|max:120'], self::MESSAGES);
+        // A name for each room (the website's checkout): who's staying in it.
+        if (! empty($g['room_names'])) {
+            $list = (array) session($this->basketKey($restaurant), []);
+            foreach ($list as $i => $raw) {
+                $n = trim((string) ($g['room_names'][$i] ?? ''));
+                if ($n !== '') {
+                    $list[$i]['someone_else'] = 1;
+                    $list[$i]['staying_name'] = $n;
+                }
+            }
+            session([$this->basketKey($restaurant) => $list]);
+        }
+        unset($g['room_names']);
         $items = $this->basket($restaurant);
         if (! $items) {
             throw ValidationException::withMessages(['basket' => session('basket_gone') ?: 'Your basket is empty.']);
