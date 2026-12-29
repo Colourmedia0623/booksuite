@@ -99,7 +99,7 @@
         <div><span>{{ __('Check-in') }}</span><b>{{ $rcDate($rcFirst) }}</b><small>{{ __('From :v1', ['v1' => $r->setting('stays_checkin') ?: '15:00']) }}</small></div>
         <div><span>{{ __('Check-out') }}</span><b>{{ $rcDate($rcLast) }}</b><small>{{ __('Until :v1', ['v1' => $r->setting('stays_checkout') ?: '11:00']) }}</small></div>
         <div><span>{{ __('Guests') }}</span><b>{{ $rcGuests }} {{ $rcGuests === 1 ? __('person') : __('people') }}</b></div>
-        <div><span>{{ count($rcItems) === 1 ? __('Room') : __('Rooms') }}</span>@foreach (collect($rcItems)->groupBy(fn ($it) => $it['type']->name) as $nm => $grp)<b>{{ $grp->count() }} {{ $nm }}</b>@endforeach</div>
+        <div><span>{{ count($rcItems) === 1 ? __('Room') : __('Rooms') }}</span>@foreach (collect($rcItems)->groupBy(fn ($it) => $it['type']->name) as $nm => $grp)<b>{{ $grp->count() > 1 ? $grp->count() . ' × ' : '' }}{{ $nm }}</b>@endforeach</div>
       </div>
       <a class="rc-change" href="{{ $rcBack }}">{{ __('Change your booking') }}</a>
     </div>
@@ -132,8 +132,10 @@
 .rc-tot { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 4px; font-size: 20px; }
 .rc-guest { display: grid; gap: 6px; margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--line); }
 .rc-tlbl { font-size: 14px; font-weight: 600; } .rc-tlbl small { font-weight: 400; opacity: .7; }
-.rc-treats { display: grid; gap: 6px; } .rc-treats label { display: flex; gap: 8px; align-items: center; font-size: 14.5px; }
-.rc-treats em { font-style: normal; font-size: 12px; padding: 2px 8px; border-radius: 999px; background: var(--bg, #fff); border: 1px solid var(--line); }
+.rc-treats { display: grid; gap: 6px; }
+.rc-page .rc-treats label { display: flex !important; flex-direction: row; justify-content: flex-start; gap: 10px; align-items: center; font-size: 14.5px; margin: 0; }
+.rc-page .rc-treats input[type=radio] { width: 18px; height: 18px; min-height: 0; padding: 0; margin: 0; flex: none; }
+.rc-treats em { white-space: nowrap; font-style: normal; font-size: 12px; padding: 2px 8px; border-radius: 999px; background: var(--bg, #fff); border: 1px solid var(--line); }
 .rc-treats select { padding: 9px 10px; border: 1px solid var(--line); border-radius: min(var(--r), 10px); font: inherit; background: var(--bg, #fff); }
 @media (max-width: 900px) { .rc-layout { grid-template-columns: 1fr; } .rc-sum { position: static; order: -1; } }
 .rc-h { margin: 8px 0 0; font-size: 22px; font-weight: 500; }
