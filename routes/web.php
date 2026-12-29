@@ -183,7 +183,7 @@ Route::get('/v/{token}', [\App\Http\Controllers\Public\VoucherController::class,
 Route::get('/m/{print}', [\App\Http\Controllers\App\MenuPrintController::class, 'shared'])->middleware('signed')->name('public.menu.print');
 Route::get('/r/{restaurant}/menu', [\App\Http\Controllers\Public\MenuController::class, 'show'])->name('public.menu');
 Route::get('/r/{restaurant}/site/{page?}', [\App\Http\Controllers\Public\VenueSiteController::class, 'show'])->where('page', '[a-z0-9-]+')->name('public.site');
-Route::post('/r/{restaurant}/site/{page?}', [\App\Http\Controllers\Public\VenueSiteController::class, 'message'])->where('page', '[a-z0-9-]+')->middleware('throttle:5,10,3c8e1f7a')->name('public.site.message');
+Route::post('/r/{restaurant}/site/{page?}', [\App\Http\Controllers\Public\VenueSiteController::class, 'message'])->where('page', '[a-z0-9-]+')->middleware('throttle:20,10,3c8e1f7a')->name('public.site.message');
 Route::get('/r/{restaurant}/events', [\App\Http\Controllers\Public\EventController::class, 'index'])->name('public.events');
 Route::get('/r/{restaurant}/events/{event}', [\App\Http\Controllers\Public\EventController::class, 'show'])->name('public.event');
 Route::post('/r/{restaurant}/events/{event}', [\App\Http\Controllers\Public\EventController::class, 'book'])->middleware('throttle:10,10,0518cc8a')->name('public.event.book');

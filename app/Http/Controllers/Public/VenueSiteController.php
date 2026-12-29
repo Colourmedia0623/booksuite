@@ -43,7 +43,15 @@ class VenueSiteController extends Controller
         abort_unless($site, 404);
         $slug = (string) $page;
         $p = SiteBuilder::page($site, $slug) ?? SiteBuilder::bookingPage($restaurant, $site, $slug);
-        abort_unless($p && collect($p['sections'])->contains(fn ($s) => $s['type'] === 'form' && $s['on']), 404);
+        abort_unless($p, 404);
+        // The next-step pages: BookSuite makes the booking or takes the order, exactly as on its own pages.
+        if ($request->expectsJson() && ($p['booking'] ?? '') === 'book') {
+            return app()->call([app(BookController::class), 'book'], ['restaurant' => $restaurant]);
+        }
+        if ($request->expectsJson() && ($p['booking'] ?? '') === 'order') {
+            return app()->call([app(OrderController::class), 'place'], ['restaurant' => $restaurant]);
+        }
+        abort_unless(collect($p['sections'])->contains(fn ($s) => $s['type'] === 'form' && $s['on']), 404);
         $back = SiteBuilder::pageUrl($restaurant, $slug, $request->attributes->get('venue_host') === $restaurant->id);
         if ($request->filled('website')) { // bots fill hidden fields
             return redirect()->to($back . '?sent=1#message');

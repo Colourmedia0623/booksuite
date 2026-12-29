@@ -77,6 +77,7 @@
 <title>{{ $title }}</title>
 @if ($desc)<meta name="description" content="{{ $desc }}">@endif
 @if ($preview || $demo)<meta name="robots" content="noindex">@endif
+@unless ($preview || $demo)<meta name="csrf-token" content="{{ csrf_token() }}">@endunless
 <meta property="og:title" content="{{ $title }}">
 @if ($fallbackPhoto)<meta property="og:image" content="{{ url($fallbackPhoto) }}">@endif
 @if ($onHost && $canonical = SB::address($r))<link rel="canonical" href="{{ $canonical }}/{{ $page['slug'] }}">@endif
@@ -619,6 +620,18 @@ p { margin: 0 0 1em; }
           </form>
           @endif
         </div>
+      </div></section>
+      @break
+    @case('bookdetails')
+      <section class="sec{{ $cls }}" id="{{ $s['id'] }}"><div class="wrap">
+        <div class="sec-head">@if ($s['heading'] !== '')<h2>{{ $s['heading'] }}</h2>@endif</div>
+        @include('site.partials.nbookdetails')
+      </div></section>
+      @break
+    @case('checkout')
+      <section class="sec{{ $cls }}" id="{{ $s['id'] }}"><div class="wrap">
+        <div class="sec-head">@if ($s['heading'] !== '')<h2>{{ $s['heading'] }}</h2>@endif</div>
+        @include('site.partials.ncheckout')
       </div></section>
       @break
     @case('booking')

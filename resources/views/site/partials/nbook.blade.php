@@ -1,6 +1,6 @@
 {{--
   Table booking drawn in the website template itself (no frame): guests, the month, then the free times.
-  Picking a time opens BookSuite's booking page on that party, day and time, to fill in details and confirm.
+  Picking a time opens the site's own next page (same template) for the guest's details, then BookSuite makes the booking.
 --}}
 @php
   $now = $r->wallNow();
@@ -8,7 +8,7 @@
   $nbMax = $now->addDays((int) $r->setting('days_ahead'))->format('Y-m-d');
   $nbMaxParty = max(1, (int) $r->setting('max_party') ?: 12);
 @endphp
-<div class="nbook" data-nbook data-slots="{{ $bsUrl(route('public.slots', $r)) }}" data-go="{{ $bsUrl(route('public.book', $r)) }}" data-min="{{ $nbMin }}" data-max="{{ $nbMax }}" data-maxparty="{{ $nbMaxParty }}" @if ($preview) data-preview @endif>
+<div class="nbook" data-nbook data-slots="{{ $bsUrl(route('public.slots', $r)) }}" data-go="{{ $bookingUrl('book') ?? $bsUrl(route('public.book', $r)) }}" data-min="{{ $nbMin }}" data-max="{{ $nbMax }}" data-maxparty="{{ $nbMaxParty }}" @if ($preview) data-preview @endif>
   <div class="nb-col">
     <span class="nb-lbl">{{ __('Guests') }}</span>
     <div class="nb-party"><button type="button" data-p="-1" aria-label="{{ __('Fewer guests') }}">−</button><b data-pn aria-live="polite">2</b><button type="button" data-p="1" aria-label="{{ __('More guests') }}">+</button></div>

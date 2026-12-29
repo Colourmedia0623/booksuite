@@ -289,16 +289,26 @@ class SiteBuilder
         if (! $key || ! self::offers($r, $key)) {
             return null;
         }
+        // The next step, on the site's own page too: the guest's details for a table, or the order checkout.
+        $step = null;
+        if ($key === 'book' && preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) request('date')) && preg_match('/^\d{2}:\d{2}$/', (string) request('time')) && (int) request('party') >= 1) {
+            $step = ['type' => 'bookdetails', 'kicker' => '', 'heading' => __('Your details'), 'text' => ''];
+        } elseif ($key === 'order' && request('checkout')) {
+            $step = ['type' => 'checkout', 'kicker' => '', 'heading' => __('Your order'), 'text' => ''];
+        }
+        if ($step) {
+            return ['slug' => $slug, 'title' => __(self::BUTTONS[$key]), 'nav' => false, 'booking' => $key, 'step' => true, 'sections' => [['id' => 's' . substr(md5($slug), 0, 8), 'on' => true] + $step]];
+        }
         $s = match ($key) {
             'contact' => [
                 ['type' => 'contact', 'heading' => __('Find us'), 'text' => '', 'map' => true],
                 ['type' => 'form', 'kicker' => __('Get in touch'), 'heading' => __('Send us a message'), 'text' => __('We’ll reply by email as soon as we can.')],
                 ['type' => 'hours', 'heading' => __('Opening times'), 'lines' => self::hoursLines($r)],
             ],
-            'book' => ['type' => 'booking', 'kicker' => $r->name, 'heading' => __('Book a table'), 'text' => __('Choose a day and time, and we’ll see you soon.'), 'style' => 'inline'],
-            'stay' => ['type' => 'stay', 'kicker' => $r->name, 'heading' => __('Stay with us'), 'text' => __('Choose your dates to see the rooms that are free.'), 'style' => 'form'],
-            'menu' => ['type' => 'fullmenu', 'kicker' => $r->name, 'heading' => __('Our menu'), 'text' => __('Vegan, vegetarian and gluten-free marked, with every allergen.')],
-            'order' => ['type' => 'order', 'kicker' => $r->name, 'heading' => __('Order online'), 'text' => __('Choose your food, then a time to collect it.'), 'style' => 'inline'],
+            'book' => ['type' => 'booking', 'kicker' => '', 'heading' => __('Book a table'), 'text' => __('Choose a day and time, and we’ll see you soon.'), 'style' => 'inline'],
+            'stay' => ['type' => 'stay', 'kicker' => '', 'heading' => __('Stay with us'), 'text' => __('Choose your dates to see the rooms that are free.'), 'style' => 'form'],
+            'menu' => ['type' => 'fullmenu', 'kicker' => '', 'heading' => __('Our menu'), 'text' => __('Vegan, vegetarian and gluten-free marked, with every allergen.')],
+            'order' => ['type' => 'order', 'kicker' => '', 'heading' => __('Order online'), 'text' => __('Choose your food, then a time to collect it.'), 'style' => 'inline'],
             'vouchers' => ['type' => 'vouchers', 'kicker' => __('The perfect present'), 'heading' => __('Gift vouchers'), 'text' => __('Sent by email, or printed at home.'), 'style' => 'embed'],
             'events' => ['type' => 'events', 'heading' => __('What’s on'), 'text' => ''],
         };
