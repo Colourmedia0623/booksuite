@@ -155,7 +155,7 @@ class SiteBuilder
             $sec('pair', ['photos' => array_slice($pics, 0, 2)]),
             $sec('sign', ['kicker' => __('Head chef'), 'heading' => __('Your name'), 'photo' => '']),
             $sec('feature', ['kicker' => __('From our kitchen'), 'heading' => __('Ingredients'), 'text' => __('Where your produce comes from: the farms, growers and suppliers you trust.'), 'photo' => $pic(1), 'side' => 'right', 'label' => __('See the menu'), 'link' => 'menu']),
-            $sec('fullmenu', ['kicker' => __('Something for everyone'), 'heading' => __('Our menu'), 'text' => __('Vegan, vegetarian and gluten-free marked, with every allergen.')]),
+            $sec('menu', ['kicker' => __('Something for everyone'), 'heading' => __('Our menu'), 'text' => '', 'count' => 8]),
             $sec('features', ['kicker' => '', 'heading' => '', 'items' => [
                 ['title' => __('Fresh ingredients'), 'text' => __('Bought in season and cooked the same day.'), 'photo' => '', 'link' => ''],
                 ['title' => __('Made here'), 'text' => __('Breads, sauces and puddings from our own kitchen.'), 'photo' => '', 'link' => ''],
@@ -165,12 +165,6 @@ class SiteBuilder
         ];
         if ($book) {
             $out[] = $sec('booking', ['kicker' => __('Join us'), 'heading' => __('Reservations'), 'text' => __('Choose a day and time, and we’ll see you soon.'), 'photo' => $pic(2)]);
-        }
-        if (self::has($r, 'ordering')) {
-            $out[] = $sec('order', ['kicker' => __('Takeaway'), 'heading' => __('Order online'), 'text' => __('Choose your food, we’ll have it ready.'), 'style' => 'inline']);
-        }
-        if ($r->allows('vouchers')) {
-            $out[] = $sec('vouchers', ['kicker' => __('The perfect present'), 'heading' => __('Gift vouchers'), 'text' => __('Sent by email, or printed at home.'), 'style' => 'embed']);
         }
         $out[] = $sec('tabs', ['heading' => __('This week’s specials'), 'items' => [
             ['title' => __('Small plates'), 'text' => __('Describe a special or a dish you are proud of.'), 'photo' => $pic(3), 'link' => ''],

@@ -38,7 +38,9 @@ html, body { background: transparent !important; }
 .vembed form > button { max-width: 360px; }
 body:has(.vembed) .lang-pick { display: none !important; }
 </style>
-<script>(function () { function h() { if (window.parent !== window) { window.parent.postMessage({ booksuite: 'height', h: document.documentElement.scrollHeight }, '*'); } } addEventListener('load', h); new ResizeObserver(h).observe(document.body); })();</script>
+<style>.vembed { min-height: 0 !important; }</style>
+{{-- The height of the form itself (not the window, which is as tall as the frame), so the frame fits it without growing. --}}
+<script>(function () { var last = 0; function h() { var w = document.querySelector('.vembed'); var n = w ? Math.ceil(w.getBoundingClientRect().bottom + window.scrollY) : document.body.offsetHeight; if (window.parent !== window && Math.abs(n - last) > 2) { last = n; window.parent.postMessage({ booksuite: 'height', h: n }, '*'); } } addEventListener('load', h); new ResizeObserver(h).observe(document.querySelector('.vembed') || document.body); })();</script>
 @endif
   <div class="bookcard {{ $modern ? 'om-card' : '' }}">
     <div class="bookcard-head"><h1>{{ $r->name }}</h1><p>{{ __('Gift vouchers') }}</p></div>

@@ -419,7 +419,6 @@ p { margin: 0 0 1em; }
 .sf.dark .sf-base { border-color: rgba(255,255,255,.1); justify-content: center; }
 /* Booking across the section */
 .booking-inline { width: 100%; }
-.order-inline iframe { border-top: 1px solid var(--line) !important; border-bottom: 1px solid var(--line) !important; }
 .booking-box.wide { max-width: none; padding: 22px 26px; }
 .inline-ph { display: grid; grid-template-columns: .8fr 1.4fr 1.6fr; gap: 40px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 22px 0; }
 .inline-ph b { display: block; text-transform: uppercase; letter-spacing: .1em; font-size: 12px; color: var(--muted); margin-bottom: 8px; }

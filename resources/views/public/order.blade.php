@@ -333,6 +333,34 @@
 @else
 </div>
 @endif
-@if ($embed)<style>body { background: transparent; } .bookpage { padding-top: 0; }</style><script>(function () { function h() { if (window.parent !== window) { window.parent.postMessage({ booksuite: 'height', h: document.documentElement.scrollHeight }, '*'); } } addEventListener('load', h); new ResizeObserver(h).observe(document.body); })();</script>@endif
+@if ($embed)<style>body { background: transparent; } .bookpage { padding-top: 0; min-height: 0; }
+/* Inside a website that floats the basket at the bottom of the screen: no bar here, and pop-ups open where the guest is looking. */
+html.bs-float .basket-bar { display: none !important; }
+html.bs-float dialog[open] { position: fixed; top: calc(var(--bs-vt, 0px) + 12px) !important; bottom: auto !important; margin: 0 auto !important; max-height: calc(var(--bs-vh, 100vh) - 24px) !important; overflow: auto; }
+</style>
+<script>(function () {
+  if (window.parent === window) { return; }
+  var last = 0, root = document.documentElement;
+  function post(m) { window.parent.postMessage(m, '*'); }
+  // The height of the page itself (not the window, which is as tall as the frame), so the frame fits it without growing.
+  function h() { var w = document.querySelector('.omw, .bookpage'); var n = w ? Math.ceil(w.getBoundingClientRect().bottom + window.scrollY) : document.body.offsetHeight; if (Math.abs(n - last) > 2) { last = n; post({ booksuite: 'height', h: n }); } }
+  addEventListener('load', h); new ResizeObserver(h).observe(document.querySelector('.omw, .bookpage') || document.body);
+  // The basket: tell the website what's in it, so it can show it floating at the bottom of the screen.
+  function basket() {
+    var bar = document.querySelector('[data-bar]'), btn = bar && bar.querySelector('button');
+    if (!bar) { return; }
+    var cs = btn ? getComputedStyle(btn) : null;
+    post({ booksuite: 'basket', show: !bar.hidden, text: btn ? btn.textContent.replace(/\s+/g, ' ').trim() : '', bg: cs ? cs.backgroundColor : '', color: cs ? cs.color : '', radius: cs ? cs.borderRadius : '', font: cs ? cs.fontFamily : '' });
+  }
+  addEventListener('message', function (e) {
+    if (e.source !== window.parent || !e.data) { return; }
+    if (e.data.booksuite === 'float') { root.classList.add('bs-float'); basket(); h(); }
+    if (e.data.booksuite === 'view') { root.style.setProperty('--bs-vt', Math.max(0, e.data.top) + 'px'); root.style.setProperty('--bs-vh', e.data.h + 'px'); }
+    if (e.data.booksuite === 'openBasket') { var b = document.querySelector('[data-open-basket]'); if (b) { b.click(); } }
+  });
+  var bar = document.querySelector('[data-bar]');
+  if (bar) { new MutationObserver(basket).observe(bar, { attributes: true, childList: true, subtree: true, characterData: true }); }
+  post({ booksuite: 'ready' });
+})();</script>@endif
 @if ($open)<script src="{{ asset('assets/category-tabs.js') }}?v={{ @filemtime(public_path('assets/category-tabs.js')) }}"></script><script src="{{ asset('assets/order.js') }}?v={{ @filemtime(public_path('assets/order.js')) }}"></script>@endif
 @endsection

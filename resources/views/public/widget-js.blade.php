@@ -96,10 +96,11 @@
     var os = document.querySelectorAll('[data-booksuite-order]:not([data-bs-done])');
     for (var o = 0; o < os.length; o++) {
       os[o].setAttribute('data-bs-done', '1');
-      // data-booksuite-layout="inline": the order menu across the section, three columns of dishes, in a panel that scrolls (so the basket and checkout stay in view).
+      // data-booksuite-layout="inline": the order menu across the section, three columns of dishes, as long as the menu is.
+      // The basket floats at the bottom of the screen while the menu is in view.
       var oin = os[o].getAttribute('data-booksuite-layout') === 'inline';
-      var of = page('/r/' + encodeURIComponent(os[o].getAttribute('data-booksuite-order')) + '/order?embed=1' + (oin ? '&site=1' : ''), 'Order online', oin ? 600 : 820);
-      if (oin) { of.setAttribute('data-fixed', '1'); of.style.height = 'min(860px, 85vh)'; of.setAttribute('scrolling', 'yes'); }
+      var of = page('/r/' + encodeURIComponent(os[o].getAttribute('data-booksuite-order')) + '/order?embed=1' + (oin ? '&site=1' : ''), 'Order online', oin ? 900 : 820);
+      if (oin) { of.setAttribute('data-float', '1'); }
       os[o].appendChild(of);
     }
     // Gift vouchers on the page: <div data-booksuite-vouchers="slug"></div>. Paying opens the secure payment page in the whole window.
@@ -127,8 +128,43 @@
     var b = e.target.closest && e.target.closest('[data-booksuite-stay-button]');
     if (b) { e.preventDefault(); popup(b.getAttribute('data-booksuite-stay-button'), true); }
   });
+  // The order basket, floating at the bottom of the screen while the order menu is in view.
+  var fbar = null, fstate = {};
+  function floats() { return document.querySelectorAll('iframe[data-float]'); }
+  function view() {
+    var fs = floats(), vh = window.innerHeight, seen = null;
+    for (var i = 0; i < fs.length; i++) {
+      var rc = fs[i].getBoundingClientRect();
+      if (fs[i].contentWindow) { fs[i].contentWindow.postMessage({ booksuite: 'view', top: -rc.top, h: vh }, base); }
+      if (rc.top < vh - 80 && rc.bottom > 120) { seen = fs[i]; }
+    }
+    if (fbar) { var st = seen && fstate.win === seen.contentWindow ? fstate : null; fbar.hidden = !(st && st.show); }
+  }
+  function floatBar(f, d) {
+    fstate = { win: f.contentWindow, show: d.show };
+    if (!fbar) {
+      fbar = document.createElement('div'); fbar.className = 'booksuite-basket';
+      fbar.style.cssText = 'position:fixed;left:0;right:0;bottom:14px;z-index:2147483000;display:flex;justify-content:center;padding:0 12px;pointer-events:none';
+      fbar.innerHTML = '<button type="button" style="pointer-events:auto;width:min(700px,100%);border:0;cursor:pointer;padding:18px 22px;font-size:18px;font-weight:700;box-shadow:0 10px 30px rgba(0,0,0,.22)"></button>';
+      fbar.firstChild.onclick = function () { if (fstate.win) { fstate.win.postMessage({ booksuite: 'openBasket' }, base); } };
+      document.body.appendChild(fbar);
+    }
+    var b = fbar.firstChild; b.textContent = d.text || 'View order';
+    if (d.bg) { b.style.background = d.bg; } if (d.color) { b.style.color = d.color; } b.style.borderRadius = d.radius || '12px'; if (d.font) { b.style.fontFamily = d.font; }
+    view();
+  }
+  window.addEventListener('scroll', view, { passive: true }); window.addEventListener('resize', view);
   window.addEventListener('message', function (e) {
-    if (e.origin !== base || !e.data || e.data.booksuite !== 'height') { return; }
+    if (e.origin !== base || !e.data) { return; }
+    if (e.data.booksuite === 'ready' || e.data.booksuite === 'basket') {
+      var ff = floats();
+      for (var j = 0; j < ff.length; j++) {
+        if (ff[j].contentWindow !== e.source) { continue; }
+        if (e.data.booksuite === 'ready') { e.source.postMessage({ booksuite: 'float' }, base); view(); } else { floatBar(ff[j], e.data); }
+      }
+      return;
+    }
+    if (e.data.booksuite !== 'height') { return; }
     var fs = document.querySelectorAll('iframe[src^="' + base + '"]');
     for (var i = 0; i < fs.length; i++) { if (fs[i].contentWindow === e.source && !fs[i].hasAttribute('data-fixed')) { fs[i].style.height = (e.data.h + 8) + 'px'; fs[i].style.minHeight = '0'; } }
   });
