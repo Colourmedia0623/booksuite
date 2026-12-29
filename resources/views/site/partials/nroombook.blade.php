@@ -125,7 +125,7 @@
 .rb-xin { padding: 14px; display: grid; gap: 6px; }
 .rb-xin .co-qty input { width: 34px !important; text-align: center; padding: 4px !important; border: 0 !important; background: transparent !important; }
 .rb-sold { opacity: .55; }
-.rb-ask { display: grid !important; gap: 4px; }
+.rb-ask:not([hidden]) { display: grid !important; gap: 4px; }
 .rb-total { margin: 0; font-weight: 600; }
 .gq-ticks { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px 16px; }
 .rb-sum { justify-content: flex-start; } .rb-sum img { width: 120px; height: 90px; object-fit: cover; border-radius: min(var(--r), 10px); } .rb-sum > div { flex: 1; } .rb-sum p { margin: 4px 0 0; }</style>
