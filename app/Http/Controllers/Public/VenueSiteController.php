@@ -118,10 +118,13 @@ class VenueSiteController extends Controller
         $site['hero'] = $site['head'] = $site['body'] = $site['accent'] = '';
         $site['topline'] = $r->name . ($r->town ? ' · ' . $r->town : '');
         $site['pages'] = [['slug' => '', 'title' => __('Home'), 'nav' => true, 'sections' => SiteBuilder::layout($r, $template)]];
-        $keys = SiteBuilder::has($r, 'stays') && $template === 'suite' ? ['stay', 'spa', 'menu', 'book', 'vouchers', 'contact'] : ['menu', 'order', 'book', 'vouchers', 'groups', 'contact'];
-        foreach ($keys as $k) {
+        // A hotel (Suite with rooms): short menu entries, so the header stays on one line.
+        $hotel = SiteBuilder::has($r, 'stays') && $template === 'suite';
+        $keys = $hotel ? ['stay' => 'Rooms', 'spa' => 'Spa', 'menu' => 'Restaurant', 'vouchers' => 'Gift vouchers', 'contact' => 'Contact']
+            : array_combine($k5 = ['menu', 'order', 'book', 'vouchers', 'groups', 'contact'], array_map(fn ($k) => SiteBuilder::BUTTONS[$k], $k5));
+        foreach ($keys as $k => $label) {
             if (SiteBuilder::offers($r, $k)) {
-                $site['pages'][] = ['slug' => 'go-' . $k, 'title' => __(SiteBuilder::BUTTONS[$k]), 'nav' => true, 'link' => $k, 'sections' => []];
+                $site['pages'][] = ['slug' => 'go-' . $k, 'title' => __($label), 'nav' => true, 'link' => $k, 'sections' => []];
             }
         }
         $site = SiteBuilder::normalise($r, $site);

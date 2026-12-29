@@ -64,7 +64,9 @@
   $addr = trim(implode(', ', array_filter([$r->address, $r->town, $r->postcode])));
   $mapQ = rawurlencode($r->name . ($addr ? ', ' . $addr : ''));
   $navPages = array_values(array_filter($site['pages'], fn ($p) => $p['nav']));
-  $cta = $r->takesTables() ? ['book', __('Book a table')] : (SB::has($r, 'stays') ? ['stay', __('Book a stay')] : (SB::has($r, 'ordering') ? ['order', __('Order online')] : null));
+  // The header's button: a hotel (Suite with rooms) books stays; otherwise a table, then a stay, then ordering.
+  $hotelSite = ($site['template'] ?? '') === 'suite' && SB::has($r, 'stays');
+  $cta = $hotelSite ? ['stay', __('Book a stay')] : ($r->takesTables() ? ['book', __('Book a table')] : (SB::has($r, 'stays') ? ['stay', __('Book a stay')] : (SB::has($r, 'ordering') ? ['order', __('Order online')] : null)));
   $title = $page['slug'] === '' ? ($site['seo_title'] ?: $r->name) : $page['title'] . ' · ' . $r->name;
   $desc = $site['seo_description'] ?: mb_substr(collect($page['sections'])->firstWhere('type', 'hero')['text'] ?? '', 0, 160);
   $para = fn (string $s) => collect(preg_split("/\n\s*\n/", trim($s)))->filter()->map(fn ($x) => '<p>' . nl2br(e(trim($x))) . '</p>')->implode('');

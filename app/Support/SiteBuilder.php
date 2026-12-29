@@ -156,17 +156,27 @@ class SiteBuilder
         $book = $r->takesTables();
         // Suite with rooms: a hotel's site. Rooms first, then the spa and leisure, the restaurant and the rest.
         if ($template === 'suite' && self::has($r, 'stays')) {
+            // Rooms' photos lead; the food photos go with the restaurant; the spa's own photo with the spa.
+            $rp = array_values(array_filter($pics, fn ($x) => str_starts_with($x, 'stays/')));
+            $fp = array_values(array_filter($pics, fn ($x) => str_starts_with($x, 'menu/')));
+            $op = array_values(array_diff($pics, $rp, $fp));
+            $rp = $rp ?: $pics; $fp = $fp ?: $pics;
+            $room = fn (int $i) => $rp[$i % count($rp)] ?? '';
+            $food = fn (int $i) => $fp[$i % count($fp)] ?? '';
+            $spaPic = (string) (((array) ($r->setting('leisure_photos') ?: []))['spa'] ?? '') ?: ($op[0] ?? $room(1));
+            $pics = array_values(array_unique(array_merge($rp, $op, $fp)));
+            $pic = fn (int $i) => $pics ? $pics[$i % count($pics)] : '';
             $hotel = [
-                $sec('hero', ['kicker' => __('Welcome to'), 'heading' => $r->name, 'text' => __('Rooms, a spa and a restaurant, all under one roof.'), 'photo' => $pic(0), 'photos' => array_slice($pics, 0, 3), 'buttons' => array_values(array_filter(['stay', self::has($r, 'leisure') ? 'spa' : null, $book ? 'book' : null]))]),
+                $sec('hero', ['kicker' => __('Welcome to'), 'heading' => $r->name, 'text' => __('Rooms, a spa and a restaurant, all under one roof.'), 'photo' => $room(0), 'photos' => array_slice($rp, 0, 3), 'buttons' => array_values(array_filter(['stay', self::has($r, 'leisure') ? 'spa' : null, $book ? 'book' : null]))]),
                 $sec('stay', ['kicker' => '', 'heading' => __('Stay with us'), 'text' => '', 'style' => 'inline']),
                 $sec('text', ['kicker' => __('A warm welcome'), 'heading' => __('About the hotel'), 'text' => __('Tell guests what makes a stay here special: the setting, the rooms, the people and the little touches.')]),
                 $sec('rooms', ['kicker' => __('Stay'), 'heading' => __('Rooms and suites'), 'text' => __('Every room is different. Choose your dates to see what’s free and the price for your stay.'), 'count' => 3]),
             ];
             if (self::has($r, 'leisure')) {
-                $hotel[] = $sec('feature', ['kicker' => __('Relax'), 'heading' => __('The spa'), 'text' => __('Treatments, a pool and time to unwind. Book a treatment, or a day in the spa, for yourself or as a gift.'), 'photo' => $pic(3), 'side' => 'right', 'label' => __('Spa and leisure'), 'link' => 'spa']);
+                $hotel[] = $sec('feature', ['kicker' => __('Relax'), 'heading' => __('The spa'), 'text' => __('Treatments, a pool and time to unwind. Book a treatment, or a day in the spa, for yourself or as a gift.'), 'photo' => $spaPic, 'side' => 'right', 'label' => __('Spa and leisure'), 'link' => 'spa']);
                 $hotel[] = $sec('spa', ['kicker' => __('Facilities'), 'heading' => __('Spa, leisure and activities'), 'text' => '', 'count' => 8]);
             }
-            $hotel[] = $sec('feature', ['kicker' => __('Eat and drink'), 'heading' => __('The restaurant'), 'text' => __('Breakfast, lunch and dinner, with seasonal food from local growers. Open to hotel guests and visitors.'), 'photo' => $pic(4), 'side' => 'left', 'label' => __('See the menu'), 'link' => 'menu']);
+            $hotel[] = $sec('feature', ['kicker' => __('Eat and drink'), 'heading' => __('The restaurant'), 'text' => __('Breakfast, lunch and dinner, with seasonal food from local growers. Open to hotel guests and visitors.'), 'photo' => $food(0), 'side' => 'left', 'label' => __('See the menu'), 'link' => 'menu']);
             $hotel[] = $sec('menu', ['kicker' => __('From the kitchen'), 'heading' => __('On the menu'), 'text' => '', 'count' => 6]);
             if ($book) {
                 $hotel[] = $sec('booking', ['kicker' => '', 'heading' => __('Reservations'), 'text' => '', 'photo' => '', 'style' => 'bar']);
