@@ -36,6 +36,7 @@
           </div>
           <div class="rc-side">
             <b>{{ $rcMoney((int) $it['quote']['total']) }}</b>
+            <a class="rc-remove" href="{{ $rcBack }}?{{ http_build_query(['type' => $t->id, 'arrival' => $it['arrival']->format('Y-m-d'), 'nights' => (int) $it['d']['nights'], 'adults' => (int) $it['d']['adults'], 'children' => (int) ($it['d']['children'] ?? 0), 'edit' => $i]) }}">{{ __('Edit') }}</a>
             <button class="rc-remove" type="submit" form="rc-rm-{{ $i }}">{{ __('Remove') }}</button>
           </div>
         </div>

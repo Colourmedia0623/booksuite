@@ -332,6 +332,13 @@ class StayController extends Controller
         $d = $request->validate($this->roomRules($restaurant), self::MESSAGES);
         $this->prepare($restaurant, $type, $d);
         $list = (array) session($this->basketKey($restaurant), []);
+        // Edit on the checkout: this replaces the room it was, keeping its place (and the guest's name for it).
+        $edit = $request->filled('edit') ? (int) $request->input('edit') : null;
+        if ($edit !== null && isset($list[$edit])) {
+            $list[$edit] = $d + ['type_id' => $type->id] + array_intersect_key($list[$edit], ['someone_else' => 1, 'staying_name' => 1]);
+            session([$this->basketKey($restaurant) => $list]);
+            return redirect()->route('public.stay.checkout', $restaurant);
+        }
         if (count($list) >= 6) {
             throw ValidationException::withMessages(['basket' => 'You can book up to 6 rooms at once online. For more, please get in touch.']);
         }
