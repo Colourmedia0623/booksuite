@@ -34,7 +34,7 @@ body:has(.bm-inline) .lang-pick, body:has(.bm-inline) .lp, body:has(.bm-inline) 
 <div class="bm bm-full {{ $embed ? 'embed' : '' }} {{ $inline ? 'bm-inline' : '' }}" style="{{ $vars }}">
   @if (trim((string) $r->setting('booking_notice')))<div class="rp-notice">{{ $r->setting('booking_notice') }}</div>@endif
   @unless ($inline)<header class="sh-top">@if ($D['logo'])<img src="{{ $D['logo'] }}" alt="{{ $r->name }}" class="bm-logo">@else<span class="sh-name">{{ $r->name }}</span>@endif</header>@endunless
-  <div class="bm-wrap" data-party-start="{{ $startParty }}" data-book data-slots="{{ route('public.slots', $r) }}" data-post="{{ route('public.create', $r) }}" data-src="{{ $embed ? ($src ?? 'widget') : (request('src') === 'google' ? 'google' : 'online') }}" data-min="{{ $minDate }}" data-max="{{ $maxDate }}" data-weekstart="{{ $ws }}">
+  <div class="bm-wrap" data-party-start="{{ $startParty }}" data-time-start="{{ preg_match('/^\d{2}:\d{2}$/', (string) request('time')) ? request('time') : '' }}" data-book data-slots="{{ route('public.slots', $r) }}" data-post="{{ route('public.create', $r) }}" data-src="{{ $embed ? ($src ?? 'widget') : (request('src') === 'google' ? 'google' : 'online') }}" data-min="{{ $minDate }}" data-max="{{ $maxDate }}" data-weekstart="{{ $ws }}">
     @unless ($live)
       <p class="sh-msg" style="text-align:center;font-size:17px">{{ __('Online booking isn’t available right now.') }}@if ($r->phone) {{ __('Please call us on') }} <a href="tel:{{ preg_replace('/[^\d+]/', '', $r->phone) }}">{{ $r->phone }}</a>.@endif</p>
     @else

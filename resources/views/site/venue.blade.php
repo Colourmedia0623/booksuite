@@ -26,6 +26,8 @@
   $dark = \App\Models\Restaurant::luminance($t['bg']) < 0.3;
   $preview = $preview ?? false;
   $demo = $demo ?? null;
+  // BookSuite pages and data, at BookSuite's own address on the demos (booksuite.co.uk only serves the marketing site).
+  $bsUrl = fn (string $u) => $demo ? preg_replace('#^https?://[^/]+#', rtrim(config('booksuite.app_url'), '/'), $u) : $u;
   $onHost = ! $preview && request()->attributes->get('venue_host') === $r->id;
   $logo = DesignKit::logoUrl($r);
   $fallbackPhoto = SB::anyPhoto($r);
@@ -624,8 +626,7 @@ p { margin: 0 0 1em; }
       <section class="{{ $photo ? 'band' : 'sec' . $cls }}" id="{{ $s['id'] }}">@if ($photo)<img src="{{ $photo }}" alt="" loading="lazy">@endif<div class="wrap">
         <div class="sec-head">{!! $kick($s) !!}@if ($s['heading'] !== '')<h2>{{ $s['heading'] }}</h2>@endif @if ($s['text'] !== '')<p>{{ $s['text'] }}</p>@endif</div>
         <div class="{{ $photo ? 'booking-box wide' : 'booking-inline' }}">
-          @if ($preview)<div class="inline-ph"><div><b>{{ __('Guests') }}</b><span>− 2 +</span></div><div><b>{{ __('Date') }}</b><span>{{ __('This week’s days') }}</span></div><div><b>{{ __('Time') }}</b><span>12:00 · 12:30 · 13:00 · 19:00 · 19:30</span></div></div>
-          @else<div data-booksuite="{{ $r->slug }}" data-booksuite-layout="inline"></div><noscript><a class="btn" href="{{ route('public.book', $r) }}">{{ __('Book a table') }}</a></noscript>@php $needWidget = true; @endphp @endif
+          @include('site.partials.nbook')
         </div>
       </div></section>
       @break
@@ -643,15 +644,14 @@ p { margin: 0 0 1em; }
       @endif
       <section class="{{ $photo ? 'band' : 'sec' . $cls }}" id="{{ $s['id'] }}">@if ($photo)<img src="{{ $photo }}" alt="" loading="lazy">@endif<div class="wrap">
         <div class="sec-head center" style="text-align:center">{!! $kick($s) !!}@if ($s['heading'] !== '')<h2>{{ $s['heading'] }}</h2>@endif @if ($s['text'] !== '')<p>{{ $s['text'] }}</p>@endif</div>
-        @if ($preview)<div class="booking-box" style="text-align:center;padding:40px">{{ __('Your booking form shows here.') }}<br><a class="btn" style="margin-top:14px" href="{{ route('public.book', $r) }}" target="_blank">{{ __('Book a table') }}</a></div>
-        @else<div class="booking-box"><div data-booksuite="{{ $r->slug }}"></div><noscript><a class="btn" href="{{ route('public.book', $r) }}">{{ __('Book a table') }}</a></noscript></div>@php $needWidget = true; @endphp @endif
+        @include('site.partials.nbook')
       </div></section>
       @break
     @case('stay')
-      @if (($s['style'] ?? 'inline') === 'inline')
+      @if (in_array($s['style'] ?? 'inline', ['inline', 'form'], true))
       <section class="sec{{ $cls }}" id="{{ $s['id'] }}"><div class="wrap">
         <div class="sec-head">{!! $kick($s) !!}@if ($s['heading'] !== '')<h2>{{ $s['heading'] }}</h2>@endif @if ($s['text'] !== '')<p>{{ $s['text'] }}</p>@endif</div>
-        <form class="bookbar staybar" method="get" action="{{ route('public.stay.search', $r) }}" @if ($preview) onsubmit="return false" @endif>
+        <form class="bookbar staybar" method="get" action="{{ $bsUrl(route('public.stay.search', $r)) }}" @if ($preview) onsubmit="return false" @endif>
           <label>{{ __('Arriving') }}<input type="date" name="arrival" value="{{ $r->wallNow()->format('Y-m-d') }}" min="{{ $r->wallNow()->format('Y-m-d') }}"></label>
           <label>{{ __('Nights') }}<select name="nights">@for ($n = 1; $n <= 14; $n++)<option value="{{ $n }}" @selected($n === 2)>{{ $n }} {{ $n === 1 ? __('night') : __('nights') }}</option>@endfor</select></label>
           <label>{{ __('Adults') }}<select name="adults">@for ($n = 1; $n <= 10; $n++)<option value="{{ $n }}" @selected($n === 2)>{{ $n }}</option>@endfor</select></label>
@@ -678,21 +678,14 @@ p { margin: 0 0 1em; }
       </div></section>
       @break
     @case('vouchers')
-      @if (($s['style'] ?? 'row') === 'embed' && SB::target($r, 'vouchers'))
-      <section class="sec{{ $cls }}" id="{{ $s['id'] }}"><div class="wrap">
-        <div class="sec-head">{!! $kick($s) !!}@if ($s['heading'] !== '')<h2>{{ $s['heading'] }}</h2>@endif @if ($s['text'] !== '')<p>{{ $s['text'] }}</p>@endif</div>
-        @if ($preview)<div class="empty-sec">{{ __('Your voucher form shows here: amounts and experiences, who it’s for, and payment.') }}</div>
-        @else<div data-booksuite-vouchers="{{ $r->slug }}"></div><noscript><a class="btn" href="{{ SB::target($r, 'vouchers') }}">{{ __('Buy a gift voucher') }}</a></noscript>@php $needWidget = true; @endphp @endif
-      </div></section>
-      @break
-      @endif
-      @if (($s['style'] ?? 'row') === 'row' && ($vu = SB::target($r, 'vouchers')))
+      @if (in_array($s['style'] ?? 'row', ['row', 'embed'], true) && ($vu = SB::target($r, 'vouchers')))
+      @php $vu = $bsUrl($vu); $vAll = ($s['style'] ?? 'row') === 'embed'; @endphp
       @php $vAmounts = $r->voucherAmounts(); $vExp = $r->voucherExperiences(); @endphp
       <section class="sec{{ $cls }}" id="{{ $s['id'] }}"><div class="wrap vrow">
         <div>{!! $kick($s) !!}@if ($s['heading'] !== '')<h2>{{ $s['heading'] }}</h2>@endif @if ($s['text'] !== ''){!! $para($s['text']) !!}@endif</div>
         <div class="vchips">
-          @foreach (array_slice($vExp, 0, 3) as $vi => [$vt, $vp])<a class="vchip" href="{{ $vu }}?choice=e{{ $vi }}"><b>{{ $vt }}</b><span>{{ \App\Models\Booking::money($vp) }}</span></a>@endforeach
-          @foreach (array_slice($vAmounts, 0, 5) as $vp)<a class="vchip" href="{{ $vu }}?choice={{ $vp }}"><b>{{ \App\Models\Booking::money($vp) }}</b><span>{{ __('to spend') }}</span></a>@endforeach
+          @foreach (array_slice($vExp, 0, $vAll ? 30 : 3) as $vi => [$vt, $vp])<a class="vchip" href="{{ $vu }}?choice=e{{ $vi }}"><b>{{ $vt }}</b><span>{{ \App\Models\Booking::money($vp) }}</span></a>@endforeach
+          @foreach (array_slice($vAmounts, 0, $vAll ? 30 : 5) as $vp)<a class="vchip" href="{{ $vu }}?choice={{ $vp }}"><b>{{ \App\Models\Booking::money($vp) }}</b><span>{{ __('to spend') }}</span></a>@endforeach
           @if ($r->setting('voucher_custom'))<a class="vchip" href="{{ $vu }}?choice=custom"><b>{{ __('Your amount') }}</b><span>{{ __('you choose') }}</span></a>@endif
           @if (! $vExp && ! $vAmounts && ! $r->setting('voucher_custom'))<a class="btn" href="{{ $vu }}">{{ __('Buy a gift voucher') }}</a>@endif
         </div>
@@ -703,8 +696,7 @@ p { margin: 0 0 1em; }
       @if (($s['style'] ?? 'inline') === 'inline' && SB::target($r, 'order'))
       <section class="sec{{ $cls }}" id="{{ $s['id'] }}"><div class="wrap">
         <div class="sec-head">{!! $kick($s) !!}@if ($s['heading'] !== '')<h2>{{ $s['heading'] }}</h2>@endif @if ($s['text'] !== '')<p>{{ $s['text'] }}</p>@endif</div>
-        @if ($preview)<div class="empty-sec">{{ __('Your order menu shows here: dishes in three columns, with the basket and checkout.') }}</div>
-        @else<div class="order-inline" data-booksuite-order="{{ $r->slug }}" data-booksuite-layout="inline"></div><noscript><a class="btn" href="{{ SB::target($r, 'order') }}">{{ __('Order online') }}</a></noscript>@php $needWidget = true; @endphp @endif
+        @include('site.partials.norder')
       </div></section>
       @break
       @endif

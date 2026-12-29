@@ -7,6 +7,8 @@
 	var $$ = function (s) { return Array.prototype.slice.call(root.querySelectorAll(s)); };
 	var party = parseInt(root.getAttribute('data-party-start'), 10) || 2, time = null, deposit = 0, seq = 0;
 	var minutes = 0, picked = false, autoJumps = 0;
+	// Arriving from a time picked on the venue's website: that time is chosen as soon as the times load.
+	var startTime = root.getAttribute('data-time-start') || '';
 	// Words in the guest's language: the page sends them in window.BS_T. Fill-ins look like :name.
 	var LANG = document.documentElement.lang || 'en-GB';
 	var T = function (s, r) { var t = (window.BS_T && window.BS_T[s]) || s; if (r) { Object.keys(r).forEach(function (k) { t = t.split(':' + k).join(r[k]); }); } return t; };
@@ -55,6 +57,11 @@
 					b.addEventListener('click', function () { choose(s.time, b); });
 					times.appendChild(b);
 				});
+				if (startTime) {
+					var want = startTime; startTime = '';
+					var hit = (d.slots || []).filter(function (s) { return s.ok && s.time.slice(0, 5) === want; })[0];
+					if (hit) { var btns = times.querySelectorAll('.slot'); var bi = (d.slots || []).indexOf(hit); if (btns[bi]) { picked = true; setTimeout(function () { choose(hit.time, btns[bi]); }, 0); } }
+				}
 				msg.textContent = d.message || (any ? '' : T('No times available.'));
 				// Nothing free: on the first look, go straight to the next day with a table; after that, offer it.
 				if (!any && d.next) {

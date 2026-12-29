@@ -43,6 +43,34 @@
 	function esc(s) { var d = document.createElement('div'); d.textContent = s == null ? '' : String(s); return d.innerHTML; }
 	var $ = function (s, el) { return (el || root).querySelector(s); }, $$ = function (s, el) { return Array.prototype.slice.call((el || root).querySelectorAll(s)); };
 
+	// From the venue's website (a BookSuite template): ?cart=[[dish id, how many], …] joins the basket here, with names and
+	// prices from this page; ?pick=ID opens that dish's choices. The address is tidied once read.
+	(function () {
+		var q = new URLSearchParams(location.search), raw = q.get('cart'), pick = +q.get('pick') || 0;
+		if (!raw && !pick) { return; }
+		if (raw) {
+			var list = [];
+			try { list = JSON.parse(atob(raw.replace(/-/g, '+').replace(/_/g, '/'))); } catch (e) { list = []; }
+			if (Array.isArray(list)) {
+				list.slice(0, 60).forEach(function (x) {
+					var it = Array.isArray(x) ? itemFor(+x[0]) : null, n = Math.max(1, Math.min(50, +x[1] || 1));
+					if (!it || (it.options || []).length) { return; }
+					var same = cart.find(function (l) { return l.id === it.id && !(l.opts || []).length && !l.notes; });
+					if (same) { same.qty += n; } else { cart.push({ id: it.id, name: it.name, unit: it.price, qty: n, opts: [], labels: [], notes: '', hamper: false, gift: !!it.gift, inside: it.inside || [] }); }
+				});
+				try { sessionStorage.setItem(key, JSON.stringify(cart)); } catch (e) {}
+			}
+		}
+		q.delete('cart'); q.delete('pick');
+		try { history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q.toString() : '')); } catch (e) {}
+		if (pick) {
+			setTimeout(function () {
+				var b = $$('[data-add]').filter(function (x) { return JSON.parse(x.getAttribute('data-add')).id === pick; })[0];
+				if (b) { var row = b.closest('.pm-item'); if (row) { row.scrollIntoView({ block: 'center' }); } b.click(); }
+			}, 250);
+		}
+	})();
+
 	// Menu tabs
 	$$('[data-tab]').forEach(function (t) {
 		t.addEventListener('click', function () {

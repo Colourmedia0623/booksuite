@@ -45,7 +45,7 @@
 @else
 <div class="bookpage bp bp-{{ $layout }} {{ $embed ? 'embed' : '' }} {{ $photoOn && $layout === 'split' && ! $embed ? 'bp-has-side' : '' }}" style="{{ $vars }}">
   @if ($photoOn && $layout === 'split' && ! $embed)<div class="bp-side" style="background-image:url('{{ $D['photo'] }}')"></div>@endif
-  <div class="bookcard" data-party-start="{{ $startParty }}" data-book data-slots="{{ route('public.slots', $r) }}" data-post="{{ route('public.create', $r) }}" data-src="{{ $embed ? ($src ?? 'widget') : (request('src') === 'google' ? 'google' : 'online') }}">
+  <div class="bookcard" data-party-start="{{ $startParty }}" data-time-start="{{ preg_match('/^\d{2}:\d{2}$/', (string) request('time')) ? request('time') : '' }}" data-book data-slots="{{ route('public.slots', $r) }}" data-post="{{ route('public.create', $r) }}" data-src="{{ $embed ? ($src ?? 'widget') : (request('src') === 'google' ? 'google' : 'online') }}">
     @if ($photoOn && ($layout !== 'photo') && ! ($layout === 'split' && ! $embed))<img class="bp-strip" src="{{ $D['photo'] }}" alt="">@endif
     @if ($headBlocks)
       <div class="bookcard-head" @if ($photoOn && $layout === 'photo') style="background-image:linear-gradient(rgba(0,0,0,.28),rgba(0,0,0,.6)),url('{{ $D['photo'] }}')" @endif>

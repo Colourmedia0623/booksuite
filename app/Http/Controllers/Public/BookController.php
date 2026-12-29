@@ -71,7 +71,8 @@ class BookController extends Controller
         if ($out['slots'] && collect($out['slots'])->contains('ok', false) && $restaurant->allows('waitlist')) {
             $out['waitlist'] = route('public.waitlist', [$restaurant, 'date' => $date, 'party' => $party]);
         }
-        return response()->json($out)->header('Cache-Control', 'no-store');
+        // Free times are public: a venue's website on its own domain reads them to draw its booking section.
+        return response()->json($out)->header('Cache-Control', 'no-store')->header('Access-Control-Allow-Origin', '*');
     }
 
     public function book(Request $request, Restaurant $restaurant, Bookings $svc, Payments $payments)
