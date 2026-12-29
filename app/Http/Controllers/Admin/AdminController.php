@@ -144,6 +144,18 @@ class AdminController extends Controller
         return back()->with('ok', $restaurant->name . ($restaurant->comped ? ' now has free access.' : ' no longer has free access.'));
     }
 
+    /** Why a business can't be removed from the admin list, or null if it can. */
+    public static function cantRemove(Restaurant $restaurant): ?string
+    {
+        return match (true) {
+            $restaurant->subscribed('default') => 'is paying for a plan. Cancel the plan first.',
+            in_array($restaurant->id, array_merge(...array_values(\App\Http\Controllers\Public\VenueSiteController::DEMO_VENUES)), true) => 'shows the website templates.',
+            \App\Support\DemoReset::has($restaurant) => 'is a demo. Stop the demo first (Change).',
+            $restaurant->id === 30 => 'is the channel manager’s test property.',
+            default => null,
+        };
+    }
+
     /**
      * Removes a business and everything in it (bookings, guests, menus, settings, website). Can't be undone.
      * The admin types the business's name to confirm. Not for a paying business (cancel its plan first),
@@ -151,13 +163,7 @@ class AdminController extends Controller
      */
     public function destroy(Request $request, Restaurant $restaurant)
     {
-        $why = match (true) {
-            $restaurant->subscribed('default') => 'is paying for a plan. Cancel the plan first.',
-            in_array($restaurant->id, array_merge(...array_values(\App\Http\Controllers\Public\VenueSiteController::DEMO_VENUES)), true) => 'shows the website templates.',
-            \App\Support\DemoReset::has($restaurant) => 'is a demo. Stop the demo first (Change).',
-            $restaurant->id === 30 => 'is the channel manager’s test property.',
-            default => null,
-        };
+        $why = self::cantRemove($restaurant);
         if ($why) {
             return back()->withErrors(['remove' => $restaurant->name . ' can’t be removed: it ' . $why]);
         }
