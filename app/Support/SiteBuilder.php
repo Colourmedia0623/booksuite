@@ -47,6 +47,7 @@ class SiteBuilder
         'quotes' => ['label' => 'Guest words', 'fields' => ['heading', 'photo', 'items', 'style'], 'icon' => 'msg'],
         'hours' => ['label' => 'Opening times', 'fields' => ['heading', 'lines', 'photo'], 'icon' => 'clock'],
         'contact' => ['label' => 'Find us', 'fields' => ['heading', 'text', 'map', 'photo'], 'icon' => 'compass'],
+        'form' => ['label' => 'Message form', 'fields' => ['kicker', 'heading', 'text'], 'icon' => 'mail'],
         'booking' => ['label' => 'Book a table', 'fields' => ['kicker', 'heading', 'text', 'photo', 'style'], 'icon' => 'calendar', 'needs' => 'tables'],
         'stay' => ['label' => 'Book a stay', 'fields' => ['kicker', 'heading', 'text', 'style'], 'icon' => 'bed', 'needs' => 'stays'],
         'events' => ['label' => 'What’s on', 'fields' => ['heading', 'text'], 'icon' => 'timeline', 'needs' => 'events'],
@@ -74,14 +75,14 @@ class SiteBuilder
     ];
 
     /** Buttons the welcome section can show. */
-    public const BUTTONS = ['book' => 'Book a table', 'stay' => 'Book a stay', 'menu' => 'See the menu', 'order' => 'Order online', 'vouchers' => 'Gift vouchers', 'events' => 'What’s on'];
+    public const BUTTONS = ['book' => 'Book a table', 'stay' => 'Book a stay', 'menu' => 'See the menu', 'order' => 'Order online', 'vouchers' => 'Gift vouchers', 'events' => 'What’s on', 'contact' => 'Contact us'];
 
     /**
      * Pages every template site has for BookSuite's booking pages, in the template's own header and footer:
      * path => what it shows. A page of the venue's own at the same path comes first. BookSuite's standard pages
      * (/r/{venue}/menu and the rest) keep their own looks, for businesses that don't use a template.
      */
-    public const BOOKING_PAGES = ['book-a-table' => 'book', 'rooms' => 'stay', 'our-menu' => 'menu', 'order-online' => 'order', 'gift-vouchers' => 'vouchers', 'whats-on' => 'events'];
+    public const BOOKING_PAGES = ['book-a-table' => 'book', 'rooms' => 'stay', 'our-menu' => 'menu', 'order-online' => 'order', 'gift-vouchers' => 'vouchers', 'whats-on' => 'events', 'contact' => 'contact'];
 
     /** Fonts on offer (keys of MenuPrint::FONTS). */
     public const FONTS = ['jakarta', 'montserrat', 'helvetica', 'avenir', 'futura', 'opensans', 'arimo', 'dmsans', 'overlock', 'philosopher', 'playfair', 'cormorant', 'didot', 'georgia', 'garamond', 'palatino', 'kalam'];
@@ -137,7 +138,7 @@ class SiteBuilder
         if ($r->menus()->where('visible', true)->exists()) {
             $pages[] = ['slug' => 'our-menu', 'title' => __('Menu'), 'nav' => true, 'sections' => [$sec('fullmenu', ['kicker' => $r->name, 'heading' => __('Our menu'), 'text' => __('Vegan, vegetarian and gluten-free marked, with every allergen.')])]];
         }
-        $pages[] = ['slug' => 'contact', 'title' => __('Contact'), 'nav' => true, 'sections' => [$sec('contact', ['heading' => __('Find us'), 'text' => '', 'map' => true]), $sec('hours', ['heading' => __('Opening times'), 'lines' => self::hoursLines($r)])]];
+        $pages[] = ['slug' => 'contact', 'title' => __('Contact'), 'nav' => true, 'sections' => [$sec('contact', ['heading' => __('Find us'), 'text' => '', 'map' => true]), $sec('form', ['kicker' => __('Get in touch'), 'heading' => __('Send us a message'), 'text' => __('We’ll reply by email as soon as we can.')]), $sec('hours', ['heading' => __('Opening times'), 'lines' => self::hoursLines($r)])]];
         return ['template' => 'fresh', 'accent' => '', 'head' => '', 'body' => '', 'hero' => '', 'pages' => $pages,
             'social' => ['instagram' => '', 'facebook' => '', 'tiktok' => ''], 'footer' => '', 'topline' => '', 'seo_title' => '', 'seo_description' => ''];
     }
@@ -266,6 +267,9 @@ class SiteBuilder
         if ($key === 'menu') {
             return $menus[$r->id] ??= $r->menus()->where('visible', true)->exists();
         }
+        if ($key === 'contact') {
+            return true;
+        }
         return self::target($r, $key) !== null;
     }
 
@@ -286,6 +290,11 @@ class SiteBuilder
             return null;
         }
         $s = match ($key) {
+            'contact' => [
+                ['type' => 'contact', 'heading' => __('Find us'), 'text' => '', 'map' => true],
+                ['type' => 'form', 'kicker' => __('Get in touch'), 'heading' => __('Send us a message'), 'text' => __('We’ll reply by email as soon as we can.')],
+                ['type' => 'hours', 'heading' => __('Opening times'), 'lines' => self::hoursLines($r)],
+            ],
             'book' => ['type' => 'booking', 'kicker' => $r->name, 'heading' => __('Book a table'), 'text' => __('Choose a day and time, and we’ll see you soon.'), 'style' => 'inline'],
             'stay' => ['type' => 'stay', 'kicker' => $r->name, 'heading' => __('Stay with us'), 'text' => __('Choose your dates to see the rooms that are free.'), 'style' => 'form'],
             'menu' => ['type' => 'fullmenu', 'kicker' => $r->name, 'heading' => __('Our menu'), 'text' => __('Vegan, vegetarian and gluten-free marked, with every allergen.')],
@@ -293,7 +302,8 @@ class SiteBuilder
             'vouchers' => ['type' => 'vouchers', 'kicker' => __('The perfect present'), 'heading' => __('Gift vouchers'), 'text' => __('Sent by email, or printed at home.'), 'style' => 'embed'],
             'events' => ['type' => 'events', 'heading' => __('What’s on'), 'text' => ''],
         };
-        $n = self::normalise($r, ['template' => $site['template'] ?? 'fresh', 'pages' => [['sections' => [$s + ['on' => true]]]]]);
+        $list = isset($s['type']) ? [$s] : $s;
+        $n = self::normalise($r, ['template' => $site['template'] ?? 'fresh', 'pages' => [['sections' => array_map(fn ($x) => $x + ['on' => true], $list)]]]);
         $sections = $n['pages'][0]['sections'];
         return $sections ? ['slug' => $slug, 'title' => __(self::BUTTONS[$key]), 'nav' => false, 'booking' => $key, 'sections' => $sections] : null;
     }
@@ -461,6 +471,40 @@ class SiteBuilder
     public static function photoUrl(string $path): string
     {
         return $path !== '' ? Storage::disk('public')->url($path) : '';
+    }
+
+    /**
+     * Where the venue is, for BookSuite's own map: [lat, lng] from its postcode (looked up once with the free
+     * UK postcode service, then kept with the venue), or null when there's no postcode or it can't be found.
+     */
+    public static function coords(Restaurant $r): ?array
+    {
+        $pc = strtoupper(preg_replace('/\s+/', '', (string) $r->postcode));
+        if ($pc === '' || ! preg_match('/^[A-Z]{1,2}[0-9][0-9A-Z]?[0-9][A-Z]{2}$/', $pc)) {
+            return null;
+        }
+        $geo = $r->setting('site_geo');
+        if (is_array($geo) && ($geo['pc'] ?? '') === $pc) {
+            return isset($geo['lat'], $geo['lng']) ? [(float) $geo['lat'], (float) $geo['lng']] : null;
+        }
+        if (\Illuminate\Support\Facades\Cache::has('site_geo_miss_' . $pc)) {
+            return null;
+        }
+        try {
+            $res = \Illuminate\Support\Facades\Http::timeout(3)->get('https://api.postcodes.io/postcodes/' . rawurlencode($pc));
+            $lat = $res->ok() ? $res->json('result.latitude') : null;
+            $lng = $res->ok() ? $res->json('result.longitude') : null;
+        } catch (\Throwable $e) {
+            $lat = $lng = null;
+        }
+        if (! is_numeric($lat) || ! is_numeric($lng)) {
+            \Illuminate\Support\Facades\Cache::put('site_geo_miss_' . $pc, 1, now()->addDay());
+            return null;
+        }
+        $settings = $r->settings ?? [];
+        $settings['site_geo'] = ['pc' => $pc, 'lat' => round((float) $lat, 6), 'lng' => round((float) $lng, 6)];
+        $r->forceFill(['settings' => $settings])->saveQuietly();
+        return [(float) $lat, (float) $lng];
     }
 
     /** The first photo to fall back on when a section has none. */

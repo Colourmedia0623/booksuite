@@ -167,6 +167,16 @@ p { margin: 0 0 1em; }
 .map { border-radius: var(--r); overflow: hidden; background: var(--surface); min-height: 300px; display: grid; place-items: center; text-align: center; padding: 20px; border: 1px solid var(--line); }
 .map iframe { border: 0; width: 100%; height: 340px; display: block; }
 .map.on { padding: 0; }
+.smap { border-radius: var(--r); overflow: hidden; background: var(--surface); min-height: 360px; height: 100%; border: 1px solid var(--line); }
+.mform { display: grid; gap: 16px; max-width: 760px; }
+.mform-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+.mform label { display: grid; gap: 6px; font-size: 14px; color: var(--muted); }
+.mform input, .mform textarea { font: inherit; font-size: 16px; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: min(var(--r), 12px); padding: 13px 14px; width: 100%; box-sizing: border-box; }
+.mform input:focus, .mform textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.mform .btn { justify-self: start; cursor: pointer; }
+.mform .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.mform-ok, .mform-err, .mform-demo { padding: 14px 16px; border-radius: min(var(--r), 12px); background: var(--surface); border: 1px solid var(--line); margin: 0; }
+.mform-err { border-color: #b3261e; color: #b3261e; }
 .contact-list { list-style: none; padding: 0; margin: 0 0 16px; }
 .contact-list li { padding: 6px 0; }
 /* Booking */
@@ -580,9 +590,33 @@ p { margin: 0 0 1em; }
           @if ($addr)<a class="btn line" href="https://www.google.com/maps/search/?api=1&query={{ $mapQ }}" target="_blank" rel="noopener">{{ __('Get directions') }}</a>@endif
         </div>
         @if (($s['photo'] ?? '') !== '')<img class="contact-pic" src="{{ SB::photoUrl($s['photo']) }}" alt="" loading="lazy">
-        @elseif ($s['map'] && $addr)
-          <div class="map" data-map="https://www.google.com/maps?q={{ $mapQ }}&output=embed"><div><p>{{ __('The map is from Google Maps, which may set cookies.') }}</p><button class="btn" type="button" onclick="var m=this.closest('.map');m.innerHTML='<iframe loading=lazy referrerpolicy=no-referrer-when-downgrade title=Map src='+JSON.stringify(m.dataset.map)+'></iframe>';m.classList.add('on')">{{ __('Show the map') }}</button></div></div>
+        @elseif ($s['map'] && ($ll = SB::coords($r)))
+          <div class="smap" data-lat="{{ $ll[0] }}" data-lng="{{ $ll[1] }}" style="--brand: {{ $accent }}" role="img" aria-label="{{ __('Map showing where we are') }}"></div>@php $needMap = true; @endphp
         @endif
+      </div></section>
+      @break
+    @case('form')
+      @php $fake = $demo || $preview; @endphp
+      <section class="sec{{ $cls }}" id="{{ $s['id'] }}"><div class="wrap">
+        <div class="sec-head">{!! $kick($s) !!}@if ($s['heading'] !== '')<h2>{{ $s['heading'] }}</h2>@endif @if ($s['text'] !== '')<p>{{ $s['text'] }}</p>@endif</div>
+        <div id="message">
+          @if (request('sent') === '1')<p class="mform-ok" role="status">{{ __('Thank you. Your message has been sent, and we’ll reply by email.') }}</p>
+          @else
+          <form class="mform" method="post" action="{{ $fake ? '#' : SB::pageUrl($r, $page['slug'], $onHost) . '#message' }}" @if ($fake) onsubmit="event.preventDefault();this.querySelector('.mform-demo').hidden=false" @endif>
+            @unless ($fake)@csrf @endunless
+            @if ($errors->any())<p class="mform-err" role="alert">{{ $errors->first() }}</p>@endif
+            <div class="mform-row">
+              <label><span>{{ __('Your name') }}</span><input name="name" required maxlength="120" autocomplete="name" value="{{ old('name') }}"></label>
+              <label><span>{{ __('Email') }}</span><input name="email" type="email" required maxlength="190" autocomplete="email" value="{{ old('email') }}"></label>
+            </div>
+            <label><span>{{ __('Phone (optional)') }}</span><input name="phone" type="tel" maxlength="40" autocomplete="tel" value="{{ old('phone') }}"></label>
+            <label><span>{{ __('Your message') }}</span><textarea name="message" rows="6" required maxlength="3000">{{ old('message') }}</textarea></label>
+            <label class="hp" aria-hidden="true">{{ __('Website') }}<input name="website" tabindex="-1" autocomplete="off"></label>
+            <button class="btn" type="submit">{{ __('Send message') }}</button>
+            @if ($fake)<p class="mform-demo" hidden>{{ __('This is a demo, so the message wasn’t sent.') }}</p>@endif
+          </form>
+          @endif
+        </div>
       </div></section>
       @break
     @case('booking')
@@ -824,6 +858,8 @@ p { margin: 0 0 1em; }
   document.querySelectorAll('[data-rotate]').forEach(function (w) { var q = w.querySelectorAll('.q'), d = w.querySelectorAll('.dots button'), i = 0, go = function (n) { q[i].classList.remove('on'); if (d[i]) d[i].classList.remove('on'); i = n; q[i].classList.add('on'); if (d[i]) d[i].classList.add('on'); }; d.forEach(function (x, n) { x.addEventListener('click', function () { go(n); }); }); if (q.length > 1) setInterval(function () { go((i + 1) % q.length); }, 7000); });
 })();
 </script>
+@if (! empty($needMap))<script src="{{ asset('assets/bsmap.js') }}?v={{ @filemtime(public_path('assets/bsmap.js')) }}"></script>
+<script>document.querySelectorAll('.smap').forEach(function (el) { if (window.BSMap) { BSMap(el, [{ lat: +el.dataset.lat, lng: +el.dataset.lng }], { zoom: 15 }); } });</script>@endif
 @if (! empty($needWidget))<script src="{{ rtrim(config('booksuite.app_url'), '/') }}/widget.js?v={{ @filemtime(resource_path('views/public/widget-js.blade.php')) }}" async></script>@endif
 @if ($preview)
 <script>

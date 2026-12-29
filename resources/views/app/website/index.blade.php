@@ -22,7 +22,7 @@
     'layout' => __('Layout'), 'slides' => __('More photos (a slideshow)'), 'drag' => __('Drag to move'), 'dropHere' => __('Drop here'), 'paletteHint' => __('Drag a section into the page, or click to add it at the end.'),
     'confirmLayout' => __('Replace the sections on your home page with this template’s layout? Your other pages stay as they are.'), 'sigPhoto' => __('Signature image (optional)'), 'sigName' => __('Name, written as a signature'), 'otherUrl' => __('Another web address…'), 'pagesGroup' => __('Your pages'), 'bsGroup' => __('BookSuite pages'),
   ];
-  $buttons = collect(SB::BUTTONS)->filter(fn ($l, $k) => SB::target($r, $k))->map(fn ($l) => __($l))->all();
+  $buttons = collect(SB::BUTTONS)->filter(fn ($l, $k) => SB::offers($r, $k))->map(fn ($l) => __($l))->all();
   $fonts = collect(SB::FONTS)->mapWithKeys(fn ($k) => [$k => MenuPrint::FONTS[$k][0] ?? $k])->all();
 @endphp
 @section('title', __('Website'))

@@ -3,8 +3,13 @@
 namespace App\Http\Controllers\Public;
 
 use App\Http\Controllers\Controller;
+use App\Models\Conversation;
+use App\Models\Guest;
 use App\Models\Restaurant;
+use App\Services\Inbox;
 use App\Support\SiteBuilder;
+use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 
 /** A venue's website from the Website module: at its own address, or /r/{venue}/site on booksuite.net. */
 class VenueSiteController extends Controller
@@ -26,6 +31,36 @@ class VenueSiteController extends Controller
         abort_unless($p, 404);
         return response()->view('site.venue', ['r' => $restaurant, 'site' => $site, 'page' => $p, 'draftNote' => $draftNote])
             ->header('Cache-Control', $draftNote ? 'private, no-store' : 'private, max-age=0');
+    }
+
+    /**
+     * A guest's message from the site's message form: it goes to the venue's inbox, and the team is emailed.
+     * Replies from the inbox go back to the guest by email.
+     */
+    public function message(Request $request, Inbox $inbox, Restaurant $restaurant, ?string $page = null)
+    {
+        $site = SiteBuilder::live($restaurant);
+        abort_unless($site, 404);
+        $slug = (string) $page;
+        $p = SiteBuilder::page($site, $slug) ?? SiteBuilder::bookingPage($restaurant, $site, $slug);
+        abort_unless($p && collect($p['sections'])->contains(fn ($s) => $s['type'] === 'form' && $s['on']), 404);
+        $back = SiteBuilder::pageUrl($restaurant, $slug, $request->attributes->get('venue_host') === $restaurant->id);
+        if ($request->filled('website')) { // bots fill hidden fields
+            return redirect()->to($back . '?sent=1#message');
+        }
+        $d = $request->validate([
+            'name' => 'required|string|max:120',
+            'email' => 'required|email|max:190',
+            'phone' => 'nullable|string|max:40',
+            'message' => 'required|string|max:3000',
+        ]);
+        $c = new Conversation(['channel' => 'email', 'name' => mb_substr(strip_tags($d['name']), 0, 120), 'contact' => $d['email'], 'ai_on' => false]);
+        $c->restaurant_id = $restaurant->id;
+        $c->token = Str::random(40);
+        $c->guest_id = Guest::where('restaurant_id', $restaurant->id)->where('email', $d['email'])->value('id');
+        $c->save();
+        $inbox->fromGuest($c, trim(strip_tags($d['message'])) . (! empty($d['phone']) ? "\n\n" . __('Phone: :v1', ['v1' => strip_tags($d['phone'])]) : '') . "\n\n" . __('Sent from the message form on your website.'));
+        return redirect()->to($back . '?sent=1#message');
     }
 
     /** Demo businesses that show off each template, best fit first. */
@@ -58,7 +93,7 @@ class VenueSiteController extends Controller
         $site['hero'] = $site['head'] = $site['body'] = $site['accent'] = '';
         $site['topline'] = $r->name . ($r->town ? ' · ' . $r->town : '');
         $site['pages'] = [['slug' => '', 'title' => __('Home'), 'nav' => true, 'sections' => SiteBuilder::layout($r, $template)]];
-        foreach (['menu', 'order', 'book', 'vouchers'] as $k) {
+        foreach (['menu', 'order', 'book', 'vouchers', 'contact'] as $k) {
             if (SiteBuilder::offers($r, $k)) {
                 $site['pages'][] = ['slug' => 'go-' . $k, 'title' => __(SiteBuilder::BUTTONS[$k]), 'nav' => true, 'link' => $k, 'sections' => []];
             }
