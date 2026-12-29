@@ -31,7 +31,7 @@ class StayPackage extends Model
             (bool) preg_match('/massage|facial|treatment|therapy|manicure|pedicure|ritual|wrap|scrub/', $t) => 'spa',
             (bool) preg_match('/champagne|prosecco|wine|cocktail|gin|fizz|bottle|beer/', $t) => 'drink',
             (bool) preg_match('/spa|pool|sauna|steam|gym|leisure|thermal|hot tub|golf|tennis|club/', $t) => 'leisure',
-            (bool) preg_match('/night|stay|room|accommodation/', $t) => 'night',
+            (bool) preg_match('/\bnights?\b|accommodation|\bstay\b/', $t) => 'night',
             default => 'tick',
         };
     }
