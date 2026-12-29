@@ -86,7 +86,7 @@
 document.addEventListener('DOMContentLoaded', function () {
   document.querySelectorAll('[data-rvpic]').forEach(function (b) { b.addEventListener('click', function () { document.querySelector('[data-rvmain]').src = b.dataset.rvpic; document.querySelectorAll('[data-rvpic]').forEach(function (x) { x.classList.toggle('on', x === b); }); }); });
   var box = document.querySelector('[data-rvbook]'); if (!box) { return; }
-  var LANG = document.documentElement.lang || 'en-GB', month = box.dataset.month, first = month, picked = null, seq = 0;
+  var LANG = document.documentElement.lang || 'en-GB', month = box.dataset.month, first = month, picked = null, seq = 0, skips = 0;
   var cal = box.querySelector('[data-calbox]'), opt = box.querySelector('[data-optbox]'), ad = box.querySelector('[data-adults]'), kd = box.querySelector('[data-kids]');
   function addMonth(m, n) { var y = +m.slice(0, 4), mo = +m.slice(5, 7) - 1 + n; var d = new Date(Date.UTC(y, mo, 1)); return d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0'); }
   function esc(s) { var d = document.createElement('div'); d.textContent = s == null ? '' : String(s); return d.innerHTML; }
@@ -103,6 +103,8 @@ document.addEventListener('DOMContentLoaded', function () {
         h += '<button type="button" data-d="' + ds + '"' + (can ? '' : ' disabled') + (ds === picked ? ' class="on"' : '') + '><b>' + dd + '</b><small>' + (can ? esc(price) : '') + '</small></button>';
       }
       cal.innerHTML = h + '</div>';
+      // Nothing to arrive on this month (late in the month, or a cottage's change-over days): open the next one, up to a few months ahead.
+      if (!cal.querySelector('[data-d]:not([disabled])') && skips < 4) { skips++; month = addMonth(month, 1); load(); }
     }).catch(function () { if (n === seq) { cal.innerHTML = '<p class="nstep-small">Couldn’t load the calendar. Please try again.</p>'; } });
   }
   function options(ds) {
