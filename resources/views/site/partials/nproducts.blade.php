@@ -1,18 +1,18 @@
 {{--
   Products from the venue's shop on its website (Shop module): a grid of products with a photo, name and price.
-  Each opens the product in BookSuite's shop, where it goes in the basket and to checkout.
+  Each opens the product on the site's own shop page.
 --}}
 @php
   $prShop = $r->allows('shop') ? $r->shops()->where('visible', true)->orderBy('id')->first() : null;
   $prItems = $prShop ? app(\App\Services\Orders::class)->shop($r, $prShop)->flatMap(fn ($m) => $m->sections)->flatMap(fn ($sec) => $sec->items)->filter(fn ($i) => $i->available)->unique('id')->take((int) ($limit ?? 8))->values() : collect();
-  $prAll = $prShop ? $bsUrl(route('public.shop', [$r, $prShop->slug])) : null;
+  $prAll = $bookingUrl('shop') ?? ($prShop ? $bsUrl(route('public.shop', [$r, $prShop->slug])) : null);
 @endphp
 @if ($prItems->isEmpty())
   <p class="muted">{{ __('Products coming soon.') }}</p>
 @else
   <div class="pr-grid">
     @foreach ($prItems as $i)
-      <a class="pr-card" href="{{ $bsUrl(route('public.shop.product', [$r, $prShop->slug, $i->id])) }}">
+      <a class="pr-card" href="{{ $bookingUrl('shop') ? $bookingUrl('shop') . '?p=' . $i->id : $bsUrl(route('public.shop.product', [$r, $prShop->slug, $i->id])) }}">
         @if ($i->photo)<img src="{{ $i->photoUrl() }}" alt="" loading="lazy">@else<span class="pr-noimg"></span>@endif
         <b>{{ $i->name }}</b>
         <span>{{ \App\Models\Booking::money((int) $i->price_pence) }}</span>

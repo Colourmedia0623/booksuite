@@ -51,6 +51,7 @@ class SiteBuilder
         'form' => ['label' => 'Message form', 'fields' => ['kicker', 'heading', 'text'], 'icon' => 'mail'],
         'groups' => ['label' => 'Group and party enquiry', 'fields' => ['kicker', 'heading', 'text'], 'icon' => 'users'],
         'rooms' => ['label' => 'Rooms', 'fields' => ['kicker', 'heading', 'text', 'count'], 'icon' => 'bed', 'needs' => 'stays'],
+        'shopgrid' => ['label' => 'The shop', 'fields' => ['kicker', 'heading', 'text'], 'icon' => 'bag', 'needs' => 'shop'],
         'products' => ['label' => 'Products from the shop', 'fields' => ['kicker', 'heading', 'text', 'count'], 'icon' => 'bag', 'needs' => 'shop'],
         'packages' => ['label' => 'Packages', 'fields' => ['kicker', 'heading', 'text', 'count'], 'icon' => 'gift', 'needs' => 'packages'],
         'spa' => ['label' => 'Spa and leisure', 'fields' => ['kicker', 'heading', 'text', 'count'], 'icon' => 'heart', 'needs' => 'leisure'],
@@ -88,7 +89,7 @@ class SiteBuilder
      * path => what it shows. A page of the venue's own at the same path comes first. BookSuite's standard pages
      * (/r/{venue}/menu and the rest) keep their own looks, for businesses that don't use a template.
      */
-    public const BOOKING_PAGES = ['book-a-table' => 'book', 'rooms' => 'stay', 'our-menu' => 'menu', 'order-online' => 'order', 'gift-vouchers' => 'vouchers', 'whats-on' => 'events', 'groups-and-parties' => 'groups', 'spa-and-leisure' => 'spa', 'packages' => 'packages', 'contact' => 'contact'];
+    public const BOOKING_PAGES = ['book-a-table' => 'book', 'rooms' => 'stay', 'our-menu' => 'menu', 'order-online' => 'order', 'gift-vouchers' => 'vouchers', 'whats-on' => 'events', 'groups-and-parties' => 'groups', 'spa-and-leisure' => 'spa', 'packages' => 'packages', 'shop' => 'shop', 'contact' => 'contact'];
 
     /** Fonts on offer (keys of MenuPrint::FONTS). */
     public const FONTS = ['jakarta', 'montserrat', 'helvetica', 'avenir', 'futura', 'opensans', 'arimo', 'dmsans', 'overlock', 'philosopher', 'playfair', 'cormorant', 'didot', 'georgia', 'garamond', 'palatino', 'kalam'];
@@ -438,6 +439,7 @@ class SiteBuilder
             'order' => ['type' => 'order', 'kicker' => '', 'heading' => __('Order online'), 'text' => __('Choose your food, then a time to collect it.'), 'style' => 'inline'],
             'vouchers' => ['type' => 'vouchers', 'kicker' => __('The perfect present'), 'heading' => __('Gift vouchers'), 'text' => __('Sent by email, or printed at home.'), 'style' => 'embed'],
             'events' => ['type' => 'events', 'heading' => __('What’s on'), 'text' => ''],
+            'shop' => ['type' => 'shopgrid', 'kicker' => '', 'heading' => __('Shop'), 'text' => ''],
             'packages' => ['type' => 'packages', 'kicker' => '', 'heading' => __('Packages'), 'text' => __('Breaks with everything in one price. Choose a package, then your dates.')],
             'groups' => ['type' => 'groups', 'kicker' => '', 'heading' => __('Groups and parties'), 'text' => __('Birthdays, get-togethers, private dining and more. Tell us what you have in mind and we’ll come back to you with ideas and prices.')],
         };
