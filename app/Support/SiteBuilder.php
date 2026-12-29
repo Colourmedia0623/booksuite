@@ -157,7 +157,9 @@ class SiteBuilder
         // Suite with rooms: a hotel's site. Rooms first, then the spa and leisure, the restaurant and the rest.
         if ($template === 'suite' && self::has($r, 'stays')) {
             // Rooms' photos lead; the food photos go with the restaurant; the spa's own photo with the spa.
-            $rp = array_values(array_filter($pics, fn ($x) => str_starts_with($x, 'stays/')));
+            // The rooms' own photos (each room type's pictures), so a dining shot filed with the rooms doesn't lead.
+            $typePics = $r->stayTypes()->where('active', true)->get()->flatMap(fn ($t) => (array) $t->photos)->all();
+            $rp = array_values(array_intersect($typePics, $pics)) ?: array_values(array_filter($pics, fn ($x) => str_starts_with($x, 'stays/')));
             $fp = array_values(array_filter($pics, fn ($x) => str_starts_with($x, 'menu/')));
             $op = array_values(array_diff($pics, $rp, $fp));
             $rp = $rp ?: $pics; $fp = $fp ?: $pics;
