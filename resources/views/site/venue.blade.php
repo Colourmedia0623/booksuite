@@ -174,7 +174,7 @@ p { margin: 0 0 1em; }
 .mform { display: grid; gap: 16px; max-width: 760px; }
 .mform-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
 .mform label { display: grid; gap: 6px; font-size: 14px; color: var(--muted); }
-.mform input, .mform textarea { font: inherit; font-size: 16px; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: min(var(--r), 12px); padding: 13px 14px; width: 100%; box-sizing: border-box; }
+.mform input, .mform textarea, .mform select { font: inherit; font-size: 16px; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: min(var(--r), 12px); padding: 13px 14px; width: 100%; box-sizing: border-box; }
 .mform input:focus, .mform textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
 .mform .btn { justify-self: start; cursor: pointer; }
 .mform .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }

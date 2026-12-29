@@ -21,6 +21,8 @@
 .co-seg input { position: absolute; opacity: 0; width: 1px !important; }
 .co-seg span { display: block; padding: 9px 18px; border-radius: 999px; font-size: 14.5px; color: var(--ink); }
 .co-seg input:checked + span { background: var(--accent); color: var(--on-accent); }
+.nstep .nb-lbl { display: block; font-size: 12.5px; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); margin-bottom: 10px; }
+.co-times { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 10px; }
 .co-times button { display: block; width: 100%; text-align: center; padding: 11px 6px; border: 1px solid var(--line); border-radius: min(var(--r), 8px); font: inherit; font-weight: 600; font-size: 14.5px; color: var(--ink); background: var(--bg); cursor: pointer; }
 .co-times button.on, .co-times button:hover { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
 .co-empty { padding: 30px 0; }
