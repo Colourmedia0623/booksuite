@@ -122,7 +122,7 @@ class VenueSiteController extends Controller
         // A place to stay (a hotel, or cottages with no restaurant): no food in the menu unless it serves food.
         $hotel = SiteBuilder::has($r, 'stays') && ($template === 'suite' || ! $r->takesTables());
         $kinds = $hotel ? $r->stayTypes()->where('active', true)->pluck('kind')->unique()->values()->all() : [];
-        $stayLabel = count($kinds) === 1 && ($kinds[0] ?? '') !== 'room' ? (\App\Models\StayType::GROUPS[$kinds[0]] ?? 'Rooms') : 'Rooms';
+        $stayLabel = count($kinds) === 1 && ($kinds[0] ?? '') !== 'room' ? (\App\Models\StayType::GROUPS[$kinds[0]] ?? 'Rooms') : ($r->takesTables() ? 'Rooms' : 'Places to stay');
         $keys = $hotel ? array_filter(['stay' => $stayLabel, 'spa' => 'Spa', 'menu' => $r->takesTables() ? 'Restaurant' : null, 'vouchers' => 'Gift vouchers', 'contact' => 'Contact'])
             : array_combine($k5 = ['menu', 'order', 'book', 'vouchers', 'groups', 'contact'], array_map(fn ($k) => SiteBuilder::BUTTONS[$k], $k5));
         foreach ($keys as $k => $label) {
