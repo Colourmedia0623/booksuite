@@ -77,7 +77,7 @@
       q('[data-spchosen]').textContent = @json(__('Choose a time')); q('[data-spmsg]').textContent = @json(__('Finding times…'));
       fetch(dl.dataset.slots + '?service=' + svc.id + '&date=' + q('[data-spday]').value + '&people=' + q('[data-sppeople]').value, { headers: { Accept: 'application/json' } }).then(function (r) { return r.json(); }).then(function (d) {
         if (n !== seq) return;
-        if (!(d.slots || []).length && d.next && !jumped) { jumped = true; q('[data-spday]').value = d.next; load(); return; }
+        if (!(d.slots || []).length && d.next && !jumped) { var dy = q('[data-spday]'); dy.value = d.next; dy.dispatchEvent(new Event('change', { bubbles: true })); return; }
         q('[data-spmsg]').textContent = (d.slots || []).length ? '' : (d.message || @json(__('Nothing free that day.')));
         (d.slots || []).forEach(function (s) {
           var b = document.createElement('button'); b.type = 'button'; b.textContent = s.time;
