@@ -14,6 +14,7 @@
   $freeUntil = $cancelDays >= 0 ? collect($items)->min(fn ($i) => $i['arrival'])->subDays($cancelDays)->format(\App\Support\Region::fmt('D j M Y')) : null;
 @endphp
 @unless ($embed ?? false)@include('public.partials.venue-head')@endunless
+<style>.rp-rname { display: grid; gap: 4px; margin-top: 10px; font-size: 14px; } .rp-rname input { padding: 10px 12px; border: 1px solid #e0dbd3; border-radius: 10px; font: inherit; } .rp-bitem > div { min-width: 0; flex: 1; }</style>
 <div class="rp{{ $embed ? ' embed' : '' }}">
   @if ($r->setting('stays_notice'))<div class="rp-notice">{{ $r->setting('stays_notice') }}</div>@endif
   <div class="rp-wide">
@@ -35,10 +36,14 @@
                 <small>{{ $it['arrival']->format(\App\Support\Region::fmt('D j M')) }} – {{ $it['departure']->format(\App\Support\Region::fmt('D j M')) }}</small>
                 <small>{{ $it['d']['adults'] }} {{ (int) $it['d']['adults'] === 1 ? 'adult' : 'adults' }}{{ ! empty($it['d']['children']) ? ', ' . $it['d']['children'] . ' children' : '' }}</small>
                 @foreach ($it['quote']['extras'] as $x)<small>{{ $x['name'] }}</small>@endforeach
+                @php $rcPk = $it['package'] ?? null; $rcCh = $rcPk && $rcPk->treatments_each > 0 ? $rcPk->treatmentChoices() : collect(); $g = (int) $it['d']['adults'] + (int) ($it['d']['children'] ?? 0); @endphp
+                <label class="rc-name rp-rname"><span>{{ $rcCh->isNotEmpty() ? __('Main guest') : __('Name of the guest staying in this room') }} <small>{{ __('(optional)') }}</small></span><input name="room_names[{{ $bi }}]" maxlength="120" value="{{ old('room_names.' . $bi, $it['d']['staying_name'] ?? '') }}"></label>
+                @include('partials.stay-guests', ['i' => $bi, 'rcPk' => $rcPk, 'rcCh' => $rcCh, 'g' => $g])
               </div>
               <span class="rp-bprice">{{ $m($it['quote']['total']) }}<button type="submit" class="rp-ghostlink" formaction="{{ route('public.stay.basket.remove', [$r, $bi]) }}" formnovalidate>{{ __('Remove') }}</button></span>
             </div>
           @endforeach
+          @include('partials.stay-more', ['part' => 'tiles', 'items' => $items])
           <h2 class="rp-big" style="text-align:left;font-size:32px;margin:34px 0 0">{{ __('Checkout.') }} <span>{{ __('Confirm & pay') }}</span></h2>
           @include('public.stay.pay-fields')
           <h2 class="rp-num"><i>2.</i> {{ __('Payment') }}</h2>
@@ -53,6 +58,7 @@
         </aside>
       </div>
     </form>
+    @include('partials.stay-more', ['part' => 'forms', 'items' => $items, 'moreAction' => route('public.stay.basket.extra', $r), 'moreHidden' => null, 'formId' => 'checkout'])
   </div>
   @include('public.partials.legal-links')
   <p class="powered">{{ __('Bookings by') }} <a href="{{ config('booksuite.site_url') }}">{{ __('BookSuite') }}</a></p>

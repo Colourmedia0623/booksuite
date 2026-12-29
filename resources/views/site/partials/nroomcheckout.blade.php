@@ -34,20 +34,7 @@
             @if ($xs->isNotEmpty())<span class="nstep-small">{{ $xs->map(fn ($x) => ($x['qty'] ?? 1) > 1 ? $x['qty'] . ' × ' . $x['name'] : $x['name'])->implode(' · ') }}</span>@endif
             @php $rcPk = $it['package'] ?? null; $rcCh = $rcPk && $rcPk->treatments_each > 0 ? $rcPk->treatmentChoices() : collect(); @endphp
             <label class="rc-name"><span>{{ $rcCh->isNotEmpty() ? __('Main guest') : __('Name of the guest staying in this room') }}</span><input name="room_names[{{ $i }}]" maxlength="120" value="{{ old('room_names.' . $i, $it['d']['staying_name'] ?? '') }}" placeholder="{{ $i === 0 ? __('e.g. you, or the lead guest') : __('e.g. the lead guest in this room') }}"></label>
-            @if ($rcCh->isNotEmpty())
-              @for ($gi = 0; $gi < $g; $gi++)
-                <div class="rc-guest">
-                  @if ($gi > 0)<label class="rc-name"><span>{{ __('Guest :v1', ['v1' => $gi + 1]) }}</span><input name="guests[{{ $i }}][{{ $gi }}][name]" maxlength="80" value="{{ old('guests.' . $i . '.' . $gi . '.name') }}" placeholder="{{ __('Their name') }}"></label>@endif
-                  <span class="rc-tlbl">{{ $rcPk->treatments_each === 1 ? __('Choose a treatment') : __('Choose :v1 treatments', ['v1' => $rcPk->treatments_each]) }}@if ($gi === 0) <small>{{ __('(main guest)') }}</small>@endif</span>
-                  @if ($rcPk->treatments_each === 1)
-                    <div class="rc-treats">@foreach ($rcCh as $sv)<label><input type="radio" name="guests[{{ $i }}][{{ $gi }}][treat][]" value="{{ $sv->id }}" required @checked(in_array($sv->id, (array) old('guests.' . $i . '.' . $gi . '.treat', [])))> <em>{{ $sv->duration_min }} min</em> {{ $sv->name }}</label>@endforeach</div>
-                  @else
-                    <div class="rc-treats">@for ($ti = 0; $ti < $rcPk->treatments_each; $ti++)<select name="guests[{{ $i }}][{{ $gi }}][treat][]" required><option value="">{{ __('Treatment :v1', ['v1' => $ti + 1]) }}</option>@foreach ($rcCh as $sv)<option value="{{ $sv->id }}" @selected((int) old('guests.' . $i . '.' . $gi . '.treat.' . $ti) === $sv->id)>{{ $sv->name }} ({{ $sv->duration_min }} min)</option>@endforeach</select>@endfor</div>
-                  @endif
-                </div>
-              @endfor
-              <p class="nstep-small" style="margin:0">{{ __('Treatments are booked for a time during your stay; we’ll confirm it with you.') }}</p>
-            @endif
+            @include('partials.stay-guests', ['i' => $i, 'rcPk' => $rcPk, 'rcCh' => $rcCh, 'g' => $g])
           </div>
           <div class="rc-side">
             <b>{{ $rcMoney((int) $it['quote']['total']) }}</b>
@@ -62,6 +49,7 @@
       <p class="rc-total">{{ __('Total') }} <b>{{ $rcMoney($rcTotal) }}</b></p>
     </div>
 
+    @include('partials.stay-more', ['part' => 'tiles', 'items' => $rcItems])
     <h3 class="rc-h">{{ __('Your details') }}</h3>
     <div class="mform-row">
       <label><span>{{ __('First name') }}</span><input name="first_name" required maxlength="60" autocomplete="given-name" value="{{ old('first_name') }}"></label>
@@ -113,6 +101,7 @@
     </div>
   </aside>
   </div>
+  @include('partials.stay-more', ['part' => 'forms', 'items' => $rcItems, 'moreAction' => $rcRemove, 'moreHidden' => 'basket_extra', 'formId' => 'rc-form'])
   @foreach ($rcItems as $i => $it)
     <form id="rc-rm-{{ $i }}" method="post" action="{{ $rcRemove }}" hidden>@csrf<input type="hidden" name="basket_remove" value="{{ $i }}"><input type="hidden" name="then" value="basket"></form>
   @endforeach
@@ -130,13 +119,6 @@
 .rc-change { font-size: 14px; color: inherit; }
 .rc-line { display: flex; justify-content: space-between; gap: 10px; } .rc-line small { display: block; font-size: 13px; opacity: .7; }
 .rc-tot { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 4px; font-size: 20px; }
-.rc-guest { display: grid; gap: 6px; margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--line); }
-.rc-tlbl { font-size: 14px; font-weight: 600; } .rc-tlbl small { font-weight: 400; opacity: .7; }
-.rc-treats { display: grid; gap: 6px; }
-.rc-page .rc-treats label { display: flex !important; flex-direction: row; justify-content: flex-start; gap: 10px; align-items: center; font-size: 14.5px; margin: 0; }
-.rc-page .rc-treats input[type=radio] { width: 18px; height: 18px; min-height: 0; padding: 0; margin: 0; flex: none; }
-.rc-treats em { white-space: nowrap; font-style: normal; font-size: 12px; padding: 2px 8px; border-radius: 999px; background: var(--bg, #fff); border: 1px solid var(--line); }
-.rc-treats select { padding: 9px 10px; border: 1px solid var(--line); border-radius: min(var(--r), 10px); font: inherit; background: var(--bg, #fff); }
 @media (max-width: 900px) { .rc-layout { grid-template-columns: 1fr; } .rc-sum { position: static; order: -1; } }
 .rc-h { margin: 8px 0 0; font-size: 22px; font-weight: 500; }
 .rc-rooms { display: grid; gap: 14px; }

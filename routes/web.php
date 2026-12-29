@@ -123,6 +123,7 @@ Route::post('/r/{restaurant}/stay/{type}', [\App\Http\Controllers\Public\StayCon
 Route::post('/r/{restaurant}/stay/{type}/basket', [\App\Http\Controllers\Public\StayController::class, 'addToBasket'])->whereNumber('type')->middleware('throttle:30,10,06c2a80b')->name('public.stay.basket.add');
 Route::post('/r/{restaurant}/stay/basket/{i}/remove', [\App\Http\Controllers\Public\StayController::class, 'removeFromBasket'])->whereNumber('i')->name('public.stay.basket.remove');
 Route::get('/r/{restaurant}/stay/checkout', [\App\Http\Controllers\Public\StayController::class, 'checkoutPage'])->name('public.stay.checkout');
+Route::post('/r/{restaurant}/stay/basket/extra', [\App\Http\Controllers\Public\StayController::class, 'basketExtra'])->middleware('throttle:60,10')->name('public.stay.basket.extra');
 Route::post('/r/{restaurant}/stay/checkout', [\App\Http\Controllers\Public\StayController::class, 'checkout'])->middleware('throttle:10,10,c99376c8')->name('public.stay.checkout.post');
 Route::get('/r/{restaurant}/stay/voucher', [\App\Http\Controllers\Public\StayController::class, 'voucherCheck'])->middleware('throttle:20,10,0a603f6b')->name('public.stay.voucher');
 Route::post('/chat/{restaurant}', [\App\Http\Controllers\Public\ChatController::class, 'send'])->middleware('throttle:20,1,902562cb')->name('public.chat.send');

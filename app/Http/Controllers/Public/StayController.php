@@ -494,6 +494,37 @@ class StayController extends Controller
             ->with('basket_added', $type->name . ' is in your basket. Choose another room, or check out.');
     }
 
+    /**
+     * "Add to your stay" at checkout: sets how many of an extra one room in the booking has (0 takes it off),
+     * for every night of that room's stay when it's charged by the night.
+     */
+    public function basketExtra(Request $request, Restaurant $restaurant)
+    {
+        abort_unless($this->open($restaurant), 404);
+        $d = $request->validate(['room' => 'required|integer|min:0|max:10', 'extra' => 'required|integer', 'qty' => 'required|integer|min:0|max:10']);
+        $list = (array) session($this->basketKey($restaurant), []);
+        abort_unless(isset($list[$d['room']]), 404);
+        $x = $restaurant->stayExtras()->where('active', true)->findOrFail($d['extra']);
+        $raw = $list[$d['room']];
+        $extras = (array) ($raw['extras'] ?? []);
+        if ($d['qty'] > 0) {
+            $days = [];
+            if (in_array($x->per, ['night', 'guest_night'], true)) {
+                $a = CarbonImmutable::createFromFormat('!Y-m-d', $raw['arrival'], 'UTC');
+                for ($i = 0; $i < (int) $raw['nights']; $i++) { $days[] = $a->addDays($i)->format('Y-m-d'); }
+            }
+            $extras[$x->id] = ['qty' => $d['qty']] + ($days ? ['days' => $days] : []);
+        } else {
+            unset($extras[$x->id]);
+        }
+        $raw['extras'] = $extras;
+        $type = $restaurant->stayTypes()->where('active', true)->findOrFail((int) $raw['type_id']);
+        $this->prepare($restaurant, $type, $raw); // checks stock and the price again
+        $list[$d['room']] = $raw;
+        session([$this->basketKey($restaurant) => $list]);
+        return redirect()->route('public.stay.checkout', $restaurant)->with('ok', $d['qty'] ? $x->name . ' added.' : $x->name . ' taken off.');
+    }
+
     public function removeFromBasket(Request $request, Restaurant $restaurant, int $i)
     {
         $list = (array) session($this->basketKey($restaurant), []);

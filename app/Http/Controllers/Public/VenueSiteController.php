@@ -56,6 +56,11 @@ class VenueSiteController extends Controller
                 }
                 return redirect()->to($rooms . '?' . http_build_query(['arrival' => $request->input('arrival'), 'nights' => $request->input('nights'), 'adults' => $request->input('adults'), 'children' => $request->input('children', 0), 'added' => 1]));
             }
+            // "Add to your stay" at the site's checkout.
+            if ($request->has('basket_extra')) {
+                app()->call([app(StayController::class), 'basketExtra'], ['restaurant' => $restaurant]);
+                return redirect()->to($rooms . '?basket=1#rc-more');
+            }
             // "Book now" on a package: the rooms chosen go into the booking, then the site's checkout.
             if ($request->filled('pkg_add')) {
                 $pkg = $restaurant->stayPackages()->where('active', true)->findOrFail((int) $request->input('pkg_add'));
@@ -153,6 +158,10 @@ class VenueSiteController extends Controller
                 return redirect()->to($back . '?basket=1');
             }
             return redirect()->to($back . '?' . http_build_query(['arrival' => $request->input('arrival'), 'nights' => $request->input('nights'), 'adults' => $request->input('adults'), 'children' => $request->input('children', 0), 'added' => 1]));
+        }
+        if ($request->has('basket_extra')) {
+            app()->call([app(StayController::class), 'basketExtra'], ['restaurant' => $r]);
+            return redirect()->to($back . '?basket=1#rc-more');
         }
         if ($request->filled('pkg_add')) {
             $pkg = $r->stayPackages()->where('active', true)->findOrFail((int) $request->input('pkg_add'));
