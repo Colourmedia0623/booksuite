@@ -92,6 +92,140 @@ class StayController extends Controller
         return response()->json(['days' => $out, 'arrive' => $type && $start->lt($end) ? (object) $this->engine->arrivals($type, $start, $end) : (object) []])->header('Cache-Control', 'no-store')->header('Access-Control-Allow-Origin', '*');
     }
 
+    /** A package's rooms (the ones it's for that are on), or 404 when it isn't this venue's live package. */
+    private function packageTypes(Restaurant $r, \App\Models\StayPackage $package)
+    {
+        abort_unless($package->restaurant_id === $r->id && $package->active && $r->allows('packages') && $this->open($r), 404);
+        return $r->stayTypes()->where('active', true)->when($package->type_ids, fn ($q) => $q->whereIn('id', (array) $package->type_ids))->get();
+    }
+
+    /** The rooms free for a package's stay from one day, each priced with the package: [type, free, quote]. */
+    private function packageHits(Restaurant $r, \App\Models\StayPackage $package, $types, CarbonImmutable $a, int $n, int $adults, int $children): array
+    {
+        $out = [];
+        foreach ($types as $t) {
+            if ($t->sleeps < $adults + $children || ! $this->engine->packageFits($package, $t, $a, $n)) {
+                continue;
+            }
+            $free = $this->engine->freeUnits($t, $a, $a->addDays($n))->filter(fn ($u) => $u->fits($adults + $children))->count();
+            if (! $free) {
+                continue;
+            }
+            $q = $this->engine->quote($t, $a, $a->addDays($n), $adults, $children, [], false, 0, ['package' => $package, 'auto' => false]);
+            if (empty($q['problem']) && empty($q['offer']['error']) && $q['total'] > 0) {
+                $out[] = ['type' => $t, 'free' => $free, 'quote' => $q];
+            }
+        }
+        return $out;
+    }
+
+    /**
+     * A package's calendar for one month: the price a person from each day the package can start (the cheapest room
+     * that's free for its nights), null on days it can't. For the package's own page, here and on the venue's website.
+     */
+    public function packageCalendar(Request $request, Restaurant $restaurant, \App\Models\StayPackage $package)
+    {
+        $types = $this->packageTypes($restaurant, $package);
+        $today = CarbonImmutable::createFromFormat('!Y-m-d', $restaurant->wallNow()->format('Y-m-d'), 'UTC');
+        try {
+            $from = CarbonImmutable::createFromFormat('!Y-m-d', (string) $request->query('month', $today->format('Y-m')) . '-01', 'UTC');
+        } catch (\Throwable) {
+            $from = $today->startOfMonth();
+        }
+        $n = max((int) $package->min_nights, min(30, (int) $request->query('nights', $package->min_nights)), 1);
+        $adults = max(1, min(10, (int) $request->query('adults', 2)));
+        $children = max(0, min(8, (int) $request->query('children', 0)));
+        $last = $today->addDays(max(30, (int) $restaurant->setting('stays_ahead_days') ?: 365));
+        if ($package->stay_to && $package->stay_to->format('Y-m-d') < $last->format('Y-m-d')) {
+            $last = CarbonImmutable::createFromFormat('!Y-m-d', $package->stay_to->format('Y-m-d'), 'UTC');
+        }
+        $key = 'pkcal:' . $package->id . ':' . $package->updated_at?->timestamp . ':' . $from->format('Y-m') . ":$n:$adults:$children";
+        $days = \Illuminate\Support\Facades\Cache::remember($key, 300, function () use ($restaurant, $package, $types, $from, $today, $last, $n, $adults, $children) {
+            $out = [];
+            for ($d = $from; $d->format('Y-m') === $from->format('Y-m'); $d = $d->addDay()) {
+                $out[$d->format('Y-m-d')] = null;
+                if ($d->lt($today->addDay()) || $d->gt($last)) {
+                    continue;
+                }
+                $hits = $this->packageHits($restaurant, $package, $types, $d, $n, $adults, $children);
+                if ($hits) {
+                    $out[$d->format('Y-m-d')] = (int) ceil(min(array_map(fn ($h) => $h['quote']['total'], $hits)) / ($adults + $children));
+                }
+            }
+            return $out;
+        });
+        $money = fn ($p) => preg_replace('/\.00$/', '', \App\Support\Region::money($p, $restaurant));
+        return response()->json([
+            'days' => array_map(fn ($p) => $p === null ? null : $money($p), $days),
+            'min' => $today->addDay()->format('Y-m'), 'max' => $last->format('Y-m'), 'nights' => $n,
+        ])->header('Cache-Control', 'no-store')->header('Access-Control-Allow-Origin', '*');
+    }
+
+    /** The rooms free for a package from one day, with the price for the whole stay and a person. */
+    public function packageRooms(Request $request, Restaurant $restaurant, \App\Models\StayPackage $package)
+    {
+        $types = $this->packageTypes($restaurant, $package);
+        try {
+            $a = CarbonImmutable::createFromFormat('!Y-m-d', (string) $request->query('arrival'), 'UTC');
+        } catch (\Throwable) {
+            abort(422);
+        }
+        $n = max((int) $package->min_nights, min(30, (int) $request->query('nights', $package->min_nights)), 1);
+        $adults = max(1, min(10, (int) $request->query('adults', 2)));
+        $children = max(0, min(8, (int) $request->query('children', 0)));
+        $money = fn ($p) => preg_replace('/\.00$/', '', \App\Support\Region::money($p, $restaurant));
+        $rooms = array_map(fn ($h) => [
+            'id' => $h['type']->id, 'name' => $h['type']->name, 'sleeps' => $h['type']->sleeps, 'free' => $h['free'],
+            'photo' => collect((array) $h['type']->photos)->first() ? \Illuminate\Support\Facades\Storage::disk('public')->url(collect((array) $h['type']->photos)->first()) : null,
+            'pence' => (int) $h['quote']['total'], 'cur' => preg_replace('/[0-9.,\s]/u', '', \App\Support\Region::money(100, $restaurant)),
+            'total' => $money($h['quote']['total']), 'each' => $money((int) ceil($h['quote']['total'] / ($adults + $children))),
+        ], $this->packageHits($restaurant, $package, $types, $a, $n, $adults, $children));
+        return response()->json(['rooms' => $rooms, 'nights' => $n,
+            'until' => $a->addDays($n)->translatedFormat('D j M')])->header('Cache-Control', 'no-store')->header('Access-Control-Allow-Origin', '*');
+    }
+
+    /**
+     * "Book now" on a package: every room chosen (rooms[type] = how many), for the same dates and guests a room,
+     * goes into the booking (BookSuite's basket) with the package; then the checkout, for names and details.
+     */
+    public function addPackageRooms(Request $request, Restaurant $restaurant, \App\Models\StayPackage $package)
+    {
+        $this->packageTypes($restaurant, $package);
+        $d = $request->validate(['rooms' => 'required|array|max:10', 'rooms.*' => 'integer|min:0|max:6', 'arrival' => 'required|date_format:Y-m-d',
+            'nights' => 'required|integer|min:1|max:30', 'adults' => 'required|integer|min:1|max:10', 'children' => 'nullable|integer|min:0|max:8']);
+        $list = (array) session($this->basketKey($restaurant), []);
+        $want = array_filter(array_map('intval', $d['rooms']));
+        if (! $want) {
+            throw ValidationException::withMessages(['rooms' => 'Choose at least one room.']);
+        }
+        if (count($list) + array_sum($want) > 6) {
+            throw ValidationException::withMessages(['rooms' => 'You can book up to 6 rooms at once online. For more, please get in touch.']);
+        }
+        foreach ($want as $typeId => $qty) {
+            $type = $restaurant->stayTypes()->where('active', true)->findOrFail((int) $typeId);
+            $room = ['arrival' => $d['arrival'], 'nights' => (int) $d['nights'], 'adults' => (int) $d['adults'], 'children' => (int) ($d['children'] ?? 0), 'package' => $package->id];
+            $free = $this->engine->freeUnits($type, CarbonImmutable::createFromFormat('!Y-m-d', $d['arrival'], 'UTC'), CarbonImmutable::createFromFormat('!Y-m-d', $d['arrival'], 'UTC')->addDays((int) $d['nights']))->count();
+            $already = collect($list)->filter(fn ($b) => (int) ($b['type_id'] ?? 0) === $type->id && ($b['arrival'] ?? '') === $d['arrival'])->count();
+            if ($qty + $already > $free) {
+                throw ValidationException::withMessages(['rooms' => 'Only ' . $free . ' × ' . $type->name . ' ' . ($free === 1 ? 'is' : 'are') . ' free for those dates.']);
+            }
+            $this->prepare($restaurant, $type, $room);
+            for ($i = 0; $i < $qty; $i++) {
+                $list[] = $room + ['type_id' => $type->id];
+            }
+        }
+        session([$this->basketKey($restaurant) => $list]);
+        return redirect()->route('public.stay.checkout', $restaurant);
+    }
+
+    /** One package on its own page: everything it includes, a calendar of the days it's free, then the rooms. */
+    public function packageShow(Request $request, Restaurant $restaurant, \App\Models\StayPackage $package)
+    {
+        $this->packageTypes($restaurant, $package);
+        $embed = $this->embed($request);
+        return $this->framed(response()->view('public.package', ['r' => $restaurant, 'pk' => $package, 'embed' => $embed]), $embed);
+    }
+
     /** The stays that can start on a date in one type: each departure with its nights and price. */
     public function options(Request $request, Restaurant $restaurant)
     {

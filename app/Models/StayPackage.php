@@ -61,6 +61,17 @@ class StayPackage extends Model
         return $out;
     }
 
+    /** What's included, grouped under headings for the details panel and the package page: [heading => [[icon, text]]]. */
+    public function grouped(): array
+    {
+        $names = ['night' => __('Your stay'), 'spa' => __('Treatments'), 'meal' => __('Meals'), 'drink' => __('Drinks'), 'leisure' => __('Facilities'), 'tick' => __('Also included')];
+        $out = [];
+        foreach ($this->included() as $line) {
+            $out[$names[$line[0]] ?? $names['tick']][] = $line;
+        }
+        return array_replace(array_intersect_key(array_flip(array_values($names)), $out), $out);
+    }
+
     /** The chips at the top of a card: nights, meals, treatments. */
     public function chips(): array
     {

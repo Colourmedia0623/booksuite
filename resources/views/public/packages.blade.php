@@ -9,7 +9,7 @@
     <p>{{ __('No packages just now.') }} <a href="{{ route('public.stay.search', $r) }}">{{ __('See the rooms') }}</a></p>
   @else
     @include('partials.package-cards', ['packages' => $packages,
-      'bookHref' => fn ($pk) => route('public.stay.search', [$r, 'package' => $pk->id, 'nights' => max(1, (int) $pk->min_nights)] + ($embed ? ['embed' => 1] : [])),
+      'urls' => fn ($pk) => ['show' => route('public.packages.show', [$r, $pk] + ($embed ? ['embed' => 1] : [])), 'cal' => route('public.packages.calendar', [$r, $pk]), 'rooms' => route('public.packages.rooms', [$r, $pk]), 'add' => route('public.packages.add', [$r, $pk])],
       'giftHref' => fn ($pk, $from) => $giftOn ? route('public.vouchers', [$r] + ($from && $r->setting('voucher_custom') ? ['choice' => 'custom', 'amount' => (int) ceil($from * 2 / 100), 'for' => $pk->name] : [])) : null])
   @endif
 </main>

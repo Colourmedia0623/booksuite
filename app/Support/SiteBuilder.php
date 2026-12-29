@@ -384,6 +384,8 @@ class SiteBuilder
             $step = ['type' => 'roomcheckout', 'kicker' => '', 'heading' => __('Check out'), 'text' => ''];
         } elseif ($key === 'stay' && (int) request('type') && preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) request('arrival'))) {
             $step = ['type' => 'roombook', 'kicker' => '', 'heading' => __('Book your room'), 'text' => ''];
+        } elseif ($key === 'packages' && (int) request('pkg')) {
+            $step = ['type' => 'packageview', 'kicker' => '', 'heading' => '', 'text' => ''];
         } elseif ($key === 'spa' && (int) request('service')) {
             $step = ['type' => 'spabook', 'kicker' => '', 'heading' => __('Book a treatment'), 'text' => ''];
         } elseif ($key === 'order' && request('checkout')) {
