@@ -186,7 +186,6 @@ class SiteBuilder
             ]])]);
             foreach ($out as &$o) {
                 if ($o['type'] === 'menu') { $o['photos'] = array_slice($pics, 1, 2); }
-                if ($o['type'] === 'booking') { $o['style'] = 'bar'; $o['photo'] = ''; }
             }
             unset($o);
         }
