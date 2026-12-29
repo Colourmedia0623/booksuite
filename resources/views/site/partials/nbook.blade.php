@@ -73,8 +73,8 @@ document.addEventListener('DOMContentLoaded', function () {
         var any = false;
         (d.slots || []).forEach(function (s) {
           var t = s.time.slice(0, 5), a;
-          if (s.ok) { any = true; a = document.createElement('a'); a.href = el.dataset.go + '?party=' + party + '&date=' + sel + '&time=' + t; }
-          else { a = document.createElement('span'); }
+          if (!s.ok) { return; } // Times that have gone aren't shown.
+          any = true; a = document.createElement('a'); a.href = el.dataset.go + '?party=' + party + '&date=' + sel + '&time=' + t;
           a.textContent = nice(t); times.appendChild(a);
         });
         msg.textContent = d.message || (any ? '' : 'No times available.');

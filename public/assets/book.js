@@ -51,6 +51,7 @@
 				var bar = root.querySelector('[data-reservebar]'); if (bar) { bar.hidden = true; }
 				var any = false;
 				(d.slots || []).forEach(function (s) {
+					if (!s.ok) { return; } // Times that have gone aren't shown.
 					var b = document.createElement('button');
 					b.type = 'button'; b.className = 'slot'; b.textContent = nice(s.time); b.disabled = !s.ok;
 					if (s.ok) { any = true; }
