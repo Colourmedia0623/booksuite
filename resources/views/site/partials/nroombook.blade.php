@@ -13,6 +13,21 @@
   $rbBack = ($bookingUrl('stay') ?? '#') . ($rbArr ? '?' . http_build_query(['arrival' => $rbArr->format('Y-m-d'), 'nights' => $rbNights, 'adults' => $rbAdults, 'children' => $rbKids]) : '');
   $rbFake = $demo || $preview;
   $rbPic = $rbType ? collect((array) $rbType->photos)->first() : null;
+  // The extras, as on BookSuite's own room page: breakfast, add-ons (marked sold out when their stock has gone),
+  // a table in the restaurant, a cot, dogs, requests and dietary needs.
+  $rbGuests = $rbAdults + $rbKids;
+  $rbExtras = collect();
+  $rbCot = false; $rbDine = false; $rbDays = [];
+  if ($rbType && $rbArr) {
+      $stock = app(\App\Services\StayStock::class); $held = $stock->reserved($r);
+      $rbExtras = $r->stayExtras()->where('active', true)->with('stockItem')->get()->each(fn ($x) => $x->setAttribute('sold_out', ! $stock->available($x, $held)));
+      $rbCot = app(\App\Services\StayEngine::class)->freeUnits($rbType, $rbArr, $rbArr->addDays($rbNights))->filter(fn ($u) => $u->fits($rbGuests))->contains('cot', true);
+      $rbDine = app(\App\Services\StayDining::class)->offersTables($r);
+      for ($i = 0; $i < $rbNights; $i++) { $d = $rbArr->addDays($i); $rbDays[$d->format('Y-m-d')] = $d->translatedFormat('D j M'); }
+  }
+  $rbOpts = $r->stayRequestOptions();
+  $rbPetFee = (int) $r->setting('stays_pet_fee');
+  $rbMoney = fn (int $p) => preg_replace('/\.00$/', '', \App\Models\Booking::money($p));
 @endphp
 @if (! $rbType || ! $rbArr)
   <p class="mform-ok">{{ __('Choose your dates and a room first.') }} <a href="{{ $rbBack }}">{{ __('See the rooms') }}</a></p>
@@ -39,6 +54,55 @@
       <label><span>{{ __('Email') }}</span><input name="email" type="email" required maxlength="190" autocomplete="email" value="{{ old('email') }}"></label>
       <label><span>{{ __('Mobile') }}</span><input name="phone" type="tel" required maxlength="40" autocomplete="tel" value="{{ old('phone') }}"></label>
     </div>
+    @if (($rbType->breakfast === 'extra' && $rbType->breakfast_pence) || $rbExtras->isNotEmpty() || $rbDine)
+      <div class="rb-extras">
+        <h3>{{ __('Enhance your stay') }}</h3>
+        @if ($rbType->breakfast === 'extra' && $rbType->breakfast_pence)
+          <label class="mform-check rb-x"><input type="checkbox" name="breakfast" value="1" data-x="{{ $rbType->breakfast_pence * $rbGuests * $rbNights }}" @checked(old('breakfast'))> <span>{{ __('Breakfast: :v1 a person a morning', ['v1' => $rbMoney((int) $rbType->breakfast_pence)]) }} <b>{{ $rbMoney($rbType->breakfast_pence * $rbGuests * $rbNights) }}</b></span></label>
+        @endif
+        @if ($rbExtras->isNotEmpty())
+          <div class="rb-xgrid">
+            @foreach ($rbExtras as $x)
+              @php $multi = in_array($x->per, ['stay', 'night'], true); $max = $multi ? 5 : 1; $perNight = in_array($x->per, ['night', 'guest_night'], true); @endphp
+              <div class="rb-xtile {{ $x->sold_out ? 'rb-sold' : '' }}">
+                @if ($x->photo)<img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($x->photo) }}" alt="" loading="lazy">@endif
+                <div class="rb-xin">
+                  <b>{{ $x->name }}</b>
+                  <span class="nstep-small">{{ $x->price_pence ? __('From') . ' ' . $rbMoney((int) $x->price_pence) . ' ' . __(\App\Models\StayExtra::PER[$x->per] ?? '') : __('Free') }}</span>
+                  @if ($x->description)<span class="nstep-small">{{ $x->description }}</span>@endif
+                  @if ($x->sold_out)<span class="nstep-small">{{ __('Sold out for now') }}</span>
+                  @else
+                    <div class="co-qty rb-step" data-max="{{ $max }}" data-each="{{ $x->priceFor($rbNights, $rbGuests) }}"><button type="button" data-d="-1" aria-label="{{ __('Fewer') }}">−</button><input type="number" name="extras[{{ $x->id }}][qty]" value="{{ (int) old('extras.' . $x->id . '.qty', 0) }}" min="0" max="{{ $max }}" readonly><button type="button" data-d="1" aria-label="{{ __('More') }}">+</button></div>
+                    @if ($perNight)@foreach (array_keys($rbDays) as $dv)<input type="hidden" name="extras[{{ $x->id }}][days][]" value="{{ $dv }}">@endforeach @endif
+                    @if ($x->ask)<label class="rb-ask" hidden><span>{{ $x->ask }}</span><input name="extra_notes[{{ $x->id }}]" maxlength="300" value="{{ old('extra_notes.' . $x->id) }}"></label>@endif
+                  @endif
+                </div>
+              </div>
+            @endforeach
+          </div>
+        @endif
+        @if ($rbDine)
+          <label class="mform-check"><input type="checkbox" name="dine" value="1" data-dine @checked(old('dine'))> <span><b>{{ __('Book a table in our restaurant too') }}</b> · {{ __('dinner on your first night, or any day of your stay') }}</span></label>
+          <div class="mform-row" data-dinebox @if (! old('dine')) hidden @endif data-slots="{{ $bsUrl(route('public.slots', $r)) }}">
+            <label><span>{{ __('Day') }}</span><select name="dine_date" data-dinedate>@foreach ($rbDays as $dv => $dl)<option value="{{ $dv }}" @selected(old('dine_date') === $dv)>{{ $dl }}</option>@endforeach</select></label>
+            <label><span>{{ __('People') }}</span><select name="dine_party" data-dineparty>@for ($n = 1; $n <= max(2, min(12, $rbGuests + 4)); $n++)<option value="{{ $n }}" @selected((int) old('dine_party', $rbGuests) === $n)>{{ $n }}</option>@endfor</select></label>
+            <label><span>{{ __('Time') }}</span><select name="dine_time" data-dinetime><option value="">{{ __('Choose…') }}</option></select></label>
+          </div>
+        @endif
+        <p class="rb-total" data-xtotal hidden></p>
+      </div>
+    @endif
+    @if ($rbCot)<label class="mform-check"><input type="checkbox" name="cot" value="1" @checked(old('cot'))> <span>{{ __('We need a cot') }}</span></label>@endif
+    @if ($rbType->dogsSomewhere())
+      <div class="mform-row">
+        <label><span>{{ __('Bringing a dog?') }}@if ($rbPetFee) ({{ __(':v1 per dog per stay', ['v1' => $rbMoney($rbPetFee)]) }})@endif</span><select name="pets" @if ($rbPetFee) data-pet="{{ $rbPetFee }}" @endif>@for ($n = 0; $n <= 3; $n++)<option value="{{ $n }}" @selected((int) old('pets', 0) === $n)>{{ $n === 0 ? __('No') : ($n === 1 ? __('Yes, one dog') : __('Yes, :v1 dogs', ['v1' => $n])) }}</option>@endfor</select></label>
+        <label><span>{{ __('Dog’s name (optional)') }}</span><input name="pet_names" maxlength="120" value="{{ old('pet_names') }}"></label>
+      </div>
+    @endif
+    @if ($rbOpts)
+      <div><span class="nb-lbl">{{ __('Special requests') }}</span><div class="gq-ticks rb-reqs">@foreach ($rbOpts as $o)<label class="mform-check"><input type="checkbox" name="special[]" value="{{ $o }}" @checked(in_array($o, (array) old('special', []), true))> <span>{{ $o }}</span></label>@endforeach</div></div>
+    @endif
+    <label><span>{{ __('Allergies or dietary needs (optional)') }}</span><input name="dietary" maxlength="300" value="{{ old('dietary') }}" placeholder="{{ __('e.g. one vegan, one coeliac') }}"></label>
     <label><span>{{ __('Arriving around (optional)') }}</span><input name="eta" maxlength="20" placeholder="{{ __('e.g. 4pm') }}" value="{{ old('eta') }}"></label>
     <label><span>{{ __('Anything we should know? (optional)') }}</span><textarea name="requests" rows="3" maxlength="1000">{{ old('requests') }}</textarea></label>
     <label class="mform-check"><input type="checkbox" name="news" value="1" @checked(old('news'))> <span>{{ __('Send me news and offers by email. I can unsubscribe at any time.') }}</span></label>
@@ -48,6 +112,54 @@
     @if ($rbFake)<p class="mform-demo" hidden>{{ __('This is a demo, so no room was booked.') }}</p>@endif
   </form>
 </div>
-<style>.rb-sum { justify-content: flex-start; } .rb-sum img { width: 120px; height: 90px; object-fit: cover; border-radius: min(var(--r), 10px); } .rb-sum > div { flex: 1; } .rb-sum p { margin: 4px 0 0; }</style>
+<style>
+.rb-extras { display: grid; gap: 14px; padding: 22px; border: 1px solid var(--line); border-radius: min(var(--r), 14px); background: var(--surface); }
+.rb-extras h3 { margin: 0; font-size: 22px; font-weight: 500; }
+.rb-xgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
+.rb-xtile { background: var(--bg); border: 1px solid var(--line); border-radius: min(var(--r), 12px); overflow: hidden; display: flex; flex-direction: column; }
+.rb-xtile img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; }
+.rb-xin { padding: 14px; display: grid; gap: 6px; }
+.rb-xin .co-qty input { width: 34px !important; text-align: center; padding: 4px !important; border: 0 !important; background: transparent !important; }
+.rb-sold { opacity: .55; }
+.rb-ask { display: grid !important; gap: 4px; }
+.rb-total { margin: 0; font-weight: 600; }
+.gq-ticks { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px 16px; }
+.rb-sum { justify-content: flex-start; } .rb-sum img { width: 120px; height: 90px; object-fit: cover; border-radius: min(var(--r), 10px); } .rb-sum > div { flex: 1; } .rb-sum p { margin: 4px 0 0; }</style>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var ex = document.querySelector('.rb-extras'); if (!ex) { return; }
+  var sym = @json(preg_replace('/[0-9.,\s]/u', '', \App\Models\Booking::money(100)) ?: '£'), base = {{ (int) ($rbQuote['total'] ?? 0) }};
+  function money(p) { return sym + (p % 100 ? (p / 100).toFixed(2) : String(p / 100)); }
+  function total() {
+    var add = 0;
+    ex.querySelectorAll('input[data-x]:checked').forEach(function (i) { add += +i.dataset.x; });
+    ex.querySelectorAll('.rb-step').forEach(function (st) { add += (+st.querySelector('input').value) * (+st.dataset.each); });
+    var pet = document.querySelector('select[data-pet]'); if (pet) { add += (+pet.value) * (+pet.dataset.pet); }
+    var t = ex.querySelector('[data-xtotal]'); t.hidden = !add; t.textContent = 'Extras ' + money(add) + ' · total ' + money(base + add);
+  }
+  ex.addEventListener('click', function (e) {
+    var b = e.target.closest('.rb-step button'); if (!b) { return; }
+    var st = b.closest('.rb-step'), i = st.querySelector('input'); i.value = Math.max(0, Math.min(+st.dataset.max, (+i.value) + (+b.dataset.d)));
+    var ask = st.parentNode.querySelector('.rb-ask'); if (ask) { ask.hidden = +i.value === 0; }
+    total();
+  });
+  document.addEventListener('change', function (e) { if (e.target.matches('input[data-x], select[data-pet]')) { total(); } });
+  // A table too: the free times for that day and party, from BookSuite.
+  var dine = ex.querySelector('[data-dine]'), box = ex.querySelector('[data-dinebox]');
+  function times() {
+    var sel = box.querySelector('[data-dinetime]'); sel.innerHTML = '<option value="">Finding times…</option>';
+    fetch(box.dataset.slots + '?date=' + box.querySelector('[data-dinedate]').value + '&party=' + box.querySelector('[data-dineparty]').value, { headers: { Accept: 'application/json' } }).then(function (r) { return r.json(); }).then(function (d) {
+      var ok = (d.slots || []).filter(function (s) { return s.ok; });
+      sel.innerHTML = '<option value="">' + (ok.length ? 'Choose…' : 'No tables free that day') + '</option>' + ok.map(function (s) { return '<option value="' + s.time.slice(0, 5) + '">' + s.time.slice(0, 5) + '</option>'; }).join('');
+    }).catch(function () { sel.innerHTML = '<option value="">Couldn’t load times</option>'; });
+  }
+  if (dine && box) {
+    dine.addEventListener('change', function () { box.hidden = !dine.checked; box.querySelectorAll('select').forEach(function (s) { s.required = dine.checked; }); if (dine.checked) { times(); } });
+    box.querySelector('[data-dinedate]').addEventListener('change', times); box.querySelector('[data-dineparty]').addEventListener('change', times);
+    if (dine.checked) { times(); }
+  }
+  total();
+});
+</script>
 @endif
 @include('site.partials.nstep')
