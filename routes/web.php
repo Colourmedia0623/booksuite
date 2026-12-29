@@ -101,6 +101,7 @@ Route::post('/u/{guest}', [\App\Http\Controllers\Public\LegalController::class, 
 Route::get('/r/{restaurant}/groups', [\App\Http\Controllers\Public\EnquiryController::class, 'form'])->name('public.groups');
 // Spa, golf, courts and activities, booked online in the same style as tables.
 Route::get('/r/{restaurant}/leisure/slots', [\App\Http\Controllers\Public\LeisureController::class, 'slots'])->middleware('throttle:120,1,9aab4d51')->name('public.leisure.slots');
+Route::get('/r/{restaurant}/leisure/chain', [\App\Http\Controllers\Public\LeisureController::class, 'chainSlots'])->middleware('throttle:120,1')->name('public.leisure.chain');
 Route::post('/r/{restaurant}/leisure/book', [\App\Http\Controllers\Public\LeisureController::class, 'book'])->middleware('throttle:20,10,9b55e11d')->name('public.leisure.book');
 Route::get('/r/{restaurant}/leisure/{area?}', [\App\Http\Controllers\Public\LeisureController::class, 'page'])->where('area', '[a-z]+')->name('public.leisure');
 Route::get('/r/{restaurant}/dine', [\App\Http\Controllers\Public\StayController::class, 'dine'])->name('public.dine');

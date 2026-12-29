@@ -82,6 +82,9 @@ class VenueSiteController extends Controller
             return app()->call([app(StayController::class), 'book'], ['restaurant' => $restaurant, 'type' => $type]);
         }
         // The spa basket: add a treatment, take one off, or book them all.
+        if (($p['booking'] ?? '') === 'spa' && $request->filled('spa_add_many')) {
+            return app()->call([app(LeisureController::class), 'addManyToBasket'], ['restaurant' => $restaurant]);
+        }
         if (($p['booking'] ?? '') === 'spa' && $request->filled('spa_add')) {
             return app()->call([app(LeisureController::class), 'addToBasket'], ['restaurant' => $restaurant]);
         }
@@ -170,6 +173,9 @@ class VenueSiteController extends Controller
         // The demo's spa basket: add and remove (the demo books nothing).
         if ((SiteBuilder::BOOKING_PAGES[$page] ?? '') === 'spa') {
             request()->attributes->set('site_rooms_only', $template === 'suite');
+            if ($request->filled('spa_add_many')) {
+                return app()->call([app(LeisureController::class), 'addManyToBasket'], ['restaurant' => $r]);
+            }
             if ($request->filled('spa_add')) {
                 return app()->call([app(LeisureController::class), 'addToBasket'], ['restaurant' => $r]);
             }

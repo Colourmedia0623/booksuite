@@ -234,4 +234,81 @@ class LeisureController extends Controller
         return response()->json(['ok' => true, 'title' => 'You’re booked in', 'lines' => array_map(fn ($a) => $a->service->name . ($a->people > 1 ? ' for ' . $a->people : '') . ' · ' . $a->starts_at->format($f) . ' at ' . $a->starts_at->format('H:i') . ($a->staff ? ' with ' . $a->staff->name : ''), $made),
             'text' => 'We’ve emailed you the details.' . (collect($made)->sum('price_pence') > 0 && $toPay->isEmpty() ? ' Pay when you arrive.' : '')]);
     }
+
+    /**
+     * Times on a day when several services fit one after another (a cut, then colour, then a blow dry): each start
+     * time with the service times and who does each. With a stylist chosen, only times they're free for all of
+     * them; otherwise the same person for all where one is free, else whoever is free for each.
+     */
+    public function chainSlots(Request $request, Restaurant $restaurant)
+    {
+        $areas = $this->areas($restaurant);
+        $ids = array_slice(array_values(array_filter(array_map('intval', (array) $request->query('services')))), 0, 8);
+        $svcs = $restaurant->spaServices()->where('active', true)->whereIn('area', $areas)->whereIn('id', $ids)->get()->keyBy('id');
+        $list = collect($ids)->map(fn ($id) => $svcs->get($id))->filter()->values();
+        abort_if($list->isEmpty(), 422);
+        $today = $restaurant->wallNow()->startOfDay();
+        try { $day = CarbonImmutable::createFromFormat('!Y-m-d', (string) $request->query('date'), 'UTC'); } catch (\Throwable) { $day = $today; }
+        $day = $day->lt($today) ? $today : $day;
+        $want = (int) $request->query('staff');
+        $find = function (CarbonImmutable $d) use ($restaurant, $list, $want) {
+            $date = $d->format('Y-m-d');
+            $slots = $list->map(fn ($s) => collect($this->diary->slots($restaurant, $s, $date, 1))->keyBy('time'));
+            $out = [];
+            foreach ($slots[0] as $time => $first) {
+                $at = CarbonImmutable::createFromFormat('!Y-m-d H:i', $date . ' ' . $time, 'UTC');
+                $steps = [];
+                $ok = true;
+                $common = null;
+                foreach ($list as $k => $s) {
+                    $t = $at->format('H:i');
+                    $slot = $slots[$k]->get($t);
+                    if (! $slot) { $ok = false; break; }
+                    $staff = collect($slot['staff'] ?? []);
+                    if ($s->needs !== 'facility') {
+                        if ($want) { $staff = $staff->where('id', $want); }
+                        if ($staff->isEmpty()) { $ok = false; break; }
+                        $ids = $staff->pluck('id')->all();
+                        $common = $common === null ? $ids : array_values(array_intersect($common, $ids));
+                    }
+                    $steps[] = ['service' => $s->id, 'name' => $s->name, 'start' => $date . ' ' . $t, 'time' => $t, 'staff' => $staff->values()->all()];
+                    $at = $at->addMinutes((int) $s->duration_min);
+                }
+                if (! $ok) { continue; }
+                // One person for all of them when one is free throughout; else the first free for each.
+                foreach ($steps as &$st) {
+                    $pick = $common ? collect($st['staff'])->firstWhere('id', $common[0]) : ($st['staff'][0] ?? null);
+                    $st['staff_id'] = $pick['id'] ?? null;
+                    $st['with'] = $pick['name'] ?? null;
+                    unset($st['staff']);
+                }
+                unset($st);
+                $out[] = ['time' => $time, 'ends' => $at->format('H:i'), 'steps' => $steps];
+            }
+            return $out;
+        };
+        $times = $find($day);
+        $res = ['times' => $times, 'date' => $day->format('Y-m-d'), 'total' => \App\Models\Booking::money((int) $list->sum('price_pence'), $restaurant), 'minutes' => (int) $list->sum('duration_min')];
+        if (! $times) {
+            $last = $today->addDays(app(Memberships::class)->bookAhead($restaurant, null, $list[0]->area));
+            for ($d = $day->addDay(); $d->lte($last) && $d->lte($day->addDays(60)); $d = $d->addDay()) {
+                if ($find($d)) { $res['next'] = $d->format('Y-m-d'); break; }
+            }
+        }
+        return response()->json($res)->header('Cache-Control', 'no-store')->header('Access-Control-Allow-Origin', '*');
+    }
+
+    /** Several treatments at once (one after another, from a chosen start): each goes into the guest's booking. */
+    public function addManyToBasket(Request $request, Restaurant $restaurant)
+    {
+        $d = $request->validate(['steps' => 'required|array|min:1|max:8', 'steps.*.service' => 'required|integer', 'steps.*.start' => 'required|date_format:Y-m-d H:i', 'steps.*.staff_id' => 'nullable|integer']);
+        $added = 0;
+        $last = null;
+        foreach ($d['steps'] as $st) {
+            $sub = Request::create('/', 'POST', ['service' => $st['service'], 'start' => $st['start'], 'people' => 1, 'staff_id' => $st['staff_id'] ?? null]);
+            $last = $this->addToBasket($sub, $restaurant);
+            $added++;
+        }
+        return $last;
+    }
 }
