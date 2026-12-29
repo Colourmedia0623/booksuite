@@ -33,7 +33,7 @@
 @if (! $rbType || ! $rbArr)
   <p class="mform-ok">{{ __('Choose your dates and a room first.') }} <a href="{{ $rbBack }}">{{ __('See the rooms') }}</a></p>
 @else
-<div class="nstep">
+<div class="nstep rb-page">
   <div class="nstep-sum rb-sum">
     @if ($rbPic)<img src="{{ \App\Support\SiteBuilder::photoUrl($rbPic) }}" alt="">@endif
     <div><span class="nb-lbl">{{ __('Your stay') }}</span>
@@ -119,7 +119,10 @@
 <style>
 .rb-extras { display: grid; gap: 14px; padding: 22px; border: 1px solid var(--line); border-radius: min(var(--r), 14px); background: var(--surface); }
 .rb-extras h3 { margin: 0; font-size: 22px; font-weight: 500; }
-.rb-xgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
+.rb-page, .rb-page > .mform { max-width: none; }
+.rb-xgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+@media (max-width: 900px) { .rb-xgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .rb-xgrid { grid-template-columns: 1fr; } }
 .rb-xtile { background: var(--bg); border: 1px solid var(--line); border-radius: min(var(--r), 12px); overflow: hidden; display: flex; flex-direction: column; }
 .rb-xtile img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; }
 .rb-xin { padding: 14px; display: grid; gap: 6px; }
