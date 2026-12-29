@@ -119,8 +119,11 @@ class VenueSiteController extends Controller
         $site['topline'] = $r->name . ($r->town ? ' · ' . $r->town : '');
         $site['pages'] = [['slug' => '', 'title' => __('Home'), 'nav' => true, 'sections' => SiteBuilder::layout($r, $template)]];
         // A hotel (Suite with rooms): short menu entries, so the header stays on one line.
-        $hotel = SiteBuilder::has($r, 'stays') && $template === 'suite';
-        $keys = $hotel ? ['stay' => 'Rooms', 'spa' => 'Spa', 'menu' => 'Restaurant', 'vouchers' => 'Gift vouchers', 'contact' => 'Contact']
+        // A place to stay (a hotel, or cottages with no restaurant): no food in the menu unless it serves food.
+        $hotel = SiteBuilder::has($r, 'stays') && ($template === 'suite' || ! $r->takesTables());
+        $kinds = $hotel ? $r->stayTypes()->where('active', true)->pluck('kind')->unique()->values()->all() : [];
+        $stayLabel = count($kinds) === 1 && ($kinds[0] ?? '') !== 'room' ? (\App\Models\StayType::GROUPS[$kinds[0]] ?? 'Rooms') : 'Rooms';
+        $keys = $hotel ? array_filter(['stay' => $stayLabel, 'spa' => 'Spa', 'menu' => $r->takesTables() ? 'Restaurant' : null, 'vouchers' => 'Gift vouchers', 'contact' => 'Contact'])
             : array_combine($k5 = ['menu', 'order', 'book', 'vouchers', 'groups', 'contact'], array_map(fn ($k) => SiteBuilder::BUTTONS[$k], $k5));
         foreach ($keys as $k => $label) {
             if (SiteBuilder::offers($r, $k)) {
