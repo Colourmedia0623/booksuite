@@ -232,6 +232,8 @@ class SiteBuilder
             $shop = self::has($r, 'shop');
             // The welcome photos (banners) slide at the top; the other photos are for the rest of the page.
             $heroPics = array_values(array_filter((array) $r->setting('hero_photos'), fn ($p) => in_array($p, $pics, true)));
+            // A photo chosen for one section (the team, colour), when it's one of the venue's own.
+            $own = fn (string $key) => in_array((string) $r->setting($key), $pics, true) ? (string) $r->setting($key) : null;
             if ($heroPics) {
                 $rest = array_values(array_diff($pics, $heroPics)) ?: $pics;
                 $pic = fn (int $i) => $rest[$i % count($rest)];
@@ -240,12 +242,12 @@ class SiteBuilder
                 $sec('hero', ['kicker' => __('Hair studio'), 'heading' => $r->name, 'text' => __('Cuts, colour and styling in a calm, light studio. Book online in a minute.'), 'photo' => $heroPics[0] ?? $pic(0), 'photos' => $heroPics ?: array_slice($pics, 0, 3), 'buttons' => array_values(array_filter(['spa', $shop ? 'shop' : 'contact']))]),
                 $sec('text', ['kicker' => __('Welcome'), 'heading' => __('About the studio'), 'text' => __('Tell clients what you love doing, who you are and what a visit feels like.')]),
                 $sec('spa', ['kicker' => __('Our menu'), 'heading' => __('Services and prices'), 'text' => __('Choose a service to see the free times. Book one, or several together.'), 'count' => 12]),
-                $sec('feature', ['kicker' => __('Colour'), 'heading' => __('Colour that suits you'), 'text' => __('Tints, balayage and glossing, mixed for you after a chat about what you want.'), 'photo' => $pic(1), 'side' => 'right', 'label' => self::label($r, 'spa'), 'link' => 'spa']),
+                $sec('feature', ['kicker' => __('Colour'), 'heading' => __('Colour that suits you'), 'text' => __('Tints, balayage and glossing, mixed for you after a chat about what you want.'), 'photo' => $own('salon_colour_photo') ?? $pic(1), 'side' => 'right', 'label' => self::label($r, 'spa'), 'link' => 'spa']),
             ];
             if ($shop) {
                 $salon[] = $sec('products', ['kicker' => __('Take it home'), 'heading' => __('Our favourite products'), 'text' => __('The same care and styling products we use in the studio.'), 'count' => 8]);
             }
-            $salon[] = $sec('feature', ['kicker' => __('The team'), 'heading' => __('Meet your stylists'), 'text' => __('A few words about the people behind the chair, and what each loves to do.'), 'photo' => $pic(2), 'side' => 'left', 'label' => '', 'link' => '']);
+            $salon[] = $sec('feature', ['kicker' => __('The team'), 'heading' => __('Meet your stylists'), 'text' => __('A few words about the people behind the chair, and what each loves to do.'), 'photo' => $own('salon_team_photo') ?? $pic(2), 'side' => 'left', 'label' => '', 'link' => '']);
             $salon[] = $sec('quotes', ['heading' => '', 'photo' => $pic(3), 'style' => 'cards', 'items' => [
                 ['title' => __('Client name'), 'text' => __('Paste a few words a client wrote about their visit.'), 'photo' => '', 'link' => ''],
                 ['title' => __('Client name'), 'text' => __('Another client’s words, with their permission.'), 'photo' => '', 'link' => ''],
