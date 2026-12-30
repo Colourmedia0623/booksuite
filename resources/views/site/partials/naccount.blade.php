@@ -26,6 +26,18 @@
           $acSample[] = ['kind' => 'up', 'when' => $acNow->addDays(20), 'title' => $st->name . ', ' . __('2 nights'), 'sub' => $acNow->addDays(20)->format('j M') . ' – ' . $acNow->addDays(22)->format('j M')];
       }
   }
+  // A made-up stay for the demos, to show the booking card (dates, deposit paid, balance and payments).
+  $acSampleStay = null;
+  if ($demo && $acG && $acTab === 'home' && ! $acD['up']->count() && \App\Support\SiteBuilder::has($r, 'stays') && ($st = \App\Support\SiteBuilder::stayTypes($r)->where('price_pence', '>', 0)->first())) {
+      $acA = \Carbon\CarbonImmutable::now()->addDays(46)->startOfDay(); $acN = 4; $acTot = (int) $st->price_pence * $acN + 4500;
+      $acSampleStay = new \App\Models\Stay(['arrival' => $acA, 'departure' => $acA->addDays($acN), 'adults' => 2, 'children' => 1, 'status' => 'confirmed', 'pay_mode' => 'deposit',
+          'total_pence' => $acTot, 'deposit_pence' => (int) round($acTot * 0.3), 'balance_due_on' => $acA->subWeeks(6)->max(\Carbon\CarbonImmutable::now()->addDays(14)), 'ref' => 'FD' . strtoupper(substr(md5((string) $acG->id), 0, 5))]);
+      $acSampleStay->setRelation('type', $st); $acSampleStay->setRelation('restaurant', $r);
+      $acSampleStay->setRelation('charges', collect([
+          new \App\Models\StayCharge(['kind' => 'payment', 'description' => 'Deposit', 'amount_pence' => (int) round($acTot * 0.3), 'method' => 'stripe', 'created_at' => \Carbon\CarbonImmutable::now()->subDays(12)]),
+          new \App\Models\StayCharge(['kind' => 'payment', 'description' => 'Part payment', 'amount_pence' => 20000, 'method' => 'stripe', 'created_at' => \Carbon\CarbonImmutable::now()->subDays(3)]),
+      ]));
+  }
   $acSampleOrder = $demo && $acG && $acTab === 'orders' && ! $acD['orders']->count()
       ? \App\Models\MenuItem::whereIn('menu_section_id', \App\Models\MenuSection::whereIn('menu_id', $r->menus()->where('visible', true)->pluck('id'))->pluck('id'))->whereNotNull('price_pence')->orderBy('id')->limit(2)->get()
       : collect();
@@ -91,6 +103,10 @@
           @endif
           <h3 class="ac-h">{{ __('Coming up') }}</h3>
           @forelse ($acD['up'] as $x)
+            @if (! empty($x['stay']))
+              @include('site.partials.nstaycard', ['sc' => $x['stay'], 'scSample' => false])
+              @continue
+            @endif
             <div class="ac-row">
               <span class="ac-date"><b>{{ $x['when']->format('j') }}</b><small>{{ $x['when']->format('M') }}</small></span>
               <span class="ac-what"><small>{{ __($x['kind']) }}</small><b>{{ $x['title'] }}</b><span>{{ $x['when']->translatedFormat('l') }}{{ $x['sub'] ? ' · ' . $x['sub'] : '' }}</span></span>
@@ -98,7 +114,8 @@
             </div>
           @empty
             @if ($acSample)
-              @foreach (collect($acSample)->where('kind', 'up') as $x)
+              @if ($acSampleStay)@include('site.partials.nstaycard', ['sc' => $acSampleStay, 'scSample' => true])@endif
+              @foreach (collect($acSample)->where('kind', 'up')->reject(fn ($x) => $acSampleStay && str_contains($x['title'], ',')) as $x)
                 <div class="ac-row">
                   <span class="ac-date"><b>{{ $x['when']->format('j') }}</b><small>{{ $x['when']->format('M') }}</small></span>
                   <span class="ac-what"><small>{{ \App\Support\SiteBuilder::has($r, 'stays') && str_contains($x['title'], ',') ? __('Stay') : __('Appointment') }}</small><b>{{ $x['title'] }}</b><span>{{ $x['when']->translatedFormat('l') }} · {{ $x['sub'] }}</span></span>

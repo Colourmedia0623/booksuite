@@ -137,6 +137,7 @@ Route::get('/c/o/{token}.gif', [\App\Http\Controllers\Public\CampaignTrackContro
 Route::get('/c/c/{token}', [\App\Http\Controllers\Public\CampaignTrackController::class, 'click'])->name('public.campaign.click');
 Route::get('/g/{slug}/stay', [\App\Http\Controllers\Public\GroupStayController::class, 'search'])->name('public.group.stay');
 Route::get('/stay/{token}', [\App\Http\Controllers\Public\StayController::class, 'manage'])->name('public.stay.manage');
+Route::get('/stay/{token}/invoice', [\App\Http\Controllers\Public\StayController::class, 'invoice'])->name('public.stay.invoice');
 Route::get('/stay/{token}/room-service', [\App\Http\Controllers\Public\OrderController::class, 'room'])->name('public.stay.roomservice');
 Route::post('/stay/{token}', [\App\Http\Controllers\Public\StayController::class, 'action'])->middleware('throttle:20,10,9a65b307')->name('public.stay.action');
 Route::get('/ical/{token}.ics', [\App\Http\Controllers\Public\StayController::class, 'ical'])->middleware('throttle:60,1,0ad22768')->name('public.ical');

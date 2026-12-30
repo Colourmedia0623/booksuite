@@ -73,6 +73,8 @@
   // The header's button: a hotel (Suite with rooms) books stays; otherwise a table, then a stay, then ordering.
   $hotelSite = ($site['template'] ?? '') === 'suite' && SB::has($r, 'stays');
   $cta = $hotelSite ? ['stay', __('Book a stay')] : (SB::salonOnly($r) ? ['spa', SB::label($r, 'spa')] : null) ?? ($r->takesTables() ? ['book', __('Book a table')] : (SB::has($r, 'stays') ? ['stay', __('Book a stay')] : (SB::has($r, 'ordering') ? ['order', __('Order online')] : null)));
+  // Holiday cottages: the header button takes guests to their own bookings (sign in, dates, payments, invoices).
+  if (($site['template'] ?? '') === 'cottage' && SB::has($r, 'stays') && $bookingUrl('account')) { $cta = ['account', __('Your bookings')]; }
   // The header button already goes there: no menu link to the same booking page as well.
   if ($cta) { $navPages = array_values(array_filter($navPages, fn ($p) => ($p['link'] ?? null) !== $cta[0] || $p['title'] !== $cta[1])); }
   $title = $page['slug'] === '' ? ($site['seo_title'] ?: $r->name) : $page['title'] . ' · ' . $r->name;

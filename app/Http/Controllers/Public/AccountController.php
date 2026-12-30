@@ -248,6 +248,22 @@ class AccountController extends Controller
         if (! $this->me($request, $r)) {
             return redirect()->to($back);
         }
+        // Paying for a stay from the account: the whole balance, or a part of it (paying in stages).
+        if ($act === 'stay_pay') {
+            $g = $this->me($request, $r);
+            $st = \App\Models\Stay::where('restaurant_id', $r->id)->whereKey((int) $request->input('stay'))
+                ->where(fn ($w) => $w->where('guest_id', $g->id)->orWhereRaw('LOWER(email) = ?', [strtolower((string) $g->email)]))->with('restaurant', 'charges')->first();
+            $sc = app(\App\Http\Controllers\Public\StayController::class);
+            if (! $st || ! $st->holds() || $st->balance() <= 0 || ! $sc->canPay($st)) {
+                throw ValidationException::withMessages(['amount' => __('That booking can’t be paid online just now. Please get in touch with us.')]);
+            }
+            $bal = $st->balance();
+            $amt = $request->input('amount') === 'all' ? $bal : (int) round(((float) str_replace([',', '£', ' '], '', (string) $request->input('amount'))) * 100);
+            if ($amt < min(2000, $bal) || $amt > $bal) {
+                throw ValidationException::withMessages(['amount' => __('Choose an amount between :v1 and :v2.', ['v1' => \App\Models\Booking::money(min(2000, $bal), $r), 'v2' => \App\Models\Booking::money($bal, $r)])]);
+            }
+            return redirect()->away(app(\App\Services\Payments::class)->stayCheckout($st, $amt, $amt >= $bal ? 'Balance' : 'Part payment'));
+        }
         if ($act === 'address') {
             $this->saveAddress($request, $r, $request->filled('address_id') ? (int) $request->input('address_id') : null);
             return $tab('addresses');
@@ -431,7 +447,7 @@ class AccountController extends Controller
         $mine = fn ($q) => $q->where(fn ($w) => $w->where('guest_id', $g->id)->orWhereRaw('LOWER(email) = ?', [$email]));
         $now = $r->wallNow();
         $tables = $mine(\App\Models\Booking::where('restaurant_id', $r->id))->orderByDesc('starts_at')->limit(100)->get();
-        $stays = $r->allows('stays') ? $mine(\App\Models\Stay::where('restaurant_id', $r->id))->whereNotIn('status', ['expired'])->with('unit', 'type')->orderByDesc('arrival')->limit(100)->get() : collect();
+        $stays = $r->allows('stays') ? $mine(\App\Models\Stay::where('restaurant_id', $r->id))->whereNotIn('status', ['expired'])->with('unit', 'type', 'charges', 'restaurant')->orderByDesc('arrival')->limit(100)->get() : collect();
         $leisure = $r->allows('leisure') ? $mine(\App\Models\SpaAppointment::where('restaurant_id', $r->id))->with('service', 'staff')->orderByDesc('starts_at')->limit(100)->get() : collect();
         $vouchers = \App\Models\Voucher::where('restaurant_id', $r->id)->whereRaw('(LOWER(buyer_email) = ? OR LOWER(recipient_email) = ?)', [$email, $email])->whereNotIn('status', ['pending_payment'])->orderByDesc('id')->limit(50)->get();
         $up = collect();
@@ -441,7 +457,7 @@ class AccountController extends Controller
             ($b->starts_at->gte($now->startOfDay()) && in_array($b->status, ['confirmed', 'pending', 'awaiting_payment'], true) ? $up : $past)->push($row);
         }
         foreach ($stays as $s) {
-            $row = ['kind' => 'Stay', 'when' => $s->arrival, 'title' => ($s->type?->name ?? 'Room') . ', ' . $s->nightCount() . ' night' . ($s->nightCount() === 1 ? '' : 's'), 'sub' => $s->dates(), 'status' => $s->status, 'url' => $s->manageUrl()];
+            $row = ['kind' => 'Stay', 'when' => $s->arrival, 'title' => ($s->type?->name ?? 'Room') . ', ' . $s->nightCount() . ' night' . ($s->nightCount() === 1 ? '' : 's'), 'sub' => $s->dates(), 'status' => $s->status, 'url' => $s->manageUrl(), 'stay' => $s];
             ($s->departure->gte($now->startOfDay()) && in_array($s->status, ['confirmed', 'checked_in', 'awaiting_payment'], true) ? $up : $past)->push($row);
         }
         foreach ($leisure as $a) {

@@ -738,6 +738,13 @@ class StayController extends Controller
         return app()->runningUnitTests() || app(Payments::class)->walletDomain($r);
     }
 
+    /** A printable invoice for a stay: what was booked, what's been paid, and what's left to pay. */
+    public function invoice(string $token)
+    {
+        $s = Stay::where('token', $token)->with('restaurant', 'type', 'unit', 'charges')->firstOrFail();
+        return view('public.stay.invoice', ['s' => $s, 'r' => $s->restaurant]);
+    }
+
     public function manage(Request $request, string $token)
     {
         $s = Stay::where('token', $token)->with('restaurant', 'type', 'unit', 'charges')->firstOrFail();
@@ -766,6 +773,15 @@ class StayController extends Controller
         $do = (string) $request->input('do');
         // The balance, and a holiday let's damage deposit with it when it's still to pay.
         $damageDue = $s->damage_status === 'due' && $s->damage_pence > 0 && $s->holds() ? (int) $s->damage_pence : 0;
+        // Paying in stages: any amount towards the balance (at least £20, or what's left if less).
+        if ($do === 'pay_part' && $this->canPay($s) && $s->holds() && $s->balance() > 0) {
+            $bal = $s->balance();
+            $amt = (int) round(((float) str_replace([',', '£', ' '], '', (string) $request->input('amount'))) * 100);
+            if ($amt < min(2000, $bal) || $amt > $bal) {
+                return back()->withErrors(['amount' => __('Choose an amount between :v1 and :v2.', ['v1' => \App\Models\Booking::money(min(2000, $bal)), 'v2' => \App\Models\Booking::money($bal)])]);
+            }
+            return redirect()->away($payments->stayCheckout($s, $amt, $amt >= $bal ? 'Balance' : 'Part payment'));
+        }
         if ($do === 'pay' && $this->canPay($s) && ($s->balance() > 0 || $damageDue)) {
             return redirect()->away($payments->stayCheckout($s, max(0, $s->balance()), $s->paid() > 0 ? 'Balance' : 'Payment', $damageDue));
         }
@@ -883,7 +899,7 @@ class StayController extends Controller
         return in_array($m, ['deposit', 'full', 'guarantee'], true) && ! $stripe ? 'arrival' : $m;
     }
 
-    private function canPay(Stay $s): bool
+    public function canPay(Stay $s): bool
     {
         return in_array($s->status, ['confirmed', 'checked_in'], true) && $s->restaurant->connect_ready && app(Payments::class)->enabled($s->restaurant);
     }
