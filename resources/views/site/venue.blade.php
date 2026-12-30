@@ -537,7 +537,8 @@ p { margin: 0 0 1em; }
 .t-cottage .hero-photo + .sec .wrap { margin-top: -66px; background: #fff; padding: 26px 30px; box-shadow: 0 14px 40px rgba(0,0,0,.09); max-width: 1000px; }
 .t-cottage .hero-photo + .sec .sec-head { display: none; }
 .t-cottage .hero-photo + .sec.sec-property { padding: 0 0 20px; }
-.t-cottage .hero-photo + .sec.sec-property .wrap { margin-top: 0; background: transparent; padding: 0; box-shadow: none; max-width: none; width: 100%; }
+.t-cottage .hero-photo + .sec.sec-property > .wrap { margin-top: 0; background: transparent; padding: 0; box-shadow: none; max-width: none; width: 100%; }
+.t-cottage .hero-photo + .sec.sec-property > .wrap .wrap { margin-top: 0; background: transparent; padding: 0; box-shadow: none; max-width: none; }
 .t-cottage .staybar .btn { background: transparent; color: var(--ink); border: 1px solid var(--ink); }
 .t-cottage .staybar .btn:hover { background: var(--accent); color: #fff; border-color: var(--accent); }
 .t-cottage .cards { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 26px; }
@@ -563,7 +564,7 @@ p { margin: 0 0 1em; }
   .t-cottage .sec .wrap:has(> .feats.has-icons) > .sec-head { text-align: center; margin: 0 auto; position: static; }
   .t-cottage .sec .wrap:has(> .feats.has-icons) > .sec-head .kicker { left: 50%; right: auto; transform: translateX(-50%); }
   .t-cottage .feats.has-icons > div:nth-child(even) { margin-top: 0; }
-  .t-cottage .hero-photo + .sec .wrap { margin-top: -40px; padding: 20px; } .t-cottage .hero-photo + .sec.sec-property .wrap { margin-top: 0; padding: 0; }
+  .t-cottage .hero-photo + .sec .wrap { margin-top: -40px; padding: 20px; } .t-cottage .hero-photo + .sec.sec-property > .wrap { margin-top: 0; padding: 0; }
   .icons-row > div { flex-basis: 45%; border-left: 0; margin-bottom: 20px; }
 }
 /* Words beside round photos (Atelier) */
