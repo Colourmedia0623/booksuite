@@ -119,7 +119,8 @@ p { margin: 0 0 1em; }
 .sh { position: sticky; top: 0; z-index: 20; background: var(--bg); border-bottom: 1px solid var(--line); }
 .sh .wrap { display: flex; align-items: center; gap: 22px; min-height: 70px; }
 .sh-brand { font-family: var(--head); font-size: 22px; font-weight: 700; text-decoration: none; margin-right: auto; display: flex; align-items: center; }
-.sh-brand img { max-height: 46px; width: auto; }
+.sh-brand img { max-height: 46px; width: auto; flex: none; }
+.sh-brand { flex: none; }
 .sh nav { display: flex; gap: 22px; }
 .sh nav a { text-decoration: none; font-size: 15px; opacity: .85; padding: 6px 0; border-bottom: 2px solid transparent; }
 /* One line each: the menu, the name and the button never wrap; with less room the gaps close up first. */
@@ -459,6 +460,17 @@ p { margin: 0 0 1em; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 @media (max-width: 800px) { .nl { grid-template-columns: 1fr; padding: 30px 22px; } }
 .sf-places { display: flex; flex-direction: column; gap: 6px; } .sf-places b { margin-bottom: 4px; } .sf-places a { font-size: 14px; }
+.nr-fav { position: absolute; top: 12px; right: 12px; z-index: 2; width: 40px; height: 40px; border-radius: 50%; border: 0; background: rgba(255,255,255,.92); display: grid; place-items: center; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,.15); }
+.nr-fav svg { fill: none; stroke: #222; stroke-width: 1.8; transition: transform .15s; }
+.nr-fav[aria-pressed="true"] svg { fill: #c8402e; stroke: #c8402e; }
+.nr-fav:active svg { transform: scale(.85); }
+.stars { display: inline-flex; gap: 1px; color: #e0a526; vertical-align: -2px; }
+.nr-rev { display: inline-flex; align-items: center; gap: 5px; color: #c48a12; text-decoration: none; font-size: 13.5px; margin: 2px 0 6px; }
+.nr-rev b { color: var(--ink); font-weight: 600; } .nr-rev span { color: var(--muted); }
+.nr-seen { margin: 40px 0 10px; } .nr-seen h3 { font-size: 20px; margin: 0 0 14px; }
+.nr-seen-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 14px; }
+.nr-seen-row a { text-decoration: none; color: var(--ink); font-size: 14px; } .nr-seen-row img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; display: block; margin-bottom: 6px; background: var(--surface); }
+.nr-seen-row small { color: var(--muted); }
 .nfavlink { position: relative; display: inline-flex; align-items: center; color: inherit; margin-right: 6px; padding: 6px; }
 .nfavlink[hidden] { display: none; }
 .nfavlink svg { fill: #c8402e; stroke: #c8402e; stroke-width: 1.6; }
@@ -499,6 +511,7 @@ p { margin: 0 0 1em; }
 .t-cottage .btn { text-transform: uppercase; letter-spacing: .06em; font-size: 13px; font-weight: 600; padding: 16px 30px; }
 .t-cottage .sh .btn { padding: 12px 22px; }
 .t-cottage .sh nav { margin: 0 auto; gap: 34px; }
+.t-cottage .sh.snug nav { gap: 20px; } .t-cottage .sh.snug nav a { letter-spacing: .03em; }
 .t-cottage .sh nav a { text-transform: uppercase; letter-spacing: .06em; font-size: 13.5px; font-weight: 500; opacity: 1; }
 .t-cottage .sh nav a.on, .t-cottage .sh nav a:hover { color: var(--accent); border-color: transparent; }
 .t-cottage .staybar { grid-template-columns: 1.5fr 1fr 1fr 1fr auto; }
