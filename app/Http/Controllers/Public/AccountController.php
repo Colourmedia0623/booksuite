@@ -231,7 +231,14 @@ class AccountController extends Controller
         }
         if ($act === 'demo') {
             abort_unless($demo || \App\Support\DemoReset::has($r) || $r->setting('stripe_test'), 404);
-            $this->demoGuest($request, $r);
+            $g = $this->demoGuest($request, $r);
+            // A saved address to look at (theirs alone, and made up).
+            if (! $g->addresses()->exists()) {
+                $a = new \App\Models\GuestAddress(['label' => 'Home', 'name' => 'Sam Taylor', 'first_name' => 'Sam', 'last_name' => 'Taylor', 'line1' => '14', 'line2' => 'Mill Lane',
+                    'address' => '14 Mill Lane', 'town' => $r->town ?: 'York', 'postcode' => $r->postcode ?: 'YO1 7HH', 'is_default' => true]);
+                $a->guest_id = $g->id;
+                $a->save();
+            }
             return redirect()->to($back);
         }
         if ($act === 'logout') {

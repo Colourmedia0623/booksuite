@@ -14,6 +14,21 @@
   $acDemo = $demo || \App\Support\DemoReset::has($r) || $r->setting('stripe_test');
   $acFirst = $acG ? \Illuminate\Support\Str::before(trim((string) $acG->name) . ' ', ' ') : '';
   $acOrderGo = $bookingUrl('order') ? $bookingUrl('order') . '?checkout=1' : null;
+  // The template demos: examples to show what a customer sees (nothing here is booked or saved).
+  $acSample = [];
+  if ($demo && $acG && $acTab === 'home' && ! $acD['up']->count() && ! $acD['past']->count()) {
+      $acSv = $r->spaServices()->where('active', true)->orderBy('id')->limit(3)->get();
+      $acNow = \Carbon\CarbonImmutable::now();
+      foreach ($acSv as $n => $sv) {
+          $acSample[] = ['kind' => $n === 2 ? 'past' : 'up', 'when' => $n === 2 ? $acNow->subWeeks(5)->setTime(10, 30) : $acNow->addDays(6 + $n * 9)->setTime(11 + $n, 0), 'title' => $sv->name, 'sub' => ($n === 2 ? '10:30' : (11 + $n) . ':00')];
+      }
+      if (\App\Support\SiteBuilder::has($r, 'stays') && ($st = \App\Support\SiteBuilder::stayTypes($r)->first())) {
+          $acSample[] = ['kind' => 'up', 'when' => $acNow->addDays(20), 'title' => $st->name . ', ' . __('2 nights'), 'sub' => $acNow->addDays(20)->format('j M') . ' – ' . $acNow->addDays(22)->format('j M')];
+      }
+  }
+  $acSampleOrder = $demo && $acG && $acTab === 'orders' && ! $acD['orders']->count()
+      ? \App\Models\MenuItem::whereIn('menu_section_id', \App\Models\MenuSection::whereIn('menu_id', $r->menus()->where('visible', true)->pluck('id'))->pluck('id'))->whereNotNull('price_pence')->orderBy('id')->limit(2)->get()
+      : collect();
 @endphp
 <div class="ac">
   @if (session('ok'))<p class="mform-ok ac-flash" role="status">{{ session('ok') }}</p>@endif
@@ -82,7 +97,25 @@
               @if ($x['url'])<a class="btn line ac-btn" href="{{ $x['url'] }}">{{ __('View or change') }}</a>@endif
             </div>
           @empty
+            @if ($acSample)
+              @foreach (collect($acSample)->where('kind', 'up') as $x)
+                <div class="ac-row">
+                  <span class="ac-date"><b>{{ $x['when']->format('j') }}</b><small>{{ $x['when']->format('M') }}</small></span>
+                  <span class="ac-what"><small>{{ \App\Support\SiteBuilder::has($r, 'stays') && str_contains($x['title'], ',') ? __('Stay') : __('Appointment') }}</small><b>{{ $x['title'] }}</b><span>{{ $x['when']->translatedFormat('l') }} · {{ $x['sub'] }}</span></span>
+                  <span class="btn line ac-btn">{{ __('View or change') }}</span>
+                </div>
+              @endforeach
+              @foreach (collect($acSample)->where('kind', 'past') as $x)
+                @once<h3 class="ac-h">{{ __('Before') }}</h3>@endonce
+                <div class="ac-row ac-past">
+                  <span class="ac-date"><b>{{ $x['when']->format('j') }}</b><small>{{ $x['when']->format('M y') }}</small></span>
+                  <span class="ac-what"><small>{{ __('Appointment') }}</small><b>{{ $x['title'] }}</b><span>{{ $x['sub'] }}</span></span>
+                </div>
+              @endforeach
+              <p class="ac-small ac-muted ac-note">{{ __('Examples for this demo: a customer sees their own bookings here.') }}</p>
+            @else
             <p class="ac-empty">{{ __('Nothing booked yet.') }} @if ($u = $bookingUrl('spa') ?? $bookingUrl('stay') ?? $bookingUrl('book'))<a href="{{ $u }}">{{ __('Book now') }}</a>@endif</p>
+            @endif
           @endforelse
           @if ($acD['past']->count())
             <h3 class="ac-h">{{ __('Before') }}</h3>
@@ -120,7 +153,22 @@
               </div>
             </div>
           @empty
+            @if ($acSampleOrder->count())
+              <div class="ac-card ac-order">
+                <div class="ac-order-top">
+                  <div><b>{{ __('Order #:v1', ['v1' => 1042]) }}</b><span class="ac-muted"> · {{ now()->subDays(12)->translatedFormat('j M Y') }} · {{ __('Collected') }}</span></div>
+                  <b>{{ $acMoney($acSampleOrder->sum('price_pence')) }}</b>
+                </div>
+                <p class="ac-items">{{ $acSampleOrder->map(fn ($i) => '1 × ' . $i->name)->implode(', ') }}</p>
+                <div class="ac-acts">
+                  <span class="btn line ac-btn">{{ __('See the order') }}</span>
+                  @if ($acOrderGo)<button class="btn ac-btn" type="button" data-again="{{ json_encode($acSampleOrder->map(fn ($i) => ['id' => $i->id, 'name' => $i->name, 'unit' => (int) $i->price_pence, 'qty' => 1, 'opts' => [], 'labels' => [], 'notes' => ''])->values()) }}" data-go="{{ $acOrderGo }}">{{ __('Order again') }}</button>@endif
+                </div>
+              </div>
+              <p class="ac-small ac-muted ac-note">{{ __('An example for this demo: a customer sees their own orders here, and can order them again.') }}</p>
+            @else
             <p class="ac-empty">{{ __('No orders yet. Anything you order online with :v1 shows here.', ['v1' => $acG->email]) }} @if ($u = $bookingUrl('shop') ?? $bookingUrl('order'))<a href="{{ $u }}">{{ $bookingUrl('shop') ? __('Visit the shop') : __('Order online') }}</a>@endif</p>
+            @endif
           @endforelse
 
         @elseif ($acTab === 'addresses')
@@ -208,6 +256,8 @@
 .ac-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 26px 28px; }
 .ac-card h3 { font-size: 26px; margin: 0 0 6px; }
 .ac-card .mform { margin-top: 18px; max-width: none; }
+.ac-card .mform input { background: var(--bg); }
+.ac-note { margin-top: 14px; }
 .ac-two { display: grid; grid-template-columns: 1fr 1.25fr; gap: 28px; align-items: start; }
 .ac-demo { display: flex; flex-wrap: wrap; gap: 14px 24px; align-items: center; justify-content: space-between; padding: 18px 24px; margin-bottom: 28px; border: 1px dashed var(--accent); border-radius: var(--r); }
 .ac-demo p { margin: 0; }
