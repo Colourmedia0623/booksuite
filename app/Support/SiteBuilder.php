@@ -220,6 +220,7 @@ class SiteBuilder
         'coffee' => ['Breakfast', '<path d="M4 9h13v4.5a5.5 5.5 0 01-5.5 5.5h-2A5.5 5.5 0 014 13.5zM17 10h1.5a2.3 2.3 0 010 4.6H17M8 3c0 1.5 1 1.5 1 3M12 3c0 1.5 1 1.5 1 3"/>'],
         'key' => ['Self check-in', '<circle cx="8" cy="15" r="4"/><path d="M11 12l8.5-8.5M16 7l2.2 2.2M13.8 9.2l2 2"/>'],
         'sun' => ['Garden', '<circle cx="12" cy="12" r="4"/><path d="M12 2v2.2M12 19.8V22M2 12h2.2M19.8 12H22M5 5l1.6 1.6M17.4 17.4L19 19M5 19l1.6-1.6M17.4 6.6L19 5"/>'],
+        'list' => ['List', '<path d="M8 6h13M8 12h13M8 18h13"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/>'],
         'pin' => ['Location', '<path d="M12 21s-7-6.5-7-12a7 7 0 0114 0c0 5.5-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/>'],
     ];
 

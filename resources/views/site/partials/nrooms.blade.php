@@ -57,6 +57,7 @@
   @php $fxBase = array_filter(['arrival' => $rmArr?->format('Y-m-d'), 'nights' => $rmArr ? $rmNights : null, 'adults' => $rmArr ? $rmAdults : null, 'children' => $rmArr ? $rmKids : null, 'package' => $rmPkg?->id]); @endphp
   <div class="nr-filterbar">
     <button type="button" class="nr-fbtn" data-fx-open>{{ __('Filters') }}@if ($rmFn) <b>{{ $rmFn }}</b>@endif</button>
+    @if ($rmTypes->contains(fn ($t) => $t->lat && $t->lng))<span class="nr-views" role="group" aria-label="{{ __('Show as') }}"><button type="button" class="on" data-nrshow="list" aria-pressed="true">{!! \App\Support\SiteBuilder::icon('list', 16) !!} {{ __('List') }}</button><button type="button" data-nrshow="map" aria-pressed="false">{!! \App\Support\SiteBuilder::icon('pin', 16) !!} {{ __('Map') }}</button></span>@endif
     <span class="nr-fcount">@if ($rmF['town'] !== '' || $rmF['area'] !== '')<b>{{ $rmF['town'] !== '' ? $rmF['town'] : $rmF['area'] }}</b> · @endif{{ trans_choice(':n place|:n places', $rmTypes->count(), ['n' => $rmTypes->count()]) }}@if ($rmFn) · <a href="{{ $rmPage }}{{ $fxBase ? '?' . http_build_query($fxBase) : '' }}">{{ __('Clear filters') }}</a>@endif</span>
   </div>
   @include('site.partials.nfilters', ['fxAll' => $rmAll, 'fxF' => $rmF, 'fxBase' => $fxBase, 'fxAction' => $rmPage])
@@ -83,6 +84,7 @@
 @if ($rmArr)<p class="nr-for">{{ __(':v1 to :v2 · :v3', ['v1' => $rmArr->translatedFormat('D j M'), 'v2' => $rmArr->addDays($rmNights)->translatedFormat('D j M Y'), 'v3' => ($rmAdults + $rmKids) . ' ' . (($rmAdults + $rmKids) === 1 ? __('guest') : __('guests'))]) }}</p>@endif
 @endunless
 @php $rmCottage = ($site['template'] ?? '') === 'cottage'; @endphp
+<div class="nr-map" data-nrmap hidden><div class="nr-mapbox" data-nrmapbox></div><p class="nr-mapnote" data-nrmapnote hidden></p></div>
 <div @class(['nr-grid', 'nr-grid-cot' => $rmCottage])>
   @foreach ($rmCards as $t)
     @php
@@ -92,7 +94,7 @@
       $q = ['type' => $t->id, 'arrival' => $rmArr?->format('Y-m-d'), 'nights' => $rmNights, 'adults' => $rmAdults, 'children' => $rmKids] + ($rmPkg ? ['package' => $rmPkg->id] : []);
       $view = $rmPage . '?' . http_build_query(array_filter(['view' => $t->id, 'adults' => $rmAdults, 'children' => $rmKids, 'arrival' => $rmArr?->format('Y-m-d'), 'nights' => $rmArr ? $rmNights : null], fn ($v) => $v !== null));
     @endphp
-    <article class="nr-card {{ $rmArr && ! $hit ? 'nr-off' : '' }}">
+    <article class="nr-card {{ $rmArr && ! $hit ? 'nr-off' : '' }}" @if ($t->lat && $t->lng) data-geo="{{ json_encode(['lat' => (float) $t->lat, 'lng' => (float) $t->lng, 'name' => $t->name, 'href' => $view, 'pic' => $pic ? \App\Support\SiteBuilder::photoUrl($pic) : '', 'where' => $t->placeText(), 'sleeps' => (int) $t->sleeps, 'price' => $rmArr && $hit && empty($hit['quote']['problem']) ? \App\Models\Booking::money((int) $hit['quote']['total']) : __('from :v1', ['v1' => preg_replace('/\.00$/', '', \App\Models\Booking::money($from))]), 'off' => (bool) ($rmArr && ! $hit)]) }}" @endif>
       <a href="{{ $view }}" class="nr-pic">@if ($pic)<img src="{{ \App\Support\SiteBuilder::photoUrl($pic) }}" alt="{{ $t->name }}" loading="lazy">@elseif ($fallbackPhoto)<img src="{{ $fallbackPhoto }}" alt="{{ $t->name }}" loading="lazy">@endif</a>
       @if ($rmCottage)
       @php
@@ -208,6 +210,69 @@ document.addEventListener('DOMContentLoaded', function () {
   function openCal() { var bar = document.getElementById('dates'); if (!bar) { return false; } bar.scrollIntoView({ block: 'center' }); setTimeout(function () { var b = bar.querySelector('.bsdate-btn'); if (b) { b.click(); } else { var i = bar.querySelector('input[type=date]'); if (i) { i.focus(); } } }, 350); return true; }
   document.querySelectorAll('[data-pick-dates]').forEach(function (a) { a.addEventListener('click', function (e) { if (document.getElementById('dates')) { e.preventDefault(); openCal(); } }); });
   if (location.hash === '#dates') { setTimeout(openCal, 300); }
+});
+</script>
+@endonce
+
+@once
+<style>
+.nr-views { display: inline-flex; border: 1px solid var(--line, #ddd); border-radius: 999px; overflow: hidden; margin-left: 10px; vertical-align: middle; }
+.nr-views button { display: inline-flex; align-items: center; gap: 6px; border: 0; background: transparent; color: var(--ink); font: inherit; font-size: 13.5px; padding: 8px 16px; cursor: pointer; }
+.nr-views button + button { border-left: 1px solid var(--line, #ddd); }
+.nr-views button.on { background: var(--accent); color: #fff; }
+.nr-views svg { width: 16px; height: 16px; }
+.nr-map { margin: 0 0 30px; }
+.nr-mapbox { height: min(72vh, 680px); border-radius: min(var(--r, 0px), 14px); overflow: hidden; background: #e8ebe6; z-index: 0; }
+.nr-mapnote { font-size: 13.5px; color: var(--muted); margin: 10px 0 0; }
+.nr-pin { background: #fff; color: #111; border-radius: 999px; padding: 5px 10px; font-size: 12.5px; font-weight: 600; white-space: nowrap; box-shadow: 0 2px 8px rgba(0,0,0,.25); border: 1px solid rgba(0,0,0,.08); transform: translate(-50%, -50%); display: inline-block; cursor: pointer; }
+.nr-pin.off { color: #888; font-weight: 500; }
+.nr-pin.hot, .nr-pin:hover { background: var(--accent); color: #fff; z-index: 1000; }
+.leaflet-div-icon.nr-pinwrap { background: none; border: 0; }
+.nr-pop { width: 240px; font-family: inherit; }
+.nr-pop img { width: 100%; height: 140px; object-fit: cover; display: block; border-radius: 6px 6px 0 0; }
+.nr-pop div { padding: 10px 12px 12px; }
+.nr-pop b { display: block; font-size: 15px; margin-bottom: 2px; }
+.nr-pop small { display: block; color: #666; font-size: 12.5px; margin-bottom: 6px; }
+.nr-pop a { color: var(--accent) !important; font-weight: 600; text-decoration: none; font-size: 13.5px; }
+.nr-map .leaflet-popup-content { margin: 0; } .nr-map .leaflet-popup-content-wrapper { padding: 0; border-radius: 8px; overflow: hidden; }
+</style>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var btns = document.querySelectorAll('[data-nrshow]'), wrap = document.querySelector('[data-nrmap]'); if (!btns.length || !wrap) { return; }
+  var grid = wrap.nextElementSibling, map = null, loading = false;
+  var load = function (cb) {
+    if (window.L) { return cb(); } if (loading) { return; } loading = true;
+    var css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css'; document.head.appendChild(css);
+    var js = document.createElement('script'); js.src = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js'; js.onload = cb; document.head.appendChild(js);
+  };
+  var esc = function (t) { var d = document.createElement('div'); d.textContent = t == null ? '' : String(t); return d.innerHTML; };
+  var draw = function () {
+    if (map) { map.invalidateSize(); return; }
+    var cards = [].slice.call(grid.querySelectorAll('[data-geo]')), pts = [];
+    map = L.map(wrap.querySelector('[data-nrmapbox]'), { scrollWheelZoom: false });
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', { maxZoom: 18, subdomains: 'abcd', attribution: '&copy; OpenStreetMap contributors &copy; CARTO' }).addTo(map);
+    cards.forEach(function (c) {
+      var g = JSON.parse(c.dataset.geo), ll = [g.lat, g.lng]; pts.push(ll);
+      var icon = L.divIcon({ className: 'nr-pinwrap', html: '<span class="nr-pin' + (g.off ? ' off' : '') + '">' + esc(g.price) + '</span>', iconSize: null });
+      L.marker(ll, { icon: icon, title: g.name, zIndexOffset: g.off ? 0 : 500 }).addTo(map).bindPopup('<div class="nr-pop">' + (g.pic ? '<img src="' + esc(g.pic) + '" alt="">' : '') + '<div><b>' + esc(g.name) + '</b><small>' + esc(g.where) + (g.where ? ' · ' : '') + esc(g.sleeps ? ('Sleeps ' + g.sleeps) : '') + '</small><a href="' + esc(g.href) + '">' + esc(g.price) + ' · ' + esc(document.documentElement.lang && document.documentElement.lang.indexOf('en') !== 0 ? '→' : 'View →') + '</a></div></div>', { maxWidth: 260, minWidth: 240 });
+    });
+    if (pts.length === 1) { map.setView(pts[0], 12); } else if (pts.length) { map.fitBounds(pts, { padding: [40, 40], maxZoom: 13 }); }
+    var missing = grid.querySelectorAll('.nr-card:not([data-geo])').length, note = wrap.querySelector('[data-nrmapnote]');
+    if (missing) { note.hidden = false; note.textContent = missing + (missing === 1 ? ' place has' : ' places have') + ' no map position yet and only show in the list.'; }
+  };
+  var show = function (mode, push) {
+    btns.forEach(function (b) { var on = b.dataset.nrshow === mode; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+    wrap.hidden = mode !== 'map'; grid.hidden = mode === 'map';
+    var more = grid.nextElementSibling; if (more && more.classList.contains('btns')) { more.hidden = mode === 'map'; }
+    if (mode === 'map') { load(draw); }
+    if (push) { try { var u = new URL(location.href); if (mode === 'map') { u.searchParams.set('show', 'map'); } else { u.searchParams.delete('show'); } history.replaceState(null, '', u); } catch (e) {} }
+  };
+  btns.forEach(function (b) { b.addEventListener('click', function () { show(b.dataset.nrshow, true); }); });
+  document.querySelectorAll('form[method="get"], form:not([method])').forEach(function (f) { f.addEventListener('submit', function () {
+    var on = !wrap.hidden, h = f.querySelector('input[name="show"]');
+    if (on && !h) { h = document.createElement('input'); h.type = 'hidden'; h.name = 'show'; h.value = 'map'; f.appendChild(h); } else if (!on && h) { h.remove(); }
+  }); });
+  if (new URLSearchParams(location.search).get('show') === 'map') { show('map', false); }
 });
 </script>
 @endonce
