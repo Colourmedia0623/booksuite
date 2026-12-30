@@ -1349,7 +1349,12 @@ body.bp-open { overflow: hidden; }
     @if ($r->email)<span>{{ __('Email') }}: <a href="mailto:{{ $r->email }}">{{ $r->email }}</a></span>@endif
     @if ($site['footer'] !== '')<p>{{ $site['footer'] }}</p>@endif
     <div>@foreach (['instagram' => 'Instagram', 'facebook' => 'Facebook', 'tiktok' => 'TikTok'] as $sk => $sl)@if (! empty($site['social'][$sk]))<a href="{{ $site['social'][$sk] }}" target="_blank" rel="noopener">{{ $sl }}</a>@endif @endforeach</div>
-    @if (($site['template'] ?? '') === 'wellness' && ($fHours = trim(SB::hoursLines($r))) !== '')
+    @php
+      // Wellness: opening hours in the footer, from the opening times, or else the hours appointments can be booked.
+      $fHours = ($site['template'] ?? '') === 'wellness' ? trim(SB::hoursLines($r)) : '';
+      if (($site['template'] ?? '') === 'wellness' && $fHours === '' && ($fArea = \App\Support\Leisure::enabled($r))) { [$fOpen, $fClose] = \App\Support\Leisure::hours($r, $fArea[0]); $fHours = __('Every day') . ': ' . $fOpen . '–' . $fClose; }
+    @endphp
+    @if ($fHours !== '')
       <div class="sf-hours"><b>{{ __('Opening hours') }}</b>@foreach (preg_split('/\r?\n/', $fHours) as $fh)<span>{{ $fh }}</span>@endforeach</div>
     @endif
     @if (in_array($site['template'] ?? '', ['cottage', 'home'], true) && ! $singleT && SB::has($r, 'stays') && ($fsu = $bookingUrl('stay')))
