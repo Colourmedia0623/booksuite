@@ -471,6 +471,15 @@ class ProductsController extends Controller
         return redirect()->route('app.products', [$restaurant, 'tab' => 'shops'])->with('ok', $shop->name . ' saved.');
     }
 
+    /** One click from the products page: switch on collection, so the shop gets a basket and checkout. */
+    public function openCollection(Restaurant $restaurant)
+    {
+        abort_unless($restaurant->allows('ordering'), 403);
+        $restaurant->settings = array_merge($restaurant->settings ?? [], ['collection_on' => true]);
+        $restaurant->save();
+        return back()->with('ok', 'Collection is on, so customers can now add to the basket and check out. Set the collection times in Online ordering.');
+    }
+
     public function destroyShop(Restaurant $restaurant, \App\Models\Shop $shop)
     {
         abort_unless($shop->restaurant_id === $restaurant->id, 404);

@@ -10,6 +10,8 @@
   $spLimit = $limit ?? null;
   // One area only (a hair salon): its services as a list, not a single area card; the limit caps how many show.
   $spCap = $spLimit && count($spAreas) === 1 ? $spLimit : null;
+  // The Wellness template is a beauty centre, so its salon area reads as beauty and spa rather than hair.
+  $spLabel = fn ($A) => (($site['template'] ?? '') === 'wellness' && $A['key'] === 'salon') ? 'Beauty & spa' : $A['name'];
   if ($spCap) { $spLimit = null; }
   $spPhotos = (array) ($r->setting('leisure_photos') ?: []);
 @endphp
@@ -20,12 +22,12 @@
       @php $A = \App\Support\Leisure::area($r, $ak); $ap = $spPhotos[$ak] ?? null; @endphp
       <a class="sp-area" href="{{ $spPage }}#area-{{ $ak }}">
         @if ($ap)<img src="{{ \App\Support\SiteBuilder::photoUrl($ap) }}" alt="" loading="lazy">@endif
-        <b>{{ __($A['name']) }}</b><span>{{ __($A['eg']) }}</span>
+        <b>{{ __($spLabel($A)) }}</b><span>{{ __($A['eg']) }}</span>
       </a>
     @endforeach
   </div>
 @else
-  @if (count($spAreas) > 1)<div class="fm-tabs sp-jump">@foreach ($spAreas as $ak)<a href="#area-{{ $ak }}" class="sp-tab">{{ __(\App\Support\Leisure::area($r, $ak)['name']) }}</a>@endforeach</div>@endif
+  @if (count($spAreas) > 1)<div class="fm-tabs sp-jump">@foreach ($spAreas as $ak)<a href="#area-{{ $ak }}" class="sp-tab">{{ __($spLabel(\App\Support\Leisure::area($r, $ak))) }}</a>@endforeach</div>@endif
   @php $spPkgIds = $spAreas ? \App\Support\SiteBuilder::spaPackages($r)->whereIn('area', $spAreas)->pluck('id')->all() : []; @endphp
   @if ($spPkgIds && ! $spCap)
     <div class="fm-sec sp-pkgs" id="packages"><h3>{{ __('Packages') }}</h3>@include('site.partials.nspapkg', ['limit' => null])</div>
@@ -34,7 +36,7 @@
     @php $A = \App\Support\Leisure::area($r, $ak); $svcs = $r->spaServices()->whereNotIn('id', $spPkgIds)->where('area', $ak)->where('active', true)->orderBy('sort')->orderBy('category')->orderBy('name')->get(); $spMore = $spCap && $svcs->count() > $spCap; if ($spCap) { $svcs = $svcs->take($spCap); } @endphp
     @continue($svcs->isEmpty())
     <div class="fm-sec" id="area-{{ $ak }}">
-      @unless ($spCap)<h3>{{ __($A['name']) }}</h3>@endunless
+      @unless ($spCap)<h3>{{ __($spLabel($A)) }}</h3>@endunless
       <div class="fm-grid">
         @foreach ($svcs as $sv)
           <article class="fm-item">

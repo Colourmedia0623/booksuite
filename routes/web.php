@@ -614,6 +614,7 @@ Route::middleware('auth')->group(function () {
             Route::post('/products/collections/{collection}', [\App\Http\Controllers\App\ProductsController::class, 'saveCollection'])->name('products.collections.update');
             Route::post('/products/collections/{collection}/delete', [\App\Http\Controllers\App\ProductsController::class, 'destroyCollection'])->name('products.collections.destroy');
             Route::post('/products/shops/new', [\App\Http\Controllers\App\ProductsController::class, 'saveShop'])->name('products.shops.store');
+            Route::post('/products/open-collection', [\App\Http\Controllers\App\ProductsController::class, 'openCollection'])->middleware('role:manager')->name('products.open-collection');
             Route::post('/products/discounts/new', [\App\Http\Controllers\App\ProductsController::class, 'saveDiscount'])->name('products.discounts.store');
             Route::get('/shop/settings', [\App\Http\Controllers\App\ProductsController::class, 'settings'])->name('shop.settings');
             Route::get('/shop/shipping', [\App\Http\Controllers\App\ShippingController::class, 'index'])->name('shop.shipping');

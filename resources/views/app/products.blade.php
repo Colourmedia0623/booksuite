@@ -15,6 +15,18 @@
 document.querySelectorAll('[data-post-toggle]').forEach(function (c) { c.addEventListener('change', function () { var o = c.closest('form').querySelector('[data-post-opts]'); if (o) { o.hidden = !c.checked; } }); });</script>
 @endsection
 @section('content')
+@php
+  // A shop needs a way for customers to get their order (collection, delivery, or post on one of its shops), otherwise it has no basket.
+  $pcOpen = $r->ordersOpen('collection') || $r->ordersOpen('delivery') || $shops->where('visible', true)->contains('post_on', true);
+@endphp
+@if (! $pcOpen && $total > 0)
+  <div class="notice notice-warn" style="display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap">
+    <span>{{ __('Customers can see your products but can’t buy them yet: there’s no basket until collection, delivery or post is switched on.') }}</span>
+    @if ($r->allows('ordering') && in_array(auth()->user()?->roleAt($r), ['manager', 'owner'], true))
+      <form method="post" action="{{ route('app.products.open-collection', $r) }}" style="margin:0">@csrf<button class="btn btn-sm">{{ __('Switch on collection') }}</button></form>
+    @endif
+  </div>
+@endif
 <p class="muted" style="margin-top:-6px;max-width:820px">{{ __('Your shop, apart from the menus: everything you sell as it is, grouped into collections. Each product keeps its own stock, or draws from something in Stock. Products show in your online shop, on the till (scan the barcode) and in hampers.') }}</p>
 
 <div class="row" style="justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px">
