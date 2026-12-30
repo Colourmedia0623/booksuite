@@ -58,7 +58,7 @@
     <form method="post" action="{{ route('owner.cancel', [$o->token, $s->id]) }}" onsubmit="return confirm('Cancel this booking? The dates will be free to book again.')">@csrf<button class="btn">Cancel the booking</button></form>
   </section>
   @elseif ($s->holds())
-  <p class="muted" style="margin-top:18px">To change this booking, please contact {{ $r->name }}@if ($r->phone) on {{ $r->phone }}@endif@if ($r->email) or {{ $r->email }}@endif.</p>
+  <p class="muted" style="margin-top:18px">{{ 'To change this booking, please contact ' . $r->name . ($r->phone ? ' on ' . $r->phone : '') . ($r->email ? ($r->phone ? ' or ' : ' at ') . $r->email : '') . '.' }}</p>
   @endif
 </div>
 @endsection
