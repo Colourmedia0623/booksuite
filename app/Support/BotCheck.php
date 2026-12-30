@@ -67,13 +67,22 @@ class BotCheck
             ->withErrors(['form' => $msg])->with('error', $msg);
     }
 
+    /** A Turnstile setting: from Admin › Security (stored encrypted), else the server's settings file. */
+    public static function setting(string $k): string
+    {
+        $v = '';
+        try { $v = (string) \App\Support\Platform::get('turnstile_' . $k); } catch (\Throwable $e) {}
+        if ($v === '') { $v = (string) config('booksuite.turnstile.' . $k); }
+        return $k === 'hosts' && $v === '' ? 'booksuite.net,booksuite.co.uk' : $v;
+    }
+
     /** Turnstile's site key when it's switched on for this hostname. */
     public static function turnstileFor(Request $request): ?string
     {
-        $key = (string) config('booksuite.turnstile.site');
-        if ($key === '' || (string) config('booksuite.turnstile.secret') === '') { return null; }
+        $key = self::setting('site');
+        if ($key === '' || self::setting('secret') === '') { return null; }
         $host = strtolower($request->getHost());
-        $hosts = array_filter(array_map('trim', explode(',', strtolower((string) config('booksuite.turnstile.hosts')))));
+        $hosts = array_filter(array_map('trim', explode(',', strtolower(self::setting('hosts')))));
         foreach ($hosts as $h) {
             if ($host === $h || str_ends_with($host, '.' . $h)) { return $key; }
         }
@@ -86,7 +95,7 @@ class BotCheck
         if ($resp === '') { return false; }
         try {
             $r = Http::asForm()->timeout(6)->post('https://challenges.cloudflare.com/turnstile/v0/siteverify', [
-                'secret' => (string) config('booksuite.turnstile.secret'), 'response' => $resp, 'remoteip' => $request->ip(),
+                'secret' => self::setting('secret'), 'response' => $resp, 'remoteip' => $request->ip(),
             ]);
             return (bool) $r->json('success');
         } catch (\Throwable $e) {

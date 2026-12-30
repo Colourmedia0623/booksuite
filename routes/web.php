@@ -803,6 +803,8 @@ Route::middleware('auth')->group(function () {
         Route::post('/site-images/remove', [\App\Http\Controllers\Admin\SiteImagesController::class, 'destroy'])->name('site-images.destroy');
         Route::get('/site-videos', [\App\Http\Controllers\Admin\SiteVideosController::class, 'index'])->name('site-videos');
         Route::get('/analytics', [\App\Http\Controllers\Admin\AnalyticsController::class, 'index'])->name('analytics');
+        Route::get('/security', [\App\Http\Controllers\Admin\SecurityController::class, 'show'])->name('security');
+        Route::post('/security', [\App\Http\Controllers\Admin\SecurityController::class, 'save'])->name('security.save');
         Route::get('/channels', [\App\Http\Controllers\Admin\ChannexController::class, 'index'])->name('channels');
         Route::post('/channels/key', [\App\Http\Controllers\Admin\ChannexController::class, 'saveKey'])->name('channels.key');
         Route::post('/channels/webhook', [\App\Http\Controllers\Admin\ChannexController::class, 'webhook'])->name('channels.webhook');
