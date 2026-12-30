@@ -103,7 +103,7 @@
         <div class="sc-body sc-xs">
           @foreach ($scAddX as $x)
             <form method="post" action="{{ $scSample ? '#' : $acPost }}" class="sc-x" @if ($scSample) onsubmit="return false" @endif>@csrf<input type="hidden" name="acc" value="stay_extra"><input type="hidden" name="stay" value="{{ $sc->id }}"><input type="hidden" name="extra" value="{{ $x->id }}">
-              @if ($x->photo)<img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($x->photo) }}" alt="" loading="lazy">@endif
+              @if ($x->photo)<img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($x->photo) }}" alt="" loading="lazy">@else<i class="sc-noimg"></i>@endif
               <span><b>{{ $x->name }}</b><small>{{ $scM($x->price_pence) }} {{ __(\App\Models\StayExtra::PER[$x->per] ?? '') }}</small></span>
               <select name="qty" aria-label="{{ __('How many') }}">@for ($n = 1; $n <= 4; $n++)<option>{{ $n }}</option>@endfor</select>
               <button class="btn line" type="submit" @disabled($scSample)>{{ __('Add') }}</button>
@@ -169,7 +169,7 @@
 .sc-body { padding: 0 0 14px; font-size: 14.5px; line-height: 1.65; } .sc-body h5 { margin: 10px 0 2px; font-size: 14.5px; } .sc-body p { margin: 0 0 8px; }
 .sc-xs { display: grid; gap: 8px; }
 .sc-x { display: grid; grid-template-columns: 54px minmax(0, 1fr) 64px auto; gap: 10px; align-items: center; }
-.sc-x img { width: 54px; height: 42px; object-fit: cover; display: block; }
+.sc-x img, .sc-noimg { width: 54px; height: 42px; object-fit: cover; display: block; background: var(--surface); }
 .sc-x span { display: grid; } .sc-x small { color: var(--muted); }
 .sc-x select { padding: 6px; }
 .sc-dmg { margin: 10px 0 0; }
