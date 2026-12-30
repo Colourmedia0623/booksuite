@@ -308,14 +308,20 @@ document.addEventListener('DOMContentLoaded', function () {
 .nr-rev { display: inline-flex; align-items: center; gap: 5px; color: #c48a12; text-decoration: none; font-size: 13.5px; margin: 2px 0 6px; }
 .nr-rev b { color: var(--ink); font-weight: 600; } .nr-rev span { color: var(--muted); }
 .stars { display: inline-flex; gap: 1px; color: #e0a526; vertical-align: -2px; }
-.nr-flex { display: flex; align-items: center; gap: 8px; font-size: 13.5px; text-transform: none; letter-spacing: 0; white-space: nowrap; }
-.nr-flex input { width: auto; margin: 0; }
+.bookbar label.nr-flex { order: 2; grid-column: 1 / -1; flex-direction: row; align-items: center; gap: 10px; margin-top: -6px; font-size: 14px; text-transform: none; letter-spacing: 0; color: var(--ink); cursor: pointer; width: max-content; }
+.bookbar .nr-flex input { appearance: none; -webkit-appearance: none; width: 18px; height: 18px; margin: 0; padding: 0; border: 1px solid var(--ink); border-radius: 3px; background: var(--bg, #fff); display: grid; place-items: center; cursor: pointer; flex: none; }
+.bookbar .nr-flex input:checked { background: var(--accent); border-color: var(--accent); }
+.bookbar .nr-flex input:checked::after { content: ""; width: 5px; height: 9px; border: solid #fff; border-width: 0 2px 2px 0; transform: translateY(-1px) rotate(45deg); }
+.bookbar .nr-flex input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .nr-find { position: relative; margin-left: 10px; }
 .nr-find summary { list-style: none; cursor: pointer; border: 1px solid var(--line, #ddd); border-radius: 999px; padding: 8px 16px; font-size: 13.5px; }
 .nr-find summary::-webkit-details-marker { display: none; }
 .nr-find[open] summary { background: var(--accent); color: #fff; border-color: var(--accent); }
-.nr-find form { position: absolute; z-index: 20; top: calc(100% + 8px); left: 0; background: var(--bg, #fff); box-shadow: 0 14px 40px rgba(0,0,0,.14); padding: 18px; display: grid; grid-template-columns: repeat(3, auto) auto; gap: 10px; align-items: end; min-width: 520px; }
-.nr-find label { display: grid; gap: 4px; font-size: 12px; color: var(--muted); }
+.nr-find form { position: absolute; z-index: 20; top: calc(100% + 10px); left: 0; background: var(--bg, #fff); box-shadow: 0 18px 44px rgba(0,0,0,.14); border-top: 3px solid var(--accent); padding: 22px 24px 24px; display: grid; grid-template-columns: 1.5fr 1fr 1fr auto; gap: 22px; align-items: end; width: 620px; }
+.nr-find label { display: flex; flex-direction: column; gap: 2px; font-size: 11.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+.nr-find select { border: 0; border-bottom: 1px solid var(--ink); border-radius: 0; background: transparent; font: inherit; font-size: 15px; letter-spacing: 0; text-transform: none; color: var(--ink); padding: 8px 0; width: 100%; cursor: pointer; }
+.nr-find select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.nr-find .btn { padding: 13px 22px; white-space: nowrap; }
 .nr-dealslink { margin-left: 10px; font-size: 13.5px; color: var(--accent); }
 .nr-intro { margin: 6px 0 22px; }
 .nr-kick { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); font-weight: 600; }
@@ -329,7 +335,7 @@ document.addEventListener('DOMContentLoaded', function () {
 .nr-seen { margin: 40px 0 10px; } .nr-seen h3 { font-size: 20px; margin: 0 0 14px; }
 .nr-seen-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 14px; }
 .nr-seen-row a { text-decoration: none; color: var(--ink); font-size: 14px; } .nr-seen-row img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; display: block; margin-bottom: 6px; background: var(--surface); }
-@media (max-width: 700px) { .nr-find form { min-width: 0; width: calc(100vw - 40px); grid-template-columns: 1fr 1fr; } .nr-flex { white-space: normal; } }
+@media (max-width: 700px) { .nr-find form { width: calc(100vw - 40px); grid-template-columns: 1fr 1fr; } .nr-find .btn { grid-column: 1 / -1; } .bookbar label.nr-flex { width: auto; } }
 .nr-views { display: inline-flex; border: 1px solid var(--line, #ddd); border-radius: 999px; overflow: hidden; margin-left: 10px; vertical-align: middle; }
 .nr-views button { display: inline-flex; align-items: center; gap: 6px; border: 0; background: transparent; color: var(--ink); font: inherit; font-size: 13.5px; padding: 8px 16px; cursor: pointer; }
 .nr-views button + button { border-left: 1px solid var(--line, #ddd); }
