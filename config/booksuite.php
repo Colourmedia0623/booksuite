@@ -87,4 +87,12 @@ return [
             'prices' => ['month' => env('PRICE_PRO_MONTH'), 'year' => env('PRICE_PRO_YEAR')],
         ],
     ],
+
+    // The CAPTCHA on public forms (App\Support\BotCheck): built in, plus Cloudflare Turnstile when both keys are set.
+    // TURNSTILE_HOSTS: the domains added to the Turnstile widget (it can't run on venues' own domains).
+    'turnstile' => [
+        'site' => env('TURNSTILE_SITE_KEY', ''),
+        'secret' => env('TURNSTILE_SECRET_KEY', ''),
+        'hosts' => env('TURNSTILE_HOSTS', 'booksuite.net,booksuite.co.uk'),
+    ],
 ];
