@@ -1,5 +1,6 @@
 @extends('layouts.site')
-@section('title', __('BookSuite: one suite for hotels, restaurants, spas and golf clubs'))
+@section('title', __('Online booking system for guest houses, cottages, cafés, salons & takeaways | BookSuite'))
+@section('description', __('Online booking system for guest houses, B&Bs, holiday cottages, cafés, restaurants, hairdressers, delis and takeaways. Bookings, online ordering and your own website, with no booking fees.'))
 
 @php
   $site = config('booksuite.site_url'); $app = config('booksuite.app_url'); $liveDemos = \App\Support\PublicPages::siteDemos();
@@ -10,9 +11,9 @@
 @section('content')
 <div class="s2-dark" data-darktop>
 <section class="s2-hero">
-  <p class="s2-kicker" data-rv>{{ __('For hospitality, leisure and activities') }}</p>
-  <h1 class="s2-display s2-hero-h" data-rv>{{ __('Every booking.') }}<br><em>{{ __('One suite.') }}</em></h1>
-  <p class="s2-hero-p" data-rv>{{ __('From a small café to a large resort. Tables, takeaways, rooms and holiday lets, weddings, conferences, spa, golf, activities and members, with guest marketing built in. Works on any tablet, Mac or PC. No booking fees.') }}</p>
+  <h1 class="s2-kicker" data-rv>{{ __('Online booking system for guest houses, cottages, cafés, salons and takeaways') }}</h1>
+  <p class="s2-display s2-hero-h" data-rv>{{ __('Every booking.') }}<br><em>{{ __('One suite.') }}</em></p>
+  <p class="s2-hero-p" data-rv>{{ __('Room bookings for guest houses, B&Bs and holiday cottages. Table bookings for cafés, pubs and restaurants. Appointments for hairdressers and beauty salons. Online ordering for takeaways, delis and farm shops. All with your own website, guest marketing and no booking fees.') }}</p>
   <div class="s2-hero-btns" data-rv><a class="s2-pill s2-pill-light" href="{{ $site }}/contact">{{ __('Book a demo') }}</a><a class="s2-pill s2-pill-line" href="#modules">{{ __('See the modules') }}</a><a class="s2-pill s2-pill-line" href="{{ $site }}/demos">{{ __('Live demos') }}</a></div>
 </section>
 
@@ -175,6 +176,58 @@
     @endforeach
   </div>
 </section>
+
+<section class="s2-seo s2-light" id="booking-software">
+  <div class="s2-wrap">
+    <span class="s2-label" data-rv>{{ __('Booking software for independent businesses') }}</span>
+    <h2 class="s2-display" data-rv>{{ __('One booking system,') }}<br><em>{{ __('made for the way you work.') }}</em></h2>
+    <div class="s2-seo-grid">
+      @foreach ([
+        ['accommodation', __('Guest house and B&B booking system'), __('Sell rooms direct from your own website with live availability, deposits, room types, breakfast and extras. Guests book and pay on your own site, so you keep the commission.')],
+        ['accommodation', __('Holiday cottage booking system'), __('Cottages, lodges and glamping with a calendar for each property, changeover days, short breaks, dogs, damage deposits, owner statements and iCal feeds for Airbnb and Vrbo.')],
+        ['cafes', __('Café booking system'), __('Table bookings for breakfast, lunch and afternoon tea, with a shop for cakes and bread to collect, gift vouchers and a website with your menu built in.')],
+        ['restaurants', __('Restaurant and pub table booking'), __('Online table bookings with a floor plan, deposits for busy nights, a waiting list, reminders by email and text, and no cover charges.')],
+        ['salons', __('Hairdresser and beauty salon booking'), __('Appointments online, day and night: clients choose a service, a stylist or therapist and a time, and get a confirmation by email. Sell products and gift vouchers too.')],
+        ['takeaways', __('Takeaway online ordering system'), __('Collection and delivery ordering on your own website, with sizes, extras and allergens, time slots, delivery zones and no commission on orders.')],
+        ['delis', __('Deli and farm shop online shop'), __('Sell hampers, produce and gifts online for collection or delivery, with stock, collections and a till that shares the same products.')],
+        ['salons', __('Spa and wellness booking'), __('Treatments, packages and therapists booked online in one basket, with spa days, memberships and vouchers.')],
+      ] as [$sk, $h, $t])
+        <a class="s2-seo-card" href="{{ $site }}/for/{{ $sk }}" data-rv><h3>{{ $h }}</h3><p>{{ $t }}</p><span>{{ __('Find out more') }} →</span></a>
+      @endforeach
+    </div>
+  </div>
+</section>
+
+<section class="s2-faq">
+  <div class="s2-wrap">
+    <span class="s2-label" data-rv>{{ __('Questions') }}</span>
+    <h2 class="s2-display" data-rv>{{ __('Booking system questions,') }}<br><em>{{ __('answered.') }}</em></h2>
+    @php
+      $faqs = [
+        [__('What is BookSuite?'), __('BookSuite is an online booking system for independent hospitality and service businesses: guest houses, B&Bs, holiday cottages, cafés, restaurants, pubs, hairdressers, beauty salons, spas, delis, farm shops and takeaways. It takes bookings, appointments and orders, and gives you your own website with booking built in.')],
+        [__('Do you charge booking fees or commission?'), __('No. There are no booking fees and no commission on bookings or orders. You pay a monthly plan for the modules you use.')],
+        [__('Can guests book on my own website?'), __('Yes. Use a BookSuite website template with booking built in, or add your booking pages to the website you already have with one line of code. You can also link them from Google, Instagram and Facebook.')],
+        [__('Does it work for a guest house or holiday cottages?'), __('Yes. Guests choose dates and see real availability and prices for each room or cottage, then pay a deposit or in full. Changeover days, minimum stays, extras and seasonal prices are all set by you.')],
+        [__('Can hairdressers and salons take appointments online?'), __('Yes. Clients choose a service, a stylist and a time that is free, and get a confirmation by email. You see every appointment in one diary, and can sell products and gift vouchers as well.')],
+        [__('Can a takeaway or café take orders online?'), __('Yes. Customers order for collection or delivery from your menu, with options such as sizes and extras, choose a time, and pay online or when they collect.')],
+      ];
+    @endphp
+    <div class="s2-faq-list">
+      @foreach ($faqs as [$q, $a])<details data-rv><summary>{{ $q }}</summary><p>{{ $a }}</p></details>@endforeach
+    </div>
+  </div>
+</section>
+@push('head')
+<script type="application/ld+json">{!! json_encode([
+  '@context' => 'https://schema.org',
+  '@graph' => [
+    ['@type' => 'Organization', 'name' => 'BookSuite', 'url' => $site, 'logo' => $site . '/assets/favicon/icon-192.png', 'email' => config('booksuite.company.email') ?: null],
+    ['@type' => 'SoftwareApplication', 'name' => 'BookSuite', 'url' => $site, 'applicationCategory' => 'BusinessApplication', 'operatingSystem' => 'Web, iPad, Android, Windows, macOS',
+      'description' => __('Online booking system for guest houses, B&Bs, holiday cottages, cafés, restaurants, hairdressers, delis and takeaways, with online ordering and your own website.')],
+    ['@type' => 'FAQPage', 'mainEntity' => array_map(fn ($f) => ['@type' => 'Question', 'name' => $f[0], 'acceptedAnswer' => ['@type' => 'Answer', 'text' => $f[1]]], $faqs)],
+  ],
+], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
+@endpush
 
 <section class="s2-mkt">
   <div class="s2-wrap s2-mkt-in">
