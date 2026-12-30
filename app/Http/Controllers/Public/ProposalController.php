@@ -55,6 +55,9 @@ class ProposalController extends Controller
     {
         $f = $this->find($restaurant, $token);
         abort_unless($f->accepted_at && ! in_array($f->status, ['cancelled', 'completed'], true), 422);
+        if ($f->status === 'demo') {
+            return $this->back($restaurant, $f, 'pay', 'This is a demo, so nothing was paid or changed.');
+        }
         if ($request->filled('months')) {
             abort_if($restaurant->setting('functions_spread') === false, 403);
             $this->fn->spread($f, (int) $request->input('months'));
@@ -142,6 +145,10 @@ class ProposalController extends Controller
     {
         $f = $this->find($restaurant, $token);
         abort_unless($f->accepted_at, 422);
+        // A demo copy (/demo/wedding): everything works, but no message reaches the venue.
+        if ($f->status === 'demo' && $request->input('do') === 'message') {
+            return $this->back($restaurant, $f, 'messages', 'This is a demo, so your message wasn’t sent. Couples’ messages arrive in your BookSuite inbox.');
+        }
         $p = \App\Support\WeddingPlan::planner($f);
         $tab = 'checklist';
         switch ($request->input('do')) {
@@ -223,6 +230,9 @@ class ProposalController extends Controller
         abort_unless($f->accepted_at, 422);
         $p = $f->payments->firstWhere('id', $payment);
         abort_unless($p && ! $p->paid_at && $p->kind === 'scheduled', 404);
+        if ($f->status === 'demo') {
+            return $this->back($restaurant, $f, 'pay', 'This is a demo, so nothing was paid. Couples pay by card here, straight to your Stripe account.');
+        }
         return redirect()->away($this->fn->checkout($p));
     }
 }

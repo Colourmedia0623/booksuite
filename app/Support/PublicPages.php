@@ -110,6 +110,7 @@ class PublicPages
                 break;
             case 'weddings':
                 $p[] = ['Wedding enquiries', route('public.groups', [$r, 'kind' => 'wedding'])];
+                if ($demo) { $p[] = ['A couple’s wedding account', route('demo.wedding')]; }
                 break;
             case 'shop':
                 foreach ($r->shops()->get() as $s) {

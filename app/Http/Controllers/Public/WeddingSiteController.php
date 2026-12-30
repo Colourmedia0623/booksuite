@@ -15,7 +15,8 @@ class WeddingSiteController extends Controller
         $f = FunctionBooking::where('site_slug', $slug)->where('type', 'wedding')->whereNotNull('accepted_at')->whereNotIn('status', ['cancelled', 'lost'])->with('restaurant', 'space')->firstOrFail();
         $site = (array) (WeddingPlan::planner($f)['site'] ?? []);
         $preview = hash_equals($f->token, (string) $request->query('preview'));
-        abort_unless(! empty($site['published']) || $preview, 404);
+        // A demo copy's website is only ever a preview for the visitor who made it.
+        abort_unless((! empty($site['published']) && $f->status !== 'demo') || $preview, 404);
         abort_unless($f->restaurant->allows('weddings'), 404);
         return [$f, $site, $preview];
     }

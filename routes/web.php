@@ -18,6 +18,8 @@ Route::get('/', [SiteController::class, 'home'])->name('home');
 Route::get('/pricing', [SiteController::class, 'pricing'])->name('pricing');
 Route::get('/demos', [SiteController::class, 'demos'])->name('site.demos');
 Route::get('/demo/till', [\App\Http\Controllers\TillDemoController::class, 'start'])->middleware('throttle:20,10,69ee0751')->name('demo.till');
+// A couple's wedding account to look round: the visitor's own copy of a demo wedding.
+Route::get('/demo/wedding', [\App\Http\Controllers\WeddingDemoController::class, 'start'])->middleware('throttle:10,10,5d1e7a20')->name('demo.wedding');
 foreach (SiteController::PAGES as $page) {
     Route::get('/' . $page, [SiteController::class, 'page'])->name($page);
 }

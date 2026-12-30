@@ -27,6 +27,7 @@
       @if (request('paid'))<p class="notice notice-ok">{{ __('Thank you, your payment has gone through.') }}</p>@endif
       @if ($errors->any())<p class="notice notice-warn">{{ $errors->first() }}</p>@endif
       @if ($f->status === 'cancelled')<p class="notice notice-warn">{{ __('This event has been cancelled.') }}</p>@endif
+      @if ($f->status === 'demo')<p class="notice">{{ __('This is a demo wedding account, just for you: add guests, seat them, tick things off and look round. Nothing is paid or sent.') }}</p>@endif
 
       <section class="bm-card pp-when">
         <div><small>{{ __('Date') }}</small><b>{{ $fd($f->date, 'D j M Y') }}</b></div>

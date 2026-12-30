@@ -139,6 +139,7 @@ class SiteModules
                 'lead' => 'Once they accept your proposal, the couple have their own wedding account in your venue’s colours, opened from their private link. They add and arrange their guests, collect replies and menu choices, seat everyone, keep their budget and checklist, and plan the whole day in it, not just the parts at your venue. Everything they do is in front of your team straight away, so there are no spreadsheets to chase.',
                 'includes' => ['Their own wedding account', 'A countdown and dashboard', 'Guest list and replies', 'Seating plan', 'Menu choices', 'A month-by-month checklist', 'Budget and payments', 'Suppliers', 'Their own wedding website', 'Messages to your team'],
                 'phone' => 'assets/site/wedding-planner-phone.webp',
+                'demo' => 'Look round a couple’s wedding account',
                 'cards' => [
                     ['Their dashboard', 'A countdown to the day, guests coming, what’s next on the checklist, the budget and the next payment, all on one screen.', 'weddings'],
                     ['A checklist that ticks itself', 'Over forty tasks set out month by month from their date. Mark a photographer as booked and that task ticks itself; finish the seating and so does that one.', 'wd-checklist'],

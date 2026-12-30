@@ -51,6 +51,7 @@
         @if (! empty($m['planner']['free']))<p class="s2-planner-free" data-rv>@foreach ($m['planner']['free'] as $x)<span>{{ $x }}</span>@endforeach</p>@endif
         <p class="s2-planner-lead" data-rv>{{ $m['planner']['lead'] }}</p>
         @if (! empty($m['planner']['includes']))<ul class="s2-planner-inc" data-rv>@foreach ($m['planner']['includes'] as $x)<li>{{ $x }}</li>@endforeach</ul>@endif
+        @if (! empty($m['planner']['demo']))<p data-rv style="margin-top:22px"><a class="s2-pill s2-pill-light" href="{{ rtrim(config('booksuite.app_url'), '/') }}/demo/wedding" style="background:var(--c);color:#fff">{{ $m['planner']['demo'] }} →</a></p><p class="s2-planner-demo-note" data-rv style="font-size:14px;opacity:.75;margin-top:8px">{{ __('Your own copy to try: add guests, seat them and tick things off. Nothing is paid or sent.') }}</p>@endif
       </div>
       @if (! empty($m['planner']['phone']))<div class="s2-planner-phone" data-rv><img src="{{ asset($m['planner']['phone']) }}" width="760" height="1559" alt="{{ __('A couple’s free wedding planner on a phone: their countdown, tabs for payments, guests and more, and their dashboard') }}" loading="lazy"></div>@endif
     </div>
