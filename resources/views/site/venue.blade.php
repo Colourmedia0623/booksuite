@@ -567,8 +567,9 @@ p { margin: 0 0 1em; }
 .t-bakery .pr-card { position: relative; display: block; overflow: hidden; }
 .t-bakery .pr-card img, .t-bakery .pr-card .pr-noimg { aspect-ratio: 1; }
 .t-bakery .pr-card:hover img { transform: scale(1.04); }
-.t-bakery .pr-card b { position: absolute; left: 10%; right: 10%; bottom: 46px; background: #fff; margin: 0; padding: 14px 10px 4px; font-size: 21px; font-weight: 700; }
-.t-bakery .pr-card span { position: absolute; left: 10%; right: 10%; bottom: 18px; background: #fff; padding: 0 10px 12px; color: var(--ink); font-size: 14px; }
+.t-bakery .pr-card b { position: absolute; left: 12%; right: 12%; bottom: 40px; background: #fff; margin: 0; padding: 10px 10px 2px; font-size: 18px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.t-bakery .pr-card span { position: absolute; left: 12%; right: 12%; bottom: 14px; background: #fff; padding: 0 10px 8px; color: var(--ink); font-size: 13px; }
+.t-bakery .prose { text-align: center; }
 .t-bakery .banner.photo { padding: clamp(110px, 14vw, 190px) 0; }
 .t-bakery .banner.photo::after { background: rgba(28, 20, 14, .45); }
 .t-bakery .banner.photo h2 { color: #fff; font-size: clamp(40px, 5vw, 68px); }
