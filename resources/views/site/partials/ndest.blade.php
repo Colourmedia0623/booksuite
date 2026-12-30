@@ -4,7 +4,7 @@
 --}}
 @php $dStay = $bookingUrl('stay'); @endphp
 <div class="dst" data-dst>
-  <div class="dst-tabs" role="tablist">@foreach ($dest as $di => $d)<button type="button" role="tab" aria-selected="{{ $di ? 'false' : 'true' }}" @class(['on' => ! $di]) data-dt="{{ $destId }}-{{ $di }}">{{ $d['area'] }}</button>@endforeach</div>
+  <div class="dst-tabs" role="tablist">@foreach ($dest as $di => $d)<a href="{{ $dStay }}?{{ http_build_query(['area' => $d['area']]) }}" role="tab" aria-selected="{{ $di ? 'false' : 'true' }}" @class(['on' => ! $di]) data-dt="{{ $destId }}-{{ $di }}" title="{{ __('All places in :v1', ['v1' => $d['area']]) }}">{{ $d['area'] }}</a>@endforeach</div>
   @foreach ($dest as $di => $d)
     <div class="dst-panel" id="{{ $destId }}-{{ $di }}" role="tabpanel" @if ($di) hidden @endif>
       <a class="dst-pic" href="{{ $dStay }}?{{ http_build_query(['area' => $d['area']]) }}">@if ($d['photo'])<img src="{{ \App\Support\SiteBuilder::photoUrl($d['photo']) }}" alt="" loading="lazy">@endif<span><b>{{ __('All of :v1', ['v1' => $d['area']]) }}</b><em>{{ trans_choice(':n place to stay|:n places to stay', $d['count'], ['n' => $d['count']]) }}</em></span></a>
@@ -16,8 +16,8 @@
 @once
 <style>
 .dst-tabs { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 30px; }
-.dst-tabs button { border: 0; background: var(--surface); color: var(--ink); font: inherit; font-size: 14.5px; padding: 8px 16px; border-radius: 99px; cursor: pointer; }
-.dst-tabs button.on { background: var(--accent); color: var(--on-accent); }
+.dst-tabs a { text-decoration: none; display: inline-block; } .dst-tabs a, .dst-tabs button { border: 0; background: var(--surface); color: var(--ink); font: inherit; font-size: 14.5px; padding: 8px 16px; border-radius: 99px; cursor: pointer; }
+.dst-tabs a.on, .dst-tabs button.on { background: var(--accent); color: var(--on-accent); }
 .dst-panel { display: grid; grid-template-columns: 280px minmax(0, 1fr) minmax(0, 1.4fr); gap: 34px; align-items: start; }
 .dst-panel[hidden] { display: none; }
 .dst-pic { position: relative; display: block; aspect-ratio: 1; overflow: hidden; background: var(--surface); text-decoration: none; }
@@ -36,9 +36,15 @@
 <script>
 document.addEventListener('click', function (e) {
   var b = e.target.closest('[data-dst] [data-dt]'); if (!b) return;
+  // A click on the area already showing opens all its places; on another area it first shows that area.
+  if (b.classList.contains('on')) { return; }
+  e.preventDefault();
   var box = b.closest('[data-dst]');
   box.querySelectorAll('[data-dt]').forEach(function (x) { var on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-selected', on ? 'true' : 'false'); var p = document.getElementById(x.dataset.dt); if (p) p.hidden = !on; });
 });
-document.addEventListener('mouseover', function (e) { var b = e.target.closest('.ndd-mega [data-dt]'); if (b && !b.classList.contains('on')) b.click(); });
+document.addEventListener('mouseover', function (e) {
+  if (!matchMedia('(hover: hover)').matches) return;
+  var b = e.target.closest('[data-dst] [data-dt]'); if (b && !b.classList.contains('on')) b.click();
+});
 </script>
 @endonce
