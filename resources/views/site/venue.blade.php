@@ -449,8 +449,9 @@ p { margin: 0 0 1em; }
 .ocats a:hover { opacity: 1; text-decoration: underline; }
 .ocats .ico { flex: none; }
 .t-takeaway .hero-photo { background: var(--accent); align-items: flex-start; text-align: center; min-height: min(84vh, 760px); }
-.t-takeaway .hero-photo::after { display: none; }
-.t-takeaway .hero-photo .wrap { padding: clamp(40px, 7vh, 80px) 0 60px; }
+.t-takeaway .hero-photo::after { background: rgba(20, 8, 8, .45); }
+.t-takeaway .hero-photo h1, .t-takeaway .hero-photo .lead { text-shadow: 0 2px 12px rgba(0,0,0,.35); }
+.t-takeaway .hero-photo .wrap { padding: clamp(60px, 12vh, 140px) 0 80px; }
 .t-takeaway .hero-photo .wrap > div { margin: 0 auto; max-width: 900px; }
 .t-takeaway .hero-photo .kicker { display: inline-flex; align-items: center; gap: 10px; color: #fff; opacity: 1; font-size: 26px; }
 .t-takeaway .hero-photo .kicker::before { content: "NEW"; font-size: 15px; font-weight: 700; background: #f4b731; color: var(--accent); border-radius: 50%; width: 46px; height: 46px; display: inline-flex; align-items: center; justify-content: center; letter-spacing: 0; }
