@@ -90,7 +90,7 @@
 <style>
 :root { --bg: {{ $t['bg'] }}; --surface: {{ $t['surface'] }}; --ink: {{ $t['ink'] }}; --muted: {{ $t['muted'] }}; --accent: {{ $accent }}; --on-accent: {{ $onAccent }}; --r: {{ $t['radius'] }}px; --btn-r: {{ $btnR }}px; --panel: {{ $panel }}; --on-panel: {{ DesignKit::on($panel) }}; --nav: {{ $navBg }}; --head: {!! $head !!}; --body: {!! $body !!}; --line: {{ $dark ? 'rgba(255,255,255,.12)' : 'rgba(0,0,0,.09)' }}; }
 * { box-sizing: border-box; }
-html { scroll-behavior: smooth; }
+html { scroll-behavior: smooth; scrollbar-gutter: stable; } /* short pages keep the scrollbar's room, so nothing shifts between pages */
 main > section[id] { scroll-margin-top: 76px; }
 body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 17px; line-height: 1.6; -webkit-font-smoothing: antialiased; }
 img { max-width: 100%; display: block; }
