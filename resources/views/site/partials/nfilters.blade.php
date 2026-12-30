@@ -14,6 +14,7 @@
     <div class="nr-fx-shade" data-fx-close></div>
     <form class="nr-fx-box" method="get" action="{{ $fxAction }}" role="dialog" aria-modal="true" aria-labelledby="nr-fx-h" @if ($preview) onsubmit="return false" @endif>
       @foreach ($fxBase as $fk => $fv)<input type="hidden" name="{{ $fk }}" value="{{ $fv }}">@endforeach
+      @foreach (['area', 'town'] as $fk)@if (($fxF[$fk] ?? '') !== '')<input type="hidden" name="{{ $fk }}" value="{{ $fxF[$fk] }}">@endif @endforeach
       <div class="nr-fx-top"><h3 id="nr-fx-h">{{ __('Filters') }}</h3><button type="button" class="nr-fx-x" data-fx-close aria-label="{{ __('Close') }}">×</button></div>
       <div class="nr-fx-body">
         @if ($fxBedMax || $fxBathMax)

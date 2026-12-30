@@ -59,7 +59,8 @@
           return $bookingUrl($p['link']) ?? ($preview ? ($anchors[$p['link']] ?? '#') : (SB::target($r, $p['link']) ?? '#'));
       }
       if ($p['slug'] === '') { return $homeHref; }
-      return ($preview || $demo) ? '#' : SB::pageUrl($r, $p['slug'], $onHost);
+      if ($demo && ! $preview) { return route('site.template', [$demo, $p['slug']]); }
+      return $preview ? '#' : SB::pageUrl($r, $p['slug'], $onHost);
   };
   $btnHref = function (string $link) use ($r, $preview, $onHost, $go) {
       if (isset(SB::BUTTONS[$link])) { return $go($link) ?? '#'; }
@@ -420,6 +421,29 @@ p { margin: 0 0 1em; }
 .t-suite .hero-photo .btn { background: #fff; color: #000; border-color: #fff; }
 .t-suite .btn, .upper .btn { text-transform: uppercase; letter-spacing: .14em; font-size: 12px; padding: 14px 28px; }
 .t-suite h2 { font-weight: 400; }
+.ptiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 18px; }
+.ptiles a { position: relative; display: block; aspect-ratio: 3 / 2; border-radius: min(var(--r), 16px); overflow: hidden; text-decoration: none; background: var(--surface); }
+.ptiles img { width: 100%; height: 100%; object-fit: cover; transition: transform .4s; }
+.ptiles a:hover img { transform: scale(1.05); }
+.ptiles span { position: absolute; left: 10px; right: 10px; bottom: 10px; padding: 9px 12px; background: rgba(20, 24, 20, .72); color: #fff; font-size: 14.5px; text-align: center; border-radius: min(var(--r), 8px); line-height: 1.35; }
+.t-cottage .ptiles a { border-radius: 14px; }
+.ndd { position: relative; display: flex; align-items: center; }
+.ndd > a::after { content: ""; display: inline-block; width: 6px; height: 6px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(45deg); margin: 0 0 3px 7px; opacity: .7; }
+.ndd-pop { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); padding-top: 14px; visibility: hidden; opacity: 0; transition: opacity .15s, visibility .15s; z-index: 40; }
+.ndd:hover .ndd-pop, .ndd:focus-within .ndd-pop { visibility: visible; opacity: 1; }
+.ndd-list { min-width: 300px; }
+.ndd-list::before, .ndd-mega > .wrap { background: var(--bg); color: var(--ink); box-shadow: 0 16px 40px rgba(0,0,0,.14); }
+.ndd-list { display: grid; }
+.ndd-list > a { display: grid; gap: 1px; padding: 10px 26px; background: var(--bg); color: var(--ink); text-decoration: none; border: 0 !important; text-transform: none !important; letter-spacing: 0 !important; font-size: 14.5px !important; }
+.ndd-list > a:first-child { padding-top: 20px; } .ndd-list > a:last-child { padding-bottom: 20px; }
+.ndd-list > a b { font-weight: 600; } .ndd-list > a small { color: var(--muted); font-size: 12.5px; }
+.ndd-list > a:hover b { color: var(--accent); }
+.ndd-list { box-shadow: 0 16px 40px rgba(0,0,0,.14); padding-top: 0; margin-top: 14px; }
+.ndd-mega { position: fixed; left: 0; right: 0; top: auto; transform: none; padding-top: 18px; }
+.ndd-mega > .wrap { padding: 28px 32px; text-transform: none; letter-spacing: 0; }
+.ndd-mega a { text-transform: none !important; letter-spacing: 0 !important; border: 0 !important; }
+.sh.fold .ndd { display: block; } .sh.fold .ndd-pop { display: none; }
+@media (max-width: 1020px) { .ndd-pop { display: none; } }
 .vidbg { position: relative; overflow: hidden; color: #fff; background: #1d2a21; }
 .vidbg .vbg, .hero-photo > .vbg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .banner.vidbg::after { z-index: 0; }
@@ -629,8 +653,22 @@ body.bp-open { overflow: hidden; }
   <div class="wrap">
     <a class="sh-brand" href="{{ $pageHref($site['pages'][0]) }}" @if ($preview) data-page="" @endif>@if ($logo)<img src="{{ $logo }}" alt="{{ $r->name }}">@else{{ $r->name }}@endif</a>
     @if (count($navPages) > 1)
+    @php
+      // Drop-downs: the places to stay by area (when they're in more than one), and holidays through the year.
+      $navDest = SB::destinations($r, $site);
+      $navStay = $bookingUrl('stay');
+    @endphp
     <nav aria-label="{{ $r->name }}">
-      @foreach ($navPages as $np)<a href="{{ $pageHref($np) }}" @class(['on' => empty($np['link']) ? $np['slug'] === $page['slug'] : ($page['booking'] ?? '') === $np['link']]) @if ($preview && empty($np['link'])) data-page="{{ $np['slug'] }}" @endif>{{ $np['title'] }}</a>@endforeach
+      @foreach ($navPages as $np)
+        @php $npOn = empty($np['link']) ? $np['slug'] === $page['slug'] : ($page['booking'] ?? '') === $np['link']; @endphp
+        @if (($np['link'] ?? '') === 'stay' && $np['slug'] === 'go-holidays' && $navStay)
+          <div class="ndd"><a href="{{ $pageHref($np) }}" aria-haspopup="true">{{ $np['title'] }}</a><div class="ndd-pop ndd-list">@foreach (SB::holidayBreaks($r) as $hb)<a href="{{ $navStay }}?{{ http_build_query(['arrival' => $hb['arrival'], 'nights' => $hb['nights'], 'adults' => 2, 'children' => 0]) }}"><b>{{ __($hb['name']) }}</b><small>{{ $hb['when'] }} · {{ $hb['nights'] }} {{ __('nights') }}</small></a>@endforeach<a href="{{ $navStay }}?f%5B%5D=romantic"><b>{{ __('Romantic breaks') }}</b><small>{{ __('Any time of year') }}</small></a></div></div>
+        @elseif (($np['link'] ?? '') === 'stay' && $navDest && $navStay)
+          <div class="ndd"><a href="{{ $pageHref($np) }}" @class(['on' => $npOn]) aria-haspopup="true">{{ $np['title'] }}</a><div class="ndd-pop ndd-mega"><div class="wrap">@include('site.partials.ndest', ['dest' => $navDest, 'destId' => 'nav'])</div></div></div>
+        @else
+          <a href="{{ $pageHref($np) }}" @class(['on' => $npOn]) @if ($preview && empty($np['link'])) data-page="{{ $np['slug'] }}" @endif>{{ $np['title'] }}</a>
+        @endif
+      @endforeach
     </nav>
     <button class="sh-menu" type="button" aria-expanded="false" onclick="var h=this.closest('.sh');h.classList.toggle('open');this.setAttribute('aria-expanded',h.classList.contains('open'))">{{ __('Menu') }}</button>
     @endif
@@ -1017,6 +1055,23 @@ body.bp-open { overflow: hidden; }
           @if ($s['label'] !== '' && $s['link'] !== '')<div class="btns"><a class="btn" href="{{ $btnHref($s['link']) }}" @if ($preview && str_starts_with($s['link'], '/')) data-page="{{ ltrim($s['link'], '/') }}" @endif>{{ $s['label'] }}</a></div>@endif</div>
         @if ($photo)<div class="pic"><img src="{{ $photo }}" alt="" loading="lazy"></div>@endif
       </div></section>
+      @break
+    @case('tiles')
+      @if ($s['items'] && ($tStay = $bookingUrl('stay')))
+      <section class="sec{{ $cls }}" id="{{ $s['id'] }}"><div class="wrap">
+        @if ($s['heading'] !== '' || $s['kicker'] !== '')<div class="sec-head">{!! $kick($s) !!}@if ($s['heading'] !== '')<h2>{{ $s['heading'] }}</h2>@endif</div>@endif
+        <div class="ptiles">@foreach ($s['items'] as $it)@php $tq = SB::filterQuery($it['filter'] ?? ''); @endphp<a href="{{ $tStay }}{{ $tq ? '?' . http_build_query($tq) : '' }}">@if ($it['photo'])<img src="{{ SB::photoUrl($it['photo']) }}" alt="" loading="lazy">@endif<span>{{ $it['title'] }}</span></a>@endforeach</div>
+      </div></section>
+      @endif
+      @break
+    @case('destinations')
+      @php $dAll = SB::destinations($r, $site); @endphp
+      @if ($dAll && $bookingUrl('stay'))
+      <section class="sec{{ $cls }}" id="{{ $s['id'] }}"><div class="wrap">
+        @if ($s['heading'] !== '' || $s['kicker'] !== '')<div class="sec-head">{!! $kick($s) !!}@if ($s['heading'] !== '')<h2>{{ $s['heading'] }}</h2>@endif</div>@endif
+        @include('site.partials.ndest', ['dest' => $dAll, 'destId' => $s['id']])
+      </div></section>
+      @endif
       @break
     @case('icons')
       <section class="sec{{ $cls }} icons-sec" id="{{ $s['id'] }}"><div class="wrap">

@@ -17,7 +17,7 @@
     'saveFail' => __('That didn’t save. Check your connection and try again.'), 'uploading' => __('Uploading…'), 'linkPage' => __('Opens'),
     'ownPage' => __('A page you build'), 'pageTitle' => __('Name in the menu'), 'webAddress' => __('Web address'), 'close' => __('Close'),
     'useBrand' => __('Template colour'), 'removePhoto' => __('Delete photo'), 'confirmPhoto' => __('Delete this photo from your website photos?'),
-    'published' => __('Published'), 'items' => __('Items'), 'addItem' => __('Add an item'), 'film' => __('Film behind the words'), 'filmAdd' => __('Add a film'), 'filmNone' => __('No film: the photo shows'), 'filmHint' => __('A short, quiet clip works best. We make it small before it uploads (up to 20 seconds, no sound), and show a still while it loads.'), 'filmShrink' => __('Making it smaller…'), 'filmSend' => __('Uploading…'), 'filmBad' => __('That film can’t be read here. Try an MP4.'), 'filmBig' => __('That film is too big to send as it is. Try a shorter clip, or another browser such as Chrome.'), 'filmDel' => __('Delete this film from your website films?'), 'filmRemove' => __('Delete film'), 'icon' => __('Icon'), 'title' => __('Title'), 'itemText' => __('Words'),
+    'published' => __('Published'), 'items' => __('Items'), 'addItem' => __('Add an item'), 'filterAll' => __('All places to stay'), 'filterOpens' => __('Opens the places to stay showing'), 'film' => __('Film behind the words'), 'filmAdd' => __('Add a film'), 'filmNone' => __('No film: the photo shows'), 'filmHint' => __('A short, quiet clip works best. We make it small before it uploads (up to 20 seconds, no sound), and show a still while it loads.'), 'filmShrink' => __('Making it smaller…'), 'filmSend' => __('Uploading…'), 'filmBad' => __('That film can’t be read here. Try an MP4.'), 'filmBig' => __('That film is too big to send as it is. Try a shorter clip, or another browser such as Chrome.'), 'filmDel' => __('Delete this film from your website films?'), 'filmRemove' => __('Delete film'), 'icon' => __('Icon'), 'title' => __('Title'), 'itemText' => __('Words'),
     'name' => __('Name'), 'quote' => __('What they said'), 'quoteHint' => __('Use real words from guests, with their permission.'), 'layoutGrid' => __('Grid'), 'layoutStrip' => __('Strip, edge to edge'),
     'layout' => __('Layout'), 'slides' => __('More photos (a slideshow)'), 'drag' => __('Drag to move'), 'dropHere' => __('Drop here'), 'paletteHint' => __('Drag a section into the page, or click to add it at the end.'),
     'confirmLayout' => __('Replace the sections on your home page with this template’s layout? Your other pages stay as they are.'), 'sigPhoto' => __('Signature image (optional)'), 'sigName' => __('Name, written as a signature'), 'otherUrl' => __('Another web address…'), 'pagesGroup' => __('Your pages'), 'bsGroup' => __('BookSuite pages'),
@@ -63,6 +63,7 @@
           <option value="team">{{ __('Meet the team') }}</option>
           <option value="private">{{ __('Private dining & parties') }}</option>
           <option value="faq">{{ __('Questions & answers') }}</option>
+          @if (SB::has($r, 'stays'))<option value="owners">{{ __('Let your cottage (for owners)') }}</option>@endif
           <option value="contact">{{ __('Contact') }}</option>
         </select>
         <select id="wb-add-link" class="btn-sm" aria-label="{{ __('Add a menu link to a BookSuite page') }}"><option value="">+ {{ __('Menu link to…') }}</option>@foreach ($buttons as $bk => $bl)<option value="{{ $bk }}">{{ $bl }}</option>@endforeach</select>
@@ -243,7 +244,7 @@
 
 <script>
 (function () {
-  var site = @json($draft), types = @json($types), L = @json($L), btnNames = @json($buttons), itemDefs = @json(SB::ITEMS), iconNames = @json(collect(SB::ICONS)->map(fn ($i) => __($i[0]))), styles = @json(collect(SB::STYLES)->map(fn ($o) => collect($o)->map(fn ($l) => __($l))));
+  var site = @json($draft), types = @json($types), L = @json($L), btnNames = @json($buttons), itemDefs = @json(SB::ITEMS), filterNames = @json(collect(SB::stayFilters())->map(fn ($v) => __($v))), iconNames = @json(collect(SB::ICONS)->map(fn ($i) => __($i[0]))), styles = @json(collect(SB::STYLES)->map(fn ($o) => collect($o)->map(fn ($l) => __($l))));
   var lib = @json($library), pickedOwn = @json(array_values((array) $r->setting('site_photos')));
   var urls = { layout: @json(route('app.website.layout', $r)), save: @json(route('app.website.save', $r)), photo: @json(route('app.website.photo', $r)), delPhoto: @json(route('app.website.photo.remove', $r)), video: @json(route('app.website.video', $r)), delVideo: @json(route('app.website.video.remove', $r)) };
   var films = @json($videos);
@@ -332,6 +333,7 @@
     about: [@json(__('About us')), [['about', { heading: @json(__('Our story')), text: @json(__('Tell guests who you are: the food, the people and what makes a visit special.')), side: 'right' }], ['features', { heading: @json(__('What we care about')), items: [] }], ['gallery', { heading: '', photos: [] }]]],
     gallery: [@json(__('Gallery')), [['gallery', { heading: @json(__('Gallery')), photos: [] }]]],
     team: [@json(__('Meet the team')), [['text', { heading: @json(__('Meet the team')), text: @json(__('The people who look after you.')) }], ['cards', { heading: '', items: [] }]]],
+    owners: [@json(__('Let your cottage')), @json(collect(SB::ownersPage($r))->map(fn ($x) => [$x['type'], collect($x)->except(['id', 'type', 'on'])->all()])->values())],
     private: [@json(__('Private dining & parties')), [['about', { heading: @json(__('Private dining & parties')), text: @json(__('Birthdays, celebrations and work dos: tell us what you have in mind.')), side: 'right' }], ['groups', { heading: @json(__('Tell us about your event')), text: '' }]]],
     faq: [@json(__('Questions & answers')), [['text', { heading: @json(__('Questions & answers')), text: '' }], ['cards', { heading: '', items: [] }]]],
     contact: [@json(__('Contact')), [['contact', { heading: @json(__('Find us')), text: '', map: true }], ['form', { kicker: @json(__('Get in touch')), heading: @json(__('Send us a message')), text: '' }], ['hours', { heading: @json(__('Opening times')), lines: @json(SB::hoursLines($r)) }]]]
@@ -393,7 +395,7 @@
     if (itemDefs[type]) s.items = [blankItem(), blankItem(), blankItem()];
     return s;
   }
-  function blankItem() { return { icon: '', title: '', text: '', photo: '', link: '' }; }
+  function blankItem() { return { icon: '', title: '', text: '', photo: '', link: '', filter: '' }; }
 
   /* Drag and drop: rows carry what they are; a list shows a line where they will land. */
   var drag = null, dropLine = h('div', { class: 'wb-drop' });
@@ -468,6 +470,10 @@
             u ? h('span', { class: 'wb-thumbs', style: 'margin:0' }, [h('span', {}, [h('img', { src: u, alt: '', style: 'width:44px;height:44px' }), h('button', { type: 'button', 'aria-label': L.remove, onclick: function () { it.photo = ''; renderPage(); changed(true); } }, ['×'])])]) : null,
             h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onclick: function () { pick(false, it.photo ? [it.photo] : [], function (ps) { it.photo = ps[0] || ''; renderPage(); changed(true); }); } }, [L.choose]),
           ]));
+        } else if (f === 'filter') {
+          var fsel = h('select', { onchange: function () { it.filter = this.value; changed(true); } }, [h('option', { value: '', text: L.filterAll })].concat(
+            Object.keys(filterNames).map(function (k4) { return h('option', { value: k4, selected: it.filter === k4 || null, text: filterNames[k4] }); })));
+          card.appendChild(h('label', { class: 'field' }, [h('span', { text: L.filterOpens }), fsel]));
         } else if (f === 'icon') {
           var isel = h('select', { onchange: function () { it.icon = this.value; changed(true); } }, [h('option', { value: '', text: '— ' + L.icon })].concat(
             Object.keys(iconNames).map(function (k3) { return h('option', { value: k3, selected: it.icon === k3 || null, text: iconNames[k3] }); })));

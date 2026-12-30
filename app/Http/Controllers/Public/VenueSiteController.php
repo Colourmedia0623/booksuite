@@ -248,13 +248,21 @@ class VenueSiteController extends Controller
         foreach ($keys as $k => $label) {
             if (SiteBuilder::offers($r, $k)) {
                 $site['pages'][] = ['slug' => 'go-' . $k, 'title' => __($label), 'nav' => true, 'link' => $k, 'sections' => []];
+                // Cottage: holidays through the year (a drop-down) after the places to stay.
+                if ($template === 'cottage' && $k === 'stay') {
+                    $site['pages'][] = ['slug' => 'go-holidays', 'title' => __('Holidays'), 'nav' => true, 'link' => 'stay', 'sections' => []];
+                }
             }
+        }
+        // Cottage: a page for owners thinking of letting their place.
+        if ($template === 'cottage' && $hotel) {
+            $site['pages'][] = ['slug' => 'let-your-cottage', 'title' => __('Let your cottage'), 'nav' => true, 'sections' => SiteBuilder::ownersPage($r)];
         }
         $site = SiteBuilder::normalise($r, $site);
         // The demos: bookings on their own page, or in the side panel (chosen in the bar at the top, kept for the visit).
         if (in_array(request('booking'), ['page', 'panel'], true)) { session(['demo_booking' => request('booking')]); }
         $site['booking_open'] = session('demo_booking') === 'panel' ? 'panel' : '';
-        $p = $page === null ? $site['pages'][0] : SiteBuilder::bookingPage($r, $site, $page);
+        $p = $page === null ? $site['pages'][0] : (collect($site['pages'])->first(fn ($x) => empty($x['link']) && $x['slug'] === $page) ?? SiteBuilder::bookingPage($r, $site, $page));
         abort_unless($p, 404);
         return response()->view('site.venue', ['r' => $r, 'site' => $site, 'page' => $p, 'demo' => $template])
             ->header('X-Robots-Tag', 'noindex')->header('Cache-Control', 'private, max-age=0');

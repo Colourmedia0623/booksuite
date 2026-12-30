@@ -62,6 +62,8 @@ class SiteBuilder
         'order' => ['label' => 'Order online', 'fields' => ['kicker', 'heading', 'text', 'style'], 'icon' => 'bag', 'needs' => 'ordering'],
         'vouchers' => ['label' => 'Gift vouchers', 'fields' => ['kicker', 'heading', 'text', 'style', 'video'], 'icon' => 'gift', 'needs' => 'vouchers'],
         'icons' => ['label' => 'Icon row', 'fields' => ['kicker', 'heading', 'text', 'items'], 'icon' => 'grid'],
+        'tiles' => ['label' => 'Photo tiles to places', 'fields' => ['kicker', 'heading', 'items'], 'icon' => 'grid', 'needs' => 'stays'],
+        'destinations' => ['label' => 'Destinations', 'fields' => ['kicker', 'heading', 'items'], 'icon' => 'compass', 'needs' => 'stays'],
         'cta' => ['label' => 'Button banner', 'fields' => ['kicker', 'heading', 'text', 'label', 'link', 'photo', 'video'], 'icon' => 'flag'],
     ];
 
@@ -69,11 +71,113 @@ class SiteBuilder
     public const ITEMS = [
         'features' => ['icon', 'photo', 'title', 'text'],
         'icons' => ['icon', 'title'],
+        'tiles' => ['photo', 'title', 'filter'],
+        'destinations' => ['title', 'text', 'photo'],
         'tabs' => ['title', 'text', 'photo'],
         'cards' => ['photo', 'title', 'text', 'link'],
         'quotes' => ['text', 'title', 'photo'],
         'timetable' => ['title', 'text'],
     ];
+
+    /** What a photo tile can open the places page with: "dogs", "k:<kind>" or "f:<facility>" => name. */
+    public static function stayFilters(): array
+    {
+        $out = ['dogs' => 'Dogs welcome'];
+        foreach (\App\Models\StayType::GROUPS as $k => $v) { $out['k:' . $k] = $v; }
+        foreach (\App\Models\StayType::FACILITY_GROUPS as $list) { foreach ($list as $k => $v) { $out['f:' . $k] = $v; } }
+        return $out;
+    }
+
+    public static function cleanFilter(string $v): string
+    {
+        return isset(self::stayFilters()[$v]) ? $v : '';
+    }
+
+    /** A filter as the places page's query. */
+    public static function filterQuery(string $v): array
+    {
+        return match (true) { $v === 'dogs' => ['dogs' => 1], str_starts_with($v, 'k:') => ['k' => [substr($v, 2)]], str_starts_with($v, 'f:') => ['f' => [substr($v, 2)]], default => [] };
+    }
+
+    /**
+     * The areas the places to stay are in, for the destinations tabs and the menu's drop-down: each with its towns
+     * (and how many places), a photo and a few words (from a Destinations section on the site, when there is one).
+     */
+    public static function destinations(Restaurant $r, array $site = []): array
+    {
+        if (! self::has($r, 'stays')) { return []; }
+        $own = [];
+        foreach ((array) ($site['pages'] ?? []) as $pg) { foreach ((array) ($pg['sections'] ?? []) as $sec) { if (($sec['type'] ?? '') === 'destinations') { foreach ((array) ($sec['items'] ?? []) as $it) { $own[mb_strtolower(trim((string) ($it['title'] ?? '')))] = $it; } } } }
+        $out = [];
+        foreach (self::stayTypes($r)->get()->filter(fn ($t) => trim((string) $t->area) !== '')->groupBy(fn ($t) => trim((string) $t->area)) as $area => $list) {
+            $it = $own[mb_strtolower($area)] ?? [];
+            $out[] = ['area' => $area, 'count' => $list->count(), 'text' => (string) ($it['text'] ?? ''),
+                'photo' => ($it['photo'] ?? '') ?: (string) ($list->first(fn ($t) => ! empty($t->photos))?->photos[0] ?? ''),
+                'towns' => $list->filter(fn ($t) => trim((string) $t->town) !== '')->groupBy(fn ($t) => trim((string) $t->town))->map->count()->sortKeys()->all()];
+        }
+        return count($out) > 1 ? $out : [];
+    }
+
+    /** Holidays through the year, each with the next dates it falls on (UK school holidays, roughly), for the menu's drop-down. */
+    public static function holidayBreaks(Restaurant $r): array
+    {
+        $today = $r->wallNow()->startOfDay();
+        $mon = fn ($d) => $d->startOfWeek(\Carbon\CarbonInterface::MONDAY);
+        $fri = fn ($d) => $d->dayOfWeek === 5 ? $d : $d->next(\Carbon\CarbonInterface::FRIDAY);
+        $easter = function (int $y) { $a = $y % 19; $b = intdiv($y, 100); $c = $y % 100; $d = intdiv($b, 4); $e = $b % 4; $f = intdiv($b + 8, 25); $g = intdiv($b - $f + 1, 3); $h = (19 * $a + $b - $d - $g + 15) % 30; $i = intdiv($c, 4); $k = $c % 4; $l = (32 + 2 * $e + 2 * $i - $h - $k) % 7; $m = intdiv($a + 11 * $h + 22 * $l, 451); $mo = intdiv($h + $l - 7 * $m + 114, 31); $dy = (($h + $l - 7 * $m + 114) % 31) + 1; return \Carbon\CarbonImmutable::create($y, $mo, $dy); };
+        $list = [
+            ['Christmas and New Year', fn ($y) => [\Carbon\CarbonImmutable::create($y, 12, 23), 7]],
+            ['Winter breaks', fn ($y) => [$mon(\Carbon\CarbonImmutable::create($y, 1, 12)), 4]],
+            ['February half-term', fn ($y) => [$mon(\Carbon\CarbonImmutable::create($y, 2, 16)), 7]],
+            ['Spring breaks', fn ($y) => [$mon(\Carbon\CarbonImmutable::create($y, 3, 9)), 4]],
+            ['Easter holidays', fn ($y) => [$easter($y)->subDays(2), 7]],
+            ['Spring bank holiday weekend', fn ($y) => [\Carbon\CarbonImmutable::create($y, 5, 31)->modify('last monday of may ' . $y)->subDays(3), 3]],
+            ['May half-term', fn ($y) => [\Carbon\CarbonImmutable::create($y, 5, 1)->modify('last monday of may ' . $y), 7]],
+            ['Summer breaks', fn ($y) => [$mon(\Carbon\CarbonImmutable::create($y, 6, 14)), 4]],
+            ['Summer holidays', fn ($y) => [$fri(\Carbon\CarbonImmutable::create($y, 7, 24)), 7]],
+            ['Autumn breaks', fn ($y) => [$mon(\Carbon\CarbonImmutable::create($y, 9, 21)), 4]],
+            ['October half-term', fn ($y) => [\Carbon\CarbonImmutable::create($y, 10, 1)->modify('last monday of october ' . $y), 7]],
+        ];
+        $out = [];
+        foreach ($list as [$name, $when]) {
+            [$d, $n] = $when((int) $today->year);
+            if ($d->lt($today)) { [$d, $n] = $when((int) $today->year + 1); }
+            $out[] = ['name' => $name, 'arrival' => $d->format('Y-m-d'), 'nights' => $n, 'when' => $d->translatedFormat('j M Y')];
+        }
+        usort($out, fn ($a, $b) => strcmp($a['arrival'], $b['arrival']));
+        return $out;
+    }
+
+    /** The "Let your cottage" page: for owners thinking of letting their place with the agency. */
+    public static function ownersPage(Restaurant $r): array
+    {
+        $sec = fn (string $type, array $extra = []) => ['id' => self::id(), 'type' => $type, 'on' => true] + $extra;
+        $pics = array_column(self::library($r), 'path');
+        $pic = fn (int $i) => $pics ? $pics[$i % count($pics)] : '';
+        return [
+            $sec('hero', ['kicker' => __('For owners'), 'heading' => __('Let your cottage with us'), 'text' => __('Local, friendly and on your side. More bookings, less to do, and a team who know your place.'), 'photo' => $pic(4), 'photos' => [], 'video' => '', 'buttons' => ['contact']]),
+            $sec('icons', ['kicker' => __('Why us'), 'heading' => __('Why owners choose us'), 'text' => __('Thinking of letting your cottage, or not happy with the bookings you get now? Here’s what you can expect.'), 'items' => [
+                ['icon' => 'star', 'title' => __('Fair commission'), 'text' => '', 'photo' => '', 'link' => '', 'filter' => ''],
+                ['icon' => 'key', 'title' => __('Fully managed, or not'), 'text' => '', 'photo' => '', 'link' => '', 'filter' => ''],
+                ['icon' => 'cottage', 'title' => __('Book your own stays'), 'text' => '', 'photo' => '', 'link' => '', 'filter' => ''],
+                ['icon' => 'pin', 'title' => __('A local team'), 'text' => '', 'photo' => '', 'link' => '', 'filter' => ''],
+                ['icon' => 'sun', 'title' => __('Help with pricing'), 'text' => '', 'photo' => '', 'link' => '', 'filter' => ''],
+            ]]),
+            $sec('features', ['kicker' => __('How it works'), 'heading' => __('From first chat to first booking'), 'items' => [
+                ['icon' => 'coffee', 'title' => __('1. A chat or a visit'), 'text' => __('We come and see your place, or talk it through on the phone. No pressure.'), 'photo' => '', 'link' => '', 'filter' => ''],
+                ['icon' => 'star', 'title' => __('2. Pricing and income'), 'text' => __('We suggest prices through the year and what you could earn.'), 'photo' => '', 'link' => '', 'filter' => ''],
+                ['icon' => 'sun', 'title' => __('3. Photos and words'), 'text' => __('We arrange photos and write a description that shows it at its best.'), 'photo' => '', 'link' => '', 'filter' => ''],
+                ['icon' => 'key', 'title' => __('4. Live and booking'), 'text' => __('Your place goes live with online booking, and the first bookings follow.'), 'photo' => '', 'link' => '', 'filter' => ''],
+            ]]),
+            $sec('quotes', ['heading' => '', 'photo' => '', 'style' => 'cards', 'items' => [
+                ['title' => __('Owner name'), 'text' => __('Paste a few words an owner wrote about letting with you.'), 'photo' => '', 'link' => '', 'filter' => ''],
+                ['title' => __('Owner name'), 'text' => __('Another owner’s words, with their permission.'), 'photo' => '', 'link' => '', 'filter' => ''],
+                ['title' => __('Owner name'), 'text' => __('And one more: what made the difference for them.'), 'photo' => '', 'link' => '', 'filter' => ''],
+            ]]),
+            $sec('about', ['kicker' => __('About us'), 'heading' => __('Who we are'), 'text' => __('Tell owners about the team: how long you’ve been letting cottages, where you’re from, and how you look after their homes and their guests.'), 'photo' => $pic(6), 'side' => 'right']),
+            $sec('form', ['kicker' => __('Get in touch'), 'heading' => __('Let’s start the conversation'), 'text' => __('Tell us a little about your place and we’ll be in touch for a no-pressure chat. Or ask for our owners’ pack.')]),
+        ];
+    }
 
     /** Line drawings for icon rows and highlights: key => [name, the drawing (24 × 24)]. Drawn for BookSuite. */
     public const ICONS = [
@@ -240,6 +344,28 @@ class SiteBuilder
             $sec('stay', ['kicker' => '', 'heading' => '', 'text' => '', 'style' => 'inline']),
             $sec('icons', ['kicker' => __('Welcome'), 'heading' => __('A place to slow down'), 'text' => __('Tell guests about the place: the setting, the views, how the cottages came to be, and what makes a stay here special.'), 'items' => $row]),
             $sec('cards', ['kicker' => '', 'heading' => '', 'text' => '', 'items' => $cards]),
+        ];
+        // Photo tiles: ways to browse, each opening the places page filtered (only those with places to show).
+        $tileList = [['dogs', 'Dogs welcome'], ['f:hottub', 'Hot tub stays'], ['f:families', 'Family friendly'], ['f:romantic', 'Romantic breaks'], ['f:groups', 'Big groups'], ['f:luxury', 'Luxury stays'],
+            ['k:pod', 'Pods and shepherd’s huts'], ['f:water', 'By the water'], ['f:view', 'Great views'], ['f:countryside', 'Rural retreats'], ['f:value', 'Good value'], ['k:lodge', 'Lodges and cabins']];
+        $tiles = []; $usedPics = [];
+        foreach ($tileList as [$fk, $label]) {
+            $q = self::filterQuery($fk);
+            $match = $types->filter(fn ($t) => isset($q['dogs']) ? $t->pets : (isset($q['k']) ? in_array($t->kind, $q['k'], true) : ! array_diff($q['f'], (array) $t->amenities)));
+            if (! $match->count()) { continue; }
+            $ph = $match->flatMap(fn ($t) => (array) $t->photos)->first(fn ($p) => ! in_array($p, $usedPics, true)) ?: ($match->flatMap(fn ($t) => (array) $t->photos)->first() ?? '');
+            $usedPics[] = $ph;
+            $tiles[] = ['icon' => '', 'title' => __($label), 'text' => '', 'photo' => $ph, 'link' => '', 'filter' => $fk];
+        }
+        $dest = [];
+        foreach ($types->filter(fn ($t) => trim((string) $t->area) !== '')->groupBy(fn ($t) => trim((string) $t->area)) as $area => $list) {
+            $dest[] = ['icon' => '', 'title' => $area, 'text' => __('Tell guests what :v1 is like: the scenery, the villages, and the best things to do.', ['v1' => $area]), 'photo' => (string) ($list->first(fn ($t) => ! empty($t->photos))?->photos[0] ?? ''), 'link' => '', 'filter' => ''];
+        }
+        $out = array_merge($out, array_filter([
+            $tiles ? $sec('tiles', ['kicker' => __('Browse'), 'heading' => __('Find your kind of stay'), 'items' => array_slice($tiles, 0, 12)]) : null,
+            count($dest) > 1 ? $sec('destinations', ['kicker' => __('Explore'), 'heading' => __('Discover where to stay'), 'items' => $dest]) : null,
+        ]));
+        $out = array_merge($out, [
             $sec('features', ['kicker' => __('Explore'), 'heading' => __('Days out from the door, and plenty to do when you get back'), 'items' => [
                 ['icon' => 'walk', 'title' => __('Walks'), 'text' => __('Routes for every pace, from a stroll by the water to a day on the tops.'), 'photo' => '', 'link' => ''],
                 ['icon' => 'lake', 'title' => __('Lakes and rivers'), 'text' => __('Swim, paddle or sit by the water with a flask and a good book.'), 'photo' => '', 'link' => ''],
@@ -253,7 +379,7 @@ class SiteBuilder
                 ['title' => __('Guest name'), 'text' => __('And one more: what they loved most.'), 'photo' => '', 'link' => ''],
             ]]),
             $sec('rooms', ['kicker' => __('Stay'), 'heading' => __('Choose your place to stay'), 'text' => __('Each one is different. Choose your dates to see what’s free and the price for your stay.'), 'count' => 6]),
-        ];
+        ]);
         if (self::has($r, 'packages')) {
             $out[] = $sec('packages', ['kicker' => __('Breaks'), 'heading' => __('Short breaks'), 'text' => __('Everything in one price. Choose a break, then your dates.'), 'count' => 3]);
         }
@@ -627,6 +753,7 @@ class SiteBuilder
                         'style' => isset(self::STYLES[$type][$s['style'] ?? '']) ? $s['style'] : array_key_first(self::STYLES[$type] ?? ['' => '']),
                         'items' => array_values(array_map(fn ($it) => [
                             'icon' => isset(self::ICONS[$it['icon'] ?? '']) ? $it['icon'] : '',
+                            'filter' => self::cleanFilter((string) ($it['filter'] ?? '')),
                             'title' => $str($it['title'] ?? '', 80),
                             'text' => $str($it['text'] ?? '', 600),
                             'photo' => $photo($it['photo'] ?? ''),

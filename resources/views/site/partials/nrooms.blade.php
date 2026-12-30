@@ -25,13 +25,15 @@
   $rmLimit = $limit ?? null;
   // Filters (the places page): bedrooms and bathrooms at least, kinds of place (any of), dogs, and facilities (all of).
   $rmF = ['f' => array_values(array_intersect(array_keys(\App\Models\StayType::AMENITIES), (array) request('f'))), 'k' => array_values(array_intersect(array_keys(\App\Models\StayType::GROUPS), (array) request('k'))),
-      'dogs' => (bool) request('dogs'), 'bed' => max(0, min(12, (int) request('bed'))), 'bath' => max(0, min(12, (int) request('bath')))];
-  $rmFn = count($rmF['f']) + count($rmF['k']) + ($rmF['dogs'] ? 1 : 0) + ($rmF['bed'] ? 1 : 0) + ($rmF['bath'] ? 1 : 0);
+      'dogs' => (bool) request('dogs'), 'bed' => max(0, min(12, (int) request('bed'))), 'bath' => max(0, min(12, (int) request('bath'))),
+      'area' => mb_substr(trim((string) request('area')), 0, 80), 'town' => mb_substr(trim((string) request('town')), 0, 80)];
+  $rmFn = count($rmF['f']) + count($rmF['k']) + ($rmF['dogs'] ? 1 : 0) + ($rmF['bed'] ? 1 : 0) + ($rmF['bath'] ? 1 : 0) + ($rmF['area'] !== '' ? 1 : 0) + ($rmF['town'] !== '' ? 1 : 0);
   $rmAll = $rmTypes;
   if (! $rmLimit && $rmFn) {
       $rmTypes = $rmTypes->filter(fn ($t) => (! $rmF['k'] || in_array($t->kind, $rmF['k'], true)) && (! $rmF['dogs'] || $t->pets)
           && (! $rmF['bed'] || (int) $t->bedrooms >= $rmF['bed']) && (! $rmF['bath'] || (int) $t->bathrooms >= $rmF['bath'])
-          && ! array_diff($rmF['f'], (array) $t->amenities))->values();
+          && ! array_diff($rmF['f'], (array) $t->amenities)
+          && ($rmF['area'] === '' || mb_strtolower(trim((string) $t->area)) === mb_strtolower($rmF['area'])) && ($rmF['town'] === '' || mb_strtolower(trim((string) $t->town)) === mb_strtolower($rmF['town'])))->values();
   }
   // With dates chosen, the places free for them come first.
   if ($rmArr && ! $rmLimit) {
@@ -39,7 +41,7 @@
   }
   $rmCards = $rmLimit ? $rmTypes->take($rmLimit) : $rmTypes;
   $rmKeep = fn () => collect($rmF['f'])->map(fn ($v) => '<input type="hidden" name="f[]" value="' . e($v) . '">')->merge(collect($rmF['k'])->map(fn ($v) => '<input type="hidden" name="k[]" value="' . e($v) . '">'))
-      ->merge(array_filter([$rmF['dogs'] ? '<input type="hidden" name="dogs" value="1">' : null, $rmF['bed'] ? '<input type="hidden" name="bed" value="' . $rmF['bed'] . '">' : null, $rmF['bath'] ? '<input type="hidden" name="bath" value="' . $rmF['bath'] . '">' : null]))->implode('');
+      ->merge(array_filter([$rmF['area'] !== '' ? '<input type="hidden" name="area" value="' . e($rmF['area']) . '">' : null, $rmF['town'] !== '' ? '<input type="hidden" name="town" value="' . e($rmF['town']) . '">' : null, $rmF['dogs'] ? '<input type="hidden" name="dogs" value="1">' : null, $rmF['bed'] ? '<input type="hidden" name="bed" value="' . $rmF['bed'] . '">' : null, $rmF['bath'] ? '<input type="hidden" name="bath" value="' . $rmF['bath'] . '">' : null]))->implode('');
 @endphp
 @unless ($rmLimit)
 <form class="bookbar staybar nr-bar" id="dates" method="get" action="{{ $rmPage }}" @if ($preview) onsubmit="return false" @endif>
@@ -55,7 +57,7 @@
   @php $fxBase = array_filter(['arrival' => $rmArr?->format('Y-m-d'), 'nights' => $rmArr ? $rmNights : null, 'adults' => $rmArr ? $rmAdults : null, 'children' => $rmArr ? $rmKids : null, 'package' => $rmPkg?->id]); @endphp
   <div class="nr-filterbar">
     <button type="button" class="nr-fbtn" data-fx-open>{{ __('Filters') }}@if ($rmFn) <b>{{ $rmFn }}</b>@endif</button>
-    <span class="nr-fcount">{{ trans_choice(':n place|:n places', $rmTypes->count(), ['n' => $rmTypes->count()]) }}@if ($rmFn) · <a href="{{ $rmPage }}{{ $fxBase ? '?' . http_build_query($fxBase) : '' }}">{{ __('Clear filters') }}</a>@endif</span>
+    <span class="nr-fcount">@if ($rmF['town'] !== '' || $rmF['area'] !== '')<b>{{ $rmF['town'] !== '' ? $rmF['town'] : $rmF['area'] }}</b> · @endif{{ trans_choice(':n place|:n places', $rmTypes->count(), ['n' => $rmTypes->count()]) }}@if ($rmFn) · <a href="{{ $rmPage }}{{ $fxBase ? '?' . http_build_query($fxBase) : '' }}">{{ __('Clear filters') }}</a>@endif</span>
   </div>
   @include('site.partials.nfilters', ['fxAll' => $rmAll, 'fxF' => $rmF, 'fxBase' => $fxBase, 'fxAction' => $rmPage])
 @endif
