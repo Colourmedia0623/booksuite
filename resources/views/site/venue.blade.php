@@ -445,6 +445,7 @@ p { margin: 0 0 1em; }
 .t-cottage .sh nav a { text-transform: uppercase; letter-spacing: .06em; font-size: 13.5px; font-weight: 500; opacity: 1; }
 .t-cottage .sh nav a.on, .t-cottage .sh nav a:hover { color: var(--accent); border-color: transparent; }
 .t-cottage .staybar { grid-template-columns: 1.5fr 1fr 1fr 1fr auto; }
+.staybar:has(.nr-fbar) { grid-template-columns: 1.5fr 1fr 1fr 1fr auto auto; }
 .t-cottage .sec { padding: clamp(70px, 9vw, 120px) 0; }
 .t-cottage .sec-head { position: relative; margin: 0 auto 40px; text-align: center; max-width: 680px; }
 .t-cottage .sec-head h2, .t-cottage .sec-head p { position: relative; z-index: 1; }
@@ -900,9 +901,12 @@ body.bp-open { overflow: hidden; }
           <label>{{ __('Nights') }}<select name="nights">@for ($n = 1; $n <= 14; $n++)<option value="{{ $n }}" @selected($n === 2)>{{ $n }} {{ $n === 1 ? __('night') : __('nights') }}</option>@endfor</select></label>
           <label>{{ __('Adults') }}<select name="adults">@for ($n = 1; $n <= 10; $n++)<option value="{{ $n }}" @selected($n === 2)>{{ $n }}</option>@endfor</select></label>
           <label>{{ __('Children') }}<select name="children">@for ($n = 0; $n <= 8; $n++)<option value="{{ $n }}">{{ $n }}</option>@endfor</select></label>
+          @php $sbAll = SB::has($r, 'stays') ? SB::stayTypes($r)->get() : collect(); $sbFx = $sbAll->count() > 3 && ! $preview && ($bookingUrl('stay') ?? null); @endphp
+          @if ($sbFx)<button type="button" class="nr-fbar" data-fx-open><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>{{ __('Filters') }}</button>@endif
           <button class="btn">{{ __('Check availability') }}</button>
         </form>
       </div></section>
+      @if ($sbFx)@include('site.partials.nfilters', ['fxAll' => $sbAll, 'fxF' => ['f' => [], 'k' => [], 'dogs' => false, 'bed' => 0, 'bath' => 0], 'fxBase' => [], 'fxAction' => $bookingUrl('stay'), 'fxFrom' => '#' . $s['id'] . ' .staybar'])@endif
       @break
       @endif
       <section class="sec{{ $cls }}" id="{{ $s['id'] }}"><div class="wrap">
