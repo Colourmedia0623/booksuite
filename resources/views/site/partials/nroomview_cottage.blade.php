@@ -99,7 +99,8 @@
 <style>
 .t-cottage main > section:has(.cv) { padding-top: 0; }
 .t-cottage main > section:has(.cv) > .wrap { width: 100%; max-width: none; }
-.cv-pics { display: grid; grid-template-columns: 2fr 1fr 1.6fr; gap: 4px; height: min(56vh, 520px); }
+.cv-pics { display: grid; grid-template-columns: 2fr 1fr 1.6fr; grid-template-rows: min(56vh, 520px); gap: 4px; overflow: hidden; }
+.cv-pics img { min-height: 0; }
 .cv-pics img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .cv-pics.cv-n1 { grid-template-columns: 1fr; }
 .cv-pics.cv-n2 { grid-template-columns: 1.4fr 1fr; }
@@ -153,7 +154,7 @@
 .cv-rate:last-child { border-bottom: 0; }
 .cv-rate span { color: var(--muted); }
 .cv-know { margin: 0; padding-left: 18px; line-height: 1.9; font-size: 14.5px; color: var(--muted); }
-@media (max-width: 960px) { .cv-cols { grid-template-columns: 1fr; gap: 30px; } .cv-side { position: static; margin-top: 0; } .cv-pics { grid-template-columns: 1fr 1fr; height: auto; } .cv-pics img { aspect-ratio: 4 / 3; } .cv-pics img:first-child { grid-column: 1 / -1; } .cv-fac, .cv-cal { grid-template-columns: 1fr; } }
+@media (max-width: 960px) { .cv-cols { grid-template-columns: 1fr; gap: 30px; } .cv-side { position: static; margin-top: 0; } .cv-pics { grid-template-columns: 1fr 1fr; grid-template-rows: auto; } .cv-pics img { aspect-ratio: 4 / 3; } .cv-pics img:first-child { grid-column: 1 / -1; } .cv-fac, .cv-cal { grid-template-columns: 1fr; } }
 </style>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
