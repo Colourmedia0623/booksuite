@@ -19,9 +19,10 @@
       } catch (\Throwable $e) {}
   }
   $hbOrder = $bookingUrl('order');
-  $hbShopUrl = $bookingUrl('shop') ?? $hbOrder;
-  // The basket only where there's something to buy: takeaway or a shop.
-  $hbShow = (bool) $hbOrder && (\App\Support\SiteBuilder::has($r, 'ordering') || \App\Support\SiteBuilder::has($r, 'shop'));
+  $hbSpa = $r->allows('leisure') ? $bookingUrl('spa') : null;
+  $hbShopUrl = $bookingUrl('shop') ?? $hbOrder ?? $hbSpa;
+  // The basket only where there's something to buy: takeaway, a shop, or appointments picked on the treatments page.
+  $hbShow = ((bool) $hbOrder && (\App\Support\SiteBuilder::has($r, 'ordering') || \App\Support\SiteBuilder::has($r, 'shop'))) || (bool) $hbSpa;
   $hbN = array_sum(array_column($hbParts, 'n'));
   $hbSum = array_sum(array_column($hbParts, 'sum'));
   // The account: the website's own account page (sign in, bookings, orders, addresses, details).
@@ -49,7 +50,7 @@
       @foreach ($hbParts as $p)
         <a class="hb-row" href="{{ $p['url'] }}"><span><b>{{ $p['n'] }}</b> {{ $p['label'] }}</span><span>{{ $hbMoney($p['sum']) }}</span></a>
       @endforeach
-      <p class="hb-empty" data-hbempty @if ($hbN) hidden @endif>{{ __('Your basket is empty.') }}@if ($hbShopUrl) <a href="{{ $hbShopUrl }}">{{ $bookingUrl('shop') ? __('Visit the shop') : __('Order online') }}</a>@endif</p>
+      <p class="hb-empty" data-hbempty @if ($hbN) hidden @endif>{{ __('Your basket is empty.') }}@if ($hbShopUrl) <a href="{{ $hbShopUrl }}">{{ $bookingUrl('shop') ? __('Visit the shop') : ($hbOrder ? __('Order online') : __('Book an appointment')) }}</a>@endif</p>
       <a class="btn hb-go" data-hbgo href="{{ $hbParts[0]['url'] ?? ($hbOrder ? $hbOrder . '?checkout=1' : '#') }}" @if (! $hbN) hidden @endif>{{ __('Check out') }}</a>
     </div>
   </details>
