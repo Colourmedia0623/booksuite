@@ -274,7 +274,7 @@ body.s2 { background: #faf6f2; color: #2b2f27; }
 .s2-foot-grid h4 { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: rgba(255, 255, 255, .6); margin: 0 0 14px; }
 .s2-foot-grid > div > a:not(.s2-brand) { display: block; font-size: 14.5px; padding: 4px 0; color: rgba(255, 255, 255, .92); }
 .s2-foot .s2-brand { color: #fff; }
-.s2-legal { max-width: 1280px; margin: 0 auto; padding: 20px 32px 0; color: rgba(255, 255, 255, .6); font-size: 12.5px; border-top: 1px solid rgba(255, 255, 255, .2); }
+.s2-legal { max-width: 1280px; margin: 0 auto; padding: 20px 32px 0; box-sizing: border-box; text-align: left; color: rgba(255, 255, 255, .6); font-size: 12.5px; border-top: 1px solid rgba(255, 255, 255, .2); }
 @media (max-width: 900px) { .s2-foot-grid { grid-template-columns: 1fr 1fr; } .s2-foot { padding-top: 80px; } }
 
 /* Reveal on scroll */
@@ -783,7 +783,7 @@ a.s2-pill-sm + a.s2-pill-sm { margin-left: 8px; }
 .s2-chan-row img.s2-sym { max-height: 28px; }
 .s2-chan-row img[src*="socials/tiktok"] { max-height: 26px; }
 .s2-chan-row img[src*="socials/whatsapp"] { max-height: 26px; }
-.s2-langs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 8px 0 18px; font-size: 14px; }
+.s2-langs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; max-width: 1280px; margin: 8px auto 18px; padding: 0 32px; box-sizing: border-box; font-size: 14px; }
 .s2-langs svg { width: 16px; height: 16px; opacity: .7; }
 .s2-langs a { color: inherit; opacity: .75; text-decoration: none; }
 .s2-langs a.on, .s2-langs a:hover { opacity: 1; text-decoration: underline; }
