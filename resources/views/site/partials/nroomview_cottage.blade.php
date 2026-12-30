@@ -6,7 +6,7 @@
 --}}
 @php
   $cvT = $rvType;
-  $cvPics = array_slice($rvPics, 0, 3);
+  $cvPics = array_values($rvPics);
   $cvMoney = fn ($p) => preg_replace('/\.00$/', '', \App\Models\Booking::money((int) $p));
   $cvFac = collect(\App\Models\StayType::FACILITY_GROUPS)->map(fn ($list) => array_intersect_key($list, array_flip((array) $cvT->amenities)))->filter();
   $cvExtras = $r->stayExtras()->where('active', true)->orderBy('id')->take(10)->get();
@@ -17,7 +17,22 @@
 @endphp
 <div class="cv">
   @if ($cvPics)
-    <div class="cv-pics cv-n{{ count($cvPics) }}">@foreach ($cvPics as $i => $p)<img src="{{ \App\Support\SiteBuilder::photoUrl($p) }}" alt="{{ $i ? '' : $cvT->name }}" @if ($i) loading="lazy" @endif>@endforeach</div>
+    <div class="cv-gal" data-cvgal>
+      <div class="cv-pics cv-n{{ min(count($cvPics), 4) }}" data-cvstrip>@foreach ($cvPics as $i => $p)<button type="button" class="cv-pic" data-cvopen="{{ $i }}" aria-label="{{ __('Photo :v1 of :v2', ['v1' => $i + 1, 'v2' => count($cvPics)]) }}"><img src="{{ \App\Support\SiteBuilder::photoUrl($p) }}" alt="{{ $i ? '' : $cvT->name }}" @if ($i > 2) loading="lazy" @endif></button>@endforeach</div>
+      @if (count($cvPics) > 3)
+        <button type="button" class="cv-arr cv-prev" data-cvstep="-1" aria-label="{{ __('Previous photos') }}">‹</button>
+        <button type="button" class="cv-arr cv-next" data-cvstep="1" aria-label="{{ __('More photos') }}">›</button>
+      @endif
+      @if (count($cvPics) > 1)<button type="button" class="cv-all" data-cvopen="0">{{ __('Show all :v1 photos', ['v1' => count($cvPics)]) }}</button>@endif
+    </div>
+    <div class="cv-lb" data-cvlb hidden role="dialog" aria-modal="true" aria-label="{{ __('Photos of :v1', ['v1' => $cvT->name]) }}">
+      <button type="button" class="cv-lb-x" data-cvlbx aria-label="{{ __('Close') }}">×</button>
+      <button type="button" class="cv-lb-arr cv-lb-prev" data-cvlbstep="-1" aria-label="{{ __('Previous photo') }}">‹</button>
+      <img data-cvlbimg alt="">
+      <button type="button" class="cv-lb-arr cv-lb-next" data-cvlbstep="1" aria-label="{{ __('Next photo') }}">›</button>
+      <p class="cv-lb-n" data-cvlbn></p>
+      <script type="application/json" data-cvlbsrc>{!! json_encode(array_map(fn ($p) => \App\Support\SiteBuilder::photoUrl($p), $cvPics)) !!}</script>
+    </div>
   @endif
   <div class="wrap cv-cols">
     <div class="cv-main">
@@ -100,11 +115,27 @@
 <style>
 .t-cottage main > section:has(.cv) { padding-top: 0; }
 .t-cottage main > section:has(.cv) > .wrap { width: 100%; max-width: none; }
-.cv-pics { display: grid; grid-template-columns: 2fr 1fr 1.6fr; grid-template-rows: min(56vh, 520px); gap: 4px; overflow: hidden; }
-.cv-pics img { min-height: 0; }
-.cv-pics img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.cv-pics.cv-n1 { grid-template-columns: 1fr; }
-.cv-pics.cv-n2 { grid-template-columns: 1.4fr 1fr; }
+.cv-gal { position: relative; }
+.cv-pics { display: flex; gap: 4px; height: min(56vh, 520px); overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; scroll-behavior: smooth; }
+.cv-pics::-webkit-scrollbar { display: none; }
+.cv-pic { flex: 0 0 auto; height: 100%; padding: 0; border: 0; background: #ddd; cursor: zoom-in; scroll-snap-align: start; }
+.cv-pic:nth-child(3n+1) { width: 40.5%; } .cv-pic:nth-child(3n+2) { width: 22.5%; } .cv-pic:nth-child(3n) { width: 36.4%; }
+.cv-pics.cv-n1 .cv-pic { width: 100%; } .cv-pics.cv-n2 .cv-pic:nth-child(1) { width: 58%; } .cv-pics.cv-n2 .cv-pic:nth-child(2) { width: calc(42% - 4px); }
+.cv-pic img { width: 100%; height: 100%; object-fit: cover; display: block; transition: opacity .2s; }
+.cv-pic:hover img { opacity: .92; }
+.cv-arr { position: absolute; top: 50%; transform: translateY(-50%); width: 46px; height: 46px; border-radius: 50%; border: 0; background: #fff; color: #222; font-size: 26px; line-height: 1; cursor: pointer; box-shadow: 0 2px 10px rgba(0,0,0,.18); }
+.cv-prev { left: 18px; } .cv-next { right: 18px; }
+.cv-arr[disabled] { opacity: 0; pointer-events: none; }
+.cv-all { position: absolute; left: 18px; bottom: 18px; background: #fff; color: #222; border: 0; padding: 10px 16px; font: inherit; font-size: 13px; letter-spacing: .04em; cursor: pointer; box-shadow: 0 2px 10px rgba(0,0,0,.18); }
+.cv-lb { position: fixed; inset: 0; z-index: 9999; background: rgba(10,12,10,.94); display: flex; align-items: center; justify-content: center; }
+.cv-lb[hidden] { display: none; }
+.cv-lb img { max-width: calc(100vw - 160px); max-height: calc(100vh - 110px); object-fit: contain; display: block; }
+.cv-lb-x { position: absolute; top: 14px; right: 18px; background: none; border: 0; color: #fff; font-size: 40px; line-height: 1; cursor: pointer; }
+.cv-lb-arr { position: absolute; top: 50%; transform: translateY(-50%); background: rgba(255,255,255,.12); border: 0; color: #fff; width: 54px; height: 54px; border-radius: 50%; font-size: 32px; cursor: pointer; }
+.cv-lb-arr:hover { background: rgba(255,255,255,.24); }
+.cv-lb-prev { left: 22px; } .cv-lb-next { right: 22px; }
+.cv-lb-n { position: absolute; bottom: 14px; left: 0; right: 0; text-align: center; color: #fff; font-size: 14px; margin: 0; opacity: .8; }
+@media (max-width: 700px) { .cv-lb img { max-width: 100vw; } .cv-lb-arr { width: 42px; height: 42px; font-size: 26px; } .cv-lb-prev { left: 6px; } .cv-lb-next { right: 6px; } }
 .cv-cols { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 60px; align-items: start; }
 .cv-main { padding-top: 40px; }
 .cv-main h1 { font-size: clamp(32px, 3.6vw, 46px); margin: 10px 0 8px; }
@@ -159,9 +190,36 @@
 .cv-pick span { font-size: 15px; }
 .cv-pick .btn { background: var(--accent); color: #fff; border-color: var(--accent); }
 .cv-know { margin: 0; padding-left: 18px; line-height: 1.9; font-size: 14.5px; color: var(--muted); }
-@media (max-width: 960px) { .cv-cols { grid-template-columns: 1fr; gap: 30px; } .cv-side { position: static; margin-top: 0; } .cv-pics { grid-template-columns: 1fr 1fr; grid-template-rows: auto; } .cv-pics img { aspect-ratio: 4 / 3; } .cv-pics img:first-child { grid-column: 1 / -1; } .cv-fac, .cv-cal { grid-template-columns: 1fr; } }
+@media (max-width: 960px) { .cv-cols { grid-template-columns: 1fr; gap: 30px; } .cv-side { position: static; margin-top: 0; } .cv-pics { height: 300px; } .cv-pic:nth-child(n) { width: 86%; } .cv-pics.cv-n1 .cv-pic { width: 100%; } .cv-arr { display: none; } .cv-pics img { aspect-ratio: 4 / 3; } .cv-pics img:first-child { grid-column: 1 / -1; } .cv-fac, .cv-cal { grid-template-columns: 1fr; } }
 </style>
 <script>
+document.addEventListener('DOMContentLoaded', function () {
+  var gal = document.querySelector('[data-cvgal]'), lb = document.querySelector('[data-cvlb]'); if (!gal || !lb) { return; }
+  var strip = gal.querySelector('[data-cvstrip]'), srcs = JSON.parse(lb.querySelector('[data-cvlbsrc]').textContent || '[]');
+  var img = lb.querySelector('[data-cvlbimg]'), num = lb.querySelector('[data-cvlbn]'), at = 0, tx = null, back = null;
+  var arrows = function () {
+    var p = gal.querySelector('.cv-prev'), n = gal.querySelector('.cv-next'); if (!p) { return; }
+    p.disabled = strip.scrollLeft < 8; n.disabled = strip.scrollLeft + strip.clientWidth > strip.scrollWidth - 8;
+  };
+  strip.addEventListener('scroll', arrows, { passive: true }); arrows();
+  gal.querySelectorAll('[data-cvstep]').forEach(function (b) { b.addEventListener('click', function () { strip.scrollBy({ left: +b.dataset.cvstep * strip.clientWidth * 0.62 }); }); });
+  var show = function (i) {
+    at = (i + srcs.length) % srcs.length; img.src = srcs[at]; num.textContent = (at + 1) + ' / ' + srcs.length;
+    [at + 1, at - 1].forEach(function (k) { var pre = new Image(); pre.src = srcs[(k + srcs.length) % srcs.length]; });
+  };
+  var open = function (i) { back = document.activeElement; show(i); lb.hidden = false; document.documentElement.style.overflow = 'hidden'; lb.querySelector('[data-cvlbx]').focus(); };
+  var close = function () { lb.hidden = true; document.documentElement.style.overflow = ''; if (back) { back.focus(); } };
+  gal.querySelectorAll('[data-cvopen]').forEach(function (b) { b.addEventListener('click', function () { open(+b.dataset.cvopen); }); });
+  lb.querySelectorAll('[data-cvlbstep]').forEach(function (b) { b.addEventListener('click', function (e) { e.stopPropagation(); show(at + +b.dataset.cvlbstep); }); });
+  lb.querySelector('[data-cvlbx]').addEventListener('click', close);
+  lb.addEventListener('click', function (e) { if (e.target === lb) { close(); } });
+  document.addEventListener('keydown', function (e) {
+    if (lb.hidden) { return; }
+    if (e.key === 'Escape') { close(); } else if (e.key === 'ArrowRight') { show(at + 1); } else if (e.key === 'ArrowLeft') { show(at - 1); }
+  });
+  lb.addEventListener('touchstart', function (e) { tx = e.touches[0].clientX; }, { passive: true });
+  lb.addEventListener('touchend', function (e) { if (tx === null) { return; } var d = e.changedTouches[0].clientX - tx; tx = null; if (Math.abs(d) > 40) { show(at + (d < 0 ? 1 : -1)); } });
+});
 document.addEventListener('DOMContentLoaded', function () {
   var box = document.querySelector('[data-cvbook]'); if (!box) { return; }
   var LANG = document.documentElement.lang || 'en-GB', month = box.dataset.month, first = month, picked = null, opts = {}, seq = 0, skips = 0;
