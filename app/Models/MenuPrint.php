@@ -33,6 +33,7 @@ class MenuPrint extends Model
         'dmsans' => ['DM Sans (modern sans)', '"DM Sans", "Segoe UI", Helvetica, Arial, sans-serif'],
         'opensans' => ['Open Sans (clean sans)', '"Open Sans", "Segoe UI", Helvetica, Arial, sans-serif'],
         'overlock' => ['Overlock (soft sans)', 'Overlock, "Trebuchet MS", "Segoe UI", sans-serif'],
+        'prompt' => ['Prompt (geometric sans)', 'Prompt, "Segoe UI", Helvetica, Arial, sans-serif'],
     ];
 
     /** Web fonts, loaded only when a design uses them. */
@@ -49,6 +50,7 @@ class MenuPrint extends Model
         'philosopher' => 'Philosopher:wght@400;700',
         'arimo' => 'Arimo:wght@400;500;700',
         'dmsans' => 'DM+Sans:wght@400;500;700',
+        'prompt' => 'Prompt:wght@300;400;500;600',
     ];
 
     /** How the top of the menu is set out. */

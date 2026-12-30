@@ -25,6 +25,7 @@ class SiteBuilder
         'atelier' => ['name' => 'Atelier', 'blurb' => 'White, display capitals, a side rail and round plates', 'bg' => '#ffffff', 'surface' => '#fbf9f9', 'ink' => '#1f1f1f', 'muted' => '#5d5d5d', 'accent' => '#1e1e1e', 'head' => 'philosopher', 'body' => 'arimo', 'radius' => 0, 'hero' => 'round', 'header' => 'side', 'upper' => true, 'watermark' => true, 'footer' => 'dark'],
         'suite' => ['name' => 'Suite', 'blurb' => 'Soft serif over full-screen photos, sand panels', 'bg' => '#ffffff', 'surface' => '#f7f4f0', 'ink' => '#000000', 'muted' => '#5d5d5d', 'accent' => '#000000', 'head' => 'cormorant', 'body' => 'dmsans', 'radius' => 0, 'hero' => 'photo', 'header' => 'overlay', 'panel' => '#e6e0d9', 'tall' => true],
         'salon' => ['name' => 'Salon', 'blurb' => 'Blush and ivory, soft serif, script touches, coral outlines', 'bg' => '#fbf8f6', 'surface' => '#f6ece7', 'ink' => '#2f2724', 'muted' => '#6f625d', 'accent' => '#c96f4f', 'head' => 'cormorant', 'body' => 'dmsans', 'radius' => 0, 'hero' => 'photo', 'script' => true, 'btn_radius' => 0, 'panel' => '#efe1da', 'tall' => true],
+        'cottage' => ['name' => 'Cottage', 'blurb' => 'White and forest green, geometric type, big faint words, icon rows', 'bg' => '#ffffff', 'surface' => '#f8f7f5', 'ink' => '#111111', 'muted' => '#555555', 'accent' => '#345e41', 'head' => 'prompt', 'body' => 'prompt', 'radius' => 0, 'btn_radius' => 0, 'hero' => 'photo', 'caps' => true, 'tall' => true],
         'bold' => ['name' => 'Bold', 'blurb' => 'Your colour, big type', 'bg' => '#ffffff', 'surface' => '#f2f2ef', 'ink' => '#111111', 'muted' => '#555555', 'accent' => 'brand', 'head' => 'montserrat', 'body' => 'helvetica', 'radius' => 0, 'hero' => 'band'],
     ];
 
@@ -60,17 +61,54 @@ class SiteBuilder
         'events' => ['label' => 'What’s on', 'fields' => ['heading', 'text'], 'icon' => 'timeline', 'needs' => 'events'],
         'order' => ['label' => 'Order online', 'fields' => ['kicker', 'heading', 'text', 'style'], 'icon' => 'bag', 'needs' => 'ordering'],
         'vouchers' => ['label' => 'Gift vouchers', 'fields' => ['kicker', 'heading', 'text', 'style'], 'icon' => 'gift', 'needs' => 'vouchers'],
+        'icons' => ['label' => 'Icon row', 'fields' => ['kicker', 'heading', 'text', 'items'], 'icon' => 'grid'],
         'cta' => ['label' => 'Button banner', 'fields' => ['kicker', 'heading', 'text', 'label', 'link', 'photo'], 'icon' => 'flag'],
     ];
 
     /** What each item of a list section holds. */
     public const ITEMS = [
-        'features' => ['photo', 'title', 'text'],
+        'features' => ['icon', 'photo', 'title', 'text'],
+        'icons' => ['icon', 'title'],
         'tabs' => ['title', 'text', 'photo'],
         'cards' => ['photo', 'title', 'text', 'link'],
         'quotes' => ['text', 'title', 'photo'],
         'timetable' => ['title', 'text'],
     ];
+
+    /** Line drawings for icon rows and highlights: key => [name, the drawing (24 × 24)]. Drawn for BookSuite. */
+    public const ICONS = [
+        'cottage' => ['Cottage', '<path d="M3 11l9-7 9 7M5 9.5V20h14V9.5M10 20v-5h4v5M16 6V3.5h2v4"/>'],
+        'house' => ['House', '<path d="M3 12l9-8 9 8M5 10v10h14V10"/><path d="M9 14h2.5v2.5H9zM12.5 14H15v2.5h-2.5z"/>'],
+        'lodge' => ['Lodge or cabin', '<path d="M2 12l10-8 10 8M4 10.5V20h16v-9.5M4 14h16M4 17h16M10 20v-3.5h4V20"/>'],
+        'pod' => ['Pod', '<path d="M3 19c0-6.5 4-11 9-11s9 4.5 9 11zM3 19h18M10 19v-3.5a2 2 0 014 0V19"/>'],
+        'tent' => ['Tent', '<path d="M12 4L3 20h18zM12 4l-3 16M12 4l3 16M2 20h20"/>'],
+        'bed' => ['Bed', '<path d="M3 6v13M3 13h18v6M21 19v-6a3 3 0 00-3-3h-6v3M6.5 12a2 2 0 110-4 2 2 0 010 4z"/>'],
+        'hottub' => ['Hot tub', '<path d="M3 12h18v2a6 6 0 01-6 6H9a6 6 0 01-6-6zM8 9c0-1.2 1-1.6 1-2.8S8 4.8 8 3.8M12 9c0-1.2 1-1.6 1-2.8s-1-1.4-1-2.4M16 9c0-1.2 1-1.6 1-2.8s-1-1.4-1-2.4"/>'],
+        'dog' => ['Dogs welcome', '<ellipse cx="7" cy="9" rx="1.6" ry="2.1"/><ellipse cx="11" cy="6.5" rx="1.6" ry="2.1"/><ellipse cx="15.5" cy="7" rx="1.6" ry="2.1"/><ellipse cx="18.5" cy="11" rx="1.5" ry="2"/><path d="M12.5 11.5c-3 0-6 3.5-6 6 0 2 1.6 2.5 3 2 1.5-.5 2.5-.5 4 0 1.5.5 3 0 3-2 0-2.5-1.5-6-4-6z"/>'],
+        'fire' => ['Wood burner', '<path d="M12 3c1 3 5 5 5 10a5 5 0 01-10 0c0-3 2-4 2-6 1.5 1 2 2 2 3.5 1-1.5 1.5-4.5 1-7.5zM5 21h14"/>'],
+        'wifi' => ['Wi-Fi', '<path d="M2.5 9a14 14 0 0119 0M5.5 12.5a9.5 9.5 0 0113 0M8.5 16a5 5 0 017 0"/><circle cx="12" cy="19.3" r=".9"/>'],
+        'car' => ['Parking', '<path d="M4 16v-4l2-5h12l2 5v4zM4 16v2.5M20 16v2.5M4 12h16"/><circle cx="7.5" cy="14" r=".9"/><circle cx="16.5" cy="14" r=".9"/>'],
+        'tree' => ['Woods', '<path d="M12 3l6 8h-3l4 5H5l4-5H6zM12 16v5"/>'],
+        'mountain' => ['Hills', '<path d="M2 20L9 7l4 7 2-3 7 9zM7.3 10.2l1.7 2 1.6-1.6"/>'],
+        'walk' => ['Walks', '<circle cx="13" cy="4.5" r="1.6"/><path d="M10 21l2-6 3 3v3M12 15l1-5-3 2-1 3.5M13 10l2 3h3M18 8v13"/>'],
+        'bike' => ['Cycling', '<circle cx="6" cy="16" r="3.5"/><circle cx="18" cy="16" r="3.5"/><path d="M6 16l4-7h5l3 7M10 9L9 7H7M15 9l-3 7"/>'],
+        'lake' => ['Lake or river', '<path d="M2 9c2 0 2-1.5 4-1.5S8 9 10 9s2-1.5 4-1.5S16 9 18 9s2-1.5 4-1.5M2 14c2 0 2-1.5 4-1.5S8 14 10 14s2-1.5 4-1.5 2 1.5 4 1.5 2-1.5 4-1.5M2 19c2 0 2-1.5 4-1.5S8 19 10 19s2-1.5 4-1.5 2 1.5 4 1.5 2-1.5 4-1.5"/>'],
+        'bird' => ['Wildlife', '<path d="M3 14c3 0 5.5-2 7-5.5 1 3 3 5 6 5l5-2.5-3 4.5c-2 3-6.5 4.5-10 2.5-1.8-1-3.5-2.5-5-4z"/><circle cx="16.5" cy="10.5" r=".7"/>'],
+        'canoe' => ['Water sports', '<path d="M2 15.5c4 3 16 3 20 0zM6 6l11 11M4.5 4.5l2.5 2.5M16 16l3 3"/>'],
+        'fish' => ['Fishing', '<path d="M3 12c3-4 9-5 13-2l5-3-1.2 5 1.2 5-5-3c-4 3-10 2-13-2z"/><circle cx="15" cy="11" r=".7"/>'],
+        'star' => ['Star', '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>'],
+        'coffee' => ['Breakfast', '<path d="M4 9h13v4.5a5.5 5.5 0 01-5.5 5.5h-2A5.5 5.5 0 014 13.5zM17 10h1.5a2.3 2.3 0 010 4.6H17M8 3c0 1.5 1 1.5 1 3M12 3c0 1.5 1 1.5 1 3"/>'],
+        'key' => ['Self check-in', '<circle cx="8" cy="15" r="4"/><path d="M11 12l8.5-8.5M16 7l2.2 2.2M13.8 9.2l2 2"/>'],
+        'sun' => ['Garden', '<circle cx="12" cy="12" r="4"/><path d="M12 2v2.2M12 19.8V22M2 12h2.2M19.8 12H22M5 5l1.6 1.6M17.4 17.4L19 19M5 19l1.6-1.6M17.4 6.6L19 5"/>'],
+        'pin' => ['Location', '<path d="M12 21s-7-6.5-7-12a7 7 0 0114 0c0 5.5-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/>'],
+    ];
+
+    /** An icon from the set, as an SVG drawn in the text colour. */
+    public static function icon(string $key, int $size = 48): string
+    {
+        $i = self::ICONS[$key] ?? null;
+        return $i ? '<svg class="ico" viewBox="0 0 24 24" width="' . $size . '" height="' . $size . '" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' . $i[1] . '</svg>' : '';
+    }
 
     /** Second looks some sections can take: section type => [value => label]. */
     public const STYLES = [
@@ -166,12 +204,75 @@ class SiteBuilder
     }
 
     /** A full home page in the spirit of a template, with the venue's own details and photos and wording to change. */
+    /** The Cottage template's home page, from the business's own places to stay and photos. */
+    private static function cottageLayout(Restaurant $r, array $pics, \Closure $sec): array
+    {
+        $types = self::stayTypes($r)->get();
+        $typePics = $types->flatMap(fn ($t) => (array) $t->photos)->all();
+        $rp = array_values(array_intersect($typePics, $pics)) ?: $pics;
+        $all = array_values(array_unique(array_merge($rp, $pics)));
+        $pic = fn (int $i) => $all ? $all[$i % count($all)] : '';
+        $icon = ['room' => 'bed', 'apartment' => 'key', 'cottage' => 'cottage', 'house' => 'house', 'lodge' => 'lodge', 'caravan' => 'pod', 'pod' => 'pod', 'tent' => 'tent', 'pitch' => 'tent', 'dorm' => 'bed'];
+        $word = ['room' => ['room', 'rooms'], 'apartment' => ['apartment', 'apartments'], 'cottage' => ['cottage', 'cottages'], 'house' => ['house', 'houses'], 'lodge' => ['lodge', 'lodges'],
+            'caravan' => ['caravan', 'caravans'], 'pod' => ['pod', 'pods'], 'tent' => ['glamping tent', 'glamping tents'], 'pitch' => ['pitch', 'pitches'], 'dorm' => ['bunkhouse', 'bunkhouses']];
+        // One icon for each kind of place, with how many there are; then what every stay has.
+        $row = [];
+        foreach ($types->groupBy('kind') as $k => $list) {
+            $n = $list->count();
+            $row[] = ['icon' => $icon[$k] ?? 'cottage', 'title' => $n . ' ' . __(($word[$k] ?? ['place', 'places'])[$n === 1 ? 0 : 1]), 'text' => '', 'photo' => '', 'link' => ''];
+        }
+        if ($types->contains(fn ($t) => $t->pets)) { $row[] = ['icon' => 'dog', 'title' => __('Dogs welcome'), 'text' => '', 'photo' => '', 'link' => '']; }
+        foreach ([['wifi', __('Free Wi-Fi')], ['car', __('Parking')], ['tree', __('Quiet setting')]] as [$ik, $it]) {
+            if (count($row) < 5) { $row[] = ['icon' => $ik, 'title' => $it, 'text' => '', 'photo' => '', 'link' => '']; }
+        }
+        $cards = $types->take(3)->values()->map(function ($t, $i) use ($pic) {
+            $ph = collect((array) $t->photos)->first() ?: $pic($i);
+            $d = trim((string) preg_replace('/\s+/', ' ', (string) $t->description));
+            $first = $d !== '' ? (preg_match('/^(.{20,140}?[.!?])(\s|$)/u', $d, $m) ? $m[1] : \Illuminate\Support\Str::limit($d, 120)) : '';
+            return ['icon' => '', 'title' => $t->name, 'text' => trim(__('Sleeps :v1', ['v1' => $t->sleeps]) . ($first !== '' ? '. ' . $first : '.')), 'photo' => $ph, 'link' => 'stay'];
+        })->all();
+        $out = [
+            $sec('hero', ['kicker' => __('Welcome to'), 'heading' => $r->name, 'text' => __('Cottages and lodges in a beautiful spot. Choose your dates and see what’s free.'), 'photo' => $rp[0] ?? $pic(0), 'photos' => array_slice($rp, 0, 3), 'buttons' => []]),
+            $sec('stay', ['kicker' => '', 'heading' => '', 'text' => '', 'style' => 'inline']),
+            $sec('icons', ['kicker' => __('Welcome'), 'heading' => __('A place to slow down'), 'text' => __('Tell guests about the place: the setting, the views, how the cottages came to be, and what makes a stay here special.'), 'items' => $row]),
+            $sec('cards', ['kicker' => '', 'heading' => '', 'text' => '', 'items' => $cards]),
+            $sec('features', ['kicker' => __('Explore'), 'heading' => __('Days out from the door, and plenty to do when you get back'), 'items' => [
+                ['icon' => 'walk', 'title' => __('Walks'), 'text' => __('Routes for every pace, from a stroll by the water to a day on the tops.'), 'photo' => '', 'link' => ''],
+                ['icon' => 'lake', 'title' => __('Lakes and rivers'), 'text' => __('Swim, paddle or sit by the water with a flask and a good book.'), 'photo' => '', 'link' => ''],
+                ['icon' => 'bike', 'title' => __('Cycling'), 'text' => __('Quiet lanes and trails, with somewhere safe to keep the bikes.'), 'photo' => '', 'link' => ''],
+                ['icon' => 'bird', 'title' => __('Wildlife'), 'text' => __('Red squirrels, deer and birds of prey, often right outside the window.'), 'photo' => '', 'link' => ''],
+            ]]),
+            $sec('cta', ['kicker' => '', 'heading' => __('Slow mornings, long walks and starry nights'), 'text' => '', 'label' => __('Check availability'), 'link' => 'stay', 'photo' => $pic(3)]),
+            $sec('quotes', ['heading' => '', 'photo' => '', 'style' => 'cards', 'items' => [
+                ['title' => __('Guest name'), 'text' => __('Paste a few words a guest wrote about their stay.'), 'photo' => '', 'link' => ''],
+                ['title' => __('Guest name'), 'text' => __('Another guest’s words, with their permission.'), 'photo' => '', 'link' => ''],
+                ['title' => __('Guest name'), 'text' => __('And one more: what they loved most.'), 'photo' => '', 'link' => ''],
+            ]]),
+            $sec('rooms', ['kicker' => __('Stay'), 'heading' => __('Choose your place to stay'), 'text' => __('Each one is different. Choose your dates to see what’s free and the price for your stay.'), 'count' => 6]),
+        ];
+        if (self::has($r, 'packages')) {
+            $out[] = $sec('packages', ['kicker' => __('Breaks'), 'heading' => __('Short breaks'), 'text' => __('Everything in one price. Choose a break, then your dates.'), 'count' => 3]);
+        }
+        if ($r->allows('vouchers')) {
+            $out[] = $sec('vouchers', ['kicker' => __('Gifts'), 'heading' => __('Give a stay'), 'text' => __('A gift voucher for a stay, sent by email.'), 'style' => 'row']);
+        }
+        $out[] = $sec('gallery', ['kicker' => '', 'heading' => '', 'photos' => array_slice($all, 0, 5), 'layout' => 'strip']);
+        $out[] = $sec('contact', ['heading' => __('Find us'), 'text' => '', 'map' => true, 'photo' => '']);
+        return $out;
+    }
+
     public static function layout(Restaurant $r, string $template): array
     {
         $pics = array_column(self::library($r), 'path');
         $pic = fn (int $i) => $pics ? $pics[$i % count($pics)] : '';
         $sec = fn (string $type, array $extra = []) => ['id' => self::id(), 'type' => $type, 'on' => true] + $extra;
         $book = $r->takesTables();
+        // The Cottage template: holiday cottages, lodges and cabins. A tall photo with the booking bar over its foot,
+        // a welcome with an icon for each kind of place, three of them, things to do, a photo banner, guests' words,
+        // every place to book, and a strip of photos.
+        if ($template === 'cottage' && self::has($r, 'stays')) {
+            return self::cottageLayout($r, $pics, $sec);
+        }
         // A place to stay: Suite with rooms (a hotel), or any template for a business with stays and no tables
         // (holiday cottages, lodges, glamping). Rooms first, then the spa and leisure; food only when it serves food.
         if (self::has($r, 'stays') && ($template === 'suite' || ! $book)) {
@@ -520,6 +621,7 @@ class SiteBuilder
                         'layout' => ($s['layout'] ?? '') === 'strip' ? 'strip' : 'grid',
                         'style' => isset(self::STYLES[$type][$s['style'] ?? '']) ? $s['style'] : array_key_first(self::STYLES[$type] ?? ['' => '']),
                         'items' => array_values(array_map(fn ($it) => [
+                            'icon' => isset(self::ICONS[$it['icon'] ?? '']) ? $it['icon'] : '',
                             'title' => $str($it['title'] ?? '', 80),
                             'text' => $str($it['text'] ?? '', 600),
                             'photo' => $photo($it['photo'] ?? ''),

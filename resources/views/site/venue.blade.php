@@ -420,6 +420,59 @@ p { margin: 0 0 1em; }
 .t-suite .hero-photo .btn { background: #fff; color: #000; border-color: #fff; }
 .t-suite .btn, .upper .btn { text-transform: uppercase; letter-spacing: .14em; font-size: 12px; padding: 14px 28px; }
 .t-suite h2 { font-weight: 400; }
+
+/* Cottage: white and forest green, Prompt, large faint words behind headings, icon rows, the booking bar over the photo. */
+.icons-row { display: flex; flex-wrap: wrap; justify-content: center; margin-top: 44px; }
+.icons-row > div { flex: 1 1 150px; max-width: 230px; padding: 4px 18px 6px; text-align: center; border-left: 1px solid var(--line); }
+.icons-row > div:first-child { border-left: 0; }
+.icons-row .ico { color: var(--accent); margin: 0 auto 12px; display: block; }
+.icons-row b { display: block; font-size: 13.5px; font-weight: 500; text-transform: uppercase; letter-spacing: .06em; }
+.feats.has-icons .ico { color: var(--accent); display: block; margin: 0 auto 14px; }
+.t-cottage { font-weight: 300; font-size: 16px; }
+.t-cottage h1, .t-cottage h2, .t-cottage h3, .t-cottage b, .t-cottage strong { font-weight: 500; letter-spacing: 0; }
+.t-cottage h2 { font-size: clamp(28px, 3.2vw, 40px); }
+.t-cottage .btn { text-transform: uppercase; letter-spacing: .06em; font-size: 13px; font-weight: 600; padding: 16px 30px; }
+.t-cottage .sh .btn { padding: 12px 22px; }
+.t-cottage .sec { padding: clamp(70px, 9vw, 120px) 0; }
+.t-cottage .sec-head { position: relative; margin: 0 auto 40px; text-align: center; max-width: 680px; }
+.t-cottage .sec-head h2, .t-cottage .sec-head p { position: relative; z-index: 1; }
+.t-cottage .sec-head .kicker { position: absolute; left: 50%; top: -.62em; transform: translateX(-50%); margin: 0; font-family: var(--head); font-size: clamp(72px, 10vw, 140px); font-weight: 600; line-height: 1; letter-spacing: 0; text-transform: none; color: var(--ink); opacity: .045; white-space: nowrap; pointer-events: none; z-index: 0; }
+.t-cottage .hero-photo .wrap { text-align: center; padding-bottom: 150px; }
+.t-cottage .hero-photo .wrap > div { margin: 0 auto; max-width: 860px; }
+.t-cottage .hero-photo .lead { margin: 0 auto; }
+.t-cottage .hero-photo h1 { font-weight: 500; }
+.t-cottage .hero-photo .kicker { letter-spacing: .2em; }
+.t-cottage .hero-photo + .sec { padding: 0; background: transparent; position: relative; z-index: 3; }
+.t-cottage .hero-photo + .sec .wrap { margin-top: -66px; background: #fff; padding: 26px 30px; box-shadow: 0 14px 40px rgba(0,0,0,.09); max-width: 1000px; }
+.t-cottage .hero-photo + .sec .sec-head { display: none; }
+.t-cottage .staybar .btn { background: transparent; color: var(--ink); border: 1px solid var(--ink); }
+.t-cottage .staybar .btn:hover { background: var(--accent); color: #fff; border-color: var(--accent); }
+.t-cottage .cards { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 26px; }
+.t-cottage .cardx { text-align: center; }
+.t-cottage .cardx img { aspect-ratio: 4 / 5; margin-bottom: 22px; }
+.t-cottage .cardx b { font-size: 24px; }
+.t-cottage .icons-sec + .sec { padding-top: 0; }
+.t-cottage .sec .wrap:has(> .feats.has-icons) { display: grid; grid-template-columns: 5fr 7fr; gap: 70px; align-items: start; }
+.t-cottage .sec .wrap:has(> .feats.has-icons) > .sec-head { text-align: right; margin: 90px 0 0; position: sticky; top: 120px; }
+.t-cottage .sec .wrap:has(> .feats.has-icons) > .sec-head .kicker { left: auto; right: 0; transform: none; }
+.t-cottage .feats.has-icons { grid-template-columns: 1fr 1fr; gap: 56px 44px; text-align: left; }
+.t-cottage .feats.has-icons > div:nth-child(even) { margin-top: 90px; }
+.t-cottage .feats.has-icons .ico { margin: 0 0 18px; width: 86px; height: 86px; stroke-width: 1.1; }
+.t-cottage .feats.has-icons b { font-size: 24px; margin-bottom: 10px; }
+.t-cottage .banner.photo { padding: clamp(110px, 15vw, 190px) 0; }
+.t-cottage .banner.photo h2 { color: #fff; font-size: clamp(34px, 4.6vw, 58px); max-width: 820px; margin: 0 auto 26px; }
+.t-cottage .banner .btn { background: var(--accent); color: #fff; border-color: var(--accent); }
+.t-cottage .qcards .qwrap { background: var(--bg); color: var(--ink); }
+.t-cottage .qcards .qc::before { content: "★★★★★"; display: block; letter-spacing: .3em; font-size: 15px; margin-bottom: 14px; color: var(--ink); }
+.t-cottage .strip { gap: 0; }
+@media (max-width: 860px) {
+  .t-cottage .sec .wrap:has(> .feats.has-icons) { grid-template-columns: 1fr; gap: 30px; }
+  .t-cottage .sec .wrap:has(> .feats.has-icons) > .sec-head { text-align: center; margin: 0 auto; position: static; }
+  .t-cottage .sec .wrap:has(> .feats.has-icons) > .sec-head .kicker { left: 50%; right: auto; transform: translateX(-50%); }
+  .t-cottage .feats.has-icons > div:nth-child(even) { margin-top: 0; }
+  .t-cottage .hero-photo + .sec .wrap { margin-top: -40px; padding: 20px; }
+  .icons-row > div { flex-basis: 45%; border-left: 0; margin-bottom: 20px; }
+}
 /* Words beside round photos (Atelier) */
 .hero-round { position: relative; overflow: hidden; min-height: min(92vh, 820px); display: flex; align-items: center; }
 .hero-round .wrap { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: center; position: relative; z-index: 1; }
@@ -942,10 +995,16 @@ body.bp-open { overflow: hidden; }
         @if ($photo)<div class="pic"><img src="{{ $photo }}" alt="" loading="lazy"></div>@endif
       </div></section>
       @break
+    @case('icons')
+      <section class="sec{{ $cls }} icons-sec" id="{{ $s['id'] }}"><div class="wrap">
+        @if ($s['heading'] !== '' || $s['kicker'] !== '' || $s['text'] !== '')<div class="sec-head">{!! $kick($s) !!}@if ($s['heading'] !== '')<h2>{{ $s['heading'] }}</h2>@endif @if ($s['text'] !== '')<p>{{ $s['text'] }}</p>@endif</div>@endif
+        @if ($s['items'])<div class="icons-row">@foreach ($s['items'] as $it)<div>{!! SB::icon($it['icon'] ?: 'star', 64) !!}<b>{{ $it['title'] }}</b></div>@endforeach</div>@endif
+      </div></section>
+      @break
     @case('features')
       <section class="sec{{ $cls }}" id="{{ $s['id'] }}"><div class="wrap">
         @if ($s['heading'] !== '' || $s['kicker'] !== '')<div class="sec-head">{!! $kick($s) !!}@if ($s['heading'] !== '')<h2>{{ $s['heading'] }}</h2>@endif</div>@endif
-        <div class="feats">@foreach ($s['items'] as $it)<div>@if ($it['photo'])<img src="{{ SB::photoUrl($it['photo']) }}" alt="" loading="lazy">@endif<b>{{ $it['title'] }}</b>@if ($it['text'] !== '')<p>{{ $it['text'] }}</p>@endif</div>@endforeach</div>
+        <div @class(['feats', 'has-icons' => collect($s['items'])->contains(fn ($x) => ($x['icon'] ?? '') !== '')])>@foreach ($s['items'] as $it)<div>@if (($it['icon'] ?? '') !== ''){!! SB::icon($it['icon'], 72) !!}@elseif ($it['photo'])<img src="{{ SB::photoUrl($it['photo']) }}" alt="" loading="lazy">@endif<b>{{ $it['title'] }}</b>@if ($it['text'] !== '')<p>{{ $it['text'] }}</p>@endif</div>@endforeach</div>
       </div></section>
       @break
     @case('tabs')

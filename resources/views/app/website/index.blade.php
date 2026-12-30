@@ -17,7 +17,7 @@
     'saveFail' => __('That didn’t save. Check your connection and try again.'), 'uploading' => __('Uploading…'), 'linkPage' => __('Opens'),
     'ownPage' => __('A page you build'), 'pageTitle' => __('Name in the menu'), 'webAddress' => __('Web address'), 'close' => __('Close'),
     'useBrand' => __('Template colour'), 'removePhoto' => __('Delete photo'), 'confirmPhoto' => __('Delete this photo from your website photos?'),
-    'published' => __('Published'), 'items' => __('Items'), 'addItem' => __('Add an item'), 'title' => __('Title'), 'itemText' => __('Words'),
+    'published' => __('Published'), 'items' => __('Items'), 'addItem' => __('Add an item'), 'icon' => __('Icon'), 'title' => __('Title'), 'itemText' => __('Words'),
     'name' => __('Name'), 'quote' => __('What they said'), 'quoteHint' => __('Use real words from guests, with their permission.'), 'layoutGrid' => __('Grid'), 'layoutStrip' => __('Strip, edge to edge'),
     'layout' => __('Layout'), 'slides' => __('More photos (a slideshow)'), 'drag' => __('Drag to move'), 'dropHere' => __('Drop here'), 'paletteHint' => __('Drag a section into the page, or click to add it at the end.'),
     'confirmLayout' => __('Replace the sections on your home page with this template’s layout? Your other pages stay as they are.'), 'sigPhoto' => __('Signature image (optional)'), 'sigName' => __('Name, written as a signature'), 'otherUrl' => __('Another web address…'), 'pagesGroup' => __('Your pages'), 'bsGroup' => __('BookSuite pages'),
@@ -243,7 +243,7 @@
 
 <script>
 (function () {
-  var site = @json($draft), types = @json($types), L = @json($L), btnNames = @json($buttons), itemDefs = @json(SB::ITEMS), styles = @json(collect(SB::STYLES)->map(fn ($o) => collect($o)->map(fn ($l) => __($l))));
+  var site = @json($draft), types = @json($types), L = @json($L), btnNames = @json($buttons), itemDefs = @json(SB::ITEMS), iconNames = @json(collect(SB::ICONS)->map(fn ($i) => __($i[0]))), styles = @json(collect(SB::STYLES)->map(fn ($o) => collect($o)->map(fn ($l) => __($l))));
   var lib = @json($library), pickedOwn = @json(array_values((array) $r->setting('site_photos')));
   var urls = { layout: @json(route('app.website.layout', $r)), save: @json(route('app.website.save', $r)), photo: @json(route('app.website.photo', $r)), delPhoto: @json(route('app.website.photo.remove', $r)) };
   var csrf = document.querySelector('meta[name="csrf-token"]') ? document.querySelector('meta[name="csrf-token"]').content : document.querySelector('#wb-prev-form [name=_token]').value;
@@ -392,7 +392,7 @@
     if (itemDefs[type]) s.items = [blankItem(), blankItem(), blankItem()];
     return s;
   }
-  function blankItem() { return { title: '', text: '', photo: '', link: '' }; }
+  function blankItem() { return { icon: '', title: '', text: '', photo: '', link: '' }; }
 
   /* Drag and drop: rows carry what they are; a list shows a line where they will land. */
   var drag = null, dropLine = h('div', { class: 'wb-drop' });
@@ -467,6 +467,10 @@
             u ? h('span', { class: 'wb-thumbs', style: 'margin:0' }, [h('span', {}, [h('img', { src: u, alt: '', style: 'width:44px;height:44px' }), h('button', { type: 'button', 'aria-label': L.remove, onclick: function () { it.photo = ''; renderPage(); changed(true); } }, ['×'])])]) : null,
             h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onclick: function () { pick(false, it.photo ? [it.photo] : [], function (ps) { it.photo = ps[0] || ''; renderPage(); changed(true); }); } }, [L.choose]),
           ]));
+        } else if (f === 'icon') {
+          var isel = h('select', { onchange: function () { it.icon = this.value; changed(true); } }, [h('option', { value: '', text: '— ' + L.icon })].concat(
+            Object.keys(iconNames).map(function (k3) { return h('option', { value: k3, selected: it.icon === k3 || null, text: iconNames[k3] }); })));
+          card.appendChild(h('label', { class: 'field' }, [h('span', { text: L.icon }), isel]));
         } else if (f === 'link') {
           var sel = h('select', { onchange: function () { it.link = this.value; changed(true); } }, [h('option', { value: '', text: '— ' + L.link })].concat(
             site.pages.filter(function (pg) { return !pg.link; }).map(function (pg) { return h('option', { value: '/' + pg.slug, selected: it.link === '/' + pg.slug || null, text: pg.title }); }),
