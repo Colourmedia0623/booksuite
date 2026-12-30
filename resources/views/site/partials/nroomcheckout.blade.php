@@ -47,7 +47,7 @@
       @endforeach
     </div>
     <div class="rc-foot">
-      <a class="btn line" href="{{ $rcBack }}?{{ http_build_query(['arrival' => $rcItems[0]['arrival']->format('Y-m-d'), 'nights' => (int) $rcItems[0]['d']['nights'], 'adults' => (int) $rcItems[0]['d']['adults'], 'children' => (int) ($rcItems[0]['d']['children'] ?? 0)]) }}">{{ __('+ Add another room') }}</a>
+      @unless ($r->selfCatering())<a class="btn line" href="{{ $rcBack }}?{{ http_build_query(['arrival' => $rcItems[0]['arrival']->format('Y-m-d'), 'nights' => (int) $rcItems[0]['d']['nights'], 'adults' => (int) $rcItems[0]['d']['adults'], 'children' => (int) ($rcItems[0]['d']['children'] ?? 0)]) }}">{{ __('+ Add another room') }}</a>@endunless
       <p class="rc-total">{{ __('Total') }} <b>{{ $rcMoney($rcTotal) }}</b></p>
     </div>
 
@@ -66,7 +66,7 @@
     <label class="mform-check"><input type="checkbox" name="news" value="1" @checked(old('news'))> <span>{{ __('Send me news and offers by email. I can unsubscribe at any time.') }}</span></label>
     <label class="mform-check"><input type="checkbox" name="terms" value="1" required> <span>{{ __('I agree to the booking terms.') }}@if ($r->termsUrl()) <a href="{{ $r->termsUrl() }}" target="_blank" rel="noopener">{{ __('Read them') }}</a>@endif</span></label>
     <p class="nstep-small">{{ __('If there’s anything to pay now, you’ll pay securely on the next page.') }}</p>
-    <button class="btn" type="submit">{{ count($rcItems) === 1 ? __('Book this :v1', ['v1' => $rcOne($rcItems[0])]) : __('Book these :v1', ['v1' => $rcUs]) }}</button>
+    <button class="btn" type="submit">{{ count($rcItems) === 1 && $r->selfCatering() ? __('Book this property') : (count($rcItems) === 1 ? __('Book this :v1', ['v1' => $rcOne($rcItems[0])]) : __('Book these :v1', ['v1' => $rcUs])) }}</button>
     @if ($rcFake)<p class="mform-demo" hidden>{{ __('This is a demo, so nothing was booked.') }}</p>@endif
   </form>
   @php

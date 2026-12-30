@@ -140,11 +140,11 @@ class VenueSiteController extends Controller
 
     /** Demo businesses that show off each template, best fit first. */
     /** Demo businesses found by their address (made after the others). */
-    public const DEMO_SLUGS = ['salon' => 'wren-rose-hair', 'home' => 'hollin-farmhouse', 'wellness' => 'still-water-beauty', 'takeaway' => 'stokehold-pizza'];
+    public const DEMO_SLUGS = ['salon' => 'wren-rose-hair', 'home' => 'hollin-farmhouse', 'wellness' => 'still-water-beauty', 'takeaway' => 'stokehold-pizza', 'bakery' => 'larkrise-bakery'];
 
     public const DEMO_VENUES = [
         'fresh' => [17, 8, 16], 'bistro' => [17, 8, 16], 'garden' => [8, 16, 17], 'night' => [17, 8, 16], 'kitchen' => [57, 8, 17, 16],
-        'studio' => [17, 8, 16], 'atelier' => [17, 8, 16], 'suite' => [8, 16, 17], 'bold' => [16, 17, 8], 'salon' => [8, 17, 16], 'cottage' => [16, 8], 'home' => [16], 'wellness' => [58], 'takeaway' => [17],
+        'studio' => [17, 8, 16], 'atelier' => [17, 8, 16], 'suite' => [8, 16, 17], 'bold' => [16, 17, 8], 'salon' => [8, 17, 16], 'cottage' => [16, 8], 'home' => [16], 'wellness' => [58], 'takeaway' => [17], 'bakery' => [17],
     ];
 
     /** The demo business for a template: the first on its list with enough photos already in BookSuite to show it off. */
@@ -240,7 +240,9 @@ class VenueSiteController extends Controller
         $kinds = $hotel ? SiteBuilder::stayTypes($r)->pluck('kind')->unique()->values()->all() : [];
         $stayLabel = $template === 'home' ? 'Availability' : (count($kinds) === 1 && ($kinds[0] ?? '') !== 'room' ? (\App\Models\StayType::GROUPS[$kinds[0]] ?? 'Rooms') : ($r->takesTables() ? 'Rooms' : 'Places to stay'));
         // A salon (all appointments): book, the shop, gift vouchers, contact; the header button books.
-        if ($template === 'takeaway' && ! $hotel && SiteBuilder::has($r, 'ordering')) {
+        if ($template === 'bakery' && ! $hotel) {
+            $keys = ['menu' => 'Café menu', 'shop' => 'Shop', 'vouchers' => 'Gift vouchers', 'contact' => 'Contact'];
+        } elseif ($template === 'takeaway' && ! $hotel && SiteBuilder::has($r, 'ordering')) {
             $keys = ['menu' => 'Menu', 'order' => 'Order online', 'vouchers' => 'Gift vouchers', 'contact' => 'Contact'];
         } elseif ($template === 'wellness' && ! $hotel && SiteBuilder::has($r, 'leisure')) {
             $keys = ['spa' => 'Treatments', 'vouchers' => 'Gift vouchers', 'contact' => 'Contact'];

@@ -28,6 +28,7 @@ class SiteBuilder
         'cottage' => ['name' => 'Cottage', 'blurb' => 'White and forest green, geometric type, big faint words, icon rows', 'bg' => '#ffffff', 'surface' => '#f8f7f5', 'ink' => '#111111', 'muted' => '#555555', 'accent' => '#345e41', 'head' => 'prompt', 'body' => 'prompt', 'radius' => 0, 'btn_radius' => 0, 'hero' => 'photo', 'tall' => true],
         'home' => ['name' => 'Holiday home', 'blurb' => 'One place to stay: the home page is the house, with its photos, calendar and booking', 'bg' => '#ffffff', 'surface' => '#f8f7f5', 'ink' => '#111111', 'muted' => '#555555', 'accent' => '#345e41', 'head' => 'prompt', 'body' => 'prompt', 'radius' => 0, 'btn_radius' => 0, 'hero' => 'photo', 'tall' => true],
         'wellness' => ['name' => 'Wellness', 'blurb' => 'Beauty and spa: soft blue and blush, fine serif, spaced capitals, offset photo blocks', 'bg' => '#ffffff', 'surface' => '#f6f7f7', 'ink' => '#405861', 'muted' => '#7b8285', 'accent' => '#4f8199', 'head' => 'cormorant', 'body' => 'opensans', 'ui' => 'worksans', 'radius' => 0, 'btn_radius' => 0, 'hero' => 'photo', 'panel' => '#f4e4dd', 'tint' => '#dcecf3', 'tall' => true],
+        'bakery' => ['name' => 'Bakery & café', 'blurb' => 'Warm tan and white, bold serif, zigzag edges and line-drawn cakes; a shop, a café to book and gift vouchers', 'bg' => '#ffffff', 'surface' => '#f8f8f8', 'ink' => '#262626', 'muted' => '#7e7e7e', 'accent' => '#c19b77', 'head' => 'cormorant', 'body' => 'cabin', 'radius' => 0, 'btn_radius' => 0, 'hero' => 'photo', 'tall' => true, 'topbar' => true],
         'takeaway' => ['name' => 'Takeaway', 'blurb' => 'Order online: red header with food icons, tall condensed type, dish cards that add straight to the basket', 'bg' => '#ffffff', 'surface' => '#f3eee4', 'ink' => '#2d2b2d', 'muted' => '#666666', 'accent' => '#c00a27', 'head' => 'yanone', 'body' => 'opensans', 'radius' => 0, 'btn_radius' => 999, 'hero' => 'photo', 'footer' => 'dark', 'go' => '#6ea42f'],
         'bold' => ['name' => 'Bold', 'blurb' => 'Your colour, big type', 'bg' => '#ffffff', 'surface' => '#f2f2ef', 'ink' => '#111111', 'muted' => '#555555', 'accent' => 'brand', 'head' => 'montserrat', 'body' => 'helvetica', 'radius' => 0, 'hero' => 'band'],
     ];
@@ -226,6 +227,8 @@ class SiteBuilder
         'bird' => ['Wildlife', '<path d="M3 14c3 0 5.5-2 7-5.5 1 3 3 5 6 5l5-2.5-3 4.5c-2 3-6.5 4.5-10 2.5-1.8-1-3.5-2.5-5-4z"/><circle cx="16.5" cy="10.5" r=".7"/>'],
         'canoe' => ['Water sports', '<path d="M2 15.5c4 3 16 3 20 0zM6 6l11 11M4.5 4.5l2.5 2.5M16 16l3 3"/>'],
         'fish' => ['Fishing', '<path d="M3 12c3-4 9-5 13-2l5-3-1.2 5 1.2 5-5-3c-4 3-10 2-13-2z"/><circle cx="15" cy="11" r=".7"/>'],
+        'cake' => ['Cakes', '<path d="M4 21V13h16v8zM3 21h18"/><path d="M4 16c1.3 1.3 2.7 1.3 4 0 1.3 1.3 2.7 1.3 4 0 1.3 1.3 2.7 1.3 4 0 1.3 1.3 2.7 1.3 4 0"/><path d="M8 13V10M12 13V10M16 13V10M8 7.5c.8-.8.8-1.7 0-2.5-.8.8-.8 1.7 0 2.5zM12 7.5c.8-.8.8-1.7 0-2.5-.8.8-.8 1.7 0 2.5zM16 7.5c.8-.8.8-1.7 0-2.5-.8.8-.8 1.7 0 2.5z"/>'],
+        'wheat' => ['Bread', '<path d="M12 22V8"/><path d="M12 8c-2-1-3-3-2.5-5 2 .5 3 2.5 2.5 5zM12 8c2-1 3-3 2.5-5-2 .5-3 2.5-2.5 5zM12 13c-2-1-4-1-5.5-3 2-.5 4 0 5.5 3zM12 13c2-1 4-1 5.5-3-2-.5-4 0-5.5 3zM12 18c-2-1-4-1-5.5-3 2-.5 4 0 5.5 3zM12 18c2-1 4-1 5.5-3-2-.5-4 0-5.5 3z"/>'],
         'pizza' => ['Pizza', '<path d="M12 21L3.5 6.5a14 14 0 0 1 17 0z"/><path d="M5 9a11 11 0 0 1 14 0"/><circle cx="10" cy="11.5" r="1.2"/><circle cx="14" cy="13" r="1.2"/><circle cx="12" cy="16.5" r="1"/>'],
         'burger' => ['Burgers', '<path d="M4 10a8 5 0 0 1 16 0z"/><path d="M3 13h18M4 16h16v1.5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M3.5 13c1.5 1.3 3 1.3 4.2 0 1.3 1.3 2.8 1.3 4.3 0 1.4 1.3 2.9 1.3 4.3 0 1.2 1.3 2.7 1.3 4.2 0"/>'],
         'fries' => ['Fries', '<path d="M5 10h14l-2 11H7z"/><path d="M7 10V4l2 1v5M10.5 10V3l2 1v6M14 10V4l2 1v5"/>'],
@@ -523,6 +526,47 @@ class SiteBuilder
     }
 
     /** The journal's pages: an index of articles, and one page for each. */
+    /**
+     * The Bakery & café template: a dark welcome photo with a zigzag edge, the bakery's story, the shop's products
+     * as photos with a white label, the café on a full-width photo, what's on the café menu, four reasons to visit,
+     * a strip of photos, book a table, gift vouchers, opening times and how to find it.
+     */
+    public static function bakeryLayout(Restaurant $r, array $pics, callable $sec): array
+    {
+        $by = fn (string $word, int $i) => collect($pics)->first(fn ($p) => str_contains($p, $word)) ?? ($pics ? $pics[$i % count($pics)] : '');
+        $hero = array_values(array_filter((array) $r->setting('hero_photos'), fn ($p) => in_array($p, $pics, true))) ?: array_slice($pics, 0, 3);
+        $shop = self::has($r, 'shop');
+        $book = $r->takesTables();
+        $out = [
+            $sec('hero', ['kicker' => __('Fresh every morning'), 'heading' => $r->name, 'text' => __('Bread, cakes and pastries baked by hand, with a café to sit and enjoy them.'), 'photo' => $hero[0] ?? '', 'photos' => $hero, 'video' => '', 'buttons' => array_values(array_filter([$book ? 'book' : null, $shop ? 'shop' : 'menu']))]),
+            $sec('feature', ['kicker' => __('Our bakery'), 'heading' => __('Baked by hand, before sunrise'), 'text' => __("Tell customers how you bake: the flour, the long proves, the people.\n\nA few lines about what makes your bread and cakes worth the trip."), 'photo' => $by('bread-rack', 1), 'side' => 'right', 'label' => $shop ? __('Visit the shop') : __('See the menu'), 'link' => $shop ? 'shop' : 'menu']),
+            $sec('text', ['kicker' => __('Made for you'), 'heading' => __('Bread · Cakes · Coffee'), 'text' => __('Celebration cakes to order, loaves to take home and a seat by the window.')]),
+        ];
+        if ($shop) {
+            $out[] = $sec('products', ['kicker' => __('From the shop'), 'heading' => __('Take something home'), 'text' => __('Order online, then collect from the counter.'), 'count' => 8]);
+        }
+        $out[] = $sec('cta', ['kicker' => __('The café'), 'heading' => __('Stay for breakfast, lunch or cake'), 'text' => __('Fresh coffee, toasties and the day’s bakes at the table.'), 'label' => $book ? __('Book a table') : __('See the menu'), 'link' => $book ? 'book' : 'menu', 'photo' => $by('banner-cafe', 2), 'video' => '']);
+        if ($r->menus()->where('visible', true)->where('kind', '!=', 'products')->exists()) {
+            $out[] = $sec('menu', ['kicker' => __('In the café'), 'heading' => __('What’s on the menu'), 'text' => '', 'count' => 6, 'photos' => []]);
+        }
+        $out[] = $sec('features', ['kicker' => '', 'heading' => '', 'items' => [
+            ['icon' => 'wheat', 'title' => __('Slow-proved bread'), 'text' => __('Sourdough rested overnight for flavour and a crisp crust.'), 'photo' => ''],
+            ['icon' => 'cake', 'title' => __('Cakes to order'), 'text' => __('Birthdays, weddings and Friday afternoons.'), 'photo' => ''],
+            ['icon' => 'coffee', 'title' => __('Good coffee'), 'text' => __('Roasted nearby, made with care.'), 'photo' => ''],
+            ['icon' => 'gift', 'title' => __('Gifts'), 'text' => __('Hampers, cake boxes and gift vouchers.'), 'photo' => ''],
+        ]]);
+        $out[] = $sec('gallery', ['kicker' => '', 'heading' => '', 'photos' => array_values(array_filter([$by('scene-cupcakes', 3), $by('scene-cake', 4), $by('scene-coffee', 5)])), 'layout' => 'grid']);
+        if ($book) {
+            $out[] = $sec('booking', ['kicker' => __('Book a table'), 'heading' => __('Join us in the café'), 'text' => __('Choose a day and time, and we’ll keep your table.'), 'photo' => '', 'style' => 'inline']);
+        }
+        if ($r->allows('vouchers')) {
+            $out[] = $sec('vouchers', ['kicker' => __('A lovely present'), 'heading' => __('Gift vouchers'), 'text' => __('For the café, the shop or a celebration cake, sent by email.'), 'style' => 'row', 'video' => '']);
+        }
+        $out[] = $sec('hours', ['heading' => __('Opening times'), 'lines' => self::hoursLines($r), 'photo' => '']);
+        $out[] = $sec('contact', ['heading' => __('Find us'), 'text' => '', 'map' => true, 'photo' => '']);
+        return $out;
+    }
+
     /** A line icon for part of a menu, from its name: pizzas, burgers, drinks… */
     public static function menuIcon(string $name): string
     {
@@ -555,7 +599,7 @@ class SiteBuilder
                 ['title' => __('Order online'), 'text' => __('Pay now or when you collect.'), 'photo' => $by('promo-wide', 3), 'link' => 'order'],
             ]]),
             $sec('dishes', ['kicker' => '', 'heading' => __('Our favourites'), 'text' => '', 'count' => 6, 'style' => 'tabs']),
-            $sec('cta', ['kicker' => $delivers ? __('Free delivery with') : __('Every day'), 'heading' => __('Pizza of the day'), 'text' => __("£9.99 each\nMargherita, Garden or Hot honey, 12 inch"), 'label' => __('Order now'), 'link' => 'order', 'photo' => $by('band-dark', 4), 'video' => '']),
+            $sec('cta', ['kicker' => $delivers ? __('Free delivery with') : __('Every day'), 'heading' => __('Pizza of the day'), 'text' => __("£9.99 each\n\nMargherita, Garden or Hot honey, 12 inch"), 'label' => __('Order now'), 'link' => 'order', 'photo' => $by('band-dark', 4), 'video' => '']),
             $sec('dishes', ['kicker' => '', 'heading' => __('Goes well with'), 'text' => '', 'count' => 4, 'style' => 'sides']),
             $sec('feature', ['kicker' => __('Chef’s pick'), 'heading' => __('Wild mushroom'), 'text' => __('Garlic mushrooms, red onion, peppers and mozzarella on a slow-proved base.'), 'photo' => $by('band-cream', 5), 'side' => 'right', 'label' => __('Order now'), 'link' => 'order']),
             $sec('features', ['kicker' => '', 'heading' => '', 'items' => [
@@ -729,6 +773,10 @@ class SiteBuilder
         }
         if ($template === 'cottage' && self::has($r, 'stays')) {
             return self::cottageLayout($r, $pics, $sec);
+        }
+        // Bakery & café: any business; its shop, café tables and gift vouchers when it has them.
+        if ($template === 'bakery' && ! self::has($r, 'stays')) {
+            return self::bakeryLayout($r, $pics, $sec);
         }
         // Takeaway: a business that takes orders online (collection or delivery).
         if ($template === 'takeaway' && self::has($r, 'ordering')) {

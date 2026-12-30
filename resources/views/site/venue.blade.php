@@ -511,11 +511,75 @@ p { margin: 0 0 1em; }
 /* Footer: dark, centred. */
 .t-takeaway .sf.dark { background: #2c2c2c; }
 .t-takeaway .sf.dark b { font-family: var(--head); font-size: 54px; text-transform: none; letter-spacing: 0; font-weight: 700; }
-.t-takeaway .sf.dark span + span::before { content: "|"; color: var(--accent); margin-right: 14px; }
-.t-takeaway .sf.dark .wrap > span { display: inline; margin: 0 8px; }
+.t-takeaway .sf.dark .wrap > span + span::before { content: "|"; color: var(--accent); }
 .t-takeaway .sec-head h2 { position: relative; padding-bottom: 14px; }
 .t-takeaway .sec-head h2::after { content: ""; position: absolute; left: 50%; bottom: 0; width: 64px; height: 3px; margin-left: -32px; background: var(--accent); }
 .t-takeaway .sec-head { text-align: center; margin-left: auto; margin-right: auto; }
+.dsh-tabs { display: block; }
+.dsh-tabs .tabs-list { flex-direction: row; border-right: 0; padding-right: 0; }
+.dsh-tabs .tab.on { display: block; }
+.sh-phone { white-space: nowrap; }
+@media (max-width: 1320px) { .sh-phone { display: none; } }
+.promo:nth-child(2) small, .promo:nth-child(3) small { display: none; }
+.promo:nth-child(2) b, .promo:nth-child(3) b { font-size: clamp(28px, 2.8vw, 46px); }
+.promo:nth-child(2) i, .promo:nth-child(3) i { font-size: 17px; padding: 6px 14px; }
+.t-takeaway .sf.dark .wrap { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px 0; }
+.t-takeaway .sf.dark .wrap > b, .t-takeaway .sf.dark .wrap > p, .t-takeaway .sf.dark .wrap > div, .t-takeaway .sf.dark .sf-base { flex-basis: 100%; text-align: center; }
+.t-takeaway .sf.dark .wrap > span { margin: 0 14px; }
+.t-takeaway .sf.dark .wrap > span + span::before { margin-right: 14px; margin-left: -14px; }
+/* Bakery & café: a thin strip above a white header, bold serif, warm tan, zigzag edges, line-drawn cakes. */
+.sh-strip { background: #262626; color: rgba(255,255,255,.85); font-size: 11.5px; text-transform: uppercase; letter-spacing: .16em; }
+.sh-strip .wrap { display: flex; justify-content: space-between; gap: 18px; flex-wrap: wrap; padding: 8px 0; }
+.sh-strip span { display: flex; gap: 18px; flex-wrap: wrap; align-items: center; }
+.sh-strip a { color: inherit; text-decoration: none; }
+.sh-strip a:hover { color: #fff; }
+.t-bakery { letter-spacing: .02em; }
+.t-bakery h1, .t-bakery h2, .t-bakery h3 { font-weight: 700; letter-spacing: 0; color: var(--ink); }
+.t-bakery h2 { font-size: clamp(36px, 4.2vw, 56px); line-height: 1.08; }
+.t-bakery .kicker { font-size: 11.5px; letter-spacing: .2em; font-weight: 500; color: var(--accent); }
+.t-bakery .btn { text-transform: uppercase; letter-spacing: .16em; font-size: 12px; font-weight: 500; padding: 15px 28px; }
+.t-bakery .btn.line { background: transparent; color: var(--accent); border-color: var(--accent); }
+.t-bakery .sh-brand { font-family: var(--head); text-transform: uppercase; letter-spacing: .08em; font-size: 24px; font-weight: 600; }
+.t-bakery .sh nav a { text-transform: uppercase; letter-spacing: .16em; font-size: 12px; opacity: 1; color: var(--ink); }
+.t-bakery .sh nav a.on, .t-bakery .sh nav a:hover { color: var(--accent); border-bottom-color: transparent; }
+.t-bakery .sec { position: relative; padding: clamp(70px, 8vw, 110px) 0; }
+.t-bakery .sec.alt { background: var(--surface); }
+/* Zigzag along the foot of the welcome photo and the café banner; a soft scallop at the top of grey sections. */
+.t-bakery .hero-photo::before, .t-bakery .banner.photo::before { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 12px; z-index: 3; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='12'%3E%3Cpath d='M0 12 L8 2 L16 12Z' fill='%23ffffff'/%3E%3C/svg%3E") repeat-x bottom left / 16px 12px; }
+.t-bakery .sec.alt::before { content: ""; position: absolute; left: 0; right: 0; top: -9px; height: 10px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='10'%3E%3Ccircle cx='10' cy='10' r='10' fill='%23f8f8f8'/%3E%3C/svg%3E") repeat-x top left / 20px 10px; }
+.t-bakery .hero-photo::after { background: rgba(28, 20, 14, .5); }
+.t-bakery .hero-photo .wrap > div { max-width: 640px; }
+.t-bakery .hero-photo h1 { font-size: clamp(56px, 8vw, 110px); line-height: .95; color: #fff; margin: 10px 0 16px; }
+.t-bakery .hero-photo .kicker { color: #fff; opacity: .9; }
+.t-bakery .hero-photo .btn.line { color: #fff; border-color: #fff; }
+/* Faint line-drawn cake and cutlery behind the bakery's story and the four reasons. */
+.t-bakery .feature, .t-bakery .feats { position: relative; }
+.t-bakery .feature { background: var(--bg); overflow: hidden; }
+.t-bakery .feature::after { content: ""; position: absolute; right: 3%; top: 30px; width: 300px; height: 260px; pointer-events: none; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 260' fill='none' stroke='%23ece6df' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M30 120h240v110H30z'/%3E%3Cpath d='M30 150c20 30 40 30 60 0s40 30 60 0 40 30 60 0 40 30 60 0'/%3E%3Cpath d='M60 120V90h180v30M90 90V70M150 90V60M210 90V70'/%3E%3Cpath d='M150 60c-8-10-8-20 0-30 8 10 8 20 0 30z'/%3E%3C/svg%3E") no-repeat center / contain; }
+.t-bakery .feature .split { position: relative; z-index: 1; }
+.t-bakery .feature .split .pic { aspect-ratio: 4 / 4.4; }
+.t-bakery .sec:has(.feats)::after { content: ""; position: absolute; left: 2%; bottom: 20px; width: 160px; height: 280px; pointer-events: none; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 280' fill='none' stroke='%23ece6df' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M30 20v60c0 15 20 15 20 0V20M40 20v260M40 90v190'/%3E%3Cpath d='M120 20c-20 10-20 70 0 80v180'/%3E%3C/svg%3E") no-repeat center / contain; }
+.t-bakery .prose h2 { font-size: clamp(44px, 6vw, 80px); }
+.t-bakery .feats.has-icons .ico { color: var(--accent); stroke-width: 1.1; }
+.t-bakery .feats b { font-family: var(--head); font-size: 24px; font-weight: 700; }
+/* Shop products: the photo fills the card, the name and price on a white label at its foot. */
+.t-bakery .pr-grid { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 26px; }
+.t-bakery .pr-card { position: relative; display: block; overflow: hidden; }
+.t-bakery .pr-card img, .t-bakery .pr-card .pr-noimg { aspect-ratio: 1; }
+.t-bakery .pr-card:hover img { transform: scale(1.04); }
+.t-bakery .pr-card b { position: absolute; left: 10%; right: 10%; bottom: 46px; background: #fff; margin: 0; padding: 14px 10px 4px; font-size: 21px; font-weight: 700; }
+.t-bakery .pr-card span { position: absolute; left: 10%; right: 10%; bottom: 18px; background: #fff; padding: 0 10px 12px; color: var(--ink); font-size: 14px; }
+.t-bakery .banner.photo { padding: clamp(110px, 14vw, 190px) 0; }
+.t-bakery .banner.photo::after { background: rgba(28, 20, 14, .45); }
+.t-bakery .banner.photo h2 { color: #fff; font-size: clamp(40px, 5vw, 68px); }
+.t-bakery .banner.photo .kicker { color: #fff; }
+.t-bakery .banner.photo .btn { background: var(--accent); color: #fff; border-color: var(--accent); }
+.t-bakery .gallery { grid-template-columns: repeat(3, 1fr); }
+.t-bakery .dish b { font-family: var(--head); font-size: 22px; }
+.t-bakery .sf { background: #262626; color: rgba(255,255,255,.7); border-top: 0; }
+.t-bakery .sf b { color: #fff; }
+.t-bakery .sf a:hover { color: #fff; }
+.t-bakery .sf-base { border-color: rgba(255,255,255,.12); }
 /* Price cards (Cards, second look): name, a big price, what's included, a button; the middle one of three stands out. */
 .pcards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 28px; margin-top: 40px; }
 .pcard { background: var(--bg); border: 1px solid var(--line); padding: 46px 34px 40px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 8px; }
@@ -901,6 +965,12 @@ body.bp-open { overflow: hidden; }
   @if ($cta && ($u = $go($cta[0])))<a class="rail-book" href="{{ $u }}">{{ $cta[1] }}</a>@endif
 </aside>
 <div class="navover" id="navover" hidden><nav aria-label="{{ $r->name }}">@foreach ($navPages as $np)<a href="{{ $pageHref($np) }}" @if ($preview && empty($np['link'])) data-page="{{ $np['slug'] }}" @endif>{{ $np['title'] }}</a>@endforeach</nav></div>
+@endif
+@if (! empty($t['topbar']))
+<div class="sh-strip"><div class="wrap">
+  <span>@if ($r->town){{ $r->town }}@endif @if ($r->phone)<a href="tel:{{ preg_replace('/[^\d+]/', '', $r->phone) }}">{{ $r->phone }}</a>@endif @if ($r->email)<a href="mailto:{{ $r->email }}">{{ $r->email }}</a>@endif</span>
+  <span>@foreach (['instagram' => 'Instagram', 'facebook' => 'Facebook', 'tiktok' => 'TikTok'] as $sk => $sl)@if (! empty($site['social'][$sk]))<a href="{{ $site['social'][$sk] }}" target="_blank" rel="noopener">{{ $sl }}</a>@endif @endforeach @if ($vu = $bookingUrl('vouchers'))<a href="{{ $vu }}">{{ __('Gift vouchers') }}</a>@endif</span>
+</div></div>
 @endif
 <header @class(['sh', 'bar' => $barHead, 'over' => $overHero, 'gone' => $rail]) id="top">
   <div class="wrap">

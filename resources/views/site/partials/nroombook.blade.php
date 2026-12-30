@@ -132,11 +132,20 @@
         <button class="btn" type="submit" name="go" value="checkout" @disabled($rbQuote && ! empty($rbQuote['problem']))>{{ __('Save changes') }}</button>
         <a class="btn line" href="{{ ($bookingUrl('stay') ?? '#') }}?basket=1">{{ __('Cancel') }}</a>
       @else
+        @if ($r->selfCatering())
+        {{-- Holiday lets: one property at a time. --}}
+        <button class="btn" type="submit" name="go" value="checkout" @disabled($rbQuote && ! empty($rbQuote['problem']))>{{ __('Book this property') }}</button>
+        @else
         <button class="btn" type="submit" name="go" value="checkout" @disabled($rbQuote && ! empty($rbQuote['problem']))>{{ $rbBasket->isNotEmpty() ? __('Book these :v1', ['v1' => $rbUs]) : __('Book this :v1', ['v1' => $rbW]) }}</button>
         <button class="btn line" type="submit" name="go" value="more" @disabled($rbQuote && ! empty($rbQuote['problem']))>{{ __('+ Add another :v1', ['v1' => $rbU]) }}</button>
+        @endif
       @endif
     </div>
+    @if ($r->selfCatering())
+    <p class="nstep-small">{{ __('Next you’ll check your stay, add your details and pay.') }}</p>
+    @else
     <p class="nstep-small">{{ __('Next you’ll see every :v1 in your booking, add a name for each, then your details.', ['v1' => $rbU]) }}</p>
+    @endif
   </form>
 </div>
 <style>
