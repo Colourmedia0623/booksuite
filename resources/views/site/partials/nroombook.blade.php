@@ -10,6 +10,7 @@
   $rbEdit = request()->filled('edit') && isset($rbList[(int) request('edit')]) ? (int) request('edit') : null;
   $rbPrev = $rbEdit !== null ? $rbList[$rbEdit] : [];
   $rbType = \App\Support\SiteBuilder::stayTypes($r)->find((int) request('type'));
+  $rbW = \App\Support\SiteBuilder::kindWord($rbType?->kind ?? 'room'); $rbWs = \App\Support\SiteBuilder::kindWord($rbType?->kind ?? 'room', true); $rbU = \App\Support\SiteBuilder::unitWord($r); $rbUs = \App\Support\SiteBuilder::unitWord($r, true);
   $rbArr = null;
   try { $rbArr = \Carbon\CarbonImmutable::createFromFormat('!Y-m-d', (string) request('arrival'), 'UTC'); } catch (\Throwable) { $rbArr = null; }
   $rbNights = max(1, min(30, (int) request('nights', 2)));
@@ -46,14 +47,14 @@
   $rbMoney = fn (int $p) => preg_replace('/\.00$/', '', \App\Models\Booking::money($p));
 @endphp
 @if (! $rbType || ! $rbArr)
-  <p class="mform-ok">{{ __('Choose your dates and a room first.') }} <a href="{{ $rbBack }}">{{ __('See the rooms') }}</a></p>
+  <p class="mform-ok">{{ __('Choose your dates and a :v1 first.', ['v1' => $rbU]) }} <a href="{{ $rbBack }}">{{ __('See the :v1', ['v1' => $rbUs]) }}</a></p>
 @else
 <div class="nstep rb-page">
   @if ($rbBasket->isNotEmpty())
     <div class="nr-basket rb-already">
       <span class="nb-lbl">{{ __('Already in this booking') }}</span>
       @foreach ($rbBasket as $line)<p style="margin:0"><b>{{ $line }}</b></p>@endforeach
-      <p class="nstep-small" style="margin:0">{{ __('This room will be added to them.') }}</p>
+      <p class="nstep-small" style="margin:0">{{ __('This :v1 will be added to them.', ['v1' => $rbW]) }}</p>
     </div>
   @endif
   <div class="nstep-sum rb-sum">
@@ -65,7 +66,7 @@
     </div>
     @if ($rbEdit !== null)
       @php $rbAll = \App\Support\SiteBuilder::stayTypes($r)->get(); @endphp
-      <label class="rb-switch"><span class="nb-lbl">{{ __('Room') }}</span><select data-rbswitch>@foreach ($rbAll as $t)<option value="{{ $t->id }}" @selected($t->id === $rbType->id)>{{ $t->name }}</option>@endforeach</select></label>
+      <label class="rb-switch"><span class="nb-lbl">{{ ucfirst($rbU) }}</span><select data-rbswitch>@foreach ($rbAll as $t)<option value="{{ $t->id }}" @selected($t->id === $rbType->id)>{{ $t->name }}</option>@endforeach</select></label>
     @else
       <a class="btn line" href="{{ $rbBack }}">{{ __('Change') }}</a>
     @endif
@@ -131,11 +132,11 @@
         <button class="btn" type="submit" name="go" value="checkout" @disabled($rbQuote && ! empty($rbQuote['problem']))>{{ __('Save changes') }}</button>
         <a class="btn line" href="{{ ($bookingUrl('stay') ?? '#') }}?basket=1">{{ __('Cancel') }}</a>
       @else
-        <button class="btn" type="submit" name="go" value="checkout" @disabled($rbQuote && ! empty($rbQuote['problem']))>{{ $rbBasket->isNotEmpty() ? __('Book these rooms') : __('Book this room') }}</button>
-        <button class="btn line" type="submit" name="go" value="more" @disabled($rbQuote && ! empty($rbQuote['problem']))>{{ __('+ Add another room') }}</button>
+        <button class="btn" type="submit" name="go" value="checkout" @disabled($rbQuote && ! empty($rbQuote['problem']))>{{ $rbBasket->isNotEmpty() ? __('Book these :v1', ['v1' => $rbUs]) : __('Book this :v1', ['v1' => $rbW]) }}</button>
+        <button class="btn line" type="submit" name="go" value="more" @disabled($rbQuote && ! empty($rbQuote['problem']))>{{ __('+ Add another :v1', ['v1' => $rbU]) }}</button>
       @endif
     </div>
-    <p class="nstep-small">{{ __('Next you’ll see every room in your booking, add a name for each, then your details.') }}</p>
+    <p class="nstep-small">{{ __('Next you’ll see every :v1 in your booking, add a name for each, then your details.', ['v1' => $rbU]) }}</p>
   </form>
 </div>
 <style>

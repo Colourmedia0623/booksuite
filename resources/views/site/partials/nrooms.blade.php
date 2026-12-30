@@ -61,7 +61,7 @@
   </div>
   @include('site.partials.nfilters', ['fxAll' => $rmAll, 'fxF' => $rmF, 'fxBase' => $fxBase, 'fxAction' => $rmPage])
 @endif
-@if ($rmPkg)<p class="nr-for"><b>{{ __('Package: :v1', ['v1' => $rmPkg->name]) }}</b> · {{ $rmArr ? __('Choose a room to book it with the package.') : __('Choose your dates to see the price.') }}@if ($rmPkg->min_nights > 1) {{ __('Stays of :v1 nights or more.', ['v1' => $rmPkg->min_nights]) }}@endif · <a href="{{ $rmPage }}">{{ __('Rooms without the package') }}</a></p>@endif
+@if ($rmPkg)<p class="nr-for"><b>{{ __('Package: :v1', ['v1' => $rmPkg->name]) }}</b> · {{ $rmArr ? __('Choose a :v1 to book it with the package.', ['v1' => \App\Support\SiteBuilder::unitWord($r)]) : __('Choose your dates to see the price.') }}@if ($rmPkg->min_nights > 1) {{ __('Stays of :v1 nights or more.', ['v1' => $rmPkg->min_nights]) }}@endif · <a href="{{ $rmPage }}">{{ __('Rooms without the package') }}</a></p>@endif
 @php
   // Rooms already chosen for this booking (BookSuite's basket, up to six rooms), shown above the cards.
   $rmBasket = collect((array) session('stay_basket.' . $r->id, []))->map(function ($b, $i) use ($r) {
@@ -73,11 +73,11 @@
 @if ($rmBasket->isNotEmpty() && ! $preview)
   <div class="nr-basket">
     <span class="nb-lbl">{{ __('Your booking so far') }}</span>
-    @if (request('added'))<p class="nstep-small">{{ __('Added. Choose another room below, or check out.') }}</p>@endif
+    @if (request('added'))<p class="nstep-small">{{ __('Added. Choose another :v1 below, or check out.', ['v1' => \App\Support\SiteBuilder::unitWord($r)]) }}</p>@endif
     @foreach ($rmBasket as $b)
       <form method="post" action="{{ $demo ? route('site.template', [$demo, \App\Support\SiteBuilder::bookingSlug('stay')]) : $rmPage }}" class="nr-bline">@csrf<input type="hidden" name="basket_remove" value="{{ $b['i'] }}"><span><b>{{ $b['name'] }}</b> · {{ $b['when'] }}</span><button class="btn line" type="submit">{{ __('Remove') }}</button></form>
     @endforeach
-    <a class="btn" href="{{ $rmPage }}?basket=1">{{ __('Check out with :v1', ['v1' => $rmBasket->count() === 1 ? __('1 room') : __(':v1 rooms', ['v1' => $rmBasket->count()])]) }}</a>
+    <a class="btn" href="{{ $rmPage }}?basket=1">{{ __('Check out with :v1', ['v1' => $rmBasket->count() . ' ' . \App\Support\SiteBuilder::unitWord($r, $rmBasket->count() !== 1)]) }}</a>
   </div>
 @endif
 @if ($rmArr)<p class="nr-for">{{ __(':v1 to :v2 · :v3', ['v1' => $rmArr->translatedFormat('D j M'), 'v2' => $rmArr->addDays($rmNights)->translatedFormat('D j M Y'), 'v3' => ($rmAdults + $rmKids) . ' ' . (($rmAdults + $rmKids) === 1 ? __('guest') : __('guests'))]) }}</p>@endif

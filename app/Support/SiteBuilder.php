@@ -79,6 +79,22 @@ class SiteBuilder
         'timetable' => ['title', 'text'],
     ];
 
+    /** What a place to stay is called: its kind ("cottage", "lodges"), or for the business as a whole ("room", "property"). */
+    public const KIND_WORDS = ['room' => ['room', 'rooms'], 'apartment' => ['apartment', 'apartments'], 'cottage' => ['cottage', 'cottages'], 'house' => ['house', 'houses'], 'lodge' => ['lodge', 'lodges'],
+        'caravan' => ['caravan', 'caravans'], 'pod' => ['pod', 'pods'], 'tent' => ['glamping tent', 'glamping tents'], 'pitch' => ['pitch', 'pitches'], 'dorm' => ['bunkhouse', 'bunkhouses']];
+
+    public static function kindWord(?string $kind, bool $many = false): string
+    {
+        return __((self::KIND_WORDS[$kind ?? ''] ?? ['property', 'properties'])[$many ? 1 : 0]);
+    }
+
+    /** For the business: rooms for a hotel, the one kind when there is one, otherwise "property". */
+    public static function unitWord(Restaurant $r, bool $many = false): string
+    {
+        $kinds = self::stayTypes($r)->pluck('kind')->unique()->values()->all();
+        return count($kinds) === 1 ? self::kindWord($kinds[0], $many) : ($r->takesTables() && in_array('room', $kinds, true) ? self::kindWord('room', $many) : __($many ? 'properties' : 'property'));
+    }
+
     /** What a photo tile can open the places page with: "dogs", "k:<kind>" or "f:<facility>" => name. */
     public static function stayFilters(): array
     {
@@ -651,7 +667,7 @@ class SiteBuilder
         } elseif ($key === 'stay' && request('basket')) {
             $step = ['type' => 'roomcheckout', 'kicker' => '', 'heading' => __('Check out'), 'text' => ''];
         } elseif ($key === 'stay' && (int) request('type') && preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) request('arrival'))) {
-            $step = ['type' => 'roombook', 'kicker' => '', 'heading' => __('Book your room'), 'text' => ''];
+            $step = ['type' => 'roombook', 'kicker' => '', 'heading' => __('Book your :v1', ['v1' => self::kindWord(self::stayTypes($r)->find((int) request('type'))?->kind ?? 'room')]), 'text' => ''];
         } elseif ($key === 'packages' && (int) request('pkg')) {
             $step = ['type' => 'packageview', 'kicker' => '', 'heading' => '', 'text' => ''];
         } elseif ($key === 'spa' && request('checkout')) {
@@ -674,7 +690,7 @@ class SiteBuilder
                 ['type' => 'hours', 'heading' => __('Opening times'), 'lines' => self::hoursLines($r)],
             ],
             'book' => ['type' => 'booking', 'kicker' => '', 'heading' => __('Book a table'), 'text' => __('Choose a day and time, and we’ll see you soon.'), 'style' => 'inline'],
-            'stay' => ['type' => 'rooms', 'kicker' => '', 'heading' => self::placesWord($r), 'text' => __('Choose your dates to see the rooms that are free, and the price for your stay.')],
+            'stay' => ['type' => 'rooms', 'kicker' => '', 'heading' => self::placesWord($r), 'text' => __('Choose your dates to see the :v1 that are free, and the price for your stay.', ['v1' => self::unitWord($r, true)])],
             'spa' => self::salonOnly($r) ? ['type' => 'spa', 'kicker' => '', 'heading' => __('Book an appointment'), 'text' => __('Choose a service to see the free times. Book one, or several together.')]
                 : ['type' => 'spa', 'kicker' => '', 'heading' => __('Spa and leisure'), 'text' => __('Treatments, sessions and facilities. Choose one to see the free times and book.')],
             'menu' => ['type' => 'fullmenu', 'kicker' => '', 'heading' => __('Our menu'), 'text' => __('Vegan, vegetarian and gluten-free marked, with every allergen.')],

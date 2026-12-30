@@ -439,7 +439,9 @@ p { margin: 0 0 1em; }
 .ndd-list > a b { font-weight: 600; } .ndd-list > a small { color: var(--muted); font-size: 12.5px; }
 .ndd-list > a:hover b { color: var(--accent); }
 .ndd-list { box-shadow: 0 16px 40px rgba(0,0,0,.14); padding-top: 0; margin-top: 14px; }
-.ndd-mega { position: fixed; left: 0; right: 0; top: auto; transform: none; padding-top: 18px; }
+.ndd:has(.ndd-mega) { position: static; }
+.ndd-mega { position: absolute; left: 0; right: 0; top: 100%; transform: none; padding-top: 0; }
+.ndd-mega > .wrap { margin: 0 auto; }
 .ndd-mega > .wrap { padding: 28px 32px; text-transform: none; letter-spacing: 0; }
 .ndd-mega a { text-transform: none !important; letter-spacing: 0 !important; border: 0 !important; }
 .sh.fold .ndd { display: block; } .sh.fold .ndd-pop { display: none; }
@@ -819,7 +821,7 @@ body.bp-open { overflow: hidden; }
       <section class="sec{{ $cls }}" id="{{ $s['id'] }}"><div class="wrap">
         <div class="sec-head">{!! $kick($s) !!}@if ($s['heading'] !== '')<h2>{{ $s['heading'] }}</h2>@endif @if ($s['text'] !== '')<p>{{ $s['text'] }}</p>@endif</div>
         @include('site.partials.nrooms', ['limit' => ! empty($page['booking']) ? null : ($s['count'] ?? 3)])
-        @if (empty($page['booking']) && ($ru = $bookingUrl('stay')))<div class="btns" style="margin-top:26px"><a class="btn line" href="{{ $ru }}">{{ __('See all rooms and prices') }}</a></div>@endif
+        @if (empty($page['booking']) && ($ru = $bookingUrl('stay')))<div class="btns" style="margin-top:26px"><a class="btn line" href="{{ $ru }}">{{ __('See all :v1 and prices', ['v1' => SB::unitWord($r, true)]) }}</a></div>@endif
       </div></section>
       @break
     @case('roombook')

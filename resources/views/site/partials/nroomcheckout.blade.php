@@ -4,6 +4,8 @@
 --}}
 @php
   $rcItems = app(\App\Http\Controllers\Public\StayController::class)->siteBasket($r);
+  $rcU = \App\Support\SiteBuilder::unitWord($r); $rcUs = \App\Support\SiteBuilder::unitWord($r, true);
+  $rcOne = fn ($it) => \App\Support\SiteBuilder::kindWord($it['type']->kind ?? 'room');
   $rcBack = $bookingUrl('stay') ?? '#';
   $rcRemove = $demo ? route('site.template', [$demo, \App\Support\SiteBuilder::bookingSlug('stay')]) : \App\Support\SiteBuilder::pageUrl($r, \App\Support\SiteBuilder::bookingSlug('stay'), $onHost);
   $rcFake = $demo || $preview;
@@ -12,7 +14,7 @@
 @endphp
 @if (session('basket_gone'))<p class="mform-err" role="alert">{{ session('basket_gone') }}</p>@endif
 @if (! $rcItems)
-  <p class="mform-ok">{{ __('Nothing in your booking yet.') }} <a href="{{ $rcBack }}">{{ __('Choose a room') }}</a></p>
+  <p class="mform-ok">{{ __('Nothing in your booking yet.') }} <a href="{{ $rcBack }}">{{ __('Choose a :v1', ['v1' => $rcU]) }}</a></p>
 @else
 <div class="nstep rc-page"><div class="rc-layout">
   <form id="rc-form" class="mform" method="post" action="{{ $rcFake ? '#' : \App\Support\SiteBuilder::pageUrl($r, $page['slug'], $onHost) }}" @if ($rcFake) onsubmit="event.preventDefault();this.querySelector('.mform-demo').hidden=false" @endif>
@@ -20,20 +22,20 @@
     <input type="hidden" name="checkout_basket" value="1">
     @if ($errors->any())<p class="mform-err" role="alert">{{ $errors->first() }}</p>@endif
 
-    <h3 class="rc-h">{{ count($rcItems) === 1 ? __('Your room') : __('Your :v1 rooms', ['v1' => count($rcItems)]) }}</h3>
+    <h3 class="rc-h">{{ count($rcItems) === 1 ? __('Your :v1', ['v1' => $rcOne($rcItems[0])]) : __('Your :v1 :v2', ['v1' => count($rcItems), 'v2' => $rcUs]) }}</h3>
     <div class="rc-rooms">
       @foreach ($rcItems as $i => $it)
         @php $t = $it['type']; $pic = collect((array) $t->photos)->first(); $g = (int) $it['d']['adults'] + (int) ($it['d']['children'] ?? 0); @endphp
         <div class="rc-room">
           @if ($pic)<img src="{{ \App\Support\SiteBuilder::photoUrl($pic) }}" alt="">@endif
           <div class="rc-in">
-            <span class="nb-lbl">{{ __('Room :v1', ['v1' => $i + 1]) }}</span>
+            <span class="nb-lbl">{{ ucfirst($rcOne($it ?? $rcItems[$i])) . ' ' . ($i + 1) }}</span>
             <b>{{ $t->name }}</b>@if ($it['package'] ?? null)<span class="nstep-small">{{ __('Package: :v1', ['v1' => $it['package']->name]) }}</span>@endif
             <span class="nstep-small">{{ $it['arrival']->translatedFormat('D j M') }} – {{ $it['departure']->translatedFormat('D j M Y') }} · {{ (int) $it['d']['nights'] === 1 ? __('1 night') : __(':v1 nights', ['v1' => (int) $it['d']['nights']]) }} · {{ $g }} {{ $g === 1 ? __('guest') : __('guests') }}</span>
             @php $xs = collect($it['quote']['extras'] ?? [])->filter(fn ($x) => ($x['pence'] ?? 0) != 0); @endphp
             @if ($xs->isNotEmpty())<span class="nstep-small">{{ $xs->map(fn ($x) => ($x['qty'] ?? 1) > 1 ? $x['qty'] . ' × ' . $x['name'] : $x['name'])->implode(' · ') }}</span>@endif
             @php $rcPk = $it['package'] ?? null; $rcCh = $rcPk && $rcPk->treatments_each > 0 ? $rcPk->treatmentChoices() : collect(); @endphp
-            <label class="rc-name"><span>{{ $rcCh->isNotEmpty() ? __('Main guest') : __('Name of the guest staying in this room') }}</span><input name="room_names[{{ $i }}]" maxlength="120" value="{{ old('room_names.' . $i, $it['d']['staying_name'] ?? '') }}" placeholder="{{ $i === 0 ? __('e.g. you, or the lead guest') : __('e.g. the lead guest in this room') }}"></label>
+            <label class="rc-name"><span>{{ $rcCh->isNotEmpty() ? __('Main guest') : __('Name of the guest staying in this :v1', ['v1' => $rcOne($rcItems[$i])]) }}</span><input name="room_names[{{ $i }}]" maxlength="120" value="{{ old('room_names.' . $i, $it['d']['staying_name'] ?? '') }}" placeholder="{{ $i === 0 ? __('e.g. you, or the lead guest') : __('e.g. the lead guest in this room') }}"></label>
             @include('partials.stay-guests', ['i' => $i, 'rcPk' => $rcPk, 'rcCh' => $rcCh, 'g' => $g])
           </div>
           <div class="rc-side">
@@ -64,7 +66,7 @@
     <label class="mform-check"><input type="checkbox" name="news" value="1" @checked(old('news'))> <span>{{ __('Send me news and offers by email. I can unsubscribe at any time.') }}</span></label>
     <label class="mform-check"><input type="checkbox" name="terms" value="1" required> <span>{{ __('I agree to the booking terms.') }}@if ($r->termsUrl()) <a href="{{ $r->termsUrl() }}" target="_blank" rel="noopener">{{ __('Read them') }}</a>@endif</span></label>
     <p class="nstep-small">{{ __('If there’s anything to pay now, you’ll pay securely on the next page.') }}</p>
-    <button class="btn" type="submit">{{ count($rcItems) === 1 ? __('Book this room') : __('Book these rooms') }}</button>
+    <button class="btn" type="submit">{{ count($rcItems) === 1 ? __('Book this :v1', ['v1' => $rcOne($rcItems[0])]) : __('Book these :v1', ['v1' => $rcUs]) }}</button>
     @if ($rcFake)<p class="mform-demo" hidden>{{ __('This is a demo, so nothing was booked.') }}</p>@endif
   </form>
   @php
@@ -87,7 +89,7 @@
         <div><span>{{ __('Check-in') }}</span><b>{{ $rcDate($rcFirst) }}</b><small>{{ __('From :v1', ['v1' => $r->setting('stays_checkin') ?: '15:00']) }}</small></div>
         <div><span>{{ __('Check-out') }}</span><b>{{ $rcDate($rcLast) }}</b><small>{{ __('Until :v1', ['v1' => $r->setting('stays_checkout') ?: '11:00']) }}</small></div>
         <div><span>{{ __('Guests') }}</span><b>{{ $rcGuests }} {{ $rcGuests === 1 ? __('person') : __('people') }}</b></div>
-        <div><span>{{ count($rcItems) === 1 ? __('Room') : __('Rooms') }}</span>@foreach (collect($rcItems)->groupBy(fn ($it) => $it['type']->name) as $nm => $grp)<b>{{ $grp->count() > 1 ? $grp->count() . ' × ' : '' }}{{ $nm }}</b>@endforeach</div>
+        <div><span>{{ ucfirst(count($rcItems) === 1 ? $rcOne($rcItems[0]) : $rcUs) }}</span>@foreach (collect($rcItems)->groupBy(fn ($it) => $it['type']->name) as $nm => $grp)<b>{{ $grp->count() > 1 ? $grp->count() . ' × ' : '' }}{{ $nm }}</b>@endforeach</div>
       </div>
       <a class="rc-change" href="{{ $rcBack }}">{{ __('Change your booking') }}</a>
     </div>
