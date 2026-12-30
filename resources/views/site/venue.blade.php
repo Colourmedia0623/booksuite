@@ -493,7 +493,7 @@ p { margin: 0 0 1em; }
 .t-takeaway .tabs-list button { font-family: var(--head); }
 /* The deal banner: dark photo, words in the middle. */
 .t-takeaway .banner.photo { background: #2c2c2c; padding: clamp(70px, 9vw, 120px) 0; }
-.t-takeaway .banner.photo::after { background: rgba(0,0,0,.18); }
+.t-takeaway .banner.photo::after { background: rgba(20, 8, 8, .55); }
 .t-takeaway .banner.photo h2 { color: #fff; font-size: clamp(56px, 7vw, 96px); text-transform: uppercase; line-height: .9; }
 .t-takeaway .banner.photo .kicker { color: #fff; font-size: 24px; }
 .t-takeaway .banner.photo .lead p:first-child { font-family: var(--head); font-size: 64px; line-height: 1; font-weight: 700; color: #fff; margin: 6px 0; }

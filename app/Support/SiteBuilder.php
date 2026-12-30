@@ -599,7 +599,7 @@ class SiteBuilder
                 ['title' => __('Order online'), 'text' => __('Pay now or when you collect.'), 'photo' => $by('promo-wide', 3), 'link' => 'order'],
             ]]),
             $sec('dishes', ['kicker' => '', 'heading' => __('Our favourites'), 'text' => '', 'count' => 6, 'style' => 'tabs']),
-            $sec('cta', ['kicker' => $delivers ? __('Free delivery with') : __('Every day'), 'heading' => __('Pizza of the day'), 'text' => __("£9.99 each\n\nMargherita, Garden or Hot honey, 12 inch"), 'label' => __('Order now'), 'link' => 'order', 'photo' => $by('band-dark', 4), 'video' => '']),
+            $sec('cta', ['kicker' => $delivers ? __('Free delivery with') : __('Every day'), 'heading' => __('Pizza of the day'), 'text' => __("£9.99 each\n\nMargherita, Garden or Hot honey, 12 inch"), 'label' => __('Order now'), 'link' => 'order', 'photo' => collect($pics)->first(fn ($p) => str_contains($p, 'band-stock')) ?? $by('band-dark', 4), 'video' => '']),
             $sec('dishes', ['kicker' => '', 'heading' => __('Goes well with'), 'text' => '', 'count' => 4, 'style' => 'sides']),
             $sec('feature', ['kicker' => __('Chef’s pick'), 'heading' => __('Wild mushroom'), 'text' => __('Garlic mushrooms, red onion, peppers and mozzarella on a slow-proved base.'), 'photo' => $by('band-cream', 5), 'side' => 'right', 'label' => __('Order now'), 'link' => 'order']),
             $sec('features', ['kicker' => '', 'heading' => '', 'items' => [

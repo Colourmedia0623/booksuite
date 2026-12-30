@@ -14,9 +14,12 @@ foreach ($order as $id) {
     $disk->put($to, file_get_contents($f));
     $paths[] = $to;
 }
+$band = 'site/' . $r->id . '/band-stock-244352425.webp';
+$disk->put($band, file_get_contents(__DIR__ . '/stock/band-stock-244352425.webp'));
+$paths2 = array_merge($paths, [$band]);
 $s = $r->settings ?? [];
 $s['hero_photos'] = $paths;
-$s['site_photos'] = array_values(array_unique(array_merge($paths, (array) ($s['site_photos'] ?? []))));
+$s['site_photos'] = array_values(array_unique(array_merge($paths2, (array) ($s['site_photos'] ?? []))));
 $r->settings = $s;
 $r->save();
 echo 'takeaway hero: ' . implode(', ', $paths) . "\n";
