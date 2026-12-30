@@ -24,7 +24,7 @@ class BotCheck
 
     /** Paths never checked: payment and message webhooks, devices, signed one-click links, the chat widget (it runs on
      * venues' own websites, where this check can't), the token itself. */
-    public const SKIP = '#^(stripe/|hooks/|ses/|sms/|k/|u/|welcome/|_bt$|api/)#';
+    public const SKIP = '#^(stripe/|hooks/|ses/|sms/|k/|u/|welcome/|chat/|_bt$|api/)#';
 
     public static function token(): string
     {
