@@ -1,0 +1,228 @@
+{{--
+  Cottage: one place to stay. Three photos across the top; on the left the name, what it is, the words, facilities in
+  groups with icons, house rules, what's nearby and a two-month calendar; on the right, staying in view, the guest's
+  reservation (arrival from the calendar, then how long), extras to tick, the price as it adds up and Book now, with the
+  seasonal prices and the things worth knowing underneath. Book now opens the site's own booking step with all of it.
+--}}
+@php
+  $cvT = $rvType;
+  $cvPics = array_slice($rvPics, 0, 3);
+  $cvMoney = fn ($p) => preg_replace('/\.00$/', '', \App\Models\Booking::money((int) $p));
+  $cvFac = collect(\App\Models\StayType::FACILITY_GROUPS)->map(fn ($list) => array_intersect_key($list, array_flip((array) $cvT->amenities)))->filter();
+  $cvExtras = $r->stayExtras()->where('active', true)->orderBy('id')->take(10)->get();
+  $cvRates = $cvT->rates()->where('date_to', '>=', $r->wallNow()->toDateString())->take(6)->get();
+  $cvRules = trim((string) $cvT->house_rules);
+  $cvNear = array_values(array_filter((array) $cvT->nearby));
+  $cvKind = ['room' => 'Room', 'apartment' => 'Apartment', 'cottage' => 'Cottage', 'house' => 'House', 'lodge' => 'Lodge', 'caravan' => 'Caravan', 'pod' => 'Pod or cabin', 'tent' => 'Glamping tent', 'pitch' => 'Pitch', 'dorm' => 'Bunkhouse'][$cvT->kind] ?? ucfirst((string) $cvT->kind);
+@endphp
+<div class="cv">
+  @if ($cvPics)
+    <div class="cv-pics cv-n{{ count($cvPics) }}">@foreach ($cvPics as $i => $p)<img src="{{ \App\Support\SiteBuilder::photoUrl($p) }}" alt="{{ $i ? '' : $cvT->name }}" @if ($i) loading="lazy" @endif>@endforeach</div>
+  @endif
+  <div class="wrap cv-cols">
+    <div class="cv-main">
+      <a class="rv-back" href="{{ $rvBack }}">‹ {{ __('All places to stay') }}</a>
+      <h1>{{ $cvT->name }}</h1>
+      <p class="cv-meta">{{ __($cvKind) }} <i>|</i> {{ __('1–:v1 guests', ['v1' => $cvT->sleeps]) }}@if ($cvT->bedrooms) <i>|</i> {{ $cvT->bedrooms }} {{ (int) $cvT->bedrooms === 1 ? __('bedroom') : __('bedrooms') }}@endif @if ($cvT->bathrooms)<i>|</i> {{ $cvT->bathrooms }} {{ (int) $cvT->bathrooms === 1 ? __('bathroom') : __('bathrooms') }}@endif @if ($cvT->pets)<i>|</i> {{ __('Dogs welcome') }}@endif</p>
+      @if ($cvT->description)<div class="cv-text">{!! collect(preg_split("/\n\s*\n/", trim((string) $cvT->description)))->filter()->map(fn ($x) => '<p>' . nl2br(e(trim($x))) . '</p>')->implode('') !!}</div>@endif
+      @if ($cvT->highlights)<ul class="rv-hl">@foreach ((array) $cvT->highlights as $h)<li>{{ $h }}</li>@endforeach</ul>@endif
+
+      @if ($cvFac->isNotEmpty())
+        <h2>{{ __('Facilities') }}</h2>
+        <div class="cv-fac">
+          @foreach ($cvFac as $g => $list)
+            <div><h4>{{ __($g) }}</h4><ul>@foreach ($list as $k => $label)<li>{!! \App\Support\SiteBuilder::icon(\App\Support\SiteBuilder::AMENITY_ICONS[$k] ?? 'star', 20) !!}{{ __($label) }}</li>@endforeach @if ($g === 'Inside' && $cvT->beds)<li>{!! \App\Support\SiteBuilder::icon('bed', 20) !!}{{ $cvT->beds }}</li>@endif</ul></div>
+          @endforeach
+        </div>
+      @endif
+
+      @foreach ((array) $cvT->sections as $sec)
+        @if (($sec['heading'] ?? '') !== '' || ($sec['body'] ?? '') !== '')<h2>{{ $sec['heading'] ?? '' }}</h2><div class="cv-text"><p>{!! nl2br(e($sec['body'] ?? '')) !!}</p></div>@endif
+      @endforeach
+
+      @if ($cvRules !== '')
+        <h2>{{ __('House rules') }}</h2>
+        <ol class="cv-rules">@foreach (array_filter(array_map('trim', preg_split('/\R/', $cvRules))) as $line)<li>{{ $line }}</li>@endforeach</ol>
+      @endif
+      @if ($cvNear)
+        <h2>{{ __('Nearby') }}</h2>
+        <ul class="cv-near">@foreach ($cvNear as $n)<li>{{ is_array($n) ? trim(($n['name'] ?? '') . (! empty($n['distance']) ? ' · ' . $n['distance'] : '')) : $n }}</li>@endforeach</ul>
+      @endif
+
+      <h2 id="dates">{{ __('Availability') }}</h2>
+      <p class="cv-small">{{ __('Days you can arrive on show the price a night. Pick one to choose how long to stay.') }}</p>
+      <div class="cv-cal" data-cvcal><p class="cv-small">{{ __('Loading the calendar…') }}</p></div>
+    </div>
+
+    <aside class="cv-side" data-cvbook data-cal="{{ $bsUrl(route('public.stay.calendar', $r)) }}" data-opts="{{ $bsUrl(route('public.stay.options', $r)) }}" data-type="{{ $cvT->id }}" data-month="{{ $rvToday }}" data-go="{{ $rvBack }}">
+      <div class="cv-box">
+        <h3>{{ __('Your reservation') }}</h3>
+        <div class="cv-f"><span>{!! \App\Support\SiteBuilder::icon('key', 14) !!} {{ __('Check-in') }}</span><b data-cvin>{{ __('Choose on the calendar') }}</b></div>
+        <label class="cv-f"><span>{!! \App\Support\SiteBuilder::icon('key', 14) !!} {{ __('Check-out') }}</span><select data-cvout disabled><option value="">{{ __('Choose your arrival first') }}</option></select></label>
+        <div class="cv-guests">
+          <label class="cv-f"><span>{{ __('Adults') }}</span><select data-cvad>@for ($n = 1; $n <= max(1, min(10, $cvT->sleeps)); $n++)<option value="{{ $n }}" @selected($n === min($rvAdults, $cvT->sleeps))>{{ $n }}</option>@endfor</select></label>
+          <label class="cv-f"><span>{{ __('Children') }}</span><select data-cvkd>@for ($n = 0; $n <= max(0, min(8, $cvT->sleeps - 1)); $n++)<option value="{{ $n }}" @selected($n === $rvKids)>{{ $n }}</option>@endfor</select></label>
+        </div>
+        @if ($cvExtras->isNotEmpty())
+          <h3 class="cv-h3">{{ __('Extras') }}</h3>
+          <div class="cv-extras">
+            @foreach ($cvExtras as $x)
+              <label><input type="checkbox" value="{{ $x->id }}" data-per="{{ $x->per }}" data-price="{{ (int) $x->price_pence }}"><span>{{ $x->name }}</span><i></i><em>{{ $x->price_pence ? $cvMoney($x->price_pence) : __('free') }}</em></label>
+            @endforeach
+          </div>
+        @endif
+        <div class="cv-price"><span>{{ __('Your price') }}</span><b data-cvprice>{{ __('from :v1 a night', ['v1' => $cvMoney($rvFrom)]) }}</b></div>
+        <a class="btn cv-book" data-cvgo href="#dates">{{ __('Choose your dates') }}</a>
+      </div>
+      @if ($cvRates->isNotEmpty() || $cvT->price_pence)
+        <div class="cv-box">
+          <h3>{{ __('Seasonal prices') }}</h3>
+          @foreach ($cvRates as $rt)
+            <div class="cv-rate"><span>{{ \Carbon\Carbon::parse($rt->date_from)->translatedFormat('D j M Y') }} – {{ \Carbon\Carbon::parse($rt->date_to)->translatedFormat('D j M Y') }}@if ($rt->name) · {{ $rt->name }}@endif</span><b>{{ __(':v1 a night', ['v1' => $cvMoney($rt->price_pence)]) }}@if ($rt->week_pence) · {{ __(':v1 a week', ['v1' => $cvMoney($rt->week_pence)]) }}@endif</b></div>
+          @endforeach
+          <div class="cv-rate"><span>{{ $cvRates->isNotEmpty() ? __('Other dates') : __('Through the year') }}</span><b>{{ __(':v1 a night', ['v1' => $cvMoney($cvT->price_pence)]) }}@if ($cvT->weekend_pence && $cvT->weekend_pence != $cvT->price_pence) · {{ __('Fri and Sat :v1', ['v1' => $cvMoney($cvT->weekend_pence)]) }}@endif</b></div>
+        </div>
+      @endif
+      <div class="cv-box">
+        <h3>{{ __('Good to know') }}</h3>
+        <ul class="cv-know">
+          @if ($cvT->check_in || $r->setting('stay_check_in'))<li>{{ __('Check-in from :v1', ['v1' => $cvT->check_in ?: $r->setting('stay_check_in')]) }}</li>@endif
+          @if ($cvT->check_out || $r->setting('stay_check_out'))<li>{{ __('Check-out by :v1', ['v1' => $cvT->check_out ?: $r->setting('stay_check_out')]) }}</li>@endif
+          @if ($cvT->min_nights > 1)<li>{{ __('Stays of :v1 nights or more', ['v1' => $cvT->min_nights]) }}</li>@endif
+          <li>{{ $cvT->pets ? __('Dogs welcome') : __('Sorry, no dogs') }}</li>
+          @if ($cvT->beds)<li>{{ __('Beds: :v1', ['v1' => $cvT->beds]) }}</li>@endif
+        </ul>
+      </div>
+    </aside>
+  </div>
+</div>
+<style>
+.t-cottage main > section:has(.cv) { padding-top: 0; }
+.t-cottage main > section:has(.cv) > .wrap { width: 100%; max-width: none; }
+.cv-pics { display: grid; grid-template-columns: 2fr 1fr 1.6fr; gap: 4px; height: min(56vh, 520px); }
+.cv-pics img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cv-pics.cv-n1 { grid-template-columns: 1fr; }
+.cv-pics.cv-n2 { grid-template-columns: 1.4fr 1fr; }
+.cv-cols { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 60px; align-items: start; }
+.cv-main { padding-top: 40px; }
+.cv-main h1 { font-size: clamp(32px, 3.6vw, 46px); margin: 10px 0 8px; }
+.cv-meta { font-size: 14.5px; color: var(--ink); margin: 0 0 22px; }
+.cv-meta i { font-style: normal; margin: 0 8px; opacity: .5; }
+.cv-text p { color: var(--muted); line-height: 1.75; }
+.cv-main h2 { font-size: 26px; margin: 46px 0 18px; }
+.cv-fac { display: grid; grid-template-columns: 1fr 1fr; gap: 26px 40px; }
+.cv-fac h4 { margin: 0 0 12px; font-size: 13px; text-transform: uppercase; letter-spacing: .08em; font-weight: 600; }
+.cv-fac ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 9px; }
+.cv-fac li { display: flex; align-items: center; gap: 12px; font-size: 14.5px; color: var(--muted); }
+.cv-fac .ico { color: var(--ink); flex: none; stroke-width: 1.3; }
+.cv-rules, .cv-near { color: var(--muted); line-height: 1.9; font-size: 14.5px; padding-left: 20px; }
+.cv-small { color: var(--muted); font-size: 14px; }
+.cv-cal { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; padding: 24px; background: var(--surface); max-width: 640px; }
+.cv-cal header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-size: 13px; text-transform: uppercase; letter-spacing: .08em; font-weight: 600; }
+.cv-cal header button { border: 0; background: none; font-size: 22px; cursor: pointer; color: var(--ink); padding: 0 8px; }
+.cv-cal header button:disabled, .cv-cal header button[hidden] { visibility: hidden; }
+.cv-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center; }
+.cv-grid span { font-size: 11px; color: var(--muted); padding-bottom: 6px; }
+.cv-grid button { border: 0; background: none; padding: 5px 0 4px; cursor: pointer; font: inherit; color: var(--ink); display: grid; line-height: 1.15; }
+.cv-grid button b { font-size: 13.5px; font-weight: 500; }
+.cv-grid button small { font-size: 9.5px; color: var(--muted); min-height: 11px; }
+.cv-grid button:disabled { opacity: .28; cursor: default; }
+.cv-grid button:not(:disabled):hover { background: var(--bg); }
+.cv-grid button.on { background: var(--accent); color: var(--on-accent); }
+.cv-grid button.on small { color: var(--on-accent); }
+.cv-grid button.stay { background: rgba(52, 94, 65, .14); }
+.cv-side { position: sticky; top: 90px; display: grid; gap: 16px; margin-top: -60px; z-index: 2; }
+.cv-box { background: var(--surface); padding: 26px; }
+.cv-box h3 { margin: 0 0 18px; font-size: 20px; }
+.cv-h3 { margin-top: 26px !important; }
+.cv-f { display: grid; gap: 4px; margin-bottom: 14px; }
+.cv-f > span { display: flex; align-items: center; gap: 6px; font-size: 11.5px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+.cv-f b, .cv-f select { font: inherit; font-size: 15px; font-weight: 400; color: var(--ink); border: 0; border-bottom: 1px solid var(--ink); background: transparent; padding: 6px 0; }
+.cv-guests { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.cv-extras { display: grid; gap: 9px; }
+.cv-extras label { display: grid; grid-template-columns: 18px auto 1fr auto; align-items: center; gap: 8px; font-size: 14px; cursor: pointer; }
+.cv-extras input { accent-color: var(--accent); width: 16px; height: 16px; margin: 0; }
+.cv-extras i { border-bottom: 1px dotted var(--line); height: 1px; align-self: center; margin-top: 6px; }
+.cv-extras em { font-style: normal; font-size: 13.5px; }
+.cv-price { display: flex; justify-content: space-between; align-items: baseline; margin: 26px 0 16px; }
+.cv-price span { font-weight: 500; font-size: 17px; }
+.cv-price b { font-size: 22px; font-weight: 500; }
+.cv-book { display: flex; width: 100%; justify-content: center; background: transparent; color: var(--ink); border: 1px solid var(--ink); }
+.cv-book.ready { background: var(--accent); color: #fff; border-color: var(--accent); }
+.cv-rate { display: grid; gap: 2px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.cv-rate:last-child { border-bottom: 0; }
+.cv-rate span { color: var(--muted); }
+.cv-know { margin: 0; padding-left: 18px; line-height: 1.9; font-size: 14.5px; color: var(--muted); }
+@media (max-width: 960px) { .cv-cols { grid-template-columns: 1fr; gap: 30px; } .cv-side { position: static; margin-top: 0; } .cv-pics { grid-template-columns: 1fr 1fr; height: auto; } .cv-pics img { aspect-ratio: 4 / 3; } .cv-pics img:first-child { grid-column: 1 / -1; } .cv-fac, .cv-cal { grid-template-columns: 1fr; } }
+</style>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var box = document.querySelector('[data-cvbook]'); if (!box) { return; }
+  var LANG = document.documentElement.lang || 'en-GB', month = box.dataset.month, first = month, picked = null, opts = {}, seq = 0, skips = 0;
+  var cal = document.querySelector('[data-cvcal]'), inEl = box.querySelector('[data-cvin]'), out = box.querySelector('[data-cvout]'), ad = box.querySelector('[data-cvad]'), kd = box.querySelector('[data-cvkd]');
+  var priceEl = box.querySelector('[data-cvprice]'), go = box.querySelector('[data-cvgo]'), fromText = priceEl.textContent;
+  var sym = (priceEl.textContent.match(/[^\d\s.,a-z–-]+/i) || ['£'])[0];
+  function money(p) { return sym + (p / 100).toFixed(2).replace(/\.00$/, ''); }
+  function addMonth(m, n) { var y = +m.slice(0, 4), mo = +m.slice(5, 7) - 1 + n; var d = new Date(Date.UTC(y, mo, 1)); return d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0'); }
+  function esc(s) { var d = document.createElement('div'); d.textContent = s == null ? '' : String(s); return d.innerHTML; }
+  function monthHtml(m, d, nav) {
+    var y = +m.slice(0, 4), mo = +m.slice(5, 7) - 1, firstDow = (new Date(y, mo, 1).getDay() + 6) % 7, len = new Date(y, mo + 1, 0).getDate();
+    var h = '<div><header>' + (nav === 'prev' ? '<button type="button" data-m="-1"' + (month <= first ? ' disabled' : '') + ' aria-label="Earlier">‹</button>' : '<button type="button" hidden></button>') + '<span>' + new Date(y, mo, 1).toLocaleDateString(LANG, { month: 'long', year: 'numeric' }) + '</span>' + (nav === 'next' ? '<button type="button" data-m="1" aria-label="Later">›</button>' : '<button type="button" hidden></button>') + '</header><div class="cv-grid">';
+    for (var w = 0; w < 7; w++) { h += '<span>' + new Date(2024, 0, 1 + w).toLocaleDateString(LANG, { weekday: 'short' }).slice(0, 2) + '</span>'; }
+    for (var i = 0; i < firstDow; i++) { h += '<i></i>'; }
+    for (var dd = 1; dd <= len; dd++) {
+      var ds = m + '-' + String(dd).padStart(2, '0'), price = (d.days || {})[ds], can = price != null && !(d.arrive && d.arrive[ds] === false);
+      h += '<button type="button" data-d="' + ds + '"' + (can ? '' : ' disabled') + '><b>' + dd + '</b><small>' + (can ? esc(price) : '') + '</small></button>';
+    }
+    return h + '</div></div>';
+  }
+  function mark() {
+    var dep = out.value, n = dep && opts[dep] ? opts[dep].nights : 0;
+    cal.querySelectorAll('[data-d]').forEach(function (b) {
+      var ds = b.dataset.d; b.classList.toggle('on', ds === picked);
+      b.classList.toggle('stay', !!(picked && n && ds > picked && ds < dep));
+    });
+  }
+  function load() {
+    var n = ++seq; cal.innerHTML = '<p class="cv-small">Loading the calendar…</p>';
+    fetch(box.dataset.cal + '?type=' + box.dataset.type + '&month=' + month + '&months=2&adults=' + ad.value + '&children=' + kd.value, { headers: { Accept: 'application/json' } }).then(function (r) { return r.json(); }).then(function (d) {
+      if (n !== seq) { return; }
+      cal.innerHTML = monthHtml(month, d, 'prev') + monthHtml(addMonth(month, 1), d, 'next');
+      if (!cal.querySelector('[data-d]:not([disabled])') && skips < 4) { skips++; month = addMonth(month, 2); load(); return; }
+      mark();
+    }).catch(function () { if (n === seq) { cal.innerHTML = '<p class="cv-small">Couldn’t load the calendar. Please try again.</p>'; } });
+  }
+  function extrasTotal(nights) {
+    var guests = (+ad.value) + (+kd.value), t = 0;
+    box.querySelectorAll('.cv-extras input:checked').forEach(function (c) { var p = +c.dataset.price, per = c.dataset.per; t += p * (per === 'night' ? nights : per === 'guest' ? guests : per === 'guest_night' ? guests * nights : 1); });
+    return t;
+  }
+  function price() {
+    var dep = out.value, o = dep ? opts[dep] : null;
+    if (!o) { priceEl.textContent = fromText; go.textContent = @json(__('Choose your dates')); go.href = '#dates'; go.classList.remove('ready'); mark(); return; }
+    priceEl.textContent = money(o.pence + extrasTotal(o.nights));
+    var q = 'type=' + box.dataset.type + '&arrival=' + picked + '&nights=' + o.nights + '&adults=' + ad.value + '&children=' + kd.value;
+    box.querySelectorAll('.cv-extras input:checked').forEach(function (c) { q += '&x%5B' + c.value + '%5D=1'; });
+    go.href = box.dataset.go + '?' + q; go.textContent = @json(__('Book now')); go.classList.add('ready'); mark();
+  }
+  function options(ds) {
+    picked = ds; inEl.textContent = new Date(ds + 'T12:00:00').toLocaleDateString(LANG, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+    out.disabled = true; out.innerHTML = '<option value="">Finding stays…</option>'; mark();
+    fetch(box.dataset.opts + '?type=' + box.dataset.type + '&arrival=' + ds + '&adults=' + ad.value + '&children=' + kd.value, { headers: { Accept: 'application/json' } }).then(function (r) { return r.json(); }).then(function (d) {
+      opts = d.options || {}; var keys = Object.keys(opts);
+      if (!keys.length) { out.innerHTML = '<option value="">' + esc(d.note || 'No stays start on this day') + '</option>'; price(); return; }
+      out.innerHTML = keys.map(function (dep) { var x = opts[dep]; return '<option value="' + dep + '">' + new Date(dep + 'T12:00:00').toLocaleDateString(LANG, { weekday: 'short', day: 'numeric', month: 'short' }) + ' · ' + esc(x.break || (x.nights + (x.nights === 1 ? ' night' : ' nights'))) + ' · ' + esc(x.total) + '</option>'; }).join('');
+      out.disabled = false; price();
+      if (window.innerWidth < 960) { box.scrollIntoView({ behavior: 'smooth' }); }
+    }).catch(function () { out.innerHTML = '<option value="">Couldn’t load the stays</option>'; });
+  }
+  cal.addEventListener('click', function (e) {
+    var m = e.target.closest('[data-m]'); if (m && !m.disabled) { month = addMonth(month, +m.dataset.m); skips = 4; load(); return; }
+    var b = e.target.closest('[data-d]'); if (b && !b.disabled) { options(b.dataset.d); }
+  });
+  out.addEventListener('change', price);
+  box.querySelectorAll('.cv-extras input').forEach(function (c) { c.addEventListener('change', price); });
+  [ad, kd].forEach(function (s) { s.addEventListener('change', function () { load(); if (picked) { options(picked); } }); });
+  load();
+});
+</script>

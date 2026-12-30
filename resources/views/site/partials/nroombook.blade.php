@@ -92,7 +92,7 @@
                   @if ($x->description)<span class="nstep-small">{{ $x->description }}</span>@endif
                   @if ($x->sold_out)<span class="nstep-small">{{ __('Sold out for now') }}</span>
                   @else
-                    <div class="co-qty rb-step" data-max="{{ $max }}" data-each="{{ $x->priceFor($rbNights, $rbGuests) }}"><button type="button" data-d="-1" aria-label="{{ __('Fewer') }}">−</button><input type="number" name="extras[{{ $x->id }}][qty]" value="{{ (int) old('extras.' . $x->id . '.qty', data_get($rbPrev, 'extras.' . $x->id . '.qty', 0)) }}" min="0" max="{{ $max }}" readonly><button type="button" data-d="1" aria-label="{{ __('More') }}">+</button></div>
+                    <div class="co-qty rb-step" data-max="{{ $max }}" data-each="{{ $x->priceFor($rbNights, $rbGuests) }}"><button type="button" data-d="-1" aria-label="{{ __('Fewer') }}">−</button><input type="number" name="extras[{{ $x->id }}][qty]" value="{{ (int) old('extras.' . $x->id . '.qty', data_get($rbPrev, 'extras.' . $x->id . '.qty', min($max, max(0, (int) request('x.' . $x->id, 0))))) }}" min="0" max="{{ $max }}" readonly><button type="button" data-d="1" aria-label="{{ __('More') }}">+</button></div>
                     @if ($perNight)@foreach (array_keys($rbDays) as $dv)<input type="hidden" name="extras[{{ $x->id }}][days][]" value="{{ $dv }}">@endforeach @endif
                     @if ($x->ask)<label class="rb-ask" hidden><span>{{ $x->ask }}</span><input name="extra_notes[{{ $x->id }}]" maxlength="300" value="{{ old('extra_notes.' . $x->id, data_get($rbPrev, 'extra_notes.' . $x->id)) }}"></label>@endif
                   @endif

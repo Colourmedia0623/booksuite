@@ -236,7 +236,7 @@ class StayController extends Controller
         $res = $this->engine->options($type, $arrival, $adults, $children, $this->code($request));
         $opts = [];
         foreach ($res['options'] as $d => $o) {
-            $opts[$d] = ['nights' => $o['nights'], 'total' => preg_replace('/\.00$/', '', \App\Support\Region::money($o['total'], $restaurant)), 'break' => $o['break'], 'gap' => $o['gap']];
+            $opts[$d] = ['nights' => $o['nights'], 'total' => preg_replace('/\.00$/', '', \App\Support\Region::money($o['total'], $restaurant)), 'pence' => (int) $o['total'], 'break' => $o['break'], 'gap' => $o['gap']];
         }
         return response()->json(['options' => (object) $opts, 'note' => $res['note']])->header('Cache-Control', 'no-store')->header('Access-Control-Allow-Origin', '*');
     }

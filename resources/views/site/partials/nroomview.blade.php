@@ -12,7 +12,9 @@
   $rvFrom = $rvType ? min((int) $rvType->price_pence, (int) ($rvType->weekend_pence ?: $rvType->price_pence)) : 0;
   $rvToday = $r->wallNow()->format('Y-m');
 @endphp
-@if (! $rvType)
+@if ($rvType && ($site['template'] ?? '') === 'cottage')
+  @include('site.partials.nroomview_cottage')
+@elseif (! $rvType)
   <p class="mform-ok">{{ __('This one isn’t available to book online.') }} <a href="{{ $rvBack }}">{{ __('See them all') }}</a></p>
 @else
 <div class="rv">
