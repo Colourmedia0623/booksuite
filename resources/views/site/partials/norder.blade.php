@@ -46,7 +46,11 @@
 <div class="no-bar" data-obar hidden><a class="btn" data-ogo href="#"><span data-ocount></span> · {{ __('View order') }} · <span data-osum></span></a></div>
 <dialog class="no-dlg" data-odlg><form method="dialog" data-oform><h3 data-otitle></h3><div data-ogroups></div><p class="mform-err" data-oerr hidden></p><div class="no-dlg-btns"><button type="button" class="btn line" data-ocancel>{{ __('Cancel') }}</button><button type="submit" class="btn" data-ook>{{ __('Add to order') }}</button></div></form></dialog>
 <style>
-.no-add { display: flex; align-items: center; gap: 10px; margin-top: 12px; }
+/* The Add buttons line up along each row: the dish's words take the space, the button sits at the bottom. */
+.no-item { align-items: stretch; }
+.no-item > div:first-child { display: flex; flex-direction: column; }
+.no-item > img, .no-item > :not(:first-child) { align-self: start; }
+.no-add { display: flex; align-items: center; gap: 10px; margin-top: auto; padding-top: 12px; }
 .no-add .btn { padding: 8px 18px; font-size: 14px; cursor: pointer; }
 .no-q { font-size: 13.5px; color: var(--muted); }
 .no-bar { position: fixed; left: 0; right: 0; bottom: 14px; z-index: 60; display: flex; justify-content: center; padding: 0 12px; pointer-events: none; }
