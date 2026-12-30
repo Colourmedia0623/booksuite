@@ -100,6 +100,16 @@
 </style>
 <script>
 (function () {
+  // Keep the header on one line: drop the words beside the icons, then fold the menu, only when needed.
+  var h = document.querySelector('header.sh'), w = h && h.querySelector('.wrap');
+  function fit() {
+    if (!w) return;
+    h.classList.remove('tight', 'fold');
+    var over = function () { return w.scrollWidth > w.clientWidth + 1; };
+    if (over()) h.classList.add('tight');
+    if (over() && h.querySelector('.sh-menu')) h.classList.add('fold');
+  }
+  fit(); window.addEventListener('resize', fit); window.addEventListener('load', fit); if (document.fonts) document.fonts.ready.then(fit);
   var c = document.querySelector('[data-hbcart]');
   document.addEventListener('click', function (e) { document.querySelectorAll('.hb-drop[open]').forEach(function (d) { if (!d.contains(e.target)) d.removeAttribute('open'); }); });
   if (!c) return;

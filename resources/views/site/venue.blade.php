@@ -127,6 +127,15 @@ p { margin: 0 0 1em; }
   .sh-menu { display: block; }
 }
 @media (max-width: 760px) { .sh .btn { display: none; } }
+/* Set by the header's own check when its items don't fit on one line: first the basket total and "Account" go
+   (their icons stay), then the menu folds into the Menu button. */
+.sh.tight .hb-sum, .sh.tight .hb-who { display: none; }
+.sh.fold nav { display: none; position: absolute; left: 0; right: 0; top: 100%; background: var(--bg); flex-direction: column; gap: 0; padding: 8px 20px 16px; border-bottom: 1px solid var(--line); margin: 0; }
+.sh.fold.open nav { display: flex; }
+.sh.fold nav a { padding: 12px 0; border: 0; border-bottom: 1px solid var(--line); font-size: 15px; }
+.sh.fold .sh-menu { display: block; }
+.sh.bar.fold nav { background: var(--nav); }
+.sh.over.fold nav { background: rgba(0,0,0,.85); }
 /* Sections */
 .sec { padding: clamp(56px, 8vw, 100px) 0; }
 .sec.alt { background: var(--surface); }
