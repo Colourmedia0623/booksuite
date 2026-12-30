@@ -498,6 +498,9 @@
     return h('label', { class: 'field' }, [h('span', { text: label }), inp, hint ? h('small', { class: 'muted', text: hint }) : null]);
   }
   function field(s, f) {
+    // Sections saved before a field existed: lists start empty, text starts blank.
+    if ((f === 'photos' || f === 'buttons' || f === 'items') && !Array.isArray(s[f])) s[f] = [];
+    if (f === 'video' && typeof s.video !== 'string') s.video = '';
     switch (f) {
       case 'heading': return txt(s, f, s.type === 'sign' ? L.sigName : L.heading, false, 120);
       case 'kicker': return txt(s, f, L.kicker, false, 60);
