@@ -364,6 +364,8 @@ p { margin: 0 0 1em; }
 .sh.over .sh-brand { color: #fff; }
 .sh.over .sh-brand { letter-spacing: .22em; text-transform: uppercase; font-size: 19px; font-weight: 500; }
 .sh.over nav a { color: #fff; text-transform: uppercase; letter-spacing: .12em; font-size: 12px; }
+/* The same menu type on every page, so the menu doesn't move between the home page (over the photo) and the rest. */
+.t-suite .sh nav a { text-transform: uppercase; letter-spacing: .12em; font-size: 12px; }
 .sh.over nav a.on, .sh.over nav a:hover { border-color: #fff; }
 .sh.over .btn { background: #fff; color: #000; border-color: #fff; text-transform: uppercase; letter-spacing: .12em; font-size: 12px; }
 .sh.over .sh-menu { color: #fff; border-color: rgba(255,255,255,.5); }
