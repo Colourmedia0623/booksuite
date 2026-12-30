@@ -454,7 +454,7 @@ p { margin: 0 0 1em; }
 .t-wellness .hero-photo { margin: 0 clamp(0px, 2.4vw, 30px); min-height: min(80vh, 720px); color: var(--ink); background: var(--tint); align-items: center; }
 .t-wellness .hero-photo::after { display: none; }
 .t-wellness .hero-photo .wrap { padding: 70px 0; }
-.t-wellness .hero-photo .wrap > div { max-width: 560px; background: rgba(255, 255, 255, .88); padding: clamp(28px, 4vw, 50px); }
+.t-wellness .hero-photo .wrap > div { max-width: 560px; background: rgba(255, 255, 255, .93); padding: clamp(28px, 4vw, 50px); }
 .t-wellness .hero-photo h1 { font-size: clamp(46px, 6vw, 80px); line-height: 1.02; color: var(--ink); margin: 6px 0 14px; }
 .t-wellness .hero-photo .kicker { color: var(--accent); opacity: 1; }
 .t-wellness .hero-photo .lead { color: var(--ink); }
@@ -469,7 +469,7 @@ p { margin: 0 0 1em; }
 .t-wellness .icons-row b { font-family: var(--ui); letter-spacing: .16em; font-size: 12px; color: var(--ink); }
 /* Highlights: a full-width strip, blush and blue panels between photos. */
 .t-wellness .sec:has(> .wrap > .feats) { padding: 0; }
-.t-wellness .sec > .wrap:has(> .feats) { max-width: none; padding: 0; }
+.t-wellness .sec > .wrap:has(> .feats) { width: 100%; max-width: none; padding: 0; }
 .t-wellness .feats { grid-template-columns: repeat(4, 1fr); gap: 0; }
 .t-wellness .feats > div { background: var(--panel); min-height: 360px; padding: 50px 34px; display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative; overflow: hidden; }
 .t-wellness .feats > div:nth-child(4n+3) { background: var(--tint); }
@@ -499,10 +499,9 @@ p { margin: 0 0 1em; }
 .t-wellness .pcards > .pcard.mid { background: var(--tint); border-color: var(--tint); }
 .t-wellness .pcards > .pcard:nth-child(3n) { background: var(--panel); border-color: var(--panel); }
 /* Photos as a mosaic. */
-.t-wellness .gallery { grid-template-columns: repeat(4, 1fr); grid-auto-rows: 230px; gap: 14px; }
+.t-wellness .gallery { grid-template-columns: repeat(3, 1fr); grid-auto-rows: 250px; gap: 14px; }
 .t-wellness .gallery img { aspect-ratio: auto; height: 100%; border-radius: 0; }
 .t-wellness .gallery img:nth-child(6n+1) { grid-column: span 2; grid-row: span 2; }
-.t-wellness .gallery img:nth-child(6n+4) { grid-row: span 2; }
 /* Kind words, one at a time, centred on white. */
 .t-wellness .band.quotes { background: var(--bg); color: var(--ink); }
 .t-wellness .band.quotes::after { display: none; }
@@ -925,7 +924,7 @@ body.bp-open { overflow: hidden; }
       </div></section>
       @break
     @case('hours')
-      @php $rows = collect(preg_split('/\r?\n/', $s['lines']))->map('trim')->filter()->map(fn ($l) => str_contains($l, ':') && preg_match('/^([^:]{1,40}):\s*(.+)$/u', $l, $m) ? [$m[1], $m[2]] : [$l, '']); @endphp
+      @php $rows = collect(preg_split('/\r?\n/', $s['lines']))->map(fn ($l) => trim($l))->filter()->map(fn ($l) => str_contains($l, ':') && preg_match('/^([^:]{1,40}):\s*(.+)$/u', $l, $m) ? [$m[1], $m[2]] : [$l, '']); @endphp
       <section class="{{ $photo ? 'band' : 'sec' . $cls }}" id="{{ $s['id'] }}">@if ($photo)<img src="{{ $photo }}" alt="" loading="lazy">@endif<div class="wrap">
         @if ($s['heading'] !== '')<h2>{{ $s['heading'] }}</h2>@endif
         @if ($rows->isNotEmpty())<ul class="hours">@foreach ($rows as [$a, $b])<li><span>{{ $a }}</span><span>{{ $b }}</span></li>@endforeach</ul>
@@ -1303,7 +1302,7 @@ body.bp-open { overflow: hidden; }
       <section class="sec{{ $cls }}" id="{{ $s['id'] }}"><div class="wrap">
         <div class="sec-head">{!! $kick($s) !!}@if ($s['heading'] !== '')<h2>{{ $s['heading'] }}</h2>@endif @if ($s['text'] !== '')<p>{{ $s['text'] }}</p>@endif</div>
         @if (($s['style'] ?? '') === 'prices')
-        <div class="pcards">@foreach ($s['items'] as $pi => $it)@php $pl = collect(preg_split('/\r?\n/', $it['text']))->map('trim')->filter()->values(); $ih = $it['link'] !== '' ? $btnHref($it['link']) : null; @endphp
+        <div class="pcards">@foreach ($s['items'] as $pi => $it)@php $pl = collect(preg_split('/\r?\n/', $it['text']))->map(fn ($l) => trim($l))->filter()->values(); $ih = $it['link'] !== '' ? $btnHref($it['link']) : null; @endphp
           <div @class(['pcard', 'mid' => $pi === 1 && count($s['items']) === 3])><b>{{ $it['title'] }}</b>@if ($pl->isNotEmpty())<em>{{ $pl->first() }}</em>@endif
             @if ($pl->count() > 1)<ul>@foreach ($pl->slice(1) as $pli)<li>{{ $pli }}</li>@endforeach</ul>@endif
             @if ($ih)<a class="btn" href="{{ $ih }}">{{ __('Book now') }}</a>@endif</div>

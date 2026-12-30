@@ -520,9 +520,10 @@ class SiteBuilder
     public static function wellnessLayout(Restaurant $r, array $pics, callable $sec): array
     {
         [$hero, $pic, $rest] = self::wellnessPics($r, $pics);
-        $vouchers = $r->allows('vouchers');
+        // A wide picture for the offer banner, when there is one with "offer" or "banner" in its name.
+        $wide = collect($rest)->first(fn ($p) => str_contains($p, 'offer')) ?? $pic(4);
         $out = [
-            $sec('hero', ['kicker' => __('Beauty & spa'), 'heading' => $r->name, 'text' => __('Facials, massage, nails and brows in a calm, light space. Book online in a minute.'), 'photo' => $hero[0] ?? $pic(0), 'photos' => $hero, 'video' => '', 'buttons' => array_values(array_filter(['spa', $vouchers ? 'vouchers' : null]))]),
+            $sec('hero', ['kicker' => __('Beauty & spa'), 'heading' => $r->name, 'text' => __('Facials, massage, nails and brows in a calm, light space. Book online in a minute.'), 'photo' => $hero[0] ?? $pic(0), 'photos' => $hero, 'video' => '', 'buttons' => ['spa']]),
             $sec('icons', ['kicker' => __('Treatments'), 'heading' => __('What would you like today?'), 'text' => '', 'items' => [
                 ['icon' => 'face', 'title' => __('Facials')], ['icon' => 'massage', 'title' => __('Massage')], ['icon' => 'nails', 'title' => __('Nails')], ['icon' => 'brow', 'title' => __('Brows & lashes')],
                 ['icon' => 'drop', 'title' => __('Body')], ['icon' => 'brush', 'title' => __('Make-up')], ['icon' => 'candle', 'title' => __('Relax')], ['icon' => 'gift', 'title' => __('Gifts')],
@@ -535,9 +536,9 @@ class SiteBuilder
             ]]),
             $sec('feature', ['kicker' => __('Beauty & spa'), 'heading' => __('Time that’s all about you'), 'text' => __("Every visit starts with a short chat about what you’d like, so each treatment fits you.\n\nTell clients what makes a visit here special: the rooms, the people, the little touches."), 'photo' => $pic(2), 'side' => 'right', 'label' => __('See treatments'), 'link' => 'spa']),
             $sec('feature', ['kicker' => __('Wellbeing'), 'heading' => __('Feel good, inside and out'), 'text' => __("Massage to ease tired muscles, facials for a fresh glow, and nails and brows to finish.\n\nSay a few words about your therapists and what each loves to do."), 'photo' => $pic(3), 'side' => 'left', 'label' => __('Meet the team'), 'link' => '/team']),
-            $sec('cta', ['kicker' => __('This month'), 'heading' => __('A facial and a back massage, together'), 'text' => __('Ninety minutes of calm for less than booking the two apart.'), 'label' => __('Book now'), 'link' => 'spa', 'photo' => $pic(4), 'video' => '']),
+            $sec('cta', ['kicker' => __('This month'), 'heading' => __('A facial and a back massage, together'), 'text' => __('Ninety minutes of calm for less than booking the two apart.'), 'label' => __('Book now'), 'link' => 'spa', 'photo' => $wide, 'video' => '']),
             $sec('cards', ['kicker' => __('Offers'), 'heading' => __('Packages to share or keep'), 'text' => __('Choose a package, then the day and time that suit you.'), 'style' => 'prices', 'items' => self::wellnessPackages()]),
-            $sec('gallery', ['kicker' => __('Inside'), 'heading' => __('A look around'), 'photos' => array_slice(array_merge($rest, $pics), 0, 6), 'layout' => 'grid']),
+            $sec('gallery', ['kicker' => __('Inside'), 'heading' => __('A look around'), 'photos' => array_slice(array_values(array_unique(array_diff(array_merge($rest, $pics), [$wide]))), 2, 6), 'layout' => 'grid']),
             $sec('quotes', ['heading' => '', 'photo' => '', 'style' => 'rotate', 'items' => [
                 ['title' => __('Client name'), 'text' => __('Paste a few words a client wrote about their visit.'), 'photo' => ''],
                 ['title' => __('Client name'), 'text' => __('Another client’s words, with their permission.'), 'photo' => ''],
@@ -579,7 +580,7 @@ class SiteBuilder
                 $sec('feature', ['kicker' => __('Our promise'), 'heading' => __('Unhurried, every time'), 'text' => __('We leave time between clients, so you never feel rushed in or out.'), 'photo' => $pic(8), 'side' => 'left', 'label' => __('See treatments'), 'link' => 'spa']),
                 $cta,
             ]],
-            ['slug' => 'packages', 'title' => __('Packages'), 'nav' => true, 'sections' => [
+            ['slug' => 'offers', 'title' => __('Offers'), 'nav' => true, 'sections' => [
                 $banner(__('Offers'), __('Packages and offers'), __('Treatments put together, for a better price than booking them apart.'), 2),
                 $sec('cards', ['kicker' => __('Packages'), 'heading' => __('Choose your time'), 'text' => '', 'style' => 'prices', 'items' => self::wellnessPackages()]),
                 $sec('cta', ['kicker' => __('A lovely present'), 'heading' => __('Give a gift voucher'), 'text' => __('For any treatment or package, sent by email or printed at home.'), 'label' => __('Buy a gift voucher'), 'link' => 'vouchers', 'photo' => $pic(4), 'video' => '']),
