@@ -250,7 +250,7 @@ document.addEventListener('DOMContentLoaded', function () {
     if (map) { map.invalidateSize(); return; }
     var cards = [].slice.call(grid.querySelectorAll('[data-geo]')), pts = [];
     map = L.map(wrap.querySelector('[data-nrmapbox]'), { scrollWheelZoom: false });
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', { maxZoom: 18, subdomains: 'abcd', attribution: '&copy; OpenStreetMap contributors &copy; CARTO' }).addTo(map);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' }).addTo(map);
     cards.forEach(function (c) {
       var g = JSON.parse(c.dataset.geo), ll = [g.lat, g.lng]; pts.push(ll);
       var icon = L.divIcon({ className: 'nr-pinwrap', html: '<span class="nr-pin' + (g.off ? ' off' : '') + '">' + esc(g.price) + '</span>', iconSize: null });
