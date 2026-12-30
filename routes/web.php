@@ -112,6 +112,10 @@ Route::get('/r/{restaurant}/stay', [\App\Http\Controllers\Public\StayController:
 Route::get('/r/{restaurant}/owners', [\App\Http\Controllers\Public\OwnerPortalController::class, 'login'])->name('owner.login');
 Route::post('/r/{restaurant}/owners', [\App\Http\Controllers\Public\OwnerPortalController::class, 'sendLink'])->middleware('throttle:6,10,3b8e1d42')->name('owner.login.send');
 Route::get('/owner/{token}', [\App\Http\Controllers\Public\OwnerPortalController::class, 'home'])->where('token', '[A-Za-z0-9]{40,64}')->middleware('throttle:60,1,df79173b')->name('owner.home');
+Route::get('/owner/{token}/place/{type}', [\App\Http\Controllers\Public\OwnerPortalController::class, 'place'])->where('token', '[A-Za-z0-9]{40,64}')->whereNumber('type')->middleware('throttle:60,1,4ac1e7d2')->name('owner.place');
+Route::post('/owner/{token}/place/{type}/book', [\App\Http\Controllers\Public\OwnerPortalController::class, 'book'])->where('token', '[A-Za-z0-9]{40,64}')->whereNumber('type')->middleware('throttle:20,10,b51e93c0')->name('owner.book');
+Route::get('/owner/{token}/booking/{stay}', [\App\Http\Controllers\Public\OwnerPortalController::class, 'booking'])->where('token', '[A-Za-z0-9]{40,64}')->whereNumber('stay')->middleware('throttle:60,1,4ac1e7d2')->name('owner.booking');
+Route::post('/owner/{token}/booking/{stay}/cancel', [\App\Http\Controllers\Public\OwnerPortalController::class, 'cancel'])->where('token', '[A-Za-z0-9]{40,64}')->whereNumber('stay')->middleware('throttle:20,10,b51e93c0')->name('owner.cancel');
 Route::post('/owner/{token}/block', [\App\Http\Controllers\Public\OwnerPortalController::class, 'block'])->where('token', '[A-Za-z0-9]{40,64}')->middleware('throttle:20,10,9c5e2f60')->name('owner.block');
 Route::post('/owner/{token}/block/{block}/delete', [\App\Http\Controllers\Public\OwnerPortalController::class, 'unblock'])->where('token', '[A-Za-z0-9]{40,64}')->whereNumber('block')->middleware('throttle:20,10,721147eb')->name('owner.unblock');
 Route::get('/r/{restaurant}/properties', [\App\Http\Controllers\Public\StayController::class, 'properties'])->name('public.properties');

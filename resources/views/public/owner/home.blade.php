@@ -5,7 +5,7 @@
 @php
   $m = fn ($p) => \App\Support\Region::money((int) $p, $r);
   $logo = \App\Support\DesignKit::logoUrl($r);
-  $who = fn ($name) => ($p = preg_split('/\s+/', trim((string) $name))) && count($p) > 1 ? $p[0] . ' ' . mb_substr(end($p), 0, 1) . '.' : ($p[0] ?? 'Guest');
+  $who = fn ($name) => \App\Http\Controllers\Public\OwnerPortalController::who((string) $name);
   $link = fn ($x) => route('owner.home', [$o->token] + $x);
 @endphp
 <header class="vhead"><span class="vhead-brand">@if ($logo)<img src="{{ $logo }}" alt="{{ $r->name }}">@else<span>{{ $r->name }}</span>@endif</span><span class="vhead-tel">{{ $o->name }}</span></header>
@@ -17,14 +17,14 @@
 
   <section class="op-card">
     <h2>Your properties</h2>
-    <div class="op-props">@foreach ($types as $t)<a href="{{ route('public.stay.room', [$r, $t]) }}" target="_blank" rel="noopener">@if ($t->photos)<img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($t->photos[0]) }}" alt="">@endif<b>{{ $t->name }}</b><small class="muted">{{ $t->placeText() }}</small></a>@endforeach</div>
+    <div class="op-props">@foreach ($types as $t)<a href="{{ route('owner.place', [$o->token, $t->id]) }}">@if ($t->photos)<img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($t->photos[0]) }}" alt="">@endif<b>{{ $t->name }}</b><small class="muted">{{ $t->placeText() }}</small></a>@endforeach</div>
   </section>
 
   <section class="op-card">
     <h2>Coming up</h2>
     @if ($stays->isEmpty())<p class="muted">No bookings coming up.</p>@else
-    <table class="table op-table"><thead><tr><th>Property</th><th>Guest</th><th>Dates</th><th>Guests</th></tr></thead><tbody>
-      @foreach ($stays as $bk)<tr><td>{{ $types->firstWhere('id', $bk->stay_type_id)?->name }}</td><td>{{ $who($bk->name) }}</td><td>{{ $bk->arrival->format('D j M') }} – {{ $bk->departure->format('D j M Y') }} <small class="muted">{{ (int) $bk->arrival->diffInDays($bk->departure) }}n</small></td><td>{{ $bk->adults + $bk->children }}{{ $bk->pets ? ' + ' . $bk->pets . ' dog' . ($bk->pets > 1 ? 's' : '') : '' }}</td></tr>@endforeach
+    <table class="table op-table"><thead><tr><th>Property</th><th>Guest</th><th>Dates</th><th>Guests</th><th></th></tr></thead><tbody>
+      @foreach ($stays as $bk)@php $bu = route('owner.booking', [$o->token, $bk->id]); @endphp<tr class="op-click" onclick="location.href='{{ $bu }}'"><td><a href="{{ $bu }}">{{ $types->firstWhere('id', $bk->stay_type_id)?->name }}</a></td><td>{{ $bk->source === 'owner' ? $bk->name : $who($bk->name) }}</td><td>{{ $bk->arrival->format('D j M') }} – {{ $bk->departure->format('D j M Y') }} <small class="muted">{{ $bk->nightCount() }}n</small></td><td>{{ $bk->guests() }}</td><td class="op-go">›</td></tr>@endforeach
     </tbody></table>
     @endif
   </section>
@@ -37,7 +37,7 @@
         @php $first = $yf->addMonths($mo); $dim = $first->daysInMonth; $td = $today->format('Y-m-d'); @endphp
         <div class="yr-m"><h3>{{ $first->format('F Y') }}</h3>
           <table><tr><th></th>@for ($d = 1; $d <= $dim; $d++)<th>{{ $d }}</th>@endfor</tr>
-            @foreach ($types as $t)<tr><td class="n">{{ $t->name }}</td>@for ($d = 1; $d <= $dim; $d++)@php $k = $first->day($d)->format('Y-m-d'); $st = $grid[$t->id][$k] ?? 'free'; @endphp<td class="d {{ $st }}{{ $k < $td ? ' past' : '' }}{{ $k === $td ? ' today' : '' }}" title="{{ $first->day($d)->format('D j M') }}"></td>@endfor</tr>@endforeach
+            @foreach ($types as $t)<tr><td class="n">{{ $t->name }}</td>@for ($d = 1; $d <= $dim; $d++)@php $k = $first->day($d)->format('Y-m-d'); $st = $grid[$t->id][$k] ?? 'free'; @endphp@php $bs = $at[$t->id][$k] ?? null; @endphp<td class="d {{ $st }}{{ $k < $td ? ' past' : '' }}{{ $k === $td ? ' today' : '' }}{{ $bs ? ' go' : '' }}" title="{{ $first->day($d)->format('D j M') }}{{ $bs ? ' · ' . ($bs->source === 'owner' ? $bs->name : \App\Http\Controllers\Public\OwnerPortalController::who((string) $bs->name)) : '' }}" @if ($bs) data-href="{{ route('owner.booking', [$o->token, $bs->id]) }}" @endif></td>@endfor</tr>@endforeach
           </table></div>
       @endfor
     </div>
@@ -76,4 +76,5 @@
     <p style="margin:12px 0 0">Paid to you for this period: <b>{{ $m($s['paid']) }}</b>@if ($s['owner'] > $s['paid']) · still to come: <b>{{ $m($s['owner'] - $s['paid']) }}</b>@endif</p>
   </section>
 </div>
+<script>document.addEventListener('click', function (e) { var c = e.target.closest('[data-href]'); if (c) location.href = c.dataset.href; });</script>
 @endsection
