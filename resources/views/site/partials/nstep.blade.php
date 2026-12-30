@@ -53,7 +53,7 @@
         if (box.dataset.fake === '1') { box.querySelector('[data-demo]').hidden = false; return; }
         var d = formData(f); d.src = 'online'; d.marketing = !!d.marketing; d.agree = !!d.agree; btn.disabled = true;
         send(box.dataset.post, d).then(function (res) {
-          if (res.j.redirect) { location.href = res.j.redirect; return; }
+          if (res.j.redirect) { (window.__bsTop || window).location.href = res.j.redirect; return; }
           if (res.ok && res.j.ok) {
             f.hidden = true; box.querySelector('.nstep-sum').hidden = true;
             var dn = box.querySelector('[data-done]'); dn.hidden = false;
@@ -115,7 +115,7 @@
         btn.disabled = true;
         send(box.dataset.post, d, location.origin + location.pathname + '?checkout=1').then(function (res) {
           if (res.ok && res.j.redirect) {
-            if (d.pay !== 'later') { location.href = res.j.redirect; return; }
+            if (d.pay !== 'later') { (window.__bsTop || window).location.href = res.j.redirect; return; }
             lines = []; save();
             box.querySelector('[data-full]').hidden = true;
             var dn = box.querySelector('[data-done]'); dn.hidden = false; dn.querySelector('[data-dmanage]').href = res.j.redirect; dn.scrollIntoView({ block: 'center' }); return;

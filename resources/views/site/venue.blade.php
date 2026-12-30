@@ -26,6 +26,10 @@
   $dark = \App\Models\Restaurant::luminance($t['bg']) < 0.3;
   $preview = $preview ?? false;
   $demo = $demo ?? null;
+  // Booking pages can open in a panel from the right (Website › Look). Inside that panel the booking page shows on its
+  // own, without the site's header and footer ($embed): asked for with ?embed=1, or known from the browser loading it in a frame.
+  $panelBooking = ! $preview && ($site['booking_open'] ?? '') === 'panel';
+  $embed = ! $preview && ! empty($page['booking']) && (request('embed') || request()->header('Sec-Fetch-Dest') === 'iframe');
   // BookSuite pages and data, at BookSuite's own address on the demos (booksuite.co.uk only serves the marketing site).
   $bsUrl = fn (string $u) => $demo ? preg_replace('#^https?://[^/]+#', rtrim(config('booksuite.app_url'), '/'), $u) : $u;
   $onHost = ! $preview && request()->attributes->get('venue_host') === $r->id;
@@ -515,10 +519,30 @@ p { margin: 0 0 1em; }
 .fm-item.soldout .fm-top { opacity: .55; }
 .fm-note { color: var(--muted); font-size: 14px; }
 .empty-sec { border: 2px dashed var(--line); border-radius: var(--r); padding: 30px; text-align: center; color: var(--muted); }
+/* A booking page inside the side panel: just the booking, closer together. */
+.embed main > section { padding: 26px 0 34px; }
+.embed .wrap { width: calc(100% - 44px); }
+.embed .sec-head { margin-bottom: 18px; }
+.embed h2 { font-size: 30px; }
+.embed .sec.alt { background: var(--bg); }
+/* The side panel */
+.bp { position: fixed; inset: 0; z-index: 90; display: flex; justify-content: flex-end; }
+.bp[hidden] { display: none; }
+.bp-shade { position: absolute; inset: 0; background: rgba(0,0,0,.45); opacity: 0; transition: opacity .25s; }
+.bp-box { position: relative; width: min(620px, 100%); height: 100%; background: var(--bg); box-shadow: -12px 0 40px rgba(0,0,0,.2); display: flex; flex-direction: column; transform: translateX(100%); transition: transform .3s ease; }
+.bp.on .bp-shade { opacity: 1; }
+.bp.on .bp-box { transform: none; }
+.bp-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px 14px 24px; border-bottom: 1px solid var(--line); }
+.bp-top b { font-family: var(--head); font-size: 20px; font-weight: 500; }
+.bp-x { background: none; border: 1px solid var(--line); color: inherit; border-radius: 99px; width: 38px; height: 38px; font-size: 20px; line-height: 1; cursor: pointer; }
+.bp-box iframe { flex: 1; width: 100%; border: 0; background: var(--bg); }
+.bp-load { position: absolute; top: 90px; left: 0; right: 0; text-align: center; color: var(--muted); font-size: 14px; }
+body.bp-open { overflow: hidden; }
 </style>
 </head>
-<body class="t-{{ $site['template'] }}{{ $panels ? ' panels' : '' }}{{ $caps ? ' caps' : '' }}{{ ! empty($t['upper']) ? ' upper' : '' }}{{ $rail ? ' has-rail' : '' }}{{ ! empty($t['tall']) ? ' tall' : '' }}">
-@if ($demo)<div class="draft-note" style="background:#1f2420;color:#fff">{{ __(':v1 template, shown with a BookSuite demo business.', ['v1' => __(SB::TEMPLATES[$demo]['name'])]) }} <a href="{{ config('booksuite.site_url') }}/templates" style="color:#fff">{{ __('All templates') }}</a> · <a href="{{ config('booksuite.site_url') }}/modules/website" style="color:#fff">{{ __('Get your own website') }}</a></div>@endif
+<body class="t-{{ $site['template'] }}{{ $panels ? ' panels' : '' }}{{ $caps ? ' caps' : '' }}{{ ! empty($t['upper']) ? ' upper' : '' }}{{ $rail ? ' has-rail' : '' }}{{ ! empty($t['tall']) ? ' tall' : '' }}{{ $embed ? ' embed' : '' }}">
+@unless ($embed)
+@if ($demo)<div class="draft-note" style="background:#1f2420;color:#fff">{{ __(':v1 template, shown with a BookSuite demo business.', ['v1' => __(SB::TEMPLATES[$demo]['name'])]) }} <a href="{{ config('booksuite.site_url') }}/templates" style="color:#fff">{{ __('All templates') }}</a> · <a href="{{ config('booksuite.site_url') }}/modules/website" style="color:#fff">{{ __('Get your own website') }}</a> · {{ __('Bookings open:') }} <a href="?booking=page" style="color:#fff;{{ $panelBooking ? '' : 'font-weight:700' }}">{{ __('on a page') }}</a> / <a href="?booking=panel" style="color:#fff;{{ $panelBooking ? 'font-weight:700' : '' }}">{{ __('in a side panel') }}</a></div>@endif
 @if (! empty($draftNote))<div class="draft-note">{{ __('Only you can see this: your website isn’t published yet. Publish it in Website.') }}</div>@endif
 @if ($barHead)<div class="sh-top">{{ $site['topline'] ?? '' ?: $r->name . ($r->town ? ' · ' . $r->town : '') }}</div>@endif
 @if ($rail)
@@ -543,6 +567,7 @@ p { margin: 0 0 1em; }
     @if ($cta && ($t['header'] ?? '') !== 'overlay' && ($u = $go($cta[0])))<a class="btn" href="{{ $u }}">{{ $cta[1] }}</a>@endif
   </div>
 </header>
+@endunless
 <main>
 @php $alt = false; @endphp
 @forelse (array_values(array_filter($page['sections'], fn ($s) => $s['on'])) as $i => $s)
@@ -960,6 +985,7 @@ p { margin: 0 0 1em; }
   <section class="sec"><div class="wrap"><div class="empty-sec">{{ $preview ? __('This page has no sections yet. Add one on the left.') : '' }}</div></div></section>
 @endforelse
 </main>
+@unless ($embed)
 @if (($t['footer'] ?? '') === 'dark')
 <footer class="sf dark">
   <div class="wrap">
@@ -986,6 +1012,7 @@ p { margin: 0 0 1em; }
   </div>
 </footer>
 @endif
+@endunless
 <script>
 /* Slideshow, tabs and rotating guest words. */
 (function () {
@@ -1021,6 +1048,63 @@ document.addEventListener('click', function (e) {
 @endif
 @if (! $preview && preg_match('/^G-[A-Z0-9]{4,14}$/', (string) $r->setting('ga4_id')))
 @include('partials.analytics', ['gaId' => $r->setting('ga4_id'), 'gaWho' => $r->name, 'gaPill' => true, 'gaPolicy' => rtrim(config('booksuite.site_url', 'https://booksuite.co.uk'), '/') . '/cookies'])
+@endif
+@if ($panelBooking && ! $embed)
+  @php
+    // The booking pages that open in the panel: tables, rooms, packages, appointments and spa, vouchers, groups.
+    $bpPaths = collect(['book', 'stay', 'packages', 'spa', 'vouchers', 'groups'])->map(fn ($k) => $bookingUrl($k))->filter()
+        ->map(fn ($u) => rtrim(parse_url($u, PHP_URL_PATH) ?: '/', '/'))->unique()->values();
+  @endphp
+  <div class="bp" id="bp" hidden role="dialog" aria-modal="true" aria-labelledby="bp-title">
+    <div class="bp-shade" data-bpx></div>
+    <div class="bp-box">
+      <div class="bp-top"><b id="bp-title"></b><button type="button" class="bp-x" data-bpx aria-label="{{ __('Close') }}">×</button></div>
+      <p class="bp-load">{{ __('Loading…') }}</p>
+      <iframe title="{{ __('Booking') }}"></iframe>
+    </div>
+  </div>
+  <script>
+  (function () {
+    var paths = @json($bpPaths), bp = document.getElementById('bp'), fr = bp.querySelector('iframe'), last = null;
+    function close() { bp.classList.remove('on'); document.body.classList.remove('bp-open'); setTimeout(function () { bp.hidden = true; fr.src = 'about:blank'; }, 300); if (last) last.focus(); }
+    function open(u, title) {
+      u.searchParams.set('embed', '1');
+      bp.querySelector('#bp-title').textContent = title; bp.hidden = false; document.body.classList.add('bp-open');
+      fr.src = u.toString(); requestAnimationFrame(function () { requestAnimationFrame(function () { bp.classList.add('on'); }); });
+      bp.querySelector('.bp-x').focus();
+    }
+    document.addEventListener('click', function (e) {
+      var a = e.target.closest('a[href]'); if (!a || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || a.target === '_blank') return;
+      var u; try { u = new URL(a.href, location.href); } catch (x) { return; }
+      if (u.origin !== location.origin || u.hash && u.pathname === location.pathname) return;
+      if (paths.indexOf(u.pathname.replace(/\/$/, '')) === -1 || u.pathname === location.pathname) return;
+      e.preventDefault(); last = a; open(u, (a.textContent || '').trim());
+    });
+    bp.addEventListener('click', function (e) { if (e.target.closest('[data-bpx]')) close(); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !bp.hidden) close(); });
+  })();
+  </script>
+@endif
+@if ($embed)
+  <script>
+  (function () {
+    // In the side panel: the booking's own steps stay here; anything else (other pages, paying) opens on the whole page.
+    window.__bsTop = window.top;
+    var stay = ['add_room', 'basket_extra', 'basket_remove', 'spa_remove', 'spa_add', 'spa_add_many', 'pkg_add'];
+    document.addEventListener('click', function (e) {
+      var a = e.target.closest('a[href]'); if (!a || a.target === '_blank') return;
+      var u; try { u = new URL(a.href, location.href); } catch (x) { return; }
+      if (u.origin === location.origin && u.pathname === location.pathname) { if (!u.hash || u.search !== location.search) { u.searchParams.set('embed', '1'); a.href = u.toString(); } return; }
+      if (/^(mailto|tel):/.test(a.href)) return;
+      a.target = '_top';
+    }, true);
+    document.addEventListener('submit', function (e) {
+      var f = e.target;
+      if ((f.method || 'get').toLowerCase() === 'get') { if (!f.querySelector('[name=embed]')) { var i = document.createElement('input'); i.type = 'hidden'; i.name = 'embed'; i.value = '1'; f.appendChild(i); } return; }
+      if (!stay.some(function (n) { return f.querySelector('[name=' + n + ']'); }) && !(e.submitter && stay.indexOf(e.submitter.name) > -1)) f.target = '_top';
+    }, true);
+  })();
+  </script>
 @endif
 </body>
 </html>

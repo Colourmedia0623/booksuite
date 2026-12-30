@@ -251,6 +251,9 @@ class VenueSiteController extends Controller
             }
         }
         $site = SiteBuilder::normalise($r, $site);
+        // The demos: bookings on their own page, or in the side panel (chosen in the bar at the top, kept for the visit).
+        if (in_array(request('booking'), ['page', 'panel'], true)) { session(['demo_booking' => request('booking')]); }
+        $site['booking_open'] = session('demo_booking') === 'panel' ? 'panel' : '';
         $p = $page === null ? $site['pages'][0] : SiteBuilder::bookingPage($r, $site, $page);
         abort_unless($p, 404);
         return response()->view('site.venue', ['r' => $r, 'site' => $site, 'page' => $p, 'demo' => $template])

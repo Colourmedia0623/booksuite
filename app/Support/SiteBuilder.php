@@ -478,6 +478,7 @@ class SiteBuilder
             'topline' => $str($in['topline'] ?? '', 120),
             'seo_title' => $str($in['seo_title'] ?? '', 70),
             'seo_description' => $str($in['seo_description'] ?? '', 170),
+            'booking_open' => ($in['booking_open'] ?? '') === 'panel' ? 'panel' : '',
             'pages' => [],
         ];
         foreach (['instagram', 'facebook', 'tiktok'] as $s) {
