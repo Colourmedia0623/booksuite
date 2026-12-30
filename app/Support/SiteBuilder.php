@@ -533,19 +533,20 @@ class SiteBuilder
      */
     public static function bakeryLayout(Restaurant $r, array $pics, callable $sec): array
     {
-        $by = fn (string $word, int $i) => collect($pics)->first(fn ($p) => str_contains($p, $word)) ?? ($pics ? $pics[$i % count($pics)] : '');
+        // The first photo whose name has one of the words (real photos first, then the drawn ones), else any.
+        $by = fn (string|array $words, int $i) => collect((array) $words)->map(fn ($w) => collect($pics)->first(fn ($p) => str_contains($p, $w)))->filter()->first() ?? ($pics ? $pics[$i % count($pics)] : '');
         $hero = array_values(array_filter((array) $r->setting('hero_photos'), fn ($p) => in_array($p, $pics, true))) ?: array_slice($pics, 0, 3);
         $shop = self::has($r, 'shop');
         $book = $r->takesTables();
         $out = [
             $sec('hero', ['kicker' => __('Fresh every morning'), 'heading' => $r->name, 'text' => __('Bread, cakes and pastries baked by hand, with a café to sit and enjoy them.'), 'photo' => $hero[0] ?? '', 'photos' => $hero, 'video' => '', 'buttons' => array_values(array_filter([$book ? 'book' : null, $shop ? 'shop' : 'menu']))]),
-            $sec('feature', ['kicker' => __('Our bakery'), 'heading' => __('Baked by hand, before sunrise'), 'text' => __("Tell customers how you bake: the flour, the long proves, the people.\n\nA few lines about what makes your bread and cakes worth the trip."), 'photo' => $by('bread-rack', 1), 'side' => 'right', 'label' => $shop ? __('Visit the shop') : __('See the menu'), 'link' => $shop ? 'shop' : 'menu']),
+            $sec('feature', ['kicker' => __('Our bakery'), 'heading' => __('Baked by hand, before sunrise'), 'text' => __("Tell customers how you bake: the flour, the long proves, the people.\n\nA few lines about what makes your bread and cakes worth the trip."), 'photo' => $by(['photo-cake-stand', 'bread-rack'], 1), 'side' => 'right', 'label' => $shop ? __('Visit the shop') : __('See the menu'), 'link' => $shop ? 'shop' : 'menu']),
             $sec('text', ['kicker' => __('Made for you'), 'heading' => __('Bread · Cakes · Coffee'), 'text' => __('Celebration cakes to order, loaves to take home and a seat by the window.')]),
         ];
         if ($shop) {
             $out[] = $sec('products', ['kicker' => __('From the shop'), 'heading' => __('Take something home'), 'text' => __('Order online, then collect from the counter.'), 'count' => 8]);
         }
-        $out[] = $sec('cta', ['kicker' => __('The café'), 'heading' => __('Stay for breakfast, lunch or cake'), 'text' => __('Fresh coffee, toasties and the day’s bakes at the table.'), 'label' => $book ? __('Book a table') : __('See the menu'), 'link' => $book ? 'book' : 'menu', 'photo' => $by('banner-cafe', 2), 'video' => '']);
+        $out[] = $sec('cta', ['kicker' => __('The café'), 'heading' => __('Stay for breakfast, lunch or cake'), 'text' => __('Fresh coffee, toasties and the day’s bakes at the table.'), 'label' => $book ? __('Book a table') : __('See the menu'), 'link' => $book ? 'book' : 'menu', 'photo' => $by(['photo-berry-cake', 'banner-cafe'], 2), 'video' => '']);
         if ($r->menus()->where('visible', true)->where('kind', '!=', 'products')->exists()) {
             $out[] = $sec('menu', ['kicker' => __('In the café'), 'heading' => __('What’s on the menu'), 'text' => '', 'count' => 6, 'photos' => []]);
         }
@@ -555,7 +556,7 @@ class SiteBuilder
             ['icon' => 'coffee', 'title' => __('Good coffee'), 'text' => __('Roasted nearby, made with care.'), 'photo' => ''],
             ['icon' => 'gift', 'title' => __('Gifts'), 'text' => __('Hampers, cake boxes and gift vouchers.'), 'photo' => ''],
         ]]);
-        $out[] = $sec('gallery', ['kicker' => '', 'heading' => '', 'photos' => array_values(array_filter([$by('scene-cupcakes', 3), $by('scene-cake', 4), $by('scene-coffee', 5)])), 'layout' => 'grid']);
+        $out[] = $sec('gallery', ['kicker' => '', 'heading' => '', 'photos' => array_values(array_filter([$by(['photo-cupcakes', 'scene-cupcakes'], 3), $by(['photo-cake-stand', 'scene-cake'], 4), $by(['photo-berry-cake', 'scene-coffee'], 5)])), 'layout' => 'grid']);
         if ($book) {
             $out[] = $sec('booking', ['kicker' => __('Book a table'), 'heading' => __('Join us in the café'), 'text' => __('Choose a day and time, and we’ll keep your table.'), 'photo' => '', 'style' => 'inline']);
         }
