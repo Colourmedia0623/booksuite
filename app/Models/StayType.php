@@ -37,15 +37,22 @@ class StayType extends Model
         'caravan' => 'Caravans & holiday homes', 'pod' => 'Pods & cabins', 'tent' => 'Glamping tents', 'pitch' => 'Pitches', 'dorm' => 'Bunkhouse'];
     /** Facilities, in groups for the property page and the filters. The flat AMENITIES list stays for the existing code. */
     public const FACILITY_GROUPS = [
-        'Inside' => ['wifi' => 'Wi-Fi', 'tv' => 'TV', 'woodburner' => 'Wood-burning stove', 'fireplace' => 'Open fire', 'heating' => 'Central heating', 'aircon' => 'Air conditioning', 'games' => 'Games and books'],
+        'Setting' => ['countryside' => 'In the countryside', 'village' => 'In a village', 'town' => 'In a town', 'coast' => 'By the coast', 'seaview' => 'Sea views', 'view' => 'Great views', 'water' => 'Waterside', 'pub' => 'Pub within a mile', 'shop' => 'Shop nearby', 'beach' => 'Beach within a mile'],
+        'Good for' => ['couples' => 'Couples', 'families' => 'Families', 'groups' => 'Big groups', 'romantic' => 'Romantic breaks', 'luxury' => 'Luxury', 'character' => 'Character and history', 'unique' => 'Something different', 'eco' => 'Eco-friendly', 'farm' => 'Farm stay', 'value' => 'Good value'],
+        'Inside' => ['wifi' => 'Wi-Fi', 'tv' => 'TV', 'woodburner' => 'Wood-burning stove', 'fireplace' => 'Open fire', 'heating' => 'Central heating', 'aircon' => 'Air conditioning', 'games' => 'Games and books', 'gamesroom' => 'Games room', 'linen' => 'Bed linen and towels', 'kingbed' => 'King-size bed'],
         'Kitchen' => ['kitchen' => 'Kitchen', 'dishwasher' => 'Dishwasher', 'washer' => 'Washing machine', 'dryer' => 'Tumble dryer', 'kettle' => 'Tea and coffee', 'highchair' => 'Highchair', 'cot' => 'Travel cot'],
         'Bathrooms' => ['ensuite' => 'En-suite', 'bath' => 'Bath', 'shower' => 'Walk-in shower'],
-        'Outside' => ['garden' => 'Garden', 'enclosed' => 'Enclosed garden', 'bbq' => 'Barbecue', 'firepit' => 'Fire pit', 'hottub' => 'Hot tub', 'pool' => 'Swimming pool', 'view' => 'View', 'water' => 'Waterside'],
-        'Getting there' => ['parking' => 'Parking', 'evcharger' => 'EV charger', 'accessible' => 'Step-free', 'groundfloor' => 'Ground-floor bedroom', 'pub' => 'Pub nearby', 'shop' => 'Shop nearby', 'electric' => 'Electric hook-up'],
+        'Outside' => ['garden' => 'Garden', 'enclosed' => 'Enclosed garden', 'bbq' => 'Barbecue', 'firepit' => 'Fire pit', 'hottub' => 'Hot tub', 'sauna' => 'Sauna', 'pool' => 'Swimming pool', 'fishing' => 'Private fishing', 'stabling' => 'Stabling'],
+        'Getting there' => ['parking' => 'Parking', 'evcharger' => 'EV charger', 'bikestore' => 'Secure bike store', 'electric' => 'Electric hook-up'],
+        'Accessibility' => ['accessible' => 'Step-free', 'groundfloor' => 'Ground-floor bedroom', 'singlestorey' => 'All on one floor', 'wetroom' => 'Wet room', 'wheelchair' => 'Wheelchair accessible'],
     ];
     public const AMENITIES = ['ensuite' => 'En-suite', 'wifi' => 'Wi-Fi', 'parking' => 'Parking', 'tv' => 'TV', 'kitchen' => 'Kitchen', 'hottub' => 'Hot tub', 'view' => 'View', 'accessible' => 'Step-free', 'electric' => 'Electric hook-up', 'firepit' => 'Fire pit', 'bath' => 'Bath', 'kettle' => 'Tea and coffee',
         'woodburner' => 'Wood-burning stove', 'fireplace' => 'Open fire', 'heating' => 'Central heating', 'aircon' => 'Air conditioning', 'games' => 'Games and books', 'dishwasher' => 'Dishwasher', 'washer' => 'Washing machine', 'dryer' => 'Tumble dryer', 'highchair' => 'Highchair', 'cot' => 'Travel cot',
-        'shower' => 'Walk-in shower', 'garden' => 'Garden', 'enclosed' => 'Enclosed garden', 'bbq' => 'Barbecue', 'pool' => 'Swimming pool', 'water' => 'Waterside', 'evcharger' => 'EV charger', 'groundfloor' => 'Ground-floor bedroom', 'pub' => 'Pub nearby', 'shop' => 'Shop nearby'];
+        'shower' => 'Walk-in shower', 'garden' => 'Garden', 'enclosed' => 'Enclosed garden', 'bbq' => 'Barbecue', 'pool' => 'Swimming pool', 'water' => 'Waterside', 'evcharger' => 'EV charger', 'groundfloor' => 'Ground-floor bedroom', 'pub' => 'Pub within a mile', 'shop' => 'Shop nearby',
+        'countryside' => 'In the countryside', 'village' => 'In a village', 'town' => 'In a town', 'coast' => 'By the coast', 'seaview' => 'Sea views', 'beach' => 'Beach within a mile',
+        'couples' => 'Couples', 'families' => 'Families', 'groups' => 'Big groups', 'romantic' => 'Romantic breaks', 'luxury' => 'Luxury', 'character' => 'Character and history', 'unique' => 'Something different', 'eco' => 'Eco-friendly', 'farm' => 'Farm stay', 'value' => 'Good value',
+        'gamesroom' => 'Games room', 'linen' => 'Bed linen and towels', 'kingbed' => 'King-size bed', 'sauna' => 'Sauna', 'fishing' => 'Private fishing', 'stabling' => 'Stabling', 'bikestore' => 'Secure bike store',
+        'singlestorey' => 'All on one floor', 'wetroom' => 'Wet room', 'wheelchair' => 'Wheelchair accessible'];
 
     protected $guarded = ['id', 'restaurant_id'];
 
