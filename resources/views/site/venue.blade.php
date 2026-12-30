@@ -51,7 +51,8 @@
       if ($demo) { return route('site.template', [$demo, $slug]); }
       return $preview ? null : SB::pageUrl($r, $slug, $onHost);
   };
-  $go = fn (string $key) => $anchors[$key] ?? $bookingUrl($key) ?? SB::target($r, $key);
+  // With bookings in the side panel, buttons go to the booking page (it opens in the panel) rather than down the page.
+  $go = fn (string $key) => ($panelBooking ? $bookingUrl($key) : null) ?? $anchors[$key] ?? $bookingUrl($key) ?? SB::target($r, $key);
   $homeHref = $demo ? route('site.template', $demo) : ($preview ? '#' : SB::pageUrl($r, '', $onHost));
   $pageHref = function (array $p) use ($r, $preview, $demo, $onHost, $anchors, $bookingUrl, $homeHref) {
       if (! empty($p['link'])) {
@@ -1079,6 +1080,14 @@ document.addEventListener('click', function (e) {
       if (u.origin !== location.origin || u.hash && u.pathname === location.pathname) return;
       if (paths.indexOf(u.pathname.replace(/\/$/, '')) === -1 || u.pathname === location.pathname) return;
       e.preventDefault(); last = a; open(u, (a.textContent || '').trim());
+    });
+    // A booking form on the page (the reservations bar: guests and a date) opens its result in the panel too.
+    document.addEventListener('submit', function (e) {
+      var f = e.target; if ((f.method || 'get').toLowerCase() !== 'get' || f.target) return;
+      var u; try { u = new URL(f.action || location.href, location.href); } catch (x) { return; }
+      if (u.origin !== location.origin || paths.indexOf(u.pathname.replace(/\/$/, '')) === -1 || u.pathname === location.pathname) return;
+      e.preventDefault(); new FormData(f).forEach(function (v, k) { if (typeof v === 'string') u.searchParams.set(k, v); });
+      last = f.querySelector('[type=submit]'); open(u, (last && last.textContent || '').trim());
     });
     bp.addEventListener('click', function (e) { if (e.target.closest('[data-bpx]')) close(); });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !bp.hidden) close(); });
