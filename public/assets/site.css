@@ -827,4 +827,6 @@ a.s2-pill-sm + a.s2-pill-sm { margin-left: 8px; }
 .s2-faq-list summary::after { content: "+"; font-weight: 400; font-size: 22px; line-height: 1; }
 .s2-faq-list details[open] summary::after { content: "–"; }
 .s2-faq-list p { margin: 12px 0 0; color: #575d50; line-height: 1.6; }
-h1.s2-kicker { font-family: inherit; line-height: 1.4; max-width: 760px; }
+h1.s2-kicker { font-family: inherit; line-height: 1.4; max-width: 760px; margin: 0 auto 22px; }
+.s2-seo h2, .s2-faq h2 { font-size: clamp(42px, 4.6vw, 70px); }
+.s2-seo h2 em, .s2-faq h2 em { color: var(--pink); }
