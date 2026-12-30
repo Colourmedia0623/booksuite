@@ -35,7 +35,7 @@ class WeddingDemoController extends Controller
         $c = $from->replicate();
         $c->restaurant_id = $from->restaurant_id;
         $c->token = Str::random(40);
-        $c->ref = 'DEMO-' . strtoupper(Str::random(6));
+        $c->ref = 'D' . strtoupper(Str::random(5));
         $c->status = 'demo';
         $c->email = 'demo@example.com';
         $c->guest_id = null;
