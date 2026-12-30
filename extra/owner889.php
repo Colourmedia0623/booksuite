@@ -41,7 +41,7 @@ foreach ($types as $i => $t) {
         $from = $a->addDays($n + $k * 2 + 12);
     }
     // In the past: stays last autumn and in the summer.
-    foreach ([[70 + $i * 5, 4], [150 + $i * 7, 7]] as [$back, $nn]) {
+    foreach ([[7 + $i * 6, 3 + ($i % 2)], [70 + $i * 5, 4], [150 + $i * 7, 7]] as [$back, $nn]) {
         $mk($t, $today->subDays($back), $nn, 'checked_out');
     }
 }
