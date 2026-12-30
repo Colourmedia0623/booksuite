@@ -81,6 +81,7 @@
   $singleT = SB::single($r, $site);
   if (($site['template'] ?? '') === 'home' && $singleT) { $cta = ['stay', __('Check availability')]; }
   if (($site['template'] ?? '') === 'wellness' && ! $hotelSite && SB::has($r, 'leisure')) { $cta = ['spa', __('Book now')]; }
+  if (($site['template'] ?? '') === 'takeaway' && ! $hotelSite && SB::has($r, 'ordering')) { $cta = ['order', __('Order now')]; }
   // The header button already goes there: no menu link to the same booking page as well.
   if ($cta) { $navPages = array_values(array_filter($navPages, fn ($p) => ($p['link'] ?? null) !== $cta[0] || $p['title'] !== $cta[1])); }
   $title = $page['slug'] === '' ? ($site['seo_title'] ?: $r->name) : $page['title'] . ' · ' . $r->name;
@@ -425,6 +426,96 @@ p { margin: 0 0 1em; }
 .t-salon .hero-photo .btn { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .t-salon .hero-photo .btn.line { background: transparent; border-color: #fff; color: #fff; }
 .t-salon .fm-sec h3 { text-align: center; }
+/* Takeaway: red header and menu icons, tall condensed headings, dish cards with Add, dark centred footer. */
+.t-takeaway h1, .t-takeaway h2, .t-takeaway h3 { font-weight: 600; letter-spacing: 0; text-transform: none; }
+.t-takeaway h2 { font-size: clamp(38px, 4.4vw, 56px); line-height: 1; color: var(--ink); }
+.t-takeaway .kicker { font-family: var(--head); font-size: 22px; font-weight: 400; letter-spacing: .04em; color: var(--accent); }
+.t-takeaway .btn { font-weight: 700; }
+.t-takeaway .sh { background: var(--accent); border-bottom: 0; color: #fff; }
+.t-takeaway .sh .wrap { min-height: 82px; }
+.t-takeaway .sh-brand { color: #fff; font-family: var(--head); font-size: 38px; font-weight: 700; }
+.t-takeaway .sh nav a { color: #fff; opacity: 1; font-weight: 700; font-size: 15px; }
+.t-takeaway .sh nav a.on, .t-takeaway .sh nav a:hover { border-bottom-color: #fff; }
+.t-takeaway .sh .btn { background: #6ea42f; color: #fff; border-color: #6ea42f; }
+.t-takeaway .sh .sh-menu { color: #fff; border-color: rgba(255,255,255,.5); }
+.t-takeaway .sh .bs-tool, .t-takeaway .sh .nhead a, .t-takeaway .sh button:not(.sh-menu) { color: #fff; }
+.sh-phone { display: flex; flex-direction: column; line-height: 1.1; text-decoration: none; color: inherit; margin-left: auto; text-align: right; }
+.sh-phone small { color: #ffd34d; font-size: 12px; }
+.sh-phone b { font-family: var(--head); font-size: 26px; font-weight: 700; letter-spacing: .02em; }
+@media (max-width: 1100px) { .sh-phone { display: none; } }
+.ocats { background: var(--accent); color: #fff; border-top: 1px solid rgba(255,255,255,.15); }
+.ocats .wrap { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px 26px; padding: 12px 0 16px; }
+.ocats a { display: flex; align-items: center; gap: 9px; color: #fff; text-decoration: none; font-size: 14.5px; padding: 6px 4px; opacity: .92; }
+.ocats a:hover { opacity: 1; text-decoration: underline; }
+.ocats .ico { flex: none; }
+.t-takeaway .hero-photo { background: var(--accent); align-items: flex-start; text-align: center; min-height: min(84vh, 760px); }
+.t-takeaway .hero-photo::after { display: none; }
+.t-takeaway .hero-photo .wrap { padding: clamp(40px, 7vh, 80px) 0 60px; }
+.t-takeaway .hero-photo .wrap > div { margin: 0 auto; max-width: 900px; }
+.t-takeaway .hero-photo .kicker { display: inline-flex; align-items: center; gap: 10px; color: #fff; opacity: 1; font-size: 26px; }
+.t-takeaway .hero-photo .kicker::before { content: "NEW"; font-size: 15px; font-weight: 700; background: #f4b731; color: var(--accent); border-radius: 50%; width: 46px; height: 46px; display: inline-flex; align-items: center; justify-content: center; letter-spacing: 0; }
+.t-takeaway .hero-photo h1 { font-size: clamp(64px, 10vw, 140px); line-height: .9; text-transform: uppercase; color: #fff; margin: 8px 0 10px; }
+.t-takeaway .hero-photo .lead { color: #fff; margin: 0 auto; font-size: 18px; }
+.t-takeaway .hero-photo .btns { justify-content: center; }
+.t-takeaway .hero-photo .btn { background: #fff; color: var(--accent); border-color: #fff; font-size: 17px; padding: 14px 34px; }
+/* Promo tiles: one big on the left, two small and one wide on the right. */
+.promos { display: grid; grid-template-columns: 2fr 1fr 1fr; grid-template-rows: 220px 220px; gap: 22px; }
+.promo { position: relative; overflow: hidden; color: #fff; text-decoration: none; display: block; background: var(--surface); }
+.promo:first-child { grid-row: span 2; }
+.promo:nth-child(4) { grid-column: span 2; }
+.promo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform .4s; }
+.promo:hover img { transform: scale(1.04); }
+.promo > span { position: absolute; left: 0; top: 0; bottom: 0; padding: 26px; display: flex; flex-direction: column; justify-content: flex-start; gap: 6px; max-width: 70%; }
+.promo:nth-child(2) > span, .promo:nth-child(3) > span { left: auto; right: 0; text-align: right; align-items: flex-end; max-width: 60%; }
+.promo b { font-family: var(--head); font-size: clamp(30px, 3.4vw, 54px); line-height: .92; text-transform: uppercase; font-weight: 700; text-shadow: 0 1px 2px rgba(0,0,0,.25); }
+.promo small { font-size: 14px; line-height: 1.4; text-shadow: 0 1px 2px rgba(0,0,0,.3); }
+.promo i { font-style: normal; margin-top: 8px; background: var(--accent); color: #fff; border-radius: var(--btn-r); padding: 8px 18px; font-family: var(--head); font-size: 20px; align-self: flex-start; }
+.promo:nth-child(2) i, .promo:nth-child(3) i { align-self: flex-end; }
+.promo:nth-child(4) > span { color: var(--ink); }
+.promo:nth-child(4) b, .promo:nth-child(4) small { text-shadow: none; }
+@media (max-width: 800px) { .promos { grid-template-columns: 1fr 1fr; grid-template-rows: 260px 180px 180px; } .promo:first-child { grid-column: span 2; grid-row: auto; } }
+/* Dish cards: round photo, name, words, price and Add. */
+.dsh-tabs .tabs-list { display: flex; justify-content: center; gap: 34px; border-bottom: 1px solid var(--line); margin-bottom: 40px; }
+.dsh-tabs .tabs-list button { background: none; border: 0; border-bottom: 3px solid transparent; padding: 0 4px 12px; font: inherit; font-family: var(--head); font-size: 30px; color: var(--muted); cursor: pointer; margin-bottom: -1px; }
+.dsh-tabs .tabs-list button.on { color: var(--ink); border-bottom-color: var(--accent); font-weight: 600; }
+.dsh-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 34px 26px; }
+.dsh-card { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.dsh-card > img, .dsh-nopic { width: min(220px, 100%); aspect-ratio: 1; object-fit: cover; border-radius: 50%; transition: transform .3s; }
+.dsh-nopic { display: flex; align-items: center; justify-content: center; background: var(--surface); color: var(--muted); }
+.dsh-card:hover > img { transform: rotate(-8deg) scale(1.03); }
+.dsh-card b { font-size: 19px; font-weight: 600; color: var(--ink); margin-top: 10px; }
+.dsh-card p { margin: 0; font-size: 14px; font-style: italic; color: var(--muted); max-width: 260px; }
+.dsh-buy { display: flex; align-items: center; gap: 14px; margin-top: 8px; }
+.dsh-buy em { font-style: normal; font-weight: 700; color: var(--accent); font-size: 18px; }
+.dsh-buy .btn { padding: 8px 22px; font-size: 14px; }
+.dsh-card .no-q { font-size: 13px; color: var(--muted); }
+.t-takeaway .tabs-list button { font-family: var(--head); }
+/* The deal banner: dark photo, words in the middle. */
+.t-takeaway .banner.photo { background: #2c2c2c; padding: clamp(70px, 9vw, 120px) 0; }
+.t-takeaway .banner.photo::after { background: rgba(0,0,0,.18); }
+.t-takeaway .banner.photo h2 { color: #fff; font-size: clamp(56px, 7vw, 96px); text-transform: uppercase; line-height: .9; }
+.t-takeaway .banner.photo .kicker { color: #fff; font-size: 24px; }
+.t-takeaway .banner.photo .lead p:first-child { font-family: var(--head); font-size: 64px; line-height: 1; font-weight: 700; color: #fff; margin: 6px 0; }
+.t-takeaway .banner.photo .lead p { color: #f4b731; font-family: var(--head); font-size: 22px; }
+.t-takeaway .banner.photo .btn { background: var(--accent); color: #fff; border-color: var(--accent); border-radius: 6px; padding: 15px 46px; }
+/* The featured dish on a cream band. */
+.t-takeaway .feature { background: var(--surface); padding: 0; overflow: hidden; }
+.t-takeaway .feature .split { min-height: 420px; }
+.t-takeaway .feature .split > div:first-child { text-align: center; padding: 40px 0; }
+.t-takeaway .feature h2 { font-size: clamp(40px, 4.4vw, 60px); }
+.t-takeaway .feature .btns { justify-content: center; }
+.t-takeaway .feature .split .pic { aspect-ratio: auto; height: 100%; background: none; border-radius: 0; }
+.t-takeaway .feature .split .pic img { height: 100%; min-height: 420px; object-fit: cover; }
+.t-takeaway .feats.has-icons .ico { color: #b5b5b5; width: 84px; height: 84px; stroke-width: 1; }
+.t-takeaway .feats b { font-family: var(--body); font-weight: 600; font-size: 18px; }
+/* Footer: dark, centred. */
+.t-takeaway .sf.dark { background: #2c2c2c; }
+.t-takeaway .sf.dark b { font-family: var(--head); font-size: 54px; text-transform: none; letter-spacing: 0; font-weight: 700; }
+.t-takeaway .sf.dark span + span::before { content: "|"; color: var(--accent); margin-right: 14px; }
+.t-takeaway .sf.dark .wrap > span { display: inline; margin: 0 8px; }
+.t-takeaway .sec-head h2 { position: relative; padding-bottom: 14px; }
+.t-takeaway .sec-head h2::after { content: ""; position: absolute; left: 50%; bottom: 0; width: 64px; height: 3px; margin-left: -32px; background: var(--accent); }
+.t-takeaway .sec-head { text-align: center; margin-left: auto; margin-right: auto; }
 /* Price cards (Cards, second look): name, a big price, what's included, a button; the middle one of three stands out. */
 .pcards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 28px; margin-top: 40px; }
 .pcard { background: var(--bg); border: 1px solid var(--line); padding: 46px 34px 40px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 8px; }
@@ -839,6 +930,7 @@ body.bp-open { overflow: hidden; }
     <button class="sh-menu" type="button" aria-expanded="false" onclick="var h=this.closest('.sh');h.classList.toggle('open');this.setAttribute('aria-expanded',h.classList.contains('open'))">{{ __('Menu') }}</button>
     @endif
     @if (($site['template'] ?? '') === 'cottage' && ! $singleT && SB::has($r, 'stays'))<a class="nfavlink" data-favlink href="{{ $bookingUrl('stay') ?? '#' }}" hidden aria-label="{{ __('Your shortlist') }}"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z"/></svg><b>0</b></a>@endif
+    @if (($site['template'] ?? '') === 'takeaway' && $r->phone)<a class="sh-phone" href="tel:{{ preg_replace('/[^\d+]/', '', $r->phone) }}"><small>{{ __('Call to order') }}</small><b>{{ $r->phone }}</b></a>@endif
     @include('site.partials.nheadtools')
     {{-- Suite (the hotel template) books from its hero and pages: the header keeps just the basket and account. --}}
     @if ($cta && ($t['header'] ?? '') !== 'overlay' && ($u = $go($cta[0])))<a class="btn" href="{{ $u }}">{{ $cta[1] }}</a>@endif
@@ -1023,6 +1115,15 @@ body.bp-open { overflow: hidden; }
       <section class="sec{{ $cls }}" id="{{ $s['id'] }}"><div class="wrap">
         <div class="sec-head">{!! $kick($s) !!}@if ($s['heading'] !== '')<h2>{{ $s['heading'] }}</h2>@endif @if ($s['text'] !== '')<p>{{ $s['text'] }}</p>@endif</div>
         @include('site.partials.nspa', ['limit' => ! empty($page['booking']) ? null : ($s['count'] ?? 8)])
+      </div></section>
+      @break
+    @case('ordercats')
+      @include('site.partials.nordercats')
+      @break
+    @case('dishes')
+      <section class="sec{{ $cls }} dsh-sec" id="{{ $s['id'] }}"><div class="wrap">
+        @if ($s['heading'] !== '' || $s['kicker'] !== '' || $s['text'] !== '')<div class="sec-head">{!! $kick($s) !!}@if ($s['heading'] !== '')<h2>{{ $s['heading'] }}</h2>@endif @if ($s['text'] !== '')<p>{{ $s['text'] }}</p>@endif</div>@endif
+        @include('site.partials.ndishes', ['style' => $s['style'] ?? 'tabs', 'count' => $s['count'] ?? 6])
       </div></section>
       @break
     @case('spapackages')
@@ -1314,7 +1415,9 @@ body.bp-open { overflow: hidden; }
     @case('cards')
       <section class="sec{{ $cls }}" id="{{ $s['id'] }}"><div class="wrap">
         <div class="sec-head">{!! $kick($s) !!}@if ($s['heading'] !== '')<h2>{{ $s['heading'] }}</h2>@endif @if ($s['text'] !== '')<p>{{ $s['text'] }}</p>@endif</div>
-        @if (($s['style'] ?? '') === 'prices')
+        @if (($s['style'] ?? '') === 'promos')
+        <div class="promos">@foreach ($s['items'] as $it)@php $ih = $it['link'] !== '' ? $btnHref($it['link']) : null; @endphp<{{ $ih ? 'a' : 'div' }} class="promo" @if ($ih) href="{{ $ih }}" @endif>@if ($it['photo'])<img src="{{ SB::photoUrl($it['photo']) }}" alt="" loading="lazy">@endif<span><b>{{ $it['title'] }}</b>@if ($it['text'] !== '')<small>{{ $it['text'] }}</small>@endif @if ($ih)<i>{{ __('Order now') }}</i>@endif</span></{{ $ih ? 'a' : 'div' }}>@endforeach</div>
+        @elseif (($s['style'] ?? '') === 'prices')
         <div class="pcards">@foreach ($s['items'] as $pi => $it)@php $pl = collect(preg_split('/\r?\n/', $it['text']))->map(fn ($l) => trim($l))->filter()->values(); $ih = $it['link'] !== '' ? $btnHref($it['link']) : null; @endphp
           <div @class(['pcard', 'mid' => $pi === 1 && count($s['items']) === 3])><b>{{ $it['title'] }}</b>@if ($pl->isNotEmpty())<em>{{ $pl->first() }}</em>@endif
             @if ($pl->count() > 1)<ul>@foreach ($pl->slice(1) as $pli)<li>{{ $pli }}</li>@endforeach</ul>@endif

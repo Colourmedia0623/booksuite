@@ -28,6 +28,7 @@ class SiteBuilder
         'cottage' => ['name' => 'Cottage', 'blurb' => 'White and forest green, geometric type, big faint words, icon rows', 'bg' => '#ffffff', 'surface' => '#f8f7f5', 'ink' => '#111111', 'muted' => '#555555', 'accent' => '#345e41', 'head' => 'prompt', 'body' => 'prompt', 'radius' => 0, 'btn_radius' => 0, 'hero' => 'photo', 'tall' => true],
         'home' => ['name' => 'Holiday home', 'blurb' => 'One place to stay: the home page is the house, with its photos, calendar and booking', 'bg' => '#ffffff', 'surface' => '#f8f7f5', 'ink' => '#111111', 'muted' => '#555555', 'accent' => '#345e41', 'head' => 'prompt', 'body' => 'prompt', 'radius' => 0, 'btn_radius' => 0, 'hero' => 'photo', 'tall' => true],
         'wellness' => ['name' => 'Wellness', 'blurb' => 'Beauty and spa: soft blue and blush, fine serif, spaced capitals, offset photo blocks', 'bg' => '#ffffff', 'surface' => '#f6f7f7', 'ink' => '#405861', 'muted' => '#7b8285', 'accent' => '#4f8199', 'head' => 'cormorant', 'body' => 'opensans', 'ui' => 'worksans', 'radius' => 0, 'btn_radius' => 0, 'hero' => 'photo', 'panel' => '#f4e4dd', 'tint' => '#dcecf3', 'tall' => true],
+        'takeaway' => ['name' => 'Takeaway', 'blurb' => 'Order online: red header with food icons, tall condensed type, dish cards that add straight to the basket', 'bg' => '#ffffff', 'surface' => '#f3eee4', 'ink' => '#2d2b2d', 'muted' => '#666666', 'accent' => '#c00a27', 'head' => 'yanone', 'body' => 'opensans', 'radius' => 0, 'btn_radius' => 999, 'hero' => 'photo', 'footer' => 'dark', 'go' => '#6ea42f'],
         'bold' => ['name' => 'Bold', 'blurb' => 'Your colour, big type', 'bg' => '#ffffff', 'surface' => '#f2f2ef', 'ink' => '#111111', 'muted' => '#555555', 'accent' => 'brand', 'head' => 'montserrat', 'body' => 'helvetica', 'radius' => 0, 'hero' => 'band'],
     ];
 
@@ -58,6 +59,8 @@ class SiteBuilder
         'products' => ['label' => 'Products from the shop', 'fields' => ['kicker', 'heading', 'text', 'count'], 'icon' => 'bag', 'needs' => 'shop'],
         'packages' => ['label' => 'Packages', 'fields' => ['kicker', 'heading', 'text', 'count'], 'icon' => 'gift', 'needs' => 'packages'],
         'spa' => ['label' => 'Spa and leisure', 'fields' => ['kicker', 'heading', 'text', 'count'], 'icon' => 'heart', 'needs' => 'leisure'],
+        'ordercats' => ['label' => 'Menu icons (each part of the order menu)', 'fields' => [], 'icon' => 'bag', 'needs' => 'ordering'],
+        'dishes' => ['label' => 'Dishes to add to the basket', 'fields' => ['kicker', 'heading', 'text', 'count', 'style'], 'icon' => 'bag', 'needs' => 'ordering'],
         'spapackages' => ['label' => 'Treatment packages (price cards)', 'fields' => ['kicker', 'heading', 'text', 'count'], 'icon' => 'gift', 'needs' => 'leisure'],
         'booking' => ['label' => 'Book a table', 'fields' => ['kicker', 'heading', 'text', 'photo', 'style'], 'icon' => 'calendar', 'needs' => 'tables'],
         'stay' => ['label' => 'Book a stay', 'fields' => ['kicker', 'heading', 'text', 'style'], 'icon' => 'bed', 'needs' => 'stays'],
@@ -223,6 +226,20 @@ class SiteBuilder
         'bird' => ['Wildlife', '<path d="M3 14c3 0 5.5-2 7-5.5 1 3 3 5 6 5l5-2.5-3 4.5c-2 3-6.5 4.5-10 2.5-1.8-1-3.5-2.5-5-4z"/><circle cx="16.5" cy="10.5" r=".7"/>'],
         'canoe' => ['Water sports', '<path d="M2 15.5c4 3 16 3 20 0zM6 6l11 11M4.5 4.5l2.5 2.5M16 16l3 3"/>'],
         'fish' => ['Fishing', '<path d="M3 12c3-4 9-5 13-2l5-3-1.2 5 1.2 5-5-3c-4 3-10 2-13-2z"/><circle cx="15" cy="11" r=".7"/>'],
+        'pizza' => ['Pizza', '<path d="M12 21L3.5 6.5a14 14 0 0 1 17 0z"/><path d="M5 9a11 11 0 0 1 14 0"/><circle cx="10" cy="11.5" r="1.2"/><circle cx="14" cy="13" r="1.2"/><circle cx="12" cy="16.5" r="1"/>'],
+        'burger' => ['Burgers', '<path d="M4 10a8 5 0 0 1 16 0z"/><path d="M3 13h18M4 16h16v1.5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M3.5 13c1.5 1.3 3 1.3 4.2 0 1.3 1.3 2.8 1.3 4.3 0 1.4 1.3 2.9 1.3 4.3 0 1.2 1.3 2.7 1.3 4.2 0"/>'],
+        'fries' => ['Fries', '<path d="M5 10h14l-2 11H7z"/><path d="M7 10V4l2 1v5M10.5 10V3l2 1v6M14 10V4l2 1v5"/>'],
+        'wrap' => ['Wraps', '<path d="M5 19L17 7a3 3 0 0 1 4 4L9 23"/><path d="M5 19l-2 2M9 15l3 3M12 12l3 3"/>'],
+        'bowl' => ['Salads and bowls', '<path d="M3 11h18a9 7 0 0 1-18 0z"/><path d="M8 11c0-3 2-5 4-6M12 11c0-2 1.5-4 4-4.5M7 8c1 0 2 .7 2.5 1.6"/>'],
+        'cup' => ['Drinks', '<path d="M6 8h12l-1.5 13h-9z"/><path d="M5 8h14M12 8l2-5h3"/>'],
+        'icecream' => ['Puddings', '<path d="M8 12l4 10 4-10"/><path d="M7 12a5 5 0 1 1 10 0z"/><path d="M9.5 8.5c.8-.6 1.6-.8 2.5-.8"/>'],
+        'drumstick' => ['Chicken', '<path d="M14 4a6 6 0 0 1 6 6c0 4-4 6-7 5l-4 4a2 2 0 1 1-3-3 2 2 0 1 1 3-3l-.5-.5C7 11 9 4 14 4z"/>'],
+        'tag' => ['Deals', '<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/>'],
+        'chilli' => ['Hot', '<path d="M17 6c2 4-2 14-12 14 4-2 7-7 8-12 .5-2 2.5-3 4-2z"/><path d="M17 6c0-2 1-3 3-3"/>'],
+        'clock' => ['On time', '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M10 2h4M12 2v3"/>'],
+        'chef' => ['Chefs', '<path d="M7 14a4 4 0 0 1-1-7.8A4 4 0 0 1 12 3a4 4 0 0 1 6 3.2A4 4 0 0 1 17 14z"/><path d="M7 14v6h10v-6M7 17h10"/>'],
+        'bike' => ['Delivery', '<circle cx="6" cy="17" r="3"/><circle cx="18" cy="17" r="3"/><path d="M6 17l4-7h5l3 7M14 6h3l1 4M9 10H6"/>'],
+        'bag' => ['Collection', '<path d="M5 8h14l-1 13H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>'],
         'face' => ['Facial', '<circle cx="12" cy="10" r="6.5"/><path d="M9.5 9h.01M14.5 9h.01M10 12.5c1.2.9 2.8.9 4 0M7 20c1.4-1.6 3.1-2.4 5-2.4s3.6.8 5 2.4"/>'],
         'massage' => ['Massage', '<path d="M3 15h18M5 15v4M19 15v4"/><circle cx="7" cy="11.5" r="2"/><path d="M10 13h9M12 6.5c1.5-1 3-1 4.5 0M13 9c1-.6 2-.6 3 0"/>'],
         'nails' => ['Nails', '<path d="M9 21V11a3 3 0 0 1 6 0v10z"/><path d="M10 8V4.5h4V8M9 15h6"/>'],
@@ -259,7 +276,8 @@ class SiteBuilder
         'vouchers' => ['row' => 'Across the section: amounts to pick from', 'embed' => 'On the page: the full voucher form', 'button' => 'Words and a button'],
         'order' => ['inline' => 'On the page: the order menu, basket and checkout', 'button' => 'Words and a button'],
         'quotes' => ['rotate' => 'One at a time, over the photo', 'cards' => 'Side by side, beside the photo'],
-        'cards' => ['plain' => 'Cards with a photo and words', 'prices' => 'Price cards: the first line of the words is the price, then one line for each thing included'],
+        'dishes' => ['tabs' => 'Tabs, one for each part of the menu', 'sides' => 'One row: sides, drinks and puddings'],
+        'cards' => ['plain' => 'Cards with a photo and words', 'promos' => 'Promo tiles: one big, two small and one wide, words over the photos', 'prices' => 'Price cards: the first line of the words is the price, then one line for each thing included'],
     ];
 
     /** Buttons the welcome section can show. */
@@ -505,6 +523,68 @@ class SiteBuilder
     }
 
     /** The journal's pages: an index of articles, and one page for each. */
+    /** A line icon for part of a menu, from its name: pizzas, burgers, drinks… */
+    public static function menuIcon(string $name): string
+    {
+        $n = mb_strtolower($name);
+        foreach (['pizza' => 'pizza', 'calzone' => 'pizza', 'burger' => 'burger', 'fries' => 'fries', 'chips' => 'fries', 'side' => 'fries', 'wrap' => 'wrap', 'kebab' => 'wrap', 'taco' => 'wrap',
+            'salad' => 'bowl', 'bowl' => 'bowl', 'starter' => 'bowl', 'drink' => 'cup', 'shake' => 'cup', 'dessert' => 'icecream', 'pudding' => 'icecream', 'sweet' => 'icecream',
+            'chicken' => 'drumstick', 'wing' => 'drumstick', 'deal' => 'tag', 'meal' => 'tag', 'offer' => 'tag', 'hot' => 'chilli', 'spicy' => 'chilli', 'kid' => 'star'] as $k => $icon) {
+            if (str_contains($n, $k)) { return $icon; }
+        }
+        return 'bag';
+    }
+
+    /**
+     * The Takeaway template: menu icons under the header, a sliding welcome, promo tiles, dishes in tabs that add
+     * straight to the basket, a deal banner, sides and drinks, a featured dish, four reasons to order, and the
+     * whole order menu. Words are a starting point for the business to change.
+     */
+    public static function takeawayLayout(Restaurant $r, array $pics, callable $sec): array
+    {
+        $by = fn (string $word, int $i) => collect($pics)->first(fn ($p) => str_contains($p, $word)) ?? ($pics ? $pics[$i % count($pics)] : '');
+        $hero = array_values(array_filter((array) $r->setting('hero_photos'), fn ($p) => in_array($p, $pics, true))) ?: array_slice($pics, 0, 3);
+        $delivers = (bool) $r->setting('delivery_on');
+        return [
+            $sec('ordercats'),
+            $sec('hero', ['kicker' => __('New this week'), 'heading' => __('Hot from the oven'), 'text' => __('Order online for collection:delivery. Ready when you are.', ['delivery' => $delivers ? ' ' . __('or delivery') : '']), 'photo' => $hero[0] ?? '', 'photos' => $hero, 'video' => '', 'buttons' => ['order']]),
+            $sec('cards', ['kicker' => '', 'heading' => '', 'text' => '', 'style' => 'promos', 'items' => [
+                ['title' => __('Feeding a crowd?'), 'text' => __('Two large pizzas, a side and a big bottle, one price.'), 'photo' => $by('promo-grey', 0), 'link' => 'order'],
+                ['title' => __('Free fries'), 'text' => __('With any burger ordered online on Wednesdays.'), 'photo' => $by('promo-orange', 1), 'link' => 'order'],
+                ['title' => __('Thick shakes'), 'text' => __('Chocolate, strawberry or salted caramel.'), 'photo' => $by('promo-cream', 2), 'link' => 'order'],
+                ['title' => __('Order online'), 'text' => __('Pay now or when you collect.'), 'photo' => $by('promo-wide', 3), 'link' => 'order'],
+            ]]),
+            $sec('dishes', ['kicker' => '', 'heading' => __('Our favourites'), 'text' => '', 'count' => 6, 'style' => 'tabs']),
+            $sec('cta', ['kicker' => $delivers ? __('Free delivery with') : __('Every day'), 'heading' => __('Pizza of the day'), 'text' => __("£9.99 each\nMargherita, Garden or Hot honey, 12 inch"), 'label' => __('Order now'), 'link' => 'order', 'photo' => $by('band-dark', 4), 'video' => '']),
+            $sec('dishes', ['kicker' => '', 'heading' => __('Goes well with'), 'text' => '', 'count' => 4, 'style' => 'sides']),
+            $sec('feature', ['kicker' => __('Chef’s pick'), 'heading' => __('Wild mushroom'), 'text' => __('Garlic mushrooms, red onion, peppers and mozzarella on a slow-proved base.'), 'photo' => $by('band-cream', 5), 'side' => 'right', 'label' => __('Order now'), 'link' => 'order']),
+            $sec('features', ['kicker' => '', 'heading' => '', 'items' => [
+                ['icon' => 'chef', 'title' => __('Made here'), 'text' => __('Dough proved for two days, sauces made every morning.'), 'photo' => ''],
+                ['icon' => 'clock', 'title' => __('On time'), 'text' => __('Choose a time and it’s hot and ready when you arrive.'), 'photo' => ''],
+                ['icon' => $delivers ? 'bike' : 'bag', 'title' => $delivers ? __('To your door') : __('Easy collection'), 'text' => $delivers ? __('Local delivery, tracked from the oven to you.') : __('Skip the queue: your name on the bag.'), 'photo' => ''],
+                ['icon' => 'leaf', 'title' => __('Something for everyone'), 'text' => __('Vegan cheese, gluten-free bases and allergens on every dish.'), 'photo' => ''],
+            ]]),
+        ];
+    }
+
+    /** The Takeaway template's deals page. */
+    public static function takeawayPages(Restaurant $r): array
+    {
+        $pics = array_column(self::library($r), 'path');
+        $all = self::takeawayLayout($r, $pics, fn (string $type, array $extra = []) => ['id' => self::id(), 'type' => $type, 'on' => true] + $extra);
+        $pick = fn (string $type) => collect($all)->first(fn ($x) => $x['type'] === $type);
+        $banner = collect($all)->first(fn ($x) => $x['type'] === 'cta');
+        return [
+            ['slug' => 'deals', 'title' => __('Deals'), 'nav' => true, 'sections' => array_values(array_filter([
+                $pick('ordercats'),
+                ['id' => self::id(), 'type' => 'text', 'on' => true, 'kicker' => __('Save a little'), 'heading' => __('Deals and offers'), 'text' => __('This week’s offers, for collection and delivery. Choose one, then add the food you like.')],
+                $pick('cards'),
+                $banner,
+                ['id' => self::id(), 'type' => 'dishes', 'on' => true, 'kicker' => '', 'heading' => __('Add something extra'), 'text' => '', 'count' => 4, 'style' => 'sides'],
+            ]))],
+        ];
+    }
+
     /** Categories that make a treatment a package: shown as price cards, its description lists what's included. */
     public const PACKAGE_CATEGORIES = ['packages', 'package', 'spa packages', 'treatment packages', 'offers'];
 
@@ -649,6 +729,10 @@ class SiteBuilder
         }
         if ($template === 'cottage' && self::has($r, 'stays')) {
             return self::cottageLayout($r, $pics, $sec);
+        }
+        // Takeaway: a business that takes orders online (collection or delivery).
+        if ($template === 'takeaway' && self::has($r, 'ordering')) {
+            return self::takeawayLayout($r, $pics, $sec);
         }
         // Wellness: a beauty or spa business (appointments, no rooms to stay in).
         if ($template === 'wellness' && ! self::has($r, 'stays') && self::has($r, 'leisure')) {
