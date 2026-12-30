@@ -68,6 +68,14 @@
       <p class="cv-small">{{ __('Days you can arrive on show the price a night. Pick one to choose how long to stay.') }}</p>
       <div class="cv-cal" data-cvcal><p class="cv-small">{{ __('Loading the calendar…') }}</p></div>
       <div class="cv-pick" data-cvpick hidden><span data-cvpicktext></span><a class="btn" data-cvpickgo href="#">{{ __('Book now') }}</a></div>
+      @if ($cvT->lat && $cvT->lng)
+        <h2 id="where">{{ __('Where it is') }}</h2>
+        @if ($cvT->placeText() !== '')<p class="cv-small">{{ $cvT->placeText() }} · <a href="https://www.google.com/maps/search/?api=1&query={{ rawurlencode($cvT->lat . ',' . $cvT->lng) }}" target="_blank" rel="noopener">{{ __('Open in Google Maps') }}</a></p>@endif
+        <div class="cv-map" data-cvmap data-lat="{{ $cvT->lat }}" data-lng="{{ $cvT->lng }}" style="--brand: var(--accent)" role="img" aria-label="{{ __('Map showing where :v1 is', ['v1' => $cvT->name]) }}"></div>
+        <p class="cv-small">{{ __('The exact address is in your booking confirmation.') }}</p>
+        <script src="{{ asset('assets/bsmap.js') }}?v={{ @filemtime(public_path('assets/bsmap.js')) }}" defer></script>
+        <script>addEventListener('load', function () { var el = document.querySelector('[data-cvmap]'); if (el && window.BSMap) { BSMap(el, [{ lat: +el.dataset.lat, lng: +el.dataset.lng }], { zoom: 12 }); } });</script>
+      @endif
     </div>
 
     <aside class="cv-side" data-cvbook data-arrival="{{ preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) request('arrival')) ? request('arrival') : '' }}" data-nights="{{ (int) request('nights') }}" data-cal="{{ $bsUrl(route('public.stay.calendar', $r)) }}" data-opts="{{ $bsUrl(route('public.stay.options', $r)) }}" data-type="{{ $cvT->id }}" data-month="{{ $rvToday }}" data-go="{{ $rvBack }}">
@@ -150,6 +158,8 @@
 .cv-fac .ico { color: var(--ink); flex: none; stroke-width: 1.3; }
 .cv-rules, .cv-near { color: var(--muted); line-height: 1.9; font-size: 14.5px; padding-left: 20px; }
 .cv-small { color: var(--muted); font-size: 14px; }
+.cv-map { height: 340px; max-width: 640px; background: var(--surface); margin-top: 6px; }
+#where { margin-top: 44px; }
 .cv-cal { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; padding: 24px; background: var(--surface); max-width: 640px; }
 .cv-cal header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-size: 13px; text-transform: uppercase; letter-spacing: .08em; font-weight: 600; }
 .cv-cal header button { border: 0; background: none; font-size: 22px; cursor: pointer; color: var(--ink); padding: 0 8px; }
