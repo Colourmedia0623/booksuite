@@ -420,6 +420,13 @@ p { margin: 0 0 1em; }
 .t-suite .hero-photo .btn { background: #fff; color: #000; border-color: #fff; }
 .t-suite .btn, .upper .btn { text-transform: uppercase; letter-spacing: .14em; font-size: 12px; padding: 14px 28px; }
 .t-suite h2 { font-weight: 400; }
+.vidbg { position: relative; overflow: hidden; color: #fff; background: #1d2a21; }
+.vidbg .vbg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.vidbg::after { content: ""; position: absolute; inset: 0; background: rgba(0, 0, 0, .45); }
+.vidbg > .wrap { position: relative; z-index: 1; }
+.vidbg h2, .vidbg p, .vidbg .kicker { color: #fff; }
+.vidbg .vchip { background: rgba(255, 255, 255, .96); color: var(--ink); }
+.t-cottage .vidbg { padding: clamp(100px, 13vw, 170px) 0; }
 
 /* Cottage: white and forest green, Prompt, large faint words behind headings, icon rows, the booking bar over the photo. */
 .icons-row { display: flex; flex-wrap: wrap; justify-content: center; margin-top: 44px; }
@@ -914,7 +921,15 @@ body.bp-open { overflow: hidden; }
       @if (in_array($s['style'] ?? 'row', ['row', 'embed'], true) && ($vu = SB::target($r, 'vouchers')))
       @php $vu = $bookingUrl('vouchers') ?? $bsUrl($vu); $vAll = ($s['style'] ?? 'row') === 'embed'; @endphp
       @php $vAmounts = $r->voucherAmounts(); $vExp = $r->voucherExperiences(); @endphp
-      <section class="sec{{ $cls }}" id="{{ $s['id'] }}"><div class="wrap vrow">
+      @php
+        // A film behind the section on the site's own pages (not the vouchers page itself), when the business has one.
+        $vVid = empty($page['booking']) ? ((array) ($r->setting('section_videos') ?: []))['vouchers'] ?? null : null;
+        $vDisk = \Illuminate\Support\Facades\Storage::disk('public');
+        $vVid = $vVid && ! empty($vVid['video']) && $vDisk->exists($vVid['video']) ? $vVid : null;
+      @endphp
+      <section class="sec{{ $cls }}{{ $vVid ? ' vidbg' : '' }}" id="{{ $s['id'] }}">
+        @if ($vVid)<video class="vbg" muted loop playsinline preload="none" aria-hidden="true" @if (! empty($vVid['poster'])) poster="{{ $vDisk->url($vVid['poster']) }}" @endif data-src="{{ $vDisk->url($vVid['video']) }}"></video>@endif
+        <div class="wrap vrow">
         <div>{!! $kick($s) !!}@if ($s['heading'] !== '')<h2>{{ $s['heading'] }}</h2>@endif @if ($s['text'] !== ''){!! $para($s['text']) !!}@endif</div>
         <div class="vchips">
           @foreach (array_slice($vExp, 0, $vAll ? 30 : 3) as $vi => [$vt, $vp])<a class="vchip" href="{{ $vu }}?choice=e{{ $vi }}"><b>{{ $vt }}</b><span>{{ \App\Models\Booking::money($vp) }}</span></a>@endforeach
@@ -923,6 +938,20 @@ body.bp-open { overflow: hidden; }
           @if (! $vExp && ! $vAmounts && ! $r->setting('voucher_custom'))<a class="btn" href="{{ $vu }}">{{ __('Buy a gift voucher') }}</a>@endif
         </div>
       </div></section>
+      @if ($vVid)
+        @once
+        <script>
+        (function () {
+          // The film starts loading only as the section comes into view, and not at all for people who'd rather not have motion.
+          var still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+          document.querySelectorAll('video.vbg[data-src]').forEach(function (v) {
+            if (still || !('IntersectionObserver' in window)) return;
+            new IntersectionObserver(function (es, o) { es.forEach(function (e) { if (e.isIntersecting) { v.src = v.dataset.src; v.removeAttribute('data-src'); v.play().catch(function () {}); o.disconnect(); } }); }, { rootMargin: '300px' }).observe(v);
+          });
+        })();
+        </script>
+        @endonce
+      @endif
       @break
       @endif
     @case('order')
