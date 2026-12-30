@@ -34,17 +34,13 @@
 @media (max-width: 900px) { .dst-panel { grid-template-columns: 1fr; } .dst-pic { aspect-ratio: 16 / 9; } }
 </style>
 <script>
-document.addEventListener('click', function (e) {
-  var b = e.target.closest('[data-dst] [data-dt]'); if (!b) return;
-  // A click on the area already showing opens all its places; on another area it first shows that area.
-  if (b.classList.contains('on')) { return; }
-  e.preventDefault();
-  var box = b.closest('[data-dst]');
-  box.querySelectorAll('[data-dt]').forEach(function (x) { var on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-selected', on ? 'true' : 'false'); var p = document.getElementById(x.dataset.dt); if (p) p.hidden = !on; });
-});
-document.addEventListener('mouseover', function (e) {
-  if (!matchMedia('(hover: hover)').matches) return;
-  var b = e.target.closest('[data-dst] [data-dt]'); if (b && !b.classList.contains('on')) b.click();
-});
+(function () {
+  // Pointing at an area shows it; clicking (or tapping) it opens all its places.
+  var show = function (b) {
+    b.closest('[data-dst]').querySelectorAll('[data-dt]').forEach(function (x) { var on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-selected', on ? 'true' : 'false'); var p = document.getElementById(x.dataset.dt); if (p) p.hidden = !on; });
+  };
+  document.addEventListener('mouseover', function (e) { var b = e.target.closest('[data-dst] [data-dt]'); if (b && !b.classList.contains('on')) show(b); });
+  document.addEventListener('focusin', function (e) { var b = e.target.closest('[data-dst] [data-dt]'); if (b && !b.classList.contains('on')) show(b); });
+})();
 </script>
 @endonce
