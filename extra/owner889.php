@@ -16,7 +16,7 @@ $guests = [['Jo Bennett', 2, 0], ['The Harper family', 2, 2], ['Chris Walsh', 2,
 $today = CarbonImmutable::createFromFormat('!Y-m-d', $r->wallNow()->format('Y-m-d'), 'UTC');
 $pct = $o->commission();
 $made = 0; $gi = 0;
-$mk = function ($t, CarbonImmutable $a, int $n, string $status) use ($r, &$gi, $guests, $pct, &$made) {
+$mk = function ($t, CarbonImmutable $a, int $n, string $status) use ($r, &$gi, $guests, $pct, &$made, $today) {
     [$nm, $ad, $ch] = $guests[$gi++ % count($guests)];
     $room = (int) $t->price_pence * $n + ($a->dayOfWeek === 5 ? 4000 : 0);
     $s = new Stay(['stay_type_id' => $t->id, 'stay_unit_id' => $t->units->first()?->id, 'ref' => 'FD' . strtoupper(\Illuminate\Support\Str::random(5)), 'status' => $status, 'source' => 'online',
