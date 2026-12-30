@@ -100,7 +100,7 @@ Ground floor') }}">{{ implode("\n", (array) $u->features) }}</textarea></label>
   <h3 style="font-size:15px;margin:14px 0 8px">{{ __('Dogs and special requests') }}</h3>
   <div class="grid-2">
     <label class="field"><span>{{ __('Charge per dog per stay (') }}@cur{{ __(', 0 for free)') }}</span><input type="number" step="0.01" min="0" name="stays_pet_fee" value="{{ number_format(((int) $set('stays_pet_fee')) / 100, 2, '.', '') }}"></label>
-    <label class="field"><span>{{ __('Quick requests guests can tick') }} <small>{{ __('(one per line)') }}</small></span><textarea name="stays_requests" rows="4" maxlength="1500">{{ $set('stays_requests') }}</textarea></label>
+    <label class="field"><span>{{ __('Quick requests guests can tick') }} <small>{{ __('(one per line)') }}</small></span><textarea name="stays_requests" rows="4" maxlength="1500">{{ array_key_exists('stays_requests', $r->settings ?? []) ? $r->settings['stays_requests'] : $r->defaultStayRequests() }}</textarea></label>
   </div>
   <p class="muted" style="font-size:13px;margin:-4px 0 8px">{{ __('Guests are only asked about dogs for rooms marked “Dogs welcome”.') }}</p>
   <h3 style="font-size:15px;margin:14px 0 8px">{{ __('Eating with us') }}</h3>

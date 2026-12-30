@@ -123,7 +123,7 @@
     @if ($rbOpts)
       <div><span class="nb-lbl">{{ __('Special requests') }}</span><div class="gq-ticks rb-reqs">@foreach ($rbOpts as $o)<label class="mform-check"><input type="checkbox" name="special[]" value="{{ $o }}" @checked(in_array($o, (array) old('special', data_get($rbPrev, 'special', [])), true))> <span>{{ $o }}</span></label>@endforeach</div></div>
     @endif
-    <label><span>{{ __('Allergies or dietary needs (optional)') }}</span><input name="dietary" maxlength="300" value="{{ old('dietary', data_get($rbPrev, 'dietary')) }}" placeholder="{{ __('e.g. one vegan, one coeliac') }}"></label>
+    @if (! $r->selfCatering() || $r->takesTables())<label><span>{{ __('Allergies or dietary needs (optional)') }}</span><input name="dietary" maxlength="300" value="{{ old('dietary', data_get($rbPrev, 'dietary')) }}" placeholder="{{ __('e.g. one vegan, one coeliac') }}"></label>@endif
     <label><span>{{ __('Arriving around (optional)') }}</span><input name="eta" maxlength="20" placeholder="{{ __('e.g. 4pm') }}" value="{{ old('eta', data_get($rbPrev, 'eta')) }}"></label>
     <label><span>{{ __('Anything we should know? (optional)') }}</span><textarea name="requests" rows="3" maxlength="1000">{{ old('requests', data_get($rbPrev, 'requests')) }}</textarea></label>
     @if ($errors->any())<p class="mform-err" role="alert" data-rberr>{{ $errors->first() }}</p>@endif

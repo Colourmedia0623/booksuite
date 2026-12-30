@@ -244,7 +244,23 @@ class Restaurant extends Model
     /** The quick special requests guests can tick when booking a room. */
     public function stayRequestOptions(): array
     {
-        return array_values(array_filter(array_map(fn ($x) => mb_substr(trim($x), 0, 60), preg_split('/\r?\n/', (string) $this->setting('stays_requests')))));
+        $list = array_key_exists('stays_requests', $this->settings ?? []) ? $this->settings['stays_requests'] : $this->defaultStayRequests();
+        return array_values(array_filter(array_map(fn ($x) => mb_substr(trim($x), 0, 60), preg_split('/\r?\n/', (string) $list))));
+    }
+
+    /** Whole places to stay (cottages, lodges, pods…) rather than rooms in a hotel or inn. */
+    public function selfCatering(): bool
+    {
+        $kinds = \App\Support\SiteBuilder::stayTypes($this)->pluck('kind')->unique()->all();
+        return $kinds && ! array_intersect($kinds, ['room', 'dorm']);
+    }
+
+    /** Requests that fit the kind of place: rooms in a hotel, or a whole cottage or lodge. */
+    public function defaultStayRequests(): string
+    {
+        return $this->selfCatering()
+            ? "Early arrival if possible\nLate departure if possible\nTravelling with a baby\nCelebrating a birthday\nCelebrating an anniversary\nStep-free access\nParking for two cars\nFirst time in the area"
+            : self::DEFAULTS['stays_requests'];
     }
 
     public function tills()
