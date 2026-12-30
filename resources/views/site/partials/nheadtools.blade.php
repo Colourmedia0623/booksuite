@@ -20,7 +20,8 @@
   }
   $hbOrder = $bookingUrl('order');
   $hbShopUrl = $bookingUrl('shop') ?? $hbOrder;
-  $hbShow = $hbParts || $hbOrder;
+  // The basket only where there's something to buy: takeaway or a shop.
+  $hbShow = (bool) $hbOrder && (\App\Support\SiteBuilder::has($r, 'ordering') || \App\Support\SiteBuilder::has($r, 'shop'));
   $hbN = array_sum(array_column($hbParts, 'n'));
   $hbSum = array_sum(array_column($hbParts, 'sum'));
   // The account: the website's own account page (sign in, bookings, orders, addresses, details).
