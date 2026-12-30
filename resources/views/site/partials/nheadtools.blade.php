@@ -26,7 +26,8 @@
   $hbSum = array_sum(array_column($hbParts, 'sum'));
   // The account: the website's own account page (sign in, bookings, orders, addresses, details).
   $hbAccPage = $bookingUrl('account');
-  $hbAcc = (bool) $hbAccPage;
+  // No account menu when the header's own button already goes there ("Your bookings" on the Cottage template).
+  $hbAcc = (bool) $hbAccPage && (($cta[0] ?? null) !== 'account');
   $hbMe = $hbAcc ? app(\App\Http\Controllers\Public\AccountController::class)->current(request(), $r) : null;
   $hbAccUrl = fn (?string $to = null) => $hbAccPage . ($to ? '?tab=' . $to : '');
   $hbAccPost = $demo ? route('site.template.post', [$demo, 'account']) : $hbAccPage;
