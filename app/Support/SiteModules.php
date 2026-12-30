@@ -240,6 +240,14 @@ class SiteModules
     ];
 
     /** slug => kind of venue, with the modules it usually runs. */
+    /** Website templates that suit each kind of business, best first (each has a live demo). */
+    public const SECTOR_TEMPLATES = [
+        'restaurants' => ['bistro', 'kitchen', 'night', 'garden'], 'cafes' => ['bakery', 'kitchen', 'garden'], 'takeaways' => ['takeaway', 'fresh', 'bold'],
+        'delis' => ['bakery', 'kitchen', 'fresh'], 'farm-shops' => ['kitchen', 'bakery', 'garden'], 'hotels' => ['suite', 'atelier', 'studio'],
+        'wedding-venues' => ['suite', 'garden', 'atelier'], 'conference-venues' => ['suite', 'studio', 'bold'], 'accommodation' => ['cottage', 'home', 'suite'],
+        'leisure' => ['wellness', 'suite', 'salon'], 'salons' => ['salon', 'wellness', 'studio'], 'leisure-centres' => ['wellness', 'bold', 'fresh'],
+    ];
+
     public const SECTORS = [
         'restaurants' => [
             'name' => 'Restaurants, pubs and cafés', 'short' => 'Restaurants', 'colour' => '#5f6d52', 'mock' => 'tables',

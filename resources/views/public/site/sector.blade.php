@@ -45,6 +45,8 @@
   </div>
 </section>
 
+@include('public.site.sector-sites')
+
 <section class="s2-mkt s2-light">
   <div class="s2-wrap s2-mkt-in">
     <div class="s2-mkt-pic" data-parallax><div class="s2-mkt-ui" style="--c:#d4848a">@include('public.site.ui.marketing')</div></div>
