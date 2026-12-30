@@ -22,6 +22,7 @@
         </article>
       @endforeach
     </div>
+    <p class="s2-sites-note" data-rv>{{ __('These are a sample of the templates available. We can also create a custom template for your business, in your own style.') }} <a href="{{ $site }}/contact">{{ __('Contact us for details') }}</a>.</p>
     <p class="s2-sites-all" data-rv><a class="s2-pill s2-pill-dark" href="{{ $site }}/templates">{{ __('See every template') }}</a></p>
   </div>
 </section>
@@ -29,7 +30,9 @@
 .s2-sites { padding: clamp(60px, 8vw, 100px) 0; }
 .s2-sites-p { max-width: 640px; color: #575d50; margin: 10px 0 28px; }
 .s2-sites-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 22px; }
-.s2-sites-all { margin-top: 28px; }
+.s2-sites-all { margin-top: 18px; }
+.s2-sites-note { margin: 26px 0 0; color: #575d50; max-width: 680px; }
+.s2-sites-note a { font-weight: 700; color: inherit; }
 .s2-sites .tp-card { background: #fff; border: 1px solid #ece6dd; border-radius: 18px; overflow: hidden; display: flex; flex-direction: column; }
 .s2-sites .tp-shot { display: block; position: relative; aspect-ratio: 16 / 11; overflow: hidden; border-bottom: 1px solid #ece6dd; }
 .s2-sites .tp-shot iframe { position: absolute; top: 0; left: 0; width: 1440px; height: 990px; border: 0; transform: scale(.25); transform-origin: 0 0; pointer-events: none; }

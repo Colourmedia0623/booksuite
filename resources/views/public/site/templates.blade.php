@@ -7,6 +7,7 @@
   <p class="eyebrow">{{ __('Website module') }}</p>
   <h1>{{ __('Website templates') }}</h1>
   <p class="sub">{{ __('Pick a look, then make it yours: your words, your photos, your colours. Your menu, opening times and booking form are built in. Each demo below is live, made from one of our demo businesses.') }}</p>
+  <p class="tp-note">{{ __('These are a sample of the templates available. We can also create a custom template for your business, in your own style.') }} <a href="{{ $site }}/contact">{{ __('Contact us for details') }}</a>.</p>
 </div>
 <section class="section" style="padding-top:10px">
   <div class="tp-grid">
@@ -26,6 +27,7 @@
   </div>
 </section>
 <section class="section center" style="padding-top:0">
+  <div class="tp-custom"><b>{{ __('Want something of your own?') }}</b><p>{{ __('These are a sample of the templates available. We can also design a custom template for your business: your layout, your fonts and colours, with booking, ordering and vouchers built in.') }}</p><a class="btn" href="{{ $site }}/contact">{{ __('Contact us for details') }}</a></div>
   <p class="muted" style="max-width:620px;margin:0 auto 16px">{{ __('Every template has the same sections to drag into place: photos side by side, highlights, tabbed specials, guest words, opening times over a photo, a booking bar and more.') }}</p>
   <a class="btn btn-grad" href="{{ $app }}/signup">{{ __('Start free trial') }}</a> <a class="btn" href="{{ $site }}/modules/website">{{ __('About the Website module') }}</a>
 </section>
@@ -39,6 +41,11 @@
 .tp-dot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
 .tp-body p { margin: 0 0 10px; color: #575d50; }
 .tp-link { font-weight: 700; text-decoration: none; }
+.tp-note { max-width: 680px; margin: 14px auto 0; font-size: 15px; color: #575d50; }
+.tp-note a { font-weight: 700; }
+.tp-custom { max-width: 720px; margin: 0 auto 30px; background: #fff; border: 1px solid #ece6dd; border-radius: 18px; padding: 26px 28px; }
+.tp-custom b { display: block; font-size: 20px; margin-bottom: 6px; }
+.tp-custom p { margin: 0 0 16px; color: #575d50; }
 </style>
 <script>
 /* Scale each live preview to its card. */

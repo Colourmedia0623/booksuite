@@ -231,11 +231,11 @@ class SiteModules
             'title' => 'A website that books tables while you sleep',
             'lead' => 'Pick a template, add your words and photos, and publish. Your menu, opening times and booking form are already there, and it lives at your BookSuite address or your own domain.',
             'points' => [
-                ['Templates you make your own', 'Five starting looks in solid colours. Change the colour, the fonts and the welcome photo, then move sections up and down, hide them or add more.'],
+                ['Templates you make your own', 'A choice of starting looks for restaurants, cafés, takeaways, hotels, holiday lets, salons and spas. Change the colours, fonts and photos, then move sections up and down, hide them or add more. Or ask us for a custom template made for you.'],
                 ['Your menu and booking, already in', 'Menu highlights come from the menus you keep in BookSuite, so prices stay right. The booking form, room search, events and gift vouchers drop in as sections.'],
                 ['Your address or your domain', 'Publish at yourname.booksuite.net straight away, then connect your own domain. We show you the one DNS record to add and check it for you.'],
             ],
-            'list' => ['Five templates', 'Pages and sections', 'Live preview', 'Phone preview', 'Your photos', 'Menu highlights', 'Booking form built in', 'Opening times', 'Map and directions', 'Events and vouchers', 'Your own domain', 'Search titles and descriptions'],
+            'list' => ['Templates for every kind of business', 'Custom templates on request', 'Pages and sections', 'Live preview', 'Phone preview', 'Your photos', 'Menu highlights', 'Booking form built in', 'Opening times', 'Map and directions', 'Events and vouchers', 'Your own domain', 'Search titles and descriptions'],
         ],
     ];
 
