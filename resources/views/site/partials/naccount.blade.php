@@ -31,7 +31,7 @@
   if ($demo && $acG && $acTab === 'home' && ! $acD['up']->count() && \App\Support\SiteBuilder::has($r, 'stays') && ($st = \App\Support\SiteBuilder::stayTypes($r)->where('price_pence', '>', 0)->first())) {
       $acA = \Carbon\CarbonImmutable::now()->addDays(46)->startOfDay(); $acN = 4; $acTot = (int) $st->price_pence * $acN + 4500;
       $acSampleStay = new \App\Models\Stay(['arrival' => $acA, 'departure' => $acA->addDays($acN), 'adults' => 2, 'children' => 1, 'status' => 'confirmed', 'pay_mode' => 'deposit',
-          'total_pence' => $acTot, 'deposit_pence' => (int) round($acTot * 0.3), 'balance_due_on' => $acA->subWeeks(6)->max(\Carbon\CarbonImmutable::now()->addDays(14)), 'ref' => 'FD' . strtoupper(substr(md5((string) $acG->id), 0, 5))]);
+          'total_pence' => $acTot, 'deposit_pence' => (int) round($acTot * 0.3), 'balance_due_on' => $acA->subWeeks(6)->max(\Carbon\CarbonImmutable::now()->addDays(14)), 'ref' => 'FD' . strtoupper(substr(md5((string) $acG->id), 0, 5)), 'damage_pence' => (int) ($st->damage_pence ?: 15000), 'damage_status' => 'due']);
       $acSampleStay->setRelation('type', $st); $acSampleStay->setRelation('restaurant', $r);
       $acSampleStay->setRelation('charges', collect([
           new \App\Models\StayCharge(['kind' => 'payment', 'description' => 'Deposit', 'amount_pence' => (int) round($acTot * 0.3), 'method' => 'stripe', 'created_at' => \Carbon\CarbonImmutable::now()->subDays(12)]),

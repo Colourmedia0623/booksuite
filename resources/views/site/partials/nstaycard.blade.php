@@ -74,6 +74,51 @@
     @endif
   </div>
 
+  @php
+    $scArrDays = (int) ($r->setting('stays_arrival_days') ?? 7);
+    $scShowArr = $scSample || $sc->arrival->subDays($scArrDays)->lte($scToday);
+    $scLive = $scSample || ($sc->holds() && $sc->departure->gte($scToday));
+    $scAddX = ($scLive && ($scSample || $sc->arrival->gt($scToday->addDays(1)))) ? $r->stayExtras()->where('active', true)->where('price_pence', '>', 0)->orderBy('sort')->orderBy('id')->get()->filter(fn ($x) => $x->fits($scT))->values() : collect();
+  @endphp
+  @if ($scLive && ($scT?->arrival_info || $scT?->guide || $sc->damage_pence || $scAddX->isNotEmpty()))
+  <div class="sc-more">
+    @if ($scT?->arrival_info)
+      <details class="sc-d" @if ($scShowArr && ! $scSample && $sc->arrival->lte($scToday->addDays(2))) open @endif>
+        <summary>{{ __('Arrival details') }}@unless ($scShowArr)<small>{{ __('Ready on :v1', ['v1' => $sc->arrival->subDays($scArrDays)->translatedFormat('j M')]) }}</small>@endunless</summary>
+        @if ($scShowArr)
+          <div class="sc-body">{!! nl2br(e($scT->arrival_info)) !!}@if ($scT->check_in || $r->setting('stay_check_in'))<p class="sc-small">{{ __('Check-in from :v1 · check-out by :v2', ['v1' => $scT->check_in ?: $r->setting('stay_check_in'), 'v2' => $scT->check_out ?: $r->setting('stay_check_out')]) }}</p>@endif
+            @if ($scT->lat && $scT->lng)<p><a href="https://www.google.com/maps/dir/?api=1&destination={{ rawurlencode($scT->lat . ',' . $scT->lng) }}" target="_blank" rel="noopener">{{ __('Directions in Google Maps') }}</a></p>@endif</div>
+        @else
+          <p class="sc-small">{{ __('Directions, parking, the key and wifi show here :v1 days before you arrive.', ['v1' => $scArrDays]) }}</p>
+        @endif
+      </details>
+    @endif
+    @if ($scT?->guide)
+      <details class="sc-d"><summary>{{ __('House guide') }}</summary>
+        <div class="sc-body">@foreach ((array) $scT->guide as $gd)<h5>{{ $gd['heading'] }}</h5><p>{!! nl2br(e($gd['body'])) !!}</p>@endforeach</div>
+      </details>
+    @endif
+    @if ($scAddX->isNotEmpty())
+      <details class="sc-d"><summary>{{ __('Add to your stay') }}</summary>
+        <div class="sc-body sc-xs">
+          @foreach ($scAddX as $x)
+            <form method="post" action="{{ $scSample ? '#' : $acPost }}" class="sc-x" @if ($scSample) onsubmit="return false" @endif>@csrf<input type="hidden" name="acc" value="stay_extra"><input type="hidden" name="stay" value="{{ $sc->id }}"><input type="hidden" name="extra" value="{{ $x->id }}">
+              @if ($x->photo)<img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($x->photo) }}" alt="" loading="lazy">@endif
+              <span><b>{{ $x->name }}</b><small>{{ $scM($x->price_pence) }} {{ __(\App\Models\StayExtra::PER[$x->per] ?? '') }}</small></span>
+              <select name="qty" aria-label="{{ __('How many') }}">@for ($n = 1; $n <= 4; $n++)<option>{{ $n }}</option>@endfor</select>
+              <button class="btn line" type="submit" @disabled($scSample)>{{ __('Add') }}</button>
+            </form>
+          @endforeach
+          <p class="sc-small">{{ __('Added to your bill: pay for it with the balance.') }}</p>
+        </div>
+      </details>
+    @endif
+    @if ($sc->damage_pence)
+      <p class="sc-small sc-dmg">{{ __('Refundable damage deposit: :v1', ['v1' => $scM($sc->damage_pence)]) }} · {{ __(\App\Models\Stay::DAMAGE[$sc->damage_status ?? 'due'] ?? '') }}</p>
+    @endif
+  </div>
+  @endif
+
   <div class="sc-links">
     @if ($scSample)
       <span>{{ __('Invoice') }}</span><span>{{ __('Manage booking') }}</span>
@@ -117,6 +162,17 @@
 .sc-part label > span:first-child { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
 .sc-amt { display: flex; align-items: center; border: 1px solid var(--line, #d8d5cf); background: #fff; } .sc-amt i { font-style: normal; padding: 0 0 0 10px; color: var(--muted); }
 .sc-amt input { border: 0; width: 90px; padding: 10px; font: inherit; background: transparent; }
+.sc-more { padding: 6px 24px 12px; border-top: 1px solid var(--line, #e3e1dc); }
+.sc-d { border-bottom: 1px solid var(--line, #e3e1dc); }
+.sc-d summary { cursor: pointer; padding: 12px 0; font-weight: 600; font-size: 15px; display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.sc-d summary small { font-weight: 400; color: var(--muted); font-size: 12.5px; }
+.sc-body { padding: 0 0 14px; font-size: 14.5px; line-height: 1.65; } .sc-body h5 { margin: 10px 0 2px; font-size: 14.5px; } .sc-body p { margin: 0 0 8px; }
+.sc-xs { display: grid; gap: 8px; }
+.sc-x { display: grid; grid-template-columns: 54px minmax(0, 1fr) 64px auto; gap: 10px; align-items: center; }
+.sc-x img { width: 54px; height: 42px; object-fit: cover; display: block; }
+.sc-x span { display: grid; } .sc-x small { color: var(--muted); }
+.sc-x select { padding: 6px; }
+.sc-dmg { margin: 10px 0 0; }
 .sc-links { display: flex; flex-wrap: wrap; gap: 8px 22px; padding: 14px 24px; border-top: 1px solid var(--line, #e3e1dc); font-size: 14px; }
 .sc-links a { color: var(--accent); }
 .sc-links > span { color: var(--muted); text-decoration: underline; }

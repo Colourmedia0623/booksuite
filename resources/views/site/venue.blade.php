@@ -62,8 +62,9 @@
       if ($demo && ! $preview) { return route('site.template', [$demo, $p['slug']]); }
       return $preview ? '#' : SB::pageUrl($r, $p['slug'], $onHost);
   };
-  $btnHref = function (string $link) use ($r, $preview, $onHost, $go) {
+  $btnHref = function (string $link) use ($r, $preview, $onHost, $go, $demo) {
       if (isset(SB::BUTTONS[$link])) { return $go($link) ?? '#'; }
+      if (str_starts_with($link, '/') && ! empty($demo)) { return route('site.template', [$demo, ltrim($link, '/')]); }
       if (str_starts_with($link, '/')) { return $preview ? '#' : SB::pageUrl($r, ltrim($link, '/'), $onHost); }
       return $link ?: '#';
   };
@@ -78,6 +79,8 @@
   // The header button already goes there: no menu link to the same booking page as well.
   if ($cta) { $navPages = array_values(array_filter($navPages, fn ($p) => ($p['link'] ?? null) !== $cta[0] || $p['title'] !== $cta[1])); }
   $title = $page['slug'] === '' ? ($site['seo_title'] ?: $r->name) : $page['title'] . ' · ' . $r->name;
+  if (($page['booking'] ?? '') === 'stay' && ($tw = trim((string) (request('town') ?: request('area')))) !== '') { $title = __(':v1 in :v2', ['v1' => ucfirst(SB::unitWord($r, true)), 'v2' => mb_substr($tw, 0, 60)]) . ' · ' . $r->name; }
+  elseif (($page['booking'] ?? '') === 'stay' && request('deals')) { $title = __('Late deals') . ' · ' . $r->name; }
   $desc = $site['seo_description'] ?: mb_substr(collect($page['sections'])->firstWhere('type', 'hero')['text'] ?? '', 0, 160);
   $para = fn (string $s) => collect(preg_split("/\n\s*\n/", trim($s)))->filter()->map(fn ($x) => '<p>' . nl2br(e(trim($x))) . '</p>')->implode('');
 @endphp
@@ -446,6 +449,20 @@ p { margin: 0 0 1em; }
 .ndd-mega > .wrap { margin: 0 auto; }
 .ndd-mega > .wrap { padding: 28px 32px; text-transform: none; letter-spacing: 0; }
 .ndd-mega a { text-transform: none !important; letter-spacing: 0 !important; border: 0 !important; }
+.faq { max-width: 820px; margin: 0 auto; } .faq details { border-bottom: 1px solid var(--line, #e3e1dc); } .faq summary { cursor: pointer; padding: 18px 30px 18px 0; font-size: 17px; font-weight: 500; list-style: none; position: relative; }
+.faq summary::-webkit-details-marker { display: none; } .faq summary::after { content: "+"; position: absolute; right: 4px; top: 14px; font-size: 24px; color: var(--accent); } .faq details[open] summary::after { content: "−"; }
+.faq details > div { padding: 0 0 18px; color: var(--muted); line-height: 1.75; } .faq details > div p { margin: 0 0 8px; }
+.nl { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; align-items: center; background: var(--surface); padding: 44px 48px; }
+.nl h2 { margin: 6px 0 8px; } .nl p { color: var(--muted); margin: 0; }
+.nl form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; } .nl input { padding: 14px 16px; border: 1px solid var(--line, #d8d5cf); font: inherit; background: #fff; }
+.nl small { grid-column: 1 / -1; color: var(--muted); } .nl-ok { grid-column: 1 / -1; color: var(--accent); margin: 0; font-weight: 600; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+@media (max-width: 800px) { .nl { grid-template-columns: 1fr; padding: 30px 22px; } }
+.sf-places { display: flex; flex-direction: column; gap: 6px; } .sf-places b { margin-bottom: 4px; } .sf-places a { font-size: 14px; }
+.nfavlink { position: relative; display: inline-flex; align-items: center; color: inherit; margin-right: 6px; padding: 6px; }
+.nfavlink[hidden] { display: none; }
+.nfavlink svg { fill: #c8402e; stroke: #c8402e; stroke-width: 1.6; }
+.nfavlink b { position: absolute; top: -2px; right: -4px; min-width: 17px; height: 17px; border-radius: 9px; background: var(--accent); color: #fff; font-size: 10.5px; display: grid; place-items: center; padding: 0 4px; }
 .ndd-mega .dst-tabs a { display: inline-block; background: var(--surface); color: var(--ink) !important; padding: 8px 16px !important; border-radius: 99px; font-size: 14.5px !important; font-weight: 400; line-height: 1.3; opacity: 1; }
 .ndd-mega .dst-tabs a.on, .ndd-mega .dst-tabs a:hover { background: var(--accent); color: #fff !important; }
 .ndd-mega .dst-tabs a::after { display: none !important; }
@@ -696,6 +713,7 @@ body.bp-open { overflow: hidden; }
     </nav>
     <button class="sh-menu" type="button" aria-expanded="false" onclick="var h=this.closest('.sh');h.classList.toggle('open');this.setAttribute('aria-expanded',h.classList.contains('open'))">{{ __('Menu') }}</button>
     @endif
+    @if (($site['template'] ?? '') === 'cottage' && SB::has($r, 'stays'))<a class="nfavlink" data-favlink href="{{ $bookingUrl('stay') ?? '#' }}" hidden aria-label="{{ __('Your shortlist') }}"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z"/></svg><b>0</b></a>@endif
     @include('site.partials.nheadtools')
     {{-- Suite (the hotel template) books from its hero and pages: the header keeps just the basket and account. --}}
     @if ($cta && ($t['header'] ?? '') !== 'overlay' && ($u = $go($cta[0])))<a class="btn" href="{{ $u }}">{{ $cta[1] }}</a>@endif
@@ -1097,6 +1115,31 @@ body.bp-open { overflow: hidden; }
       </div></section>
       @endif
       @break
+    @case('faq')
+      @if ($s['items'])
+      <section class="sec{{ $cls }} faq-sec" id="{{ $s['id'] }}"><div class="wrap">
+        @if ($s['heading'] !== '' || $s['kicker'] !== '' || $s['text'] !== '')<div class="sec-head">{!! $kick($s) !!}@if ($s['heading'] !== '')<h2>{{ $s['heading'] }}</h2>@endif @if ($s['text'] !== '')<p>{{ $s['text'] }}</p>@endif</div>@endif
+        <div class="faq">@foreach ($s['items'] as $it)<details><summary>{{ $it['title'] }}</summary><div>{!! $para($it['text'] ?? '') !!}</div></details>@endforeach</div>
+      </div></section>
+      <script type="application/ld+json">{!! json_encode(['@context' => 'https://schema.org', '@type' => 'FAQPage', 'mainEntity' => collect($s['items'])->map(fn ($it) => ['@type' => 'Question', 'name' => $it['title'], 'acceptedAnswer' => ['@type' => 'Answer', 'text' => $it['text'] ?? '']])->values()], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
+      @endif
+      @break
+    @case('newsletter')
+      @php $nlPost = $preview ? '#' : ($demo ? route('site.template.post', [$demo, 'account']) : (($nlAcc = $bookingUrl('account')) ? $nlAcc : null)); @endphp
+      @if ($nlPost)
+      <section class="sec{{ $cls }} nl-sec" id="{{ $s['id'] }}"><div class="wrap">
+        <div class="nl">
+          <div>{!! $kick($s) !!}@if ($s['heading'] !== '')<h2>{{ $s['heading'] }}</h2>@endif @if ($s['text'] !== '')<p>{{ $s['text'] }}</p>@endif</div>
+          <form method="post" action="{{ $nlPost }}" @if ($preview) onsubmit="return false" @endif>@csrf<input type="hidden" name="acc" value="newsletter"><input type="hidden" name="back" value="{{ url()->current() }}#{{ $s['id'] }}">
+            <label class="sr-only" for="nl-{{ $s['id'] }}">{{ __('Your email') }}</label><input id="nl-{{ $s['id'] }}" type="email" name="email" required maxlength="190" placeholder="{{ __('Your email') }}" autocomplete="email">
+            <button class="btn" type="submit">{{ __('Sign up') }}</button>
+            @if (session('nl_ok'))<p class="nl-ok" role="status">{{ session('nl_ok') }}</p>@endif
+            <small>{{ __('Now and then: offers, late deals and news. Unsubscribe any time.') }}</small>
+          </form>
+        </div>
+      </div></section>
+      @endif
+      @break
     @case('icons')
       <section class="sec{{ $cls }} icons-sec" id="{{ $s['id'] }}"><div class="wrap">
         @if ($s['heading'] !== '' || $s['kicker'] !== '' || $s['text'] !== '')<div class="sec-head">{!! $kick($s) !!}@if ($s['heading'] !== '')<h2>{{ $s['heading'] }}</h2>@endif @if ($s['text'] !== '')<p>{{ $s['text'] }}</p>@endif</div>@endif
@@ -1163,6 +1206,10 @@ body.bp-open { overflow: hidden; }
     @if ($r->email)<span>{{ __('Email') }}: <a href="mailto:{{ $r->email }}">{{ $r->email }}</a></span>@endif
     @if ($site['footer'] !== '')<p>{{ $site['footer'] }}</p>@endif
     <div>@foreach (['instagram' => 'Instagram', 'facebook' => 'Facebook', 'tiktok' => 'TikTok'] as $sk => $sl)@if (! empty($site['social'][$sk]))<a href="{{ $site['social'][$sk] }}" target="_blank" rel="noopener">{{ $sl }}</a>@endif @endforeach</div>
+    @if (($site['template'] ?? '') === 'cottage' && SB::has($r, 'stays') && ($fsu = $bookingUrl('stay')))
+      @php $fTowns = SB::stayTypes($r)->get(['town'])->pluck('town')->filter()->countBy()->sortDesc()->keys()->take(8); @endphp
+      <div class="sf-places"><b>{{ __('Places to stay') }}</b>@foreach ($fTowns as $ft)<a href="{{ $fsu }}?{{ http_build_query(['town' => $ft]) }}">{{ __('Cottages in :v1', ['v1' => $ft]) }}</a>@endforeach<a href="{{ $fsu }}?deals=1">{{ __('Late deals') }}</a>@if (collect($site['pages'])->contains(fn ($p) => $p['slug'] === 'journal'))<a href="{{ $btnHref('/journal') }}">{{ __('Journal') }}</a>@endif<a href="{{ route('owner.login', $r) }}" rel="nofollow">{{ __('Owner login') }}</a></div>
+    @endif
     <div class="sf-base"><span>© {{ now()->year }} {{ $r->name }} · @if ($r->privacyUrl())<a href="{{ $r->privacyUrl() }}">{{ __('Privacy') }}</a> · @endif<a href="{{ config('booksuite.site_url') }}" rel="nofollow">{{ __('Website by BookSuite') }}</a></span></div>
   </div>
 </footer>
@@ -1176,6 +1223,10 @@ body.bp-open { overflow: hidden; }
       @if ($r->email)<a href="mailto:{{ $r->email }}">{{ $r->email }}</a>@endif
       @foreach (['instagram' => 'Instagram', 'facebook' => 'Facebook', 'tiktok' => 'TikTok'] as $sk => $sl)@if (! empty($site['social'][$sk]))<a href="{{ $site['social'][$sk] }}" target="_blank" rel="noopener">{{ $sl }}</a>@endif @endforeach
     </div>
+    @if (($site['template'] ?? '') === 'cottage' && SB::has($r, 'stays') && ($fsu = $bookingUrl('stay')))
+      @php $fTowns = SB::stayTypes($r)->get(['town'])->pluck('town')->filter()->countBy()->sortDesc()->keys()->take(8); @endphp
+      <div class="sf-places"><b>{{ __('Places to stay') }}</b>@foreach ($fTowns as $ft)<a href="{{ $fsu }}?{{ http_build_query(['town' => $ft]) }}">{{ __('Cottages in :v1', ['v1' => $ft]) }}</a>@endforeach<a href="{{ $fsu }}?deals=1">{{ __('Late deals') }}</a>@if (collect($site['pages'])->contains(fn ($p) => $p['slug'] === 'journal'))<a href="{{ $btnHref('/journal') }}">{{ __('Journal') }}</a>@endif<a href="{{ route('owner.login', $r) }}" rel="nofollow">{{ __('Owner login') }}</a></div>
+    @endif
     <div class="sf-base"><span>© {{ now()->year }} {{ $r->name }}</span><span>@if ($r->privacyUrl())<a href="{{ $r->privacyUrl() }}">{{ __('Privacy') }}</a> · @endif <a href="{{ config('booksuite.site_url') }}" rel="nofollow">{{ __('Website by BookSuite') }}</a></span></div>
   </div>
 </footer>
@@ -1198,6 +1249,7 @@ body.bp-open { overflow: hidden; }
 })();
 </script>
 @include('site.partials.bsdate')
+@if (SB::has($r, 'stays') && ! $preview)@include('site.partials.nfav')@endif
 @if (! empty($needMap))<script src="{{ asset('assets/bsmap.js') }}?v={{ @filemtime(public_path('assets/bsmap.js')) }}"></script>
 <script>document.querySelectorAll('.smap').forEach(function (el) { if (window.BSMap) { BSMap(el, [{ lat: +el.dataset.lat, lng: +el.dataset.lng }], { zoom: 15 }); } });</script>@endif
 @if (! empty($needWidget))<script src="{{ rtrim(config('booksuite.app_url'), '/') }}/widget.js?v={{ @filemtime(resource_path('views/public/widget-js.blade.php')) }}" async></script>@endif

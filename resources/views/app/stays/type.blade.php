@@ -96,6 +96,20 @@ Pub a five-minute walk') }}">{{ old('highlights', implode("\n", (array) $t->high
     </div>
   @endforeach
   <label class="field"><span>{{ __('House rules') }}</span><textarea name="house_rules" rows="3" maxlength="2000">{{ old('house_rules', $t->house_rules) }}</textarea></label>
+  <h3 style="margin:22px 0 6px">{{ __('For guests who’ve booked') }}</h3>
+  <p class="muted" style="margin:0 0 10px">{{ __('Shown in the guest’s account. Arrival details appear a few days before they arrive (set how many in Settings); the house guide shows once they’ve booked.') }}</p>
+  <label class="field"><span>{{ __('Arrival details') }} <small class="muted">{{ __('(directions, parking, key safe code, wifi name and password, bins)') }}</small></span><textarea name="arrival_info" rows="5" maxlength="3000" placeholder="{{ __('Directions: …
+Parking: two cars on the drive
+Key safe: by the back door, code 1234
+Wifi: FellDale / password') }}">{{ old('arrival_info', $t->arrival_info) }}</textarea></label>
+  @php $gd = array_values((array) old('guide', $t->guide ?? [])); @endphp
+  @for ($i = 0; $i < 6; $i++)
+    @php $x = $gd[$i] ?? []; @endphp
+    <div class="row2">
+      <label class="field"><span>{{ __('House guide: heading') }}</span><input name="guide[{{ $i }}][heading]" maxlength="60" value="{{ $x['heading'] ?? '' }}" placeholder="{{ ['Heating and hot water', 'The wood burner', 'Kitchen and appliances', 'Walks from the door', 'Pubs and places to eat', 'In an emergency'][$i] }}"></label>
+      <label class="field"><span>{{ __('Text') }}</span><textarea name="guide[{{ $i }}][body]" rows="2" maxlength="3000">{{ $x['body'] ?? '' }}</textarea></label>
+    </div>
+  @endfor
   <label class="field"><span>{{ __('Nearby') }} <small class="muted">{{ __('(one a line: place, then a dash and the distance)') }}</small></span><textarea name="nearby" rows="3" maxlength="1500" placeholder="{{ __('Keswick — 2 miles
 Village pub — 5 minutes’ walk') }}">{{ old('nearby', collect((array) $t->nearby)->map(fn ($n) => $n['name'] . (($n['distance'] ?? '') !== '' ? ' — ' . $n['distance'] : ''))->implode("\n")) }}</textarea></label>
 

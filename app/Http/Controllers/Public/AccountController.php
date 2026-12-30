@@ -218,6 +218,23 @@ class AccountController extends Controller
         $this->on($r);
         $act = (string) $request->input('acc');
         $tab = fn (string $t) => redirect()->to($back . '?tab=' . $t);
+        // The newsletter sign-up section: onto the business's mailing list (a guest with marketing on).
+        if ($act === 'newsletter') {
+            $email = strtolower(trim((string) $request->validate(['email' => 'required|email|max:190'])['email']));
+            $to = (string) $request->input('back');
+            $to = str_starts_with($to, url('/')) || ($request->getSchemeAndHttpHost() && str_starts_with($to, $request->getSchemeAndHttpHost())) ? $to : $back;
+            if ($demo) {
+                return redirect()->to($to)->with('nl_ok', __('This is a demo, so nothing was saved. On your own website, they’re added to your mailing list.'));
+            }
+            $g = Guest::where('restaurant_id', $r->id)->whereRaw('LOWER(email) = ?', [$email])->first();
+            if (! $g) {
+                $g = new Guest(['name' => \Illuminate\Support\Str::before($email, '@'), 'email' => $email]);
+                $g->restaurant_id = $r->id;
+            }
+            $g->marketing_opt_in = true;
+            $g->save();
+            return redirect()->to($to)->with('nl_ok', __('Thank you — you’re signed up.'));
+        }
         if ($act === 'login') {
             $this->doLogin($request, $r);
             $request->session()->forget('url.intended');
@@ -248,6 +265,25 @@ class AccountController extends Controller
         }
         if (! $this->me($request, $r)) {
             return redirect()->to($back);
+        }
+        // Adding an extra to a booked stay from the account (logs, a hamper…): it goes on the bill, paid with the balance.
+        if ($act === 'stay_extra') {
+            $g = $this->me($request, $r);
+            $st = \App\Models\Stay::where('restaurant_id', $r->id)->whereKey((int) $request->input('stay'))
+                ->where(fn ($w) => $w->where('guest_id', $g->id)->orWhereRaw('LOWER(email) = ?', [strtolower((string) $g->email)]))->with('type')->first();
+            $x = $r->stayExtras()->where('active', true)->find((int) $request->input('extra'));
+            $qty = max(1, min(4, (int) $request->input('qty', 1)));
+            if (! $st || ! $x || ! $st->holds() || ! $st->arrival->gt($r->wallNow()->startOfDay()->addDay()) || ! $x->fits($st->type)) {
+                throw ValidationException::withMessages(['extra' => __('That can’t be added to this booking now. Please get in touch with us.')]);
+            }
+            $pence = (int) $x->price_pence * $x->units($st->nightCount(), $st->guests(), $qty);
+            $c = new \App\Models\StayCharge(['kind' => 'charge', 'description' => $x->name . ($qty > 1 ? ' × ' . $qty : '') . ' (added online)', 'amount_pence' => $pence, 'method' => null]);
+            $c->stay_id = $st->id;
+            $c->save();
+            if ($r->email) {
+                app(\App\Services\Notifier::class)->mail($r->email, 'Extra added: ' . $x->name . ' for ' . $st->name . ', ' . $st->dates(), 'mail.stay', ['s' => $st->fresh(), 'r' => $r, 'kind' => 'venue'], $st->email);
+            }
+            return redirect()->to($back)->with('ok', __(':v1 added to your stay.', ['v1' => $x->name]));
         }
         // Paying for a stay from the account: the whole balance, or a part of it (paying in stages).
         if ($act === 'stay_pay') {

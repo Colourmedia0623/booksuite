@@ -257,6 +257,7 @@ class VenueSiteController extends Controller
         // Cottage: a page for owners thinking of letting their place.
         if ($template === 'cottage' && $hotel) {
             $site['pages'][] = ['slug' => 'let-your-cottage', 'title' => __('Let your cottage'), 'nav' => true, 'sections' => SiteBuilder::ownersPage($r)];
+            foreach (SiteBuilder::journalPages($r) as $jp) { $site['pages'][] = $jp; }
         }
         $site = SiteBuilder::normalise($r, $site);
         // The demos: bookings on their own page, or in the side panel (chosen in the bar at the top, kept for the visit).

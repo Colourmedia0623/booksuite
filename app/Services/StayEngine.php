@@ -321,6 +321,7 @@ class StayEngine
             && $n >= $p->min_nights
             && (! $p->stay_from || $arrival->gte($p->stay_from)) && (! $p->stay_to || $arrival->lte($p->stay_to))
             && (! $p->book_until || $today->lte($p->book_until))
+            && (! $p->within_days || $arrival->lte($today->addDays((int) $p->within_days)))
             && ($p->max_uses === null || $p->uses < $p->max_uses);
     }
 
@@ -372,6 +373,45 @@ class StayEngine
      * that take this party and still have a room free that night. Null when nothing is free.
      * Returns ['Y-m-d' => pence|null].
      */
+    /**
+     * The days a stay of so many nights could start in a place between two dates, with its price before any offer:
+     * [date => pence]. From the free days and the arrival-day rules (the booking step still checks the stay itself).
+     */
+    public function freeStarts(StayType $type, CarbonImmutable $from, CarbonImmutable $to, int $nights, int $adults, int $children = 0): array
+    {
+        if ($nights < max(1, (int) $type->min_nights) || ($type->max_nights && $nights > (int) $type->max_nights) || (int) $type->sleeps < $adults + $children || ! $from->lt($to)) {
+            return [];
+        }
+        $r = $type->restaurant;
+        $cal = $this->calendar($r, $from, $to->addDays($nights), $adults, $children, $type);
+        $arr = $this->arrivals($type, $from, $to);
+        $out = [];
+        for ($d = $from; $d->lt($to); $d = $d->addDay()) {
+            $ds = $d->format('Y-m-d');
+            if (($arr[$ds] ?? true) === false) {
+                continue;
+            }
+            $sum = 0;
+            for ($i = 0; $i < $nights; $i++) {
+                $p = $cal[$d->addDays($i)->format('Y-m-d')] ?? null;
+                if ($p === null) { $sum = null; break; }
+                $sum += $p;
+            }
+            if ($sum !== null) {
+                $out[$ds] = $sum;
+            }
+        }
+        return $out;
+    }
+
+    /** A late deal that would apply to a stay starting on this day (an offer with no code, for arrivals within so many days). */
+    public function lateDeal(StayType $type, CarbonImmutable $arrival, int $nights): ?StayPromo
+    {
+        $today = CarbonImmutable::createFromFormat('!Y-m-d', $type->restaurant->wallNow()->format('Y-m-d'), 'UTC');
+        return StayPromo::where('restaurant_id', $type->restaurant_id)->where('active', true)->whereNull('code')->whereNotNull('within_days')->get()
+            ->first(fn ($p) => $this->promoFits($p, $type, $arrival, $nights, $today));
+    }
+
     public function calendar(Restaurant $r, CarbonImmutable $from, CarbonImmutable $to, int $adults, int $children = 0, ?StayType $only = null, ?string $kind = null): array
     {
         $guests = $adults + $children;

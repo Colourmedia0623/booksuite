@@ -738,6 +738,32 @@ class StayController extends Controller
         return app()->runningUnitTests() || app(Payments::class)->walletDomain($r);
     }
 
+    /** After the stay: the guest reviews the place (once). */
+    public function review(string $token)
+    {
+        $s = Stay::where('token', $token)->with('restaurant', 'type')->firstOrFail();
+        abort_unless($s->departure->lte($s->restaurant->wallNow()->addDay()) && ! in_array($s->status, ['cancelled', 'expired', 'awaiting_payment'], true), 404);
+        return view('public.stay.review', ['s' => $s, 'r' => $s->restaurant, 'done' => \App\Models\StayReview::where('stay_id', $s->id)->first()]);
+    }
+
+    public function reviewSave(Request $request, string $token)
+    {
+        $s = Stay::where('token', $token)->with('restaurant', 'type')->firstOrFail();
+        abort_unless($s->departure->lte($s->restaurant->wallNow()->addDay()) && ! in_array($s->status, ['cancelled', 'expired', 'awaiting_payment'], true), 404);
+        $d = $request->validate(['rating' => 'required|integer|min:1|max:5', 'title' => 'nullable|string|max:120', 'body' => 'required|string|min:10|max:3000',
+            'name' => 'required|string|max:80', 'town' => 'nullable|string|max:80']);
+        if (! \App\Models\StayReview::where('stay_id', $s->id)->exists()) {
+            $rv = new \App\Models\StayReview(['stay_type_id' => $s->stay_type_id, 'stay_id' => $s->id, 'name' => trim($d['name']), 'town' => $d['town'] ?? null,
+                'rating' => (int) $d['rating'], 'title' => $d['title'] ?? null, 'body' => trim($d['body']), 'stayed_on' => $s->arrival]);
+            $rv->restaurant_id = $s->restaurant_id;
+            $rv->save();
+            if ($s->restaurant->email) {
+                app(\App\Services\Notifier::class)->mail($s->restaurant->email, 'New review: ' . $d['rating'] . '/5 for ' . ($s->type?->name ?? 'a stay'), 'mail.stay-review-venue', ['r' => $s->restaurant, 'rv' => $rv->load('type')], $s->email);
+            }
+        }
+        return redirect()->route('public.stay.review', $s->token);
+    }
+
     /** A printable invoice for a stay: what was booked, what's been paid, and what's left to pay. */
     public function invoice(string $token)
     {

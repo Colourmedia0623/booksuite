@@ -9,7 +9,10 @@
   $cvPics = array_values($rvPics);
   $cvMoney = fn ($p) => preg_replace('/\.00$/', '', \App\Models\Booking::money((int) $p));
   $cvFac = collect(\App\Models\StayType::FACILITY_GROUPS)->map(fn ($list) => array_intersect_key($list, array_flip((array) $cvT->amenities)))->filter();
-  $cvExtras = $r->stayExtras()->where('active', true)->orderBy('id')->take(10)->get();
+  $cvExtras = $r->stayExtras()->where('active', true)->orderBy('id')->take(12)->get()->filter(fn ($x) => $x->fits($cvT))->values();
+  $cvRevs = $cvT->reviews()->limit(40)->get();
+  $cvAvg = $cvRevs->count() ? round($cvRevs->avg('rating'), 1) : null;
+  $cvDemo = ! empty($demo) || \App\Support\DemoReset::has($r);
   $cvRates = $cvT->rates()->where('date_to', '>=', $r->wallNow()->toDateString())->take(6)->get();
   $cvRules = trim((string) $cvT->house_rules);
   $cvNear = array_values(array_filter((array) $cvT->nearby));
@@ -37,7 +40,9 @@
   <div class="wrap cv-cols">
     <div class="cv-main">
       <a class="rv-back" href="{{ $rvBack }}">‹ {{ __('All places to stay') }}</a>
-      <h1>{{ $cvT->name }}</h1>
+      <div class="cv-titlerow"><h1>{{ $cvT->name }}</h1><button type="button" class="nr-fav cv-fav" data-fav="{{ $cvT->id }}" aria-pressed="false" aria-label="{{ __('Save :v1 to your shortlist', ['v1' => $cvT->name]) }}"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z"/></svg></button></div>
+      <span hidden data-seenme="{{ json_encode(['id' => $cvT->id, 'name' => $cvT->name, 'url' => url()->current() . '?view=' . $cvT->id, 'pic' => ($cvPics[0] ?? null) ? \App\Support\SiteBuilder::photoUrl($cvPics[0]) : '', 'where' => $cvT->placeText()]) }}"></span>
+      @if ($cvAvg)<a class="nr-rev cv-rev" href="#reviews">{!! \App\Models\StayReview::stars($cvAvg, 16) !!} <b>{{ $cvAvg }}</b> <span>{{ trans_choice('(:n review)|(:n reviews)', $cvRevs->count(), ['n' => $cvRevs->count()]) }}</span></a>@endif
       <p class="cv-meta">{{ __($cvKind) }} <i>|</i> {{ __('1–:v1 guests', ['v1' => $cvT->sleeps]) }}@if ($cvT->bedrooms) <i>|</i> {{ $cvT->bedrooms }} {{ (int) $cvT->bedrooms === 1 ? __('bedroom') : __('bedrooms') }}@endif @if ($cvT->bathrooms)<i>|</i> {{ $cvT->bathrooms }} {{ (int) $cvT->bathrooms === 1 ? __('bathroom') : __('bathrooms') }}@endif @if ($cvT->pets)<i>|</i> {{ __('Dogs welcome') }}@endif</p>
       @if ($cvT->description)<div class="cv-text">{!! collect(preg_split("/\n\s*\n/", trim((string) $cvT->description)))->filter()->map(fn ($x) => '<p>' . nl2br(e(trim($x))) . '</p>')->implode('') !!}</div>@endif
       @if ($cvT->highlights)<ul class="rv-hl">@foreach ((array) $cvT->highlights as $h)<li>{{ $h }}</li>@endforeach</ul>@endif
@@ -76,6 +81,24 @@
         <script src="{{ asset('assets/bsmap.js') }}?v={{ @filemtime(public_path('assets/bsmap.js')) }}" defer></script>
         <script>addEventListener('load', function () { var el = document.querySelector('[data-cvmap]'); if (el && window.BSMap) { BSMap(el, [{ lat: +el.dataset.lat, lng: +el.dataset.lng }], { zoom: 12 }); } });</script>
       @endif
+      @if ($cvRevs->isNotEmpty())
+        <h2 id="reviews">{{ __('Guest reviews') }}</h2>
+        <div class="cv-revhead"><b>{{ $cvAvg }}</b>{!! \App\Models\StayReview::stars($cvAvg, 20) !!}<span>{{ trans_choice(':n review|:n reviews', $cvRevs->count(), ['n' => $cvRevs->count()]) }}</span></div>
+        @if ($cvDemo)<p class="cv-small">{{ __('Example reviews for this demo. On a real site, guests are asked by email after their stay and their reviews show here.') }}</p>@endif
+        <div class="cv-revs">
+          @foreach ($cvRevs as $rv)
+            @if ($loop->index === 4)</div><details class="cv-more"><summary>{{ __('Show all :v1 reviews', ['v1' => $cvRevs->count()]) }}</summary><div class="cv-revs">@endif
+            <article class="cv-revi">
+              <div class="cv-revtop">{!! \App\Models\StayReview::stars($rv->rating, 14) !!}<span>{{ $rv->stayed_on ? __('Stayed :v1', ['v1' => $rv->stayed_on->translatedFormat('F Y')]) : '' }}</span></div>
+              @if ($rv->title)<h4>{{ $rv->title }}</h4>@endif
+              <p>{{ $rv->body }}</p>
+              <p class="cv-who">{{ $rv->name }}@if ($rv->town), {{ $rv->town }}@endif</p>
+              @if ($rv->reply)<div class="cv-reply"><b>{{ __('Reply from :v1', ['v1' => $r->name]) }}</b><p>{{ $rv->reply }}</p></div>@endif
+            </article>
+          @endforeach
+        </div>@if ($cvRevs->count() > 4)</details>@endif
+      @endif
+      <section class="nr-seen" data-seen hidden><h3>{{ __('Recently viewed') }}</h3><div class="nr-seen-row" data-seenrow></div></section>
     </div>
 
     <aside class="cv-side" data-cvbook data-arrival="{{ preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) request('arrival')) ? request('arrival') : '' }}" data-nights="{{ (int) request('nights') }}" data-cal="{{ $bsUrl(route('public.stay.calendar', $r)) }}" data-opts="{{ $bsUrl(route('public.stay.options', $r)) }}" data-type="{{ $cvT->id }}" data-month="{{ $rvToday }}" data-go="{{ $rvBack }}">
@@ -114,13 +137,28 @@
           @if ($cvT->check_out || $r->setting('stay_check_out'))<li>{{ __('Check-out by :v1', ['v1' => $cvT->check_out ?: $r->setting('stay_check_out')]) }}</li>@endif
           @if ($cvT->min_nights > 1)<li>{{ __('Stays of :v1 nights or more', ['v1' => $cvT->min_nights]) }}</li>@endif
           <li>{{ $cvT->pets ? __('Dogs welcome') : __('Sorry, no dogs') }}</li>
+          @if ($cvT->damage_pence)<li>{{ __('Refundable damage deposit :v1', ['v1' => $cvMoney($cvT->damage_pence)]) }}</li>@endif
           @if ($cvT->beds)<li>{{ __('Beds: :v1', ['v1' => $cvT->beds]) }}</li>@endif
         </ul>
       </div>
     </aside>
   </div>
 </div>
+<div class="cv-mbar"><span><b>{{ __('from :v1', ['v1' => $cvMoney($rvFrom)]) }}</b> {{ __('a night') }}@if ($cvAvg) · ★ {{ $cvAvg }}@endif</span><a class="btn" href="#dates">{{ __('Check dates') }}</a></div>
 <style>
+.cv-titlerow { display: flex; align-items: center; gap: 14px; } .cv-titlerow h1 { margin-right: auto; }
+.cv-fav { position: static; flex: none; border: 1px solid var(--line, #ddd); box-shadow: none; }
+.cv-rev { margin: 0 0 12px; }
+.cv-revhead { display: flex; align-items: center; gap: 12px; margin: 6px 0 12px; } .cv-revhead > b { font-size: 34px; font-weight: 500; } .cv-revhead span { color: var(--muted); }
+.cv-revs { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; max-width: 760px; }
+.cv-revi { background: var(--surface); padding: 18px 20px; }
+.cv-revtop { display: flex; justify-content: space-between; align-items: center; font-size: 12.5px; color: var(--muted); }
+.cv-revi h4 { margin: 8px 0 4px; font-size: 16px; } .cv-revi p { margin: 0 0 8px; line-height: 1.65; font-size: 14.5px; }
+.cv-who { color: var(--muted); font-size: 13px !important; margin: 0 !important; }
+.cv-reply { border-left: 3px solid var(--accent); padding: 4px 0 2px 12px; margin-top: 10px; font-size: 13.5px; } .cv-reply p { margin: 2px 0 0 !important; }
+.cv-more { margin-top: 14px; max-width: 760px; } .cv-more summary { cursor: pointer; color: var(--accent); margin-bottom: 14px; }
+.cv-mbar { display: none; }
+@media (max-width: 960px) { .cv-mbar { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; background: var(--bg, #fff); box-shadow: 0 -6px 20px rgba(0,0,0,.12); padding: 10px 16px; justify-content: space-between; align-items: center; gap: 12px; font-size: 14px; } .cv-mbar b { font-size: 17px; } .cv { padding-bottom: 70px; } .cv-revs { grid-template-columns: 1fr; } }
 .t-cottage main > section:has(.cv) { padding-top: 0; }
 .t-cottage main > section:has(.cv) > .wrap { width: 100%; max-width: none; }
 .cv-gal { position: relative; }

@@ -7,6 +7,7 @@
   <label class="field"><span>{{ __('For stays arriving from') }}</span><input type="date" name="stay_from" value="{{ old('stay_from', $d($p->stay_from)) }}"></label>
   <label class="field"><span>{{ __('Until') }}</span><input type="date" name="stay_to" value="{{ old('stay_to', $d($p->stay_to)) }}"></label>
   <label class="field"><span>{{ __('Book by') }} <small>{{ __('(optional)') }}</small></span><input type="date" name="book_until" value="{{ old('book_until', $d($p->book_until)) }}"></label>
+  <label class="field"><span>{{ __('Late deal: stays starting within') }} <small>{{ __('(days, optional)') }}</small></span><input type="number" min="1" max="120" name="within_days" value="{{ old('within_days', $p->within_days) }}" placeholder="{{ __('e.g. 42') }}"></label>
   <label class="field"><span>{{ __('Shortest stay (nights)') }}</span><input type="number" min="1" max="60" name="min_nights" value="{{ old('min_nights', $p->min_nights ?: 1) }}"></label>
   <label class="field"><span>{{ __('Can be used') }} <small>{{ __('(times, blank for no limit)') }}</small></span><input type="number" min="1" name="max_uses" value="{{ old('max_uses', $p->max_uses) }}"></label>
 </div>

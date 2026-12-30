@@ -39,6 +39,45 @@
   if ($rmArr && ! $rmLimit) {
       $rmTypes = $rmTypes->sortBy(fn ($t) => ($h = $rmFound->get($t->id)) && empty($h['quote']['problem']) ? 0 : 1)->values();
   }
+  // A shortlist (favourites, shared by link): only those places.
+  $rmIds = collect(explode(',', (string) request('ids')))->map(fn ($x) => (int) $x)->filter()->unique()->take(40)->values();
+  if (! $rmLimit && $rmIds->isNotEmpty()) {
+      $rmTypes = $rmTypes->filter(fn ($t) => $rmIds->contains($t->id))->sortBy(fn ($t) => $rmIds->search($t->id))->values();
+  }
+  // Ways to find dates: flexible (±3 days round the chosen day), a month ("4 nights in March"), and late deals (the next 6 weeks).
+  $rmEng = app(\App\Services\StayEngine::class);
+  $rmFlex = ! $rmLimit && $rmArr && request('flex');
+  $rmMonth = null;
+  try { $rmMonth = ! $rmLimit && request('find') && preg_match('/^\d{4}-\d{2}$/', (string) request('month')) ? \Carbon\CarbonImmutable::createFromFormat('!Y-m-d', request('month') . '-01', 'UTC') : null; } catch (\Throwable) { $rmMonth = null; }
+  $rmDeals = ! $rmLimit && ! $rmArr && ! $rmMonth && request('deals');
+  $rmStarts = [];
+  $rmDealOf = [];
+  if ($rmFlex || $rmMonth || $rmDeals) {
+      $rmT0 = \Carbon\CarbonImmutable::createFromFormat('!Y-m-d', $rmToday->format('Y-m-d'), 'UTC');
+      [$rmA, $rmB] = $rmFlex ? [max($rmArr->subDays(3), $rmT0->addDay()), $rmArr->addDays(4)] : ($rmMonth ? [max($rmMonth, $rmT0->addDay()), $rmMonth->addMonth()] : [$rmT0->addDay(), $rmT0->addDays(43)]);
+      foreach ($rmTypes as $t) {
+          if ($rmFlex && ($h = $rmFound->get($t->id)) && empty($h['quote']['problem'])) { continue; }
+          $n = $rmDeals ? max((int) $t->min_nights, (int) request('nights', 3)) : $rmNights;
+          $st = $rmEng->freeStarts($t->setRelation('restaurant', $r), $rmA, $rmB, $n, $rmAdults, $rmKids);
+          if ($rmFlex) { unset($st[$rmArr->format('Y-m-d')]); uksort($st, fn ($x, $y) => abs(strtotime($x) - $rmArr->timestamp) <=> abs(strtotime($y) - $rmArr->timestamp)); }
+          if ($st) {
+              $rmStarts[$t->id] = ['n' => $n, 'days' => array_slice($st, 0, $rmFlex ? 3 : 8, true)];
+              if ($rmDeals || $rmMonth || $rmFlex) {
+                  $first = \Carbon\CarbonImmutable::createFromFormat('!Y-m-d', array_key_first($st), 'UTC');
+                  if ($deal = $rmEng->lateDeal($t, $first, $n)) { $rmDealOf[$t->id] = $deal; }
+              }
+          }
+      }
+      if ($rmDeals) { $rmWith = $rmTypes->filter(fn ($t) => isset($rmDealOf[$t->id]))->values(); $rmTypes = $rmWith->isNotEmpty() ? $rmWith : $rmTypes->filter(fn ($t) => isset($rmStarts[$t->id]))->values(); }
+      if ($rmMonth || $rmDeals) { $rmTypes = $rmTypes->sortBy(fn ($t) => isset($rmStarts[$t->id]) ? array_key_first($rmStarts[$t->id]['days']) : '9999')->values(); }
+      if ($rmFlex) { $rmTypes = $rmTypes->sortBy(fn ($t) => ($h = $rmFound->get($t->id)) && empty($h['quote']['problem']) ? 0 : (isset($rmStarts[$t->id]) ? 1 : 2))->values(); }
+  }
+  $rmRev = \App\Models\StayReview::summaries($r);
+  $rmDestText = '';
+  if (! $rmLimit && ($rmF['area'] !== '' || $rmF['town'] !== '')) {
+      $rmArea = $rmF['area'] !== '' ? $rmF['area'] : (string) ($rmAll->first(fn ($t) => mb_strtolower((string) $t->town) === mb_strtolower($rmF['town']))?->area ?? '');
+      $rmDestText = (string) (collect(\App\Support\SiteBuilder::destinations($r, $site ?? []))->first(fn ($d) => mb_strtolower($d['area']) === mb_strtolower($rmArea))['text'] ?? '');
+  }
   $rmCards = $rmLimit ? $rmTypes->take($rmLimit) : $rmTypes;
   $rmKeep = fn () => collect($rmF['f'])->map(fn ($v) => '<input type="hidden" name="f[]" value="' . e($v) . '">')->merge(collect($rmF['k'])->map(fn ($v) => '<input type="hidden" name="k[]" value="' . e($v) . '">'))
       ->merge(array_filter([$rmF['area'] !== '' ? '<input type="hidden" name="area" value="' . e($rmF['area']) . '">' : null, $rmF['town'] !== '' ? '<input type="hidden" name="town" value="' . e($rmF['town']) . '">' : null, $rmF['dogs'] ? '<input type="hidden" name="dogs" value="1">' : null, $rmF['bed'] ? '<input type="hidden" name="bed" value="' . $rmF['bed'] . '">' : null, $rmF['bath'] ? '<input type="hidden" name="bath" value="' . $rmF['bath'] . '">' : null]))->implode('');
@@ -51,13 +90,40 @@
   <label>{{ __('Children') }}<select name="children">@for ($n = 0; $n <= 8; $n++)<option value="{{ $n }}" @selected($n === $rmKids)>{{ $n }}</option>@endfor</select></label>
   @if ($rmPkg)<input type="hidden" name="package" value="{{ $rmPkg->id }}">@endif
   {!! $rmKeep() !!}
+  @if ($rmIds->isNotEmpty())<input type="hidden" name="ids" value="{{ $rmIds->implode(',') }}">@endif
+  <label class="nr-flex"><input type="checkbox" name="flex" value="1" @checked(request('flex'))> {{ __('My dates are flexible (±3 days)') }}</label>
   <button class="btn">{{ __('Check availability') }}</button>
 </form>
+@php
+  $rmIntro = null;
+  if ($rmIds->isNotEmpty()) { $rmIntro = ['kicker' => __('Your shortlist'), 'h' => trans_choice(':n place saved|:n places saved', $rmTypes->count(), ['n' => $rmTypes->count()]), 'p' => __('Send this list to whoever you’re going with: the link opens the same places.'), 'share' => true]; }
+  elseif ($rmDeals) { $rmIntro = ['kicker' => __('Late deals'), 'h' => __('Breaks in the next six weeks'), 'p' => __('Places with free dates soon, with any late-deal discount taken off when you book.'), 'share' => false]; }
+  elseif ($rmMonth) { $rmIntro = ['kicker' => __('Find dates'), 'h' => __(':v1 nights in :v2', ['v1' => $rmNights, 'v2' => $rmMonth->translatedFormat('F Y')]), 'p' => __('Every place and the days you could arrive. Pick a day to book it.'), 'share' => false]; }
+  elseif ($rmF['town'] !== '' || $rmF['area'] !== '') { $rmIntro = ['kicker' => $rmF['town'] !== '' && $rmF['area'] !== '' ? $rmF['area'] : __('Holiday cottages'), 'h' => __(':v1 in :v2', ['v1' => ucfirst(\App\Support\SiteBuilder::unitWord($r, true)), 'v2' => $rmF['town'] !== '' ? $rmF['town'] : $rmF['area']]), 'p' => $rmDestText, 'share' => false]; }
+@endphp
+@if ($rmIntro)
+  <div class="nr-intro">
+    <span class="nr-kick">{{ $rmIntro['kicker'] }}</span>
+    <h2>{{ $rmIntro['h'] }}</h2>
+    @if ($rmIntro['p'] !== '')<p>{{ $rmIntro['p'] }}</p>@endif
+    @if ($rmIntro['share'])<button type="button" class="btn line nr-share" data-share>{{ __('Copy the link to share') }}</button>@endif
+  </div>
+@endif
 @if ($rmAll->count() > 3)
   @php $fxBase = array_filter(['arrival' => $rmArr?->format('Y-m-d'), 'nights' => $rmArr ? $rmNights : null, 'adults' => $rmArr ? $rmAdults : null, 'children' => $rmArr ? $rmKids : null, 'package' => $rmPkg?->id]); @endphp
   <div class="nr-filterbar">
     <button type="button" class="nr-fbtn" data-fx-open>{{ __('Filters') }}@if ($rmFn) <b>{{ $rmFn }}</b>@endif</button>
     @if ($rmTypes->contains(fn ($t) => $t->lat && $t->lng))<span class="nr-views" role="group" aria-label="{{ __('Show as') }}"><button type="button" class="on" data-nrshow="list" aria-pressed="true">{!! \App\Support\SiteBuilder::icon('list', 16) !!} {{ __('List') }}</button><button type="button" data-nrshow="map" aria-pressed="false">{!! \App\Support\SiteBuilder::icon('pin', 16) !!} {{ __('Map') }}</button></span>@endif
+    <details class="nr-find" @if ($rmMonth) open @endif><summary>{{ __('Find dates') }}</summary>
+      <form method="get" action="{{ $rmPage }}">
+        <input type="hidden" name="find" value="1">{!! $rmKeep() !!}
+        <label>{{ __('Month') }}<select name="month">@for ($i = 0; $i < 12; $i++)@php $mm = $rmToday->startOfMonth()->addMonths($i); @endphp<option value="{{ $mm->format('Y-m') }}" @selected($rmMonth && $rmMonth->format('Y-m') === $mm->format('Y-m'))>{{ $mm->translatedFormat('F Y') }}</option>@endfor</select></label>
+        <label>{{ __('Nights') }}<select name="nights">@for ($n = 2; $n <= 14; $n++)<option value="{{ $n }}" @selected($n === $rmNights)>{{ $n }}</option>@endfor</select></label>
+        <label>{{ __('Guests') }}<select name="adults">@for ($n = 1; $n <= 10; $n++)<option value="{{ $n }}" @selected($n === $rmAdults)>{{ $n }}</option>@endfor</select></label>
+        <button class="btn">{{ __('Show dates') }}</button>
+      </form>
+    </details>
+    <a class="nr-dealslink" href="{{ $rmPage }}?deals=1">{{ __('Late deals') }}</a>
     <span class="nr-fcount">@if ($rmF['town'] !== '' || $rmF['area'] !== '')<b>{{ $rmF['town'] !== '' ? $rmF['town'] : $rmF['area'] }}</b> · @endif{{ trans_choice(':n place|:n places', $rmTypes->count(), ['n' => $rmTypes->count()]) }}@if ($rmFn) · <a href="{{ $rmPage }}{{ $fxBase ? '?' . http_build_query($fxBase) : '' }}">{{ __('Clear filters') }}</a>@endif</span>
   </div>
   @include('site.partials.nfilters', ['fxAll' => $rmAll, 'fxF' => $rmF, 'fxBase' => $fxBase, 'fxAction' => $rmPage])
@@ -85,7 +151,7 @@
 @endunless
 @php $rmCottage = ($site['template'] ?? '') === 'cottage'; @endphp
 <div class="nr-map" data-nrmap hidden><div class="nr-mapbox" data-nrmapbox style="--brand: var(--accent)" role="img" aria-label="{{ __('Map of the places to stay') }}"></div><p class="nr-mapnote" data-nrmapnote hidden></p></div>
-<div @class(['nr-grid', 'nr-grid-cot' => $rmCottage])>
+<div @class(['nr-grid', 'nr-grid-cot' => $rmCottage]) @if (($rmMonth || $rmDeals) && ! $rmStarts) data-empty @endif>
   @foreach ($rmCards as $t)
     @php
       $hit = $rmFound->get($t->id);
@@ -95,6 +161,8 @@
       $view = $rmPage . '?' . http_build_query(array_filter(['view' => $t->id, 'adults' => $rmAdults, 'children' => $rmKids, 'arrival' => $rmArr?->format('Y-m-d'), 'nights' => $rmArr ? $rmNights : null], fn ($v) => $v !== null));
     @endphp
     <article class="nr-card {{ $rmArr && ! $hit ? 'nr-off' : '' }}" @if ($t->lat && $t->lng) data-geo="{{ json_encode(['lat' => (float) $t->lat, 'lng' => (float) $t->lng, 'name' => $t->name, 'href' => $view, 'pic' => $pic ? \App\Support\SiteBuilder::photoUrl($pic) : '', 'where' => $t->placeText(), 'sleeps' => (int) $t->sleeps, 'price' => $rmArr && $hit && empty($hit['quote']['problem']) ? \App\Models\Booking::money((int) $hit['quote']['total']) : __('from :v1', ['v1' => preg_replace('/\.00$/', '', \App\Models\Booking::money($from))]), 'off' => (bool) ($rmArr && ! $hit)]) }}" @endif>
+      <button type="button" class="nr-fav" data-fav="{{ $t->id }}" aria-pressed="false" aria-label="{{ __('Save :v1 to your shortlist', ['v1' => $t->name]) }}"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z"/></svg></button>
+      @if (isset($rmDealOf[$t->id]))<span class="nr-badge">{{ __('Late deal · :v1', ['v1' => $rmDealOf[$t->id]->summary()]) }}</span>@endif
       <a href="{{ $view }}" class="nr-pic">@if ($pic)<img src="{{ \App\Support\SiteBuilder::photoUrl($pic) }}" alt="{{ $t->name }}" loading="lazy">@elseif ($fallbackPhoto)<img src="{{ $fallbackPhoto }}" alt="{{ $t->name }}" loading="lazy">@endif</a>
       @if ($rmCottage)
       @php
@@ -105,8 +173,20 @@
       @endphp
       <div class="nr-body nr-cot">
         <div class="nr-titlerow"><h3><a href="{{ $view }}">{{ $t->name }}</a></h3><span class="nr-cap">{{ __('1–:v1 guests', ['v1' => $t->sleeps]) }} <i>|</i> {{ $ok ? \App\Models\Booking::money((int) $hit['quote']['total']) . ' ' . ($rmNights === 1 ? __('for 1 night') : __('for :v1 nights', ['v1' => $rmNights])) : __('from :v1', ['v1' => preg_replace('/\.00$/', '', \App\Models\Booking::money($from))]) }}</span></div>
+        @if (isset($rmRev[$t->id]))<a class="nr-rev" href="{{ $view }}#reviews">{!! \App\Models\StayReview::stars($rmRev[$t->id]['avg'], 14) !!} <b>{{ $rmRev[$t->id]['avg'] }}</b> <span>({{ $rmRev[$t->id]['n'] }})</span></a>@endif
         @if ($t->description)<p>{{ \Illuminate\Support\Str::limit(strip_tags((string) $t->description), 150) }}</p>@endif
-        @if ($rmArr && ! $ok)
+        @if (isset($rmStarts[$t->id]))
+          @php $stN = $rmStarts[$t->id]['n']; $deal = $rmDealOf[$t->id] ?? null; @endphp
+          <div class="nr-starts"><span class="nr-note">{{ $rmFlex ? __('Free nearby, :v1 nights:', ['v1' => $stN]) : __('Arrive on (:v1 nights):', ['v1' => $stN]) }}</span>
+            @foreach ($rmStarts[$t->id]['days'] as $sd => $sp)
+              @php $sdt = \Carbon\CarbonImmutable::createFromFormat('!Y-m-d', $sd, 'UTC'); $sp2 = $deal && $deal->kind === 'percent' && $rmEng->lateDeal($t, $sdt, $stN) ? (int) round($sp * (1 - $deal->value / 100)) : $sp; @endphp
+              <a class="nr-chip" href="{{ $rmPage }}?{{ http_build_query(['type' => $t->id, 'arrival' => $sd, 'nights' => $stN, 'adults' => $rmAdults, 'children' => $rmKids]) }}">{{ $sdt->translatedFormat('D j M') }} <b>@if ($sp2 < $sp)<s>{{ preg_replace('/\.00$/', '', \App\Models\Booking::money($sp)) }}</s> @endif{{ preg_replace('/\.00$/', '', \App\Models\Booking::money($sp2)) }}</b></a>
+            @endforeach
+          </div>
+        @elseif (($rmMonth || $rmDeals) && ! isset($rmStarts[$t->id]))
+          <p class="nr-note">{{ __('No free dates for this.') }}</p>
+        @endif
+        @if ($rmArr && ! $ok && ! isset($rmStarts[$t->id]))
           @php $alts = $t->sleeps >= $rmAdults + $rmKids ? array_slice(app(\App\Services\StayEngine::class)->options($t, $rmArr, $rmAdults, $rmKids)['options'] ?? [], 0, 3, true) : []; @endphp
           @if ($alts)
             <div class="nr-alts"><span class="nr-note">{{ __('From :v1 you can book:', ['v1' => $rmArr->translatedFormat('D j M')]) }}</span>
@@ -214,8 +294,42 @@ document.addEventListener('DOMContentLoaded', function () {
 </script>
 @endonce
 
+@unless ($rmLimit)
+<section class="nr-seen" data-seen hidden><h3>{{ __('Recently viewed') }}</h3><div class="nr-seen-row" data-seenrow></div></section>
+@endunless
 @once
 <style>
+.nr-card { position: relative; }
+.nr-fav { position: absolute; top: 12px; right: 12px; z-index: 2; width: 40px; height: 40px; border-radius: 50%; border: 0; background: rgba(255,255,255,.92); display: grid; place-items: center; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,.15); }
+.nr-fav svg { fill: none; stroke: #222; stroke-width: 1.8; transition: transform .15s; }
+.nr-fav[aria-pressed="true"] svg { fill: #c8402e; stroke: #c8402e; }
+.nr-fav:active svg { transform: scale(.85); }
+.nr-badge { position: absolute; top: 14px; left: 14px; z-index: 2; background: var(--accent); color: #fff; font-size: 12px; font-weight: 600; padding: 5px 10px; }
+.nr-rev { display: inline-flex; align-items: center; gap: 5px; color: #c48a12; text-decoration: none; font-size: 13.5px; margin: 2px 0 6px; }
+.nr-rev b { color: var(--ink); font-weight: 600; } .nr-rev span { color: var(--muted); }
+.stars { display: inline-flex; gap: 1px; color: #e0a526; vertical-align: -2px; }
+.nr-flex { display: flex; align-items: center; gap: 8px; font-size: 13.5px; text-transform: none; letter-spacing: 0; white-space: nowrap; }
+.nr-flex input { width: auto; margin: 0; }
+.nr-find { position: relative; margin-left: 10px; }
+.nr-find summary { list-style: none; cursor: pointer; border: 1px solid var(--line, #ddd); border-radius: 999px; padding: 8px 16px; font-size: 13.5px; }
+.nr-find summary::-webkit-details-marker { display: none; }
+.nr-find[open] summary { background: var(--accent); color: #fff; border-color: var(--accent); }
+.nr-find form { position: absolute; z-index: 20; top: calc(100% + 8px); left: 0; background: var(--bg, #fff); box-shadow: 0 14px 40px rgba(0,0,0,.14); padding: 18px; display: grid; grid-template-columns: repeat(3, auto) auto; gap: 10px; align-items: end; min-width: 520px; }
+.nr-find label { display: grid; gap: 4px; font-size: 12px; color: var(--muted); }
+.nr-dealslink { margin-left: 10px; font-size: 13.5px; color: var(--accent); }
+.nr-intro { margin: 6px 0 22px; }
+.nr-kick { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); font-weight: 600; }
+.nr-intro h2 { margin: 4px 0 6px; font-size: clamp(26px, 3vw, 36px); }
+.nr-intro p { color: var(--muted); max-width: 720px; line-height: 1.7; margin: 0 0 10px; }
+.nr-starts { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 6px 0 12px; }
+.nr-starts .nr-note { flex-basis: 100%; margin: 0; }
+.nr-chip { display: inline-flex; gap: 6px; align-items: baseline; border: 1px solid var(--line, #ddd); padding: 6px 10px; font-size: 13px; text-decoration: none; color: var(--ink); background: var(--bg, #fff); }
+.nr-chip b { color: var(--accent); font-weight: 600; } .nr-chip s { color: var(--muted); font-weight: 400; }
+.nr-chip:hover { border-color: var(--accent); }
+.nr-seen { margin: 40px 0 10px; } .nr-seen h3 { font-size: 20px; margin: 0 0 14px; }
+.nr-seen-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 14px; }
+.nr-seen-row a { text-decoration: none; color: var(--ink); font-size: 14px; } .nr-seen-row img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; display: block; margin-bottom: 6px; background: var(--surface); }
+@media (max-width: 700px) { .nr-find form { min-width: 0; width: calc(100vw - 40px); grid-template-columns: 1fr 1fr; } .nr-flex { white-space: normal; } }
 .nr-views { display: inline-flex; border: 1px solid var(--line, #ddd); border-radius: 999px; overflow: hidden; margin-left: 10px; vertical-align: middle; }
 .nr-views button { display: inline-flex; align-items: center; gap: 6px; border: 0; background: transparent; color: var(--ink); font: inherit; font-size: 13.5px; padding: 8px 16px; cursor: pointer; }
 .nr-views button + button { border-left: 1px solid var(--line, #ddd); }

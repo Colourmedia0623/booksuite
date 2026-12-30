@@ -109,6 +109,8 @@ Route::get('/r/{restaurant}/leisure/{area?}', [\App\Http\Controllers\Public\Leis
 Route::get('/r/{restaurant}/dine', [\App\Http\Controllers\Public\StayController::class, 'dine'])->name('public.dine');
 Route::get('/r/{restaurant}/stay', [\App\Http\Controllers\Public\StayController::class, 'search'])->name('public.stay.search');
 /* Holiday property owners: their own pages at a private link */
+Route::get('/r/{restaurant}/owners', [\App\Http\Controllers\Public\OwnerPortalController::class, 'login'])->name('owner.login');
+Route::post('/r/{restaurant}/owners', [\App\Http\Controllers\Public\OwnerPortalController::class, 'sendLink'])->middleware('throttle:6,10,3b8e1d42')->name('owner.login.send');
 Route::get('/owner/{token}', [\App\Http\Controllers\Public\OwnerPortalController::class, 'home'])->where('token', '[A-Za-z0-9]{40,64}')->middleware('throttle:60,1,df79173b')->name('owner.home');
 Route::post('/owner/{token}/block', [\App\Http\Controllers\Public\OwnerPortalController::class, 'block'])->where('token', '[A-Za-z0-9]{40,64}')->middleware('throttle:20,10,9c5e2f60')->name('owner.block');
 Route::post('/owner/{token}/block/{block}/delete', [\App\Http\Controllers\Public\OwnerPortalController::class, 'unblock'])->where('token', '[A-Za-z0-9]{40,64}')->whereNumber('block')->middleware('throttle:20,10,721147eb')->name('owner.unblock');
@@ -137,6 +139,8 @@ Route::get('/c/o/{token}.gif', [\App\Http\Controllers\Public\CampaignTrackContro
 Route::get('/c/c/{token}', [\App\Http\Controllers\Public\CampaignTrackController::class, 'click'])->name('public.campaign.click');
 Route::get('/g/{slug}/stay', [\App\Http\Controllers\Public\GroupStayController::class, 'search'])->name('public.group.stay');
 Route::get('/stay/{token}', [\App\Http\Controllers\Public\StayController::class, 'manage'])->name('public.stay.manage');
+Route::get('/stay/{token}/review', [\App\Http\Controllers\Public\StayController::class, 'review'])->name('public.stay.review');
+Route::post('/stay/{token}/review', [\App\Http\Controllers\Public\StayController::class, 'reviewSave'])->middleware('throttle:10,10,7e1c2a90')->name('public.stay.review.save');
 Route::get('/stay/{token}/invoice', [\App\Http\Controllers\Public\StayController::class, 'invoice'])->name('public.stay.invoice');
 Route::get('/stay/{token}/room-service', [\App\Http\Controllers\Public\OrderController::class, 'room'])->name('public.stay.roomservice');
 Route::post('/stay/{token}', [\App\Http\Controllers\Public\StayController::class, 'action'])->middleware('throttle:20,10,9a65b307')->name('public.stay.action');
@@ -473,6 +477,8 @@ Route::middleware('auth')->group(function () {
             Route::get('/payouts', [\App\Http\Controllers\App\LetsMoneyController::class, 'payouts'])->name('payouts');
             Route::post('/payouts', [\App\Http\Controllers\App\LetsMoneyController::class, 'pay'])->name('payouts.pay');
             Route::get('/reports', [\App\Http\Controllers\App\LetsMoneyController::class, 'reports'])->name('reports');
+            Route::get('/reviews', [\App\Http\Controllers\App\LetsReviewsController::class, 'index'])->name('reviews');
+            Route::post('/reviews/{review}', [\App\Http\Controllers\App\LetsReviewsController::class, 'save'])->whereNumber('review')->name('review.save');
             Route::get('/year', [\App\Http\Controllers\App\LetsMoneyController::class, 'year'])->name('year');
             Route::get('/bulk-rates', [\App\Http\Controllers\App\LetsBulkController::class, 'show'])->name('bulk');
             Route::post('/bulk-rates', [\App\Http\Controllers\App\LetsBulkController::class, 'run'])->name('bulk.run');

@@ -30,7 +30,7 @@
   $rbCot = false; $rbDine = false; $rbDays = [];
   if ($rbType && $rbArr) {
       $stock = app(\App\Services\StayStock::class); $held = $stock->reserved($r);
-      $rbExtras = $r->stayExtras()->where('active', true)->with('stockItem')->get()->each(fn ($x) => $x->setAttribute('sold_out', ! $stock->available($x, $held)));
+      $rbExtras = $r->stayExtras()->where('active', true)->with('stockItem')->get()->filter(fn ($x) => $x->fits($rbType))->values()->each(fn ($x) => $x->setAttribute('sold_out', ! $stock->available($x, $held)));
       $rbCot = app(\App\Services\StayEngine::class)->freeUnits($rbType, $rbArr, $rbArr->addDays($rbNights))->filter(fn ($u) => $u->fits($rbGuests))->contains('cot', true);
       $rbDine = app(\App\Services\StayDining::class)->offersTables($r);
       for ($i = 0; $i < $rbNights; $i++) { $d = $rbArr->addDays($i); $rbDays[$d->format('Y-m-d')] = $d->translatedFormat('D j M'); }

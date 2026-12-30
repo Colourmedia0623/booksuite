@@ -58,7 +58,7 @@ class StayType extends Model
 
     protected function casts(): array
     {
-        return ['arrival_days' => 'array', 'depart_days' => 'array', 'breaks' => 'array', 'highlights' => 'array', 'sections' => 'array', 'nearby' => 'array', 'breaks_only' => 'boolean', 'gap_fill' => 'boolean', 'amenities' => 'array', 'photos' => 'array', 'pets' => 'boolean', 'smoking' => 'boolean', 'choose_room' => 'boolean', 'active' => 'boolean', 'lat' => 'float', 'lng' => 'float', 'commission_pct' => 'decimal:2'];
+        return ['arrival_days' => 'array', 'depart_days' => 'array', 'breaks' => 'array', 'highlights' => 'array', 'sections' => 'array', 'nearby' => 'array', 'breaks_only' => 'boolean', 'gap_fill' => 'boolean', 'amenities' => 'array', 'photos' => 'array', 'guide' => 'array', 'pets' => 'boolean', 'smoking' => 'boolean', 'choose_room' => 'boolean', 'active' => 'boolean', 'lat' => 'float', 'lng' => 'float', 'commission_pct' => 'decimal:2'];
     }
 
     public function restaurant() { return $this->belongsTo(Restaurant::class); }
@@ -89,6 +89,8 @@ class StayType extends Model
     }
 
     /** Where it is, in a few words. */
+    public function reviews() { return $this->hasMany(StayReview::class)->where('hidden', false)->latest('stayed_on')->latest('id'); }
+
     public function placeText(): string
     {
         return collect([$this->town, $this->area])->filter()->unique()->implode(', ');

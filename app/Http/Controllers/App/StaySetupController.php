@@ -54,7 +54,7 @@ class StaySetupController extends Controller
             'arrival_days' => 'nullable|array', 'arrival_days.*' => 'integer|min:1|max:7',
             'breakfast' => 'required|in:none,included,extra', 'breakfast_price' => 'nullable|numeric|min:0|max:1000',
             'beds' => 'nullable|string|max:120', 'amenities' => 'nullable|array', 'amenities.*' => 'in:' . implode(',', array_keys(StayType::AMENITIES)),
-            'photos' => 'nullable|array|max:8', 'photos.*' => 'image|mimes:jpg,jpeg,png,webp|max:6144', 'remove_photos' => 'nullable|array',
+            'photos' => 'nullable|array|max:12', 'photos.*' => 'image|mimes:jpg,jpeg,png,webp|max:6144', 'remove_photos' => 'nullable|array',
             'units' => 'nullable|integer|min:0|max:200',
             'depart_days' => 'nullable|array', 'depart_days.*' => 'integer|min:1|max:7',
             'breaks' => 'nullable|array|max:6', 'breaks.*.name' => 'nullable|string|max:40', 'breaks.*.start' => 'nullable|integer|min:1|max:7', 'breaks.*.nights' => 'nullable|integer|min:1|max:28',
@@ -65,6 +65,7 @@ class StaySetupController extends Controller
             'stay_owner_id' => 'nullable|integer', 'commission_pct' => 'nullable|numeric|min:0|max:100',
             'highlights' => 'nullable|string|max:1500', 'sections' => 'nullable|array|max:6', 'sections.*.heading' => 'nullable|string|max:60', 'sections.*.body' => 'nullable|string|max:3000',
             'house_rules' => 'nullable|string|max:2000', 'nearby' => 'nullable|string|max:1500', 'damage' => 'nullable|numeric|min:0|max:10000',
+            'arrival_info' => 'nullable|string|max:3000', 'guide' => 'nullable|array|max:8', 'guide.*.heading' => 'nullable|string|max:60', 'guide.*.body' => 'nullable|string|max:3000',
         ]);
         $lines = fn ($v) => array_values(array_filter(array_map('trim', preg_split('/\R/', (string) $v)), fn ($x) => $x !== ''));
         $owner = ! empty($d['stay_owner_id']) ? $restaurant->stayOwners()->find((int) $d['stay_owner_id']) : null;
@@ -87,6 +88,8 @@ class StaySetupController extends Controller
             'highlights' => $lines($d['highlights'] ?? '') ?: null,
             'sections' => collect($d['sections'] ?? [])->filter(fn ($x) => trim((string) ($x['heading'] ?? '')) !== '' || trim((string) ($x['body'] ?? '')) !== '')->map(fn ($x) => ['heading' => trim((string) ($x['heading'] ?? '')), 'body' => trim((string) ($x['body'] ?? ''))])->values()->all() ?: null,
             'house_rules' => $d['house_rules'] ?? null,
+            'arrival_info' => trim((string) ($d['arrival_info'] ?? '')) ?: null,
+            'guide' => collect($d['guide'] ?? [])->filter(fn ($x) => trim((string) ($x['heading'] ?? '')) !== '' || trim((string) ($x['body'] ?? '')) !== '')->map(fn ($x) => ['heading' => trim((string) ($x['heading'] ?? '')), 'body' => trim((string) ($x['body'] ?? ''))])->values()->all() ?: null,
             'nearby' => collect($lines($d['nearby'] ?? ''))->map(function ($l) { $p = preg_split('/\s+[—–-]\s+/u', $l, 2); return ['name' => trim($p[0]), 'distance' => trim($p[1] ?? '')]; })->all() ?: null,
         ]);
         if ($request->has('damage')) {
@@ -103,7 +106,7 @@ class StaySetupController extends Controller
         foreach (array_diff((array) $type->photos, $photos) as $gone) {
             Storage::disk('public')->delete($gone);
         }
-        $type->photos = array_slice($photos, 0, 8);
+        $type->photos = array_slice($photos, 0, 30);
         $new = ! $type->exists;
         if ($new) {
             $type->restaurant_id = $restaurant->id;
@@ -215,7 +218,7 @@ class StaySetupController extends Controller
             'stock_item_id' => 'nullable|integer', 'stock_qty' => 'nullable|numeric|min:0.001|max:10000']);
         $stockId = ! empty($d['stock_item_id']) ? $restaurant->stockItems()->whereKey($d['stock_item_id'])->value('id') : null;
         $extra ??= new StayExtra();
-        $extra->fill(['name' => $d['name'], 'description' => $d['description'] ?? null, 'price_pence' => (int) round($d['price'] * 100), 'per' => $d['per'], 'active' => $request->boolean('active', true),
+        $extra->fill(['name' => $d['name'], 'description' => $d['description'] ?? null, 'price_pence' => (int) round($d['price'] * 100), 'per' => $d['per'], 'active' => $request->boolean('active', true), 'pets_only' => $request->boolean('pets_only'),
             'ask' => trim((string) ($d['ask'] ?? '')) ?: null, 'stock_item_id' => $stockId, 'stock_qty' => $stockId && ! empty($d['stock_qty']) ? (float) $d['stock_qty'] : null]);
         if (! $extra->exists) {
             $extra->restaurant_id = $restaurant->id;

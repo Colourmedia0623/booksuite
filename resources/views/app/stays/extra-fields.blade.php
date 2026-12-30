@@ -12,3 +12,4 @@
 </div>
 @if ($x->photo)<label style="display:flex;gap:10px;align-items:center;margin-bottom:10px;font-size:13px"><img src="{{ asset('storage/' . $x->photo) }}" alt="" style="width:90px;height:60px;object-fit:cover;border-radius:8px"><input type="checkbox" name="remove_photo" value="1"> {{ __('Remove picture') }}</label>@endif
 <label class="switch" style="margin-bottom:10px"><input type="checkbox" name="active" value="1" @checked($x->active ?? true)> {{ __('Offer it') }}</label>
+<label class="switch" style="margin-bottom:10px"><input type="checkbox" name="pets_only" value="1" @checked($x->pets_only ?? false)> {{ __('Only with places that take dogs') }}</label>

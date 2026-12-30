@@ -64,6 +64,8 @@ class SiteBuilder
         'icons' => ['label' => 'Icon row', 'fields' => ['kicker', 'heading', 'text', 'items'], 'icon' => 'grid'],
         'tiles' => ['label' => 'Photo tiles to places', 'fields' => ['kicker', 'heading', 'items'], 'icon' => 'grid', 'needs' => 'stays'],
         'destinations' => ['label' => 'Destinations', 'fields' => ['kicker', 'heading', 'items'], 'icon' => 'compass', 'needs' => 'stays'],
+        'faq' => ['label' => 'Questions and answers', 'fields' => ['kicker', 'heading', 'text', 'items'], 'icon' => 'list'],
+        'newsletter' => ['label' => 'Newsletter sign-up', 'fields' => ['kicker', 'heading', 'text'], 'icon' => 'mail'],
         'cta' => ['label' => 'Button banner', 'fields' => ['kicker', 'heading', 'text', 'label', 'link', 'photo', 'video'], 'icon' => 'flag'],
     ];
 
@@ -77,6 +79,7 @@ class SiteBuilder
         'cards' => ['photo', 'title', 'text', 'link'],
         'quotes' => ['text', 'title', 'photo'],
         'timetable' => ['title', 'text'],
+        'faq' => ['title', 'text'],
     ];
 
     /** What a place to stay is called: its kind ("cottage", "lodges"), or for the business as a whole ("room", "property"). */
@@ -404,8 +407,54 @@ class SiteBuilder
             $out[] = $sec('vouchers', ['kicker' => __('Gifts'), 'heading' => __('Give a stay'), 'text' => __('A gift voucher for a stay, sent by email.'), 'style' => 'row']);
         }
         $out[] = $sec('gallery', ['kicker' => '', 'heading' => '', 'photos' => array_slice($all, 0, 5), 'layout' => 'strip']);
+        $j = self::journal($r);
+        $out[] = $sec('cards', ['kicker' => __('Journal'), 'heading' => __('Ideas for your stay'), 'text' => '', 'items' => array_map(fn ($a) => ['icon' => '', 'title' => $a['title'], 'text' => $a['teaser'], 'photo' => $a['photo'], 'link' => '/' . $a['slug']], $j)]);
+        $dogs = $types->contains(fn ($t) => $t->pets);
+        $out[] = $sec('faq', ['kicker' => __('Good to know'), 'heading' => __('Questions guests ask'), 'text' => '', 'items' => array_values(array_filter([
+            ['title' => __('What time can we arrive and leave?'), 'text' => __('Check-in is from :v1 and check-out by :v2 on most places. Each place’s page shows its own times.', ['v1' => $r->setting('stay_check_in') ?: '4pm', 'v2' => $r->setting('stay_check_out') ?: '10am'])],
+            ['title' => __('Is there a minimum stay?'), 'text' => __('Most places take short breaks of two or three nights and whole weeks. Choose your dates on a place’s calendar to see what you can book from each day.')],
+            $dogs ? ['title' => __('Can we bring our dog?'), 'text' => __('Many of our places welcome dogs: look for the dog on the card, or use the Dogs welcome filter. A dog pack with a bed, bowls and a towel can be added when you book.')] : null,
+            ['title' => __('How do we pay?'), 'text' => __('A deposit secures your booking, and the balance is due a few weeks before you arrive. Pay it all at once or in stages from Your bookings, where you’ll also find your invoice.')],
+            ['title' => __('What’s provided?'), 'text' => __('Bed linen, towels, Wi-Fi and a starter pack of logs where there’s a stove. Each place lists its facilities, and extras like a welcome hamper can be added before you arrive.')],
+            ['title' => __('How do we get the key?'), 'text' => __('Your arrival details, with directions, parking and the key, appear in Your bookings a few days before you arrive.')],
+        ]))]);
+        $out[] = $sec('newsletter', ['kicker' => __('Stay in touch'), 'heading' => __('Late deals and news by email'), 'text' => __('Be first to hear about late availability, new places and offers. Now and then, never too often.')]);
         $out[] = $sec('contact', ['heading' => __('Find us'), 'text' => '', 'map' => true, 'photo' => '']);
         return $out;
+    }
+
+    /** The demo journal: a few articles with a photo each (written for BookSuite's demo, editable like any page). */
+    public static function journal(Restaurant $r): array
+    {
+        $pics = self::stayTypes($r)->get()->flatMap(fn ($t) => (array) $t->photos)->values()->all();
+        $pic = fn (int $i) => $pics ? $pics[$i % count($pics)] : '';
+        return [
+            ['slug' => 'journal-walks', 'title' => __('Five easy walks from the door'), 'photo' => $pic(1), 'teaser' => __('Gentle routes for the first afternoon, when you’d rather not get back in the car.'),
+             'body' => __("Most of our places have a walk that starts at the gate. On the first afternoon, that’s all you need: an hour or two, a view, and back for tea.\n\nAsk us for the route cards for your place. Each one shows the distance, the climb, where the stiles are, and whether it suits a dog or a pushchair.\n\nA few favourites: the lakeshore path, flat and sheltered on a windy day; the beck walk, through woods to a waterfall; the low fell, a short climb for a big view; the old corpse road between two villages; and the evening loop, timed for the sunset.\n\nWhatever the forecast says, pack a waterproof. The weather changes quickly up here, and it’s part of the fun.")],
+            ['slug' => 'journal-rainy-day', 'title' => __('What to do on a rainy day'), 'photo' => $pic(5), 'teaser' => __('Galleries, cafés, a steam railway and an afternoon by the stove.'),
+             'body' => __("Rain is part of the scenery here: it’s what makes everything so green. And there’s plenty to do while it passes.\n\nTake a trip on a lake steamer and watch the weather roll over the fells from under cover. Visit a small museum or gallery in town. Find a café with a window seat and a slab of cake.\n\nOr stay in. Light the stove, open a jigsaw, and let the afternoon go slowly. Most of our places have games and books on the shelf, and a basket of logs can be added to your stay before you arrive.\n\nWhen it clears, the waterfalls are at their best.")],
+            ['slug' => 'journal-dogs', 'title' => __('Bringing the dog: what to pack'), 'photo' => $pic(9), 'teaser' => __('A short list for a happy holiday, for them and for you.'),
+             'body' => __("Many of our places welcome dogs, and the walks round here are some of the best there are. A little planning makes the week easier.\n\nPack their bed and a familiar blanket, food for the week, a towel for muddy paws, and a lead for the fields: there are sheep almost everywhere, and lambs in spring.\n\nCheck the place’s page for its dog rules: how many dogs, and which rooms they can go in. You can add our dog pack when you book, with a bed, bowls and a towel waiting when you arrive.\n\nAnd ask us for the dog-friendly pubs nearby. There are plenty.")],
+        ];
+    }
+
+    /** The journal's pages: an index of articles, and one page for each. */
+    public static function journalPages(Restaurant $r): array
+    {
+        $sec = fn (string $type, array $extra = []) => ['id' => self::id(), 'type' => $type, 'on' => true] + $extra;
+        $j = self::journal($r);
+        $pages = [['slug' => 'journal', 'title' => __('Journal'), 'nav' => false, 'sections' => [
+            $sec('cards', ['kicker' => __('Journal'), 'heading' => __('Ideas, walks and tips for your stay'), 'text' => '', 'items' => array_map(fn ($a) => ['icon' => '', 'title' => $a['title'], 'text' => $a['teaser'], 'photo' => $a['photo'], 'link' => '/' . $a['slug']], $j)]),
+            $sec('newsletter', ['kicker' => __('Stay in touch'), 'heading' => __('New articles and late deals by email'), 'text' => __('Now and then, never too often.')]),
+        ]]];
+        foreach ($j as $a) {
+            $pages[] = ['slug' => $a['slug'], 'title' => $a['title'], 'nav' => false, 'sections' => [
+                $sec('hero', ['kicker' => __('Journal'), 'heading' => $a['title'], 'text' => $a['teaser'], 'photo' => $a['photo'], 'photos' => [], 'video' => '', 'style' => 'photo', 'buttons' => []]),
+                $sec('text', ['kicker' => '', 'heading' => '', 'text' => $a['body']]),
+                $sec('cta', ['kicker' => '', 'heading' => __('Find a place to stay'), 'text' => '', 'label' => __('Check availability'), 'link' => 'stay', 'photo' => '', 'video' => '']),
+            ]];
+        }
+        return $pages;
     }
 
     public static function layout(Restaurant $r, string $template): array

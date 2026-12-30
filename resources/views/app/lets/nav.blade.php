@@ -7,6 +7,7 @@
   <a class="{{ $on('app.lets.payments') }}" href="{{ route('app.lets.payments', $r) }}">{{ __('Guest payments') }}</a>
   <a class="{{ $on('app.lets.owners', 'app.lets.owner') }}" href="{{ route('app.lets.owners', $r) }}">{{ __('Owners') }}</a>
   <a class="{{ $on('app.lets.payouts') }}" href="{{ route('app.lets.payouts', $r) }}">{{ __('Owner payouts') }}</a>
+  <a class="{{ $on('app.lets.reviews') }}" href="{{ route('app.lets.reviews', $r) }}">{{ __('Reviews') }}</a>
   <a class="{{ $on('app.lets.reports') }}" href="{{ route('app.lets.reports', $r) }}">{{ __('Reports') }}</a>
   <a class="{{ $on('app.lets.widgets') }}" href="{{ route('app.lets.widgets', $r) }}">{{ __('Website & widgets') }}</a>
   <a class="{{ $on('app.lets.settings') }}" href="{{ route('app.lets.settings', $r) }}">{{ __('Settings') }}</a>

@@ -26,6 +26,44 @@ class OwnerPortalController extends Controller
         return $o;
     }
 
+    /** Owners sign in from the agency's website: their private link by email (and on a demo, a look round). */
+    public function login(\App\Models\Restaurant $restaurant)
+    {
+        abort_unless($restaurant->allows('lets') || $restaurant->allows('stays'), 404);
+        return view('public.owner-login', ['r' => $restaurant, 'demo' => self::demoOwner($restaurant, false) !== null]);
+    }
+
+    public function sendLink(Request $request, \App\Models\Restaurant $restaurant)
+    {
+        abort_unless($restaurant->allows('lets') || $restaurant->allows('stays'), 404);
+        if ($request->input('go') === 'demo' && ($o = self::demoOwner($restaurant, true))) {
+            return redirect()->to($o->portalUrl());
+        }
+        $email = strtolower(trim((string) $request->validate(['email' => 'required|email|max:190'])['email']));
+        $o = \App\Models\StayOwner::where('restaurant_id', $restaurant->id)->whereRaw('LOWER(email) = ?', [$email])->first();
+        if ($o) {
+            app(\App\Services\Notifier::class)->mail($o->email, 'Your owner pages at ' . $restaurant->name, 'mail.owner-link', ['r' => $restaurant, 'o' => $o], $restaurant->email);
+        }
+        // The same answer either way, so the form can't be used to find out who's an owner.
+        return back()->with('ok', __('If that email belongs to one of our owners, we’ve sent the link to your owner pages. It can take a minute to arrive.'));
+    }
+
+    /** The demo businesses' made-up owner, with a few of their places: for looking round the owner pages. */
+    public static function demoOwner(\App\Models\Restaurant $r, bool $make): ?\App\Models\StayOwner
+    {
+        if (! \App\Support\DemoReset::has($r) && ! in_array($r->id, [16], true)) {
+            return null;
+        }
+        $o = \App\Models\StayOwner::where('restaurant_id', $r->id)->where('email', 'demo-owner@booksuite.net')->first();
+        if (! $o && $make) {
+            $o = new \App\Models\StayOwner(['name' => 'Alex Morgan (demo owner)', 'email' => 'demo-owner@booksuite.net', 'can_block' => true]);
+            $o->restaurant_id = $r->id;
+            $o->save();
+            $r->stayTypes()->whereNull('stay_owner_id')->orderBy('id')->limit(3)->update(['stay_owner_id' => $o->id]);
+        }
+        return $o ?? ($make ? null : new \App\Models\StayOwner());
+    }
+
     public function home(Request $request, string $token)
     {
         $o = $this->owner($token);

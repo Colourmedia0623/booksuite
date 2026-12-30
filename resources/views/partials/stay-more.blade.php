@@ -7,7 +7,9 @@
 @php
   // Not the extras every room's package already includes.
   $mrInPkg = collect($items)->map(fn ($it) => array_keys((array) (($it['package'] ?? null)?->includes ?? [])))->reduce(fn ($c, $k) => $c === null ? $k : array_intersect($c, $k));
-  $mrExtras = $r->stayExtras()->where('active', true)->where('price_pence', '>', 0)->whereNotIn('id', array_map('intval', $mrInPkg ?? []))->orderBy('sort')->orderBy('id')->get();
+  $mrExtras = $r->stayExtras()->where('active', true)->where('price_pence', '>', 0)->whereNotIn('id', array_map('intval', $mrInPkg ?? []))->orderBy('sort')->orderBy('id')->get()
+      // Dog extras only when a place in the booking takes dogs.
+      ->filter(fn ($x) => ! $x->pets_only || collect($items)->contains(fn ($it) => ($it['type'] ?? null)?->pets))->values();
   $mrMoney = fn ($p) => preg_replace('/\.00$/', '', \App\Models\Booking::money((int) $p));
 @endphp
 @if ($mrExtras->isNotEmpty() && count($items))

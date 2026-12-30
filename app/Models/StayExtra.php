@@ -13,8 +13,11 @@ class StayExtra extends Model
 
     protected function casts(): array
     {
-        return ['active' => 'boolean', 'stock_qty' => 'float'];
+        return ['active' => 'boolean', 'stock_qty' => 'float', 'pets_only' => 'boolean'];
     }
+
+    /** Whether this extra goes with a place: dog extras only with places that take dogs. */
+    public function fits(?StayType $t): bool { return ! $this->pets_only || ($t && $t->pets); }
 
     public function stockItem() { return $this->belongsTo(StockItem::class); }
 

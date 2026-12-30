@@ -52,10 +52,11 @@ class LetsController extends Controller
     public function saveSettings(Request $request, Restaurant $restaurant)
     {
         $d = $request->validate(['owners_commission' => 'required|numeric|min:0|max:100', 'stays_index' => 'required|in:rooms,properties',
-            'stays_ahead_days' => 'required|integer|min:30|max:1100', 'lets_balance_days' => 'required|integer|min:0|max:180', 'lets_reminder_days' => 'required|integer|min:0|max:60']);
+            'stays_ahead_days' => 'required|integer|min:30|max:1100', 'lets_balance_days' => 'required|integer|min:0|max:180', 'lets_reminder_days' => 'required|integer|min:0|max:60', 'stays_arrival_days' => 'nullable|integer|min:0|max:60']);
         $restaurant->settings = array_merge($restaurant->settings ?? [], ['owners_commission' => (float) $d['owners_commission'], 'stays_index' => $d['stays_index'],
             'stays_ahead_days' => (int) $d['stays_ahead_days'], 'stays_on' => $request->boolean('stays_on'),
-            'lets_balance_days' => (int) $d['lets_balance_days'], 'lets_reminder_days' => (int) $d['lets_reminder_days']]);
+            'lets_balance_days' => (int) $d['lets_balance_days'], 'lets_reminder_days' => (int) $d['lets_reminder_days'],
+            'stays_arrival_days' => (int) ($d['stays_arrival_days'] ?? 7), 'stays_review_ask' => $request->boolean('stays_review_ask')]);
         $restaurant->settings = array_merge($restaurant->settings ?? [], ['lets_saved' => true]);
         $restaurant->save();
         return back()->with('ok', 'Settings saved.');

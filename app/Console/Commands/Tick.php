@@ -162,6 +162,16 @@ class Tick extends Command
                             $mail->balanceDue($s);
                         });
                 }
+                // The day after a stay ends: ask the guest for a review of the place (once; the business can turn it off).
+                if ($r->setting('stays_review_ask') !== false && $now->hour >= 10 && $now->hour < 19) {
+                    \App\Models\Stay::where('restaurant_id', $r->id)->whereIn('status', ['checked_out', 'confirmed', 'checked_in'])->whereNull('review_asked_at')->whereNotNull('email')
+                        ->where('departure', '<', $now->format('Y-m-d'))->where('departure', '>=', $now->subDays(10)->format('Y-m-d'))
+                        ->where('source', '!=', 'channel')->with('type')->limit(200)->get()
+                        ->each(function ($s) use ($mail) {
+                            $s->update(['review_asked_at' => now()]);
+                            $mail->reviewAsk($s);
+                        });
+                }
                 $r->stayUnits()->where('active', true)->whereNotNull('ical_imports')
                     ->where(fn ($q) => $q->whereNull('ical_synced_at')->orWhere('ical_synced_at', '<', now()->subMinutes(25)))->get()
                     ->filter(fn ($u) => count((array) $u->ical_imports) > 0)

@@ -38,7 +38,7 @@ class StayOffersController extends Controller
             'value' => 'required|numeric|min:0.01|max:100000',
             'type_ids' => 'nullable|array', 'type_ids.*' => 'integer',
             'min_nights' => 'nullable|integer|min:1|max:60',
-            'stay_from' => 'nullable|date', 'stay_to' => 'nullable|date|after_or_equal:stay_from', 'book_until' => 'nullable|date',
+            'stay_from' => 'nullable|date', 'stay_to' => 'nullable|date|after_or_equal:stay_from', 'book_until' => 'nullable|date', 'within_days' => 'nullable|integer|min:1|max:120',
             'max_uses' => 'nullable|integer|min:1|max:100000',
         ], ['code.regex' => 'Codes can only use letters, numbers and dashes.', 'code.unique' => 'You already have a code with that name.']);
         if ($d['kind'] === 'percent' && $d['value'] > 100) {
@@ -51,7 +51,7 @@ class StayOffersController extends Controller
         $promo->fill([
             'name' => $d['name'], 'code' => ! empty($d['code']) ? strtoupper($d['code']) : null, 'kind' => $d['kind'], 'value' => $d['value'],
             'type_ids' => array_values(array_map('intval', $d['type_ids'] ?? [])) ?: null, 'min_nights' => max(1, (int) ($d['min_nights'] ?? 1)),
-            'stay_from' => $d['stay_from'] ?? null, 'stay_to' => $d['stay_to'] ?? null, 'book_until' => $d['book_until'] ?? null,
+            'stay_from' => $d['stay_from'] ?? null, 'stay_to' => $d['stay_to'] ?? null, 'book_until' => $d['book_until'] ?? null, 'within_days' => $d['within_days'] ?? null,
             'max_uses' => $d['max_uses'] ?? null, 'active' => $request->boolean('active', true),
         ]);
         if (! $promo->exists) {
