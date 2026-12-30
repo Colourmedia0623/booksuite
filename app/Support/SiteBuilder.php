@@ -171,7 +171,7 @@ class SiteBuilder
         $pics = array_column(self::library($r), 'path');
         $pic = fn (int $i) => $pics ? $pics[$i % count($pics)] : '';
         return [
-            $sec('hero', ['kicker' => __('For owners'), 'heading' => __('Let your cottage with us'), 'text' => __('Local, friendly and on your side. More bookings, less to do, and a team who know your place.'), 'photo' => $pic(4), 'photos' => [], 'video' => '', 'buttons' => ['contact']]),
+            $sec('hero', ['kicker' => __('For owners'), 'heading' => __('Let your cottage with us'), 'text' => __('Local, friendly and on your side. More bookings, less to do, and a team who know your place.'), 'photo' => (string) ($r->setting('owners_photo') ?: $pic(4)), 'photos' => [], 'video' => '', 'buttons' => ['contact']]),
             $sec('icons', ['kicker' => __('Why us'), 'heading' => __('Why owners choose us'), 'text' => __('Thinking of letting your cottage, or not happy with the bookings you get now? Here’s what you can expect.'), 'items' => [
                 ['icon' => 'star', 'title' => __('Fair commission'), 'text' => '', 'photo' => '', 'link' => '', 'filter' => ''],
                 ['icon' => 'key', 'title' => __('Fully managed, or not'), 'text' => '', 'photo' => '', 'link' => '', 'filter' => ''],

@@ -489,6 +489,10 @@ p { margin: 0 0 1em; }
 .t-cottage .hero-photo .wrap > div { margin: 0 auto; max-width: 860px; }
 .t-cottage .hero-photo .lead { margin: 0 auto; }
 .t-cottage .hero-photo h1 { font-weight: 500; }
+.t-cottage .hero-photo .btns { justify-content: center; }
+.t-cottage.sub .hero-photo { min-height: min(44vh, 400px); align-items: center; }
+.t-cottage.sub .hero-photo .wrap { padding: 90px 0 100px; }
+.t-cottage.sub .hero-photo h1 { font-size: clamp(34px, 4.4vw, 58px); }
 .t-cottage .hero-photo .kicker { letter-spacing: .2em; }
 .t-cottage .hero-photo + .sec { padding: 0; background: transparent; position: relative; z-index: 3; }
 .t-cottage .hero-photo + .sec .wrap { margin-top: -66px; background: #fff; padding: 26px 30px; box-shadow: 0 14px 40px rgba(0,0,0,.09); max-width: 1000px; }
@@ -647,7 +651,7 @@ p { margin: 0 0 1em; }
 body.bp-open { overflow: hidden; }
 </style>
 </head>
-<body class="t-{{ $site['template'] }}{{ $panels ? ' panels' : '' }}{{ $caps ? ' caps' : '' }}{{ ! empty($t['upper']) ? ' upper' : '' }}{{ $rail ? ' has-rail' : '' }}{{ ! empty($t['tall']) ? ' tall' : '' }}{{ $embed ? ' embed' : '' }}">
+<body class="t-{{ $site['template'] }}{{ $panels ? ' panels' : '' }}{{ $caps ? ' caps' : '' }}{{ ! empty($t['upper']) ? ' upper' : '' }}{{ $rail ? ' has-rail' : '' }}{{ ! empty($t['tall']) ? ' tall' : '' }}{{ $embed ? ' embed' : '' }}{{ $page['slug'] !== '' ? ' sub' : '' }}">
 @unless ($embed)
 @if ($demo)<div class="draft-note" style="background:#1f2420;color:#fff">{{ __(':v1 template, shown with a BookSuite demo business.', ['v1' => __(SB::TEMPLATES[$demo]['name'])]) }} <a href="{{ config('booksuite.site_url') }}/templates" style="color:#fff">{{ __('All templates') }}</a> · <a href="{{ config('booksuite.site_url') }}/modules/website" style="color:#fff">{{ __('Get your own website') }}</a> · {{ __('Bookings open:') }} <a href="?booking=page" style="color:#fff;{{ $panelBooking ? '' : 'font-weight:700' }}">{{ __('on a page') }}</a> / <a href="?booking=panel" style="color:#fff;{{ $panelBooking ? 'font-weight:700' : '' }}">{{ __('in a side panel') }}</a></div>@endif
 @if (! empty($draftNote))<div class="draft-note">{{ __('Only you can see this: your website isn’t published yet. Publish it in Website.') }}</div>@endif
@@ -673,7 +677,7 @@ body.bp-open { overflow: hidden; }
       @foreach ($navPages as $np)
         @php $npOn = empty($np['link']) ? $np['slug'] === $page['slug'] : ($page['booking'] ?? '') === $np['link']; @endphp
         @if (($np['link'] ?? '') === 'stay' && $np['slug'] === 'go-holidays' && $navStay)
-          @php $hbPics = SB::stayTypes($r)->map(fn ($t) => collect((array) $t->photos)->first())->filter()->unique()->values()->all(); if (! $hbPics) { $hbPics = array_column(SB::library($r), 'path'); } $hbPic = fn ($k) => $hbPics ? SB::photoUrl($hbPics[($k * 7 + 2) % count($hbPics)]) : ''; @endphp
+          @php $hbPics = SB::stayTypes($r)->get()->map(fn ($t) => collect((array) $t->photos)->first())->filter()->unique()->values()->all(); if (! $hbPics) { $hbPics = array_column(SB::library($r), 'path'); } $hbPic = fn ($k) => $hbPics ? SB::photoUrl($hbPics[($k * 7 + 2) % count($hbPics)]) : ''; @endphp
           <div class="ndd"><a href="{{ $pageHref($np) }}" aria-haspopup="true">{{ $np['title'] }}</a><div class="ndd-pop ndd-mega"><div class="wrap nhol">
             <div class="nhol-intro"><b>{{ __('Holidays and short breaks') }}</b><p>{{ __('School holidays, bank holidays and the best times of year for a break. Choose one to see what’s free.') }}</p><a class="nhol-all" href="{{ $navStay }}">{{ __('All places to stay') }} →</a></div>
             <div class="ptiles nhol-tiles">@foreach (SB::holidayBreaks($r) as $k => $hb)<a href="{{ $navStay }}?{{ http_build_query(['arrival' => $hb['arrival'], 'nights' => $hb['nights'], 'adults' => 2, 'children' => 0]) }}">@if ($hbPic($k))<img src="{{ $hbPic($k) }}" alt="" loading="lazy">@endif<span>{{ __($hb['name']) }}<small>{{ $hb['when'] }} · {{ $hb['nights'] }} {{ __('nights') }}</small></span></a>@endforeach<a href="{{ $navStay }}?f%5B%5D=romantic">@if ($hbPic(99))<img src="{{ $hbPic(99) }}" alt="" loading="lazy">@endif<span>{{ __('Romantic breaks') }}<small>{{ __('Any time of year') }}</small></span></a></div>
