@@ -25,7 +25,7 @@ class SiteBuilder
         'atelier' => ['name' => 'Atelier', 'blurb' => 'White, display capitals, a side rail and round plates', 'bg' => '#ffffff', 'surface' => '#fbf9f9', 'ink' => '#1f1f1f', 'muted' => '#5d5d5d', 'accent' => '#1e1e1e', 'head' => 'philosopher', 'body' => 'arimo', 'radius' => 0, 'hero' => 'round', 'header' => 'side', 'upper' => true, 'watermark' => true, 'footer' => 'dark'],
         'suite' => ['name' => 'Suite', 'blurb' => 'Soft serif over full-screen photos, sand panels', 'bg' => '#ffffff', 'surface' => '#f7f4f0', 'ink' => '#000000', 'muted' => '#5d5d5d', 'accent' => '#000000', 'head' => 'cormorant', 'body' => 'dmsans', 'radius' => 0, 'hero' => 'photo', 'header' => 'overlay', 'panel' => '#e6e0d9', 'tall' => true],
         'salon' => ['name' => 'Salon', 'blurb' => 'Blush and ivory, soft serif, script touches, coral outlines', 'bg' => '#fbf8f6', 'surface' => '#f6ece7', 'ink' => '#2f2724', 'muted' => '#6f625d', 'accent' => '#c96f4f', 'head' => 'cormorant', 'body' => 'dmsans', 'radius' => 0, 'hero' => 'photo', 'script' => true, 'btn_radius' => 0, 'panel' => '#efe1da', 'tall' => true],
-        'cottage' => ['name' => 'Cottage', 'blurb' => 'White and forest green, geometric type, big faint words, icon rows', 'bg' => '#ffffff', 'surface' => '#f8f7f5', 'ink' => '#111111', 'muted' => '#555555', 'accent' => '#345e41', 'head' => 'prompt', 'body' => 'prompt', 'radius' => 0, 'btn_radius' => 0, 'hero' => 'photo', 'caps' => true, 'tall' => true],
+        'cottage' => ['name' => 'Cottage', 'blurb' => 'White and forest green, geometric type, big faint words, icon rows', 'bg' => '#ffffff', 'surface' => '#f8f7f5', 'ink' => '#111111', 'muted' => '#555555', 'accent' => '#345e41', 'head' => 'prompt', 'body' => 'prompt', 'radius' => 0, 'btn_radius' => 0, 'hero' => 'photo', 'tall' => true],
         'bold' => ['name' => 'Bold', 'blurb' => 'Your colour, big type', 'bg' => '#ffffff', 'surface' => '#f2f2ef', 'ink' => '#111111', 'muted' => '#555555', 'accent' => 'brand', 'head' => 'montserrat', 'body' => 'helvetica', 'radius' => 0, 'hero' => 'band'],
     ];
 
@@ -229,7 +229,7 @@ class SiteBuilder
             $ph = collect((array) $t->photos)->first() ?: $pic($i);
             $d = trim((string) preg_replace('/\s+/', ' ', (string) $t->description));
             $first = $d !== '' ? (preg_match('/^(.{20,140}?[.!?])(\s|$)/u', $d, $m) ? $m[1] : \Illuminate\Support\Str::limit($d, 120)) : '';
-            return ['icon' => '', 'title' => $t->name, 'text' => trim(__('Sleeps :v1', ['v1' => $t->sleeps]) . ($first !== '' ? '. ' . $first : '.')), 'photo' => $ph, 'link' => 'stay'];
+            return ['icon' => '', 'title' => $t->name, 'text' => __('Sleeps :v1', ['v1' => $t->sleeps]) . ($first !== '' ? '. ' . $first : ''), 'photo' => $ph, 'link' => 'stay'];
         })->all();
         $out = [
             $sec('hero', ['kicker' => __('Welcome to'), 'heading' => $r->name, 'text' => __('Cottages and lodges in a beautiful spot. Choose your dates and see what’s free.'), 'photo' => $rp[0] ?? $pic(0), 'photos' => array_slice($rp, 0, 3), 'buttons' => []]),
@@ -240,7 +240,7 @@ class SiteBuilder
                 ['icon' => 'walk', 'title' => __('Walks'), 'text' => __('Routes for every pace, from a stroll by the water to a day on the tops.'), 'photo' => '', 'link' => ''],
                 ['icon' => 'lake', 'title' => __('Lakes and rivers'), 'text' => __('Swim, paddle or sit by the water with a flask and a good book.'), 'photo' => '', 'link' => ''],
                 ['icon' => 'bike', 'title' => __('Cycling'), 'text' => __('Quiet lanes and trails, with somewhere safe to keep the bikes.'), 'photo' => '', 'link' => ''],
-                ['icon' => 'bird', 'title' => __('Wildlife'), 'text' => __('Red squirrels, deer and birds of prey, often right outside the window.'), 'photo' => '', 'link' => ''],
+                ['icon' => 'tree', 'title' => __('Woods and wildlife'), 'text' => __('Red squirrels, deer and birds of prey, often right outside the window.'), 'photo' => '', 'link' => ''],
             ]]),
             $sec('cta', ['kicker' => '', 'heading' => __('Slow mornings, long walks and starry nights'), 'text' => '', 'label' => __('Check availability'), 'link' => 'stay', 'photo' => $pic(3)]),
             $sec('quotes', ['heading' => '', 'photo' => '', 'style' => 'cards', 'items' => [

@@ -433,6 +433,10 @@ p { margin: 0 0 1em; }
 .t-cottage h2 { font-size: clamp(28px, 3.2vw, 40px); }
 .t-cottage .btn { text-transform: uppercase; letter-spacing: .06em; font-size: 13px; font-weight: 600; padding: 16px 30px; }
 .t-cottage .sh .btn { padding: 12px 22px; }
+.t-cottage .sh nav { margin: 0 auto; gap: 34px; }
+.t-cottage .sh nav a { text-transform: uppercase; letter-spacing: .06em; font-size: 13.5px; font-weight: 500; opacity: 1; }
+.t-cottage .sh nav a.on, .t-cottage .sh nav a:hover { color: var(--accent); border-color: transparent; }
+.t-cottage .staybar { grid-template-columns: 1.5fr 1fr 1fr 1fr auto; }
 .t-cottage .sec { padding: clamp(70px, 9vw, 120px) 0; }
 .t-cottage .sec-head { position: relative; margin: 0 auto 40px; text-align: center; max-width: 680px; }
 .t-cottage .sec-head h2, .t-cottage .sec-head p { position: relative; z-index: 1; }
