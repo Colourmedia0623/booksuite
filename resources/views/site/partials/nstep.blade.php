@@ -75,7 +75,7 @@
       var daySel = box.querySelector('[data-day]'), times = box.querySelector('[data-times]'), timeIn = f.querySelector('input[name=time]');
       function money(p) { return sym + (p % 100 ? (p / 100).toFixed(2) : String(p / 100)); }
       function esc(s) { var d = document.createElement('div'); d.textContent = s == null ? '' : String(s); return d.innerHTML; }
-      function save() { try { localStorage.setItem(key, JSON.stringify(lines)); } catch (e) {} }
+      function save() { try { localStorage.setItem(key, JSON.stringify(lines)); } catch (e) {} try { window.dispatchEvent(new Event('bs-cart')); } catch (e) {} }
       function mode() { var r = f.querySelector('input[name=type]:checked') || f.querySelector('input[name=type]'); return r ? r.value : 'collection'; }
       function drawLines() {
         box.querySelector('[data-empty]').hidden = lines.length > 0; box.querySelector('[data-full]').hidden = lines.length === 0;

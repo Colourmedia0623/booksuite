@@ -70,7 +70,7 @@ document.addEventListener('DOMContentLoaded', function () {
   var key = box.dataset.key, go = box.dataset.go, sym = box.dataset.sym || '£', lines = [], cur = null;
   try { lines = JSON.parse(localStorage.getItem(key) || '[]'); } catch (e) { lines = []; }
   if (!Array.isArray(lines)) { lines = []; }
-  function save() { try { localStorage.setItem(key, JSON.stringify(lines)); } catch (e) {} }
+  function save() { try { localStorage.setItem(key, JSON.stringify(lines)); } catch (e) {} try { window.dispatchEvent(new Event('bs-cart')); } catch (e) {} }
   function money(p) { return sym + (p % 100 ? (p / 100).toFixed(2) : String(p / 100)); }
   function esc(s) { var d = document.createElement('div'); d.textContent = s == null ? '' : String(s); return d.innerHTML; }
   function add(it, opts, labels, extra) {

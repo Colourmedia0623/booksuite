@@ -520,6 +520,7 @@ p { margin: 0 0 1em; }
     </nav>
     <button class="sh-menu" type="button" aria-expanded="false" onclick="var h=this.closest('.sh');h.classList.toggle('open');this.setAttribute('aria-expanded',h.classList.contains('open'))">{{ __('Menu') }}</button>
     @endif
+    @include('site.partials.nheadtools')
     @if ($cta && ($u = $go($cta[0])))<a class="btn" href="{{ $u }}">{{ $cta[1] }}</a>@endif
   </div>
 </header>

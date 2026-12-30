@@ -124,7 +124,7 @@
   var box = document.querySelector('[data-shop]'); if (!box) return;
   var key = box.dataset.key, sym = box.dataset.sym, lines = [];
   try { lines = JSON.parse(localStorage.getItem(key) || '[]'); } catch (e) {} if (!Array.isArray(lines)) lines = [];
-  function save() { try { localStorage.setItem(key, JSON.stringify(lines)); } catch (e) {} }
+  function save() { try { localStorage.setItem(key, JSON.stringify(lines)); } catch (e) {} try { window.dispatchEvent(new Event('bs-cart')); } catch (e) {} }
   function bar() {
     var b = box.querySelector('[data-shopbar]'); if (!b) return;
     var n = 0, sum = 0; lines.forEach(function (l) { n += l.qty; sum += l.qty * l.unit; });

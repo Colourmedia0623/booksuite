@@ -18,7 +18,7 @@
     </form>
     <p><a href="{{ route('public.account.forgot', $r) }}">{{ __('Forgotten your password?') }}</a></p>
   </section>
-  <section class="acc-card">
+  <section class="acc-card" id="join">
     <h2>{{ __('New here?') }}</h2>
     <p class="acc-muted">{{ __('Create an account with the email you booked with, and your bookings will be waiting.') }}</p>
     <form method="post" action="{{ route('public.account.register', $r) }}">@csrf
