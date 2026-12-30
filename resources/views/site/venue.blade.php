@@ -111,16 +111,22 @@ p { margin: 0 0 1em; }
 .sh-brand img { max-height: 46px; width: auto; }
 .sh nav { display: flex; gap: 22px; }
 .sh nav a { text-decoration: none; font-size: 15px; opacity: .85; padding: 6px 0; border-bottom: 2px solid transparent; }
+/* One line each: the menu, the name and the button never wrap; with less room the gaps close up first. */
+.sh nav a, .sh .btn, .sh-brand { white-space: nowrap; }
+.sh .wrap { gap: 18px; }
+.sh nav { gap: 18px; }
+@media (max-width: 1240px) { .sh nav { gap: 14px; } .sh nav a { font-size: 14px; } .hb-sum { display: none; } }
 .sh nav a.on, .sh nav a:hover { opacity: 1; border-color: var(--accent); }
 .sh .btn { padding: 10px 18px; font-size: 14.5px; }
 .sh-menu { display: none; background: none; border: 1px solid var(--line); color: inherit; border-radius: 8px; padding: 8px 12px; font: inherit; font-size: 14px; }
-@media (max-width: 760px) {
+/* The menu folds into the Menu button before the header runs out of room (it has the basket and account too). */
+@media (max-width: 1020px) {
   .sh nav { display: none; position: absolute; left: 0; right: 0; top: 100%; background: var(--bg); flex-direction: column; gap: 0; padding: 8px 20px 16px; border-bottom: 1px solid var(--line); }
   .sh.open nav { display: flex; }
-  .sh nav a { padding: 12px 0; border: 0; border-bottom: 1px solid var(--line); }
+  .sh nav a { padding: 12px 0; border: 0; border-bottom: 1px solid var(--line); font-size: 15px; }
   .sh-menu { display: block; }
-  .sh .btn { display: none; }
 }
+@media (max-width: 760px) { .sh .btn { display: none; } }
 /* Sections */
 .sec { padding: clamp(56px, 8vw, 100px) 0; }
 .sec.alt { background: var(--surface); }
@@ -221,7 +227,8 @@ p { margin: 0 0 1em; }
 .sh.bar nav a.on, .sh.bar nav a:hover { border-color: #fff; }
 .sh.bar .btn { padding: 8px 16px; font-size: 14px; }
 .sh.bar .sh-menu { color: #fff; border-color: rgba(255,255,255,.4); margin-right: auto; }
-@media (max-width: 760px) { .sh.bar nav { background: var(--nav); } .sh.bar .sh-brand { display: flex; color: #fff; } }
+@media (max-width: 1020px) { .sh.bar nav { background: var(--nav); } }
+@media (max-width: 760px) { .sh.bar .sh-brand { display: flex; color: #fff; } }
 .hero-logo { max-height: 150px; width: auto; margin: 0 auto 18px; }
 /* Opening times over a photo */
 .band { position: relative; color: #fff; text-align: center; padding: clamp(70px, 9vw, 120px) 0; background: #222; }
@@ -369,7 +376,7 @@ p { margin: 0 0 1em; }
 .sh.over nav a.on, .sh.over nav a:hover { border-color: #fff; }
 .sh.over .btn { background: #fff; color: #000; border-color: #fff; text-transform: uppercase; letter-spacing: .12em; font-size: 12px; }
 .sh.over .sh-menu { color: #fff; border-color: rgba(255,255,255,.5); }
-@media (max-width: 760px) { .sh.over nav { background: rgba(0,0,0,.85); } }
+@media (max-width: 1020px) { .sh.over nav { background: rgba(0,0,0,.85); } }
 /* Salon: blush and ivory, a script word over each heading, coral outline buttons */
 .t-salon h1, .t-salon h2, .t-salon h3 { font-weight: 400; letter-spacing: 0; }
 .t-salon .kicker { font-family: "Great Vibes", cursive; text-transform: none; letter-spacing: 0; font-size: 34px; font-weight: 400; line-height: 1.1; color: var(--accent); margin-bottom: 4px; }
