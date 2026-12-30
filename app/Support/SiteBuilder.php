@@ -1034,7 +1034,7 @@ class SiteBuilder
         } elseif ($key === 'stay' && request('basket')) {
             $step = ['type' => 'roomcheckout', 'kicker' => '', 'heading' => __('Check out'), 'text' => ''];
         } elseif ($key === 'stay' && (int) request('type') && preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) request('arrival'))) {
-            $step = ['type' => 'roombook', 'kicker' => '', 'heading' => __('Book your :v1', ['v1' => self::kindWord(self::stayTypes($r)->find((int) request('type'))?->kind ?? 'room')]), 'text' => ''];
+            $step = ['type' => 'roombook', 'kicker' => '', 'heading' => $r->selfCatering() ? __('Make a booking') : __('Book your :v1', ['v1' => self::kindWord(self::stayTypes($r)->find((int) request('type'))?->kind ?? 'room')]), 'text' => ''];
         } elseif ($key === 'packages' && (int) request('pkg')) {
             $step = ['type' => 'packageview', 'kicker' => '', 'heading' => '', 'text' => ''];
         } elseif ($key === 'spa' && request('checkout')) {
