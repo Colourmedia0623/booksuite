@@ -22,6 +22,7 @@
       <label class="field"><span>Domains on the widget</span><input class="input" name="turnstile_hosts" value="{{ $hosts }}" spellcheck="false"><small class="muted">Separate with commas. Subdomains are included (booksuite.net covers every venue’s yourname.booksuite.net).</small></label>
       <div class="row" style="gap:10px"><button class="btn">Save</button></div>
     </form>
+    <p style="margin-top:14px"><a href="{{ route('admin.security.preview') }}">See what guests see when Cloudflare isn’t sure →</a></p>
     @if ($site !== '' || $hasSecret)
       <form method="post" action="{{ route('admin.security.save') }}" style="margin-top:12px">@csrf<input type="hidden" name="off" value="1"><button class="btn btn-ghost btn-sm">Switch Turnstile off</button></form>
     @endif

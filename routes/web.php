@@ -805,6 +805,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/analytics', [\App\Http\Controllers\Admin\AnalyticsController::class, 'index'])->name('analytics');
         Route::get('/security', [\App\Http\Controllers\Admin\SecurityController::class, 'show'])->name('security');
         Route::post('/security', [\App\Http\Controllers\Admin\SecurityController::class, 'save'])->name('security.save');
+        Route::get('/security/preview', fn () => view('admin.security-preview'))->name('security.preview');
         Route::get('/channels', [\App\Http\Controllers\Admin\ChannexController::class, 'index'])->name('channels');
         Route::post('/channels/key', [\App\Http\Controllers\Admin\ChannexController::class, 'saveKey'])->name('channels.key');
         Route::post('/channels/webhook', [\App\Http\Controllers\Admin\ChannexController::class, 'webhook'])->name('channels.webhook');
