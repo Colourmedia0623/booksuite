@@ -103,6 +103,10 @@ class SiteBuilder
         'pin' => ['Location', '<path d="M12 21s-7-6.5-7-12a7 7 0 0114 0c0 5.5-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/>'],
     ];
 
+    /** Facilities shown as icons on Cottage's place cards: facility => icon. */
+    public const AMENITY_ICONS = ['wifi' => 'wifi', 'hottub' => 'hottub', 'woodburner' => 'fire', 'fireplace' => 'fire', 'firepit' => 'fire', 'parking' => 'car', 'evcharger' => 'car',
+        'view' => 'mountain', 'garden' => 'sun', 'enclosed' => 'sun', 'water' => 'lake', 'kitchen' => 'coffee', 'kettle' => 'coffee', 'bath' => 'hottub', 'ensuite' => 'bed', 'groundfloor' => 'bed', 'bbq' => 'fire'];
+
     /** An icon from the set, as an SVG drawn in the text colour. */
     public static function icon(string $key, int $size = 48): string
     {

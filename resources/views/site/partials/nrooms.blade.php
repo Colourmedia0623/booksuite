@@ -55,7 +55,8 @@
 @endif
 @if ($rmArr)<p class="nr-for">{{ __(':v1 to :v2 · :v3', ['v1' => $rmArr->translatedFormat('D j M'), 'v2' => $rmArr->addDays($rmNights)->translatedFormat('D j M Y'), 'v3' => ($rmAdults + $rmKids) . ' ' . (($rmAdults + $rmKids) === 1 ? __('guest') : __('guests'))]) }}</p>@endif
 @endunless
-<div class="nr-grid">
+@php $rmCottage = ($site['template'] ?? '') === 'cottage'; @endphp
+<div @class(['nr-grid', 'nr-grid-cot' => $rmCottage])>
   @foreach ($rmCards as $t)
     @php
       $hit = $rmFound->get($t->id);
@@ -66,6 +67,23 @@
     @endphp
     <article class="nr-card {{ $rmArr && ! $hit ? 'nr-off' : '' }}">
       <a href="{{ $view }}" class="nr-pic">@if ($pic)<img src="{{ \App\Support\SiteBuilder::photoUrl($pic) }}" alt="{{ $t->name }}" loading="lazy">@elseif ($fallbackPhoto)<img src="{{ $fallbackPhoto }}" alt="{{ $t->name }}" loading="lazy">@endif</a>
+      @if ($rmCottage)
+      @php
+        // Cottage: name and who it sleeps side by side, a few words, then facility icons and a link along a line.
+        $ok = $rmArr && $hit && empty($hit['quote']['problem']);
+        $ics = collect((array) $t->amenities)->map(fn ($am) => [\App\Support\SiteBuilder::AMENITY_ICONS[$am] ?? null, \App\Models\StayType::AMENITIES[$am] ?? $am])->filter(fn ($x) => $x[0])->unique(0)->values();
+        if ($t->pets) { $ics->prepend(['dog', __('Dogs welcome')]); }
+      @endphp
+      <div class="nr-body nr-cot">
+        <div class="nr-titlerow"><h3><a href="{{ $view }}">{{ $t->name }}</a></h3><span class="nr-cap">{{ __('1–:v1 guests', ['v1' => $t->sleeps]) }} <i>|</i> {{ $ok ? \App\Models\Booking::money((int) $hit['quote']['total']) . ' ' . ($rmNights === 1 ? __('for 1 night') : __('for :v1 nights', ['v1' => $rmNights])) : __('from :v1', ['v1' => preg_replace('/\.00$/', '', \App\Models\Booking::money($from))]) }}</span></div>
+        @if ($t->description)<p>{{ \Illuminate\Support\Str::limit(strip_tags((string) $t->description), 150) }}</p>@endif
+        @if ($rmArr && ! $ok)<p class="nr-note">{{ $hit && ! empty($hit['quote']['problem']) ? $hit['quote']['problem'] : ($t->sleeps < $rmAdults + $rmKids ? __('Sleeps up to :v1', ['v1' => $t->sleeps]) : __('Not free for these nights.')) }}</p>@endif
+        <div class="nr-line">
+          <span class="nr-ics">@foreach ($ics->take(4) as [$ik, $il])<span title="{{ __($il) }}" aria-label="{{ __($il) }}">{!! \App\Support\SiteBuilder::icon($ik, 26) !!}</span>@endforeach</span>
+          <a class="nr-go" href="{{ $ok ? $rmPage . '?' . http_build_query($q) : $view . '#dates' }}">{{ $ok ? __('Book now') : ($rmArr ? __('See free dates') : __('Check availability')) }} <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      @else
       <div class="nr-body">
         <h3><a href="{{ $view }}">{{ $t->name }}</a></h3>
         <p class="nr-meta">{{ __('Sleeps :v1', ['v1' => $t->sleeps]) }}@foreach (array_slice((array) $t->amenities, 0, 4) as $am) · {{ __(\App\Models\StayType::AMENITIES[$am] ?? $am) }}@endforeach</p>
@@ -93,6 +111,7 @@
           @endif
         </div>
       </div>
+      @endif
     </article>
   @endforeach
 </div>
@@ -118,6 +137,21 @@
 .nr-price b { font-size: 20px; }
 .nr-note { color: var(--muted); font-size: 14px; }
 .nr-off { opacity: .6; }
+.nr-grid-cot { gap: 44px 22px; }
+.nr-grid-cot .nr-card { background: transparent; border-radius: 0; }
+.nr-grid-cot .nr-card img { aspect-ratio: 3 / 2; }
+.nr-cot { padding: 26px 0 0; gap: 12px; }
+.nr-titlerow { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.nr-titlerow h3 { font-size: 25px; }
+.nr-cap { font-size: 14px; color: var(--ink); white-space: nowrap; }
+.nr-cap i { font-style: normal; margin: 0 5px; opacity: .6; }
+.nr-cot > p { font-size: 15.5px; }
+.nr-line { margin-top: auto; padding-top: 16px; border-top: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.nr-ics { display: flex; gap: 14px; color: var(--muted); }
+.nr-ics .ico { stroke-width: 1.2; display: block; }
+.nr-go { font-size: 14px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; text-decoration: none; white-space: nowrap; }
+.nr-go span { font-size: 18px; margin-left: 6px; transition: margin .2s; }
+.nr-go:hover span { margin-left: 10px; }
 .nr-off:has(.nr-alts) { opacity: 1; }
 .nr-alts { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; width: 100%; }
 .nr-alts .nr-note { width: 100%; }
