@@ -434,6 +434,9 @@ p { margin: 0 0 1em; }
 .pcard li { padding: 8px 0; border-bottom: 1px solid var(--line); }
 .pcard li:last-child { border-bottom: 0; }
 .pcard .btn { margin-top: auto; }
+.pcard .pcard-time { color: var(--muted); font-size: 13px; letter-spacing: .04em; margin-bottom: 4px; }
+.pcard .btn.sp-on { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+.fm-sec.sp-pkgs .pcards { margin-top: 18px; }
 .pcard.mid { background: var(--surface); }
 .sf-hours { display: flex; flex-direction: column; gap: 3px; font-size: 14px; }
 /* Wellness: beauty and spa. White, soft blue and blush; fine serif headings, spaced capitals for the menu, small headings and buttons. */
@@ -1021,6 +1024,16 @@ body.bp-open { overflow: hidden; }
         <div class="sec-head">{!! $kick($s) !!}@if ($s['heading'] !== '')<h2>{{ $s['heading'] }}</h2>@endif @if ($s['text'] !== '')<p>{{ $s['text'] }}</p>@endif</div>
         @include('site.partials.nspa', ['limit' => ! empty($page['booking']) ? null : ($s['count'] ?? 8)])
       </div></section>
+      @break
+    @case('spapackages')
+      @if (SB::spaPackages($r)->isNotEmpty())
+      <section class="sec{{ $cls }}" id="{{ $s['id'] }}"><div class="wrap">
+        <div class="sec-head">{!! $kick($s) !!}@if ($s['heading'] !== '')<h2>{{ $s['heading'] }}</h2>@endif @if ($s['text'] !== '')<p>{{ $s['text'] }}</p>@endif</div>
+        @include('site.partials.nspapkg', ['limit' => $s['count'] ?? 3])
+      </div></section>
+      @elseif ($preview)
+      <section class="sec{{ $cls }}" id="{{ $s['id'] }}"><div class="wrap"><div class="empty-sec">{{ __('Add a treatment in a category called Packages: its price shows big, and each line of its description as something included.') }}</div></div></section>
+      @endif
       @break
     @case('packages')
       <section class="sec{{ $cls }}" id="{{ $s['id'] }}"><div class="wrap">

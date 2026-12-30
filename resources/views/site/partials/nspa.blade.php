@@ -26,8 +26,12 @@
   </div>
 @else
   @if (count($spAreas) > 1)<div class="fm-tabs sp-jump">@foreach ($spAreas as $ak)<a href="#area-{{ $ak }}" class="sp-tab">{{ __(\App\Support\Leisure::area($r, $ak)['name']) }}</a>@endforeach</div>@endif
+  @php $spPkgIds = $spAreas ? \App\Support\SiteBuilder::spaPackages($r)->whereIn('area', $spAreas)->pluck('id')->all() : []; @endphp
+  @if ($spPkgIds && ! $spCap)
+    <div class="fm-sec sp-pkgs" id="packages"><h3>{{ __('Packages') }}</h3>@include('site.partials.nspapkg', ['limit' => null])</div>
+  @endif
   @foreach ($spAreas as $ak)
-    @php $A = \App\Support\Leisure::area($r, $ak); $svcs = $r->spaServices()->where('area', $ak)->where('active', true)->orderBy('sort')->orderBy('category')->orderBy('name')->get(); $spMore = $spCap && $svcs->count() > $spCap; if ($spCap) { $svcs = $svcs->take($spCap); } @endphp
+    @php $A = \App\Support\Leisure::area($r, $ak); $svcs = $r->spaServices()->whereNotIn('id', $spPkgIds)->where('area', $ak)->where('active', true)->orderBy('sort')->orderBy('category')->orderBy('name')->get(); $spMore = $spCap && $svcs->count() > $spCap; if ($spCap) { $svcs = $svcs->take($spCap); } @endphp
     @continue($svcs->isEmpty())
     <div class="fm-sec" id="area-{{ $ak }}">
       @unless ($spCap)<h3>{{ __($A['name']) }}</h3>@endunless
@@ -84,7 +88,7 @@
     function money(p) { return '£' + (p / 100).toFixed(2).replace(/\.00$/, ''); }
     function mins(m) { var h = Math.floor(m / 60), r = m % 60; return (h ? h + 'h ' : '') + (r ? r + 'm' : '').trim() || '0m'; }
     function refresh() {
-      document.querySelectorAll('[data-spa]').forEach(function (b) { var it = JSON.parse(b.dataset.spa), on = picks.some(function (p) { return p.id === it.id; }); b.textContent = on ? @json(__('Added ✓')) : @json(__('Add')); b.classList.toggle('sp-on', on); });
+      document.querySelectorAll('[data-spa]').forEach(function (b) { var it = JSON.parse(b.dataset.spa), on = picks.some(function (p) { return p.id === it.id; }); b.textContent = on ? @json(__('Added ✓')) : (b.dataset.spalabel || @json(__('Add'))); b.classList.toggle('sp-on', on); });
       var bar = document.querySelector('[data-pickbar]'), n = picks.length, tot = 0, m = 0; picks.forEach(function (p) { tot += p.pence; m += p.mins; });
       bar.hidden = n === 0; bar.querySelector('[data-pcount]').textContent = n; bar.querySelector('[data-pword]').textContent = n === 1 ? @json(__('service')) : @json(__('services'));
       bar.querySelector('[data-ptotal]').textContent = money(tot); bar.querySelector('[data-pmins]').textContent = mins(m);
@@ -114,8 +118,11 @@
         });
       }).catch(function () { if (n === seq) q('[data-spmsg]').textContent = @json(__('Couldn’t load times. Please try again.')); });
     }
+    // A package's "Book now": pick it (keeping anything already picked) and go straight to choosing a time.
+    function pick(it) { if (!picks.some(function (p) { return p.id === it.id; }) && picks.length < 8) { picks.push(it); } save(); refresh(); jumped = false; q('[data-sperr]').hidden = true; dl.showModal(); load(); }
     document.addEventListener('click', function (e) {
       var a = e.target.closest('[data-spa]');
+      if (a && a.hasAttribute('data-spago')) { e.preventDefault(); pick(JSON.parse(a.dataset.spa)); return; }
       if (a) { var it = JSON.parse(a.dataset.spa), at = picks.findIndex(function (p) { return p.id === it.id; }); if (at > -1) { picks.splice(at, 1); } else if (picks.length < 8) { picks.push(it); } save(); refresh(); return; }
       if (e.target.closest('[data-pickbar]')) { e.preventDefault(); jumped = false; q('[data-sperr]').hidden = true; dl.showModal(); load(); return; }
       var u = e.target.closest('[data-unpick]'); if (u) { picks.splice(+u.dataset.unpick, 1); save(); refresh(); if (!picks.length) { dl.close(); } else { load(); } return; }
@@ -135,6 +142,15 @@
         }).catch(function () { err.textContent = @json(__('No connection. Please try again.')); err.hidden = false; btn.disabled = false; });
     });
     refresh();
+    // Arrived from a package's "Book now" on another page (?pick=id): pick it and open the time chooser.
+    try {
+      var pu = new URL(location.href), pid = +pu.searchParams.get('pick');
+      if (pid) {
+        var pb = Array.prototype.find.call(document.querySelectorAll('[data-spa]'), function (b) { return JSON.parse(b.dataset.spa).id === pid; });
+        pu.searchParams.delete('pick'); history.replaceState(null, '', pu.pathname + pu.search + pu.hash);
+        if (pb) { pick(JSON.parse(pb.dataset.spa)); }
+      }
+    } catch (e) {}
   })();
   </script>
 @endif

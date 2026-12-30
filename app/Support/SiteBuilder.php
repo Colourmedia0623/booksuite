@@ -58,6 +58,7 @@ class SiteBuilder
         'products' => ['label' => 'Products from the shop', 'fields' => ['kicker', 'heading', 'text', 'count'], 'icon' => 'bag', 'needs' => 'shop'],
         'packages' => ['label' => 'Packages', 'fields' => ['kicker', 'heading', 'text', 'count'], 'icon' => 'gift', 'needs' => 'packages'],
         'spa' => ['label' => 'Spa and leisure', 'fields' => ['kicker', 'heading', 'text', 'count'], 'icon' => 'heart', 'needs' => 'leisure'],
+        'spapackages' => ['label' => 'Treatment packages (price cards)', 'fields' => ['kicker', 'heading', 'text', 'count'], 'icon' => 'gift', 'needs' => 'leisure'],
         'booking' => ['label' => 'Book a table', 'fields' => ['kicker', 'heading', 'text', 'photo', 'style'], 'icon' => 'calendar', 'needs' => 'tables'],
         'stay' => ['label' => 'Book a stay', 'fields' => ['kicker', 'heading', 'text', 'style'], 'icon' => 'bed', 'needs' => 'stays'],
         'events' => ['label' => 'What’s on', 'fields' => ['heading', 'text'], 'icon' => 'timeline', 'needs' => 'events'],
@@ -504,6 +505,16 @@ class SiteBuilder
     }
 
     /** The journal's pages: an index of articles, and one page for each. */
+    /** Categories that make a treatment a package: shown as price cards, its description lists what's included. */
+    public const PACKAGE_CATEGORIES = ['packages', 'package', 'spa packages', 'treatment packages', 'offers'];
+
+    /** A spa or salon's packages: its bookable treatments filed under a "Packages" category. */
+    public static function spaPackages(Restaurant $r)
+    {
+        return $r->spaServices()->where('active', true)->whereIn(\Illuminate\Support\Facades\DB::raw('LOWER(category)'), self::PACKAGE_CATEGORIES)
+            ->orderBy('sort')->orderBy('price_pence')->get();
+    }
+
     /** The Wellness template's photos: the welcome slides first, then the rest, so each section can take its own. */
     private static function wellnessPics(Restaurant $r, array $pics): array
     {
@@ -537,7 +548,9 @@ class SiteBuilder
             $sec('feature', ['kicker' => __('Beauty & spa'), 'heading' => __('Time that’s all about you'), 'text' => __("Every visit starts with a short chat about what you’d like, so each treatment fits you.\n\nTell clients what makes a visit here special: the rooms, the people, the little touches."), 'photo' => $pic(2), 'side' => 'right', 'label' => __('See treatments'), 'link' => 'spa']),
             $sec('feature', ['kicker' => __('Wellbeing'), 'heading' => __('Feel good, inside and out'), 'text' => __("Massage to ease tired muscles, facials for a fresh glow, and nails and brows to finish.\n\nSay a few words about your therapists and what each loves to do."), 'photo' => $pic(3), 'side' => 'left', 'label' => __('Meet the team'), 'link' => '/team']),
             $sec('cta', ['kicker' => __('This month'), 'heading' => __('A facial and a back massage, together'), 'text' => __('Ninety minutes of calm for less than booking the two apart.'), 'label' => __('Book now'), 'link' => 'spa', 'photo' => $wide, 'video' => '']),
-            $sec('cards', ['kicker' => __('Offers'), 'heading' => __('Packages to share or keep'), 'text' => __('Choose a package, then the day and time that suit you.'), 'style' => 'prices', 'items' => self::wellnessPackages()]),
+            self::spaPackages($r)->isNotEmpty()
+                ? $sec('spapackages', ['kicker' => __('Offers'), 'heading' => __('Packages to share or keep'), 'text' => __('Choose a package, then the day and time that suit you.'), 'count' => 3])
+                : $sec('cards', ['kicker' => __('Offers'), 'heading' => __('Packages to share or keep'), 'text' => __('Choose a package, then the day and time that suit you.'), 'style' => 'prices', 'items' => self::wellnessPackages()]),
             $sec('gallery', ['kicker' => __('Inside'), 'heading' => __('A look around'), 'photos' => array_slice(array_values(array_unique(array_diff(array_merge($rest, $pics), [$wide]))), 2, 6), 'layout' => 'grid']),
             $sec('quotes', ['heading' => '', 'photo' => '', 'style' => 'rotate', 'items' => [
                 ['title' => __('Client name'), 'text' => __('Paste a few words a client wrote about their visit.'), 'photo' => ''],
@@ -582,7 +595,9 @@ class SiteBuilder
             ]],
             ['slug' => 'offers', 'title' => __('Offers'), 'nav' => true, 'sections' => [
                 $banner(__('Offers'), __('Packages and offers'), __('Treatments put together, for a better price than booking them apart.'), 2),
-                $sec('cards', ['kicker' => __('Packages'), 'heading' => __('Choose your time'), 'text' => '', 'style' => 'prices', 'items' => self::wellnessPackages()]),
+                self::spaPackages($r)->isNotEmpty()
+                    ? $sec('spapackages', ['kicker' => __('Packages'), 'heading' => __('Choose your time'), 'text' => '', 'count' => 12])
+                    : $sec('cards', ['kicker' => __('Packages'), 'heading' => __('Choose your time'), 'text' => '', 'style' => 'prices', 'items' => self::wellnessPackages()]),
                 $sec('cta', ['kicker' => __('A lovely present'), 'heading' => __('Give a gift voucher'), 'text' => __('For any treatment or package, sent by email or printed at home.'), 'label' => __('Buy a gift voucher'), 'link' => 'vouchers', 'photo' => $pic(4), 'video' => '']),
                 $sec('faq', ['kicker' => __('Good to know'), 'heading' => __('Before your visit'), 'text' => '', 'items' => [
                     ['title' => __('When should I arrive?'), 'text' => __('About ten minutes early, so there is time to settle in and fill in a short form.')],
