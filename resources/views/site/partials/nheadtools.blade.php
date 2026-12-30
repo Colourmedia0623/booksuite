@@ -105,9 +105,10 @@
   var h = document.querySelector('header.sh'), w = h && h.querySelector('.wrap');
   function fit() {
     if (!w) return;
-    h.classList.remove('tight', 'fold');
+    h.classList.remove('tight', 'snug', 'wide', 'fold');
     var over = function () { return w.scrollWidth > w.clientWidth + 1; };
-    if (over()) h.classList.add('tight');
+    // In turn: icons only, then closer menu words, then a wider header, and only then the folded menu.
+    ['tight', 'snug', 'wide'].forEach(function (c) { if (over()) h.classList.add(c); });
     if (over() && h.querySelector('.sh-menu')) h.classList.add('fold');
   }
   fit(); window.addEventListener('resize', fit); window.addEventListener('load', fit); if (document.fonts) document.fonts.ready.then(fit);

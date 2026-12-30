@@ -135,6 +135,11 @@ p { margin: 0 0 1em; }
 /* Set by the header's own check when its items don't fit on one line: first the basket total and "Account" go
    (their icons stay), then the menu folds into the Menu button. */
 .sh.tight .hb-sum, .sh.tight .hb-who { display: none; }
+.sh.snug nav { gap: 13px; }
+.sh.snug nav a { letter-spacing: .04em; }
+.sh.snug .wrap { gap: 14px; }
+.sh.snug .btn { padding-left: 14px; padding-right: 14px; }
+.sh.wide .wrap { width: min(1280px, 100% - 40px); }
 .sh.fold nav { display: none; position: absolute; left: 0; right: 0; top: 100%; background: var(--bg); flex-direction: column; gap: 0; padding: 8px 20px 16px; border-bottom: 1px solid var(--line); margin: 0; }
 .sh.fold.open nav { display: flex; }
 .sh.fold nav a { padding: 12px 0; border: 0; border-bottom: 1px solid var(--line); font-size: 15px; }
