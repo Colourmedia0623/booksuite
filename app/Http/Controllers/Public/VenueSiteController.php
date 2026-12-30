@@ -140,11 +140,11 @@ class VenueSiteController extends Controller
 
     /** Demo businesses that show off each template, best fit first. */
     /** Demo businesses found by their address (made after the others). */
-    public const DEMO_SLUGS = ['salon' => 'wren-rose-hair'];
+    public const DEMO_SLUGS = ['salon' => 'wren-rose-hair', 'home' => 'hollin-farmhouse'];
 
     public const DEMO_VENUES = [
         'fresh' => [17, 8, 16], 'bistro' => [17, 8, 16], 'garden' => [8, 16, 17], 'night' => [17, 8, 16], 'kitchen' => [57, 8, 17, 16],
-        'studio' => [17, 8, 16], 'atelier' => [17, 8, 16], 'suite' => [8, 16, 17], 'bold' => [16, 17, 8], 'salon' => [8, 17, 16], 'cottage' => [16, 8],
+        'studio' => [17, 8, 16], 'atelier' => [17, 8, 16], 'suite' => [8, 16, 17], 'bold' => [16, 17, 8], 'salon' => [8, 17, 16], 'cottage' => [16, 8], 'home' => [16],
     ];
 
     /** The demo business for a template: the first on its list with enough photos already in BookSuite to show it off. */
@@ -238,7 +238,7 @@ class VenueSiteController extends Controller
         // A place to stay (a hotel, or cottages with no restaurant): no food in the menu unless it serves food.
         $hotel = SiteBuilder::has($r, 'stays') && ($template === 'suite' || ! $r->takesTables());
         $kinds = $hotel ? SiteBuilder::stayTypes($r)->pluck('kind')->unique()->values()->all() : [];
-        $stayLabel = count($kinds) === 1 && ($kinds[0] ?? '') !== 'room' ? (\App\Models\StayType::GROUPS[$kinds[0]] ?? 'Rooms') : ($r->takesTables() ? 'Rooms' : 'Places to stay');
+        $stayLabel = $template === 'home' ? 'Availability' : (count($kinds) === 1 && ($kinds[0] ?? '') !== 'room' ? (\App\Models\StayType::GROUPS[$kinds[0]] ?? 'Rooms') : ($r->takesTables() ? 'Rooms' : 'Places to stay'));
         // A salon (all appointments): book, the shop, gift vouchers, contact; the header button books.
         if (SiteBuilder::salonOnly($r)) {
             $keys = ['shop' => 'Shop', 'vouchers' => 'Gift vouchers', 'contact' => 'Contact'];

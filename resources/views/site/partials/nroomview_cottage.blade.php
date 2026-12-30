@@ -39,7 +39,7 @@
   @endif
   <div class="wrap cv-cols">
     <div class="cv-main">
-      <a class="rv-back" href="{{ $rvBack }}">‹ {{ __('All places to stay') }}</a>
+      @if (empty($singleT))<a class="rv-back" href="{{ $rvBack }}">‹ {{ __('All places to stay') }}</a>@endif
       <div class="cv-titlerow"><h1>{{ $cvT->name }}</h1><button type="button" class="nr-fav cv-fav" data-fav="{{ $cvT->id }}" aria-pressed="false" aria-label="{{ __('Save :v1 to your shortlist', ['v1' => $cvT->name]) }}"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z"/></svg></button></div>
       <span hidden data-seenme="{{ json_encode(['id' => $cvT->id, 'name' => $cvT->name, 'url' => url()->current() . '?view=' . $cvT->id, 'pic' => ($cvPics[0] ?? null) ? \App\Support\SiteBuilder::photoUrl($cvPics[0]) : '', 'where' => $cvT->placeText()]) }}"></span>
       @if ($cvAvg)<a class="nr-rev cv-rev" href="#reviews">{!! \App\Models\StayReview::stars($cvAvg, 16) !!} <b>{{ $cvAvg }}</b> <span>{{ trans_choice('(:n review)|(:n reviews)', $cvRevs->count(), ['n' => $cvRevs->count()]) }}</span></a>@endif

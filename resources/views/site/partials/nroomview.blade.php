@@ -4,7 +4,7 @@
   picking one opens the site's booking step for it.
 --}}
 @php
-  $rvType = \App\Support\SiteBuilder::stayTypes($r)->find((int) request('view'));
+  $rvType = ! empty($rvForce) ? $rvForce : \App\Support\SiteBuilder::stayTypes($r)->find((int) request('view'));
   $rvBack = $bookingUrl('stay') ?? '#';
   $rvAdults = max(1, min(10, (int) request('adults', 2)));
   $rvKids = max(0, min(8, (int) request('children', 0)));
@@ -12,7 +12,7 @@
   $rvFrom = $rvType ? min((int) $rvType->price_pence, (int) ($rvType->weekend_pence ?: $rvType->price_pence)) : 0;
   $rvToday = $r->wallNow()->format('Y-m');
 @endphp
-@if ($rvType && ($site['template'] ?? '') === 'cottage')
+@if ($rvType && in_array($site['template'] ?? '', ['cottage', 'home'], true))
   @include('site.partials.nroomview_cottage')
 @elseif (! $rvType)
   <p class="mform-ok">{{ __('This one isn’t available to book online.') }} <a href="{{ $rvBack }}">{{ __('See them all') }}</a></p>

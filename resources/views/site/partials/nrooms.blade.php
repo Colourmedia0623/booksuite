@@ -149,7 +149,7 @@
 @endif
 @if ($rmArr)<p class="nr-for">{{ __(':v1 to :v2 · :v3', ['v1' => $rmArr->translatedFormat('D j M'), 'v2' => $rmArr->addDays($rmNights)->translatedFormat('D j M Y'), 'v3' => ($rmAdults + $rmKids) . ' ' . (($rmAdults + $rmKids) === 1 ? __('guest') : __('guests'))]) }}</p>@endif
 @endunless
-@php $rmCottage = ($site['template'] ?? '') === 'cottage'; @endphp
+@php $rmCottage = in_array($site['template'] ?? '', ['cottage', 'home'], true); @endphp
 <div class="nr-map" data-nrmap hidden><div class="nr-mapbox" data-nrmapbox style="--brand: var(--accent)" role="img" aria-label="{{ __('Map of the places to stay') }}"></div><p class="nr-mapnote" data-nrmapnote hidden></p></div>
 <div @class(['nr-grid', 'nr-grid-cot' => $rmCottage]) @if (($rmMonth || $rmDeals) && ! $rmStarts) data-empty @endif>
   @foreach ($rmCards as $t)

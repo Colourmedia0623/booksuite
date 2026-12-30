@@ -26,6 +26,7 @@ class SiteBuilder
         'suite' => ['name' => 'Suite', 'blurb' => 'Soft serif over full-screen photos, sand panels', 'bg' => '#ffffff', 'surface' => '#f7f4f0', 'ink' => '#000000', 'muted' => '#5d5d5d', 'accent' => '#000000', 'head' => 'cormorant', 'body' => 'dmsans', 'radius' => 0, 'hero' => 'photo', 'header' => 'overlay', 'panel' => '#e6e0d9', 'tall' => true],
         'salon' => ['name' => 'Salon', 'blurb' => 'Blush and ivory, soft serif, script touches, coral outlines', 'bg' => '#fbf8f6', 'surface' => '#f6ece7', 'ink' => '#2f2724', 'muted' => '#6f625d', 'accent' => '#c96f4f', 'head' => 'cormorant', 'body' => 'dmsans', 'radius' => 0, 'hero' => 'photo', 'script' => true, 'btn_radius' => 0, 'panel' => '#efe1da', 'tall' => true],
         'cottage' => ['name' => 'Cottage', 'blurb' => 'White and forest green, geometric type, big faint words, icon rows', 'bg' => '#ffffff', 'surface' => '#f8f7f5', 'ink' => '#111111', 'muted' => '#555555', 'accent' => '#345e41', 'head' => 'prompt', 'body' => 'prompt', 'radius' => 0, 'btn_radius' => 0, 'hero' => 'photo', 'tall' => true],
+        'home' => ['name' => 'Holiday home', 'blurb' => 'One place to stay: the home page is the house, with its photos, calendar and booking', 'bg' => '#ffffff', 'surface' => '#f8f7f5', 'ink' => '#111111', 'muted' => '#555555', 'accent' => '#345e41', 'head' => 'prompt', 'body' => 'prompt', 'radius' => 0, 'btn_radius' => 0, 'hero' => 'photo', 'tall' => true],
         'bold' => ['name' => 'Bold', 'blurb' => 'Your colour, big type', 'bg' => '#ffffff', 'surface' => '#f2f2ef', 'ink' => '#111111', 'muted' => '#555555', 'accent' => 'brand', 'head' => 'montserrat', 'body' => 'helvetica', 'radius' => 0, 'hero' => 'band'],
     ];
 
@@ -64,6 +65,7 @@ class SiteBuilder
         'icons' => ['label' => 'Icon row', 'fields' => ['kicker', 'heading', 'text', 'items'], 'icon' => 'grid'],
         'tiles' => ['label' => 'Photo tiles to places', 'fields' => ['kicker', 'heading', 'items'], 'icon' => 'grid', 'needs' => 'stays'],
         'destinations' => ['label' => 'Destinations', 'fields' => ['kicker', 'heading', 'items'], 'icon' => 'compass', 'needs' => 'stays'],
+        'property' => ['label' => 'The place: photos, calendar and booking', 'fields' => [], 'icon' => 'bed'],
         'faq' => ['label' => 'Questions and answers', 'fields' => ['kicker', 'heading', 'text', 'items'], 'icon' => 'list'],
         'newsletter' => ['label' => 'Newsletter sign-up', 'fields' => ['kicker', 'heading', 'text'], 'icon' => 'mail'],
         'cta' => ['label' => 'Button banner', 'fields' => ['kicker', 'heading', 'text', 'label', 'link', 'photo', 'video'], 'icon' => 'flag'],
@@ -423,6 +425,57 @@ class SiteBuilder
         return $out;
     }
 
+    /**
+     * A website about one place to stay: the Holiday home template, or the Cottage template with only one place.
+     * Its booking page is that place's own page (photos, calendar, booking) instead of a list to choose from.
+     */
+    public static function single(Restaurant $r, array $site): ?\App\Models\StayType
+    {
+        $tpl = $site['template'] ?? '';
+        if (! in_array($tpl, ['home', 'cottage'], true) || ! self::has($r, 'stays')) {
+            return null;
+        }
+        $types = self::stayTypes($r)->orderBy('sort')->orderBy('id')->get();
+        if ($tpl === 'cottage' && $types->count() !== 1) {
+            return null;
+        }
+        return $types->firstWhere('id', (int) ($site['stay_focus'] ?? 0)) ?? $types->first();
+    }
+
+    /** The Holiday home template: the house first (photos, calendar, booking), then the area, words, questions and contact. */
+    private static function homeLayout(Restaurant $r, \App\Models\StayType $t, \Closure $sec): array
+    {
+        $ph = array_values((array) $t->photos);
+        $pic = fn (int $i) => $ph ? $ph[$i % count($ph)] : '';
+        $first = trim((string) preg_replace('/\s+/', ' ', strip_tags((string) $t->description)));
+        $first = $first !== '' && preg_match('/^(.{20,160}?[.!?])(\s|$)/u', $first, $m) ? $m[1] : \Illuminate\Support\Str::limit($first, 140);
+        $out = [
+            $sec('hero', ['kicker' => $t->placeText() ?: __('Welcome'), 'heading' => $t->name, 'text' => $first, 'photo' => $pic(0), 'photos' => array_slice($ph, 0, 4), 'video' => '', 'style' => 'photo',
+                'buttons' => ['stay']]),
+            $sec('property', []),
+            $sec('features', ['kicker' => __('The area'), 'heading' => __('Days out from the door'), 'items' => [
+                ['icon' => 'walk', 'title' => __('Walks'), 'text' => __('Routes for every pace start at the gate, from a stroll by the water to a day on the tops.'), 'photo' => '', 'link' => ''],
+                ['icon' => 'lake', 'title' => __('Lakes and rivers'), 'text' => __('Swim, paddle or sit by the water with a flask and a good book.'), 'photo' => '', 'link' => ''],
+                ['icon' => 'bike', 'title' => __('Cycling'), 'text' => __('Quiet lanes and trails, with somewhere safe to keep the bikes.'), 'photo' => '', 'link' => ''],
+                ['icon' => 'tree', 'title' => __('Woods and wildlife'), 'text' => __('Red squirrels, deer and birds of prey, often right outside the window.'), 'photo' => '', 'link' => ''],
+            ]]),
+            $sec('gallery', ['kicker' => '', 'heading' => '', 'photos' => array_slice($ph, 4, 5) ?: array_slice($ph, 0, 5), 'layout' => 'strip']),
+            $sec('faq', ['kicker' => __('Good to know'), 'heading' => __('Questions guests ask'), 'text' => '', 'items' => array_values(array_filter([
+                ['title' => __('What time can we arrive and leave?'), 'text' => __('Check-in is from :v1 and check-out by :v2.', ['v1' => $t->check_in ?: ($r->setting('stay_check_in') ?: '4pm'), 'v2' => $t->check_out ?: ($r->setting('stay_check_out') ?: '10am')])],
+                ['title' => __('Is there a minimum stay?'), 'text' => __('Choose your arrival day on the calendar to see the stays you can book from it, with the price.')],
+                $t->pets ? ['title' => __('Can we bring our dog?'), 'text' => __('Yes, dogs are welcome. A dog pack with a bed, bowls and a towel can be added when you book.')] : null,
+                ['title' => __('How do we pay?'), 'text' => __('A deposit secures your booking, and the balance is due before you arrive. Pay it all at once or in stages from Your bookings, where you’ll also find your invoice.')],
+                ['title' => __('How do we get the key?'), 'text' => __('Your arrival details, with directions, parking and the key safe code, appear in Your bookings a few days before you arrive.')],
+            ]))]),
+            $sec('newsletter', ['kicker' => __('Stay in touch'), 'heading' => __('Free dates and news by email'), 'text' => __('Hear first when dates come free, and about offers. Now and then, never too often.')]),
+        ];
+        if ($r->allows('vouchers')) {
+            $out[] = $sec('vouchers', ['kicker' => __('Gifts'), 'heading' => __('Give a stay'), 'text' => __('A gift voucher for a stay, sent by email.'), 'style' => 'row']);
+        }
+        $out[] = $sec('contact', ['heading' => __('Find us'), 'text' => '', 'map' => true, 'photo' => '']);
+        return $out;
+    }
+
     /** The demo journal: a few articles with a photo each (written for BookSuite's demo, editable like any page). */
     public static function journal(Restaurant $r): array
     {
@@ -466,6 +519,9 @@ class SiteBuilder
         // The Cottage template: holiday cottages, lodges and cabins. A tall photo with the booking bar over its foot,
         // a welcome with an icon for each kind of place, three of them, things to do, a photo banner, guests' words,
         // every place to book, and a strip of photos.
+        if ($template === 'home' && self::has($r, 'stays') && ($one = self::single($r, ['template' => 'home']))) {
+            return self::homeLayout($r, $one, $sec);
+        }
         if ($template === 'cottage' && self::has($r, 'stays')) {
             return self::cottageLayout($r, $pics, $sec);
         }
@@ -776,6 +832,7 @@ class SiteBuilder
             'seo_title' => $str($in['seo_title'] ?? '', 70),
             'seo_description' => $str($in['seo_description'] ?? '', 170),
             'booking_open' => ($in['booking_open'] ?? '') === 'panel' ? 'panel' : '',
+            'stay_focus' => (int) ($in['stay_focus'] ?? 0),
             'pages' => [],
         ];
         foreach (['instagram', 'facebook', 'tiktok'] as $s) {

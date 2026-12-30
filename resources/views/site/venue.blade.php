@@ -51,6 +51,8 @@
       if ($demo) { return route('site.template', [$demo, $slug]); }
       return $preview ? null : SB::pageUrl($r, $slug, $onHost);
   };
+  // One place to stay with its calendar on the home page: "Check availability" goes down to the calendar.
+  if (($site['template'] ?? '') === 'home' && ($page['slug'] ?? '') === '' && SB::single($r, $site)) { $anchors['stay'] = '#dates'; }
   // With bookings in the side panel, buttons go to the booking page (it opens in the panel) rather than down the page.
   $go = fn (string $key) => ($panelBooking ? $bookingUrl($key) : null) ?? $anchors[$key] ?? $bookingUrl($key) ?? SB::target($r, $key);
   $homeHref = $demo ? route('site.template', $demo) : ($preview ? '#' : SB::pageUrl($r, '', $onHost));
@@ -76,6 +78,8 @@
   $cta = $hotelSite ? ['stay', __('Book a stay')] : (SB::salonOnly($r) ? ['spa', SB::label($r, 'spa')] : null) ?? ($r->takesTables() ? ['book', __('Book a table')] : (SB::has($r, 'stays') ? ['stay', __('Book a stay')] : (SB::has($r, 'ordering') ? ['order', __('Order online')] : null)));
   // Holiday cottages: the header button takes guests to their own bookings (sign in, dates, payments, invoices).
   if (($site['template'] ?? '') === 'cottage' && SB::has($r, 'stays') && $bookingUrl('account')) { $cta = ['account', __('Your bookings')]; }
+  $singleT = SB::single($r, $site);
+  if (($site['template'] ?? '') === 'home' && $singleT) { $cta = ['stay', __('Check availability')]; }
   // The header button already goes there: no menu link to the same booking page as well.
   if ($cta) { $navPages = array_values(array_filter($navPages, fn ($p) => ($p['link'] ?? null) !== $cta[0] || $p['title'] !== $cta[1])); }
   $title = $page['slug'] === '' ? ($site['seo_title'] ?: $r->name) : $page['title'] . ' · ' . $r->name;
@@ -686,7 +690,7 @@ p { margin: 0 0 1em; }
 body.bp-open { overflow: hidden; }
 </style>
 </head>
-<body class="t-{{ $site['template'] }}{{ $panels ? ' panels' : '' }}{{ $caps ? ' caps' : '' }}{{ ! empty($t['upper']) ? ' upper' : '' }}{{ $rail ? ' has-rail' : '' }}{{ ! empty($t['tall']) ? ' tall' : '' }}{{ $embed ? ' embed' : '' }}{{ $page['slug'] !== '' ? ' sub' : '' }}">
+<body class="t-{{ $site['template'] }}{{ ($site['template'] ?? '') === 'home' ? ' t-cottage' : '' }}{{ $panels ? ' panels' : '' }}{{ $caps ? ' caps' : '' }}{{ ! empty($t['upper']) ? ' upper' : '' }}{{ $rail ? ' has-rail' : '' }}{{ ! empty($t['tall']) ? ' tall' : '' }}{{ $embed ? ' embed' : '' }}{{ $page['slug'] !== '' ? ' sub' : '' }}">
 @unless ($embed)
 @if ($demo)<div class="draft-note" style="background:#1f2420;color:#fff">{{ __(':v1 template, shown with a BookSuite demo business.', ['v1' => __(SB::TEMPLATES[$demo]['name'])]) }} <a href="{{ config('booksuite.site_url') }}/templates" style="color:#fff">{{ __('All templates') }}</a> · <a href="{{ config('booksuite.site_url') }}/modules/website" style="color:#fff">{{ __('Get your own website') }}</a> · {{ __('Bookings open:') }} <a href="?booking=page" style="color:#fff;{{ $panelBooking ? '' : 'font-weight:700' }}">{{ __('on a page') }}</a> / <a href="?booking=panel" style="color:#fff;{{ $panelBooking ? 'font-weight:700' : '' }}">{{ __('in a side panel') }}</a></div>@endif
 @if (! empty($draftNote))<div class="draft-note">{{ __('Only you can see this: your website isn’t published yet. Publish it in Website.') }}</div>@endif
@@ -726,7 +730,7 @@ body.bp-open { overflow: hidden; }
     </nav>
     <button class="sh-menu" type="button" aria-expanded="false" onclick="var h=this.closest('.sh');h.classList.toggle('open');this.setAttribute('aria-expanded',h.classList.contains('open'))">{{ __('Menu') }}</button>
     @endif
-    @if (($site['template'] ?? '') === 'cottage' && SB::has($r, 'stays'))<a class="nfavlink" data-favlink href="{{ $bookingUrl('stay') ?? '#' }}" hidden aria-label="{{ __('Your shortlist') }}"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z"/></svg><b>0</b></a>@endif
+    @if (($site['template'] ?? '') === 'cottage' && ! $singleT && SB::has($r, 'stays'))<a class="nfavlink" data-favlink href="{{ $bookingUrl('stay') ?? '#' }}" hidden aria-label="{{ __('Your shortlist') }}"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z"/></svg><b>0</b></a>@endif
     @include('site.partials.nheadtools')
     {{-- Suite (the hotel template) books from its hero and pages: the header keeps just the basket and account. --}}
     @if ($cta && ($t['header'] ?? '') !== 'overlay' && ($u = $go($cta[0])))<a class="btn" href="{{ $u }}">{{ $cta[1] }}</a>@endif
@@ -870,7 +874,20 @@ body.bp-open { overflow: hidden; }
         @include('site.partials.nbookdetails')
       </div></section>
       @break
+    @case('property')
+      @if ($singleT)
+      <section class="sec{{ $cls }} sec-property" id="{{ $s['id'] }}"><div class="wrap">
+        @include('site.partials.nroomview', ['rvForce' => $singleT])
+      </div></section>
+      @endif
+      @break
     @case('rooms')
+      @if ($singleT && ! empty($page['booking']))
+      <section class="sec{{ $cls }} sec-property" id="{{ $s['id'] }}"><div class="wrap">
+        @include('site.partials.nroomview', ['rvForce' => $singleT])
+      </div></section>
+      @break
+      @endif
       <section class="sec{{ $cls }}" id="{{ $s['id'] }}"><div class="wrap">
         <div class="sec-head">{!! $kick($s) !!}@if ($s['heading'] !== '')<h2>{{ $s['heading'] }}</h2>@endif @if ($s['text'] !== '')<p>{{ $s['text'] }}</p>@endif</div>
         @include('site.partials.nrooms', ['limit' => ! empty($page['booking']) ? null : ($s['count'] ?? 3)])
@@ -1219,7 +1236,7 @@ body.bp-open { overflow: hidden; }
     @if ($r->email)<span>{{ __('Email') }}: <a href="mailto:{{ $r->email }}">{{ $r->email }}</a></span>@endif
     @if ($site['footer'] !== '')<p>{{ $site['footer'] }}</p>@endif
     <div>@foreach (['instagram' => 'Instagram', 'facebook' => 'Facebook', 'tiktok' => 'TikTok'] as $sk => $sl)@if (! empty($site['social'][$sk]))<a href="{{ $site['social'][$sk] }}" target="_blank" rel="noopener">{{ $sl }}</a>@endif @endforeach</div>
-    @if (($site['template'] ?? '') === 'cottage' && SB::has($r, 'stays') && ($fsu = $bookingUrl('stay')))
+    @if (in_array($site['template'] ?? '', ['cottage', 'home'], true) && ! $singleT && SB::has($r, 'stays') && ($fsu = $bookingUrl('stay')))
       @php $fTowns = SB::stayTypes($r)->get(['town'])->pluck('town')->filter()->countBy()->sortDesc()->keys()->take(8); @endphp
       <div class="sf-places"><b>{{ __('Places to stay') }}</b>@foreach ($fTowns as $ft)<a href="{{ $fsu }}?{{ http_build_query(['town' => $ft]) }}">{{ __('Cottages in :v1', ['v1' => $ft]) }}</a>@endforeach<a href="{{ $fsu }}?deals=1">{{ __('Late deals') }}</a>@if (collect($site['pages'])->contains(fn ($p) => $p['slug'] === 'journal'))<a href="{{ $btnHref('/journal') }}">{{ __('Journal') }}</a>@endif<a href="{{ route('owner.login', $r) }}" rel="nofollow">{{ __('Owner login') }}</a></div>
     @endif
@@ -1236,7 +1253,7 @@ body.bp-open { overflow: hidden; }
       @if ($r->email)<a href="mailto:{{ $r->email }}">{{ $r->email }}</a>@endif
       @foreach (['instagram' => 'Instagram', 'facebook' => 'Facebook', 'tiktok' => 'TikTok'] as $sk => $sl)@if (! empty($site['social'][$sk]))<a href="{{ $site['social'][$sk] }}" target="_blank" rel="noopener">{{ $sl }}</a>@endif @endforeach
     </div>
-    @if (($site['template'] ?? '') === 'cottage' && SB::has($r, 'stays') && ($fsu = $bookingUrl('stay')))
+    @if (in_array($site['template'] ?? '', ['cottage', 'home'], true) && ! $singleT && SB::has($r, 'stays') && ($fsu = $bookingUrl('stay')))
       @php $fTowns = SB::stayTypes($r)->get(['town'])->pluck('town')->filter()->countBy()->sortDesc()->keys()->take(8); @endphp
       <div class="sf-places"><b>{{ __('Places to stay') }}</b>@foreach ($fTowns as $ft)<a href="{{ $fsu }}?{{ http_build_query(['town' => $ft]) }}">{{ __('Cottages in :v1', ['v1' => $ft]) }}</a>@endforeach<a href="{{ $fsu }}?deals=1">{{ __('Late deals') }}</a>@if (collect($site['pages'])->contains(fn ($p) => $p['slug'] === 'journal'))<a href="{{ $btnHref('/journal') }}">{{ __('Journal') }}</a>@endif<a href="{{ route('owner.login', $r) }}" rel="nofollow">{{ __('Owner login') }}</a></div>
     @endif
