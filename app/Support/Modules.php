@@ -22,7 +22,7 @@ class Modules
             ['lets'], []],
         'conferencing' => ['Conferencing', 'Conferences, meetings and functions: rooms and layouts, meals and breaks, equipment hire, packages, proposals clients accept and pay online, and event orders for each team.', 'timeline',
             ['functions'], []],
-        'weddings' => ['Weddings', 'Weddings from enquiry to the big day: proposals, a portal where couples pay on their own timeline, choose add-ons and keep their guest list, checklist and budget, a floor and seating planner, and event orders for each team.', 'heart',
+        'weddings' => ['Weddings', 'Weddings from enquiry to the big day: proposals, the couple’s own wedding account, where they arrange their guests, pay on their own timeline, choose add-ons and keep their guest list, checklist and budget, a floor and seating planner, and event orders for each team.', 'heart',
             ['weddings'], []],
         'shop' => ['Shop', 'An online shop apart from your menus: products with sizes and photos, collections, several shops, build-your-own hampers and gift boxes, delivery by post, discount codes and gift vouchers, reviews, inventory, picking and dispatch.', 'gift',
             ['shop'], []],

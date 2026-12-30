@@ -124,9 +124,9 @@ class SiteModules
             'name' => 'Weddings', 'colour' => '#367a92', 'mock' => 'weddings',
             'kicker' => 'From the first enquiry to the last dance',
             'title' => 'Weddings, planned together with your couples',
-            'lead' => 'Send a proposal your couple accepts online, and it becomes their own planning page in your colours: payments on their timeline, add-ons, guest list, seating, a checklist, a budget and a wedding website. Your team gets a floor plan drawn to scale and an event order for every department.',
+            'lead' => 'Send a proposal your couple accepts online, and the wedding party get their own wedding account in your colours. They arrange their guests, replies, seating and menu choices, pay on their own timeline, add extras and plan the whole day there. Your team sees every change straight away, with a floor plan drawn to scale and an event order for every department.',
             'points' => [
-                ['A proposal that becomes their planning page', 'Build the day from your rooms, wedding packages, menus and extras. The couple reads it, accepts it with their name and pays the deposit by card. From then on the same link is their wedding planner.'],
+                ['A proposal that becomes their wedding account', 'Build the day from your rooms, wedding packages, menus and extras. The couple reads it, accepts it with their name and pays the deposit by card. From then on the same private link opens their own wedding account, where they arrange their guests and the rest of the day.'],
                 ['Payments that look after themselves', 'Your own schedule for weddings: a fixed deposit to secure the date, then percentages or set amounts before the day. Couples pay each one, pay any amount early, or spread the rest monthly. Reminders go out a week before, on the day and if it’s late, and the money goes straight to your Stripe account.'],
                 ['Add-ons, minimums and no surprises', 'Offer extras couples can add themselves, like a late bar, chair covers or an evening buffet, and their payments update straight away. Set a minimum spend or minimum numbers for a room or a date, and the top-up is worked out for you.'],
                 ['A floor plan and seating plan to scale', 'Drag round tables, long tables, the top table, dance floor, bar, stage and cake table into the room in metres. Save layouts for each room. Couples seat their own guests on the same plan, and it never lets a table go over its seats.'],
@@ -134,10 +134,10 @@ class SiteModules
                 ['Every message in one place', 'Couples message you from their planning page and it lands in your BookSuite inbox with everything else. Your reply is emailed to them, and the whole conversation stays with the wedding.'],
             ],
             'planner' => [
-                'title' => 'Every couple gets a <em>free wedding planner.</em>',
-                'free' => ['Free for every couple you book', 'No app to download', 'Works on any phone'],
-                'lead' => 'Once they accept your proposal, the link becomes their own wedding planner, in your venue’s colours. They plan the whole day in it, not just the parts at your venue, and everything they do is in front of your team straight away.',
-                'includes' => ['A countdown and dashboard', 'Guest list and replies', 'Seating plan', 'Menu choices', 'A month-by-month checklist', 'Budget and payments', 'Suppliers', 'Their own wedding website', 'Messages to your team'],
+                'title' => 'Every wedding party gets <em>their own account.</em>',
+                'free' => ['Free for every couple you book', 'Their guests and their day in one place', 'No app, no password: works on any phone'],
+                'lead' => 'Once they accept your proposal, the couple have their own wedding account in your venue’s colours, opened from their private link. They add and arrange their guests, collect replies and menu choices, seat everyone, keep their budget and checklist, and plan the whole day in it, not just the parts at your venue. Everything they do is in front of your team straight away, so there are no spreadsheets to chase.',
+                'includes' => ['Their own wedding account', 'A countdown and dashboard', 'Guest list and replies', 'Seating plan', 'Menu choices', 'A month-by-month checklist', 'Budget and payments', 'Suppliers', 'Their own wedding website', 'Messages to your team'],
                 'phone' => 'assets/site/wedding-planner-phone.webp',
                 'cards' => [
                     ['Their dashboard', 'A countdown to the day, guests coming, what’s next on the checklist, the budget and the next payment, all on one screen.', 'weddings'],
@@ -148,7 +148,7 @@ class SiteModules
                     ['Their own wedding website', 'Their photo, the day, and a form for guests to say if they can come. Six themes, their own web address, and replies go straight into the guest list.', 'wd-site'],
                 ],
             ],
-            'list' => ['Wedding enquiry page in your wedding colours', 'Wedding packages and per-head prices', 'Proposals accepted online', 'Your own payment schedules', 'Pay any amount, any time', 'Spread the balance monthly', 'Automatic payment reminders', 'Add-ons couples choose themselves', 'Minimum spend and minimum numbers', 'Floor plans to scale, saved per room', 'Drag and drop seating', 'Guest list with replies, menus and dietary needs', 'Guest list upload and download', 'Checklist by month', 'Budget tracker', 'Suppliers, and the ones you recommend', 'The couple’s own wedding website', 'Messages in your inbox', 'Event orders for each team', 'Team-only notes and timings', 'Wedding calendar', 'Clash and capacity checks', 'Rooms for guests on the night', 'Step-by-step set-up guide'],
+            'list' => ['The couple’s own wedding account', 'Guests arranged by the couple', 'Wedding enquiry page in your wedding colours', 'Wedding packages and per-head prices', 'Proposals accepted online', 'Your own payment schedules', 'Pay any amount, any time', 'Spread the balance monthly', 'Automatic payment reminders', 'Add-ons couples choose themselves', 'Minimum spend and minimum numbers', 'Floor plans to scale, saved per room', 'Drag and drop seating', 'Guest list with replies, menus and dietary needs', 'Guest list upload and download', 'Checklist by month', 'Budget tracker', 'Suppliers, and the ones you recommend', 'The couple’s own wedding website', 'Messages in your inbox', 'Event orders for each team', 'Team-only notes and timings', 'Wedding calendar', 'Clash and capacity checks', 'Rooms for guests on the night', 'Step-by-step set-up guide'],
         ],
         'loyalty' => [
             'name' => 'Loyalty', 'colour' => '#8f5f84', 'mock' => 'loyalty',
@@ -316,10 +316,10 @@ class SiteModules
         'wedding-venues' => [
             'name' => 'Wedding venues', 'short' => 'Wedding venues', 'colour' => '#367a92', 'mock' => 'weddings',
             'title' => 'More weddings, fewer spreadsheets',
-            'lead' => 'From the show-round to the last dance: proposals couples accept online, payments that chase themselves, a planning page for every couple, and an event order for every team on the day.',
+            'lead' => 'From the show-round to the last dance: proposals couples accept online, payments that chase themselves, a wedding account for every couple to arrange their guests and their day, and an event order for every team on the day.',
             'modules' => ['weddings', 'accommodation', 'tables', 'conferencing', 'spa'],
             'benefits' => [
-                ['Couples who feel looked after', 'Their own planning page in your colours, with their guest list, seating, checklist, budget and website in one place.'],
+                ['Couples who feel looked after', 'Their own wedding account in your colours, where they arrange their guests, replies and seating, with their checklist, budget and website in one place.'],
                 ['Payments without the chasing', 'Deposits, schedules and reminders handled for you, and couples can pay early or monthly whenever suits them.'],
                 ['A calm wedding day', 'The kitchen, bar, set-up and front of house each have their own event order, with allergies by table.'],
                 ['Rooms, dinners and the spa too', 'Guests book rooms for the night, and the morning-after breakfast and spa day sit on the same system.'],
@@ -515,7 +515,7 @@ class SiteModules
                 ['weddings', 'Payment schedules and reminders that chase for you.'],
             ]],
             ['They plan', [
-                ['weddings', 'Their planning page: guests, seating, menu choices, checklist, budget and website.'],
+                ['weddings', 'Their own wedding account: they arrange their guests, seating and menu choices, with a checklist, budget and website.'],
                 ['accommodation', 'Wedding guests book rooms for the night.'],
                 ['spa', 'Treatments for the morning of the wedding.'],
             ]],
