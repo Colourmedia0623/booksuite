@@ -1231,6 +1231,10 @@ document.addEventListener('click', function (e) {
   </div>
   <script>
   (function () {
+    // Only a booking opens in the panel. For places to stay that means a chosen place (type) or the basket: lists of places,
+    // with or without dates or filters, open as a page.
+    var stayPath = @json(($su = $bookingUrl('stay')) ? rtrim(parse_url($su, PHP_URL_PATH) ?: '', '/') : '');
+    var browsing = function (u) { return stayPath && u.pathname.replace(/\/$/, '') === stayPath && !u.searchParams.get('type') && !u.searchParams.get('basket'); };
     var paths = @json($bpPaths), bp = document.getElementById('bp'), fr = bp.querySelector('iframe'), last = null;
     var ld = bp.querySelector('.bp-load');
     fr.addEventListener('load', function () { if (fr.src !== 'about:blank') { ld.hidden = true; fr.style.visibility = ''; } });
@@ -1248,6 +1252,7 @@ document.addEventListener('click', function (e) {
       if (paths.indexOf(u.pathname.replace(/\/$/, '')) === -1 || u.pathname === location.pathname) return;
       // Browsing links (areas, towns, photo tiles, the menu's drop-downs) open the results as a page, not the panel.
       if (a.closest('[data-dst], .ptiles, .ndd-pop, [data-nopanel]')) return;
+      if (browsing(u)) return;
       e.preventDefault(); last = a; open(u, (a.textContent || '').trim());
     });
     // A booking form on the page (the reservations bar: guests and a date) opens its result in the panel too.
@@ -1255,6 +1260,7 @@ document.addEventListener('click', function (e) {
       var f = e.target; if ((f.method || 'get').toLowerCase() !== 'get' || f.target) return;
       var u; try { u = new URL(f.action || location.href, location.href); } catch (x) { return; }
       if (u.origin !== location.origin || paths.indexOf(u.pathname.replace(/\/$/, '')) === -1 || u.pathname === location.pathname) return;
+      var probe = new URL(u.toString()); new FormData(f).forEach(function (v, k) { if (typeof v === 'string') probe.searchParams.set(k, v); }); if (browsing(probe)) return;
       e.preventDefault(); new FormData(f).forEach(function (v, k) { if (typeof v === 'string') u.searchParams.set(k, v); });
       last = f.querySelector('[type=submit]'); open(u, (last && last.textContent || '').trim());
     });
