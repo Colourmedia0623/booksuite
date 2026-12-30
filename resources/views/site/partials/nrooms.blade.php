@@ -84,7 +84,7 @@
 @if ($rmArr)<p class="nr-for">{{ __(':v1 to :v2 · :v3', ['v1' => $rmArr->translatedFormat('D j M'), 'v2' => $rmArr->addDays($rmNights)->translatedFormat('D j M Y'), 'v3' => ($rmAdults + $rmKids) . ' ' . (($rmAdults + $rmKids) === 1 ? __('guest') : __('guests'))]) }}</p>@endif
 @endunless
 @php $rmCottage = ($site['template'] ?? '') === 'cottage'; @endphp
-<div class="nr-map" data-nrmap hidden><div class="nr-mapbox" data-nrmapbox></div><p class="nr-mapnote" data-nrmapnote hidden></p></div>
+<div class="nr-map" data-nrmap hidden><div class="nr-mapbox" data-nrmapbox style="--brand: var(--accent)" role="img" aria-label="{{ __('Map of the places to stay') }}"></div><p class="nr-mapnote" data-nrmapnote hidden></p></div>
 <div @class(['nr-grid', 'nr-grid-cot' => $rmCottage])>
   @foreach ($rmCards as $t)
     @php
@@ -224,39 +224,23 @@ document.addEventListener('DOMContentLoaded', function () {
 .nr-map { margin: 0 0 30px; }
 .nr-mapbox { height: min(72vh, 680px); border-radius: min(var(--r, 0px), 14px); overflow: hidden; background: #e8ebe6; z-index: 0; }
 .nr-mapnote { font-size: 13.5px; color: var(--muted); margin: 10px 0 0; }
-.nr-pin { background: #fff; color: #111; border-radius: 999px; padding: 5px 10px; font-size: 12.5px; font-weight: 600; white-space: nowrap; box-shadow: 0 2px 8px rgba(0,0,0,.25); border: 1px solid rgba(0,0,0,.08); transform: translate(-50%, -50%); display: inline-block; cursor: pointer; }
-.nr-pin.off { color: #888; font-weight: 500; }
-.nr-pin.hot, .nr-pin:hover { background: var(--accent); color: #fff; z-index: 1000; }
-.leaflet-div-icon.nr-pinwrap { background: none; border: 0; }
-.nr-pop { width: 240px; font-family: inherit; }
-.nr-pop img { width: 100%; height: 140px; object-fit: cover; display: block; border-radius: 6px 6px 0 0; }
-.nr-pop div { padding: 10px 12px 12px; }
-.nr-pop b { display: block; font-size: 15px; margin-bottom: 2px; }
-.nr-pop small { display: block; color: #666; font-size: 12.5px; margin-bottom: 6px; }
-.nr-pop a { color: var(--accent) !important; font-weight: 600; text-decoration: none; font-size: 13.5px; }
-.nr-map .leaflet-popup-content { margin: 0; } .nr-map .leaflet-popup-content-wrapper { padding: 0; border-radius: 8px; overflow: hidden; }
+.nr-map .px-pop { display: block; width: 210px; color: #222; text-decoration: none; font-family: inherit; }
+.nr-map .px-pop img { width: 100%; height: 120px; object-fit: cover; border-radius: 8px; display: block; margin-bottom: 6px; }
+.nr-map .px-pop b { display: block; font-size: 14.5px; } .nr-map .px-pop span { font-size: 12.5px; color: #666; }
 </style>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
   var btns = document.querySelectorAll('[data-nrshow]'), wrap = document.querySelector('[data-nrmap]'); if (!btns.length || !wrap) { return; }
   var grid = wrap.nextElementSibling, map = null, loading = false;
   var load = function (cb) {
-    if (window.L) { return cb(); } if (loading) { return; } loading = true;
-    var css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css'; document.head.appendChild(css);
-    var js = document.createElement('script'); js.src = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js'; js.onload = cb; document.head.appendChild(js);
+    if (window.BSMap) { return cb(); } if (loading) { return; } loading = true;
+    var js = document.createElement('script'); js.src = @json(asset('assets/bsmap.js') . '?v=' . @filemtime(public_path('assets/bsmap.js'))); js.onload = cb; document.head.appendChild(js);
   };
-  var esc = function (t) { var d = document.createElement('div'); d.textContent = t == null ? '' : String(t); return d.innerHTML; };
   var draw = function () {
-    if (map) { map.invalidateSize(); return; }
-    var cards = [].slice.call(grid.querySelectorAll('[data-geo]')), pts = [];
-    map = L.map(wrap.querySelector('[data-nrmapbox]'), { scrollWheelZoom: false });
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' }).addTo(map);
-    cards.forEach(function (c) {
-      var g = JSON.parse(c.dataset.geo), ll = [g.lat, g.lng]; pts.push(ll);
-      var icon = L.divIcon({ className: 'nr-pinwrap', html: '<span class="nr-pin' + (g.off ? ' off' : '') + '">' + esc(g.price) + '</span>', iconSize: null });
-      L.marker(ll, { icon: icon, title: g.name, zIndexOffset: g.off ? 0 : 500 }).addTo(map).bindPopup('<div class="nr-pop">' + (g.pic ? '<img src="' + esc(g.pic) + '" alt="">' : '') + '<div><b>' + esc(g.name) + '</b><small>' + esc(g.where) + (g.where ? ' · ' : '') + esc(g.sleeps ? ('Sleeps ' + g.sleeps) : '') + '</small><a href="' + esc(g.href) + '">' + esc(g.price) + ' · ' + esc(document.documentElement.lang && document.documentElement.lang.indexOf('en') !== 0 ? '→' : 'View →') + '</a></div></div>', { maxWidth: 260, minWidth: 240 });
-    });
-    if (pts.length === 1) { map.setView(pts[0], 12); } else if (pts.length) { map.fitBounds(pts, { padding: [40, 40], maxZoom: 13 }); }
+    if (map) { return; } map = true;
+    var cards = [].slice.call(grid.querySelectorAll('[data-geo]'));
+    var pins = cards.map(function (c) { var g = JSON.parse(c.dataset.geo); return { lat: g.lat, lng: g.lng, name: g.name, url: g.href, pic: g.pic, price: (g.where ? g.where + ' · ' : '') + g.price + (g.off ? ' · ' + @json(__('not free on your dates')) : '') }; });
+    BSMap(wrap.querySelector('[data-nrmapbox]'), pins, { zoom: 12 });
     var missing = grid.querySelectorAll('.nr-card:not([data-geo])').length, note = wrap.querySelector('[data-nrmapnote]');
     if (missing) { note.hidden = false; note.textContent = missing + (missing === 1 ? ' place has' : ' places have') + ' no map position yet and only show in the list.'; }
   };
