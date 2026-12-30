@@ -17,6 +17,7 @@
 <style>
 .dst-tabs { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 30px; }
 .dst-tabs a { text-decoration: none; display: inline-block; } .dst-tabs a, .dst-tabs button { border: 0; background: var(--surface); color: var(--ink); font: inherit; font-size: 14.5px; padding: 8px 16px; border-radius: 99px; cursor: pointer; }
+.dst-tabs a:hover { background: var(--line, #e6e4df); }
 .dst-tabs a.on, .dst-tabs button.on { background: var(--accent); color: var(--on-accent); }
 .dst-panel { display: grid; grid-template-columns: 280px minmax(0, 1fr) minmax(0, 1.4fr); gap: 34px; align-items: start; }
 .dst-panel[hidden] { display: none; }

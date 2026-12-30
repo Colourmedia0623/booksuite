@@ -444,6 +444,9 @@ p { margin: 0 0 1em; }
 .ndd-mega > .wrap { margin: 0 auto; }
 .ndd-mega > .wrap { padding: 28px 32px; text-transform: none; letter-spacing: 0; }
 .ndd-mega a { text-transform: none !important; letter-spacing: 0 !important; border: 0 !important; }
+.ndd-mega .dst-tabs a { display: inline-block; background: var(--surface); color: var(--ink) !important; padding: 8px 16px !important; border-radius: 99px; font-size: 14.5px !important; font-weight: 400; line-height: 1.3; opacity: 1; }
+.ndd-mega .dst-tabs a.on, .ndd-mega .dst-tabs a:hover { background: var(--accent); color: #fff !important; }
+.ndd-mega .dst-tabs a::after { display: none !important; }
 .nhol { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 30px; align-items: start; max-height: calc(100vh - 140px); overflow-y: auto; }
 .nhol-intro b { display: block; font-size: 19px; font-weight: 600; margin-bottom: 8px; }
 .nhol-intro p { font-size: 14px; color: var(--muted); line-height: 1.55; margin: 0 0 16px; }
@@ -1243,6 +1246,8 @@ document.addEventListener('click', function (e) {
       var u; try { u = new URL(a.href, location.href); } catch (x) { return; }
       if (u.origin !== location.origin || u.hash && u.pathname === location.pathname) return;
       if (paths.indexOf(u.pathname.replace(/\/$/, '')) === -1 || u.pathname === location.pathname) return;
+      // Browsing links (areas, towns, photo tiles, the menu's drop-downs) open the results as a page, not the panel.
+      if (a.closest('[data-dst], .ptiles, .ndd-pop, [data-nopanel]')) return;
       e.preventDefault(); last = a; open(u, (a.textContent || '').trim());
     });
     // A booking form on the page (the reservations bar: guests and a date) opens its result in the panel too.
