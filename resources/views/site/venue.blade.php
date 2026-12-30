@@ -534,7 +534,7 @@ p { margin: 0 0 1em; }
 .bp.on .bp-shade { opacity: 1; }
 .bp.on .bp-box { transform: none; }
 .bp-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px 14px 24px; border-bottom: 1px solid var(--line); }
-.bp-top b { font-family: var(--head); font-size: 20px; font-weight: 500; }
+.bp-top b { font-family: var(--head); font-size: 15px; font-weight: 500; color: var(--muted); }
 .bp-x { background: none; border: 1px solid var(--line); color: inherit; border-radius: 99px; width: 38px; height: 38px; font-size: 20px; line-height: 1; cursor: pointer; }
 .bp-box iframe { flex: 1; width: 100%; border: 0; background: var(--bg); }
 .bp-load { position: absolute; top: 90px; left: 0; right: 0; text-align: center; color: var(--muted); font-size: 14px; }
@@ -1067,11 +1067,13 @@ document.addEventListener('click', function (e) {
   <script>
   (function () {
     var paths = @json($bpPaths), bp = document.getElementById('bp'), fr = bp.querySelector('iframe'), last = null;
+    var ld = bp.querySelector('.bp-load');
+    fr.addEventListener('load', function () { if (fr.src !== 'about:blank') { ld.hidden = true; fr.style.visibility = ''; } });
     function close() { bp.classList.remove('on'); document.body.classList.remove('bp-open'); setTimeout(function () { bp.hidden = true; fr.src = 'about:blank'; }, 300); if (last) last.focus(); }
     function open(u, title) {
       u.searchParams.set('embed', '1');
-      bp.querySelector('#bp-title').textContent = title; bp.hidden = false; document.body.classList.add('bp-open');
-      fr.src = u.toString(); requestAnimationFrame(function () { requestAnimationFrame(function () { bp.classList.add('on'); }); });
+      bp.querySelector('#bp-title').textContent = @json($r->name); bp.hidden = false; document.body.classList.add('bp-open');
+      ld.hidden = false; fr.style.visibility = 'hidden'; fr.src = u.toString(); requestAnimationFrame(function () { requestAnimationFrame(function () { bp.classList.add('on'); }); });
       bp.querySelector('.bp-x').focus();
     }
     document.addEventListener('click', function (e) {
