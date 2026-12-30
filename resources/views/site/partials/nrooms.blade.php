@@ -33,6 +33,10 @@
           && (! $rmF['bed'] || (int) $t->bedrooms >= $rmF['bed']) && (! $rmF['bath'] || (int) $t->bathrooms >= $rmF['bath'])
           && ! array_diff($rmF['f'], (array) $t->amenities))->values();
   }
+  // With dates chosen, the places free for them come first.
+  if ($rmArr && ! $rmLimit) {
+      $rmTypes = $rmTypes->sortBy(fn ($t) => ($h = $rmFound->get($t->id)) && empty($h['quote']['problem']) ? 0 : 1)->values();
+  }
   $rmCards = $rmLimit ? $rmTypes->take($rmLimit) : $rmTypes;
   $rmKeep = fn () => collect($rmF['f'])->map(fn ($v) => '<input type="hidden" name="f[]" value="' . e($v) . '">')->merge(collect($rmF['k'])->map(fn ($v) => '<input type="hidden" name="k[]" value="' . e($v) . '">'))
       ->merge(array_filter([$rmF['dogs'] ? '<input type="hidden" name="dogs" value="1">' : null, $rmF['bed'] ? '<input type="hidden" name="bed" value="' . $rmF['bed'] . '">' : null, $rmF['bath'] ? '<input type="hidden" name="bath" value="' . $rmF['bath'] . '">' : null]))->implode('');
@@ -84,7 +88,7 @@
       $pic = collect((array) $t->photos)->first();
       $from = min((int) $t->price_pence, (int) ($t->weekend_pence ?: $t->price_pence));
       $q = ['type' => $t->id, 'arrival' => $rmArr?->format('Y-m-d'), 'nights' => $rmNights, 'adults' => $rmAdults, 'children' => $rmKids] + ($rmPkg ? ['package' => $rmPkg->id] : []);
-      $view = $rmPage . '?' . http_build_query(['view' => $t->id, 'adults' => $rmAdults, 'children' => $rmKids]);
+      $view = $rmPage . '?' . http_build_query(array_filter(['view' => $t->id, 'adults' => $rmAdults, 'children' => $rmKids, 'arrival' => $rmArr?->format('Y-m-d'), 'nights' => $rmArr ? $rmNights : null], fn ($v) => $v !== null));
     @endphp
     <article class="nr-card {{ $rmArr && ! $hit ? 'nr-off' : '' }}">
       <a href="{{ $view }}" class="nr-pic">@if ($pic)<img src="{{ \App\Support\SiteBuilder::photoUrl($pic) }}" alt="{{ $t->name }}" loading="lazy">@elseif ($fallbackPhoto)<img src="{{ $fallbackPhoto }}" alt="{{ $t->name }}" loading="lazy">@endif</a>
@@ -98,7 +102,16 @@
       <div class="nr-body nr-cot">
         <div class="nr-titlerow"><h3><a href="{{ $view }}">{{ $t->name }}</a></h3><span class="nr-cap">{{ __('1–:v1 guests', ['v1' => $t->sleeps]) }} <i>|</i> {{ $ok ? \App\Models\Booking::money((int) $hit['quote']['total']) . ' ' . ($rmNights === 1 ? __('for 1 night') : __('for :v1 nights', ['v1' => $rmNights])) : __('from :v1', ['v1' => preg_replace('/\.00$/', '', \App\Models\Booking::money($from))]) }}</span></div>
         @if ($t->description)<p>{{ \Illuminate\Support\Str::limit(strip_tags((string) $t->description), 150) }}</p>@endif
-        @if ($rmArr && ! $ok)<p class="nr-note">{{ $hit && ! empty($hit['quote']['problem']) ? $hit['quote']['problem'] : ($t->sleeps < $rmAdults + $rmKids ? __('Sleeps up to :v1', ['v1' => $t->sleeps]) : __('Not free for these nights.')) }}</p>@endif
+        @if ($rmArr && ! $ok)
+          @php $alts = $t->sleeps >= $rmAdults + $rmKids ? array_slice(app(\App\Services\StayEngine::class)->options($t, $rmArr, $rmAdults, $rmKids)['options'] ?? [], 0, 3, true) : []; @endphp
+          @if ($alts)
+            <div class="nr-alts"><span class="nr-note">{{ __('From :v1 you can book:', ['v1' => $rmArr->translatedFormat('D j M')]) }}</span>
+              @foreach ($alts as $o)<a class="btn line" href="{{ $rmPage }}?{{ http_build_query(array_merge($q, ['nights' => $o['nights']])) }}">{{ $o['break'] ?: ($o['nights'] === 1 ? __('1 night') : __(':v1 nights', ['v1' => $o['nights']])) }} · {{ preg_replace('/\.00$/', '', \App\Models\Booking::money((int) $o['total'])) }}</a>@endforeach
+            </div>
+          @else
+            <p class="nr-note">{{ $hit && ! empty($hit['quote']['problem']) ? $hit['quote']['problem'] : ($t->sleeps < $rmAdults + $rmKids ? __('Sleeps up to :v1', ['v1' => $t->sleeps]) : __('Not free for these nights.')) }}</p>
+          @endif
+        @endif
         <div class="nr-line">
           <span class="nr-ics">@foreach ($ics->take(4) as [$ik, $il])<span title="{{ __($il) }}" aria-label="{{ __($il) }}">{!! \App\Support\SiteBuilder::icon($ik, 26) !!}</span>@endforeach</span>
           <a class="nr-go" href="{{ $ok ? $rmPage . '?' . http_build_query($q) : $view . '#dates' }}">{{ $ok ? __('Book now') : ($rmArr ? __('See free dates') : __('Check availability')) }} <span aria-hidden="true">→</span></a>
@@ -179,6 +192,8 @@
 .nr-go { font-size: 14px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; text-decoration: none; white-space: nowrap; }
 .nr-go span { font-size: 18px; margin-left: 6px; transition: margin .2s; }
 .nr-go:hover span { margin-left: 10px; }
+.nr-cot .nr-alts { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.nr-cot .nr-alts .btn { padding: 8px 12px; font-size: 12px; }
 .nr-off:has(.nr-alts) { opacity: 1; }
 .nr-alts { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; width: 100%; }
 .nr-alts .nr-note { width: 100%; }

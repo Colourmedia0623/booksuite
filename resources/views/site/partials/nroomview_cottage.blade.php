@@ -52,9 +52,10 @@
       <h2 id="dates">{{ __('Availability') }}</h2>
       <p class="cv-small">{{ __('Days you can arrive on show the price a night. Pick one to choose how long to stay.') }}</p>
       <div class="cv-cal" data-cvcal><p class="cv-small">{{ __('Loading the calendar…') }}</p></div>
+      <div class="cv-pick" data-cvpick hidden><span data-cvpicktext></span><a class="btn" data-cvpickgo href="#">{{ __('Book now') }}</a></div>
     </div>
 
-    <aside class="cv-side" data-cvbook data-cal="{{ $bsUrl(route('public.stay.calendar', $r)) }}" data-opts="{{ $bsUrl(route('public.stay.options', $r)) }}" data-type="{{ $cvT->id }}" data-month="{{ $rvToday }}" data-go="{{ $rvBack }}">
+    <aside class="cv-side" data-cvbook data-arrival="{{ preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) request('arrival')) ? request('arrival') : '' }}" data-nights="{{ (int) request('nights') }}" data-cal="{{ $bsUrl(route('public.stay.calendar', $r)) }}" data-opts="{{ $bsUrl(route('public.stay.options', $r)) }}" data-type="{{ $cvT->id }}" data-month="{{ $rvToday }}" data-go="{{ $rvBack }}">
       <div class="cv-box">
         <h3>{{ __('Your reservation') }}</h3>
         <div class="cv-f"><span>{!! \App\Support\SiteBuilder::icon('key', 14) !!} {{ __('Check-in') }}</span><b data-cvin>{{ __('Choose on the calendar') }}</b></div>
@@ -153,6 +154,10 @@
 .cv-rate { display: grid; gap: 2px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
 .cv-rate:last-child { border-bottom: 0; }
 .cv-rate span { color: var(--muted); }
+.cv-pick { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; max-width: 640px; margin-top: 14px; padding: 16px 20px; border: 1px solid var(--accent); }
+.cv-pick[hidden] { display: none; }
+.cv-pick span { font-size: 15px; }
+.cv-pick .btn { background: var(--accent); color: #fff; border-color: var(--accent); }
 .cv-know { margin: 0; padding-left: 18px; line-height: 1.9; font-size: 14.5px; color: var(--muted); }
 @media (max-width: 960px) { .cv-cols { grid-template-columns: 1fr; gap: 30px; } .cv-side { position: static; margin-top: 0; } .cv-pics { grid-template-columns: 1fr 1fr; grid-template-rows: auto; } .cv-pics img { aspect-ratio: 4 / 3; } .cv-pics img:first-child { grid-column: 1 / -1; } .cv-fac, .cv-cal { grid-template-columns: 1fr; } }
 </style>
@@ -162,6 +167,8 @@ document.addEventListener('DOMContentLoaded', function () {
   var LANG = document.documentElement.lang || 'en-GB', month = box.dataset.month, first = month, picked = null, opts = {}, seq = 0, skips = 0;
   var cal = document.querySelector('[data-cvcal]'), inEl = box.querySelector('[data-cvin]'), out = box.querySelector('[data-cvout]'), ad = box.querySelector('[data-cvad]'), kd = box.querySelector('[data-cvkd]');
   var priceEl = box.querySelector('[data-cvprice]'), go = box.querySelector('[data-cvgo]'), fromText = priceEl.textContent;
+  var pick = document.querySelector('[data-cvpick]'), pickText = document.querySelector('[data-cvpicktext]'), pickGo = document.querySelector('[data-cvpickgo]'), wantNights = +box.dataset.nights || 0;
+  if (box.dataset.arrival && box.dataset.arrival.slice(0, 7) >= month) { month = box.dataset.arrival.slice(0, 7); }
   var sym = (priceEl.textContent.match(/[^\d\s.,a-z–-]+/i) || ['£'])[0];
   function money(p) { return sym + (p / 100).toFixed(2).replace(/\.00$/, ''); }
   function addMonth(m, n) { var y = +m.slice(0, 4), mo = +m.slice(5, 7) - 1 + n; var d = new Date(Date.UTC(y, mo, 1)); return d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0'); }
@@ -200,11 +207,13 @@ document.addEventListener('DOMContentLoaded', function () {
   }
   function price() {
     var dep = out.value, o = dep ? opts[dep] : null;
-    if (!o) { priceEl.textContent = fromText; go.textContent = @json(__('Choose your dates')); go.href = '#dates'; go.classList.remove('ready'); mark(); return; }
+    if (!o) { pick.hidden = true; priceEl.textContent = fromText; go.textContent = @json(__('Choose your dates')); go.href = '#dates'; go.classList.remove('ready'); mark(); return; }
     priceEl.textContent = money(o.pence + extrasTotal(o.nights));
     var q = 'type=' + box.dataset.type + '&arrival=' + picked + '&nights=' + o.nights + '&adults=' + ad.value + '&children=' + kd.value;
     box.querySelectorAll('.cv-extras input:checked').forEach(function (c) { q += '&x%5B' + c.value + '%5D=1'; });
     go.href = box.dataset.go + '?' + q; go.textContent = @json(__('Book now')); go.classList.add('ready'); mark();
+    pick.hidden = false; pickGo.href = go.href;
+    pickText.textContent = new Date(picked + 'T12:00:00').toLocaleDateString(LANG, { weekday: 'short', day: 'numeric', month: 'short' }) + ' – ' + new Date(dep + 'T12:00:00').toLocaleDateString(LANG, { weekday: 'short', day: 'numeric', month: 'short' }) + ' · ' + (o.nights === 1 ? '1 night' : o.nights + ' nights') + ' · ' + priceEl.textContent;
   }
   function options(ds) {
     picked = ds; inEl.textContent = new Date(ds + 'T12:00:00').toLocaleDateString(LANG, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
@@ -213,6 +222,7 @@ document.addEventListener('DOMContentLoaded', function () {
       opts = d.options || {}; var keys = Object.keys(opts);
       if (!keys.length) { out.innerHTML = '<option value="">' + esc(d.note || 'No stays start on this day') + '</option>'; price(); return; }
       out.innerHTML = keys.map(function (dep) { var x = opts[dep]; return '<option value="' + dep + '">' + new Date(dep + 'T12:00:00').toLocaleDateString(LANG, { weekday: 'short', day: 'numeric', month: 'short' }) + ' · ' + esc(x.break || (x.nights + (x.nights === 1 ? ' night' : ' nights'))) + ' · ' + esc(x.total) + '</option>'; }).join('');
+      var want = keys.filter(function (k) { return opts[k].nights === wantNights; })[0]; if (want) { out.value = want; } wantNights = 0;
       out.disabled = false; price();
       if (window.innerWidth < 960) { box.scrollIntoView({ behavior: 'smooth' }); }
     }).catch(function () { out.innerHTML = '<option value="">Couldn’t load the stays</option>'; });
@@ -225,5 +235,6 @@ document.addEventListener('DOMContentLoaded', function () {
   box.querySelectorAll('.cv-extras input').forEach(function (c) { c.addEventListener('change', price); });
   [ad, kd].forEach(function (s) { s.addEventListener('change', function () { load(); if (picked) { options(picked); } }); });
   load();
+  if (box.dataset.arrival) { options(box.dataset.arrival); }
 });
 </script>
