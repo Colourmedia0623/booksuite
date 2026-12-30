@@ -444,6 +444,15 @@ p { margin: 0 0 1em; }
 .ndd-mega > .wrap { margin: 0 auto; }
 .ndd-mega > .wrap { padding: 28px 32px; text-transform: none; letter-spacing: 0; }
 .ndd-mega a { text-transform: none !important; letter-spacing: 0 !important; border: 0 !important; }
+.nhol { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 30px; align-items: start; max-height: calc(100vh - 140px); overflow-y: auto; }
+.nhol-intro b { display: block; font-size: 19px; font-weight: 600; margin-bottom: 8px; }
+.nhol-intro p { font-size: 14px; color: var(--muted); line-height: 1.55; margin: 0 0 16px; }
+.nhol-all { font-size: 14px; color: var(--accent) !important; text-decoration: none; }
+.nhol-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.nhol-tiles a { aspect-ratio: 16 / 10; padding: 0 !important; }
+.nhol-tiles span { left: 8px; right: 8px; bottom: 8px; padding: 6px 10px; font-size: 13.5px; display: grid; gap: 1px; }
+.nhol-tiles small { font-size: 11.5px; opacity: .85; }
+@media (max-width: 1100px) { .nhol { grid-template-columns: 1fr; } .nhol-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .sh.fold .ndd { display: block; } .sh.fold .ndd-pop { display: none; }
 @media (max-width: 1020px) { .ndd-pop { display: none; } }
 .vidbg { position: relative; overflow: hidden; color: #fff; background: #1d2a21; }
@@ -664,7 +673,11 @@ body.bp-open { overflow: hidden; }
       @foreach ($navPages as $np)
         @php $npOn = empty($np['link']) ? $np['slug'] === $page['slug'] : ($page['booking'] ?? '') === $np['link']; @endphp
         @if (($np['link'] ?? '') === 'stay' && $np['slug'] === 'go-holidays' && $navStay)
-          <div class="ndd"><a href="{{ $pageHref($np) }}" aria-haspopup="true">{{ $np['title'] }}</a><div class="ndd-pop ndd-list">@foreach (SB::holidayBreaks($r) as $hb)<a href="{{ $navStay }}?{{ http_build_query(['arrival' => $hb['arrival'], 'nights' => $hb['nights'], 'adults' => 2, 'children' => 0]) }}"><b>{{ __($hb['name']) }}</b><small>{{ $hb['when'] }} · {{ $hb['nights'] }} {{ __('nights') }}</small></a>@endforeach<a href="{{ $navStay }}?f%5B%5D=romantic"><b>{{ __('Romantic breaks') }}</b><small>{{ __('Any time of year') }}</small></a></div></div>
+          @php $hbPics = array_column(SB::library($r), 'path'); $hbPic = fn ($k) => $hbPics ? SB::photoUrl($hbPics[($k * 5 + 3) % count($hbPics)]) : ''; @endphp
+          <div class="ndd"><a href="{{ $pageHref($np) }}" aria-haspopup="true">{{ $np['title'] }}</a><div class="ndd-pop ndd-mega"><div class="wrap nhol">
+            <div class="nhol-intro"><b>{{ __('Holidays and short breaks') }}</b><p>{{ __('School holidays, bank holidays and the best times of year for a break. Choose one to see what’s free.') }}</p><a class="nhol-all" href="{{ $navStay }}">{{ __('All places to stay') }} →</a></div>
+            <div class="ptiles nhol-tiles">@foreach (SB::holidayBreaks($r) as $k => $hb)<a href="{{ $navStay }}?{{ http_build_query(['arrival' => $hb['arrival'], 'nights' => $hb['nights'], 'adults' => 2, 'children' => 0]) }}">@if ($hbPic($k))<img src="{{ $hbPic($k) }}" alt="" loading="lazy">@endif<span>{{ __($hb['name']) }}<small>{{ $hb['when'] }} · {{ $hb['nights'] }} {{ __('nights') }}</small></span></a>@endforeach<a href="{{ $navStay }}?f%5B%5D=romantic">@if ($hbPic(99))<img src="{{ $hbPic(99) }}" alt="" loading="lazy">@endif<span>{{ __('Romantic breaks') }}<small>{{ __('Any time of year') }}</small></span></a></div>
+          </div></div></div>
         @elseif (($np['link'] ?? '') === 'stay' && $navDest && $navStay)
           <div class="ndd"><a href="{{ $pageHref($np) }}" @class(['on' => $npOn]) aria-haspopup="true">{{ $np['title'] }}</a><div class="ndd-pop ndd-mega"><div class="wrap">@include('site.partials.ndest', ['dest' => $navDest, 'destId' => 'nav'])</div></div></div>
         @else
