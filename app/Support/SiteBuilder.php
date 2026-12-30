@@ -89,7 +89,7 @@ class SiteBuilder
      * path => what it shows. A page of the venue's own at the same path comes first. BookSuite's standard pages
      * (/r/{venue}/menu and the rest) keep their own looks, for businesses that don't use a template.
      */
-    public const BOOKING_PAGES = ['book-a-table' => 'book', 'rooms' => 'stay', 'our-menu' => 'menu', 'order-online' => 'order', 'gift-vouchers' => 'vouchers', 'whats-on' => 'events', 'groups-and-parties' => 'groups', 'spa-and-leisure' => 'spa', 'packages' => 'packages', 'shop' => 'shop', 'contact' => 'contact'];
+    public const BOOKING_PAGES = ['book-a-table' => 'book', 'rooms' => 'stay', 'our-menu' => 'menu', 'order-online' => 'order', 'gift-vouchers' => 'vouchers', 'whats-on' => 'events', 'groups-and-parties' => 'groups', 'spa-and-leisure' => 'spa', 'packages' => 'packages', 'shop' => 'shop', 'contact' => 'contact', 'account' => 'account'];
 
     /** Fonts on offer (keys of MenuPrint::FONTS). */
     public const FONTS = ['jakarta', 'montserrat', 'helvetica', 'avenir', 'futura', 'opensans', 'arimo', 'dmsans', 'overlock', 'philosopher', 'playfair', 'cormorant', 'didot', 'georgia', 'garamond', 'palatino', 'kalam'];
@@ -427,6 +427,9 @@ class SiteBuilder
             $step = ['type' => 'spacheckout', 'kicker' => '', 'heading' => __('Your booking'), 'text' => ''];
         } elseif ($key === 'spa' && (int) request('service')) {
             $step = ['type' => 'spabook', 'kicker' => '', 'heading' => __('Book a treatment'), 'text' => ''];
+        } elseif ($key === 'account') {
+            // The customer's account, in the website's own look: sign in or join, then their bookings, orders, addresses and details.
+            $step = ['type' => 'account', 'kicker' => '', 'heading' => __('Your account'), 'text' => ''];
         } elseif ($key === 'order' && request('checkout')) {
             $step = ['type' => 'checkout', 'kicker' => '', 'heading' => __('Your order'), 'text' => ''];
         }
@@ -676,6 +679,7 @@ class SiteBuilder
             'spa' => self::has($r, 'leisure') ? route('public.leisure', $r) : null,
             'packages' => self::has($r, 'packages') ? route('public.packages', $r) : null,
             'shop' => self::has($r, 'shop') ? route('public.shop', $r) : null,
+            'account' => \App\Http\Controllers\Public\AccountController::accountsOn($r) ? route('public.account', $r) : null,
             'groups' => $r->takesTables() || $r->allows('occasions') || $r->allows('functions') || $r->allows('weddings') ? route('public.groups', $r) : null,
             default => null,
         };
@@ -692,6 +696,9 @@ class SiteBuilder
     {
         if ($key === 'spa' && self::salonOnly($r)) {
             return __('Book an appointment');
+        }
+        if ($key === 'account') {
+            return __('Your account');
         }
         return __(self::BUTTONS[$key] ?? $key);
     }

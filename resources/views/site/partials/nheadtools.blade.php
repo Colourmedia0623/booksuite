@@ -23,11 +23,12 @@
   $hbShow = $hbParts || $hbOrder;
   $hbN = array_sum(array_column($hbParts, 'n'));
   $hbSum = array_sum(array_column($hbParts, 'sum'));
-  // The account: the business's customer accounts (members, loyalty or a shop), not in the website editor's preview.
-  $hbAcc = ! $preview && \App\Http\Controllers\Public\AccountController::accountsOn($r);
+  // The account: the website's own account page (sign in, bookings, orders, addresses, details).
+  $hbAccPage = $bookingUrl('account');
+  $hbAcc = (bool) $hbAccPage;
   $hbMe = $hbAcc ? app(\App\Http\Controllers\Public\AccountController::class)->current(request(), $r) : null;
-  $hbDemoAcc = $hbAcc && $demo && (\App\Support\DemoReset::has($r) || $r->setting('stripe_test'));
-  $hbAccUrl = fn (?string $to = null) => $hbDemoAcc && ! $hbMe ? route('public.account.demo', [$r] + ($to ? ['to' => $to] : [])) : route($to ? 'public.account.' . $to : 'public.account', $r);
+  $hbAccUrl = fn (?string $to = null) => $hbAccPage . ($to ? '?tab=' . $to : '');
+  $hbAccPost = $demo ? route('site.template.post', [$demo, 'account']) : $hbAccPage;
 @endphp
 @if ($hbShow || $hbAcc)
 <div class="hb">
@@ -60,22 +61,16 @@
     <div class="hb-pop">
       @if ($hbMe)
         <p class="hb-h">{{ __('Hello, :v1', ['v1' => \Illuminate\Support\Str::before((string) $hbMe->name, ' ')]) }}</p>
-        <a class="hb-link" href="{{ route('public.account', $r) }}">{{ __('Your account') }}</a>
-        <a class="hb-link" href="{{ route('public.account.orders', $r) }}">{{ __('Orders and bookings') }}</a>
-        <a class="hb-link" href="{{ route('public.account.addresses', $r) }}">{{ __('Addresses') }}</a>
-        <a class="hb-link" href="{{ route('public.account.details', $r) }}">{{ __('Your details') }}</a>
-        <form method="post" action="{{ route('public.account.logout', $r) }}">@csrf<button class="hb-link hb-out" type="submit">{{ __('Sign out') }}</button></form>
+        <a class="hb-link" href="{{ $hbAccUrl() }}">{{ __('Bookings') }}</a>
+        <a class="hb-link" href="{{ $hbAccUrl('orders') }}">{{ __('Orders') }}</a>
+        <a class="hb-link" href="{{ $hbAccUrl('addresses') }}">{{ __('Addresses') }}</a>
+        <a class="hb-link" href="{{ $hbAccUrl('details') }}">{{ __('Your details') }}</a>
+        <form method="post" action="{{ $hbAccPost }}">@csrf<input type="hidden" name="acc" value="logout"><button class="hb-link hb-out" type="submit">{{ __('Sign out') }}</button></form>
       @else
         <p class="hb-h">{{ __('Your account') }}</p>
         <p class="hb-note">{{ __('See your orders and bookings, keep your addresses and check out faster.') }}</p>
-        @if ($hbDemoAcc)
-          <a class="btn hb-go" href="{{ $hbAccUrl() }}">{{ __('Look round a demo account') }}</a>
-          <a class="hb-link" href="{{ $hbAccUrl('orders') }}">{{ __('Orders and bookings') }}</a>
-          <a class="hb-link" href="{{ $hbAccUrl('addresses') }}">{{ __('Addresses') }}</a>
-        @else
-          <a class="btn hb-go" href="{{ route('public.account.login', $r) }}">{{ __('Sign in') }}</a>
-          <a class="hb-link" href="{{ route('public.account.login', $r) }}#join">{{ __('Create an account') }}</a>
-        @endif
+        <a class="btn hb-go" href="{{ $hbAccUrl() }}">{{ __('Sign in') }}</a>
+        <a class="hb-link" href="{{ $hbAccUrl() }}#join">{{ __('Create an account') }}</a>
       @endif
     </div>
   </details>

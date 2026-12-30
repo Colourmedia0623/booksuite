@@ -44,6 +44,10 @@ class VenueSiteController extends Controller
         $slug = (string) $page;
         $p = SiteBuilder::page($site, $slug) ?? SiteBuilder::bookingPage($restaurant, $site, $slug);
         abort_unless($p, 404);
+        // The account page's forms (sign in, join, sign out, addresses, details).
+        if (($p['booking'] ?? '') === 'account' && $request->filled('acc')) {
+            return app(AccountController::class)->siteAction($request, $restaurant, SiteBuilder::pageUrl($restaurant, $slug, $request->attributes->get('venue_host') === $restaurant->id), false);
+        }
         // A room: BookSuite makes the stay booking (and opens any payment), exactly as from its own room page.
         if (($p['booking'] ?? '') === 'stay') {
             $rooms = SiteBuilder::pageUrl($restaurant, $slug, $request->attributes->get('venue_host') === $restaurant->id);
@@ -169,7 +173,11 @@ class VenueSiteController extends Controller
     {
         abort_unless(isset(SiteBuilder::TEMPLATES[$template]), 404);
         $r = self::demoVenue($template);
-        abort_unless($r && in_array(SiteBuilder::BOOKING_PAGES[$page] ?? '', ['stay', 'spa'], true), 404);
+        abort_unless($r && in_array(SiteBuilder::BOOKING_PAGES[$page] ?? '', ['stay', 'spa', 'account'], true), 404);
+        // The demo's account page: a made-up demo customer to look round, or sign in (no new accounts are made).
+        if ((SiteBuilder::BOOKING_PAGES[$page] ?? '') === 'account') {
+            return app(AccountController::class)->siteAction($request, $r, route('site.template', [$template, $page]), true);
+        }
         // The demo's spa basket: add and remove (the demo books nothing).
         if ((SiteBuilder::BOOKING_PAGES[$page] ?? '') === 'spa') {
             request()->attributes->set('site_rooms_only', $template === 'suite');

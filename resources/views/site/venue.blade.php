@@ -714,6 +714,12 @@ p { margin: 0 0 1em; }
         @include('site.partials.nproducts', ['limit' => $s['count'] ?? 8])
       </div></section>
       @break
+    @case('account')
+      <section class="sec{{ $cls }}" id="{{ $s['id'] }}"><div class="wrap">
+        <div class="sec-head">@if ($s['heading'] !== '')<h2>{{ $s['heading'] }}</h2>@endif</div>
+        @include('site.partials.naccount')
+      </div></section>
+      @break
     @case('spacheckout')
       <section class="sec{{ $cls }}" id="{{ $s['id'] }}"><div class="wrap">
         <div class="sec-head">@if ($s['heading'] !== '')<h2>{{ $s['heading'] }}</h2>@endif</div>

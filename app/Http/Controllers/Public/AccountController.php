@@ -162,6 +162,19 @@ class AccountController extends Controller
         abort_unless(\App\Support\DemoReset::has($restaurant) || $restaurant->setting('stripe_test'), 404);
         $this->on($restaurant);
         $to = in_array($request->query('to'), ['loyalty', 'membership', 'orders', 'addresses'], true) ? $request->query('to') : null;
+        $g = $this->demoGuest($request, $restaurant);
+        if ($restaurant->allows('loyalty')) {
+            $card = app(\App\Services\Loyalty::class)->accountCard($restaurant, $g);
+            if (! $card->stamps && ! $card->points && ! $card->lifetime_stamps) {
+                $card->forceFill(['stamps' => 4, 'points' => 120, 'lifetime_stamps' => 4, 'lifetime_points' => 120])->save();
+            }
+        }
+        return redirect()->route($to ? 'public.account.' . $to : 'public.account', $restaurant);
+    }
+
+    /** A made-up demo customer for this visitor (their own, so nobody sees what another typed), signed in. */
+    private function demoGuest(Request $request, Restaurant $restaurant): Guest
+    {
         $g = $this->me($request, $restaurant);
         if (! $g) {
             $id = $request->session()->get('demo_guest.' . $restaurant->id);
@@ -173,13 +186,95 @@ class AccountController extends Controller
             }
             $this->signIn($request, $restaurant, $g);
         }
-        if ($restaurant->allows('loyalty')) {
-            $card = app(\App\Services\Loyalty::class)->accountCard($restaurant, $g);
-            if (! $card->stamps && ! $card->points && ! $card->lifetime_stamps) {
-                $card->forceFill(['stamps' => 4, 'points' => 120, 'lifetime_stamps' => 4, 'lifetime_points' => 120])->save();
-            }
+        return $g;
+    }
+
+    // ---- The website's own account page ---------------------------------
+
+    /** What the website's account page shows: who's signed in and, for the chosen tab, their bookings, orders or addresses. */
+    public function sitePage(Request $request, Restaurant $r, string $tab): array
+    {
+        $g = self::accountsOn($r) ? $this->me($request, $r) : null;
+        if (! $g) {
+            return ['g' => null];
         }
-        return redirect()->route($to ? 'public.account.' . $to : 'public.account', $restaurant);
+        return match ($tab) {
+            'orders' => ['g' => $g, 'orders' => \App\Models\Order::where('restaurant_id', $r->id)->whereRaw('LOWER(email) = ?', [strtolower((string) $g->email)])
+                ->whereNotIn('status', ['pending_payment'])->with('items', 'shop')->orderByDesc('id')->limit(60)->get()],
+            'addresses' => ['g' => $g, 'list' => $g->addresses()->get(), 'edit' => $request->filled('edit') ? $g->addresses()->find((int) $request->query('edit')) : null],
+            'details' => ['g' => $g],
+            default => ['g' => $g, 'm' => $r->allows('members') ? $g->membership() : null] + $this->everything($r, $g),
+        };
+    }
+
+    /**
+     * The website account page's forms: sign in, join, a demo account, sign out, addresses and details. They work
+     * exactly as on BookSuite's own account pages; the guest then comes back to the website (on its own address,
+     * so they stay signed in there). The template demos make no new real accounts.
+     */
+    public function siteAction(Request $request, Restaurant $r, string $back, bool $demo)
+    {
+        $this->on($r);
+        $act = (string) $request->input('acc');
+        $tab = fn (string $t) => redirect()->to($back . '?tab=' . $t);
+        if ($act === 'login') {
+            $this->doLogin($request, $r);
+            $request->session()->forget('url.intended');
+            return redirect()->to($back);
+        }
+        if ($act === 'join') {
+            if ($demo) {
+                throw ValidationException::withMessages(['email' => __('This is a demo, so no account was made. On your own website, customers join here.')]);
+            }
+            $this->register($request, $r);
+            return redirect()->to($back);
+        }
+        if ($act === 'demo') {
+            abort_unless($demo || \App\Support\DemoReset::has($r) || $r->setting('stripe_test'), 404);
+            $this->demoGuest($request, $r);
+            return redirect()->to($back);
+        }
+        if ($act === 'logout') {
+            $this->logout($request, $r);
+            return redirect()->to($back);
+        }
+        if (! $this->me($request, $r)) {
+            return redirect()->to($back);
+        }
+        if ($act === 'address') {
+            $this->saveAddress($request, $r, $request->filled('address_id') ? (int) $request->input('address_id') : null);
+            return $tab('addresses');
+        }
+        if ($act === 'address_delete') {
+            $this->deleteAddress($request, $r, (int) $request->input('address_id'));
+            return $tab('addresses');
+        }
+        if ($act === 'details' || $act === 'password') {
+            $request->merge(['form' => $act === 'password' ? 'password' : null]);
+            $this->details($request, $r);
+            return $tab('details');
+        }
+        return redirect()->to($back);
+    }
+
+    /** "Order again" on the website: the same things at today's prices, for the website's own basket. */
+    public function againLines(Restaurant $restaurant, \App\Models\Order $o): array
+    {
+        $cart = [];
+        foreach ($o->items as $i) {
+            $m = $i->menu_item_id ? \App\Models\MenuItem::find($i->menu_item_id) : null;
+            if (! $m || ! $m->available || $m->price_pence === null) { continue; }
+            $opts = []; $labels = []; $extra = 0;
+            foreach ((array) ($i->options ?? []) as $name) {
+                foreach ((array) $m->options as $gi => $grp) {
+                    foreach ($grp['choices'] ?? [] as $ci => $c) {
+                        if (($c['name'] ?? '') === $name && ! in_array([$gi, $ci], $opts, true)) { $opts[] = [$gi, $ci]; $labels[] = $name; $extra += (int) ($c['price_pence'] ?? 0); continue 3; }
+                    }
+                }
+            }
+            $cart[] = ['id' => $m->id, 'name' => $m->name, 'unit' => (int) $m->price_pence + $extra, 'qty' => (int) $i->qty, 'opts' => $opts, 'labels' => $labels, 'notes' => (string) ($i->notes ?? '')];
+        }
+        return $cart;
     }
 
     public function login(Request $request, Restaurant $restaurant)
