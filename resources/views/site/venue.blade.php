@@ -11,7 +11,7 @@
   $head = MenuPrint::FONTS[$headKey][1] ?? MenuPrint::FONTS['jakarta'][1];
   $body = MenuPrint::FONTS[$bodyKey][1] ?? MenuPrint::FONTS['jakarta'][1];
   $needScript = collect($page['sections'])->contains(fn ($x) => $x['type'] === 'sign' && $x['on'] && ($x['photo'] ?? '') === '');
-  $webFonts = array_values(array_filter(array_unique([MenuPrint::WEB_FONTS[$headKey] ?? null, MenuPrint::WEB_FONTS[$bodyKey] ?? null, ($needScript || ! empty($t['script'])) ? MenuPrint::WEB_FONTS['greatvibes'] : null])));
+  $webFonts = array_values(array_filter(array_unique([MenuPrint::WEB_FONTS[$headKey] ?? null, MenuPrint::WEB_FONTS[$bodyKey] ?? null, MenuPrint::WEB_FONTS[$t['ui'] ?? ''] ?? null, ($needScript || ! empty($t['script'])) ? MenuPrint::WEB_FONTS['greatvibes'] : null])));
   $heroStyle = $site['hero'] ?: $t['hero'];
   $barHead = ($t['header'] ?? '') === 'bar';
   $panels = ! empty($t['panels']);
@@ -80,6 +80,7 @@
   if (($site['template'] ?? '') === 'cottage' && SB::has($r, 'stays') && $bookingUrl('account')) { $cta = ['account', __('Your bookings')]; }
   $singleT = SB::single($r, $site);
   if (($site['template'] ?? '') === 'home' && $singleT) { $cta = ['stay', __('Check availability')]; }
+  if (($site['template'] ?? '') === 'wellness' && ! $hotelSite && SB::has($r, 'leisure')) { $cta = ['spa', __('Book now')]; }
   // The header button already goes there: no menu link to the same booking page as well.
   if ($cta) { $navPages = array_values(array_filter($navPages, fn ($p) => ($p['link'] ?? null) !== $cta[0] || $p['title'] !== $cta[1])); }
   $title = $page['slug'] === '' ? ($site['seo_title'] ?: $r->name) : $page['title'] . ' · ' . $r->name;
@@ -104,6 +105,7 @@
 @if ($webFonts)<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?{{ implode('&', array_map(fn ($f) => 'family=' . $f, $webFonts)) }}&display=swap" rel="stylesheet">@endif
 <style>
 :root { --bg: {{ $t['bg'] }}; --surface: {{ $t['surface'] }}; --ink: {{ $t['ink'] }}; --muted: {{ $t['muted'] }}; --accent: {{ $accent }}; --on-accent: {{ $onAccent }}; --r: {{ $t['radius'] }}px; --btn-r: {{ $btnR }}px; --panel: {{ $panel }}; --on-panel: {{ DesignKit::on($panel) }}; --nav: {{ $navBg }}; --head: {!! $head !!}; --body: {!! $body !!}; --line: {{ $dark ? 'rgba(255,255,255,.12)' : 'rgba(0,0,0,.09)' }}; }
+@if (! empty($t['ui'])):root { --ui: {!! MenuPrint::FONTS[$t['ui']][1] ?? 'inherit' !!}; --tint: {{ $t['tint'] ?? $panel }}; }@endif
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; scrollbar-gutter: stable; } /* short pages keep the scrollbar's room, so nothing shifts between pages */
 main > section[id] { scroll-margin-top: 76px; }
@@ -423,6 +425,107 @@ p { margin: 0 0 1em; }
 .t-salon .hero-photo .btn { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .t-salon .hero-photo .btn.line { background: transparent; border-color: #fff; color: #fff; }
 .t-salon .fm-sec h3 { text-align: center; }
+/* Price cards (Cards, second look): name, a big price, what's included, a button; the middle one of three stands out. */
+.pcards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 28px; margin-top: 40px; }
+.pcard { background: var(--bg); border: 1px solid var(--line); padding: 46px 34px 40px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.pcard b { text-transform: uppercase; letter-spacing: .16em; font-size: 13px; font-weight: 600; color: var(--ink); }
+.pcard em { font-family: var(--head); font-style: normal; font-size: 60px; line-height: 1; color: var(--ink); margin: 14px 0 8px; }
+.pcard ul { list-style: none; padding: 0; margin: 4px 0 22px; width: 100%; color: var(--muted); }
+.pcard li { padding: 8px 0; border-bottom: 1px solid var(--line); }
+.pcard li:last-child { border-bottom: 0; }
+.pcard .btn { margin-top: auto; }
+.pcard.mid { background: var(--surface); }
+.sf-hours { display: flex; flex-direction: column; gap: 3px; font-size: 14px; }
+/* Wellness: beauty and spa. White, soft blue and blush; fine serif headings, spaced capitals for the menu, small headings and buttons. */
+.t-wellness { color: var(--muted); }
+.t-wellness h1, .t-wellness h2, .t-wellness h3 { color: var(--ink); font-weight: 400; letter-spacing: -.01em; }
+.t-wellness h2 { font-size: clamp(36px, 4.2vw, 54px); line-height: 1.1; }
+.t-wellness .kicker { font-family: var(--ui); font-weight: 500; font-size: 13px; letter-spacing: .24em; color: #85a3b3; }
+.t-wellness .btn { font-family: var(--ui); text-transform: uppercase; letter-spacing: .14em; font-size: 13px; font-weight: 500; padding: 16px 34px; }
+.t-wellness .sh .wrap { min-height: 92px; }
+.t-wellness .sh-brand { margin-right: 0; font-family: var(--head); font-weight: 500; font-size: 28px; color: var(--ink); }
+.t-wellness .sh nav { margin: 0 auto; gap: 30px; }
+.t-wellness .sh nav a { font-family: var(--ui); text-transform: uppercase; letter-spacing: .12em; font-size: 13px; font-weight: 500; color: var(--ink); opacity: 1; }
+.t-wellness .sh nav a:hover, .t-wellness .sh nav a.on { color: var(--accent); }
+.t-wellness .sec { padding: clamp(70px, 8vw, 110px) 0; }
+.t-wellness .sec.alt { background: var(--bg); }
+.t-wellness .sec-head { text-align: center; margin-left: auto; margin-right: auto; } .t-wellness .sec-head p { margin-left: auto; margin-right: auto; }
+/* The welcome: photos in a frame with a margin, the words on a white card. */
+.t-wellness .hero-photo { margin: 0 clamp(0px, 2.4vw, 30px); min-height: min(80vh, 720px); color: var(--ink); background: var(--tint); align-items: center; }
+.t-wellness .hero-photo::after { display: none; }
+.t-wellness .hero-photo .wrap { padding: 70px 0; }
+.t-wellness .hero-photo .wrap > div { max-width: 560px; background: rgba(255, 255, 255, .88); padding: clamp(28px, 4vw, 50px); }
+.t-wellness .hero-photo h1 { font-size: clamp(46px, 6vw, 80px); line-height: 1.02; color: var(--ink); margin: 6px 0 14px; }
+.t-wellness .hero-photo .kicker { color: var(--accent); opacity: 1; }
+.t-wellness .hero-photo .lead { color: var(--ink); }
+.t-wellness .hero-photo .btn.line { color: var(--ink); border-color: var(--ink); background: transparent; }
+.t-wellness .hs-dots button { background: var(--ink); }
+.t-wellness.sub .hero-photo { min-height: 400px; }
+.t-wellness.sub .hero-photo h1 { font-size: clamp(40px, 5vw, 64px); }
+/* Treatments as a row of line icons. */
+.t-wellness .icons-row { margin-top: 10px; }
+.t-wellness .icons-row > div { border-left: 0; flex-basis: 120px; }
+.t-wellness .icons-row .ico { color: #85a3b3; }
+.t-wellness .icons-row b { font-family: var(--ui); letter-spacing: .16em; font-size: 12px; color: var(--ink); }
+/* Highlights: a full-width strip, blush and blue panels between photos. */
+.t-wellness .sec:has(> .wrap > .feats) { padding: 0; }
+.t-wellness .sec > .wrap:has(> .feats) { max-width: none; padding: 0; }
+.t-wellness .feats { grid-template-columns: repeat(4, 1fr); gap: 0; }
+.t-wellness .feats > div { background: var(--panel); min-height: 360px; padding: 50px 34px; display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative; overflow: hidden; }
+.t-wellness .feats > div:nth-child(4n+3) { background: var(--tint); }
+.t-wellness .feats > div > img { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 0; margin: 0; }
+.t-wellness .feats .ico { color: var(--ink); }
+.t-wellness .feats b { font-family: var(--ui); text-transform: uppercase; letter-spacing: .18em; font-size: 13px; font-weight: 500; color: var(--ink); margin: 6px 0 10px; }
+.t-wellness .feats p { max-width: 260px; }
+/* Photo and words: the small heading runs up the side; the photo sits on a block of colour. */
+.t-wellness .feature { background: var(--bg); }
+.t-wellness .feature .split { gap: clamp(40px, 7vw, 100px); }
+.t-wellness .feature .split > div:first-child { position: relative; padding-left: 62px; }
+.t-wellness .feature .split > div:first-child > .kicker { position: absolute; left: 0; top: 4px; writing-mode: vertical-rl; transform: rotate(180deg); margin: 0; white-space: nowrap; }
+.t-wellness .feature .split .pic { aspect-ratio: auto; overflow: visible; background: none; position: relative; isolation: isolate; padding: 0 0 46px 46px; }
+.t-wellness .feature .split .pic::before { content: ""; position: absolute; z-index: -1; left: 0; bottom: 0; width: 74%; height: 80%; background: var(--tint); }
+.t-wellness .feature .split .pic img { aspect-ratio: 4 / 3.4; display: block; }
+.t-wellness .feature .split.left .pic { padding: 0 46px 46px 0; }
+.t-wellness .feature .split.left .pic::before { left: auto; right: 0; background: var(--panel); }
+/* A photo banner with the words on a white card. */
+.t-wellness .banner.photo { background: var(--tint); padding: clamp(80px, 10vw, 140px) 0; }
+.t-wellness .banner.photo::after { display: none; }
+.t-wellness .banner.photo .wrap { color: var(--ink); background: rgba(255, 255, 255, .9); max-width: 620px; padding: 50px 40px; }
+.t-wellness .banner.photo .btn, .t-wellness .banner .btn { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.t-wellness .banner:not(.photo) { background: var(--panel); color: var(--ink); }
+/* Price cards: white, blue in the middle, blush at the end. */
+.t-wellness .pcard { border-color: #e6ecef; }
+.t-wellness .pcard b { font-family: var(--ui); font-weight: 500; }
+.t-wellness .pcards > .pcard.mid { background: var(--tint); border-color: var(--tint); }
+.t-wellness .pcards > .pcard:nth-child(3n) { background: var(--panel); border-color: var(--panel); }
+/* Photos as a mosaic. */
+.t-wellness .gallery { grid-template-columns: repeat(4, 1fr); grid-auto-rows: 230px; gap: 14px; }
+.t-wellness .gallery img { aspect-ratio: auto; height: 100%; border-radius: 0; }
+.t-wellness .gallery img:nth-child(6n+1) { grid-column: span 2; grid-row: span 2; }
+.t-wellness .gallery img:nth-child(6n+4) { grid-row: span 2; }
+/* Kind words, one at a time, centred on white. */
+.t-wellness .band.quotes { background: var(--bg); color: var(--ink); }
+.t-wellness .band.quotes::after { display: none; }
+.t-wellness .band.quotes > img { display: none; }
+.t-wellness .quotes .q::before { content: "\201C"; display: block; font-family: var(--head); font-size: 110px; line-height: .7; color: #a1b8c4; margin-bottom: 10px; }
+.t-wellness .quotes .q p { font-family: var(--head); font-size: clamp(22px, 2.6vw, 30px); line-height: 1.45; color: var(--ink); }
+.t-wellness .quotes .q b { font-family: var(--ui); font-weight: 500; color: #85a3b3; }
+.t-wellness .quotes .dots button { background: var(--ink); }
+.t-wellness .cards .cardx b { font-family: var(--head); font-size: 24px; font-weight: 500; color: var(--ink); }
+.t-wellness .nl-sec { background: var(--panel); }
+.t-wellness .sf { background: #f4f5f5; border-top: 0; padding-top: 70px; }
+.t-wellness .sf .wrap { grid-template-columns: 1.6fr 1fr 1fr 1fr; }
+.t-wellness .sf b { font-family: var(--ui); text-transform: uppercase; letter-spacing: .16em; font-size: 13px; font-weight: 500; margin-bottom: 12px; }
+.t-wellness .sf > .wrap > div:first-child > b { font-family: var(--head); text-transform: none; letter-spacing: 0; font-size: 28px; font-weight: 500; }
+@media (max-width: 900px) {
+  .t-wellness .feats { grid-template-columns: 1fr 1fr; }
+  .t-wellness .feats > div { min-height: 260px; }
+  .t-wellness .gallery { grid-template-columns: 1fr 1fr; grid-auto-rows: 170px; }
+  .t-wellness .sf .wrap { grid-template-columns: 1fr 1fr; }
+  .t-wellness .hero-photo { margin: 0; }
+  .t-wellness .feature .split > div:first-child { padding-left: 0; }
+  .t-wellness .feature .split > div:first-child > .kicker { position: static; writing-mode: horizontal-tb; transform: none; margin-bottom: 10px; }
+}
 .t-suite h1 { font-weight: 400; letter-spacing: 0; }
 .t-suite .hero-photo { align-items: center; text-align: center; }
 .t-suite .hero-photo .wrap { padding: 140px 0 90px; }
@@ -693,7 +796,7 @@ p { margin: 0 0 1em; }
 body.bp-open { overflow: hidden; }
 </style>
 </head>
-<body class="t-{{ $site['template'] }}{{ ($site['template'] ?? '') === 'home' ? ' t-cottage' : '' }}{{ $panels ? ' panels' : '' }}{{ $caps ? ' caps' : '' }}{{ ! empty($t['upper']) ? ' upper' : '' }}{{ $rail ? ' has-rail' : '' }}{{ ! empty($t['tall']) ? ' tall' : '' }}{{ $embed ? ' embed' : '' }}{{ $page['slug'] !== '' ? ' sub' : '' }}">
+<body class="t-{{ $site['template'] }}{{ ($site['template'] ?? '') === 'home' ? ' t-cottage' : '' }}{{ $panels ? ' panels' : '' }}{{ $caps ? ' caps' : '' }}{{ ! empty($t['upper']) ? ' upper' : '' }}{{ $rail ? ' has-rail' : '' }}{{ ! empty($t['tall']) ? ' tall' : '' }}{{ ($page['slug'] ?? '') !== '' ? ' sub' : '' }}{{ $embed ? ' embed' : '' }}{{ $page['slug'] !== '' ? ' sub' : '' }}">
 @unless ($embed)
 @if ($demo)<div class="draft-note" style="background:#1f2420;color:#fff">{{ __(':v1 template, shown with a BookSuite demo business.', ['v1' => __(SB::TEMPLATES[$demo]['name'])]) }} <a href="{{ config('booksuite.site_url') }}/templates" style="color:#fff">{{ __('All templates') }}</a> · <a href="{{ config('booksuite.site_url') }}/modules/website" style="color:#fff">{{ __('Get your own website') }}</a> · {{ __('Bookings open:') }} <a href="?booking=page" style="color:#fff;{{ $panelBooking ? '' : 'font-weight:700' }}">{{ __('on a page') }}</a> / <a href="?booking=panel" style="color:#fff;{{ $panelBooking ? 'font-weight:700' : '' }}">{{ __('in a side panel') }}</a></div>@endif
 @if (! empty($draftNote))<div class="draft-note">{{ __('Only you can see this: your website isn’t published yet. Publish it in Website.') }}</div>@endif
@@ -1199,7 +1302,15 @@ body.bp-open { overflow: hidden; }
     @case('cards')
       <section class="sec{{ $cls }}" id="{{ $s['id'] }}"><div class="wrap">
         <div class="sec-head">{!! $kick($s) !!}@if ($s['heading'] !== '')<h2>{{ $s['heading'] }}</h2>@endif @if ($s['text'] !== '')<p>{{ $s['text'] }}</p>@endif</div>
+        @if (($s['style'] ?? '') === 'prices')
+        <div class="pcards">@foreach ($s['items'] as $pi => $it)@php $pl = collect(preg_split('/\r?\n/', $it['text']))->map('trim')->filter()->values(); $ih = $it['link'] !== '' ? $btnHref($it['link']) : null; @endphp
+          <div @class(['pcard', 'mid' => $pi === 1 && count($s['items']) === 3])><b>{{ $it['title'] }}</b>@if ($pl->isNotEmpty())<em>{{ $pl->first() }}</em>@endif
+            @if ($pl->count() > 1)<ul>@foreach ($pl->slice(1) as $pli)<li>{{ $pli }}</li>@endforeach</ul>@endif
+            @if ($ih)<a class="btn" href="{{ $ih }}">{{ __('Book now') }}</a>@endif</div>
+        @endforeach</div>
+        @else
         <div class="cards">@foreach ($s['items'] as $it)@php $ih = $it['link'] !== '' ? $btnHref($it['link']) : null; @endphp<{{ $ih ? 'a' : 'div' }} class="cardx" @if ($ih) href="{{ $ih }}" @endif>@if ($it['photo'])<img src="{{ SB::photoUrl($it['photo']) }}" alt="" loading="lazy">@endif<b>{{ $it['title'] }}</b>@if ($it['text'] !== '')<p>{{ $it['text'] }}</p>@endif</{{ $ih ? 'a' : 'div' }}>@endforeach</div>
+        @endif
       </div></section>
       @break
     @case('quotes')
@@ -1239,6 +1350,9 @@ body.bp-open { overflow: hidden; }
     @if ($r->email)<span>{{ __('Email') }}: <a href="mailto:{{ $r->email }}">{{ $r->email }}</a></span>@endif
     @if ($site['footer'] !== '')<p>{{ $site['footer'] }}</p>@endif
     <div>@foreach (['instagram' => 'Instagram', 'facebook' => 'Facebook', 'tiktok' => 'TikTok'] as $sk => $sl)@if (! empty($site['social'][$sk]))<a href="{{ $site['social'][$sk] }}" target="_blank" rel="noopener">{{ $sl }}</a>@endif @endforeach</div>
+    @if (($site['template'] ?? '') === 'wellness' && ($fHours = trim(SB::hoursLines($r))) !== '')
+      <div class="sf-hours"><b>{{ __('Opening hours') }}</b>@foreach (preg_split('/\r?\n/', $fHours) as $fh)<span>{{ $fh }}</span>@endforeach</div>
+    @endif
     @if (in_array($site['template'] ?? '', ['cottage', 'home'], true) && ! $singleT && SB::has($r, 'stays') && ($fsu = $bookingUrl('stay')))
       @php $fTowns = SB::stayTypes($r)->get(['town'])->pluck('town')->filter()->countBy()->sortDesc()->keys()->take(8); @endphp
       <div class="sf-places"><b>{{ __('Places to stay') }}</b>@foreach ($fTowns as $ft)<a href="{{ $fsu }}?{{ http_build_query(['town' => $ft]) }}">{{ __('Cottages in :v1', ['v1' => $ft]) }}</a>@endforeach<a href="{{ $fsu }}?deals=1">{{ __('Late deals') }}</a>@if (collect($site['pages'])->contains(fn ($p) => $p['slug'] === 'journal'))<a href="{{ $btnHref('/journal') }}">{{ __('Journal') }}</a>@endif<a href="{{ route('owner.login', $r) }}" rel="nofollow">{{ __('Owner login') }}</a></div>

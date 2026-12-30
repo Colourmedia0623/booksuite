@@ -27,6 +27,7 @@ class SiteBuilder
         'salon' => ['name' => 'Salon', 'blurb' => 'Blush and ivory, soft serif, script touches, coral outlines', 'bg' => '#fbf8f6', 'surface' => '#f6ece7', 'ink' => '#2f2724', 'muted' => '#6f625d', 'accent' => '#c96f4f', 'head' => 'cormorant', 'body' => 'dmsans', 'radius' => 0, 'hero' => 'photo', 'script' => true, 'btn_radius' => 0, 'panel' => '#efe1da', 'tall' => true],
         'cottage' => ['name' => 'Cottage', 'blurb' => 'White and forest green, geometric type, big faint words, icon rows', 'bg' => '#ffffff', 'surface' => '#f8f7f5', 'ink' => '#111111', 'muted' => '#555555', 'accent' => '#345e41', 'head' => 'prompt', 'body' => 'prompt', 'radius' => 0, 'btn_radius' => 0, 'hero' => 'photo', 'tall' => true],
         'home' => ['name' => 'Holiday home', 'blurb' => 'One place to stay: the home page is the house, with its photos, calendar and booking', 'bg' => '#ffffff', 'surface' => '#f8f7f5', 'ink' => '#111111', 'muted' => '#555555', 'accent' => '#345e41', 'head' => 'prompt', 'body' => 'prompt', 'radius' => 0, 'btn_radius' => 0, 'hero' => 'photo', 'tall' => true],
+        'wellness' => ['name' => 'Wellness', 'blurb' => 'Beauty and spa: soft blue and blush, fine serif, spaced capitals, offset photo blocks', 'bg' => '#ffffff', 'surface' => '#f6f7f7', 'ink' => '#405861', 'muted' => '#7b8285', 'accent' => '#4f8199', 'head' => 'cormorant', 'body' => 'opensans', 'ui' => 'worksans', 'radius' => 0, 'btn_radius' => 0, 'hero' => 'photo', 'panel' => '#f4e4dd', 'tint' => '#dcecf3', 'tall' => true],
         'bold' => ['name' => 'Bold', 'blurb' => 'Your colour, big type', 'bg' => '#ffffff', 'surface' => '#f2f2ef', 'ink' => '#111111', 'muted' => '#555555', 'accent' => 'brand', 'head' => 'montserrat', 'body' => 'helvetica', 'radius' => 0, 'hero' => 'band'],
     ];
 
@@ -46,7 +47,7 @@ class SiteBuilder
         'sign' => ['label' => 'Signature', 'fields' => ['kicker', 'heading', 'photo'], 'icon' => 'type'],
         'features' => ['label' => 'Highlights', 'fields' => ['kicker', 'heading', 'items'], 'icon' => 'leaf'],
         'tabs' => ['label' => 'Tabbed specials', 'fields' => ['heading', 'items'], 'icon' => 'list'],
-        'cards' => ['label' => 'Cards', 'fields' => ['kicker', 'heading', 'text', 'items'], 'icon' => 'grid'],
+        'cards' => ['label' => 'Cards', 'fields' => ['kicker', 'heading', 'text', 'items', 'style'], 'icon' => 'grid'],
         'quotes' => ['label' => 'Guest words', 'fields' => ['heading', 'photo', 'items', 'style'], 'icon' => 'msg'],
         'hours' => ['label' => 'Opening times', 'fields' => ['heading', 'lines', 'photo'], 'icon' => 'clock'],
         'contact' => ['label' => 'Find us', 'fields' => ['heading', 'text', 'map', 'photo'], 'icon' => 'compass'],
@@ -221,6 +222,16 @@ class SiteBuilder
         'bird' => ['Wildlife', '<path d="M3 14c3 0 5.5-2 7-5.5 1 3 3 5 6 5l5-2.5-3 4.5c-2 3-6.5 4.5-10 2.5-1.8-1-3.5-2.5-5-4z"/><circle cx="16.5" cy="10.5" r=".7"/>'],
         'canoe' => ['Water sports', '<path d="M2 15.5c4 3 16 3 20 0zM6 6l11 11M4.5 4.5l2.5 2.5M16 16l3 3"/>'],
         'fish' => ['Fishing', '<path d="M3 12c3-4 9-5 13-2l5-3-1.2 5 1.2 5-5-3c-4 3-10 2-13-2z"/><circle cx="15" cy="11" r=".7"/>'],
+        'face' => ['Facial', '<circle cx="12" cy="10" r="6.5"/><path d="M9.5 9h.01M14.5 9h.01M10 12.5c1.2.9 2.8.9 4 0M7 20c1.4-1.6 3.1-2.4 5-2.4s3.6.8 5 2.4"/>'],
+        'massage' => ['Massage', '<path d="M3 15h18M5 15v4M19 15v4"/><circle cx="7" cy="11.5" r="2"/><path d="M10 13h9M12 6.5c1.5-1 3-1 4.5 0M13 9c1-.6 2-.6 3 0"/>'],
+        'nails' => ['Nails', '<path d="M9 21V11a3 3 0 0 1 6 0v10z"/><path d="M10 8V4.5h4V8M9 15h6"/>'],
+        'lotus' => ['Wellbeing', '<path d="M12 19c-2.5-2-3.5-5-2-9 1 .8 1.7 1.7 2 3 .3-1.3 1-2.2 2-3 1.5 4 .5 7-2 9z"/><path d="M12 19c-4 0-7-2-8.5-5.5 2-.3 3.8 0 5.3 1M12 19c4 0 7-2 8.5-5.5-2-.3-3.8 0-5.3 1M4 21h16"/>'],
+        'brow' => ['Brows and lashes', '<path d="M3 9c3-2.5 6-3 9-2M21 13c-2.6 3-5.6 4.5-9 4.5S5.6 16 3 13c2.6-3 5.6-4.5 9-4.5s6.4 1.5 9 4.5z"/><circle cx="12" cy="13" r="2.2"/><path d="M7 17.5l-1 2M12 18v2.2M17 17.5l1 2"/>'],
+        'drop' => ['Oils', '<path d="M12 3c3 4 5.5 7 5.5 10.5a5.5 5.5 0 0 1-11 0C6.5 10 9 7 12 3z"/><path d="M9.5 14a2.5 2.5 0 0 0 2.5 2.5"/>'],
+        'leaf' => ['Natural', '<path d="M5 19C5 10 10 5 20 4c0 10-5 15-14 15z"/><path d="M5 19l9-9"/>'],
+        'brush' => ['Make-up', '<path d="M14 3l7 7-7.5 3.5L10.5 10.5z"/><path d="M10.5 10.5L4 17a2.1 2.1 0 0 0 3 3l6.5-6.5"/>'],
+        'candle' => ['Relax', '<path d="M8 21V11h8v10zM6 21h12"/><path d="M12 11V9M12 3c1.5 1.7 1.5 3.3 0 4.5-1.5-1.2-1.5-2.8 0-4.5z"/>'],
+        'gift' => ['Gift', '<path d="M4 10h16v4H4zM5 14h14v7H5zM12 10v11"/><path d="M12 10c-1-3-5-4-5-1.5S10 10 12 10zm0 0c1-3 5-4 5-1.5S14 10 12 10z"/>'],
         'star' => ['Star', '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>'],
         'coffee' => ['Breakfast', '<path d="M4 9h13v4.5a5.5 5.5 0 01-5.5 5.5h-2A5.5 5.5 0 014 13.5zM17 10h1.5a2.3 2.3 0 010 4.6H17M8 3c0 1.5 1 1.5 1 3M12 3c0 1.5 1 1.5 1 3"/>'],
         'key' => ['Self check-in', '<circle cx="8" cy="15" r="4"/><path d="M11 12l8.5-8.5M16 7l2.2 2.2M13.8 9.2l2 2"/>'],
@@ -247,6 +258,7 @@ class SiteBuilder
         'vouchers' => ['row' => 'Across the section: amounts to pick from', 'embed' => 'On the page: the full voucher form', 'button' => 'Words and a button'],
         'order' => ['inline' => 'On the page: the order menu, basket and checkout', 'button' => 'Words and a button'],
         'quotes' => ['rotate' => 'One at a time, over the photo', 'cards' => 'Side by side, beside the photo'],
+        'cards' => ['plain' => 'Cards with a photo and words', 'prices' => 'Price cards: the first line of the words is the price, then one line for each thing included'],
     ];
 
     /** Buttons the welcome section can show. */
@@ -492,6 +504,103 @@ class SiteBuilder
     }
 
     /** The journal's pages: an index of articles, and one page for each. */
+    /** The Wellness template's photos: the welcome slides first, then the rest, so each section can take its own. */
+    private static function wellnessPics(Restaurant $r, array $pics): array
+    {
+        $hero = array_values(array_filter((array) $r->setting('hero_photos'), fn ($p) => in_array($p, $pics, true)));
+        $rest = array_values(array_diff($pics, $hero)) ?: $pics;
+        return [$hero ?: array_slice($pics, 0, 3), fn (int $i) => $rest ? $rest[$i % count($rest)] : '', $rest];
+    }
+
+    /**
+     * The Wellness template (beauty and spa): photos in a frame, a row of treatment icons, a strip of colour panels
+     * between photos, two photo-and-words sections, an offer banner, price cards, a photo mosaic, kind words and a
+     * newsletter. Words are a starting point for the business to change.
+     */
+    public static function wellnessLayout(Restaurant $r, array $pics, callable $sec): array
+    {
+        [$hero, $pic, $rest] = self::wellnessPics($r, $pics);
+        $vouchers = $r->allows('vouchers');
+        $out = [
+            $sec('hero', ['kicker' => __('Beauty & spa'), 'heading' => $r->name, 'text' => __('Facials, massage, nails and brows in a calm, light space. Book online in a minute.'), 'photo' => $hero[0] ?? $pic(0), 'photos' => $hero, 'video' => '', 'buttons' => array_values(array_filter(['spa', $vouchers ? 'vouchers' : null]))]),
+            $sec('icons', ['kicker' => __('Treatments'), 'heading' => __('What would you like today?'), 'text' => '', 'items' => [
+                ['icon' => 'face', 'title' => __('Facials')], ['icon' => 'massage', 'title' => __('Massage')], ['icon' => 'nails', 'title' => __('Nails')], ['icon' => 'brow', 'title' => __('Brows & lashes')],
+                ['icon' => 'drop', 'title' => __('Body')], ['icon' => 'brush', 'title' => __('Make-up')], ['icon' => 'candle', 'title' => __('Relax')], ['icon' => 'gift', 'title' => __('Gifts')],
+            ]]),
+            $sec('features', ['kicker' => '', 'heading' => '', 'items' => [
+                ['icon' => 'lotus', 'title' => __('Unwind'), 'text' => __('Quiet rooms, warm towels and no rush. Your time is yours.'), 'photo' => ''],
+                ['icon' => '', 'title' => '', 'text' => '', 'photo' => $pic(0)],
+                ['icon' => 'leaf', 'title' => __('Gentle products'), 'text' => __('Skin care chosen for how it feels and what it leaves out.'), 'photo' => ''],
+                ['icon' => '', 'title' => '', 'text' => '', 'photo' => $pic(1)],
+            ]]),
+            $sec('feature', ['kicker' => __('Beauty & spa'), 'heading' => __('Time that’s all about you'), 'text' => __("Every visit starts with a short chat about what you’d like, so each treatment fits you.\n\nTell clients what makes a visit here special: the rooms, the people, the little touches."), 'photo' => $pic(2), 'side' => 'right', 'label' => __('See treatments'), 'link' => 'spa']),
+            $sec('feature', ['kicker' => __('Wellbeing'), 'heading' => __('Feel good, inside and out'), 'text' => __("Massage to ease tired muscles, facials for a fresh glow, and nails and brows to finish.\n\nSay a few words about your therapists and what each loves to do."), 'photo' => $pic(3), 'side' => 'left', 'label' => __('Meet the team'), 'link' => '/team']),
+            $sec('cta', ['kicker' => __('This month'), 'heading' => __('A facial and a back massage, together'), 'text' => __('Ninety minutes of calm for less than booking the two apart.'), 'label' => __('Book now'), 'link' => 'spa', 'photo' => $pic(4), 'video' => '']),
+            $sec('cards', ['kicker' => __('Offers'), 'heading' => __('Packages to share or keep'), 'text' => __('Choose a package, then the day and time that suit you.'), 'style' => 'prices', 'items' => self::wellnessPackages()]),
+            $sec('gallery', ['kicker' => __('Inside'), 'heading' => __('A look around'), 'photos' => array_slice(array_merge($rest, $pics), 0, 6), 'layout' => 'grid']),
+            $sec('quotes', ['heading' => '', 'photo' => '', 'style' => 'rotate', 'items' => [
+                ['title' => __('Client name'), 'text' => __('Paste a few words a client wrote about their visit.'), 'photo' => ''],
+                ['title' => __('Client name'), 'text' => __('Another client’s words, with their permission.'), 'photo' => ''],
+            ]]),
+            $sec('newsletter', ['kicker' => __('Stay in touch'), 'heading' => __('Offers and news by email'), 'text' => __('New treatments, seasonal offers and the odd free upgrade.')]),
+        ];
+        return $out;
+    }
+
+    /** Price cards for a beauty or spa site: a name, the price on the first line, then what's included. */
+    private static function wellnessPackages(): array
+    {
+        return [
+            ['title' => __('Quick glow'), 'text' => "£55\n" . __("Express facial\nHand and arm massage\nHerbal tea to finish"), 'photo' => '', 'link' => 'spa'],
+            ['title' => __('Half day of calm'), 'text' => "£120\n" . __("Full facial\nBack, neck and shoulder massage\nFile and polish\nLight lunch"), 'photo' => '', 'link' => 'spa'],
+            ['title' => __('The full pamper'), 'text' => "£185\n" . __("Full body massage\nSignature facial\nBrow shape and tint\nGel manicure"), 'photo' => '', 'link' => 'spa'],
+        ];
+    }
+
+    /** The Wellness template's other pages: about us, packages and offers, and the team. */
+    public static function wellnessPages(Restaurant $r): array
+    {
+        $pics = array_column(self::library($r), 'path');
+        [$hero, $pic] = self::wellnessPics($r, $pics);
+        $sec = fn (string $type, array $extra = []) => ['id' => self::id(), 'type' => $type, 'on' => true] + $extra;
+        $banner = fn (string $k, string $h, string $t, int $i) => $sec('hero', ['kicker' => $k, 'heading' => $h, 'text' => $t, 'photo' => $hero[$i % max(1, count($hero))] ?? $pic($i), 'photos' => [], 'video' => '', 'buttons' => []]);
+        $team = \App\Models\SpaResource::where('restaurant_id', $r->id)->where('kind', 'staff')->where('active', true)->orderBy('sort')->get();
+        $cta = $sec('cta', ['kicker' => __('Ready when you are'), 'heading' => __('Book a treatment'), 'text' => __('See the free times and book online. It takes a minute.'), 'label' => __('Book now'), 'link' => 'spa', 'photo' => '', 'video' => '']);
+        return [
+            ['slug' => 'about', 'title' => __('About'), 'nav' => true, 'sections' => [
+                $banner(__('About us'), __('A calm place to look after yourself'), __('Who we are, and what a visit feels like.'), 1),
+                $sec('feature', ['kicker' => __('Our story'), 'heading' => __('How it began'), 'text' => __("Tell clients how the business started and what you care about most.\n\nA few lines are plenty: who you are, where you trained and why you love the work."), 'photo' => $pic(5), 'side' => 'right', 'label' => '', 'link' => '']),
+                $sec('features', ['kicker' => '', 'heading' => '', 'items' => [
+                    ['icon' => 'candle', 'title' => __('Calm rooms'), 'text' => __('Soft light, warm beds and quiet music.'), 'photo' => ''],
+                    ['icon' => '', 'title' => '', 'text' => '', 'photo' => $pic(6)],
+                    ['icon' => 'drop', 'title' => __('Made for you'), 'text' => __('Oils and products chosen for your skin on the day.'), 'photo' => ''],
+                    ['icon' => '', 'title' => '', 'text' => '', 'photo' => $pic(7)],
+                ]]),
+                $sec('feature', ['kicker' => __('Our promise'), 'heading' => __('Unhurried, every time'), 'text' => __('We leave time between clients, so you never feel rushed in or out.'), 'photo' => $pic(8), 'side' => 'left', 'label' => __('See treatments'), 'link' => 'spa']),
+                $cta,
+            ]],
+            ['slug' => 'packages', 'title' => __('Packages'), 'nav' => true, 'sections' => [
+                $banner(__('Offers'), __('Packages and offers'), __('Treatments put together, for a better price than booking them apart.'), 2),
+                $sec('cards', ['kicker' => __('Packages'), 'heading' => __('Choose your time'), 'text' => '', 'style' => 'prices', 'items' => self::wellnessPackages()]),
+                $sec('cta', ['kicker' => __('A lovely present'), 'heading' => __('Give a gift voucher'), 'text' => __('For any treatment or package, sent by email or printed at home.'), 'label' => __('Buy a gift voucher'), 'link' => 'vouchers', 'photo' => $pic(4), 'video' => '']),
+                $sec('faq', ['kicker' => __('Good to know'), 'heading' => __('Before your visit'), 'text' => '', 'items' => [
+                    ['title' => __('When should I arrive?'), 'text' => __('About ten minutes early, so there is time to settle in and fill in a short form.')],
+                    ['title' => __('What should I wear?'), 'text' => __('Whatever is comfortable. We give you a robe, slippers and towels.')],
+                    ['title' => __('Can I change or cancel?'), 'text' => __('Yes, up to 24 hours before. Change the time from the email we send you.')],
+                    ['title' => __('Do vouchers cover packages?'), 'text' => __('Yes. A voucher’s value can go towards any treatment or package.')],
+                ]]),
+            ]],
+            ['slug' => 'team', 'title' => __('Team'), 'nav' => true, 'sections' => array_values(array_filter([
+                $banner(__('The team'), __('The people who look after you'), __('Trained, kind and never in a hurry.'), 0),
+                $team->isNotEmpty() ? $sec('cards', ['kicker' => __('Therapists'), 'heading' => __('Meet the team'), 'text' => __('Choose who you’d like when you book, or leave it to us.'), 'style' => 'plain', 'items' => $team->map(fn ($m, $i) => ['title' => $m->name, 'text' => (string) $m->subtitle, 'photo' => $pic($i + 2), 'link' => 'spa'])->take(8)->values()->all()]) : null,
+                $sec('quotes', ['heading' => '', 'photo' => '', 'style' => 'rotate', 'items' => [
+                    ['title' => __('Client name'), 'text' => __('Paste a few words a client wrote about their therapist.'), 'photo' => ''],
+                ]]),
+                $cta,
+            ]))],
+        ];
+    }
+
     public static function journalPages(Restaurant $r): array
     {
         $sec = fn (string $type, array $extra = []) => ['id' => self::id(), 'type' => $type, 'on' => true] + $extra;
@@ -524,6 +633,10 @@ class SiteBuilder
         }
         if ($template === 'cottage' && self::has($r, 'stays')) {
             return self::cottageLayout($r, $pics, $sec);
+        }
+        // Wellness: a beauty or spa business (appointments, no rooms to stay in).
+        if ($template === 'wellness' && ! self::has($r, 'stays') && self::has($r, 'leisure')) {
+            return self::wellnessLayout($r, $pics, $sec);
         }
         // A place to stay: Suite with rooms (a hotel), or any template for a business with stays and no tables
         // (holiday cottages, lodges, glamping). Rooms first, then the spa and leisure; food only when it serves food.

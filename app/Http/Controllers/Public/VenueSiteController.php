@@ -140,11 +140,11 @@ class VenueSiteController extends Controller
 
     /** Demo businesses that show off each template, best fit first. */
     /** Demo businesses found by their address (made after the others). */
-    public const DEMO_SLUGS = ['salon' => 'wren-rose-hair', 'home' => 'hollin-farmhouse'];
+    public const DEMO_SLUGS = ['salon' => 'wren-rose-hair', 'home' => 'hollin-farmhouse', 'wellness' => 'still-water-beauty'];
 
     public const DEMO_VENUES = [
         'fresh' => [17, 8, 16], 'bistro' => [17, 8, 16], 'garden' => [8, 16, 17], 'night' => [17, 8, 16], 'kitchen' => [57, 8, 17, 16],
-        'studio' => [17, 8, 16], 'atelier' => [17, 8, 16], 'suite' => [8, 16, 17], 'bold' => [16, 17, 8], 'salon' => [8, 17, 16], 'cottage' => [16, 8], 'home' => [16],
+        'studio' => [17, 8, 16], 'atelier' => [17, 8, 16], 'suite' => [8, 16, 17], 'bold' => [16, 17, 8], 'salon' => [8, 17, 16], 'cottage' => [16, 8], 'home' => [16], 'wellness' => [58],
     ];
 
     /** The demo business for a template: the first on its list with enough photos already in BookSuite to show it off. */
@@ -240,7 +240,9 @@ class VenueSiteController extends Controller
         $kinds = $hotel ? SiteBuilder::stayTypes($r)->pluck('kind')->unique()->values()->all() : [];
         $stayLabel = $template === 'home' ? 'Availability' : (count($kinds) === 1 && ($kinds[0] ?? '') !== 'room' ? (\App\Models\StayType::GROUPS[$kinds[0]] ?? 'Rooms') : ($r->takesTables() ? 'Rooms' : 'Places to stay'));
         // A salon (all appointments): book, the shop, gift vouchers, contact; the header button books.
-        if (SiteBuilder::salonOnly($r)) {
+        if ($template === 'wellness' && ! $hotel && SiteBuilder::has($r, 'leisure')) {
+            $keys = ['spa' => 'Treatments', 'vouchers' => 'Gift vouchers', 'contact' => 'Contact'];
+        } elseif (SiteBuilder::salonOnly($r)) {
             $keys = ['shop' => 'Shop', 'vouchers' => 'Gift vouchers', 'contact' => 'Contact'];
         } else
         $keys = $hotel ? array_filter(['stay' => $stayLabel, 'packages' => 'Packages', 'spa' => 'Spa', 'menu' => $r->takesTables() ? 'Restaurant' : null, 'vouchers' => 'Gift vouchers', 'contact' => 'Contact'])
@@ -253,6 +255,12 @@ class VenueSiteController extends Controller
                     $site['pages'][] = ['slug' => 'go-holidays', 'title' => __('Holidays'), 'nav' => true, 'link' => 'stay', 'sections' => []];
                 }
             }
+        }
+        // Wellness: about us, packages and the team, between the home page and booking.
+        if ($template === 'wellness' && SiteBuilder::has($r, 'leisure') && ! $hotel) {
+            $extra = SiteBuilder::wellnessPages($r);
+            $site['pages'] = array_merge([$site['pages'][0], $extra[0]], array_filter(array_slice($site['pages'], 1), fn ($p) => ($p['link'] ?? '') === 'spa'), [$extra[1], $extra[2]],
+                array_filter(array_slice($site['pages'], 1), fn ($p) => in_array($p['link'] ?? '', ['vouchers', 'contact'], true)));
         }
         // Cottage: a page for owners thinking of letting their place.
         if ($template === 'cottage' && $hotel) {
