@@ -1349,14 +1349,6 @@ body.bp-open { overflow: hidden; }
     @if ($r->email)<span>{{ __('Email') }}: <a href="mailto:{{ $r->email }}">{{ $r->email }}</a></span>@endif
     @if ($site['footer'] !== '')<p>{{ $site['footer'] }}</p>@endif
     <div>@foreach (['instagram' => 'Instagram', 'facebook' => 'Facebook', 'tiktok' => 'TikTok'] as $sk => $sl)@if (! empty($site['social'][$sk]))<a href="{{ $site['social'][$sk] }}" target="_blank" rel="noopener">{{ $sl }}</a>@endif @endforeach</div>
-    @php
-      // Wellness: opening hours in the footer, from the opening times, or else the hours appointments can be booked.
-      $fHours = ($site['template'] ?? '') === 'wellness' ? trim(SB::hoursLines($r)) : '';
-      if (($site['template'] ?? '') === 'wellness' && $fHours === '' && ($fArea = \App\Support\Leisure::enabled($r))) { [$fOpen, $fClose] = \App\Support\Leisure::hours($r, $fArea[0]); $fHours = __('Every day') . ': ' . $fOpen . '–' . $fClose; }
-    @endphp
-    @if ($fHours !== '')
-      <div class="sf-hours"><b>{{ __('Opening hours') }}</b>@foreach (preg_split('/\r?\n/', $fHours) as $fh)<span>{{ $fh }}</span>@endforeach</div>
-    @endif
     @if (in_array($site['template'] ?? '', ['cottage', 'home'], true) && ! $singleT && SB::has($r, 'stays') && ($fsu = $bookingUrl('stay')))
       @php $fTowns = SB::stayTypes($r)->get(['town'])->pluck('town')->filter()->countBy()->sortDesc()->keys()->take(8); @endphp
       <div class="sf-places"><b>{{ __('Places to stay') }}</b>@foreach ($fTowns as $ft)<a href="{{ $fsu }}?{{ http_build_query(['town' => $ft]) }}">{{ __('Cottages in :v1', ['v1' => $ft]) }}</a>@endforeach<a href="{{ $fsu }}?deals=1">{{ __('Late deals') }}</a>@if (collect($site['pages'])->contains(fn ($p) => $p['slug'] === 'journal'))<a href="{{ $btnHref('/journal') }}">{{ __('Journal') }}</a>@endif<a href="{{ route('owner.login', $r) }}" rel="nofollow">{{ __('Owner login') }}</a></div>
@@ -1374,6 +1366,14 @@ body.bp-open { overflow: hidden; }
       @if ($r->email)<a href="mailto:{{ $r->email }}">{{ $r->email }}</a>@endif
       @foreach (['instagram' => 'Instagram', 'facebook' => 'Facebook', 'tiktok' => 'TikTok'] as $sk => $sl)@if (! empty($site['social'][$sk]))<a href="{{ $site['social'][$sk] }}" target="_blank" rel="noopener">{{ $sl }}</a>@endif @endforeach
     </div>
+    @php
+      // Wellness: opening hours in the footer, from the opening times, or else the hours appointments can be booked.
+      $fHours = ($site['template'] ?? '') === 'wellness' ? trim(SB::hoursLines($r)) : '';
+      if (($site['template'] ?? '') === 'wellness' && $fHours === '' && ($fArea = \App\Support\Leisure::enabled($r))) { [$fOpen, $fClose] = \App\Support\Leisure::hours($r, $fArea[0]); $fHours = __('Every day') . ': ' . $fOpen . '–' . $fClose; }
+    @endphp
+    @if ($fHours !== '')
+      <div class="sf-hours"><b>{{ __('Opening hours') }}</b>@foreach (preg_split('/\r?\n/', $fHours) as $fh)<span>{{ $fh }}</span>@endforeach</div>
+    @endif
     @if (in_array($site['template'] ?? '', ['cottage', 'home'], true) && ! $singleT && SB::has($r, 'stays') && ($fsu = $bookingUrl('stay')))
       @php $fTowns = SB::stayTypes($r)->get(['town'])->pluck('town')->filter()->countBy()->sortDesc()->keys()->take(8); @endphp
       <div class="sf-places"><b>{{ __('Places to stay') }}</b>@foreach ($fTowns as $ft)<a href="{{ $fsu }}?{{ http_build_query(['town' => $ft]) }}">{{ __('Cottages in :v1', ['v1' => $ft]) }}</a>@endforeach<a href="{{ $fsu }}?deals=1">{{ __('Late deals') }}</a>@if (collect($site['pages'])->contains(fn ($p) => $p['slug'] === 'journal'))<a href="{{ $btnHref('/journal') }}">{{ __('Journal') }}</a>@endif<a href="{{ route('owner.login', $r) }}" rel="nofollow">{{ __('Owner login') }}</a></div>
