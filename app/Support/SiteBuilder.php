@@ -33,7 +33,7 @@ class SiteBuilder
 
     /** Section types. fields: what can be edited. needs: a feature the venue must have. */
     public const SECTIONS = [
-        'hero' => ['label' => 'Big welcome', 'fields' => ['kicker', 'heading', 'text', 'photo', 'photos', 'buttons'], 'icon' => 'star'],
+        'hero' => ['label' => 'Big welcome', 'fields' => ['kicker', 'heading', 'text', 'photo', 'photos', 'video', 'buttons'], 'icon' => 'star'],
         'about' => ['label' => 'About us', 'fields' => ['kicker', 'heading', 'text', 'photo', 'side'], 'icon' => 'heart'],
         'text' => ['label' => 'Text', 'fields' => ['kicker', 'heading', 'text'], 'icon' => 'type'],
         'menu' => ['label' => 'Menu highlights', 'fields' => ['kicker', 'heading', 'text', 'count', 'photos'], 'icon' => 'utensils'],
@@ -60,9 +60,9 @@ class SiteBuilder
         'stay' => ['label' => 'Book a stay', 'fields' => ['kicker', 'heading', 'text', 'style'], 'icon' => 'bed', 'needs' => 'stays'],
         'events' => ['label' => 'What’s on', 'fields' => ['heading', 'text'], 'icon' => 'timeline', 'needs' => 'events'],
         'order' => ['label' => 'Order online', 'fields' => ['kicker', 'heading', 'text', 'style'], 'icon' => 'bag', 'needs' => 'ordering'],
-        'vouchers' => ['label' => 'Gift vouchers', 'fields' => ['kicker', 'heading', 'text', 'style'], 'icon' => 'gift', 'needs' => 'vouchers'],
+        'vouchers' => ['label' => 'Gift vouchers', 'fields' => ['kicker', 'heading', 'text', 'style', 'video'], 'icon' => 'gift', 'needs' => 'vouchers'],
         'icons' => ['label' => 'Icon row', 'fields' => ['kicker', 'heading', 'text', 'items'], 'icon' => 'grid'],
-        'cta' => ['label' => 'Button banner', 'fields' => ['kicker', 'heading', 'text', 'label', 'link', 'photo'], 'icon' => 'flag'],
+        'cta' => ['label' => 'Button banner', 'fields' => ['kicker', 'heading', 'text', 'label', 'link', 'photo', 'video'], 'icon' => 'flag'],
     ];
 
     /** What each item of a list section holds. */
@@ -617,6 +617,7 @@ class SiteBuilder
                         'label' => $str($s['label'] ?? '', 40),
                         'link' => self::cleanLink((string) ($s['link'] ?? '')),
                         'photo' => $photo($s['photo'] ?? ''),
+                        'video' => self::ownVideo($r, (string) ($s['video'] ?? '')) ? (string) $s['video'] : '',
                         'photos' => array_values(array_filter(array_map($photo, array_slice((array) ($s['photos'] ?? []), 0, 24)))),
                         'buttons' => array_values(array_intersect(array_keys(self::BUTTONS), (array) ($s['buttons'] ?? []))),
                         'count' => max(3, min(12, (int) ($s['count'] ?? 6))),
@@ -705,6 +706,35 @@ class SiteBuilder
         // Only photos still on disk: settings can name a photo that was since removed.
         $all = array_values(array_unique(array_filter($all, fn ($p) => self::ownPhoto($r, (string) $p) && $disk->exists((string) $p))));
         return array_map(fn ($p) => ['path' => $p, 'url' => $disk->url($p)], $all);
+    }
+
+    /** The business's website films: [['video' => path, 'poster' => path], …], newest first. */
+    public static function videos(Restaurant $r): array
+    {
+        $disk = Storage::disk('public');
+        return array_values(array_filter((array) ($r->setting('site_videos') ?: []), fn ($v) => is_array($v) && ! empty($v['video']) && str_starts_with((string) $v['video'], 'site/' . $r->id . '/') && $disk->exists((string) $v['video'])));
+    }
+
+    /** One of the business's own website films. */
+    public static function ownVideo(Restaurant $r, string $path): bool
+    {
+        return $path !== '' && in_array($path, array_column(self::videos($r), 'video'), true);
+    }
+
+    /** A section's film for the page: its own, or (for the demos) one set for that kind of section; with a still to show first. */
+    public static function sectionVideo(Restaurant $r, array $s, bool $bookingPage): ?array
+    {
+        $disk = Storage::disk('public');
+        $v = null;
+        if (($s['video'] ?? '') !== '') {
+            $v = collect(self::videos($r))->firstWhere('video', $s['video']);
+        } elseif (! $bookingPage) {
+            $v = ((array) ($r->setting('section_videos') ?: []))[$s['type'] ?? ''] ?? null;
+        }
+        if (! $v || empty($v['video']) || ! $disk->exists((string) $v['video'])) {
+            return null;
+        }
+        return ['video' => $disk->url($v['video']), 'poster' => ! empty($v['poster']) && $disk->exists((string) $v['poster']) ? $disk->url($v['poster']) : null];
     }
 
     /** Room and cottage photos, when the venue has accommodation. */

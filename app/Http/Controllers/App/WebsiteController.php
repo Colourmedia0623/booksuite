@@ -21,6 +21,7 @@ class WebsiteController extends Controller
             'restaurant' => $r,
             'draft' => SiteBuilder::draft($r),
             'library' => SiteBuilder::library($r),
+            'videos' => array_map(fn ($v) => $v + ['url' => Storage::disk('public')->url($v['video']), 'posterUrl' => ! empty($v['poster']) ? Storage::disk('public')->url($v['poster']) : null], SiteBuilder::videos($r)),
             'types' => SiteBuilder::sectionTypes($r),
             'live' => SiteBuilder::live($r) !== null,
             'publishedAt' => $r->setting('site_published_at'),
@@ -95,6 +96,41 @@ class WebsiteController extends Controller
         $pics[] = $path;
         $this->put($restaurant, ['site_photos' => $pics]);
         return response()->json(['path' => $path, 'url' => Storage::disk('public')->url($path)]);
+    }
+
+    /**
+     * A film to play behind a section. The editor makes it small in the browser first (up to 20 seconds, no sound),
+     * and sends a still from it to show while it loads.
+     */
+    public function video(Request $request, Restaurant $restaurant)
+    {
+        $request->validate(['video' => 'required|file|mimetypes:video/mp4,video/webm,video/quicktime|max:40960', 'poster' => 'nullable|file|mimes:jpg,jpeg,png,webp|max:4096'],
+            ['video.mimetypes' => __('Films must be MP4, WebM or MOV.'), 'video.max' => __('That film is too big. Try a shorter clip.')]);
+        $list = SiteBuilder::videos($restaurant);
+        if (count($list) >= 12) {
+            return response()->json(['message' => __('You have 12 website films. Remove one to add another.')], 422);
+        }
+        $ext = match ($request->file('video')->getMimeType()) { 'video/webm' => 'webm', 'video/quicktime' => 'mov', default => 'mp4' };
+        $path = $request->file('video')->storeAs('site/' . $restaurant->id, 'film-' . \Illuminate\Support\Str::random(12) . '.' . $ext, 'public');
+        $poster = $request->hasFile('poster') ? $request->file('poster')->store('site/' . $restaurant->id, 'public') : null;
+        array_unshift($list, ['video' => $path, 'poster' => $poster, 'name' => mb_substr((string) $request->input('name'), 0, 80)]);
+        $this->put($restaurant, ['site_videos' => $list]);
+        return response()->json(['video' => $path, 'poster' => $poster, 'url' => Storage::disk('public')->url($path), 'posterUrl' => $poster ? Storage::disk('public')->url($poster) : null, 'name' => $list[0]['name']]);
+    }
+
+    /** Takes a website film away (not while the published website shows it). */
+    public function removeVideo(Request $request, Restaurant $restaurant)
+    {
+        $path = (string) $request->input('path');
+        $list = SiteBuilder::videos($restaurant);
+        $v = collect($list)->firstWhere('video', $path);
+        abort_unless($v, 404);
+        if (str_contains(json_encode($restaurant->setting('site_live') ?? []), json_encode($path))) {
+            return response()->json(['message' => __('That film is on your published website. Take it out of the page and publish first.')], 422);
+        }
+        Storage::disk('public')->delete(array_filter([$v['video'], $v['poster'] ?? null]));
+        $this->put($restaurant, ['site_videos' => array_values(array_filter($list, fn ($x) => $x['video'] !== $path))]);
+        return response()->json(['ok' => true]);
     }
 
     /** Takes a website photo away, from the library and from any section using it. */

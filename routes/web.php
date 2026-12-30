@@ -715,6 +715,8 @@ Route::middleware('auth')->group(function () {
                 Route::post('/unpublish', [\App\Http\Controllers\App\WebsiteController::class, 'unpublish'])->name('.unpublish');
                 Route::post('/photo', [\App\Http\Controllers\App\WebsiteController::class, 'photo'])->middleware('throttle:60,10,0c7d9e31')->name('.photo');
                 Route::post('/photo/remove', [\App\Http\Controllers\App\WebsiteController::class, 'removePhoto'])->name('.photo.remove');
+                Route::post('/video', [\App\Http\Controllers\App\WebsiteController::class, 'video'])->middleware('throttle:20,10,7f3a9c41')->name('.video');
+                Route::post('/video/remove', [\App\Http\Controllers\App\WebsiteController::class, 'removeVideo'])->name('.video.remove');
                 Route::post('/address', [\App\Http\Controllers\App\WebsiteController::class, 'address'])->name('.address');
                 Route::post('/domain', [\App\Http\Controllers\App\WebsiteController::class, 'domain'])->middleware('throttle:20,10,a4f1c9d2')->name('.domain');
                 Route::post('/domain/check', [\App\Http\Controllers\App\WebsiteController::class, 'checkDomain'])->middleware('throttle:30,10,6e2b8f17')->name('.domain.check');

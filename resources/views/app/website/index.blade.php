@@ -17,7 +17,7 @@
     'saveFail' => __('That didn’t save. Check your connection and try again.'), 'uploading' => __('Uploading…'), 'linkPage' => __('Opens'),
     'ownPage' => __('A page you build'), 'pageTitle' => __('Name in the menu'), 'webAddress' => __('Web address'), 'close' => __('Close'),
     'useBrand' => __('Template colour'), 'removePhoto' => __('Delete photo'), 'confirmPhoto' => __('Delete this photo from your website photos?'),
-    'published' => __('Published'), 'items' => __('Items'), 'addItem' => __('Add an item'), 'icon' => __('Icon'), 'title' => __('Title'), 'itemText' => __('Words'),
+    'published' => __('Published'), 'items' => __('Items'), 'addItem' => __('Add an item'), 'film' => __('Film behind the words'), 'filmAdd' => __('Add a film'), 'filmNone' => __('No film: the photo shows'), 'filmHint' => __('A short, quiet clip works best. We make it small before it uploads (up to 20 seconds, no sound), and show a still while it loads.'), 'filmShrink' => __('Making it smaller…'), 'filmSend' => __('Uploading…'), 'filmBad' => __('That film can’t be read here. Try an MP4.'), 'filmBig' => __('That film is too big to send as it is. Try a shorter clip, or another browser such as Chrome.'), 'filmDel' => __('Delete this film from your website films?'), 'filmRemove' => __('Delete film'), 'icon' => __('Icon'), 'title' => __('Title'), 'itemText' => __('Words'),
     'name' => __('Name'), 'quote' => __('What they said'), 'quoteHint' => __('Use real words from guests, with their permission.'), 'layoutGrid' => __('Grid'), 'layoutStrip' => __('Strip, edge to edge'),
     'layout' => __('Layout'), 'slides' => __('More photos (a slideshow)'), 'drag' => __('Drag to move'), 'dropHere' => __('Drop here'), 'paletteHint' => __('Drag a section into the page, or click to add it at the end.'),
     'confirmLayout' => __('Replace the sections on your home page with this template’s layout? Your other pages stay as they are.'), 'sigPhoto' => __('Signature image (optional)'), 'sigName' => __('Name, written as a signature'), 'otherUrl' => __('Another web address…'), 'pagesGroup' => __('Your pages'), 'bsGroup' => __('BookSuite pages'),
@@ -245,7 +245,8 @@
 (function () {
   var site = @json($draft), types = @json($types), L = @json($L), btnNames = @json($buttons), itemDefs = @json(SB::ITEMS), iconNames = @json(collect(SB::ICONS)->map(fn ($i) => __($i[0]))), styles = @json(collect(SB::STYLES)->map(fn ($o) => collect($o)->map(fn ($l) => __($l))));
   var lib = @json($library), pickedOwn = @json(array_values((array) $r->setting('site_photos')));
-  var urls = { layout: @json(route('app.website.layout', $r)), save: @json(route('app.website.save', $r)), photo: @json(route('app.website.photo', $r)), delPhoto: @json(route('app.website.photo.remove', $r)) };
+  var urls = { layout: @json(route('app.website.layout', $r)), save: @json(route('app.website.save', $r)), photo: @json(route('app.website.photo', $r)), delPhoto: @json(route('app.website.photo.remove', $r)), video: @json(route('app.website.video', $r)), delVideo: @json(route('app.website.video.remove', $r)) };
+  var films = @json($videos);
   var csrf = document.querySelector('meta[name="csrf-token"]') ? document.querySelector('meta[name="csrf-token"]').content : document.querySelector('#wb-prev-form [name=_token]').value;
   var cur = 0, open = null, dirty = false, timer = null;
   var $ = function (s, el) { return (el || document).querySelector(s); }, $$ = function (s, el) { return Array.prototype.slice.call((el || document).querySelectorAll(s)); };
@@ -508,6 +509,7 @@
         return h('div', { class: 'field' }, [h('span', { text: s.type === 'sign' ? L.sigPhoto : L.photo }), h('div', { class: 'wb-thumbs' }, u ? [h('span', {}, [h('img', { src: u, alt: '' }), h('button', { type: 'button', 'aria-label': L.remove, onclick: function () { s.photo = ''; renderPage(); changed(true); } }, ['×'])])] : [h('small', { class: 'muted', text: L.none })]),
           h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onclick: function () { pick(false, s.photo ? [s.photo] : [], function (paths) { s.photo = paths[0] || ''; renderPage(); changed(true); }); } }, [L.choose])]);
       }
+      case 'video': return filmField(s);
       case 'layout': return h('label', { class: 'field' }, [h('span', { text: L.layout }), h('select', { onchange: function () { s.layout = this.value; changed(true); } }, [h('option', { value: 'grid', selected: s.layout !== 'strip' || null, text: L.layoutGrid }), h('option', { value: 'strip', selected: s.layout === 'strip' || null, text: L.layoutStrip })])]);
       case 'items': return itemsField(s);
       case 'style': { var o = styles[s.type] || {}; return h('label', { class: 'field' }, [h('span', { text: L.layout }), h('select', { onchange: function () { s.style = this.value; changed(true); } }, Object.keys(o).map(function (k) { return h('option', { value: k, selected: s.style === k || null, text: o[k] }); }))]); }
@@ -535,6 +537,76 @@
       }
     }
     return document.createTextNode('');
+  }
+
+  /* A film behind a section: choose one of the business's films, or add one (made small in the browser first). */
+  function filmField(s) {
+    var cur = films.filter(function (x) { return x.video === s.video; })[0];
+    var st = h('small', { class: 'muted' }), inp = h('input', { type: 'file', accept: 'video/mp4,video/webm,video/quicktime,.mov', style: 'display:none' });
+    var sel = h('select', { onchange: function () { s.video = this.value; renderPage(); changed(true); } }, [h('option', { value: '', text: L.filmNone })].concat(
+      films.map(function (x, i) { return h('option', { value: x.video, selected: s.video === x.video || null, text: x.name || (L.film + ' ' + (films.length - i)) }); })));
+    inp.addEventListener('change', function () {
+      var f = this.files[0]; if (!f) return; inp.value = '';
+      st.textContent = L.filmShrink;
+      shrinkFilm(f, function (pc) { st.textContent = L.filmShrink + ' ' + pc + '%'; }).catch(function (e) {
+        if (f.size > 40 * 1024 * 1024) throw L.filmBig;
+        return { blob: f, poster: null, ext: (f.name.split('.').pop() || 'mp4').toLowerCase() };
+      }).then(function (out) {
+        st.textContent = L.filmSend;
+        var fd = new FormData(); fd.append('video', out.blob, 'film.' + out.ext); if (out.poster) fd.append('poster', out.poster, 'still.jpg');
+        fd.append('name', f.name.replace(/\.[^.]+$/, '')); fd.append('_token', csrf);
+        return fetch(urls.video, { method: 'POST', body: fd, headers: { 'Accept': 'application/json' }, credentials: 'same-origin' }).then(function (r) { return r.json().then(function (j) { if (!r.ok) throw (j.message || (j.errors && j.errors.video && j.errors.video[0]) || L.saveFail); return j; }); });
+      }).then(function (j) {
+        films.unshift({ video: j.video, poster: j.poster, url: j.url, posterUrl: j.posterUrl, name: j.name }); s.video = j.video; renderPage(); changed(true);
+      }).catch(function (e) { st.textContent = typeof e === 'string' ? e : L.filmBad; });
+    });
+    return h('div', { class: 'field' }, [h('span', { text: L.film }),
+      cur && cur.posterUrl ? h('div', { class: 'wb-thumbs' }, [h('span', {}, [h('img', { src: cur.posterUrl, alt: '' })])]) : null,
+      sel,
+      h('div', { class: 'row', style: 'gap:8px;align-items:center;margin-top:6px;flex-wrap:wrap' }, [
+        h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onclick: function () { inp.click(); } }, [L.filmAdd]),
+        cur ? h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onclick: function () { delFilm(cur.video); } }, [L.filmRemove]) : null, inp]),
+      st, h('small', { class: 'muted', text: L.filmHint })]);
+  }
+  function delFilm(path) {
+    if (!confirm(L.filmDel)) return;
+    var fd = new FormData(); fd.append('path', path); fd.append('_token', csrf);
+    fetch(urls.delVideo, { method: 'POST', body: fd, headers: { 'Accept': 'application/json' }, credentials: 'same-origin' })
+      .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw j; return j; }); })
+      .then(function () { films = films.filter(function (x) { return x.video !== path; }); site.pages.forEach(function (pg) { pg.sections.forEach(function (x) { if (x.video === path) x.video = ''; }); }); renderPage(); changed(true); })
+      .catch(function (j) { alert((j && j.message) || L.saveFail); });
+  }
+  /* Plays the film into a small canvas and records it again: at most 20 seconds, 960 wide, no sound, about 1.4 Mbit/s. */
+  function shrinkFilm(file, prog) {
+    return new Promise(function (resolve, reject) {
+      var kinds = ['video/mp4;codecs=avc1.42E01F', 'video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
+      var mime = window.MediaRecorder ? kinds.filter(function (t) { try { return MediaRecorder.isTypeSupported(t); } catch (e) { return false; } })[0] : null;
+      var c = document.createElement('canvas');
+      if (!mime || !c.captureStream) { reject('nocodec'); return; }
+      var v = document.createElement('video'); v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = URL.createObjectURL(file);
+      v.onerror = function () { reject('unreadable'); };
+      v.onloadedmetadata = function () {
+        var W = Math.min(960, v.videoWidth || 960), H = Math.round(W * (v.videoHeight || 540) / (v.videoWidth || 960) / 2) * 2;
+        c.width = W; c.height = H; var g = c.getContext('2d');
+        var rec = new MediaRecorder(c.captureStream(24), { mimeType: mime, videoBitsPerSecond: 1400000 }), parts = [], dur = Math.min(20, v.duration || 20), poster = null, stopped = false;
+        rec.ondataavailable = function (e) { if (e.data && e.data.size) parts.push(e.data); };
+        rec.onstop = function () {
+          URL.revokeObjectURL(v.src);
+          var done = function () { resolve({ blob: new Blob(parts, { type: mime.split(';')[0] }), poster: poster, ext: mime.indexOf('mp4') >= 0 ? 'mp4' : 'webm' }); };
+          if (poster) done(); else c.toBlob(function (b) { poster = b; done(); }, 'image/jpeg', .78);
+        };
+        var draw = function () {
+          if (stopped) return;
+          g.drawImage(v, 0, 0, W, H);
+          if (!poster && v.currentTime > Math.min(1.5, dur / 3)) { poster = 'pending'; c.toBlob(function (b) { poster = b; }, 'image/jpeg', .78); }
+          prog(Math.min(99, Math.round(v.currentTime / dur * 100)));
+          if (v.currentTime >= dur || v.ended) { stopped = true; v.pause(); if (poster === 'pending') poster = null; rec.stop(); return; }
+          requestAnimationFrame(draw);
+        };
+        v.onplaying = function () { if (rec.state === 'inactive') { rec.start(1000); draw(); } };
+        v.play().catch(function () { reject('noplay'); });
+      };
+    });
   }
 
   /* Photo picker */

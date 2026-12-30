@@ -421,7 +421,8 @@ p { margin: 0 0 1em; }
 .t-suite .btn, .upper .btn { text-transform: uppercase; letter-spacing: .14em; font-size: 12px; padding: 14px 28px; }
 .t-suite h2 { font-weight: 400; }
 .vidbg { position: relative; overflow: hidden; color: #fff; background: #1d2a21; }
-.vidbg .vbg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.vidbg .vbg, .hero-photo > .vbg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.banner.vidbg::after { z-index: 0; }
 .vidbg::after { content: ""; position: absolute; inset: 0; background: rgba(0, 0, 0, .45); }
 .vidbg > .wrap { position: relative; z-index: 1; }
 .vidbg h2, .vidbg p, .vidbg .kicker { color: #fff; }
@@ -661,7 +662,10 @@ body.bp-open { overflow: hidden; }
       </section>
       @else
       <section class="hero hero-{{ $hs }}" id="{{ $s['id'] }}">
-        @if ($hs === 'photo')
+        @php $hVid = $hs === 'photo' ? SB::sectionVideo($r, $s, ! empty($page['booking'])) : null; @endphp
+        @if ($hVid)
+          @include('site.partials.nvideo', ['film' => ['video' => $hVid['video'], 'poster' => $hVid['poster'] ?? $hp], 'now' => true])
+        @elseif ($hs === 'photo')
           @php $slides = array_values(array_unique(array_filter(array_merge($s['photo'] ? [$s['photo']] : [], $s['photos'] ?? [])))); @endphp
           @if (count($slides) > 1)@foreach ($slides as $si => $sp)<img class="slide{{ $si ? '' : ' on' }}" src="{{ SB::photoUrl($sp) }}" alt="" @if ($si) loading="lazy" @else fetchpriority="high" @endif>@endforeach
             <button type="button" class="hs-arrow hs-prev" data-hs="-1" aria-label="{{ __('Previous photo') }}">‹</button><button type="button" class="hs-arrow hs-next" data-hs="1" aria-label="{{ __('Next photo') }}">›</button>
@@ -921,14 +925,9 @@ body.bp-open { overflow: hidden; }
       @if (in_array($s['style'] ?? 'row', ['row', 'embed'], true) && ($vu = SB::target($r, 'vouchers')))
       @php $vu = $bookingUrl('vouchers') ?? $bsUrl($vu); $vAll = ($s['style'] ?? 'row') === 'embed'; @endphp
       @php $vAmounts = $r->voucherAmounts(); $vExp = $r->voucherExperiences(); @endphp
-      @php
-        // A film behind the section on the site's own pages (not the vouchers page itself), when the business has one.
-        $vVid = empty($page['booking']) ? ((array) ($r->setting('section_videos') ?: []))['vouchers'] ?? null : null;
-        $vDisk = \Illuminate\Support\Facades\Storage::disk('public');
-        $vVid = $vVid && ! empty($vVid['video']) && $vDisk->exists($vVid['video']) ? $vVid : null;
-      @endphp
+      @php $vVid = SB::sectionVideo($r, $s, ! empty($page['booking'])); @endphp
       <section class="sec{{ $cls }}{{ $vVid ? ' vidbg' : '' }}" id="{{ $s['id'] }}">
-        @if ($vVid)<video class="vbg" muted loop playsinline preload="none" aria-hidden="true" @if (! empty($vVid['poster'])) poster="{{ $vDisk->url($vVid['poster']) }}" @endif data-src="{{ $vDisk->url($vVid['video']) }}"></video>@endif
+        @if ($vVid)@include('site.partials.nvideo', ['film' => $vVid])@endif
         <div class="wrap vrow">
         <div>{!! $kick($s) !!}@if ($s['heading'] !== '')<h2>{{ $s['heading'] }}</h2>@endif @if ($s['text'] !== ''){!! $para($s['text']) !!}@endif</div>
         <div class="vchips">
@@ -938,20 +937,7 @@ body.bp-open { overflow: hidden; }
           @if (! $vExp && ! $vAmounts && ! $r->setting('voucher_custom'))<a class="btn" href="{{ $vu }}">{{ __('Buy a gift voucher') }}</a>@endif
         </div>
       </div></section>
-      @if ($vVid)
-        @once
-        <script>
-        (function () {
-          // The film starts loading only as the section comes into view, and not at all for people who'd rather not have motion.
-          var still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-          document.querySelectorAll('video.vbg[data-src]').forEach(function (v) {
-            if (still || !('IntersectionObserver' in window)) return;
-            new IntersectionObserver(function (es, o) { es.forEach(function (e) { if (e.isIntersecting) { v.src = v.dataset.src; v.removeAttribute('data-src'); v.play().catch(function () {}); o.disconnect(); } }); }, { rootMargin: '300px' }).observe(v);
-          });
-        })();
-        </script>
-        @endonce
-      @endif
+
       @break
       @endif
     @case('order')
@@ -1071,7 +1057,8 @@ body.bp-open { overflow: hidden; }
       @endif
       @break
     @case('cta')
-      <section class="sec banner{{ $photo ? ' photo' : '' }}" id="{{ $s['id'] }}">@if ($photo)<img src="{{ $photo }}" alt="" loading="lazy">@endif<div class="wrap">
+      @php $cVid = SB::sectionVideo($r, $s, ! empty($page['booking'])); @endphp
+      <section class="sec banner{{ $photo || $cVid ? ' photo' : '' }}{{ $cVid ? ' vidbg' : '' }}" id="{{ $s['id'] }}">@if ($cVid)@include('site.partials.nvideo', ['film' => ['video' => $cVid['video'], 'poster' => $cVid['poster'] ?? $photo]])@elseif ($photo)<img src="{{ $photo }}" alt="" loading="lazy">@endif<div class="wrap">
         {!! $kick($s) !!}
         @if ($s['heading'] !== '')<h2>{{ $s['heading'] }}</h2>@endif
         @if ($s['text'] !== '')<div class="lead">{!! $para($s['text']) !!}</div>@endif
