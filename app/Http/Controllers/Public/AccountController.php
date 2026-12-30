@@ -32,7 +32,8 @@ class AccountController extends Controller
 
     public static function accountsOn(Restaurant $r): bool
     {
-        return $r->allows('members') || $r->allows('loyalty') || \App\Models\Shop::where('restaurant_id', $r->id)->where('visible', true)->exists();
+        // Guests who stay (cottages, rooms) get an account too: their bookings, payments in stages and invoices.
+        return $r->allows('members') || $r->allows('loyalty') || $r->allows('stays') || \App\Models\Shop::where('restaurant_id', $r->id)->where('visible', true)->exists();
     }
 
     /** The guest signed in to this business's account, if any (for filling in the checkout). */
