@@ -13,7 +13,7 @@
 <section class="s2-hero">
   <h1 class="s2-kicker" data-rv>{{ __('Online booking system for guest houses, cottages, cafés, salons and takeaways') }}</h1>
   <p class="s2-display s2-hero-h" data-rv>{{ __('Every booking.') }}<br><em>{{ __('One suite.') }}</em></p>
-  <p class="s2-hero-p" data-rv>{{ __('Room bookings for guest houses, B&Bs and holiday cottages. Table bookings for cafés, pubs and restaurants. Appointments for hairdressers and beauty salons. Online ordering for takeaways, delis and farm shops. All with your own website, guest marketing and no booking fees.') }}</p>
+  <p class="s2-hero-p" data-rv>{{ __('Room bookings for guest houses, B&Bs and holiday cottages. Table bookings for cafés, pubs and restaurants. Appointments for hairdressers and beauty salons. Online ordering for takeaways, delis and farm shops. All with your own website, guest marketing and no booking fees, in your language and your currency.') }}</p>
   <div class="s2-hero-btns" data-rv><a class="s2-pill s2-pill-light" href="{{ $site }}/contact">{{ __('Book a demo') }}</a><a class="s2-pill s2-pill-line" href="#modules">{{ __('See the modules') }}</a><a class="s2-pill s2-pill-line" href="{{ $site }}/demos">{{ __('Live demos') }}</a></div>
 </section>
 
@@ -167,6 +167,23 @@
   </div>
 </section>
 
+<section class="s2-world" id="languages-and-currencies">
+  <div class="s2-wrap s2-world-in">
+    <div>
+      <span class="s2-label" data-rv>{{ __('Multi-language and multi-currency') }}</span>
+      <h2 class="s2-display" data-rv>{{ __('Your language.') }}<br><em>{{ __('Your currency.') }}</em></h2>
+      <p class="s2-world-p" data-rv>{{ __('Guests see your booking pages, website and emails in their own language, picked from their browser or chosen on the page. Your team can use BookSuite in theirs. Prices, payments, dates, times and tax follow your country, so a group can run a guest house in pounds and a café in euros from one account.') }}</p>
+    </div>
+    <div class="s2-world-lists">
+      <div data-rv><h3>{{ __(':v1 languages', ['v1' => count(\App\Support\Langs::ALL)]) }}</h3>
+        <ul class="s2-chips">@foreach (\App\Support\Langs::ALL as $code => [$en, $own])<li lang="{{ $code }}">{{ $own }}</li>@endforeach</ul></div>
+      <div data-rv><h3>{{ __(':v1 currencies', ['v1' => count(\App\Support\Region::CURRENCIES)]) }}</h3>
+        <ul class="s2-chips">@foreach (\App\Support\Region::CURRENCIES as $code => [$sym, $name])<li title="{{ __($name) }}"><b>{{ $sym }}</b> {{ $code }}</li>@endforeach</ul></div>
+      <p class="s2-world-note" data-rv>{{ __('VAT, TVA, IVA, GST and sales tax, local date and time formats, phone codes and postcodes are set for each country. You can change any wording on your own pages too.') }}</p>
+    </div>
+  </div>
+</section>
+
 @include('public.site.socials')
 
 <section class="s2-facts s2-light">
@@ -209,6 +226,7 @@
         [__('Can guests book on my own website?'), __('Yes. Use a BookSuite website template with booking built in, or add your booking pages to the website you already have with one line of code. You can also link them from Google, Instagram and Facebook.')],
         [__('Does it work for a guest house or holiday cottages?'), __('Yes. Guests choose dates and see real availability and prices for each room or cottage, then pay a deposit or in full. Changeover days, minimum stays, extras and seasonal prices are all set by you.')],
         [__('Can hairdressers and salons take appointments online?'), __('Yes. Clients choose a service, a stylist and a time that is free, and get a confirmation by email. You see every appointment in one diary, and can sell products and gift vouchers as well.')],
+        [__('Does BookSuite work in other languages and currencies?'), __('Yes. Guest pages, websites and emails are available in English, French, Spanish, German, Italian, Dutch and Polish, and each business can take payments in its own currency, including pounds, euros, US, Canadian, Australian and New Zealand dollars, Swiss francs, Scandinavian kroner and Polish złoty. Dates, times and tax follow your country.')],
         [__('Can a takeaway or café take orders online?'), __('Yes. Customers order for collection or delivery from your menu, with options such as sizes and extras, choose a time, and pay online or when they collect.')],
       ];
     @endphp
