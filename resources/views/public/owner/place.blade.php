@@ -50,6 +50,20 @@
     </div>
   </section>
 
+  <section class="op-card" id="jobs">
+    <h2>Jobs and repairs</h2>
+    <p class="muted" style="margin-top:0">Spotted something that needs doing? Tell {{ $r->name }} here, and follow it until it’s done.</p>
+    @foreach ($jobs as $j)
+      <div class="op-row"><span><b>{{ $j->title }}</b> · {{ \App\Models\StayJob::URGENCY[$j->urgency] ?? '' }}@if ($j->reply)<br><small class="muted">{{ $r->name }}: {{ $j->reply }}</small>@endif</span><span class="op-pill {{ $j->status === 'done' ? '' : 'off' }}">{{ \App\Models\StayJob::STATUS[$j->status] ?? $j->status }}</span></div>
+    @endforeach
+    <form method="post" action="{{ route('owner.job', [$o->token, $t->id]) }}" class="op-grid" style="margin-top:12px">@csrf
+      <label class="field op-wide"><span>What needs doing</span><input name="title" maxlength="120" required placeholder="e.g. The shower is dripping"></label>
+      <label class="field op-wide"><span>Details <small class="muted">(optional)</small></span><textarea name="body" rows="2" maxlength="3000"></textarea></label>
+      <label class="field"><span>How soon</span><select name="urgency">@foreach (\App\Models\StayJob::URGENCY as $k => $l)<option value="{{ $k }}" @selected($k === 'soon')>{{ $l }}</option>@endforeach</select></label>
+      <div style="align-self:end"><button class="btn">Report it</button></div>
+    </form>
+  </section>
+
   @if ($o->can_block)
   <section class="op-card" id="add">
     <h2>Add a booking</h2>

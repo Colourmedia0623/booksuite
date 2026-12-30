@@ -98,6 +98,7 @@ Pub a five-minute walk') }}">{{ old('highlights', implode("\n", (array) $t->high
   <label class="field"><span>{{ __('House rules') }}</span><textarea name="house_rules" rows="3" maxlength="2000">{{ old('house_rules', $t->house_rules) }}</textarea></label>
   <h3 style="margin:22px 0 6px">{{ __('For guests who’ve booked') }}</h3>
   <p class="muted" style="margin:0 0 10px">{{ __('Shown in the guest’s account. Arrival details appear a few days before they arrive (set how many in Settings); the house guide shows once they’ve booked.') }}</p>
+  <label class="switch" style="margin-bottom:10px"><input type="checkbox" name="key_safe" value="1" @checked(old('key_safe', $t->key_safe))> {{ __('Key safe: give each booking its own code (shown in the guest’s arrival details and on the changeovers list, so it can be set before they arrive)') }}</label>
   <label class="field"><span>{{ __('Arrival details') }} <small class="muted">{{ __('(directions, parking, key safe code, wifi name and password, bins)') }}</small></span><textarea name="arrival_info" rows="5" maxlength="3000" placeholder="{{ __('Directions: …
 Parking: two cars on the drive
 Key safe: by the back door, code 1234

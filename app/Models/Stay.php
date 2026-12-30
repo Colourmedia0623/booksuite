@@ -18,7 +18,7 @@ class Stay extends Model
 
     protected function casts(): array
     {
-        return ['arrival' => 'immutable_date', 'departure' => 'immutable_date', 'balance_due_on' => 'immutable_date', 'balance_reminded_at' => 'datetime', 'extras' => 'array', 'nights' => 'array', 'special' => 'array',
+        return ['arrival' => 'immutable_date', 'departure' => 'immutable_date', 'agreed_at' => 'datetime', 'balance_due_on' => 'immutable_date', 'balance_reminded_at' => 'datetime', 'extras' => 'array', 'nights' => 'array', 'special' => 'array',
             'hold_until' => 'datetime', 'checked_in_at' => 'datetime', 'checked_out_at' => 'datetime', 'reminded_at' => 'datetime', 'cancelled_at' => 'datetime'];
     }
 
@@ -54,6 +54,19 @@ class Stay extends Model
 
     public function nightCount(): int { return (int) $this->arrival->diffInDays($this->departure); }
     public function guests(): int { return $this->adults + $this->children; }
+    /** The key safe code for this booking, made when first needed (places with a key safe only). */
+    public function keyCode(): ?string
+    {
+        if (! $this->type?->key_safe) {
+            return null;
+        }
+        if (! $this->key_code && $this->exists) {
+            $this->key_code = (string) random_int(1000, 9999);
+            $this->saveQuietly();
+        }
+        return $this->key_code;
+    }
+
     public function holds(): bool { return in_array($this->status, self::HOLDING, true); }
 
     /** Room and extras, plus anything added to the bill since (bar, dinner…). */

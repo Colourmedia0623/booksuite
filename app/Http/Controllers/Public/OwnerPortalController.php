@@ -120,7 +120,8 @@ class OwnerPortalController extends Controller
         $yf = $today->startOfMonth();
         $grid = \App\Http\Controllers\App\LetsMoneyController::yearGrid(collect([$t]), $yf, $yf->addMonths(12));
         $pct = $o->commission();
-        return response()->view('public.owner.place', ['o' => $o, 'r' => $r, 't' => $t, 'stays' => $stays, 'blocks' => $blocks, 'today' => $today, 'grid' => $grid, 'yf' => $yf, 'at' => self::staysAt(collect([$t]), $yf, $yf->addMonths(12)),
+        $jobs = \App\Models\StayJob::where('stay_type_id', $t->id)->where(fn ($q) => $q->where('status', '!=', 'done')->orWhere('done_at', '>', now()->subDays(60)))->latest()->limit(20)->get();
+        return response()->view('public.owner.place', ['jobs' => $jobs, 'o' => $o, 'r' => $r, 't' => $t, 'stays' => $stays, 'blocks' => $blocks, 'today' => $today, 'grid' => $grid, 'yf' => $yf, 'at' => self::staysAt(collect([$t]), $yf, $yf->addMonths(12)),
             'stats' => ['bookings' => $year->count(), 'nights' => $year->sum(fn ($x) => $x->nightCount()),
                 'earned' => $past->sum(fn ($x) => (int) $x->room_pence - (int) ($x->commission_pence ?? round($x->room_pence * $pct / 100))),
                 'coming' => $stays->sum(fn ($x) => (int) $x->room_pence - (int) ($x->commission_pence ?? round($x->room_pence * $pct / 100)))]])->header('X-Robots-Tag', 'noindex');
@@ -200,6 +201,22 @@ class OwnerPortalController extends Controller
             app(\App\Services\Notifier::class)->mail($r->email, 'Owner booking: ' . $t->name . ', ' . $s->dates(), 'mail.stay', ['s' => $s->fresh(['type', 'unit']), 'r' => $r, 'kind' => 'venue'], $s->email);
         }
         return redirect()->route('owner.place', [$o->token, $t->id])->with('ok', 'Booked: ' . $t->name . ' for ' . $s->name . ', ' . $s->dates() . '.' . ($d['paying'] === 'guest' ? ' We’ve emailed them the booking and how to pay.' : ''));
+    }
+
+    /** The owner reports a job at their property (a repair, something to check). */
+    public function job(Request $request, string $token, int $type)
+    {
+        $o = $this->owner($token);
+        $t = $o->types()->findOrFail($type);
+        $d = $request->validate(['title' => 'required|string|max:120', 'body' => 'nullable|string|max:3000', 'urgency' => 'required|in:now,soon,when']);
+        $j = new \App\Models\StayJob(['stay_type_id' => $t->id, 'stay_owner_id' => $o->id, 'title' => $d['title'], 'body' => $d['body'] ?? null, 'urgency' => $d['urgency']]);
+        $j->restaurant_id = $o->restaurant_id;
+        $j->save();
+        $r = $o->restaurant;
+        if ($r->email) {
+            app(\App\Services\Notifier::class)->mail($r->email, 'Job reported at ' . $t->name . ': ' . $d['title'], 'mail.lets-job', ['r' => $r, 'j' => $j->load('type', 'owner')], $o->email);
+        }
+        return redirect()->to(route('owner.place', [$o->token, $t->id]) . '#jobs')->with('ok', 'Thanks — ' . $r->name . ' has the job and will keep you posted here.');
     }
 
     /** Block dates for the owner's own use or maintenance. */

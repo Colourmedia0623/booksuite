@@ -80,13 +80,13 @@
     $scLive = $scSample || ($sc->holds() && $sc->departure->gte($scToday));
     $scAddX = ($scLive && ($scSample || $sc->arrival->gt($scToday->addDays(1)))) ? $r->stayExtras()->where('active', true)->where('price_pence', '>', 0)->orderBy('sort')->orderBy('id')->get()->filter(fn ($x) => $x->fits($scT))->values() : collect();
   @endphp
-  @if ($scLive && ($scT?->arrival_info || $scT?->guide || $sc->damage_pence || $scAddX->isNotEmpty()))
+  @if ($scLive && ($scT?->arrival_info || $scT?->guide || $sc->damage_pence || $scAddX->isNotEmpty() || $r->setting('lets_agreement')))
   <div class="sc-more">
     @if ($scT?->arrival_info)
       <details class="sc-d" @if ($scShowArr && ! $scSample && $sc->arrival->lte($scToday->addDays(2))) open @endif>
         <summary>{{ __('Arrival details') }}@unless ($scShowArr)<small>{{ __('Ready on :v1', ['v1' => $sc->arrival->subDays($scArrDays)->translatedFormat('j M')]) }}</small>@endunless</summary>
         @if ($scShowArr)
-          <div class="sc-body">{!! nl2br(e($scT->arrival_info)) !!}@if ($scT->check_in || $r->setting('stay_check_in'))<p class="sc-small">{{ __('Check-in from :v1 · check-out by :v2', ['v1' => $scT->check_in ?: $r->setting('stay_check_in'), 'v2' => $scT->check_out ?: $r->setting('stay_check_out')]) }}</p>@endif
+          <div class="sc-body">@if (! $scSample && ($kc = $sc->keyCode()))<p class="sc-key">{{ __('Your key safe code') }} <b>{{ $kc }}</b></p>@elseif ($scSample && $scT->key_safe)<p class="sc-key">{{ __('Your key safe code') }} <b>4821</b></p>@endif{!! nl2br(e($scT->arrival_info)) !!}@if ($scT->check_in || $r->setting('stay_check_in'))<p class="sc-small">{{ __('Check-in from :v1 · check-out by :v2', ['v1' => $scT->check_in ?: $r->setting('stay_check_in'), 'v2' => $scT->check_out ?: $r->setting('stay_check_out')]) }}</p>@endif
             @if ($scT->lat && $scT->lng)<p><a href="https://www.google.com/maps/dir/?api=1&destination={{ rawurlencode($scT->lat . ',' . $scT->lng) }}" target="_blank" rel="noopener">{{ __('Directions in Google Maps') }}</a></p>@endif</div>
         @else
           <p class="sc-small">{{ __('Directions, parking, the key and wifi show here :v1 days before you arrive.', ['v1' => $scArrDays]) }}</p>
@@ -110,6 +110,17 @@
             </form>
           @endforeach
           <p class="sc-small">{{ __('Added to your bill: pay for it with the balance.') }}</p>
+        </div>
+      </details>
+    @endif
+    @if ($r->setting('lets_agreement'))
+      <details class="sc-d" @if (! $sc->agreed_at && ! $scSample) open @endif><summary>{{ __('Rental agreement') }}<small>{{ $sc->agreed_at ? __('Agreed :v1', ['v1' => $sc->agreed_at->translatedFormat('j M Y')]) : __('Please read and agree') }}</small></summary>
+        <div class="sc-body"><div class="sc-agree">{!! nl2br(e($r->setting('lets_agreement'))) !!}</div>
+          @if ($sc->agreed_at)<p class="sc-small">{{ __('Agreed by :v1 on :v2.', ['v1' => $sc->agreed_name, 'v2' => $sc->agreed_at->translatedFormat('j F Y, H:i')]) }}</p>
+          @else<form method="post" action="{{ $scSample ? '#' : $acPost }}" class="sc-agreeform" @if ($scSample) onsubmit="return false" @endif>@csrf<input type="hidden" name="acc" value="stay_agree"><input type="hidden" name="stay" value="{{ $sc->id }}">
+            <label class="sc-tick"><input type="checkbox" name="agree" value="1" required> {{ __('I’ve read the agreement and agree to it for everyone in my booking.') }}</label>
+            <label><span>{{ __('Your full name') }}</span><input name="agreed_name" required maxlength="120" value="{{ $sc->name }}"></label>
+            <button class="btn" type="submit" @disabled($scSample)>{{ __('Agree') }}</button></form>@endif
         </div>
       </details>
     @endif
@@ -173,6 +184,11 @@
 .sc-x span { display: grid; } .sc-x small { color: var(--muted); }
 .sc-x select { padding: 6px; }
 .sc-dmg { margin: 10px 0 0; }
+.sc-key { background: var(--surface); padding: 10px 14px; margin: 0 0 12px !important; } .sc-key b { font-size: 20px; letter-spacing: .2em; margin-left: 8px; }
+.sc-agree { max-height: 220px; overflow: auto; border: 1px solid var(--line, #e3e1dc); padding: 12px 14px; font-size: 13.5px; background: var(--bg, #fff); margin-bottom: 12px; }
+.sc-agreeform { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: end; }
+.sc-agreeform .sc-tick { grid-column: 1 / -1; display: flex; gap: 8px; align-items: flex-start; font-size: 14px; }
+.sc-agreeform label > span { display: block; font-size: 12px; color: var(--muted); } .sc-agreeform input[name=agreed_name] { width: 100%; padding: 10px; border: 1px solid var(--line, #d8d5cf); font: inherit; }
 .sc-links { display: flex; flex-wrap: wrap; gap: 8px 22px; padding: 14px 24px; border-top: 1px solid var(--line, #e3e1dc); font-size: 14px; }
 .sc-links a { color: var(--accent); }
 .sc-links > span { color: var(--muted); text-decoration: underline; }

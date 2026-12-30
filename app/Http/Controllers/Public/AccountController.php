@@ -266,6 +266,20 @@ class AccountController extends Controller
         if (! $this->me($request, $r)) {
             return redirect()->to($back);
         }
+        // Agreeing to the rental agreement for a booked stay.
+        if ($act === 'stay_agree') {
+            $g = $this->me($request, $r);
+            $d = $request->validate(['agree' => 'accepted', 'agreed_name' => 'required|string|max:120']);
+            $st = \App\Models\Stay::where('restaurant_id', $r->id)->whereKey((int) $request->input('stay'))
+                ->where(fn ($w) => $w->where('guest_id', $g->id)->orWhereRaw('LOWER(email) = ?', [strtolower((string) $g->email)]))->first();
+            if (! $st || ! $st->holds()) {
+                throw ValidationException::withMessages(['agree' => __('That booking can’t be changed now.')]);
+            }
+            if (! $st->agreed_at) {
+                $st->forceFill(['agreed_at' => now(), 'agreed_name' => trim($d['agreed_name'])])->save();
+            }
+            return redirect()->to($back)->with('ok', __('Thank you — the agreement is signed.'));
+        }
         // Adding an extra to a booked stay from the account (logs, a hamper…): it goes on the bill, paid with the balance.
         if ($act === 'stay_extra') {
             $g = $this->me($request, $r);

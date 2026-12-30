@@ -89,6 +89,7 @@ class StaySetupController extends Controller
             'sections' => collect($d['sections'] ?? [])->filter(fn ($x) => trim((string) ($x['heading'] ?? '')) !== '' || trim((string) ($x['body'] ?? '')) !== '')->map(fn ($x) => ['heading' => trim((string) ($x['heading'] ?? '')), 'body' => trim((string) ($x['body'] ?? ''))])->values()->all() ?: null,
             'house_rules' => $d['house_rules'] ?? null,
             'arrival_info' => trim((string) ($d['arrival_info'] ?? '')) ?: null,
+            'key_safe' => $request->boolean('key_safe'),
             'guide' => collect($d['guide'] ?? [])->filter(fn ($x) => trim((string) ($x['heading'] ?? '')) !== '' || trim((string) ($x['body'] ?? '')) !== '')->map(fn ($x) => ['heading' => trim((string) ($x['heading'] ?? '')), 'body' => trim((string) ($x['body'] ?? ''))])->values()->all() ?: null,
             'nearby' => collect($lines($d['nearby'] ?? ''))->map(function ($l) { $p = preg_split('/\s+[—–-]\s+/u', $l, 2); return ['name' => trim($p[0]), 'distance' => trim($p[1] ?? '')]; })->all() ?: null,
         ]);

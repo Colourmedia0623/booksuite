@@ -52,11 +52,22 @@ class LetsController extends Controller
     public function saveSettings(Request $request, Restaurant $restaurant)
     {
         $d = $request->validate(['owners_commission' => 'required|numeric|min:0|max:100', 'stays_index' => 'required|in:rooms,properties',
-            'stays_ahead_days' => 'required|integer|min:30|max:1100', 'lets_balance_days' => 'required|integer|min:0|max:180', 'lets_reminder_days' => 'required|integer|min:0|max:60', 'stays_arrival_days' => 'nullable|integer|min:0|max:60']);
+            'stays_ahead_days' => 'required|integer|min:30|max:1100', 'lets_balance_days' => 'required|integer|min:0|max:180', 'lets_reminder_days' => 'required|integer|min:0|max:60', 'stays_arrival_days' => 'nullable|integer|min:0|max:60',
+            'lets_busy_pct' => 'nullable|integer|min:0|max:100', 'lets_busy_at' => 'nullable|integer|min:30|max:100', 'lets_gap_pct' => 'nullable|integer|min:0|max:80',
+            'lets_levy' => 'nullable|numeric|min:0|max:50', 'lets_levy_name' => 'nullable|string|max:40', 'lets_levy_max_nights' => 'nullable|integer|min:1|max:60',
+            'lets_cleaner_email' => 'nullable|string|max:400', 'lets_agreement' => 'nullable|string|max:8000']);
+        $cleaners = collect(preg_split('/[\s,;]+/', (string) ($d['lets_cleaner_email'] ?? '')))->filter()->unique()->values();
+        if ($cleaners->contains(fn ($e) => ! filter_var($e, FILTER_VALIDATE_EMAIL))) {
+            return back()->withErrors(['lets_cleaner_email' => __('Check the cleaners’ email addresses.')])->withInput();
+        }
         $restaurant->settings = array_merge($restaurant->settings ?? [], ['owners_commission' => (float) $d['owners_commission'], 'stays_index' => $d['stays_index'],
             'stays_ahead_days' => (int) $d['stays_ahead_days'], 'stays_on' => $request->boolean('stays_on'),
             'lets_balance_days' => (int) $d['lets_balance_days'], 'lets_reminder_days' => (int) $d['lets_reminder_days'],
-            'stays_arrival_days' => (int) ($d['stays_arrival_days'] ?? 7), 'stays_review_ask' => $request->boolean('stays_review_ask')]);
+            'stays_arrival_days' => (int) ($d['stays_arrival_days'] ?? 7), 'stays_review_ask' => $request->boolean('stays_review_ask'),
+            'lets_busy_pct' => (int) ($d['lets_busy_pct'] ?? 0), 'lets_busy_at' => (int) ($d['lets_busy_at'] ?? 80), 'lets_gap_pct' => (int) ($d['lets_gap_pct'] ?? 0),
+            'lets_levy_pence' => (int) round(((float) ($d['lets_levy'] ?? 0)) * 100), 'lets_levy_name' => trim((string) ($d['lets_levy_name'] ?? '')) ?: null,
+            'lets_levy_children' => $request->boolean('lets_levy_children'), 'lets_levy_max_nights' => ($d['lets_levy_max_nights'] ?? null) ? (int) $d['lets_levy_max_nights'] : null,
+            'lets_cleaner_email' => $cleaners->implode(', ') ?: null, 'lets_agreement' => trim((string) ($d['lets_agreement'] ?? '')) ?: null]);
         $restaurant->settings = array_merge($restaurant->settings ?? [], ['lets_saved' => true]);
         $restaurant->save();
         return back()->with('ok', 'Settings saved.');

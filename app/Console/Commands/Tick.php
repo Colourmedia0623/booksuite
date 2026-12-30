@@ -162,6 +162,16 @@ class Tick extends Command
                             $mail->balanceDue($s);
                         });
                 }
+                // Each morning: the cleaners' changeover list for today and tomorrow (once a day).
+                if (($ce = $r->setting('lets_cleaner_email')) && $now->hour >= 7 && $r->setting('lets_cleaner_sent') !== $now->format('Y-m-d')) {
+                    $r->settings = array_merge($r->settings ?? [], ['lets_cleaner_sent' => $now->format('Y-m-d')]);
+                    $r->saveQuietly();
+                    $day0 = \Carbon\CarbonImmutable::createFromFormat('!Y-m-d', $now->format('Y-m-d'), 'UTC');
+                    $plan = \App\Http\Controllers\App\LetsOpsController::plan($r, $day0, 2);
+                    foreach (array_filter(array_map('trim', explode(',', (string) $ce))) as $to) {
+                        app(\App\Services\Notifier::class)->mail($to, 'Changeovers: ' . $now->format('D j M') . ' and tomorrow', 'mail.lets-changeovers', ['r' => $r, 'plan' => $plan], $r->email);
+                    }
+                }
                 // The day after a stay ends: ask the guest for a review of the place (once; the business can turn it off).
                 if ($r->setting('stays_review_ask') !== false && $now->hour >= 10 && $now->hour < 19) {
                     \App\Models\Stay::where('restaurant_id', $r->id)->whereIn('status', ['checked_out', 'confirmed', 'checked_in'])->whereNull('review_asked_at')->whereNotNull('email')

@@ -84,6 +84,10 @@ class StayEngine
             if ($own && $own->closed && ! $closed) {
                 $closed = $d;
             }
+            // Busy dates: a higher price when most of the business's places are already booked that night (not on a night's own price).
+            if (! ($own && $own->price_pence !== null) && ($busyPct = (int) $r->setting('lets_busy_pct')) > 0 && $this->busy($r, $d) >= (int) ($r->setting('lets_busy_at') ?: 80)) {
+                $p = (int) round($p * (100 + $busyPct) / 100);
+            }
             $nights[] = ['date' => $d->format('Y-m-d'), 'pence' => (int) $p];
             if ($rate) {
                 $minNights = max($minNights, (int) $rate->min_nights);
@@ -136,7 +140,22 @@ class StayEngine
                 }
             }
         }
+        // A stay that exactly fills a gap between bookings: the gap-night discount, when the business gives one.
+        $gapPct = (int) $r->setting('lets_gap_pct');
+        if ($gapPct > 0 && $n >= 1 && $type->gap_fill && $this->fillsGap($type, $arrival, $departure)) {
+            foreach ($nights as $k => $x) { $nights[$k]['pence'] = (int) round($x['pence'] * (100 - $gapPct) / 100); }
+            $room = array_sum(array_column($nights, 'pence'));
+        }
         $applied = $this->offers($r, $type, $arrival, $departure, $n, $guests, $nights, $room, $bfast, $lines, $offer);
+        // A visitor levy (tourist tax) per adult, and children if it applies to them, per night: never discounted.
+        $levy = (int) $r->setting('lets_levy_pence');
+        if ($levy > 0 && $n >= 1) {
+            $who = $adults + ($r->setting('lets_levy_children') ? $children : 0);
+            $ln = min($n, (int) ($r->setting('lets_levy_max_nights') ?: 999));
+            if ($who > 0) {
+                $lines[] = ['id' => 'levy', 'name' => ($r->setting('lets_levy_name') ?: 'Visitor levy') . ' (' . $who . ' × ' . $ln . ' night' . ($ln === 1 ? '' : 's') . ')', 'qty' => 1, 'pence' => $levy * $who * $ln];
+            }
+        }
         $extrasTotal = array_sum(array_column($lines, 'pence'));
 
         // The arrival night's own shortest stay, from the rates calendar, wins over the season's.
@@ -168,6 +187,28 @@ class StayEngine
             $problem = 'No price is set for these dates yet.';
         }
         return ['nights' => $nights, 'count' => $n, 'room' => $room, 'extras' => $lines, 'extras_total' => $extrasTotal, 'total' => $room + $extrasTotal, 'problem' => $problem, 'min_nights' => $minNights, 'offer' => $applied, 'gap' => $gap, 'break' => $this->breakName($type, $arrival, $n)];
+    }
+
+    /** How full the business is on a night, as a percentage of its places (bookings and blocks). Cached for the request. */
+    private array $busyCache = [];
+
+    public function busy(Restaurant $r, CarbonImmutable $day): int
+    {
+        $month = $day->format('Y-m');
+        if (! isset($this->busyCache[$r->id][$month])) {
+            $from = $day->startOfMonth(); $to = $from->addMonth()->addDays(14);
+            $units = StayUnit::where('restaurant_id', $r->id)->where('active', true)->pluck('id');
+            $taken = [];
+            foreach (Stay::where('restaurant_id', $r->id)->whereIn('status', Stay::HOLDING)->whereNotNull('stay_unit_id')->where('arrival', '<', $to->format('Y-m-d'))->where('departure', '>', $from->format('Y-m-d'))->get(['stay_unit_id', 'arrival', 'departure']) as $s) {
+                for ($d = max($s->arrival, $from); $d->lt(min($s->departure, $to)); $d = $d->addDay()) { $taken[$d->format('Y-m-d')][$s->stay_unit_id] = 1; }
+            }
+            foreach (StayBlock::whereIn('stay_unit_id', $units)->where('date_from', '<', $to->format('Y-m-d'))->where('date_to', '>', $from->format('Y-m-d'))->get() as $b) {
+                for ($d = max(CarbonImmutable::parse($b->date_from), $from); $d->lt(min(CarbonImmutable::parse($b->date_to), $to)); $d = $d->addDay()) { $taken[$d->format('Y-m-d')][$b->stay_unit_id] = 1; }
+            }
+            $all = max(1, $units->count());
+            $this->busyCache[$r->id][$month] = array_map(fn ($x) => (int) round(count($x) * 100 / $all), $taken);
+        }
+        return $this->busyCache[$r->id][$month][$day->format('Y-m-d')] ?? 0;
     }
 
     /** The arrival days that apply to a stay starting on this date: the season's, or the property's. */

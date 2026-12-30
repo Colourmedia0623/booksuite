@@ -58,7 +58,7 @@ class StayType extends Model
 
     protected function casts(): array
     {
-        return ['arrival_days' => 'array', 'depart_days' => 'array', 'breaks' => 'array', 'highlights' => 'array', 'sections' => 'array', 'nearby' => 'array', 'breaks_only' => 'boolean', 'gap_fill' => 'boolean', 'amenities' => 'array', 'photos' => 'array', 'guide' => 'array', 'pets' => 'boolean', 'smoking' => 'boolean', 'choose_room' => 'boolean', 'active' => 'boolean', 'lat' => 'float', 'lng' => 'float', 'commission_pct' => 'decimal:2'];
+        return ['arrival_days' => 'array', 'depart_days' => 'array', 'breaks' => 'array', 'highlights' => 'array', 'sections' => 'array', 'nearby' => 'array', 'breaks_only' => 'boolean', 'gap_fill' => 'boolean', 'amenities' => 'array', 'photos' => 'array', 'guide' => 'array', 'key_safe' => 'boolean', 'pets' => 'boolean', 'smoking' => 'boolean', 'choose_room' => 'boolean', 'active' => 'boolean', 'lat' => 'float', 'lng' => 'float', 'commission_pct' => 'decimal:2'];
     }
 
     public function restaurant() { return $this->belongsTo(Restaurant::class); }
