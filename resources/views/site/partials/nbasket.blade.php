@@ -63,7 +63,7 @@
     </p>
   </div>
   <div class="co-grid" data-full hidden>
-    <form class="mform bk-form" data-bkform>
+    <form class="mform bk-form" id="bk-form" data-bkform>
       @if ($bkRooms)
         <h3 class="rc-h">{{ count($bkRooms) === 1 ? __('Your :v1', ['v1' => $bkOne($bkRooms[0])]) : __('Your :v1 :v2', ['v1' => count($bkRooms), 'v2' => \App\Support\SiteBuilder::unitWord($r, true)]) }}</h3>
         @foreach ($bkRooms as $i => $it)
@@ -79,6 +79,8 @@
           </div>
         @endforeach
       @endif
+
+      @if ($bkRooms)@include('partials.stay-more', ['part' => 'tiles', 'items' => $bkRooms])@endif
 
       @if ($bkSpa)
         <h3 class="rc-h">{{ count($bkSpa) === 1 ? __('Your treatment') : __('Your :v1 treatments', ['v1' => count($bkSpa)]) }}</h3>
@@ -165,6 +167,7 @@
       <p class="nstep-small" data-ofees hidden>{{ __('Any delivery charge is added at payment.') }}</p>
     </aside>
   </div>
+  @if ($bkRooms && $bkRoomRm)@include('partials.stay-more', ['part' => 'forms', 'items' => $bkRooms, 'moreAction' => $bkRoomRm, 'moreHidden' => 'basket_extra', 'formId' => 'bk-form'])@endif
   @foreach ($bkRooms as $i => $it)
     <form id="bk-rm-r{{ $i }}" method="post" action="{{ $bkRoomRm }}" hidden>@csrf<input type="hidden" name="basket_remove" value="{{ $i }}"><input type="hidden" name="then" value="basket"></form>
   @endforeach

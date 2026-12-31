@@ -503,7 +503,10 @@ class StayController extends Controller
         abort_unless($this->open($restaurant), 404);
         $d = $request->validate(['room' => 'required|integer|min:0|max:10', 'extra' => 'required|integer', 'qty' => 'required|integer|min:0|max:10']);
         $list = (array) session($this->basketKey($restaurant), []);
-        abort_unless(isset($list[$d['room']]), 404);
+        // The room has gone from the booking (another tab, or the booking timed out): back to the checkout, not an error page.
+        if (! isset($list[$d['room']])) {
+            return back();
+        }
         $x = $restaurant->stayExtras()->where('active', true)->findOrFail($d['extra']);
         $raw = $list[$d['room']];
         $extras = (array) ($raw['extras'] ?? []);
