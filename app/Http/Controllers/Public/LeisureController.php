@@ -100,6 +100,9 @@ class LeisureController extends Controller
         $d = $request->validate(['service' => 'required|integer', 'start' => 'required|date_format:Y-m-d H:i', 'people' => 'nullable|integer|min:1|max:50', 'staff_id' => 'nullable|integer',
             'name' => 'required|string|max:120', 'email' => 'required|email|max:190', 'phone' => 'required|string|max:40', 'notes' => 'nullable|string|max:1000', 'medical' => 'nullable|string|max:500', 'marketing' => 'nullable|boolean']);
         $s = $restaurant->spaServices()->where('active', true)->whereIn('area', $areas)->findOrFail((int) $d['service']);
+        // Paying online: the payer's full address too.
+        $addr = (int) $s->price_pence > 0 && \App\Support\Leisure::paysOnline($restaurant, $s->area)
+            ? $request->validate(\App\Support\BillingAddress::rules(), \App\Support\BillingAddress::messages($restaurant)) : [];
         $at = CarbonImmutable::createFromFormat('!Y-m-d H:i', $d['start'], 'UTC');
         $people = max(1, min(max(1, (int) $s->max_people), (int) ($d['people'] ?? 1)));
         $ok = collect($this->diary->slots($restaurant, $s, $at->format('Y-m-d'), $people))->firstWhere('time', $at->format('H:i'));
@@ -113,6 +116,7 @@ class LeisureController extends Controller
         }
         $a = $this->diary->book($restaurant, $s, ['start' => $d['start'], 'staff_id' => $staff['id'] ?? null, 'people' => $people, 'name' => $d['name'], 'email' => $d['email'],
             'phone' => $d['phone'], 'guest_id' => $g->id, 'notes' => $d['notes'] ?? null, 'medical' => $d['medical'] ?? null], null, 'online');
+        if ($addr) { $a->forceFill(\App\Support\BillingAddress::twoColumns($addr))->save(); }
         $a->load('service', 'staff', 'room');
         // Paid online, on this page: the time is held while they pay, and the emails go once it's paid.
         if ($a->price_pence > 0 && ! $a->paid && \App\Support\Leisure::paysOnline($restaurant, $s->area)) {
@@ -200,11 +204,14 @@ class LeisureController extends Controller
         if (! $items) {
             throw ValidationException::withMessages(['name' => 'Your booking is empty. Choose a treatment first.']);
         }
+        // Anything paid online: the payer's full address too.
+        $addr = collect($items)->contains(fn ($it) => $it['price'] > 0 && Leisure::paysOnline($restaurant, $it['service']->area))
+            ? $request->validate(\App\Support\BillingAddress::rules(), \App\Support\BillingAddress::messages($restaurant)) : [];
         $g = Guest::match($restaurant, $d['name'], $d['email'], $d['phone']);
         if ($request->boolean('marketing') && ! $g->marketing_opt_in) {
             $g->update(['marketing_opt_in' => true]);
         }
-        $made = \Illuminate\Support\Facades\DB::transaction(function () use ($restaurant, $items, $d, $g) {
+        $made = \Illuminate\Support\Facades\DB::transaction(function () use ($restaurant, $items, $d, $g, $addr) {
             $out = [];
             foreach ($items as $it) {
                 $s = $it['service'];
@@ -213,8 +220,10 @@ class LeisureController extends Controller
                     throw ValidationException::withMessages(['name' => 'Sorry, ' . $s->name . ' at ' . $it['at']->format('H:i') . ' on ' . $it['at']->format(\App\Support\Region::fmt('D j M')) . ' has just gone. Please remove it and choose another time.']);
                 }
                 $staff = $s->needs === 'facility' ? null : (collect($ok['staff'])->firstWhere('id', (int) ($it['staff_id'] ?? 0)) ?? ($ok['staff'][0] ?? null));
-                $out[] = $this->diary->book($restaurant, $s, ['start' => $it['at']->format('Y-m-d H:i'), 'staff_id' => $staff['id'] ?? null, 'people' => $it['people'], 'name' => $d['name'], 'email' => $d['email'],
-                    'phone' => $d['phone'], 'guest_id' => $g->id, 'notes' => $d['notes'] ?? null, 'medical' => $d['medical'] ?? null], null, 'online')->load('service', 'staff', 'room');
+                $a = $this->diary->book($restaurant, $s, ['start' => $it['at']->format('Y-m-d H:i'), 'staff_id' => $staff['id'] ?? null, 'people' => $it['people'], 'name' => $d['name'], 'email' => $d['email'],
+                    'phone' => $d['phone'], 'guest_id' => $g->id, 'notes' => $d['notes'] ?? null, 'medical' => $d['medical'] ?? null], null, 'online');
+                if ($addr) { $a->forceFill(\App\Support\BillingAddress::twoColumns($addr))->save(); }
+                $out[] = $a->load('service', 'staff', 'room');
             }
             return $out;
         });

@@ -379,12 +379,12 @@ class StayController extends Controller
     {
         return [
             'name' => 'nullable|required_without:first_name|string|max:120', 'first_name' => 'nullable|required_without:name|string|max:60', 'last_name' => 'nullable|string|max:60',
-            'email' => 'required|email|max:190', 'phone' => 'required|string|max:40', 'address' => 'nullable|string|max:300', 'country' => 'nullable|string|size:2',
+            'country' => 'nullable|string|size:2',
             'news' => 'nullable|boolean', 'terms' => 'accepted', 'voucher' => 'nullable|string|max:40',
-        ];
+        ] + \App\Support\BillingAddress::rules();
     }
 
-    private const MESSAGES = ['terms.accepted' => 'Please agree to the booking terms.', 'dine_time.required_if' => 'Choose a time for your table, or untick “Book a table”.'];
+    private const MESSAGES = ['terms.accepted' => 'Please agree to the booking terms.', 'dine_time.required_if' => 'Choose a time for your table, or untick “Book a table”.'] + \App\Support\BillingAddress::MESSAGES;
 
     /**
      * Checks one room choice and prices it. Throws a ValidationException if it can't be booked.
@@ -624,7 +624,7 @@ class StayController extends Controller
             foreach ($items as $it) {
                 $d = $it['d'] + ['name' => $g['name'], 'email' => $g['email'], 'phone' => $g['phone'], 'children' => (int) ($it['d']['children'] ?? 0)];
                 $stay = $this->engine->book($it['type'], $it['arrival'], $it['departure'], $d, $it['quote'], 'online', $it['unit'], $it['mode']);
-                $stay->forceFill(['address' => $g['address'] ?? null, 'country' => $country, 'basket' => $basket,
+                $stay->forceFill(\App\Support\BillingAddress::columns($g) + ['country' => $country, 'basket' => $basket,
                     'staying_name' => ! empty($it['d']['someone_else']) ? ($it['d']['staying_name'] ?? null) : null])->save();
                 $out[] = [$stay, $it];
             }

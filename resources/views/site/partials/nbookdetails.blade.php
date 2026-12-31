@@ -27,6 +27,7 @@
     <label><span>{{ __('Email') }}</span><input name="email" type="email" required maxlength="190" autocomplete="email"></label>
     <label><span>{{ __('Anything we should know? (allergies, dietary needs, occasion, high chair)') }}</span><textarea name="notes" rows="3" maxlength="1000"></textarea></label>
     @if ($r->setting('ask_marketing'))<label class="mform-check"><input type="checkbox" name="marketing" value="1"> <span>{{ $r->marketingWording() }}</span></label>@endif
+    @if ($bdDeposit && $r->takesOrderPayments())@include('site.partials.naddress', ['baStyle' => 'site'])@endif
     @if ($bdDeposit)<p class="mform-ok">{{ __('A deposit of :v1 secures this table. You’ll pay securely on the next page.', ['v1' => \App\Models\Booking::money($bdDeposit)]) }}</p>@endif
     @if ($bdPolicy !== '')<p class="nstep-small">{{ $bdPolicy }}@if ($r->termsUrl()) <a href="{{ $r->termsUrl() }}" target="_blank" rel="noopener">{{ __('Full booking terms') }}</a>@endif</p>@endif
     @if ($bdAgree)<label class="mform-check"><input type="checkbox" name="agree" value="1" required> <span>{{ __('I agree to the booking policy above') }}</span></label>@endif

@@ -34,7 +34,7 @@ class VoucherController extends Controller
             'recipient_email' => 'nullable|required_if:for,them|email|max:190',
             'message' => 'nullable|string|max:500',
             'send_on' => 'nullable|date_format:Y-m-d|after_or_equal:today|before:+1 year',
-        ], ['recipient_name.required_if' => 'Add the name of the person you’re sending it to.', 'recipient_email.required_if' => 'Add their email so we can send it.']);
+        ] + array_diff_key(\App\Support\BillingAddress::rules(), ['email' => 1]), ['recipient_name.required_if' => 'Add the name of the person you’re sending it to.', 'recipient_email.required_if' => 'Add their email so we can send it.'] + \App\Support\BillingAddress::messages($restaurant));
         $title = null;
         if (preg_match('/^e(\d+)$/', $d['choice'], $m) && isset($exp[(int) $m[1]])) {
             [$title, $pence] = $exp[(int) $m[1]];
@@ -49,7 +49,8 @@ class VoucherController extends Controller
         $v = Voucher::start($restaurant);
         $v->fill([
             'title' => $title, 'value_pence' => $pence, 'balance_pence' => $pence, 'status' => 'pending_payment',
-            'buyer_name' => $d['buyer_name'], 'buyer_email' => $d['buyer_email'],
+            'buyer_name' => $d['buyer_name'], 'buyer_email' => $d['buyer_email'], 'buyer_phone' => $d['phone'],
+            'buyer_address' => \App\Support\BillingAddress::columns($d)['address'], 'buyer_town' => \App\Support\BillingAddress::columns($d)['town'], 'buyer_postcode' => \App\Support\BillingAddress::columns($d)['postcode'],
             'recipient_name' => $them ? $d['recipient_name'] : null, 'recipient_email' => $them ? $d['recipient_email'] : null,
             'message' => $d['message'] ?? null, 'send_on' => $them ? ($d['send_on'] ?? null) : null,
             'expires_on' => now()->addMonths(max(6, (int) $restaurant->setting('voucher_months')))->toDateString(), 'paid_by' => 'online',

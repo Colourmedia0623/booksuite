@@ -78,6 +78,7 @@
           <label class="field"><span>{{ __('Name') }}</span><input name="name" required autocomplete="name" maxlength="120"></label>
           <label class="field"><span>{{ __('Mobile') }}</span><input name="phone" type="tel" required autocomplete="tel" maxlength="40"></label>
         </div>
+        @if ($online)@include('site.partials.naddress', ['baStyle' => 'public'])@endif
         <div class="hp"><label>{{ __('Leave empty') }} <input name="website" tabindex="-1" autocomplete="off"></label></div>
         <section data-paysec hidden>
           <h2 class="rp-num"><i>2.</i> {{ __('Payment') }}</h2>

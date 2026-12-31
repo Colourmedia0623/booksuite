@@ -426,6 +426,24 @@ class OrderController extends Controller
         $payNow = $mode === 'online' || ($mode === 'either' && $want !== 'later');
         // Sent by post: paid now by card, whatever the takeaway's own setting (nobody's coming in to pay).
         if ($type === 'post' && $restaurant->takesOrderPayments()) { $payNow = true; }
+        // Paying now (card or PayPal): the payer's phone, email and full address, as on every payment.
+        if ($payNow && in_array($type, ['collection', 'delivery', 'post'], true)) {
+            $bl = array_map(fn ($v) => trim((string) $v), (array) ($d['billing'] ?? []));
+            $billing = ($bl['line1'] ?? '') !== '' && ($bl['town'] ?? '') !== '' && ($bl['postcode'] ?? '') !== '';
+            $msg = \App\Support\BillingAddress::messages($restaurant);
+            if (trim((string) ($d['phone'] ?? '')) === '') { throw ValidationException::withMessages(['phone' => $msg['phone.required']]); }
+            if (trim((string) ($d['email'] ?? '')) === '') { throw ValidationException::withMessages(['email' => $msg['email.required']]); }
+            // "Same as the delivery address": that address (its street, town and postcode) is the billing address.
+            $same = ($d['billing'] ?? null) === 'same' && in_array($type, ['delivery', 'post'], true);
+            if (! $billing) {
+                foreach ($same ? ['address', 'postcode'] : ['address', 'town', 'postcode'] as $k) {
+                    if (trim((string) ($d[$k] ?? '')) === '') { throw ValidationException::withMessages([$k => $msg[$k . '.required']]); }
+                }
+                $ba = \App\Support\BillingAddress::columns($d);
+                $guest += ['address' => $ba['address'], 'postcode' => $ba['postcode']];
+                $guest['town'] = $guest['town'] ?? $ba['town'];
+            }
+        }
         [$lines, $total] = $orders->price($restaurant, $d['cart'], false, false, in_array($type, ['collection', 'delivery', 'post'], true));
         $itemsTotal = $total;
         // Each thing must be able to go this way (e.g. chilled food isn't sent by post).

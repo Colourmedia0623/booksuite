@@ -34,6 +34,7 @@
       <label><span>{{ __('Mobile') }}</span><input name="phone" type="tel" required maxlength="40" autocomplete="tel"></label>
     </div>
     <label><span>{{ __('Email') }}</span><input name="email" type="email" required maxlength="190" autocomplete="email"></label>
+    @if ((int) $sbSvc->price_pence > 0 && \App\Support\Leisure::paysOnline($r, $sbSvc->area))@include('site.partials.naddress', ['baStyle' => 'site'])@endif
     <label><span>{{ __('Anything we should know? (optional)') }}</span><textarea name="notes" rows="2" maxlength="1000"></textarea></label>
     @if ($sbSvc->area === 'spa')<label><span>{{ __('Health notes for your therapist (optional)') }}</span><textarea name="medical" rows="2" maxlength="500"></textarea></label>@endif
     <label class="hp" aria-hidden="true">{{ __('Website') }}<input name="website" tabindex="-1" autocomplete="off"></label>

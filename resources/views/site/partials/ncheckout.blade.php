@@ -28,12 +28,8 @@
       @if (count($coModes) > 1)
         <div class="co-seg" role="radiogroup">@foreach ($coModes as $mk => $_)<label><input type="radio" name="type" value="{{ $mk }}" @checked($loop->first)> <span>{{ $mk === 'delivery' ? __('Delivery') : __('Collection') }}</span></label>@endforeach</div>
       @else<input type="hidden" name="type" value="{{ array_key_first($coModes) ?: 'collection' }}">@endif
-      <div data-addr hidden>
-        <div class="mform-row">
-          <label><span>{{ __('Address') }}</span><input name="address" maxlength="200" autocomplete="street-address"></label>
-          <label><span>{{ \App\Support\Region::of($r)['postcode'] }}</span><input name="postcode" maxlength="12" autocomplete="postal-code"></label>
-        </div>
-      </div>
+      {{-- The address: for delivery, and whenever paying now (card or PayPal). --}}
+      <div data-addr hidden>@include('site.partials.naddress', ['baStyle' => 'site', 'baReq' => false])</div>
       <label><span data-daylbl>{{ __('Day') }}</span><select name="date" data-day></select></label>
       <div><span class="nb-lbl" data-timelbl>{{ __('Time') }}</span><div class="nb-times co-times" data-times></div><input type="hidden" name="time"></div>
       <div class="mform-row">

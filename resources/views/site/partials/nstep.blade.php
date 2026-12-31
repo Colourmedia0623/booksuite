@@ -90,10 +90,16 @@
         var d = days[mode()] || {}, keys = Object.keys(d), today = new Date(), tm = new Date(Date.now() + 864e5);
         var ymd = function (x) { return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); };
         daySel.innerHTML = keys.map(function (k) { var label = k === ymd(today) ? 'Today' : (k === ymd(tm) ? 'Tomorrow' : new Date(k + 'T12:00:00').toLocaleDateString(LANG, { weekday: 'long', day: 'numeric', month: 'long' })); return '<option value="' + k + '">' + label + '</option>'; }).join('');
-        box.querySelector('[data-addr]').hidden = mode() !== 'delivery';
+        addrUI();
         box.querySelector('[data-daylbl]').textContent = mode() === 'delivery' ? 'Delivery day' : 'Collection day';
         box.querySelector('[data-timelbl]').textContent = mode() === 'delivery' ? 'Deliver at' : 'Collect at';
         drawTimes();
+      }
+      // The address shows (and must be filled in) for delivery, and whenever paying now.
+      function addrUI() {
+        var p = (f.querySelector('input[name=pay]:checked') || f.querySelector('input[name=pay]') || {}).value || 'later';
+        var need = mode() === 'delivery' || p !== 'later', a = box.querySelector('[data-addr]');
+        a.hidden = !need; a.querySelectorAll('input').forEach(function (i) { i.required = need; });
       }
       function drawTimes() {
         var list = (days[mode()] || {})[daySel.value] || []; timeIn.value = '';
@@ -127,7 +133,7 @@
       if (box.querySelector('[data-done]').dataset.paid === '1') { lines = []; save(); box.querySelector('[data-empty]').hidden = true; box.querySelector('[data-full]').hidden = true; box.querySelector('[data-dmanage]').hidden = true; return; }
       // The button says what happens next: send, pay by card, or go to PayPal.
       function label() { var p = (f.querySelector('input[name=pay]:checked') || f.querySelector('input[name=pay]') || {}).value || 'later'; btn.textContent = btn.getAttribute('data-l-' + p) || btn.textContent; }
-      f.addEventListener('change', function (e) { if (e.target.name === 'pay') { label(); } });
+      f.addEventListener('change', function (e) { if (e.target.name === 'pay') { label(); addrUI(); } });
       label();
       drawLines(); drawDays();
     });

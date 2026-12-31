@@ -89,6 +89,15 @@ class BookController extends Controller
         if ($restaurant->needsPolicyAgreement($deposit) && ! $request->boolean('agree')) {
             return response()->json(['error' => __('Please tick to agree to the booking policy.')], 422);
         }
+        // A deposit paid online: the payer's full address too.
+        $addr = [];
+        if ($deposit > 0 && $restaurant->takesOrderPayments()) {
+            $v = \Illuminate\Support\Facades\Validator::make($request->all(), \App\Support\BillingAddress::rules(), \App\Support\BillingAddress::messages($restaurant));
+            if ($v->fails()) {
+                return response()->json(['error' => __($v->errors()->first())], 422);
+            }
+            $addr = $v->validated();
+        }
         try {
             $b = $svc->create($restaurant, [
                 'date' => (string) $request->input('date'),
@@ -102,6 +111,9 @@ class BookController extends Controller
             ], $source);
         } catch (BookingException $e) {
             return response()->json(['error' => __($e->getMessage()), 'taken' => $e->taken], 422);
+        }
+        if ($addr) {
+            $b->forceFill(\App\Support\BillingAddress::columns($addr))->save();
         }
         if ($request->boolean('marketing') && $restaurant->setting('ask_marketing')) {
             $restaurant->recordConsent($b->guest, $b->email, true, 'booking', $request->ip());

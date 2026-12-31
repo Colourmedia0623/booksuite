@@ -80,6 +80,7 @@
           <label class="field"><span>{{ __('Anything we should know?') }} <small>{{ __('(allergies, dietary needs, occasion, high chair)') }}</small></span><textarea name="notes" rows="2" maxlength="1000"></textarea></label>
           <div class="hp"><label>{{ __('Leave empty') }} <input name="website" tabindex="-1" autocomplete="off"></label></div>
           @if ($r->setting('ask_marketing'))<label class="check"><input type="checkbox" name="marketing" value="1"> <span>{{ $r->marketingWording() }}</span></label>@endif
+          @if ($r->takesOrderPayments())<div data-addr hidden>@include('site.partials.naddress', ['baStyle' => 'public', 'baReq' => false])</div>@endif
           <div class="notice notice-warn" data-deposit hidden></div>
           @if ($r->setting('policy'))<p class="muted" style="font-size:13px">{{ $r->setting('policy') }}@if ($r->termsUrl()) <a href="{{ $r->termsUrl() }}" target="_blank" rel="noopener">{{ __('Full booking terms') }}</a>@endif</p>@endif
           @if (trim((string) $r->setting('policy')) && $r->setting('policy_agree') !== 'never')

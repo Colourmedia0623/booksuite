@@ -61,7 +61,7 @@
       <label><span>{{ __('Email') }}</span><input name="email" type="email" required maxlength="190" autocomplete="email" value="{{ old('email') }}"></label>
       <label><span>{{ __('Mobile') }}</span><input name="phone" type="tel" required maxlength="40" autocomplete="tel" value="{{ old('phone') }}"></label>
     </div>
-    <label><span>{{ __('Address (optional)') }}</span><input name="address" maxlength="300" autocomplete="street-address" value="{{ old('address') }}"></label>
+    @include('site.partials.naddress', ['baStyle' => 'site'])
     <label><span>{{ __('Gift voucher code (optional)') }}</span><input name="voucher" maxlength="40" value="{{ old('voucher') }}"></label>
     <label class="mform-check"><input type="checkbox" name="news" value="1" @checked(old('news'))> <span>{{ __('Send me news and offers by email. I can unsubscribe at any time.') }}</span></label>
     <label class="mform-check"><input type="checkbox" name="terms" value="1" required> <span>{{ __('I agree to the booking terms.') }}@if ($r->termsUrl()) <a href="{{ $r->termsUrl() }}" target="_blank" rel="noopener">{{ __('Read them') }}</a>@endif</span></label>

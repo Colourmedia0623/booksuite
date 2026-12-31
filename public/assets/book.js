@@ -92,6 +92,8 @@
 		var dep = $('[data-deposit]');
 		var agree = $('[data-agree]');
 		if (agree && agree.getAttribute('data-agree-mode') === 'deposit') { agree.hidden = !deposit; }
+		var addr = $('[data-addr]');
+		if (addr) { addr.hidden = !deposit; addr.querySelectorAll('input').forEach(function (i) { i.required = !!deposit; }); }
 		if (deposit) {
 			dep.hidden = false;
 			dep.textContent = T('A deposit of :amount secures this table. You’ll pay securely on the next page.', { amount: money(deposit) });

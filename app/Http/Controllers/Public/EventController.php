@@ -43,7 +43,7 @@ class EventController extends Controller
             'email' => 'required|email|max:190',
             'phone' => 'nullable|string|max:40',
             'notes' => 'nullable|string|max:1000',
-        ]);
+        ] + ($event->price_pence > 0 ? \App\Support\BillingAddress::rules() : []), \App\Support\BillingAddress::messages($restaurant));
         if ($event->starts_at->lte($restaurant->wallNow())) {
             return back()->withErrors(['party' => 'Booking for this event has closed.']);
         }
@@ -68,6 +68,7 @@ class EventController extends Controller
                 'token' => Str::random(48), 'deposit_pence' => $paid ? $event->price_pence * $d['party'] : 0,
                 'hold_until' => $paid ? $restaurant->wallNow()->addMinutes(35) : null,
             ]);
+            if ($paid) { $b->forceFill(\App\Support\BillingAddress::columns($d))->save(); }
         } finally {
             DB::select('SELECT RELEASE_LOCK(?)', [$lock]);
         }

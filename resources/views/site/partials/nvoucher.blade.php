@@ -35,6 +35,8 @@
       <label><span>{{ __('Your name') }}</span><input name="buyer_name" required maxlength="120" autocomplete="name" value="{{ old('buyer_name') }}"></label>
       <label><span>{{ __('Your email') }}</span><input name="buyer_email" type="email" required maxlength="190" autocomplete="email" value="{{ old('buyer_email') }}"></label>
     </div>
+    <label><span>{{ __('Mobile') }}</span><input name="phone" type="tel" required maxlength="40" autocomplete="tel" value="{{ old('phone') }}"></label>
+    @include('site.partials.naddress', ['baStyle' => 'site'])
     <div data-them class="mform" style="max-width:none">
       <div class="mform-row">
         <label><span>{{ __('Their name') }}</span><input name="recipient_name" maxlength="120" value="{{ old('recipient_name') }}"></label>

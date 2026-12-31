@@ -93,6 +93,7 @@ body:has(.bm-inline) .lang-pick, body:has(.bm-inline) .lp, body:has(.bm-inline) 
           <h2 class="rp-num"><i>2.</i> {{ __('Your table') }}</h2>
           <details class="rp-notes"><summary>{{ __('Add notes') }} <small class="muted">{{ __('(allergies, dietary needs, occasion, high chair)') }}</small></summary><textarea name="notes" rows="3" maxlength="1000" aria-label="{{ __('Notes') }}"></textarea></details>
           <div class="hp"><label>{{ __('Leave empty') }} <input name="website" tabindex="-1" autocomplete="off"></label></div>
+          @if ($r->takesOrderPayments())<div data-addr hidden>@include('site.partials.naddress', ['baStyle' => 'public', 'baReq' => false])</div>@endif
           <div class="notice notice-warn" data-deposit hidden></div>
           @if ($r->setting('policy'))<p class="muted" style="font-size:13.5px">{{ $r->setting('policy') }}@if ($r->termsUrl()) <a href="{{ $r->termsUrl() }}" target="_blank" rel="noopener">{{ __('Full booking terms') }}</a>@endif</p>@endif
           @if (trim((string) $r->setting('policy')) && $r->setting('policy_agree') !== 'never')

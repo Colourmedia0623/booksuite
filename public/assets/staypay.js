@@ -64,7 +64,7 @@
   if (box && f.dataset.pk && window.Stripe) {
     var stripe = f.dataset.acct ? window.Stripe(f.dataset.pk, { stripeAccount: f.dataset.acct }) : window.Stripe(f.dataset.pk), start = Math.max(50, figures().due);
     var elements = stripe.elements({ mode: 'payment', amount: start, currency: f.dataset.currency, onBehalfOf: f.dataset.acct || undefined, appearance: { variables: { borderRadius: '99px' } } });
-    var ece = elements.create('expressCheckout', { emailRequired: true, phoneNumberRequired: true, buttonType: { applePay: 'book', googlePay: 'book' }, buttonHeight: 48 });
+    var ece = elements.create('expressCheckout', { emailRequired: true, phoneNumberRequired: true, billingAddressRequired: true, buttonType: { applePay: 'book', googlePay: 'book' }, buttonHeight: 48 });
     ece.mount('#bs-express');
     var avail = false;
     ece.on('ready', function (e) { avail = !!(e.availablePaymentMethods && (e.availablePaymentMethods.applePay || e.availablePaymentMethods.googlePay)); box.hidden = !avail || figures().due < 50; });
@@ -81,6 +81,7 @@
         var bd = ev.billingDetails || {}, name = (bd.name || '').trim().split(/\s+/);
         var set = function (n, v) { var i = f.querySelector('[name="' + n + '"]'); if (i && v && !i.value) { i.value = v; } };
         set('email', bd.email); set('phone', bd.phone); set('first_name', name[0]); set('last_name', name.slice(1).join(' '));
+        var ad = bd.address || {}; set('address', [ad.line1, ad.line2].filter(Boolean).join(', ')); set('town', ad.city); set('postcode', ad.postal_code);
         var body = new FormData(f); body.set('express', '1'); body.set('terms', '1');
         fetch(f.action, { method: 'POST', body: body, headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' } })
           .then(function (res) { return res.json().then(function (j) { return [res.status, j]; }); })

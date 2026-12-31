@@ -34,9 +34,10 @@
           <p class="bm-q"><b>{{ __('Your details.') }}</b> <span>{{ __('For your confirmation:v1.', ['v1' => ($e->price_pence ? ' and receipt' : '')]) }}</span></p>
           <div class="grid-2">
             <label class="field"><span>{{ __('Your name') }}</span><input name="name" value="{{ old('name') }}" required autocomplete="name" maxlength="120"></label>
-            <label class="field"><span>{{ __('Mobile') }} <small>{{ __('(optional)') }}</small></span><input name="phone" type="tel" value="{{ old('phone') }}" autocomplete="tel" maxlength="40"></label>
+            <label class="field"><span>{{ __('Mobile') }}@unless ($e->price_pence > 0) <small>{{ __('(optional)') }}</small>@endunless</span><input name="phone" type="tel" value="{{ old('phone') }}" autocomplete="tel" maxlength="40" @if ($e->price_pence > 0) required @endif></label>
           </div>
           <label class="field"><span>{{ __('Email') }}</span><input name="email" type="email" value="{{ old('email') }}" required autocomplete="email" maxlength="190"></label>
+          @if ($e->price_pence > 0)@include('site.partials.naddress', ['baStyle' => 'public'])@endif
           <label class="field"><span>{{ __('Anything we should know?') }} <small>{{ __('(allergies, dietary needs)') }}</small></span><textarea name="notes" rows="3" maxlength="1000">{{ old('notes') }}</textarea></label>
           @if ($e->price_pence)<p class="muted" style="font-size:13px;margin:4px 0 0">{{ __('Cancel at least :v1 hours before for a full refund.', ['v1' => ($r->setting('refund_hours'))]) }}</p>@endif
         </section>

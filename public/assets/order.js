@@ -877,7 +877,7 @@
 		$$('[data-collect-fields]').forEach(function (el) { el.hidden = isD || mode() === 'post'; });
 		$$('[data-post-fields]').forEach(function (el) { el.hidden = mode() !== 'post'; });
 		$$('[data-book-save]').forEach(function (el) { el.hidden = mode() !== 'post' && mode() !== 'delivery'; });
-		multiUI(); billingUI(); payUI();
+		multiUI(); payUI(); billingUI();
 		feeNow = 0;
 		if (isD) {
 			var pc = $('[data-postcode]').value, z = zoneFor(pc);
@@ -974,7 +974,7 @@
 		var s1 = $('[data-step1]'), s2 = $('[data-step2]');
 		if (!s2) { return; }
 		s1.hidden = n !== 1; s2.hidden = n !== 2;
-		billingUI(); payUI();
+		payUI(); billingUI();
 		var sc = basket; if (sc) { sc.scrollTop = 0; }
 	}
 	/**
@@ -1002,15 +1002,18 @@
 		var btn = $('[data-submit]');
 		if (btn && root.getAttribute('data-type') !== 'room') { btn.textContent = payNow ? 'Continue to payment' : 'Send order'; }
 	}
-	root.addEventListener('change', function (e) { if (e.target.name === 'pay') { payUI(); } });
+	root.addEventListener('change', function (e) { if (e.target.name === 'pay') { payUI(); billingUI(); } });
 	root.addEventListener('change', function (e) {
 		if (e.target.matches('[data-make-account]')) { var af = $('[data-account-fields]'); if (af) { af.hidden = !e.target.checked; if (e.target.checked) { af.querySelector('input').focus(); } } }
 	});
 	function billingUI() {
 		var box = $('[data-billing]'); if (!box) { return; }
-		var m = mode(); box.hidden = m !== 'post' && m !== 'delivery';
+		// Paying now (card or PayPal): a billing address is always asked for, collecting too.
+		var pin = root.querySelector('input[name=pay]:checked') || root.querySelector('input[name=pay][type=hidden]');
+		var paying = !!pin && pin.value !== 'later';
+		var m = mode(); box.hidden = m !== 'post' && m !== 'delivery' && !(m === 'collection' && paying);
 		var wrap = $('[data-bill-same-wrap]'), same = $('[data-bill-same]'), fields = $('[data-bill-fields]');
-		if (multiOn()) { wrap.hidden = true; same.checked = false; } else { wrap.hidden = false; }
+		if (multiOn() || m === 'collection') { wrap.hidden = true; same.checked = false; } else { wrap.hidden = false; }
 		fields.hidden = same.checked;
 	}
 	function step1Problem() {

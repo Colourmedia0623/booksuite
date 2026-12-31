@@ -33,6 +33,7 @@
       <label><span>{{ __('Mobile') }}</span><input name="phone" type="tel" required maxlength="40" autocomplete="tel"></label>
     </div>
     <label><span>{{ __('Email') }}</span><input name="email" type="email" required maxlength="190" autocomplete="email"></label>
+    @if (collect($scItems)->contains(fn ($it) => $it['price'] > 0 && \App\Support\Leisure::paysOnline($r, $it['service']->area)))@include('site.partials.naddress', ['baStyle' => 'site'])@endif
     <label><span>{{ __('Anything we should know? (optional)') }}</span><textarea name="notes" rows="2" maxlength="1000"></textarea></label>
     @if ($scMedical)<label><span>{{ __('Health notes for your therapist (optional)') }}</span><textarea name="medical" rows="2" maxlength="500"></textarea></label>@endif
     <label class="mform-check"><input type="checkbox" name="marketing" value="1"> <span>{{ __('Send me news and offers by email. I can unsubscribe at any time.') }}</span></label>

@@ -33,7 +33,7 @@
   </div>
   <div class="card">
     <h2>{{ __('Details') }}</h2>
-    <div class="kv"><span>{{ __('Bought by') }}</span><span>{{ $v->buyer_name }}@if ($v->buyer_email)<br><small class="muted">{{ $v->buyer_email }}</small>@endif</span></div>
+    <div class="kv"><span>{{ __('Bought by') }}</span><span>{{ $v->buyer_name }}@if ($v->buyer_email)<br><small class="muted">{{ $v->buyer_email }}</small>@endif @if ($v->buyer_phone)<br><small class="muted">{{ $v->buyer_phone }}</small>@endif @if ($v->buyer_address)<br><small class="muted">{{ implode(', ', array_filter([$v->buyer_address, $v->buyer_town, $v->buyer_postcode])) }}</small>@endif</span></div>
     @if ($v->recipient_name || $v->recipient_email)<div class="kv"><span>{{ __('For') }}</span><span>{{ $v->recipient_name }}@if ($v->recipient_email)<br><small class="muted">{{ $v->recipient_email }}</small>@endif</span></div>@endif
     @if ($v->message)<div class="kv"><span>{{ __('Message') }}</span><span>“{{ $v->message }}”</span></div>@endif
     @if ($v->send_on)<div class="kv"><span>{{ __('Send on') }}</span><span>{{ $v->send_on->format(\App\Support\Region::fmt('j M Y')) }}{{ $v->sent_at ? ' (sent)' : ' (waiting)' }}</span></div>@endif

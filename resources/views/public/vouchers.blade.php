@@ -81,6 +81,8 @@ body:has(.vembed) .lang-pick { display: none !important; }
             <label class="field"><span>{{ __('Your name') }}</span><input name="buyer_name" value="{{ old('buyer_name') }}" required maxlength="120" autocomplete="name"></label>
             <label class="field"><span>{{ __('Your email') }}</span><input type="email" name="buyer_email" value="{{ old('buyer_email') }}" required maxlength="190" autocomplete="email"></label>
           </div>
+          <label class="field"><span>{{ __('Mobile') }}</span><input name="phone" type="tel" value="{{ old('phone') }}" required maxlength="40" autocomplete="tel"></label>
+          @include('site.partials.naddress', ['baStyle' => 'public'])
           <p class="muted" style="font-size:13px">{{ __('Vouchers are valid for :v1 months and can be used over more than one visit. You’ll pay securely with Stripe; the money goes straight to :v2.', ['v1' => (max(6, (int) $r->setting('voucher_months'))), 'v2' => ($r->name)]) }}</p>
           @if ($demo ?? false)
             <div class="notice notice-info">{{ __('This is a demo: card payments aren’t switched on, so nothing is charged and no voucher is sent.') }}</div>

@@ -15,4 +15,4 @@
 </div>
 <label class="field"><span>{{ __('Phone') }}</span><input name="phone" type="tel" required maxlength="40" autocomplete="tel" value="{{ old('phone') }}"></label>
 <label class="field"><span>{{ __('Country or region') }}</span><select name="country" autocomplete="country">@foreach (\App\Support\Region::COUNTRIES as $cc => $cd)<option value="{{ $cc }}" @selected(old('country', $r->setting('country') ?: 'GB') === $cc)>{{ $cd['name'] }}</option>@endforeach<option value="ZZ" @selected(old('country') === 'ZZ')>{{ __('Another country') }}</option></select></label>
-<label class="field"><span>{{ __('Address') }} <small>{{ __('(optional)') }}</small></span><input name="address" maxlength="300" autocomplete="street-address" value="{{ old('address') }}"></label>
+@include('site.partials.naddress', ['baStyle' => 'public'])
