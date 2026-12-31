@@ -7,8 +7,7 @@ $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
 config(['session.driver' => 'array', 'mail.default' => 'array']);
 
 $r = App\Models\Restaurant::where('slug', 'larkrise-bakery')->firstOrFail();
-$item = App\Models\MenuItem::whereHas('menu', fn ($q) => $q->where('restaurant_id', $r->id)->where('kind', '!=', 'products'))->where('available', true)->first()
-    ?? App\Models\MenuItem::whereHas('menu', fn ($q) => $q->where('restaurant_id', $r->id))->first();
+$item = App\Models\MenuItem::where('restaurant_id', $r->id)->where('available', true)->where('price_pence', '>', 0)->first();
 $days = $r->orderDays('collection');
 $day = array_key_first($days);
 $time = $days[$day][0] ?? null;
