@@ -23,7 +23,7 @@
               <li><a href="{{ $pg[1] }}" target="_blank" rel="noopener"><span>{{ $pg[0] }}@if (! empty($pg[2]))<small class="dm-at"> {{ __('at :v1', ['v1' => ($pg[2])]) }}</small>@endif</span><i aria-hidden="true">↗</i></a></li>
             @endforeach
           </ul>
-          @if ($slug === 'website')<p class="dm-biz">{{ __('Each template is shown with one of our demo businesses. These are a sample of the templates available; we can also create a custom template for you.') }} <a href="{{ $site }}/contact">{{ __('Contact us for details') }}</a>.</p>@else<p class="dm-biz">{{ __('Demo business: :v1', ['v1' => ($d['biz']->name)]) }}</p>@endif
+          @if ($slug === 'website')<p class="dm-biz">{{ __('Custom templates can also be created.') }} <a href="{{ $site }}/contact">{{ __('Contact us for details') }}</a>.</p>@else<p class="dm-biz">{{ __('Demo business: :v1', ['v1' => ($d['biz']->name)]) }}</p>@endif
         @else
           <p class="dm-soon">{{ __('A live demo is on its way.') }} <a href="{{ $site }}/contact">{{ __('Book a demo') }}</a> {{ __('and we’ll show you round.') }}</p>
         @endif

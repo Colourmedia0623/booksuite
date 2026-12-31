@@ -196,17 +196,10 @@ class PublicPages
                 if (in_array($slug, ['tables', 'fulfilment'], true) && ($till = TillDemo::restaurant())) {
                     $pages[] = ['Try the till (PIN ' . TillDemo::PIN . ')', route('demo.till'), $till->name];
                 }
-                // Website: every template, each shown live with one of the demo businesses.
+                // Website: one link to the sample templates page (each template is shown live there).
                 if ($slug === 'website' && ! $pages) {
-                    $siteUrl = rtrim(config('booksuite.site_url'), '/');
-                    $pages[] = [__('All website templates'), $siteUrl . '/templates'];
-                    foreach (SiteBuilder::TEMPLATES as $tk => $t) {
-                        $tv = \App\Http\Controllers\Public\VenueSiteController::demoVenue($tk);
-                        if ($tv) {
-                            $pages[] = [__(':v1 template', ['v1' => __($t['name'])]), $siteUrl . '/templates/' . $tk, $tv->name];
-                            $biz ??= $tv;
-                        }
-                    }
+                    $pages[] = [__('Sample of website templates'), rtrim(config('booksuite.site_url'), '/') . '/templates'];
+                    $biz ??= \App\Http\Controllers\Public\VenueSiteController::demoVenue(array_key_first(SiteBuilder::TEMPLATES));
                 }
                 $out[$slug] = ['module' => $m, 'biz' => $biz, 'pages' => $pages];
             }
