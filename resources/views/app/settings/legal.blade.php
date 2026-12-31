@@ -19,6 +19,7 @@
       <h2>{{ __('Your booking terms') }}</h2>
       <label class="field"><span>{{ __('Link to your terms') }}</span><input type="url" name="terms_url" value="{{ old('terms_url', $s['terms_url']) }}" maxlength="300" placeholder="{{ __('https://yourrestaurant.co.uk/terms') }}"></label>
       <label class="field"><span>{{ __('Or write them here') }}</span><textarea name="terms_text" rows="6" maxlength="20000" data-terms>{{ old('terms_text', $s['terms_text']) }}</textarea></label>
+      <p class="muted" style="margin:0 0 8px">{{ __('Leave both empty and guests see standard terms built from your booking settings (deposits, cancelling, check-in times and so on).') }}</p>
       <button type="button" class="btn btn-ghost btn-sm" data-template="terms">{{ __('Start from our template') }}</button>
       @if ($r->termsUrl())<a class="btn btn-ghost btn-sm" href="{{ $r->termsUrl() }}" target="_blank" rel="noopener">{{ __('View') }}</a>@endif
       <h3 style="margin-top:18px">{{ __('Booking policy') }}</h3>

@@ -17,6 +17,10 @@ class LegalController extends Controller
         if ($url) {
             return redirect()->away($url);
         }
+        // No terms written yet: standard terms from how the business takes bookings.
+        if ($page === 'terms' && trim($text) === '') {
+            $text = $restaurant->standardTerms();
+        }
         abort_if(trim($text) === '', 404);
         return view('public.legal', ['r' => $restaurant, 'title' => $page === 'privacy' ? 'Privacy notice' : 'Booking terms', 'text' => $text]);
     }

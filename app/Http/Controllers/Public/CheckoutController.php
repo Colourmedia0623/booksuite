@@ -152,8 +152,8 @@ class CheckoutController extends Controller
         $pays = $othersPay || ($cart && $orderPay !== 'later') || $p['rooms'];
         $d = $request->validate([
             'first_name' => 'required|string|max:60', 'last_name' => 'required|string|max:60',
-            'marketing' => 'nullable|boolean', 'terms' => $p['rooms'] ? 'accepted' : 'nullable',
-        ] + BillingAddress::rules($pays), ['terms.accepted' => 'Please agree to the booking terms.'] + BillingAddress::messages($r));
+            'marketing' => 'nullable|boolean', 'terms' => 'accepted',
+        ] + BillingAddress::rules($pays), ['terms.accepted' => 'Please agree to the terms and conditions.'] + BillingAddress::messages($r));
         $name = trim($d['first_name'] . ' ' . $d['last_name']);
         $request->attributes->set('bs_collect', true);
         $request->merge(['name' => $name, 'news' => $request->boolean('marketing')]);

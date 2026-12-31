@@ -880,9 +880,55 @@ class Restaurant extends Model
         return $this->setting('privacy_url') ?: ($this->setting('privacy_text') ? route('public.legal', [$this, 'privacy']) : null);
     }
 
+    /** The booking terms: the business's own (a link or text written in BookSuite), or standard terms built from its settings. */
     public function termsUrl(): ?string
     {
-        return $this->setting('terms_url') ?: ($this->setting('terms_text') ? route('public.legal', [$this, 'terms']) : null);
+        return $this->setting('terms_url') ?: route('public.legal', [$this, 'terms']);
+    }
+
+    /**
+     * Standard booking terms for a business that hasn't written its own, put together from how it takes bookings:
+     * deposits and payment, cancelling, arrival and departure, and contact details. Shown until it adds its own.
+     */
+    public function standardTerms(): string
+    {
+        $n = $this->name;
+        $out = [];
+        $out[] = 'These terms apply to bookings and orders made with ' . $n . ' online. By booking you agree to them.';
+        $out[] = "Your booking\nYour booking is confirmed when you receive a confirmation email from us. Please check the details and tell us straight away if anything is wrong.";
+        if (\App\Support\SiteBuilder::has($this, 'stays')) {
+            $pay = match ($this->setting('stays_pay')) {
+                'full' => 'The full cost of your stay is paid when you book.',
+                'guarantee' => 'Your card details are taken to guarantee your booking. Payment is taken in line with these terms.',
+                'arrival' => 'Payment for your stay is taken when you arrive.',
+                default => 'A deposit of ' . max(1, min(100, (int) $this->setting('stays_deposit_percent'))) . '% is paid when you book. The rest is due before or on arrival.',
+            };
+            $days = (int) $this->setting('stays_cancel_days');
+            $cancel = $days > 0
+                ? 'You can cancel free of charge up to ' . $days . ' day' . ($days === 1 ? '' : 's') . ' before you arrive, and any payment is refunded. After that, payments made are not refundable unless we can rebook your stay.'
+                : 'Payments for stays are not refundable unless we can rebook your stay.';
+            $in = $this->setting('stays_checkin') ?: $this->setting('stay_check_in');
+            $outT = $this->setting('stays_checkout') ?: $this->setting('stay_check_out');
+            $out[] = "Stays\n" . $pay . ' ' . $cancel . ($in ? ' Check-in is from ' . $in . '.' : '') . ($outT ? ' Please leave by ' . $outT . ' on the day you go.' : '');
+            if (trim((string) $this->setting('stays_policy')) !== '') {
+                $out[] = trim((string) $this->setting('stays_policy'));
+            }
+            if (trim((string) $this->setting('stays_rules')) !== '') {
+                $out[] = "House rules\n" . trim((string) $this->setting('stays_rules'));
+            }
+        }
+        if ($this->takesTables() || $this->allows('leisure') || $this->allows('events')) {
+            $p = trim((string) $this->setting('policy'));
+            $out[] = "Tables, appointments and events\n" . ($p !== '' ? $p . ' ' : '') . 'If you can’t make it, please let us know as soon as you can using the link in your confirmation email, so we can offer your place to someone else. Deposits for no-shows or late cancellations may not be refunded.';
+        }
+        if (\App\Support\SiteBuilder::has($this, 'ordering') || \App\Support\SiteBuilder::has($this, 'shop')) {
+            $out[] = "Orders\nPlease check your order before paying. Collection and delivery times are our best estimate. Tell us about any allergies before you order; we can’t guarantee any dish is free from allergens. If something is wrong with your order, contact us and we’ll put it right.";
+        }
+        if ($this->sellsVouchers()) {
+            $out[] = "Gift vouchers\nGift vouchers are valid for " . max(6, (int) $this->setting('voucher_months')) . ' months from purchase and can’t be exchanged for cash.';
+        }
+        $out[] = "Changes and contact\nTo change or cancel a booking, use the link in your confirmation email or contact us" . ($this->phone ? ' on ' . $this->phone : '') . ($this->email ? ' or at ' . $this->email : '') . '. Your statutory rights are not affected.';
+        return implode("\n\n", $out);
     }
 
     /** "Send me news and offers from …", in the restaurant's own words if set. */

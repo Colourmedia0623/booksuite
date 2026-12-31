@@ -148,7 +148,7 @@
         <div data-payway hidden><span class="nb-lbl">{{ __('How would you like to pay for your order?') }}</span><div class="co-seg co-pay">@foreach ($coWays as $wk => $wl)<label><input type="radio" name="pay" value="{{ $wk }}" @checked($loop->first)> <span>{{ $wl }}</span></label>@endforeach</div></div>
       @else<input type="hidden" name="pay" value="{{ array_key_first($coWays) }}">@endif
       @if ($r->setting('ask_marketing') || $bkRooms)<label class="mform-check"><input type="checkbox" name="marketing" value="1"> <span>{{ $r->marketingWording() }}</span></label>@endif
-      @if ($bkRooms)<label class="mform-check"><input type="checkbox" name="terms" value="1" required> <span>{{ __('I agree to the booking terms.') }}@if ($r->termsUrl()) <a href="{{ $r->termsUrl() }}" target="_blank" rel="noopener">{{ __('Read them') }}</a>@endif</span></label>@endif
+      <label class="mform-check"><input type="checkbox" name="terms" value="1" required> <span>{{ __('I agree to the') }} <a href="{{ $r->termsUrl() }}" target="_blank" rel="noopener">{{ __('terms and conditions') }}</a>.</span></label>
       <label class="hp" aria-hidden="true">{{ __('Website') }}<input name="website" tabindex="-1" autocomplete="off"></label>
       <p class="nstep-small" data-paynote>{{ __('If there’s anything to pay now, you’ll pay for everything in one go on the secure payment page.') }}</p>
       <p class="mform-err" data-err role="alert" hidden></p>
