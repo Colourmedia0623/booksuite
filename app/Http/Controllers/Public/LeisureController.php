@@ -211,22 +211,7 @@ class LeisureController extends Controller
         if ($request->boolean('marketing') && ! $g->marketing_opt_in) {
             $g->update(['marketing_opt_in' => true]);
         }
-        $made = \Illuminate\Support\Facades\DB::transaction(function () use ($restaurant, $items, $d, $g, $addr) {
-            $out = [];
-            foreach ($items as $it) {
-                $s = $it['service'];
-                $ok = collect($this->diary->slots($restaurant, $s, $it['at']->format('Y-m-d'), $it['people']))->firstWhere('time', $it['at']->format('H:i'));
-                if (! $ok) {
-                    throw ValidationException::withMessages(['name' => 'Sorry, ' . $s->name . ' at ' . $it['at']->format('H:i') . ' on ' . $it['at']->format(\App\Support\Region::fmt('D j M')) . ' has just gone. Please remove it and choose another time.']);
-                }
-                $staff = $s->needs === 'facility' ? null : (collect($ok['staff'])->firstWhere('id', (int) ($it['staff_id'] ?? 0)) ?? ($ok['staff'][0] ?? null));
-                $a = $this->diary->book($restaurant, $s, ['start' => $it['at']->format('Y-m-d H:i'), 'staff_id' => $staff['id'] ?? null, 'people' => $it['people'], 'name' => $d['name'], 'email' => $d['email'],
-                    'phone' => $d['phone'], 'guest_id' => $g->id, 'notes' => $d['notes'] ?? null, 'medical' => $d['medical'] ?? null], null, 'online');
-                if ($addr) { $a->forceFill(\App\Support\BillingAddress::twoColumns($addr))->save(); }
-                $out[] = $a->load('service', 'staff', 'room');
-            }
-            return $out;
-        });
+        $made = \Illuminate\Support\Facades\DB::transaction(fn () => $this->bookItems($restaurant, $items, $d + ['guest_id' => $g->id], $addr));
         session()->forget($this->basketKey($restaurant));
         $toPay = collect($made)->filter(fn ($a) => $a->price_pence > 0 && ! $a->paid && Leisure::paysOnline($restaurant, $a->service->area));
         if ($toPay->isNotEmpty()) {
@@ -242,6 +227,48 @@ class LeisureController extends Controller
         $f = \App\Support\Region::fmt('D j M');
         return response()->json(['ok' => true, 'title' => 'You’re booked in', 'lines' => array_map(fn ($a) => $a->service->name . ($a->people > 1 ? ' for ' . $a->people : '') . ' · ' . $a->starts_at->format($f) . ' at ' . $a->starts_at->format('H:i') . ($a->staff ? ' with ' . $a->staff->name : ''), $made),
             'text' => 'We’ve emailed you the details.' . (collect($made)->sum('price_pence') > 0 && $toPay->isEmpty() ? ' Pay when you arrive.' : '')]);
+    }
+
+    /** Books each treatment in the list for this guest ($d: name, email, phone, guest_id, notes, medical), with their address when paying. */
+    private function bookItems(Restaurant $restaurant, array $items, array $d, array $addr): array
+    {
+        $out = [];
+        foreach ($items as $it) {
+            $s = $it['service'];
+            $ok = collect($this->diary->slots($restaurant, $s, $it['at']->format('Y-m-d'), $it['people']))->firstWhere('time', $it['at']->format('H:i'));
+            if (! $ok) {
+                throw ValidationException::withMessages(['name' => 'Sorry, ' . $s->name . ' at ' . $it['at']->format('H:i') . ' on ' . $it['at']->format(\App\Support\Region::fmt('D j M')) . ' has just gone. Please remove it and choose another time.']);
+            }
+            $staff = $s->needs === 'facility' ? null : (collect($ok['staff'])->firstWhere('id', (int) ($it['staff_id'] ?? 0)) ?? ($ok['staff'][0] ?? null));
+            $a = $this->diary->book($restaurant, $s, ['start' => $it['at']->format('Y-m-d H:i'), 'staff_id' => $staff['id'] ?? null, 'people' => $it['people'], 'name' => $d['name'], 'email' => $d['email'],
+                'phone' => $d['phone'], 'guest_id' => $d['guest_id'], 'notes' => $d['notes'] ?? null, 'medical' => $d['medical'] ?? null], null, 'online');
+            if ($addr) { $a->forceFill(\App\Support\BillingAddress::twoColumns($addr))->save(); }
+            $out[] = $a->load('service', 'staff', 'room');
+        }
+        return $out;
+    }
+
+    /** The treatments in the guest's booking that are paid online, for showing on the room checkout: [items, pence]. */
+    public function basketPayNow(Restaurant $r): array
+    {
+        $items = $r->allows('leisure') ? $this->basket($r) : [];
+        $pay = array_values(array_filter($items, fn ($it) => $it['price'] > 0 && Leisure::paysOnline($r, $it['service']->area)));
+        return [$items, (int) array_sum(array_column($pay, 'price'))];
+    }
+
+    /**
+     * The room checkout books the treatments waiting in the guest's booking too, so they're paid in one payment.
+     * Returns the appointments (or none). Throws a ValidationException if a time has gone.
+     */
+    public function bookBasketFor(Restaurant $r, array $who, array $addr): array
+    {
+        $items = $r->allows('leisure') ? $this->basket($r) : [];
+        if (! $items) {
+            return [];
+        }
+        $made = $this->bookItems($r, $items, $who + ['notes' => null, 'medical' => null], $addr);
+        session()->forget($this->basketKey($r));
+        return $made;
     }
 
     /**

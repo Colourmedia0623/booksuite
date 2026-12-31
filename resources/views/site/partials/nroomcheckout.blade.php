@@ -11,6 +11,10 @@
   $rcFake = $demo || $preview;
   $rcMoney = fn (int $p) => preg_replace('/\.00$/', '', \App\Models\Booking::money($p));
   $rcTotal = array_sum(array_map(fn ($it) => (int) $it['quote']['total'], $rcItems));
+  // Treatments in the guest's booking: booked and paid with the rooms, in one payment.
+  [$rcSpa, $rcSpaDue] = app(\App\Http\Controllers\Public\LeisureController::class)->basketPayNow($r);
+  $rcSpaTotal = (int) array_sum(array_column($rcSpa, 'price'));
+  $rcSpaUrl = $bookingUrl('spa');
 @endphp
 @if (session('basket_gone'))<p class="mform-err" role="alert">{{ session('basket_gone') }}</p>@endif
 @if (! $rcItems)
@@ -46,9 +50,23 @@
         </div>
       @endforeach
     </div>
+    @if ($rcSpa)
+      <h3 class="rc-h">{{ count($rcSpa) === 1 ? __('Your treatment') : __('Your :v1 treatments', ['v1' => count($rcSpa)]) }}</h3>
+      <div class="rc-rooms">
+        @foreach ($rcSpa as $sp)
+          <div class="rc-room rc-spa">
+            <div class="rc-in">
+              <b>{{ $sp['service']->name }}@if ($sp['people'] > 1) {{ __('for :v1', ['v1' => $sp['people']]) }}@endif</b>
+              <span class="nstep-small">{{ $sp['at']->translatedFormat('l j F') }} · {{ $sp['at']->format('H:i') }}@if ($sp['staff']) · {{ __('with :v1', ['v1' => $sp['staff']]) }}@endif</span>
+            </div>
+            <div class="rc-side"><b>{{ $rcMoney((int) $sp['price']) }}</b>@if ($rcSpaUrl)<a class="rc-remove" href="{{ $rcSpaUrl }}?checkout=1">{{ __('Change') }}</a>@endif</div>
+          </div>
+        @endforeach
+      </div>
+    @endif
     <div class="rc-foot">
       @unless ($r->selfCatering())<a class="btn line" href="{{ $rcBack }}?{{ http_build_query(['arrival' => $rcItems[0]['arrival']->format('Y-m-d'), 'nights' => (int) $rcItems[0]['d']['nights'], 'adults' => (int) $rcItems[0]['d']['adults'], 'children' => (int) ($rcItems[0]['d']['children'] ?? 0)]) }}">{{ __('+ Add another room') }}</a>@endunless
-      <p class="rc-total">{{ __('Total') }} <b>{{ $rcMoney($rcTotal) }}</b></p>
+      <p class="rc-total">{{ __('Total') }} <b>{{ $rcMoney($rcTotal + $rcSpaTotal) }}</b></p>
     </div>
 
     @include('partials.stay-more', ['part' => 'tiles', 'items' => $rcItems])
@@ -104,7 +122,9 @@
         <div class="rc-line"><span>{{ ($it['package'] ?? null)?->name ?? $it['type']->name }}<small>{{ $it['type']->name }} · {{ $gg }} {{ $gg === 1 ? __('person') : __('people') }}, {{ $nn === 1 ? __('1 night') : __(':v1 nights', ['v1' => $nn]) }}</small></span><b>{{ $rcMoney((int) $it['quote']['total'] - (int) $own->sum('pence')) }}</b></div>
         @foreach ($own as $x)<div class="rc-line rc-xline"><span>+ {{ ($x['qty'] ?? 1) > 1 ? $x['qty'] . ' × ' : '' }}{{ $x['name'] }}</span><b>{{ $rcMoney((int) $x['pence']) }}</b></div>@endforeach
       @endforeach
-      <div class="rc-line rc-tot"><span>{{ __('Total') }}</span><b>{{ $rcMoney($rcTotal) }}</b></div>
+      @foreach ($rcSpa as $sp)<div class="rc-line"><span>{{ $sp['service']->name }}<small>{{ $sp['at']->translatedFormat('D j M') }} · {{ $sp['at']->format('H:i') }}</small></span><b>{{ $rcMoney((int) $sp['price']) }}</b></div>@endforeach
+      <div class="rc-line rc-tot"><span>{{ __('Total') }}</span><b>{{ $rcMoney($rcTotal + $rcSpaTotal) }}</b></div>
+      @if ($rcSpa && $rcSpaDue < $rcSpaTotal)<p class="nstep-small">{{ __('Treatments not paid now are paid when you arrive.') }}</p>@endif
     </div>
   </aside>
   </div>
@@ -131,6 +151,7 @@
 .rc-h { margin: 8px 0 0; font-size: 22px; font-weight: 500; }
 .rc-rooms { display: grid; gap: 14px; }
 .rc-room { display: grid; grid-template-columns: 130px 1fr auto; gap: 18px; padding: 16px; border: 1px solid var(--line); border-radius: min(var(--r), 14px); background: var(--surface); align-items: start; }
+.rc-spa { grid-template-columns: 1fr auto; }
 .rc-room > img { width: 130px; height: 100px; object-fit: cover; border-radius: min(var(--r), 10px); }
 .rc-in { display: grid; gap: 4px; min-width: 0; }
 .rc-name { margin-top: 10px; }

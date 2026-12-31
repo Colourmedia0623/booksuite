@@ -22,7 +22,7 @@
     <div class="rp-basketbtns"><a class="rp-ghostbtn" href="{{ $more }}">{{ __('Continue shopping') }}</a><a class="rp-reserve" href="#checkout">{{ __('Checkout') }}</a></div>
     @if (session('basket_gone'))<p class="notice notice-warn">{{ session('basket_gone') }}</p>@endif
     @if ($errors->any())<p class="err">{{ $errors->first() }}</p>@endif
-    <form method="post" action="{{ route('public.stay.checkout.post', $r) }}" @if ($embed) target="_top" @endif id="checkout" data-pay data-paykind="none"
+    <form method="post" action="{{ route('public.stay.checkout.post', $r) }}" @if ($embed) target="_top" @endif id="checkout" data-pay data-spa="{{ app(\App\Http\Controllers\Public\LeisureController::class)->basketPayNow($r)[1] }}" data-paykind="none"
       data-items="{{ json_encode(collect($items)->map(fn ($i) => ['total' => $i['quote']['total'], 'due' => $i['due']])->values()) }}"
       @if ($express) data-pk="{{ app(\App\Services\Payments::class)->publishable($r) }}" data-acct="{{ app(\App\Services\Payments::class)->direct($r) ? $r->connect_id : '' }}" data-currency="{{ strtolower(\App\Support\Region::stripeCurrency($r)) }}" @endif>@csrf
       <div class="rp-check">

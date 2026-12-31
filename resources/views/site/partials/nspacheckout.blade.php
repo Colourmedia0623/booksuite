@@ -10,6 +10,9 @@
   $scFake = $demo || $preview;
   $scTotal = array_sum(array_column($scItems, 'price'));
   $scMedical = collect($scItems)->contains(fn ($it) => $it['service']->area === 'spa');
+  // Rooms in the booking too: everything is booked and paid together on the room checkout.
+  $scRooms = \App\Support\SiteBuilder::has($r, 'stays') ? app(\App\Http\Controllers\Public\StayController::class)->siteBasket($r) : [];
+  $scRoomsUrl = $scRooms ? $bookingUrl('stay') : null;
 @endphp
 @if (! $scItems)
   <p class="mform-ok">{{ __('Nothing in your booking yet.') }} <a href="{{ $scBack }}">{{ __('Choose a treatment') }}</a></p>
@@ -26,7 +29,13 @@
     @endforeach
     <div class="sc-foot"><a class="btn line" href="{{ $scBack }}">{{ __('+ Add another treatment') }}</a><p class="sc-total">{{ __('Total') }} <b>{{ \App\Models\Booking::money($scTotal) }}</b></p></div>
   </div>
-  <form class="mform" data-form>
+  @if ($scRoomsUrl)
+    <div class="mform sc-together">
+      <p class="mform-ok">{{ count($scRooms) === 1 ? __('You also have a room in your booking. Your treatments are booked and paid together with it, in one payment.') : __('You also have :v1 rooms in your booking. Your treatments are booked and paid together with them, in one payment.', ['v1' => count($scRooms)]) }}</p>
+      <a class="btn" href="{{ $scRoomsUrl }}?basket=1">{{ __('Go to checkout') }}</a>
+    </div>
+  @endif
+  <form class="mform" data-form @if ($scRoomsUrl) hidden @endif>
     <h3 class="sc-h">{{ __('Your details') }}</h3>
     <div class="mform-row">
       <label><span>{{ __('Your name') }}</span><input name="name" required maxlength="120" autocomplete="name"></label>

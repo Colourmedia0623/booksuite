@@ -552,7 +552,8 @@ class Payments
      * One card payment for several rooms booked together (or one). $due: [stay id => pence due now].
      * With $saveCard the card is also kept, to guarantee rooms that take nothing now.
      */
-    public function basketCheckout(array $stays, array $due, bool $saveCard = false): string
+    /** One payment for the rooms, and for any treatments booked with them ($spa: appointments paid online). */
+    public function basketCheckout(array $stays, array $due, bool $saveCard = false, array $spa = []): string
     {
         $first = $stays[0];
         $r = $first->restaurant;
@@ -562,14 +563,15 @@ class Payments
             'mode' => 'payment',
             'customer' => $customer, 'customer_email' => $customer ? null : ($first->email ?: null),
             'line_items' => collect($stays)->filter(fn ($s) => ($due[$s->id] ?? 0) > 0)->map(fn ($s) => ['quantity' => 1, 'price_data' => ['currency' => \App\Support\Region::stripeCurrency($r), 'unit_amount' => $due[$s->id],
-                'product_data' => ['name' => ($s->pay_mode === 'full' ? 'Paid in full' : 'Deposit') . ': ' . $s->type->name . ', ' . $s->dates()]]])->values()->all(),
+                'product_data' => ['name' => ($s->pay_mode === 'full' ? 'Paid in full' : 'Deposit') . ': ' . $s->type->name . ', ' . $s->dates()]]])->values()
+                ->merge($this->spaLines($r, $spa))->all(),
             'payment_intent_data' => array_filter([
                 ...$this->route($r),
-                'description' => 'Stay at ' . $r->name . ' (' . collect($stays)->pluck('ref')->implode(', ') . ')',
-                'metadata' => $this->basketMeta($stays, $due),
+                'description' => 'Stay at ' . $r->name . ' (' . collect($stays)->pluck('ref')->implode(', ') . ')' . ($spa ? ' with ' . count($spa) . ' treatment' . (count($spa) > 1 ? 's' : '') : ''),
+                'metadata' => $this->basketMeta($stays, $due, $spa),
                 'setup_future_usage' => $saveCard ? 'off_session' : null,
             ]),
-            'metadata' => ['kind' => 'stay', 'what' => 'Deposit'] + $this->basketMeta($stays, $due),
+            'metadata' => ['kind' => 'stay', 'what' => 'Deposit'] + $this->basketMeta($stays, $due, $spa),
             'expires_at' => time() + 31 * 60,
             'success_url' => $first->manageUrl() . '?paid=1',
             'cancel_url' => $first->manageUrl() . '?unpaid=1',
@@ -577,7 +579,33 @@ class Payments
         foreach ($stays as $s) {
             $s->update(['stripe_session' => $session->id] + ($customer ? ['stripe_customer' => $customer] : []));
         }
+        foreach ($spa as $a) {
+            $a->update(['stripe_session' => $session->id]);
+        }
         return $session->url;
+    }
+
+    /** Checkout lines for treatments paid along with a stay. */
+    private function spaLines(Restaurant $r, array $spa): array
+    {
+        return array_map(fn ($a) => ['quantity' => 1, 'price_data' => ['currency' => \App\Support\Region::stripeCurrency($r), 'unit_amount' => (int) $a->price_pence,
+            'product_data' => ['name' => $a->service->name . ($a->people > 1 ? ' for ' . $a->people : ''), 'description' => $a->starts_at->format(\App\Support\Region::fmt('D j M')) . ' at ' . $a->starts_at->format('H:i')]]], $spa);
+    }
+
+    /** Treatments paid with a stay: marked paid once the payment ($ref: the Checkout or the payment) has gone through, and confirmed. */
+    private function paySpa(array $meta, string $ref, ?string $pi): void
+    {
+        $ids = array_filter(array_map('intval', explode(',', (string) ($meta['spa_appointment_ids'] ?? ''))));
+        foreach ($ids as $id) {
+            $a = \App\Models\SpaAppointment::find($id);
+            if (! $a || $a->paid || $a->stripe_session !== $ref) {
+                continue;
+            }
+            $note = $a->status === 'cancelled' ? 'Paid online after the hold ran out: check the time is still free.' : null;
+            $a->forceFill(['paid' => true, 'status' => $a->status === 'cancelled' ? 'booked' : $a->status, 'stripe_pi' => $pi,
+                'notes' => trim(($a->notes ?? '') . ($note ? "\n" . $note : '')) ?: null])->save();
+            \App\Support\LeisureMail::booked($a);
+        }
     }
 
     /** Saves a card to guarantee several rooms at once (nothing charged now). */
@@ -637,22 +665,25 @@ class Payments
     }
 
     /** Apple Pay or Google Pay on the checkout page: a payment for the browser to confirm. */
-    public function basketIntent(array $stays, array $due, bool $saveCard = false): array
+    public function basketIntent(array $stays, array $due, bool $saveCard = false, array $spa = []): array
     {
         $first = $stays[0];
         $r = $first->restaurant;
         $customer = $saveCard ? $this->stayCustomer($stays) : null;
         $pi = $this->stripe($r)->paymentIntents->create(array_filter([
-            'amount' => array_sum($due), 'currency' => \App\Support\Region::stripeCurrency($r),
+            'amount' => array_sum($due) + array_sum(array_map(fn ($a) => (int) $a->price_pence, $spa)), 'currency' => \App\Support\Region::stripeCurrency($r),
             'automatic_payment_methods' => ['enabled' => true],
             ...$this->route($r),
             'customer' => $customer, 'setup_future_usage' => $saveCard ? 'off_session' : null,
             'receipt_email' => $first->email ?: null,
             'description' => 'Stay at ' . $r->name . ' (' . collect($stays)->pluck('ref')->implode(', ') . ')',
-            'metadata' => ['kind' => 'stay_intent'] + $this->basketMeta($stays, $due),
+            'metadata' => ['kind' => 'stay_intent'] + $this->basketMeta($stays, $due, $spa),
         ]));
         foreach ($stays as $s) {
             $s->update(['stripe_session' => $pi->id] + ($customer ? ['stripe_customer' => $customer] : []));
+        }
+        foreach ($spa as $a) {
+            $a->update(['stripe_session' => $pi->id]);
         }
         return ['secret' => $pi->client_secret, 'id' => $pi->id];
     }
@@ -667,14 +698,16 @@ class Payments
         if (($pi['status'] ?? '') !== 'succeeded' || ($pi['metadata']['kind'] ?? '') !== 'stay_intent') {
             return [];
         }
+        $this->paySpa($pi['metadata'], $pi['id'], $pi['id']);
         return $this->payStays($pi['metadata'], $pi['id'], (int) $pi['amount_received'], $pi['payment_method'] ?? null, 'Apple Pay / Google Pay');
     }
 
     /** stay_ids "1,2", amounts "5000,3000" (pence due now for each). */
-    private function basketMeta(array $stays, array $due): array
+    private function basketMeta(array $stays, array $due, array $spa = []): array
     {
         return ['stay_id' => (string) $stays[0]->id, 'stay_ids' => collect($stays)->pluck('id')->implode(','),
-            'amounts' => collect($stays)->map(fn ($s) => (int) ($due[$s->id] ?? 0))->implode(',')];
+            'amounts' => collect($stays)->map(fn ($s) => (int) ($due[$s->id] ?? 0))->implode(',')]
+            + ($spa ? ['spa_appointment_ids' => implode(',', array_map(fn ($a) => $a->id, $spa))] : []);
     }
 
     private function stayCustomer(array $stays): string
@@ -695,7 +728,8 @@ class Payments
             if (! $s) {
                 continue;
             }
-            $amt = count($ids) === 1 ? $received : ($amounts[$i] ?? 0);
+            // One room on its own takes the whole payment; with treatments paid too, each takes its own share.
+            $amt = count($ids) === 1 && empty($meta['spa_appointment_ids']) ? $received : ($amounts[$i] ?? 0);
             if ($amt > 0 && ! $s->charges()->where('stripe_pi', $pi)->exists()) {
                 $s->charges()->create(['kind' => 'payment', 'description' => ($meta['what'] ?? 'Deposit') . ' by ' . $how, 'amount_pence' => $amt, 'method' => 'stripe', 'stripe_pi' => $pi]);
             }
@@ -724,6 +758,7 @@ class Payments
                 $pm = $this->stripe(\App\Models\Stay::find((int) ($session['metadata']['stay_id'] ?? 0))?->restaurant)->paymentIntents->retrieve($pid)->payment_method;
             } catch (\Throwable) {
             }
+            $this->paySpa($session['metadata'], (string) ($session['id'] ?? ''), $pid ?: null);
             return $this->payStays($session['metadata'], $pid, (int) ($session['amount_total'] ?? 0), is_string($pm) ? $pm : null, 'card online')[0] ?? null;
         }
         $s = \App\Models\Stay::find($session['metadata']['stay_id'] ?? 0);

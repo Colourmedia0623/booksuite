@@ -6,6 +6,14 @@
     <p class="rp-or"><span>{{ __('or') }}</span></p>
   </div>
 @endif
+@php [$pfSpa, $pfSpaDue] = app(\App\Http\Controllers\Public\LeisureController::class)->basketPayNow($r); @endphp
+@if ($pfSpa)
+  <div class="notice notice-info">
+    <b>{{ __('Also booked with your stay') }}</b>
+    @foreach ($pfSpa as $it)<br>{{ $it['service']->name }} · {{ $it['at']->translatedFormat('D j M') }} {{ $it['at']->format('H:i') }} · {{ \App\Models\Booking::money((int) $it['price']) }}@endforeach
+    @if ($pfSpaDue)<br><small>{{ __(':v1 for treatments is included in your payment.', ['v1' => \App\Models\Booking::money($pfSpaDue)]) }}</small>@endif
+  </div>
+@endif
 <h2 class="rp-num"><i>1.</i> {{ __('Personal details') }}</h2>
 <label class="field"><span>{{ __('Email') }}</span><input name="email" type="email" required maxlength="190" autocomplete="email" value="{{ old('email') }}"></label>
 <label class="switch rp-news"><input type="checkbox" name="news" value="1" @checked(old('news'))> {{ __('Send me offers and news from :v1 by email', ['v1' => ($r->name)]) }}</label>

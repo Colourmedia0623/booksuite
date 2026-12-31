@@ -15,7 +15,7 @@
   if (\App\Support\SiteBuilder::has($r, 'stays') && ($hbU = $bookingUrl('stay'))) {
       try {
           $hbX = app(\App\Http\Controllers\Public\StayController::class)->siteBasket($r);
-          if ($hbX) { $hbParts[] = ['n' => count($hbX), 'sum' => (int) array_sum(array_map(fn ($it) => (int) $it['quote']['total'], $hbX)), 'label' => count($hbX) === 1 ? __('room') : __('rooms'), 'url' => $hbU . '?basket=1']; }
+          if ($hbX) { $hbParts[] = ['n' => count($hbX), 'sum' => (int) array_sum(array_map(fn ($it) => (int) $it['quote']['total'], $hbX)), 'label' => count($hbX) === 1 ? __('room') : __('rooms'), 'url' => $hbU . '?basket=1', 'key' => 'stay']; }
       } catch (\Throwable $e) {}
   }
   $hbOrder = $bookingUrl('order');
@@ -51,7 +51,7 @@
         <a class="hb-row" href="{{ $p['url'] }}"><span><b>{{ $p['n'] }}</b> {{ $p['label'] }}</span><span>{{ $hbMoney($p['sum']) }}</span></a>
       @endforeach
       <p class="hb-empty" data-hbempty @if ($hbN) hidden @endif>{{ __('Your basket is empty.') }}@if ($hbShopUrl) <a href="{{ $hbShopUrl }}">{{ $bookingUrl('shop') ? __('Visit the shop') : ($hbOrder ? __('Order online') : __('Book an appointment')) }}</a>@endif</p>
-      <a class="btn hb-go" data-hbgo href="{{ $hbParts[0]['url'] ?? ($hbOrder ? $hbOrder . '?checkout=1' : '#') }}" @if (! $hbN) hidden @endif>{{ __('Check out') }}</a>
+      <a class="btn hb-go" data-hbgo href="{{ (collect($hbParts)->firstWhere('key', 'stay') ?? $hbParts[0] ?? null)['url'] ?? ($hbOrder ? $hbOrder . '?checkout=1' : '#') }}" @if (! $hbN) hidden @endif>{{ __('Check out') }}</a>
     </div>
   </details>
   @endif

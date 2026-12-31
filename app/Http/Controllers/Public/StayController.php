@@ -619,7 +619,8 @@ class StayController extends Controller
         }
         $country = isset($g['country']) && strtoupper($g['country']) !== 'ZZ' ? strtoupper($g['country']) : null;
         $basket = count($items) > 1 ? strtoupper(\Illuminate\Support\Str::random(8)) : null;
-        $stays = \Illuminate\Support\Facades\DB::transaction(function () use ($items, $g, $country, $basket) {
+        $spaMade = [];
+        $stays = \Illuminate\Support\Facades\DB::transaction(function () use ($items, $g, $country, $basket, $restaurant, &$spaMade) {
             $out = [];
             foreach ($items as $it) {
                 $d = $it['d'] + ['name' => $g['name'], 'email' => $g['email'], 'phone' => $g['phone'], 'children' => (int) ($it['d']['children'] ?? 0)];
@@ -628,9 +629,16 @@ class StayController extends Controller
                     'staying_name' => ! empty($it['d']['someone_else']) ? ($it['d']['staying_name'] ?? null) : null])->save();
                 $out[] = [$stay, $it];
             }
+            // Treatments waiting in the guest's booking: booked now too, and paid in the same payment as the rooms.
+            $spaMade = app(LeisureController::class)->bookBasketFor($restaurant,
+                ['name' => $g['name'], 'email' => $g['email'], 'phone' => $g['phone'], 'guest_id' => $out[0][0]->guest_id], $g);
             return $out;
         });
         $first = $stays[0][0];
+        $spaPay = array_values(array_filter($spaMade, fn ($a) => $a->price_pence > 0 && ! $a->paid && \App\Support\Leisure::paysOnline($restaurant, $a->service->area)));
+        foreach ($spaMade as $a) {
+            if (! in_array($a, $spaPay, true)) { \App\Support\LeisureMail::booked($a); }
+        }
         if (! empty($g['news']) && $first->guest) {
             $first->guest->forceFill(['marketing_opt_in' => true])->save();
         }
@@ -662,16 +670,16 @@ class StayController extends Controller
             $due[$s->id] = $s->status === 'awaiting_payment' ? $left : 0;
         }
         $card = collect($list)->contains(fn ($s) => $s->status === 'awaiting_payment' && $s->pay_mode === 'guarantee');
-        $owed = array_sum($due);
+        $owed = array_sum($due) + array_sum(array_map(fn ($a) => (int) $a->price_pence, $spaPay));
         if ($request->boolean('express')) {
             if ($owed <= 0) {
                 return response()->json(['done' => $first->manageUrl() . '?booked=1'] + $this->mailAll($list, $mail));
             }
-            $pi = $payments->basketIntent($list, $due, $card);
+            $pi = $payments->basketIntent($list, $due, $card, $spaPay);
             return response()->json(['client_secret' => $pi['secret'], 'return_url' => $first->manageUrl() . '?booked=1', 'amount' => $owed]);
         }
         if ($owed > 0) {
-            return redirect()->away($payments->basketCheckout($list, $due, $card));
+            return redirect()->away($payments->basketCheckout($list, $due, $card, $spaPay));
         }
         if ($card) {
             return redirect()->away($payments->basketGuarantee($list));

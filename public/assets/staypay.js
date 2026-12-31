@@ -5,6 +5,8 @@
   var items = []; try { items = JSON.parse(f.dataset.items || '[]'); } catch (e) { items = []; }
   var kind = f.dataset.paykind || 'none', pct = +f.dataset.pct || 0, firstNight = +f.dataset.firstnight || 0;
   var current = null, voucher = 0;
+  // Treatments booked with the rooms and paid in the same payment (the voucher doesn't cover them).
+  var spa = +f.dataset.spa || 0;
   if (f.dataset.room) { current = +f.dataset.room; }
 
   function dueFor(total) {
@@ -22,7 +24,7 @@
       var take = Math.min(left, it.total); left -= take; used += take;
       grand += it.total; due += Math.max(0, it.due - take);
     });
-    return { grand: grand, due: due, used: used };
+    return { grand: grand + spa, due: due + spa, used: used };
   }
   function render() {
     var x = figures();
