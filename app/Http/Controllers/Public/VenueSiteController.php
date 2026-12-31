@@ -262,6 +262,10 @@ class VenueSiteController extends Controller
         $site = SiteBuilder::draft($r);
         $site['template'] = $template;
         $site['hero'] = $site['head'] = $site['body'] = $site['accent'] = '';
+        // With its own banner photo, the demo shows it full width (Bold's banner is otherwise a band of colour).
+        if ($own !== '') {
+            $site['hero'] = 'photo';
+        }
         $site['topline'] = $r->name . ($r->town ? ' · ' . $r->town : '');
         $site['pages'] = [['slug' => '', 'title' => __('Home'), 'nav' => true, 'sections' => SiteBuilder::layout($r, $template)]];
         // A hotel (Suite with rooms): short menu entries, so the header stays on one line.
