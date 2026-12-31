@@ -251,6 +251,14 @@ class VenueSiteController extends Controller
         abort_unless($r, 404);
         // The Suite demo is a hotel: rooms only.
         request()->attributes->set('site_rooms_only', $template === 'suite');
+        // A banner chosen for this template's demo only (one business shows several templates), not saved.
+        $own = (string) (((array) $r->setting('demo_hero'))[$template] ?? '');
+        if ($own !== '') {
+            $s = $r->settings ?? [];
+            $s['hero_photos'] = [$own];
+            $s['site_photos'] = array_values(array_unique(array_merge([$own], (array) ($s['site_photos'] ?? []))));
+            $r->setRawAttributes(array_merge($r->getAttributes(), ['settings' => json_encode($s)]));
+        }
         $site = SiteBuilder::draft($r);
         $site['template'] = $template;
         $site['hero'] = $site['head'] = $site['body'] = $site['accent'] = '';
