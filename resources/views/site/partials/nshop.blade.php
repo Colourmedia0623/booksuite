@@ -78,7 +78,7 @@
 
   <dialog class="shp-look" data-lookbox>
     <button type="button" class="shp-x" data-lookclose aria-label="{{ __('Close') }}">✕</button>
-    <div class="shp-lookin"><div data-lookpic></div><div><h3 data-lookname></h3><p class="shp-price" data-lookprice></p><p data-lookdesc></p><button type="button" class="shp-add" data-lookadd>{{ __('Add to basket') }}</button></div></div>
+    <div class="shp-lookin"><div data-lookpic></div><div><h3 data-lookname></h3><p class="shp-price" data-lookprice></p><p data-lookdesc></p><div class="shp-buy" data-lookbuy><span class="shp-qty"><button type="button" data-lq="-1" aria-label="{{ __('One fewer') }}">−</button><input type="number" min="1" max="50" value="1" data-lookqty aria-label="{{ __('Quantity') }}"><button type="button" data-lq="1" aria-label="{{ __('One more') }}">+</button></span><button type="button" class="shp-add" data-lookadd>{{ __('Add to basket') }}</button></div></div></div>
   </dialog>
   @if ($shGo)
     <a class="shp-float" href="{{ $shGo }}" data-shopbar hidden><span><b data-n>0</b> <span data-word>{{ __('items') }}</span> · <span data-sum></span></span><strong>{{ __('Checkout') }} →</strong></a>
@@ -118,6 +118,13 @@
 @media (max-width: 640px) { .shp-lookin { grid-template-columns: 1fr; } }
 .shp-float { position: fixed; left: 50%; transform: translateX(-50%); bottom: 18px; z-index: 50; display: flex; gap: 22px; align-items: center; padding: 13px 22px; border-radius: 999px; background: var(--accent); color: var(--on-accent); text-decoration: none; box-shadow: 0 8px 24px rgba(0,0,0,.18); }
 .shp-float[hidden] { display: none; }
+
+.shp-buy { display: flex; flex-wrap: wrap; align-items: stretch; gap: 10px; }
+.shp-buy[hidden] { display: none; }
+.shp-qty { display: inline-flex; align-items: center; border: 1px solid var(--line); }
+.shp-qty button { width: 38px; height: 100%; min-height: 40px; border: 0; background: none; color: var(--ink); font-size: 18px; cursor: pointer; }
+.shp-qty input { width: 44px; border: 0; background: none; text-align: center; font: inherit; color: var(--ink); -moz-appearance: textfield; }
+.shp-qty input::-webkit-inner-spin-button, .shp-qty input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 </style>
 <script>
 (function () {
@@ -131,9 +138,10 @@
     b.hidden = n === 0; b.querySelector('[data-n]').textContent = n; b.querySelector('[data-word]').textContent = n === 1 ? @json(__('item')) : @json(__('items'));
     b.querySelector('[data-sum]').textContent = sym + (sum / 100).toFixed(2).replace(/\.00$/, '');
   }
-  function add(it, btn) {
+  function add(it, btn, n) {
+    n = Math.max(1, Math.min(50, n || 1));
     var same = lines.find(function (l) { return l.id === it.id && (!l.opts || !l.opts.length); });
-    if (same) { same.qty = Math.min(50, same.qty + 1); } else { lines.push({ id: it.id, name: it.name, unit: it.price, qty: 1, opts: [], labels: [] }); }
+    if (same) { same.qty = Math.min(50, same.qty + n); } else { lines.push({ id: it.id, name: it.name, unit: it.price, qty: n, opts: [], labels: [] }); }
     save(); bar();
     if (btn) { var t = btn.textContent; btn.textContent = @json(__('Added ✓')); btn.classList.add('done'); setTimeout(function () { btn.textContent = t; btn.classList.remove('done'); }, 1400); }
   }
@@ -141,13 +149,15 @@
   function look(it) {
     cur = it; dl.querySelector('[data-lookname]').textContent = it.name; dl.querySelector('[data-lookprice]').textContent = sym + (it.price / 100).toFixed(2).replace(/\.00$/, '');
     dl.querySelector('[data-lookdesc]').textContent = it.desc || ''; dl.querySelector('[data-lookpic]').innerHTML = it.photo ? '<img src="' + it.photo + '" alt="">' : '';
-    dl.querySelector('[data-lookadd]').hidden = !it.ok; if (dl.showModal) dl.showModal();
+    dl.querySelector('[data-lookbuy]').hidden = !it.ok; dl.querySelector('[data-lookqty]').value = 1; if (dl.showModal) dl.showModal();
   }
   box.addEventListener('click', function (e) {
     var card = e.target.closest('[data-item]');
     if (e.target.closest('[data-add]') && card) { add(JSON.parse(card.dataset.item), e.target.closest('[data-add]')); return; }
     if (e.target.closest('[data-look]') && card) { look(JSON.parse(card.dataset.item)); return; }
-    if (e.target.closest('[data-lookadd]') && cur) { add(cur, e.target.closest('[data-lookadd]')); return; }
+    var lq = e.target.closest('[data-lq]');
+    if (lq) { var qi = dl.querySelector('[data-lookqty]'); qi.value = Math.max(1, Math.min(50, (+qi.value || 1) + +lq.dataset.lq)); return; }
+    if (e.target.closest('[data-lookadd]') && cur) { add(cur, e.target.closest('[data-lookadd]'), +dl.querySelector('[data-lookqty]').value || 1); return; }
     if (e.target.closest('[data-lookclose]') || e.target === dl) { dl.close(); }
   });
   var open = +box.dataset.open; if (open) { var c = box.querySelector('[data-item*=\'"id":' + open + ',\']'); if (c) look(JSON.parse(c.dataset.item)); }
