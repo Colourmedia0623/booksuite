@@ -55,6 +55,10 @@ class VoucherController extends Controller
             'message' => $d['message'] ?? null, 'send_on' => $them ? ($d['send_on'] ?? null) : null,
             'expires_on' => now()->addMonths(max(6, (int) $restaurant->setting('voucher_months')))->toDateString(), 'paid_by' => 'online',
         ])->save();
+        // The website's one checkout: hand back the voucher, for its single payment.
+        if ($request->attributes->get('bs_collect')) {
+            return $v;
+        }
         try {
             return redirect()->away($payments->voucherCheckout($v));
         } catch (\Throwable $e) {

@@ -24,19 +24,13 @@
   </div>
   <form class="mform" method="post" action="{{ $vcFake ? '#' : \App\Support\SiteBuilder::pageUrl($r, $page['slug'], $onHost) }}" data-vform @if ($vcFake) onsubmit="event.preventDefault();this.querySelector('.mform-demo').hidden=false" @endif>
     @unless ($vcFake)@csrf @endunless
-    <input type="hidden" name="choice" value="{{ $vcChoice }}">
+    <input type="hidden" name="choice" value="{{ $vcChoice }}"><input type="hidden" name="voucher_add" value="1">
     @if ($errors->any())<p class="mform-err" role="alert">{{ $errors->first() }}</p>@endif
     @if ($vcCustom)<label><span>{{ __('Amount (:v1 to :v2)', ['v1' => \App\Models\Booking::money(1000), 'v2' => \App\Models\Booking::money(50000)]) }}</span><input name="custom" type="number" min="10" max="500" step="1" required value="{{ old('custom') }}"></label>@endif
     <div class="co-seg" role="radiogroup">
       <label><input type="radio" name="for" value="them" @checked(old('for', 'them') === 'them')> <span>{{ __('Send it to someone') }}</span></label>
       <label><input type="radio" name="for" value="me" @checked(old('for') === 'me')> <span>{{ __('Send it to me') }}</span></label>
     </div>
-    <div class="mform-row">
-      <label><span>{{ __('Your name') }}</span><input name="buyer_name" required maxlength="120" autocomplete="name" value="{{ old('buyer_name') }}"></label>
-      <label><span>{{ __('Your email') }}</span><input name="buyer_email" type="email" required maxlength="190" autocomplete="email" value="{{ old('buyer_email') }}"></label>
-    </div>
-    <label><span>{{ __('Mobile') }}</span><input name="phone" type="tel" required maxlength="40" autocomplete="tel" value="{{ old('phone') }}"></label>
-    @include('site.partials.naddress', ['baStyle' => 'site'])
     <div data-them class="mform" style="max-width:none">
       <div class="mform-row">
         <label><span>{{ __('Their name') }}</span><input name="recipient_name" maxlength="120" value="{{ old('recipient_name') }}"></label>
@@ -45,8 +39,8 @@
       <label><span>{{ __('A message for them (optional)') }}</span><textarea name="message" rows="3" maxlength="500">{{ old('message') }}</textarea></label>
       <label><span>{{ __('Send it on (optional, or leave empty to send now)') }}</span><input name="send_on" type="date" min="{{ now()->format('Y-m-d') }}" value="{{ old('send_on') }}"></label>
     </div>
-    <p class="nstep-small">{{ __('Vouchers are valid for :v1 months and can be used over more than one visit. You’ll pay securely on the next page.', ['v1' => max(6, (int) $r->setting('voucher_months'))]) }}</p>
-    <button class="btn" type="submit">{{ __('Continue to payment') }}</button>
+    <p class="nstep-small">{{ __('Vouchers are valid for :v1 months and can be used over more than one visit. You’ll add your details and pay at the checkout.', ['v1' => max(6, (int) $r->setting('voucher_months'))]) }}</p>
+    <button class="btn" type="submit">{{ __('Add to basket') }}</button>
     @if ($vcFake)<p class="mform-demo" hidden>{{ __('This is a demo, so nothing was bought.') }}</p>@endif
   </form>
 </div>

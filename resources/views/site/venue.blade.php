@@ -1261,6 +1261,12 @@ body.bp-open { overflow: hidden; }
         @include('site.partials.nvoucher')
       </div></section>
       @break
+    @case('basketcheckout')
+      <section class="sec{{ $cls }}" id="{{ $s['id'] }}"><div class="wrap">
+        <div class="sec-head">@if ($s['heading'] !== '')<h2>{{ $s['heading'] }}</h2>@endif</div>
+        @include('site.partials.nbasket')
+      </div></section>
+      @break
     @case('checkout')
       <section class="sec{{ $cls }}" id="{{ $s['id'] }}"><div class="wrap">
         <div class="sec-head">@if ($s['heading'] !== '')<h2>{{ $s['heading'] }}</h2>@endif</div>

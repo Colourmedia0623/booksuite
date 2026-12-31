@@ -435,7 +435,7 @@ class StayController extends Controller
             'due' => $this->engine->deposit($restaurant, $quote, $mode)];
     }
 
-    private function basketKey(Restaurant $r): string
+    public function basketKey(Restaurant $r): string
     {
         return 'stay_basket.' . $r->id;
     }
@@ -630,7 +630,8 @@ class StayController extends Controller
                 $out[] = [$stay, $it];
             }
             // Treatments waiting in the guest's booking: booked now too, and paid in the same payment as the rooms.
-            $spaMade = app(LeisureController::class)->bookBasketFor($restaurant,
+            // (The website's one checkout books them itself.)
+            if (! request()->attributes->get('bs_collect')) $spaMade = app(LeisureController::class)->bookBasketFor($restaurant,
                 ['name' => $g['name'], 'email' => $g['email'], 'phone' => $g['phone'], 'guest_id' => $out[0][0]->guest_id], $g);
             return $out;
         });
@@ -670,6 +671,10 @@ class StayController extends Controller
             $due[$s->id] = $s->status === 'awaiting_payment' ? $left : 0;
         }
         $card = collect($list)->contains(fn ($s) => $s->status === 'awaiting_payment' && $s->pay_mode === 'guarantee');
+        // The website's one checkout: hand back what was booked, for its single payment.
+        if ($request->attributes->get('bs_collect')) {
+            return ['stays' => $list, 'due' => $due, 'card' => $card, 'manage' => $first->manageUrl()];
+        }
         $owed = array_sum($due) + array_sum(array_map(fn ($a) => (int) $a->price_pence, $spaPay));
         if ($request->boolean('express')) {
             if ($owed <= 0) {

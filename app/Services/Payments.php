@@ -585,6 +585,74 @@ class Payments
         return $session->url;
     }
 
+    /**
+     * The website's one checkout: a single payment for everything in the basket. $p holds what was booked and is waiting:
+     * stays + due (pence per stay), spa (appointments), order (with what's due on it), vouchers, bookings (table deposits).
+     * Each is confirmed by markBasketPaid once the payment has gone through.
+     */
+    public function basketAll(Restaurant $r, string $email, array $p, string $back): string
+    {
+        $cur = \App\Support\Region::stripeCurrency($r);
+        $line = fn (int $pence, string $name, ?string $desc = null) => ['quantity' => 1, 'price_data' => ['currency' => $cur, 'unit_amount' => $pence, 'product_data' => array_filter(['name' => $name, 'description' => $desc])]];
+        $lines = [];
+        foreach ($p['stays'] ?? [] as $st) {
+            if (($p['due'][$st->id] ?? 0) > 0) { $lines[] = $line($p['due'][$st->id], ($st->pay_mode === 'full' ? 'Paid in full' : 'Deposit') . ': ' . $st->type->name, $st->dates()); }
+        }
+        $lines = array_merge($lines, $this->spaLines($r, $p['spa'] ?? []));
+        if (! empty($p['order'])) {
+            $o = $p['order'];
+            $lines[] = $line($o->dueOnline(), 'Order ' . $o->label(), mb_substr($o->items->map(fn ($i) => $i->qty . ' × ' . $i->name)->implode(', '), 0, 300) ?: null);
+        }
+        foreach ($p['vouchers'] ?? [] as $v) { $lines[] = $line((int) $v->value_pence, 'Gift voucher: ' . $v->label()); }
+        foreach ($p['bookings'] ?? [] as $b) { $lines[] = $line((int) $b->deposit_pence, ($b->event_id ? 'Tickets: ' . $b->event->title : 'Table deposit') , $b->when()); }
+        $meta = ['kind' => 'basket', 'restaurant_id' => (string) $r->id]
+            + (! empty($p['stays']) ? $this->basketMeta($p['stays'], $p['due'] ?? [], $p['spa'] ?? []) : ['spa_appointment_ids' => implode(',', array_map(fn ($a) => $a->id, $p['spa'] ?? []))])
+            + array_filter(['order_id' => ! empty($p['order']) ? (string) $p['order']->id : null,
+                'voucher_ids' => implode(',', array_map(fn ($v) => $v->id, $p['vouchers'] ?? [])),
+                'booking_ids' => implode(',', array_map(fn ($b) => $b->id, $p['bookings'] ?? []))]);
+        $meta = array_filter($meta, fn ($v) => $v !== '' && $v !== null);
+        $session = $this->stripe($r)->checkout->sessions->create([
+            'mode' => 'payment',
+            'customer_email' => $email ?: null,
+            'line_items' => array_values($lines),
+            'payment_intent_data' => [...$this->route($r), 'description' => 'Booking at ' . $r->name, 'metadata' => $meta],
+            'metadata' => $meta,
+            'expires_at' => time() + 31 * 60,
+            'success_url' => $back . (str_contains($back, '?') ? '&' : '?') . 'paid=1&session_id={CHECKOUT_SESSION_ID}',
+            'cancel_url' => $back . (str_contains($back, '?') ? '&' : '?') . 'cancelled=1',
+        ]);
+        foreach (array_merge($p['stays'] ?? [], $p['spa'] ?? [], $p['vouchers'] ?? [], $p['bookings'] ?? [], array_filter([$p['order'] ?? null])) as $x) {
+            $x->update(['stripe_session' => $session->id]);
+        }
+        return $session->url;
+    }
+
+    /** The one checkout's payment has gone through: confirm each thing it paid for, as its own payment would. Safe to call twice. */
+    public function markBasketPaid(array|object $session): void
+    {
+        $session = (array) (is_object($session) && method_exists($session, 'toArray') ? $session->toArray() : $session);
+        if (($session['payment_status'] ?? '') !== 'paid') {
+            return;
+        }
+        $m = (array) ($session['metadata'] ?? []);
+        $one = fn (array $meta) => array_merge($session, ['metadata' => $meta]);
+        if (! empty($m['stay_ids'])) {
+            $this->markStayPaid($one(array_intersect_key($m, array_flip(['stay_id', 'stay_ids', 'amounts', 'spa_appointment_ids'])) + ['kind' => 'stay', 'what' => 'Deposit']));
+        } elseif (! empty($m['spa_appointment_ids'])) {
+            $pi = $session['payment_intent'] ?? null;
+            $this->paySpa($m, (string) ($session['id'] ?? ''), is_array($pi) ? ($pi['id'] ?? null) : $pi);
+        }
+        if (! empty($m['order_id'])) {
+            $this->markOrderPaid($one(['order_id' => $m['order_id'], 'kind' => 'order']));
+        }
+        foreach (array_filter(explode(',', (string) ($m['voucher_ids'] ?? ''))) as $id) {
+            $this->markVoucherPaid($one(['voucher_id' => $id, 'kind' => 'voucher']));
+        }
+        foreach (array_filter(explode(',', (string) ($m['booking_ids'] ?? ''))) as $id) {
+            $this->markPaid($one(['booking_id' => $id, 'kind' => 'deposit']));
+        }
+    }
+
     /** Checkout lines for treatments paid along with a stay. */
     private function spaLines(Restaurant $r, array $spa): array
     {

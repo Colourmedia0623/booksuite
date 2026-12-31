@@ -291,7 +291,7 @@ class SiteBuilder
      * path => what it shows. A page of the venue's own at the same path comes first. BookSuite's standard pages
      * (/r/{venue}/menu and the rest) keep their own looks, for businesses that don't use a template.
      */
-    public const BOOKING_PAGES = ['book-a-table' => 'book', 'rooms' => 'stay', 'our-menu' => 'menu', 'order-online' => 'order', 'gift-vouchers' => 'vouchers', 'whats-on' => 'events', 'groups-and-parties' => 'groups', 'spa-and-leisure' => 'spa', 'packages' => 'packages', 'shop' => 'shop', 'contact' => 'contact', 'account' => 'account'];
+    public const BOOKING_PAGES = ['book-a-table' => 'book', 'rooms' => 'stay', 'our-menu' => 'menu', 'order-online' => 'order', 'gift-vouchers' => 'vouchers', 'whats-on' => 'events', 'groups-and-parties' => 'groups', 'spa-and-leisure' => 'spa', 'packages' => 'packages', 'shop' => 'shop', 'contact' => 'contact', 'account' => 'account', 'checkout' => 'checkout'];
 
     /** Fonts on offer (keys of MenuPrint::FONTS). */
     public const FONTS = ['jakarta', 'montserrat', 'helvetica', 'avenir', 'futura', 'opensans', 'arimo', 'dmsans', 'overlock', 'philosopher', 'playfair', 'cormorant', 'didot', 'georgia', 'garamond', 'palatino', 'kalam'];
@@ -981,7 +981,7 @@ class SiteBuilder
             return [];
         }
         $own = array_filter(array_map(fn ($p) => empty($p['link']) ? $p['slug'] : '', $l['pages']));
-        $booking = array_keys(array_filter(self::BOOKING_PAGES, fn ($k) => self::offers($r, $k)));
+        $booking = array_keys(array_filter(self::BOOKING_PAGES, fn ($k) => $k !== 'checkout' && self::offers($r, $k)));
         return array_values(array_unique(array_merge($own, $booking)));
     }
 
@@ -994,6 +994,10 @@ class SiteBuilder
         }
         if ($key === 'contact') {
             return true;
+        }
+        // The one checkout: wherever there's something to book or buy.
+        if ($key === 'checkout') {
+            return $r->takesTables() || self::has($r, 'stays') || $r->allows('leisure') || $r->sellsVouchers() || self::has($r, 'ordering') || self::has($r, 'shop');
         }
         return self::target($r, $key) !== null;
     }
@@ -1026,7 +1030,19 @@ class SiteBuilder
         }
         // The next step, on the site's own page too: the guest's details for a table, or the order checkout.
         $step = null;
-        if ($key === 'book' && preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) request('date')) && preg_match('/^\d{2}:\d{2}$/', (string) request('time')) && (int) request('party') >= 1) {
+        // The one checkout: everything in the basket, the guest's details once, one payment. The old checkout steps
+        // of rooms, treatments and orders show it too, and choosing a table time puts the table in the basket.
+        $basket = ['type' => 'basketcheckout', 'kicker' => '', 'heading' => __('Checkout'), 'text' => ''];
+        if ($key === 'checkout') {
+            $step = $basket;
+        } elseif ($key === 'book' && preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) request('date')) && preg_match('/^\d{2}:\d{2}$/', (string) request('time')) && (int) request('party') >= 1 && request()->isMethod('get')) {
+            app(\App\Http\Controllers\Public\CheckoutController::class)->setTable($r, (string) request('date'), (string) request('time'), (int) request('party'));
+            $step = $basket;
+        } elseif (in_array($key, ['stay', 'spa', 'order'], true) && (($key === 'stay' && request('basket')) || ($key !== 'stay' && request('checkout'))) && request()->isMethod('get')) {
+            $step = $basket;
+        }
+        if ($step) {
+        } elseif ($key === 'book' && preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) request('date')) && preg_match('/^\d{2}:\d{2}$/', (string) request('time')) && (int) request('party') >= 1) {
             $step = ['type' => 'bookdetails', 'kicker' => '', 'heading' => __('Your details'), 'text' => ''];
         } elseif ($key === 'vouchers' && preg_match('/^(e\d+|\d+|custom)$/', (string) request('choice'))) {
             $step = ['type' => 'vouchercheckout', 'kicker' => '', 'heading' => __('Your gift voucher'), 'text' => ''];
@@ -1348,6 +1364,9 @@ class SiteBuilder
         }
         if ($key === 'account') {
             return __('Your account');
+        }
+        if ($key === 'checkout') {
+            return __('Checkout');
         }
         return __(self::BUTTONS[$key] ?? $key);
     }

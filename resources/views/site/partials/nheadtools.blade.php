@@ -1,6 +1,6 @@
 {{--
-  The header's right-hand side: the basket (how many things and what they come to, across the shop, appointments and
-  rooms, each with its own checkout) and the customer's account (sign in, their orders and saved addresses).
+  The header's right-hand side: the basket (how many things and what they come to, across the shop, appointments,
+  rooms, gift vouchers and a table, all paid together on the one checkout) and the customer's account (sign in, their orders and saved addresses).
 --}}
 @php
   $hbSym = preg_replace('/[\d.,\s\-]/u', '', \App\Models\Booking::money(0)) ?: '£';
@@ -18,11 +18,23 @@
           if ($hbX) { $hbParts[] = ['n' => count($hbX), 'sum' => (int) array_sum(array_map(fn ($it) => (int) $it['quote']['total'], $hbX)), 'label' => count($hbX) === 1 ? __('room') : __('rooms'), 'url' => $hbU . '?basket=1', 'key' => 'stay']; }
       } catch (\Throwable $e) {}
   }
+  // The one checkout: gift vouchers and a table wait in the basket too, and every row checks out there.
+  $hbCo = $bookingUrl('checkout');
+  $hbCoX = app(\App\Http\Controllers\Public\CheckoutController::class);
+  if ($hbCo) {
+      try {
+          $hbV = $hbCoX->vouchers($r);
+          if ($hbV) { $hbParts[] = ['n' => count($hbV), 'sum' => (int) array_sum(array_column($hbV, 'pence')), 'label' => count($hbV) === 1 ? __('gift voucher') : __('gift vouchers'), 'url' => $hbCo]; }
+          $hbT = $hbCoX->table($r);
+          if ($hbT) { $hbParts[] = ['n' => 1, 'sum' => (int) $hbT['deposit'], 'label' => __('table'), 'url' => $hbCo]; }
+      } catch (\Throwable $e) {}
+      foreach ($hbParts as $k => $hp) { $hbParts[$k]['url'] = $hbCo; }
+  }
   $hbOrder = $bookingUrl('order');
   $hbSpa = $r->allows('leisure') ? $bookingUrl('spa') : null;
   $hbShopUrl = $bookingUrl('shop') ?? $hbOrder ?? $hbSpa;
   // The basket only where there's something to buy: takeaway, a shop, or appointments picked on the treatments page.
-  $hbShow = ((bool) $hbOrder && (\App\Support\SiteBuilder::has($r, 'ordering') || \App\Support\SiteBuilder::has($r, 'shop'))) || (bool) $hbSpa;
+  $hbShow = ((bool) $hbOrder && (\App\Support\SiteBuilder::has($r, 'ordering') || \App\Support\SiteBuilder::has($r, 'shop'))) || (bool) $hbSpa || ($hbCo && ($hbParts || \App\Support\SiteBuilder::has($r, 'stays') || $r->sellsVouchers()));
   $hbN = array_sum(array_column($hbParts, 'n'));
   $hbSum = array_sum(array_column($hbParts, 'sum'));
   // The account: the website's own account page (sign in, bookings, orders, addresses, details).
@@ -45,13 +57,13 @@
     <div class="hb-pop">
       <p class="hb-h">{{ __('Your basket') }}</p>
       @if ($hbOrder)
-        <a class="hb-row" href="{{ $hbOrder }}?checkout=1" data-hbshop hidden><span><b data-hbshopn>0</b> <span data-hbshopw>{{ __('items') }}</span></span><span data-hbshopsum></span></a>
+        <a class="hb-row" href="{{ $hbCo ?: $hbOrder . '?checkout=1' }}" data-hbshop hidden><span><b data-hbshopn>0</b> <span data-hbshopw>{{ __('items') }}</span></span><span data-hbshopsum></span></a>
       @endif
       @foreach ($hbParts as $p)
         <a class="hb-row" href="{{ $p['url'] }}"><span><b>{{ $p['n'] }}</b> {{ $p['label'] }}</span><span>{{ $hbMoney($p['sum']) }}</span></a>
       @endforeach
       <p class="hb-empty" data-hbempty @if ($hbN) hidden @endif>{{ __('Your basket is empty.') }}@if ($hbShopUrl) <a href="{{ $hbShopUrl }}">{{ $bookingUrl('shop') ? __('Visit the shop') : ($hbOrder ? __('Order online') : __('Book an appointment')) }}</a>@endif</p>
-      <a class="btn hb-go" data-hbgo href="{{ (collect($hbParts)->firstWhere('key', 'stay') ?? $hbParts[0] ?? null)['url'] ?? ($hbOrder ? $hbOrder . '?checkout=1' : '#') }}" @if (! $hbN) hidden @endif>{{ __('Check out') }}</a>
+      <a class="btn hb-go" data-hbgo href="{{ $hbCo ?: ((collect($hbParts)->firstWhere('key', 'stay') ?? $hbParts[0] ?? null)['url'] ?? ($hbOrder ? $hbOrder . '?checkout=1' : '#')) }}" @if (! $hbN) hidden @endif>{{ __('Check out') }}</a>
     </div>
   </details>
   @endif

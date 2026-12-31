@@ -85,6 +85,18 @@ class VenueSiteController extends Controller
             $type = $restaurant->stayTypes()->where('active', true)->findOrFail((int) $request->input('type'));
             return app()->call([app(StayController::class), 'book'], ['restaurant' => $restaurant, 'type' => $type]);
         }
+        // The one checkout: take something out of the basket, or book and pay for everything in it.
+        if (($p['booking'] ?? '') === 'checkout') {
+            if ($request->filled('remove')) {
+                return app(CheckoutController::class)->remove($request, $restaurant);
+            }
+            abort_unless($request->expectsJson(), 404);
+            return app(CheckoutController::class)->place($request, $restaurant);
+        }
+        // A gift voucher into the basket.
+        if (($p['booking'] ?? '') === 'vouchers' && $request->filled('voucher_add')) {
+            return app(CheckoutController::class)->addVoucher($request, $restaurant);
+        }
         // The spa basket: add a treatment, take one off, or book them all.
         if (($p['booking'] ?? '') === 'spa' && $request->filled('spa_add_many')) {
             return app()->call([app(LeisureController::class), 'addManyToBasket'], ['restaurant' => $restaurant]);

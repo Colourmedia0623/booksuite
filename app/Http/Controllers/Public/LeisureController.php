@@ -132,7 +132,7 @@ class LeisureController extends Controller
                 . ($a->price_pence ? ' Pay when you arrive.' : '')]);
     }
 
-    private function basketKey(Restaurant $r): string
+    public function basketKey(Restaurant $r): string
     {
         return 'spa_basket.' . $r->id;
     }

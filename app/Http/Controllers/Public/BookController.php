@@ -121,6 +121,10 @@ class BookController extends Controller
         if ($restaurant->needsPolicyAgreement($deposit)) {
             $b->forceFill(['staff_notes' => trim(($b->staff_notes ? $b->staff_notes . "\n" : '') . 'Agreed to booking policy online ' . now()->format(\App\Support\Region::fmt('j M Y H:i')))])->save();
         }
+        // The website's one checkout: hand back the booking, for its single payment.
+        if ($request->attributes->get('bs_collect')) {
+            return $b;
+        }
         if ($b->status === 'awaiting_payment') {
             try {
                 return response()->json(['redirect' => $payments->checkout($b)]);

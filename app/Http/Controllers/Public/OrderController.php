@@ -546,6 +546,10 @@ class OrderController extends Controller
             $send = ! empty($multiDrops) ? array_values($multiDrops) : [! empty($oneDrop) ? $oneDrop : ['name' => $guest['name'] ?? $me->name, 'address' => $guest['address'] ?? '', 'town' => $guest['town'] ?? '', 'postcode' => $guest['postcode'] ?? '']];
             foreach ($send as $a) { $me->rememberAddress($a); }
         }
+        // The website's one checkout: hand back the order, for its single payment (or as sent, when paid on collection).
+        if ($request->attributes->get('bs_collect')) {
+            return ['order' => $o, 'pay' => $payNow];
+        }
         if ($payNow && $want === 'paypal' && $type !== 'post') {
             try {
                 $back = (string) $request->header('X-BS-Back', '');

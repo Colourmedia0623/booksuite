@@ -13,7 +13,7 @@
 @if (! $sbSvc)
   <p class="mform-ok">{{ __('Choose a treatment first.') }} <a href="{{ $sbBack }}">{{ __('See them all') }}</a></p>
 @else
-<div class="nstep" data-nspa data-slots="{{ $bsUrl(route('public.leisure.slots', $r)) }}" data-service="{{ $sbSvc->id }}" data-fake="{{ $sbFake ? 1 : 0 }}" data-post="{{ $sbFake ? '' : \App\Support\SiteBuilder::pageUrl($r, $page['slug'], $onHost) }}">
+<div class="nstep" data-nspa data-slots="{{ $bsUrl(route('public.leisure.slots', $r)) }}" data-service="{{ $sbSvc->id }}" data-fake="{{ $sbFake ? 1 : 0 }}" data-checkout="{{ $bookingUrl('checkout') }}" data-post="{{ $sbFake ? '' : \App\Support\SiteBuilder::pageUrl($r, $page['slug'], $onHost) }}">
   <div class="nstep-sum">
     <div><span class="nb-lbl">{{ __(\App\Support\Leisure::area($r, $sbSvc->area)['name']) }}</span><b>{{ $sbSvc->name }}</b>
       <p class="nstep-small" style="margin-top:4px">{{ $sbSvc->duration_min }} {{ __('minutes') }}@if ($sbSvc->price_pence) · {{ \App\Models\Booking::money((int) $sbSvc->price_pence) }}{{ $sbSvc->per_person ? ' ' . __('each') : '' }}@endif</p></div>
@@ -29,18 +29,9 @@
   <form class="mform" data-form hidden style="margin-top:22px">
     <p class="mform-ok" data-chosen></p>
     <label data-withbox hidden><span>{{ __('With') }}</span><select data-with></select></label>
-    <div class="mform-row">
-      <label><span>{{ __('Your name') }}</span><input name="name" required maxlength="120" autocomplete="name"></label>
-      <label><span>{{ __('Mobile') }}</span><input name="phone" type="tel" required maxlength="40" autocomplete="tel"></label>
-    </div>
-    <label><span>{{ __('Email') }}</span><input name="email" type="email" required maxlength="190" autocomplete="email"></label>
-    @if ((int) $sbSvc->price_pence > 0 && \App\Support\Leisure::paysOnline($r, $sbSvc->area))@include('site.partials.naddress', ['baStyle' => 'site'])@endif
-    <label><span>{{ __('Anything we should know? (optional)') }}</span><textarea name="notes" rows="2" maxlength="1000"></textarea></label>
-    @if ($sbSvc->area === 'spa')<label><span>{{ __('Health notes for your therapist (optional)') }}</span><textarea name="medical" rows="2" maxlength="500"></textarea></label>@endif
-    <label class="hp" aria-hidden="true">{{ __('Website') }}<input name="website" tabindex="-1" autocomplete="off"></label>
-    <div id="sp-pay" data-pay hidden></div>
+    {{-- The guest's details and any payment are on the one checkout, with anything else in the basket. --}}
     <p class="mform-err" data-err role="alert" hidden></p>
-    <button class="btn" type="submit" data-go>{{ __('Book') }}</button>
+    <button class="btn" type="submit" data-go>{{ __('Add to basket') }}</button>
     @if ($sbFake)<p class="mform-demo" data-demo hidden>{{ __('This is a demo, so nothing was booked.') }}</p>@endif
   </form>
   <div class="nstep-done" data-done hidden><h3 data-dtitle></h3><p data-dmsg></p><div class="btns"><a class="btn" href="{{ request()->fullUrl() }}">{{ __('Book another time') }}</a><a class="btn line" href="{{ $sbBack }}">{{ __('Book another treatment') }}</a></div></div>
@@ -83,7 +74,7 @@ document.addEventListener('DOMContentLoaded', function () {
     e.preventDefault(); err.hidden = true;
     if (paying) { paying(); return; }
     if (box.dataset.fake === '1') { form.querySelector('[data-demo]').hidden = false; return; }
-    var d = {}; new FormData(form).forEach(function (v, k) { d[k] = v; });
+    var d = {}; new FormData(form).forEach(function (v, k) { d[k] = v; }); d.spa_add = 1;
     d.service = +box.dataset.service; d.start = day.value + ' ' + chosen; d.people = ppl ? +ppl.value : 1; btn.disabled = true;
     var wsel = form.querySelector('[data-with]'); if (wsel && wsel.value) { d.staff_id = +wsel.value; }
     var tok = document.querySelector('meta[name=csrf-token]');
@@ -91,7 +82,7 @@ document.addEventListener('DOMContentLoaded', function () {
       .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
       .then(function (res) {
         if (res.j.pay) { btn.disabled = false; payHere(res.j.pay); return; }
-        if (res.ok && res.j.ok) { done(res.j.title || 'You’re booked in', res.j.text || ''); return; }
+        if (res.ok && res.j.ok) { (window.__bsTop || window).location.href = box.dataset.checkout || (location.pathname + '?checkout=1'); return; }
         err.textContent = res.j.error || (res.j.errors ? Object.values(res.j.errors)[0][0] : '') || res.j.message || 'Something went wrong. Please try again.'; err.hidden = false; btn.disabled = false;
       }).catch(function () { err.textContent = 'No connection. Please try again.'; err.hidden = false; btn.disabled = false; });
   });
