@@ -39,21 +39,7 @@ class SiteCurrency
         if (isset(self::ALL[$s])) {
             return $s;
         }
-        foreach (['CloudFront-Viewer-Country', 'CF-IPCountry', 'X-Country-Code'] as $h) {
-            if ($c = self::forCountry($request->header($h))) {
-                return $c;
-            }
-        }
-        // The browser's language: en-US is dollars, fr-FR euros; a bare "fr" or "de" is euros too.
-        foreach ($request->getLanguages() as $l) {
-            if (preg_match('/^[a-z]{2}[_-]([A-Za-z]{2})$/', $l, $m) && ($c = self::forCountry($m[1]))) {
-                return $c;
-            }
-            $lang = strtolower(substr($l, 0, 2));
-            if (in_array($lang, ['fr', 'de', 'es', 'it', 'nl', 'pl', 'pt', 'el', 'fi', 'sv', 'da', 'cs', 'sk', 'hu', 'ro', 'hr', 'sl', 'bg', 'et', 'lv', 'lt'], true)) {
-                return 'EUR';
-            }
-        }
+        // Pounds unless the visitor picks euros or dollars themselves (not guessed from their country or browser).
         return 'GBP';
     }
 
