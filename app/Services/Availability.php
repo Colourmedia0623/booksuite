@@ -177,7 +177,7 @@ class Availability
                 if ($ok) {
                     $ok = (bool) $this->pickSeat($tables, $combos, $existing, $t, $t->addMinutes($dur), $party);
                 }
-                $out['slots'][] = ['time' => $hm, 'ok' => $ok];
+                $out['slots'][] = ['time' => $hm, 'ok' => $ok, 'sitting' => self::sitting((string) $p->name, $hm)];
             }
         }
         usort($out['slots'], fn ($a, $b) => strcmp($a['time'], $b['time']));
@@ -185,5 +185,15 @@ class Availability
             $out['message'] = 'No tables left for ' . $party . ($party === 1 ? ' person' : ' people') . ' on this day. Try another date or time.';
         }
         return $out;
+    }
+
+    /** The sitting a time belongs to, for the tabs over the times: the opening period's own name, or breakfast, lunch or dinner by the clock. */
+    public static function sitting(string $name, string $hm): string
+    {
+        $name = trim($name);
+        if ($name !== '') {
+            return mb_substr($name, 0, 30);
+        }
+        return $hm < '11:30' ? __('Breakfast') : ($hm < '17:00' ? __('Lunch') : __('Dinner'));
     }
 }

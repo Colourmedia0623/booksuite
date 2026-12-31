@@ -70,13 +70,27 @@ document.addEventListener('DOMContentLoaded', function () {
       if (el.hasAttribute('data-preview')) { msg.textContent = 'Your free times show here.'; return; }
       fetch(el.dataset.slots + '?date=' + sel + '&party=' + party, { headers: { Accept: 'application/json' } }).then(function (r) { return r.json(); }).then(function (d) {
         if (n !== seq) { return; }
-        var any = false;
+        var any = false, groups = [], by = {};
         (d.slots || []).forEach(function (s) {
-          var t = s.time.slice(0, 5), a;
           if (!s.ok) { return; } // Times that have gone aren't shown.
-          any = true; a = document.createElement('a'); a.href = el.dataset.go + '?party=' + party + '&date=' + sel + '&time=' + t;
-          a.textContent = nice(t); times.appendChild(a);
+          var g = s.sitting || '';
+          if (!by[g]) { by[g] = []; groups.push(g); }
+          by[g].push(s.time.slice(0, 5)); any = true;
         });
+        // Lunch, dinner and so on as tabs over the times, when the day has more than one sitting.
+        var tabs = el.querySelector('[data-sittings]');
+        if (!tabs) { tabs = document.createElement('div'); tabs.className = 'nb-sit'; tabs.setAttribute('data-sittings', ''); tabs.setAttribute('role', 'tablist'); times.parentNode.insertBefore(tabs, times); }
+        var icon = function (g) { var k = g.toLowerCase(); return k.indexOf('dinner') > -1 || k.indexOf('evening') > -1 || k.indexOf('supper') > -1 ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>' : '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>'; };
+        var showG = function (g) {
+          times.innerHTML = '';
+          by[g].forEach(function (t) { var a = document.createElement('a'); a.href = el.dataset.go + '?party=' + party + '&date=' + sel + '&time=' + t; a.textContent = nice(t); times.appendChild(a); });
+          tabs.querySelectorAll('button').forEach(function (b) { var on = b.dataset.g === g; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
+          el.dataset.sitting = g;
+        };
+        tabs.innerHTML = groups.length > 1 ? groups.map(function (g) { return '<button type="button" role="tab" data-g="' + g.replace(/"/g, '') + '">' + icon(g) + '<span>' + g + '</span></button>'; }).join('') : '';
+        tabs.hidden = groups.length < 2;
+        tabs.onclick = function (e) { var b = e.target.closest('[data-g]'); if (b) { showG(b.dataset.g); } };
+        if (groups.length) { showG(groups.indexOf(el.dataset.sitting) > -1 ? el.dataset.sitting : groups[0]); }
         msg.textContent = d.message || (any ? '' : 'No times available.');
         if (!any && d.next) {
           if (!jumped) { jumped = true; pickDay(d.next); return; }
@@ -97,3 +111,9 @@ document.addEventListener('DOMContentLoaded', function () {
 });
 </script>
 @endonce
+<style>
+.nb-sit { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; margin: 0 0 12px; }
+.nb-sit button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 12px 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-size: 13px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; cursor: pointer; border-radius: min(var(--r), 6px); }
+.nb-sit button.on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.nb-sit svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+</style>
