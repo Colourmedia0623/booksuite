@@ -28,17 +28,23 @@ class Addons
         return array_values(array_filter(array_keys(Modules::LIST), fn ($k) => ! in_array($k, self::included(), true) && Modules::on($r, $k)));
     }
 
-    /** Pounds a month (or a year) for $n add-ons: each priced, capped at the all-modules price. */
-    public static function cost(int $n, string $interval = 'month'): int
+    /** Pounds a month (or a year) for one module: its own price (the website is £20 a month) or the usual add-on price. */
+    public static function each(string $module, string $interval = 'month'): int
     {
-        $each = (int) config('booksuite.addons.' . $interval);
-        $all = (int) config('booksuite.addons.all_' . $interval);
-        return $n ? min($n * $each, $all) : 0;
+        return (int) (config('booksuite.addons.prices.' . $module . '.' . $interval) ?? config('booksuite.addons.' . $interval));
     }
 
-    public static function allPrice(int $n, string $interval = 'month'): bool
+    /** Pounds a month (or a year) for these add-ons (module keys, or how many at the usual price), capped at the all-modules price. */
+    public static function cost(int|array $mods, string $interval = 'month'): int
     {
-        return $n && $n * (int) config('booksuite.addons.' . $interval) >= (int) config('booksuite.addons.all_' . $interval);
+        $sum = is_array($mods) ? array_sum(array_map(fn ($k) => self::each($k, $interval), $mods)) : $mods * (int) config('booksuite.addons.' . $interval);
+        return $sum ? min($sum, (int) config('booksuite.addons.all_' . $interval)) : 0;
+    }
+
+    public static function allPrice(int|array $mods, string $interval = 'month'): bool
+    {
+        $sum = is_array($mods) ? array_sum(array_map(fn ($k) => self::each($k, $interval), $mods)) : $mods * (int) config('booksuite.addons.' . $interval);
+        return $sum && $sum >= (int) config('booksuite.addons.all_' . $interval);
     }
 
     /** Stripe price ids: [module|_all => [month => id, year => id]]. */
@@ -50,7 +56,7 @@ class Addons
     /** Every add-on price id, to tell them apart from the plan on a subscription. */
     public static function allIds(): array
     {
-        return array_values(array_filter(collect(self::prices())->flatMap(fn ($p) => [$p['month'] ?? null, $p['year'] ?? null])->all()));
+        return array_values(array_filter(collect(self::prices())->flatMap(fn ($p) => array_merge([$p['month'] ?? null, $p['year'] ?? null], (array) ($p['old'] ?? [])))->all()));
     }
 
     /** The add-on price ids this business should be paying, for its billing interval. */

@@ -165,13 +165,17 @@ class StripeController extends Controller
         $mods = collect(\App\Support\Modules::LIST)->except(\App\Support\Addons::included())->map(fn ($m) => $m[0])->all() + ['_all' => 'All modules'];
         foreach ($mods as $key => $label) {
             foreach (['month', 'year'] as $int) {
-                if (! empty($addons[$key][$int])) { continue; }
-                $amount = $key === '_all' ? (int) config('booksuite.addons.all_' . $int) : (int) config('booksuite.addons.' . $int);
+                $amount = $key === '_all' ? (int) config('booksuite.addons.all_' . $int) : \App\Support\Addons::each($key, $int);
                 if (! $amount) { continue; }
+                // Already made at this price (prices made before amounts were noted were at the usual add-on price).
+                $had = (int) ($addons[$key][$int . '_gbp'] ?? ($key === '_all' ? config('booksuite.addons.all_' . $int) : config('booksuite.addons.' . $int)));
+                if (! empty($addons[$key][$int]) && $had === $amount) { continue; }
                 $addons[$key]['product'] ??= $stripe->products->create(['name' => 'BookSuite add-on: ' . $label, 'metadata' => ['booksuite_addon' => $key]])->id;
                 $price = $stripe->prices->create(['product' => $addons[$key]['product'], 'currency' => 'gbp', 'unit_amount' => $amount * 100,
                     'recurring' => ['interval' => $int], 'tax_behavior' => 'exclusive', 'lookup_key' => 'booksuite_addon_' . trim($key, '_') . '_' . $int, 'transfer_lookup_key' => true]);
+                if (! empty($addons[$key][$int])) { $addons[$key]['old'][] = $addons[$key][$int]; } // still recognised on older subscriptions
                 $addons[$key][$int] = $price->id;
+                $addons[$key][$int . '_gbp'] = $amount;
                 $made++;
             }
         }

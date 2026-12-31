@@ -40,12 +40,12 @@
         </div>
       @else
         @php $included = in_array($k, $AD::included(), true); @endphp
-        <p class="mod-price">{{ $included ? __('Included in every plan') : ($allIn ? __('Included in Pro') : '£' . $each . ' a month') }}</p>
+        <p class="mod-price">{{ $included ? __('Included in every plan') : ($allIn ? __('Included in Pro') : '£' . $AD::each($k) . ' a month') }}</p>
         <div class="row" style="gap:8px;flex-wrap:wrap">
           @if ($on && ($links[$k] ?? null))<a class="btn btn-ghost btn-sm" href="{{ $links[$k] }}">{{ __('Open :v1', ['v1' => ($name)]) }}</a>@endif
           @if ($owner)
             <form method="post" action="{{ route('app.settings.modules.toggle', $r) }}" @if ($on && ! $included && ! $allIn) onsubmit="return confirm('Remove {{ $name }}? Its pages stop working for customers and staff, and it comes off your next bill. Nothing you set up is deleted.')" @endif>@csrf<input type="hidden" name="module" value="{{ $k }}"><input type="hidden" name="on" value="{{ $on ? 0 : 1 }}">
-              <button class="btn btn-sm {{ $on ? 'btn-ghost' : 'btn-primary' }}">{{ $on ? ($included || $allIn ? __('Switch off') : __('Remove')) : ($included || $allIn ? __('Switch on') : 'Add for £' . $each . ' a month') }}</button></form>
+              <button class="btn btn-sm {{ $on ? 'btn-ghost' : 'btn-primary' }}">{{ $on ? ($included || $allIn ? __('Switch off') : __('Remove')) : ($included || $allIn ? __('Switch on') : 'Add for £' . $AD::each($k) . ' a month') }}</button></form>
           @elseif (! $on)<span class="muted" style="font-size:13px">{{ __('Ask the owner to add it.') }}</span>@endif
         </div>
       @endif

@@ -16,13 +16,13 @@
 </section>
 <section class="section" style="padding-top:0" id="modules">
   <h2 class="h-sec center" style="font-size:28px">{{ __('Add the modules you need') }}</h2>
-  <p class="center muted" style="max-width:640px;margin:0 auto 22px">{{ __('Tables and the Fulfilment and takeaway module come with every plan. On Starter and Growth, add any other module for') }} <b>{{ __('£:v1 a month', ['v1' => (config('booksuite.addons.month'))]) }}</b>. <b>{{ __('Pro includes every module') }}</b> {{ __('at £:v1 a month. Add or remove them whenever you like.', ['v1' => (config('booksuite.plans.pro.month'))]) }}</p>
+  <p class="center muted" style="max-width:640px;margin:0 auto 22px">{{ __('Tables and the Fulfilment and takeaway module come with every plan. On Starter and Growth, add any other module for') }} <b>{{ __('£:v1 a month', ['v1' => (config('booksuite.addons.month'))]) }}</b> {{ __('(your own website £:v1 a month).', ['v1' => \App\Support\Addons::each('website')]) }} <b>{{ __('Pro includes every module') }}</b> {{ __('at £:v1 a month. Add or remove them whenever you like.', ['v1' => (config('booksuite.plans.pro.month'))]) }}</p>
   <p class="ad-for" id="mods-for" aria-live="polite">@foreach ($plans as $pk => $pp)<span data-for="{{ $pk }}" hidden>{{ \App\Support\Addons::coversAll($pk) ? __('Showing :v1: every module is included.', ['v1' => $pp['name']]) : __('Showing :v1: Tables and Fulfilment are included; add any other module for £:v2 a month.', ['v1' => $pp['name'], 'v2' => config('booksuite.addons.month')]) }}</span>@endforeach</p>
   @php $siteUrl = config('booksuite.site_url'); $inc = \App\Support\Addons::included(); @endphp
   <div class="ad-grid">
     @foreach (\App\Support\SiteModules::modules() as $slug => $mm)
       @php $key = $slug === 'tables' ? 'catering' : $slug; $isInc = in_array($key, $inc, true); @endphp
-      <a class="ad-mod{{ $isInc ? ' on' : '' }}" data-inc="{{ $isInc ? 1 : 0 }}" href="{{ $siteUrl }}/modules/{{ $slug }}" style="--c:{{ $mm['colour'] }}"><span class="ad-dot"></span><span><b>{{ $mm['name'] }}</b><small>{{ $mm['kicker'] }}</small></span><em><i class="y">{{ __('Included') }}</i><i class="n">£{{ config('booksuite.addons.month') }}/mo</i></em></a>
+      <a class="ad-mod{{ $isInc ? ' on' : '' }}" data-inc="{{ $isInc ? 1 : 0 }}" href="{{ $siteUrl }}/modules/{{ $slug }}" style="--c:{{ $mm['colour'] }}"><span class="ad-dot"></span><span><b>{{ $mm['name'] }}</b><small>{{ $mm['kicker'] }}</small></span><em><i class="y">{{ __('Included') }}</i><i class="n">£{{ \App\Support\Addons::each($key) }}/mo</i></em></a>
     @endforeach
     <div class="ad-mod ad-all" data-inc="0"><span class="ad-dot"></span><span><b>{{ __('All modules') }}</b><small>{{ __('Included with the Pro plan') }}</small></span><em>{{ __('Pro') }}</em></div>
   </div>

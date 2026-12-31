@@ -27,7 +27,7 @@ class DashboardController extends Controller
         $addonMonthly = [];
         foreach (\App\Support\Addons::prices() as $key => $p) {
             foreach (['month', 'year'] as $int) {
-                if (! empty($p[$int])) { $addonMonthly[$p[$int]] = $key === '_all' ? ($int === 'year' ? round(config('booksuite.addons.all_year') / 12, 2) : (float) config('booksuite.addons.all_month')) : ($int === 'year' ? round(config('booksuite.addons.year') / 12, 2) : (float) config('booksuite.addons.month')); }
+                if (! empty($p[$int])) { $addonMonthly[$p[$int]] = $key === '_all' ? ($int === 'year' ? round(config('booksuite.addons.all_year') / 12, 2) : (float) config('booksuite.addons.all_month')) : ($int === 'year' ? round(\App\Support\Addons::each($key, 'year') / 12, 2) : (float) \App\Support\Addons::each($key)); }
             }
         }
         $vp = \App\Support\Addons::venuePrices();

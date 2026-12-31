@@ -32,8 +32,8 @@
     @if ($allIn)
     <p style="margin:0">{{ __('Your Pro plan includes every module, at no extra cost.') }} <a href="{{ route('app.settings.modules', $r) }}">{{ __('Switch modules on or off →') }}</a></p>
     @else
-    <p style="margin:0">@if ($nAdd){{ collect($addons)->map(fn ($k) => \App\Support\Modules::name($k))->join(', ', ' and ') }}: <b>{{ __('£:v1 a month', ['v1' => (\App\Support\Addons::cost($nAdd))]) }}</b>{{ __(':v1 on Starter or Growth.', ['v1' => (\App\Support\Addons::allPrice($nAdd) ? ' (all modules price)' : '')]) }} <b>{{ __('Pro includes them all.') }}</b>@else {{ __('None yet. Tables and Fulfilment come with every plan.') }}@endif
-      {{ __('Other modules are £:v1 a month each on Starter and Growth, and all included with Pro.', ['v1' => (config('booksuite.addons.month'))]) }} <a href="{{ route('app.settings.modules', $r) }}">{{ __('Add or remove modules →') }}</a></p>
+    <p style="margin:0">@if ($nAdd){{ collect($addons)->map(fn ($k) => \App\Support\Modules::name($k))->join(', ', ' and ') }}: <b>{{ __('£:v1 a month', ['v1' => (\App\Support\Addons::cost($addons))]) }}</b>{{ __(':v1 on Starter or Growth.', ['v1' => (\App\Support\Addons::allPrice($addons) ? ' (all modules price)' : '')]) }} <b>{{ __('Pro includes them all.') }}</b>@else {{ __('None yet. Tables and Fulfilment come with every plan.') }}@endif
+      {{ __('Other modules are £:v1 a month each on Starter and Growth (the website £:v2), and all included with Pro.', ['v1' => (config('booksuite.addons.month')), 'v2' => \App\Support\Addons::each('website')]) }} <a href="{{ route('app.settings.modules', $r) }}">{{ __('Add or remove modules →') }}</a></p>
     @include('partials.pro-cheaper')
     @endif
   </div>

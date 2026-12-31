@@ -31,6 +31,7 @@ class SiteChat
         $plans = collect(config('booksuite.plans'))->map(fn ($p) => '- ' . $p['name'] . ': £' . $p['month'] . ' a month or £' . $p['year'] . ' a year. ' . ($p['blurb'] ?? '') . ' Includes: ' . implode('; ', $p['features'] ?? []))->implode("\n");
         $mods = collect(SiteModules::MODULES)->map(fn ($m, $k) => '- ' . $m['name'] . ': ' . $m['lead'] . ' Details: ' . $site . '/modules/' . $k)->implode("\n");
         $ad = config('booksuite.addons');
+        $webP = Addons::each('website');
         $this_extra = (int) config('booksuite.extra_venue.month');
         $trial = (int) config('booksuite.trial_days');
         $setup = collect(config('booksuite.setup'))->map(fn ($s) => '- ' . $s['name'] . ($s['price'] ? ' (£' . $s['price'] . ' one-off)' : ' (free)') . ': ' . $s['blurb'])->implode("\n");
@@ -41,7 +42,7 @@ Be warm, brief and plain-spoken, in British English. Answer in two to four short
 
 ## Plans
 {$plans}
-- Starter and Growth include Tables and the Fulfilment and takeaway module (ordering for collection and delivery). Each other module is £{$ad['month']} a month on Starter or Growth. Pro includes every module, the till and gift vouchers, and the hamper and gift box builder.
+- Starter and Growth include Tables and the Fulfilment and takeaway module (ordering for collection and delivery). Each other module is £{$ad['month']} a month on Starter or Growth, except the Website module, which is £{$webP} a month. Pro includes every module, the till and gift vouchers, and the hamper and gift box builder.
 - Pro covers several venues under one login: the first venue is in the plan, and each extra venue is £{$this_extra} a month.
 - No booking or cover fees, no per-diner fees, no annual contract on monthly plans, cancel any time. Yearly plans get two months free.
 - BookSuite has a built-in channel manager (Booking.com, Airbnb, Expedia, Vrbo and more) for hotels, B&Bs and cottages.

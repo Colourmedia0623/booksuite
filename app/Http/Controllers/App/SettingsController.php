@@ -65,7 +65,7 @@ class SettingsController extends Controller
             $msg .= $on ? ' It’s included in your ' . config('booksuite.plans.' . $restaurant->subscribedPlan() . '.name') . ' plan.' : '';
         } elseif (! $demo && ! in_array($k, \App\Support\Addons::included(), true)) {
             // Paying: the subscription changes with it. On a trial, it's added when they choose a plan.
-            $n = count(\App\Support\Addons::paid($restaurant));
+            $n = \App\Support\Addons::paid($restaurant);
             $synced = \App\Support\Addons::sync($restaurant);
             $msg .= $restaurant->subscribed('default')
                 ? ($synced ? ' Your add-on modules are now £' . \App\Support\Addons::cost($n) . ' a month.' : ' We couldn’t update your subscription just now; we’ll sort it and let you know.')
