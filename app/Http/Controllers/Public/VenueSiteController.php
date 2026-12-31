@@ -185,7 +185,17 @@ class VenueSiteController extends Controller
     {
         abort_unless(isset(SiteBuilder::TEMPLATES[$template]), 404);
         $r = self::demoVenue($template);
-        abort_unless($r && in_array(SiteBuilder::BOOKING_PAGES[$page] ?? '', ['stay', 'spa', 'account'], true), 404);
+        abort_unless($r && in_array(SiteBuilder::BOOKING_PAGES[$page] ?? '', ['stay', 'spa', 'account', 'vouchers', 'checkout'], true), 404);
+        // The demo's basket: gift vouchers go in and things come out, so the one checkout can be tried (nothing is bought).
+        if (in_array(SiteBuilder::BOOKING_PAGES[$page] ?? '', ['vouchers', 'checkout'], true)) {
+            $co = app(CheckoutController::class);
+            if ($request->filled('voucher_add')) {
+                $co->addVoucher($request, $r);
+            } elseif ($request->filled('remove')) {
+                $co->remove($request, $r);
+            }
+            return redirect()->to(route('site.template', [$template, 'checkout']));
+        }
         // The demo's account page: a made-up demo customer to look round, or sign in (no new accounts are made).
         if ((SiteBuilder::BOOKING_PAGES[$page] ?? '') === 'account') {
             return app(AccountController::class)->siteAction($request, $r, route('site.template', [$template, $page]), true);

@@ -31,6 +31,7 @@
   if ($coPay !== 'online' || ! $coWays) { $coWays['later'] = __('Pay when you collect'); }
   $coSym = preg_replace('/[0-9.,\s]/u', '', \App\Models\Booking::money(100)) ?: '£';
   $bkPost = $bkFake ? '' : \App\Support\SiteBuilder::pageUrl($r, 'checkout', $onHost);
+  $bkRm = $demo ? route('site.template.post', [$demo, 'checkout']) : ($bkPost ?: '#');
   $bkStayUrl = $bookingUrl('stay'); $bkSpaUrl = $bookingUrl('spa'); $bkBookUrl = $bookingUrl('book'); $bkVUrl = $bookingUrl('vouchers');
   $bkShopUrl = $bookingUrl('shop') ?? $bookingUrl('order');
   $bkRoomRm = $bkStayUrl ? ($demo ? route('site.template', [$demo, \App\Support\SiteBuilder::bookingSlug('stay')]) : \App\Support\SiteBuilder::pageUrl($r, \App\Support\SiteBuilder::bookingSlug('stay'), $onHost)) : null;
@@ -170,9 +171,9 @@
   @foreach ($bkSpa as $sp)
     <form id="bk-rm-s{{ $sp['i'] }}" method="post" action="{{ $bkSpaRm }}" hidden>@csrf<input type="hidden" name="spa_remove" value="{{ $sp['i'] }}"></form>
   @endforeach
-  @if ($bkTable)<form id="bk-rm-t" method="post" action="{{ $bkPost ?: '#' }}" hidden>@csrf<input type="hidden" name="remove" value="table"></form>@endif
+  @if ($bkTable)<form id="bk-rm-t" method="post" action="{{ $bkRm }}" hidden>@csrf<input type="hidden" name="remove" value="table"></form>@endif
   @foreach ($bkVouchers as $v)
-    <form id="bk-rm-v{{ $v['i'] }}" method="post" action="{{ $bkPost ?: '#' }}" hidden>@csrf<input type="hidden" name="remove" value="v{{ $v['i'] }}"></form>
+    <form id="bk-rm-v{{ $v['i'] }}" method="post" action="{{ $bkRm }}" hidden>@csrf<input type="hidden" name="remove" value="v{{ $v['i'] }}"></form>
   @endforeach
   @endif
 </div>

@@ -22,8 +22,8 @@
     <div><span class="nb-lbl">{{ __('Your voucher') }}</span><b>{{ $vcCustom ? __('Your own amount') : ($vcTitle ? $vcTitle . ' · ' : '') . \App\Models\Booking::money($vcPence) . ($vcTitle ? '' : ' ' . __('to spend')) }}</b></div>
     <a class="btn line" href="{{ $vcBack }}">{{ __('Change') }}</a>
   </div>
-  <form class="mform" method="post" action="{{ $vcFake ? '#' : \App\Support\SiteBuilder::pageUrl($r, $page['slug'], $onHost) }}" data-vform @if ($vcFake) onsubmit="event.preventDefault();this.querySelector('.mform-demo').hidden=false" @endif>
-    @unless ($vcFake)@csrf @endunless
+  <form class="mform" method="post" action="{{ $demo ? route('site.template.post', [$demo, $page['slug']]) : ($vcFake ? '#' : \App\Support\SiteBuilder::pageUrl($r, $page['slug'], $onHost)) }}" data-vform @if ($vcFake && ! $demo) onsubmit="event.preventDefault();this.querySelector('.mform-demo').hidden=false" @endif>
+    @unless ($vcFake && ! $demo)@csrf @endunless
     <input type="hidden" name="choice" value="{{ $vcChoice }}"><input type="hidden" name="voucher_add" value="1">
     @if ($errors->any())<p class="mform-err" role="alert">{{ $errors->first() }}</p>@endif
     @if ($vcCustom)<label><span>{{ __('Amount (:v1 to :v2)', ['v1' => \App\Models\Booking::money(1000), 'v2' => \App\Models\Booking::money(50000)]) }}</span><input name="custom" type="number" min="10" max="500" step="1" required value="{{ old('custom') }}"></label>@endif
