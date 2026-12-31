@@ -193,6 +193,8 @@
 .bk-links { display: flex; flex-wrap: wrap; gap: 10px; }
 .bk-more { font-size: 14.5px; color: inherit; }
 .bk [data-lines] { display: grid; gap: 10px; margin-bottom: 6px; }
+.bk .co-line { position: relative; }
+.bk .bk-rm { justify-self: end; grid-column: -2 / -1; }
 </style>
 @include('site.partials.nstep')
 <script>
@@ -224,7 +226,7 @@ document.addEventListener('DOMContentLoaded', function () {
     if (ord) {
       ord.querySelector('[data-lines]').innerHTML = lines.map(function (l, i) {
         ot += l.unit * l.qty;
-        return '<div class="co-line"><b>' + esc(l.name) + '</b><span>' + money(l.unit * l.qty) + '</span>' + (l.labels && l.labels.length ? '<small>' + esc(l.labels.join(', ')) + '</small>' : '') + '<span class="co-qty"><button type="button" data-q="' + i + ':-1" aria-label="One fewer">−</button>' + l.qty + '<button type="button" data-q="' + i + ':1" aria-label="One more">+</button></span></div>';
+        return '<div class="co-line"><b>' + esc(l.name) + '</b><span>' + money(l.unit * l.qty) + '</span>' + (l.labels && l.labels.length ? '<small>' + esc(l.labels.join(', ')) + '</small>' : '') + '<span class="co-qty"><button type="button" data-q="' + i + ':-1" aria-label="One fewer">−</button>' + l.qty + '<button type="button" data-q="' + i + ':1" aria-label="One more">+</button></span><button type="button" class="rc-remove bk-rm" data-rm="' + i + '">Remove</button></div>';
       }).join('');
       box.querySelector('[data-olines]').innerHTML = lines.map(function (l) { return '<div class="rc-line"><span>' + (l.qty > 1 ? l.qty + ' × ' : '') + esc(l.name) + '</span><b>' + money(l.unit * l.qty) + '</b></div>'; }).join('');
     }
@@ -252,6 +254,8 @@ document.addEventListener('DOMContentLoaded', function () {
     times.innerHTML = list.map(function (t) { return '<button type="button" data-t="' + t + '">' + nice(t) + '</button>'; }).join('') || '<p class="nstep-small">No times left that day.</p>';
   }
   box.addEventListener('click', function (e) {
+    var rm = e.target.closest('[data-rm]');
+    if (rm) { lines.splice(+rm.dataset.rm, 1); save(); draw(); return; }
     var q = e.target.closest('[data-q]');
     if (q) { var p = q.dataset.q.split(':'), l = lines[+p[0]]; if (l) { l.qty += +p[1]; if (l.qty <= 0) { lines.splice(+p[0], 1); } save(); draw(); } return; }
     var t = e.target.closest('[data-t]');
