@@ -114,6 +114,6 @@ document.addEventListener('DOMContentLoaded', function () {
 <style>
 .nb-sit { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; margin: 0 0 12px; }
 .nb-sit button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 12px 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-size: 13px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; cursor: pointer; border-radius: min(var(--r), 6px); }
-.nb-sit button.on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.nb-sit button.on { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
 .nb-sit svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
 </style>
