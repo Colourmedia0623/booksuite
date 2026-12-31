@@ -806,8 +806,10 @@ class SiteBuilder
             $spaPic = (string) (((array) ($r->setting('leisure_photos') ?: []))['spa'] ?? '') ?: ($op[0] ?? $room(1));
             $pics = array_values(array_unique(array_merge($rp, $op, $food ? $fp : [])));
             $pic = fn (int $i) => $pics ? $pics[$i % count($pics)] : '';
+            // The banner: the photos chosen for it, or the rooms'.
+            $heroPics = array_values(array_filter((array) $r->setting('hero_photos'), fn ($p) => in_array($p, $pics, true)));
             $hotel = [
-                $sec('hero', ['kicker' => __('Welcome to'), 'heading' => $r->name, 'text' => $food && $spa ? __('Rooms, a spa and a restaurant, all under one roof.') : ($spa ? __('Places to stay, with a spa and plenty to do.') : ($food ? __('Rooms and a restaurant, with a warm welcome.') : __('Comfortable places to stay, in a beautiful spot.'))), 'photo' => $room(0), 'photos' => array_slice($rp, 0, 3), 'buttons' => array_values(array_filter(['stay', $spa ? 'spa' : null, $food ? 'book' : null, ! $food ? 'contact' : null]))]),
+                $sec('hero', ['kicker' => __('Welcome to'), 'heading' => $r->name, 'text' => $food && $spa ? __('Rooms, a spa and a restaurant, all under one roof.') : ($spa ? __('Places to stay, with a spa and plenty to do.') : ($food ? __('Rooms and a restaurant, with a warm welcome.') : __('Comfortable places to stay, in a beautiful spot.'))), 'photo' => $heroPics[0] ?? $room(0), 'photos' => $heroPics ?: array_slice($rp, 0, 3), 'buttons' => array_values(array_filter(['stay', $spa ? 'spa' : null, $food ? 'book' : null, ! $food ? 'contact' : null]))]),
                 $sec('stay', ['kicker' => '', 'heading' => __('Stay with us'), 'text' => '', 'style' => 'inline']),
                 $sec('text', ['kicker' => __('A warm welcome'), 'heading' => $food ? __('About the hotel') : __('About us'), 'text' => $food ? __('Tell guests what makes a stay here special: the setting, the rooms, the people and the little touches.') : __('Tell guests what makes a stay here special: the setting, the views, what’s nearby and the little touches.')]),
                 $sec('rooms', ['kicker' => __('Stay'), 'heading' => __($placeWord), 'text' => __('Each one is different. Choose your dates to see what’s free and the price for your stay.'), 'count' => 3]),
