@@ -228,7 +228,7 @@ class SiteModules
         'website' => [
             'name' => 'Website', 'colour' => '#3f6474', 'mock' => 'website',
             'kicker' => 'Your own website, booking built in',
-            'title' => 'A website that books tables while you sleep',
+            'title' => 'A website that takes bookings and orders while you sleep',
             'lead' => 'Pick a template, add your words and photos, and publish. Your menu, opening times and booking form are already there, and it lives at your BookSuite address or your own domain.',
             'points' => [
                 ['Templates you make your own', 'A choice of starting looks for restaurants, cafés, takeaways, hotels, holiday lets, salons and spas. Change the colours, fonts and photos, then move sections up and down, hide them or add more. Or ask us for a custom template made for you.'],
