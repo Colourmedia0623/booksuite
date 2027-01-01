@@ -783,7 +783,7 @@ class SiteBuilder
         if ($spa) {
             $out[] = $sec('feature', ['kicker' => __('Time to unwind'), 'heading' => __('Spa'), 'text' => __('Treatments, a pool and quiet rooms. Book a treatment or a spa day, for yourself or as a gift.'), 'photo' => $take([$p['spa']]), 'side' => 'right', 'label' => __('Know more'), 'link' => 'spa']);
         }
-        $out[] = $sec('feature', ['kicker' => __('What’s on'), 'heading' => __('Events'), 'text' => __('Supper clubs, wine tastings, weddings and walks. See what’s coming up and book your place.'), 'photo' => $take([$p['food'](1), $p['other'](1)]), 'side' => $spa ? 'left' : 'right', 'label' => __('Know more'), 'link' => '/events']);
+        $out[] = $sec('feature', ['kicker' => __('What’s on'), 'heading' => __('Events'), 'text' => __('Supper clubs, wine tastings, weddings and walks. See what’s coming up and book your place.'), 'photo' => $take([$p['food'](1), $p['other'](1)]), 'side' => $spa ? 'left' : 'right', 'label' => __('Know more'), 'link' => '/happenings']);
         $out[] = $sec('gallery', ['kicker' => __('A look around'), 'heading' => __('Pics'), 'photos' => [$take([]), $take([]), $take([])], 'layout' => 'strip']);
         if (self::has($r, 'packages')) {
             $out[] = $sec('cta', ['kicker' => __('Our offers'), 'heading' => __('Breaks with everything in one price'), 'text' => __('A room, dinner and breakfast, and the odd treat. Choose a break, then your dates.'), 'label' => __('Book it now'), 'link' => 'packages', 'photo' => $take([$p['other'](2)]), 'video' => '']);
@@ -812,7 +812,7 @@ class SiteBuilder
                 $sec('gallery', ['kicker' => __('A look around'), 'heading' => __('Pics'), 'photos' => array_slice($p['all'], 5, 3), 'layout' => 'strip']),
                 $sec('contact', ['heading' => __('Location'), 'text' => __('How to find us, with parking at the house.'), 'map' => true, 'photo' => '']),
             ]],
-            ['slug' => 'events', 'title' => __('Events'), 'nav' => true, 'sections' => [
+            ['slug' => 'happenings', 'title' => __('Events'), 'nav' => true, 'sections' => [
                 $banner(__('Events'), __('What’s coming up at the house'), $p['other'](4)),
                 $sec('events', ['heading' => __('What’s on'), 'text' => __('Choose an event to see the details and book your place.')]),
                 $sec('feature', ['kicker' => __('Private events'), 'heading' => __('Weddings and parties'), 'text' => __('The whole house for your day: rooms for your guests, a dinner to remember and the gardens for photos. Tell us what you have in mind.'), 'photo' => $p['other'](5), 'side' => 'left', 'label' => __('Get in touch'), 'link' => 'contact']),

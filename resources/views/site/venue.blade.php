@@ -746,7 +746,10 @@ p { margin: 0 0 1em; }
 .t-country main > .banner .kicker { color: #fff; opacity: .9; }
 .t-country main > .banner .btn { background: #fff; color: var(--ink); border-color: #fff; }
 /* Guests' words: in the middle, with the dots and a button. */
-.t-country main > .quotes { background: #fff; min-height: 0; }
+.t-country main > .quotes { background: #fff; color: var(--ink); min-height: 0; }
+.t-country main > .quotes::after { display: none; }
+.t-country main > .quotes .dots button { background: #ccc; } .t-country main > .quotes .dots button.on { background: var(--accent); }
+.t-country main > .sec > .wrap.cols h2 + p { margin-top: 0; color: var(--muted); }
 .t-country main > .quotes .wrap { padding: 80px 24px; text-align: center; }
 .t-country main > .quotes .q p { font-family: var(--head); font-style: italic; font-size: clamp(20px, 2.2vw, 26px); color: #444; }
 .t-country main > .quotes .q b { color: var(--accent); }
