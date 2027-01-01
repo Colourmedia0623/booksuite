@@ -63,3 +63,17 @@ $sets = [
 foreach ($sets as $t => $ids) { $dp[$t] = array_values(array_filter(array_map($fd, $ids), fn ($x) => $disk->exists($x))); }
 $s['demo_photos'] = $dp; $r->settings = $s; $r->save();
 echo "restaurant template photos set\n";
+// Bistro photos (licensed) for the Bistro template's demo; the Japanese canteen photo joins the Japanese demo.
+$q = [];
+foreach (glob(__DIR__ . '/bi/*.jpg') as $f) { $to = "site/{$r->id}/" . basename($f); $disk->put($to, file_get_contents($f)); $q[basename($f, '.jpg')] = $to; }
+if ($q) {
+    $s = $r->settings ?? [];
+    $dh = (array) ($s['demo_hero'] ?? []); $dh['bistro'] = $q['bi-187332671']; $s['demo_hero'] = $dh;
+    $dp = (array) ($s['demo_photos'] ?? []);
+    $dp['bistro'] = array_values(array_filter([$q['bi-2115714091'] ?? null, $q['bi-511237516'] ?? null, $q['bi-2080456556'] ?? null, $q['bi-2108366242'] ?? null]));
+    $dp['sushi'] = array_values(array_unique(array_merge((array) ($dp['sushi'] ?? []), array_filter([$q['bi-420916516'] ?? null]))));
+    $s['demo_photos'] = $dp;
+    $s['site_photos'] = array_values(array_unique(array_merge((array) ($s['site_photos'] ?? []), array_values($q))));
+    $r->settings = $s; $r->save();
+    echo count($q) . " bistro photos\n";
+}
