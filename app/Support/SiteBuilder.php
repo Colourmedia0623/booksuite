@@ -33,6 +33,7 @@ class SiteBuilder
         'pizzeria' => ['name' => 'Bistro & pizza', 'blurb' => 'Black with gold, centred capitals between little dots, big round dish photos', 'bg' => '#0c0c0c', 'surface' => '#151515', 'ink' => '#f3efe7', 'muted' => '#a59f96', 'accent' => '#d4a655', 'head' => 'cormorant', 'body' => 'worksans', 'radius' => 0, 'btn_radius' => 0, 'hero' => 'photo', 'header' => 'overlay', 'tall' => true, 'patio' => 'dots', 'caps' => true, 'dark' => true],
         'casual' => ['name' => 'Casual café', 'blurb' => 'Bright and friendly: a script welcome at the left, a booking card over the photo, orange buttons', 'bg' => '#ffffff', 'surface' => '#fbf6f1', 'ink' => '#1f1f1f', 'muted' => '#6a6560', 'accent' => '#dd5b0e', 'head' => 'cormorant', 'body' => 'worksans', 'radius' => 0, 'btn_radius' => 0, 'hero' => 'photo', 'header' => 'overlay', 'tall' => true, 'patio' => 'script', 'script' => true, 'hero_left' => true],
         'elegant' => ['name' => 'Elegant restaurant', 'blurb' => 'Ivory and gold, fine serif capitals between thin rules, quiet and formal', 'bg' => '#fbf9f5', 'surface' => '#f3efe7', 'ink' => '#23201c', 'muted' => '#77706a', 'accent' => '#a88a57', 'head' => 'cormorant', 'body' => 'worksans', 'radius' => 0, 'btn_radius' => 0, 'hero' => 'photo', 'header' => 'overlay', 'tall' => true, 'patio' => 'lines', 'caps' => true],
+        'summit' => ['name' => 'Conference & events', 'blurb' => 'Deep aubergine with pink and sky blue, bold serif headings with a colour block, events, rooms to hire, a schedule, a countdown and tickets', 'bg' => '#1d1024', 'surface' => '#27162f', 'ink' => '#ffffff', 'muted' => '#c8bcd1', 'accent' => '#e04ad3', 'head' => 'playfair', 'body' => 'worksans', 'radius' => 0, 'btn_radius' => 0, 'hero' => 'photo', 'header' => 'overlay', 'tall' => true, 'dark' => true],
         'velvet' => ['name' => 'Velvet', 'blurb' => 'White and ivory with olive and gold, fine serif, an arched card of opening times over the welcome photo', 'bg' => '#ffffff', 'surface' => '#f6f3ec', 'ink' => '#1b1a17', 'muted' => '#6f6a61', 'accent' => '#9b8655', 'head' => 'didot', 'body' => 'worksans', 'radius' => 0, 'btn_radius' => 0, 'hero' => 'photo', 'header' => 'overlay', 'tall' => true, 'patio' => 'lines', 'edge' => 'arch', 'arm' => 1],
         'noir' => ['name' => 'Noir', 'blurb' => 'Dark and warm: the photo on one half, the welcome on the other, an arched olive card with your number', 'bg' => '#141412', 'surface' => '#1d1c19', 'ink' => '#f0ebe2', 'muted' => '#a59e92', 'accent' => '#bba26f', 'head' => 'didot', 'body' => 'worksans', 'radius' => 0, 'btn_radius' => 0, 'hero' => 'photo', 'header' => 'overlay', 'tall' => true, 'patio' => 'lines', 'dark' => true, 'edge' => 'arch', 'arm' => 2],
         'archway' => ['name' => 'Archway', 'blurb' => 'Near-black with three arches: opening times, the welcome photo and your address', 'bg' => '#111110', 'surface' => '#1a1917', 'ink' => '#efe9df', 'muted' => '#a39c90', 'accent' => '#d6c49d', 'head' => 'didot', 'body' => 'worksans', 'radius' => 0, 'btn_radius' => 0, 'hero' => 'photo', 'header' => 'overlay', 'tall' => true, 'patio' => 'lines', 'dark' => true, 'edge' => 'arch', 'arm' => 3],
@@ -90,6 +91,10 @@ class SiteBuilder
         'tiles' => ['label' => 'Photo tiles to places', 'fields' => ['kicker', 'heading', 'items'], 'icon' => 'grid', 'needs' => 'stays'],
         'destinations' => ['label' => 'Destinations', 'fields' => ['kicker', 'heading', 'items'], 'icon' => 'compass', 'needs' => 'stays'],
         'property' => ['label' => 'The place: photos, calendar and booking', 'fields' => [], 'icon' => 'bed'],
+        'spaces' => ['label' => 'Function rooms (how many each holds, and hire prices)', 'fields' => ['kicker', 'heading', 'text'], 'icon' => 'users', 'needs' => 'functions'],
+        'schedule' => ['label' => 'Event schedule (a tab for each day)', 'fields' => ['kicker', 'heading', 'text'], 'icon' => 'calendar', 'needs' => 'events'],
+        'countdown' => ['label' => 'Countdown to the next event', 'fields' => ['kicker', 'heading', 'photo'], 'icon' => 'clock', 'needs' => 'events'],
+        'tickets' => ['label' => 'Tickets (a price card for each coming event)', 'fields' => ['kicker', 'heading', 'text', 'photo'], 'icon' => 'gift', 'needs' => 'events'],
         'faq' => ['label' => 'Questions and answers', 'fields' => ['kicker', 'heading', 'text', 'items'], 'icon' => 'list'],
         'newsletter' => ['label' => 'Newsletter sign-up', 'fields' => ['kicker', 'heading', 'text'], 'icon' => 'mail'],
         'cta' => ['label' => 'Button banner', 'fields' => ['kicker', 'heading', 'text', 'label', 'link', 'photo', 'video'], 'icon' => 'flag'],
@@ -341,6 +346,7 @@ class SiteBuilder
             'tables' => $r->takesTables(),
             'stays' => (bool) $r->setting('stays_on') && $r->allows('stays'),
             'events' => $r->allows('events'),
+            'functions' => $r->allows('functions') && $r->functionSpaces()->where('active', true)->exists(),
             'ordering' => $r->allows('ordering') && ($r->setting('collection_on') || $r->setting('delivery_on')),
             'vouchers' => $r->allows('vouchers'),
             'leisure' => $r->allows('leisure') && (bool) \App\Support\Leisure::enabled($r),
@@ -997,6 +1003,92 @@ class SiteBuilder
         ];
     }
 
+    /** Conference & events: photos from the template demo first, then the rest. */
+    private static function summitPics(Restaurant $r, array $pics): array
+    {
+        return array_values(array_unique(array_merge(array_values(array_intersect((array) request()->attributes->get('demo_pics', []), $pics)), $pics)));
+    }
+
+    /** Conference & events: the welcome, a strip of photos, coming events, rooms to hire, why us, a photo wall,
+     *  the schedule, a countdown, tickets, guests' words and the map. */
+    private static function summitLayout(Restaurant $r, array $pics, \Closure $sec): array
+    {
+        $all = self::summitPics($r, $pics);
+        $pic = fn (int $i) => $all ? $all[$i % count($all)] : '';
+        $hero = array_values(array_filter((array) $r->setting('hero_photos'), fn ($p) => in_array($p, $pics, true)));
+        $ev = self::has($r, 'events');
+        $fn = self::has($r, 'functions');
+        $out = [$sec('hero', ['kicker' => __('Conferences, meetings and events'), 'heading' => __('Where ideas come together'), 'text' => __('Conferences, workshops and celebrations in rooms for ten to three hundred. Book a ticket for what’s on, or plan your own event with us.'), 'photo' => $hero[0] ?? $pic(0), 'photos' => [], 'video' => '', 'buttons' => array_values(array_filter([$ev ? 'events' : null, 'groups']))])];
+        $out[] = $sec('gallery', ['kicker' => '', 'heading' => '', 'photos' => [$pic(1), $pic(2), $pic(3), $pic(4), $pic(5)], 'layout' => 'strip']);
+        if ($ev) {
+            $out[] = $sec('events', ['heading' => __('Coming up'), 'text' => __('Talks, workshops and evenings to book a place at.')]);
+        }
+        if ($fn) {
+            $out[] = $sec('spaces', ['kicker' => __('Plan your event'), 'heading' => __('Our spaces'), 'text' => __('From a boardroom for twelve to a hall for three hundred. Tell us about your event and we’ll send a proposal.')]);
+        }
+        $out[] = $sec('cards', ['kicker' => '', 'heading' => __('Why meet with us'), 'text' => __('Everything in one place, with one team looking after you from the first call to the last guest.'), 'style' => 'plain', 'items' => [
+            ['photo' => '', 'title' => __('Rooms that change'), 'text' => __('Theatre, classroom, boardroom or banquet: each room is set the way your day needs.'), 'link' => ''],
+            ['photo' => '', 'title' => __('Food and drink'), 'text' => __('Coffee on arrival, lunches, dinners and drinks receptions, made in our own kitchen.'), 'link' => ''],
+            ['photo' => '', 'title' => __('Sound and screens'), 'text' => __('Screens, microphones and fast wifi in every room, with a technician on hand.'), 'link' => ''],
+            ['photo' => '', 'title' => __('A team on the day'), 'text' => __('An event manager who knows your plan and keeps everything running on time.'), 'link' => ''],
+        ]]);
+        $out[] = $sec('gallery', ['kicker' => '', 'heading' => __('Moments from past events'), 'photos' => array_slice(array_merge(array_slice($all, 6), $all), 0, 8), 'layout' => 'grid']);
+        if ($ev) {
+            $out[] = $sec('schedule', ['kicker' => '', 'heading' => __('Event schedule'), 'text' => __('Choose a day to see what’s on.')]);
+            $out[] = $sec('countdown', ['kicker' => __('Next up'), 'heading' => __('Our next event'), 'photo' => $pic(6)]);
+            $out[] = $sec('tickets', ['kicker' => '', 'heading' => __('Tickets'), 'text' => __('Book online in a minute. Your tickets arrive by email.'), 'photo' => $pic(7)]);
+        }
+        $out[] = $sec('quotes', ['heading' => '', 'photo' => '', 'style' => 'rotate', 'items' => [
+            ['title' => __('Event organiser (example)'), 'text' => __('Paste a few words a client wrote about their event.'), 'photo' => ''],
+            ['title' => __('Delegate (example)'), 'text' => __('Another guest’s words, with their permission.'), 'photo' => ''],
+        ]]);
+        $out[] = $sec('newsletter', ['kicker' => __('Stay in the loop'), 'heading' => __('New events by email'), 'text' => __('Now and then, never too often.')]);
+        $out[] = $sec('contact', ['heading' => __('Find us'), 'text' => '', 'map' => true, 'photo' => '']);
+        return $out;
+    }
+
+    /** Conference & events: About, Spaces (with the enquiry form), Schedule and Gallery pages. */
+    public static function summitPages(Restaurant $r): array
+    {
+        $lib = array_column(self::library($r), 'path');
+        $all = self::summitPics($r, $lib);
+        $pic = fn (int $i) => $all ? $all[$i % count($all)] : '';
+        $sec = fn (string $type, array $extra = []) => ['id' => self::id(), 'type' => $type, 'on' => true] + $extra;
+        $banner = fn (string $h, string $t, string $photo) => $sec('hero', ['kicker' => '', 'heading' => $h, 'text' => $t, 'photo' => $photo, 'photos' => [], 'video' => '', 'buttons' => []]);
+        $pages = [['slug' => 'about', 'title' => __('About'), 'nav' => true, 'sections' => [
+            $banner(__('About us'), __('A home for conferences, meetings and celebrations'), $pic(2)),
+            $sec('feature', ['kicker' => __('Our story'), 'heading' => __('Built for bringing people together'), 'text' => __("Tell organisers about the building, how it became an events venue and what makes it easy to work with you.\n\nKeep it short: a few lines about the place and a few about the team."), 'photo' => $pic(3), 'side' => 'right', 'label' => __('Plan your event'), 'link' => 'groups']),
+            $sec('cards', ['kicker' => '', 'heading' => __('What we do'), 'text' => '', 'style' => 'plain', 'items' => [
+                ['photo' => '', 'title' => __('Conferences'), 'text' => __('One day or three, with breakout rooms, exhibitors and dinner.'), 'link' => ''],
+                ['photo' => '', 'title' => __('Meetings'), 'text' => __('Boardrooms by the hour or the day, with coffee and lunch.'), 'link' => ''],
+                ['photo' => '', 'title' => __('Workshops'), 'text' => __('Classroom rooms with screens, flip charts and fast wifi.'), 'link' => ''],
+                ['photo' => '', 'title' => __('Celebrations'), 'text' => __('Awards nights, parties and dinners for up to three hundred.'), 'link' => ''],
+            ]]),
+            $sec('quotes', ['heading' => '', 'photo' => '', 'style' => 'rotate', 'items' => [
+                ['title' => __('Event organiser (example)'), 'text' => __('Paste a few words a client wrote about their event.'), 'photo' => ''],
+            ]]),
+        ]]];
+        if (self::has($r, 'functions')) {
+            $pages[] = ['slug' => 'spaces', 'title' => __('Spaces'), 'nav' => true, 'sections' => [
+                $banner(__('Our spaces'), __('Rooms for ten to three hundred'), $pic(1)),
+                $sec('spaces', ['kicker' => __('Plan your event'), 'heading' => __('Choose a room'), 'text' => __('How many each room holds in each layout, and what it costs to hire.')]),
+                $sec('groups', ['kicker' => __('Tell us about your event'), 'heading' => __('Ask for a proposal'), 'text' => __('Your date, how many people and what you have in mind. We’ll reply with ideas and prices.')]),
+            ]];
+        }
+        if (self::has($r, 'events')) {
+            $pages[] = ['slug' => 'schedule', 'title' => __('Schedule'), 'nav' => true, 'sections' => [
+                $banner(__('Schedule'), __('Everything coming up, day by day'), $pic(4)),
+                $sec('schedule', ['kicker' => '', 'heading' => __('Event schedule'), 'text' => __('Choose a day to see what’s on.')]),
+                $sec('tickets', ['kicker' => '', 'heading' => __('Tickets'), 'text' => __('Book online in a minute. Your tickets arrive by email.'), 'photo' => $pic(5)]),
+            ]];
+        }
+        $pages[] = ['slug' => 'gallery', 'title' => __('Gallery'), 'nav' => true, 'sections' => [
+            $banner(__('Gallery'), __('A look inside'), $pic(6)),
+            $sec('gallery', ['kicker' => '', 'heading' => __('Moments from past events'), 'photos' => array_slice($all, 0, 12), 'layout' => 'grid']),
+        ]];
+        return $pages;
+    }
+
     /** Velvet, Noir, Archway and Gallery: an About page and a Gallery page, photos from the template demo first. */
     public static function armPages(Restaurant $r): array
     {
@@ -1074,6 +1166,10 @@ class SiteBuilder
         // Wellness: a beauty or spa business (appointments, no rooms to stay in).
         if ($template === 'wellness' && ! self::has($r, 'stays') && self::has($r, 'leisure')) {
             return self::wellnessLayout($r, $pics, $sec);
+        }
+        // Conference & events: an events venue, conference centre or any business with events or function rooms.
+        if ($template === 'summit') {
+            return self::summitLayout($r, $pics, $sec);
         }
         // The Patio family: restaurants, cafés and bars (any business that isn't only a place to stay).
         if (! empty(self::TEMPLATES[$template]['patio']) && ! (self::has($r, 'stays') && ! $book)) {

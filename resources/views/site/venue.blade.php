@@ -757,6 +757,92 @@ p { margin: 0 0 1em; }
 .patio.pdark .sec.alt, .patio.pdark .quotes { background: var(--surface); }
 .patio.pdark .sf { background: #080808; border-color: #222; }
 .patio.pdark .btn.line { color: var(--ink); }
+/* Conference & events: deep aubergine, pink and sky blue, bold serif headings with a block of colour behind the first
+   letter, striped cards, rooms to hire, a schedule with a tab for each day, a countdown and ticket cards. */
+.t-summit { --blue: #46b6ee; --orange: #f08a4b; }
+.t-summit h1, .t-summit h2, .t-summit h3 { font-family: var(--head); font-weight: 800; letter-spacing: 0; line-height: 1.08; }
+.t-summit h2 { font-size: clamp(32px, 4vw, 52px); }
+.t-summit .sec-head { text-align: center; max-width: 720px; margin: 0 auto 40px; }
+.t-summit .sec-head p { color: var(--muted); }
+.t-summit main > .sec:nth-of-type(odd) h2::first-letter { background: var(--accent); padding: 0 .05em; }
+.t-summit main > .sec:nth-of-type(even) h2::first-letter { background: var(--blue); padding: 0 .05em; }
+.t-summit .kicker { color: #fff; text-transform: uppercase; letter-spacing: .14em; font-size: 12px; font-weight: 700; opacity: 1; }
+.t-summit .btn { background: var(--accent); border-color: var(--accent); color: #fff; text-transform: uppercase; letter-spacing: .1em; font-size: 12px; font-weight: 700; padding: 14px 24px; }
+.t-summit .btn.line { background: transparent; border-color: var(--blue); color: #fff; }
+.t-summit .sh.over .btn { background: var(--blue); border-color: var(--blue); }
+.t-summit .sh:not(.over) { background: var(--bg); }
+.t-summit .sh-brand { font-family: var(--head); font-weight: 800; }
+.t-summit .sec.alt { background: var(--surface); }
+/* The welcome: big words at the left. */
+.t-summit .hero-photo { min-height: 100vh; align-items: center; }
+.t-summit .hero-photo::after { background: rgba(20, 8, 26, .55); }
+.t-summit .hero-photo .wrap { padding: 150px 0 90px; }
+.t-summit .hero-photo .wrap > div { max-width: 640px; }
+.t-summit .hero-photo h1 { font-size: clamp(48px, 7vw, 104px); color: #fff; margin-bottom: 18px; }
+.t-summit.sub .hero-photo { min-height: 52vh; }
+.t-summit.sub .hero-photo .wrap > div { max-width: none; text-align: center; }
+/* Photos in a row, edge to edge. */
+.t-summit main > .sec:has(> .wrap > .strip) { padding: 0; }
+.t-summit main > .sec:has(> .wrap > .strip) > .wrap { width: 100%; max-width: none; }
+.t-summit .strip { gap: 0; grid-auto-columns: 1fr; } .t-summit .strip img { aspect-ratio: 3 / 4; border-radius: 0; }
+.t-summit .gallery { gap: 0; } .t-summit .gallery img { border-radius: 0; }
+/* Events and cards. */
+.t-summit .event { background: var(--surface); border-radius: 0; }
+.t-summit .event b { font-family: var(--head); font-size: 22px; }
+.t-summit .event small { color: var(--blue); }
+.t-summit .cards { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 22px; }
+.t-summit .cardx { background: var(--surface); border-radius: 0; padding: 30px 24px; border-top: 5px solid var(--blue); color: var(--ink); }
+.t-summit .cardx:nth-child(4n + 2) { border-top-color: var(--accent); } .t-summit .cardx:nth-child(4n + 3) { border-top-color: var(--orange); } .t-summit .cardx:nth-child(4n) { border-top-color: #8e5cf0; }
+.t-summit .cardx b { font-family: var(--head); font-size: 22px; } .t-summit .cardx p { color: var(--muted); }
+.t-summit .sec.alt .cardx { background: var(--bg); }
+/* Rooms to hire. */
+.spaces { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 26px; }
+.space { display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); }
+.sec.alt .space { background: var(--bg); }
+.space img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; }
+.space > div { padding: 24px; display: flex; flex-direction: column; gap: 12px; flex: 1; }
+.space h3 { margin: 0; font-size: 24px; }
+.space p { margin: 0; color: var(--muted); }
+.sp-caps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; }
+.sp-caps li { border: 1px solid var(--line); padding: 8px 10px; display: flex; flex-direction: column; }
+.sp-caps b { font-size: 20px; font-family: var(--head); } .sp-caps span { font-size: 12px; color: var(--muted); }
+.sp-foot { margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.sp-foot small { color: var(--muted); }
+/* Schedule: a tab for each day. */
+.sched-tabs { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-bottom: 24px; }
+.sched-tabs button { background: transparent; border: 0; color: var(--ink); font: inherit; font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; padding: 10px 16px; cursor: pointer; }
+.sched-tabs button.on { background: var(--blue, var(--accent)); color: #fff; }
+.sched-day { border: 1px solid var(--line); }
+.sched-row { display: grid; grid-template-columns: 140px 1fr auto auto; gap: 18px; align-items: center; padding: 18px 22px; border-bottom: 1px solid var(--line); color: var(--ink); text-decoration: none; }
+.sched-row:last-child { border-bottom: 0; }
+.sched-row:hover { background: rgba(255, 255, 255, .04); }
+.sched-row time { color: var(--blue, var(--accent)); font-weight: 600; }
+.sched-row b { font-family: var(--head); font-size: 20px; }
+.sched-row em { font-style: normal; text-transform: uppercase; letter-spacing: .1em; font-size: 12px; font-weight: 700; border-left: 3px solid var(--accent); padding-left: 10px; }
+/* Countdown over a photo. */
+.band.cdown { position: relative; color: #fff; padding: clamp(70px, 9vw, 120px) 0; background: #160a1c; }
+.band.cdown > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.band.cdown::after { content: ""; position: absolute; inset: 0; background: rgba(60, 14, 70, .72); }
+.cd-row { position: relative; z-index: 1; display: grid; grid-template-columns: 1fr 1.3fr; gap: 40px; align-items: center; }
+.cd-row h2 { color: #fff; margin: 6px 0 8px; } .cd-row p { color: rgba(255, 255, 255, .85); margin: 0 0 20px; }
+.cd { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; text-align: center; }
+.cd b { display: block; font-family: var(--head); font-size: clamp(44px, 6vw, 84px); line-height: 1; }
+.cd small { text-transform: uppercase; letter-spacing: .14em; font-size: 11px; font-weight: 700; }
+/* Tickets: price cards, with a photo beside them. */
+.tickets.with-pic { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+.tickets > img { width: 100%; height: 100%; object-fit: cover; min-height: 320px; }
+.tk-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 22px; }
+.tk { background: var(--surface); padding: 28px 24px; display: flex; flex-direction: column; gap: 8px; border: 1px solid var(--line); }
+.sec.alt .tk { background: var(--bg); }
+.tk-price { font-family: var(--head); font-size: 44px; line-height: 1; }
+.tk h3 { margin: 4px 0; font-size: 20px; }
+.tk ul { list-style: none; margin: 0 0 8px; padding: 0; color: var(--muted); font-size: 14px; }
+.tk li::before { content: "✓ "; color: var(--blue, var(--accent)); }
+.tk-go { margin-top: auto; color: var(--ink); text-transform: uppercase; letter-spacing: .1em; font-size: 12px; font-weight: 700; border-left: 3px solid var(--accent); padding-left: 10px; text-decoration: none; }
+@media (max-width: 800px) {
+  .sched-row { grid-template-columns: 1fr auto; } .sched-row time { grid-column: 1 / -1; }
+  .cd-row, .tickets.with-pic { grid-template-columns: 1fr; } .tickets > img { display: none; }
+}
 /* Velvet, Noir, Archway and Gallery: arched cards and arched photos, fine serif in title case, olive and gold. */
 .arm h1, .arm h2 { font-weight: 400; }
 .arm .hero-photo h1 { font-size: clamp(40px, 5.2vw, 74px); line-height: 1.08; }
@@ -1725,6 +1811,56 @@ body.bp-open { overflow: hidden; }
         <div class="btns"><a class="btn line" href="{{ route('public.events', $r) }}">{{ __('All events') }}</a></div>
       </div></section>
       @break
+    @case('spaces')
+      @php $sps = $r->functionSpaces()->where('active', true)->get(); $enq = $go('groups'); @endphp
+      <section class="sec{{ $cls }}" id="{{ $s['id'] }}"><div class="wrap">
+        <div class="sec-head">{!! $kick($s) !!}@if ($s['heading'] !== '')<h2>{{ $s['heading'] }}</h2>@endif @if ($s['text'] !== '')<p>{{ $s['text'] }}</p>@endif</div>
+        @if ($sps->isNotEmpty())
+        <div class="spaces">@foreach ($sps as $sp)@php $spFrom = collect([$sp->half_day_pence, $sp->day_pence, $sp->evening_pence])->filter()->min(); @endphp
+          <article class="space">@if ($sp->photo)<img src="{{ SB::photoUrl($sp->photo) }}" alt="" loading="lazy">@endif
+            <div><h3>{{ $sp->name }}</h3>@if ($sp->description)<p>{{ \Illuminate\Support\Str::limit($sp->description, 170) }}</p>@endif
+              @if (array_filter((array) $sp->layouts))<ul class="sp-caps">@foreach ((array) $sp->layouts as $lk => $ln)@if ($ln)<li><b>{{ $ln }}</b><span>{{ __(\App\Models\FunctionSpace::LAYOUTS[$lk] ?? $lk) }}</span></li>@endif @endforeach</ul>@endif
+              <div class="sp-foot">@if ($spFrom)<small>{{ __('Room hire from :v1', ['v1' => \App\Models\Booking::money($spFrom)]) }}</small>@endif @if ($enq)<a class="btn line" href="{{ $enq }}">{{ __('Enquire') }}</a>@endif</div>
+            </div></article>@endforeach</div>
+        @elseif ($preview)<div class="empty-sec">{{ __('Add your function rooms under Conferencing to show them here.') }}</div>@endif
+      </div></section>
+      @break
+    @case('schedule')
+      @php $sEv = $r->events()->where('published', true)->where('starts_at', '>', $r->wallNow())->orderBy('starts_at')->limit(60)->get()->groupBy(fn ($e) => $e->starts_at->format('Y-m-d'))->take(6); @endphp
+      <section class="sec{{ $cls }}" id="{{ $s['id'] }}"><div class="wrap">
+        <div class="sec-head">{!! $kick($s) !!}@if ($s['heading'] !== '')<h2>{{ $s['heading'] }}</h2>@endif @if ($s['text'] !== '')<p>{{ $s['text'] }}</p>@endif</div>
+        @if ($sEv->isNotEmpty())
+        <div class="sched" data-sched>
+          <div class="sched-tabs" role="tablist">@foreach ($sEv as $sd => $sl)<button type="button" role="tab" data-d="{{ $sd }}" @class(['on' => $loop->first])>{{ \Carbon\CarbonImmutable::parse($sd)->translatedFormat('D j M') }}</button>@endforeach</div>
+          @foreach ($sEv as $sd => $sl)<div class="sched-day" data-day="{{ $sd }}" @if (! $loop->first) hidden @endif>@foreach ($sl as $ev)
+            <a class="sched-row" href="{{ route('public.event', [$r, $ev]) }}"><time>{{ $ev->starts_at->format('H:i') }}–{{ $ev->ends_at->format('H:i') }}</time><b>{{ $ev->title }}</b><span>{{ $ev->price_pence ? \App\Models\Booking::money($ev->price_pence) : __('Free') }}</span><em>{{ $ev->left() > 0 ? __('Book') : __('Sold out') }}</em></a>
+          @endforeach</div>@endforeach
+        </div>
+        @else<p class="lead">{{ __('Nothing on just now. Check back soon.') }}</p>@endif
+      </div></section>
+      @break
+    @case('countdown')
+      @php $nx = $r->events()->where('published', true)->where('starts_at', '>', $r->wallNow())->orderBy('starts_at')->first(); $cdp = $photo ?: ($nx && $nx->photo ? SB::photoUrl($nx->photo) : $fallbackPhoto); @endphp
+      @if ($nx)
+      <section class="band cdown" id="{{ $s['id'] }}">@if ($cdp)<img src="{{ $cdp }}" alt="" loading="lazy">@endif<div class="wrap cd-row">
+        <div>{!! $kick($s) !!}<h2>{{ $nx->title }}</h2><p>{{ $nx->starts_at->translatedFormat('l j F · H:i') }}</p><a class="btn" href="{{ route('public.event', [$r, $nx]) }}">{{ __('Get tickets') }}</a></div>
+        <div class="cd" data-cd="{{ $nx->starts_at->format('Y-m-d\TH:i:s') }}">@foreach (['d' => __('Days'), 'h' => __('Hours'), 'm' => __('Minutes'), 's' => __('Seconds')] as $cu => $cl)<span><b data-u="{{ $cu }}">00</b><small>{{ $cl }}</small></span>@endforeach</div>
+      </div></section>
+      @elseif ($preview)<section class="sec"><div class="wrap"><div class="empty-sec">{{ __('The countdown shows when you have an event coming up.') }}</div></div></section>@endif
+      @break
+    @case('tickets')
+      @php $tEv = $r->events()->where('published', true)->where('starts_at', '>', $r->wallNow())->orderBy('starts_at')->limit(4)->get(); @endphp
+      <section class="sec{{ $cls }}" id="{{ $s['id'] }}"><div class="wrap">
+        <div class="sec-head">{!! $kick($s) !!}@if ($s['heading'] !== '')<h2>{{ $s['heading'] }}</h2>@endif @if ($s['text'] !== '')<p>{{ $s['text'] }}</p>@endif</div>
+        @if ($tEv->isNotEmpty())
+        <div @class(['tickets', 'with-pic' => $photo])><div class="tk-grid">@foreach ($tEv as $ev)
+          <div class="tk"><b class="tk-price">{{ $ev->price_pence ? \App\Models\Booking::money($ev->price_pence) : __('Free') }}</b><h3>{{ $ev->title }}</h3>
+            <ul><li>{{ $ev->starts_at->translatedFormat('D j M Y') }}</li><li>{{ $ev->starts_at->format('H:i') }}–{{ $ev->ends_at->format('H:i') }}</li><li>{{ $ev->left() > 0 ? __(':v1 places left', ['v1' => $ev->left()]) : __('Sold out') }}</li></ul>
+            <a class="tk-go" href="{{ route('public.event', [$r, $ev]) }}">{{ __('Book tickets') }}</a></div>
+        @endforeach</div>@if ($photo)<img src="{{ $photo }}" alt="" loading="lazy">@endif</div>
+        @else<p class="lead">{{ __('Nothing on just now. Check back soon.') }}</p>@endif
+      </div></section>
+      @break
     @case('vouchers')
       @if (in_array($s['style'] ?? 'row', ['row', 'embed'], true) && ($vu = SB::target($r, 'vouchers')))
       @php $vu = $bookingUrl('vouchers') ?? $bsUrl($vu); $vAll = ($s['style'] ?? 'row') === 'embed'; @endphp
@@ -1973,6 +2109,25 @@ body.bp-open { overflow: hidden; }
 <script>
 /* Slideshow, tabs and rotating guest words. */
 (function () {
+  // Event schedule: a tab for each day.
+  document.querySelectorAll('[data-sched]').forEach(function (w) {
+    w.querySelectorAll('.sched-tabs button').forEach(function (b) {
+      b.addEventListener('click', function () {
+        w.querySelectorAll('.sched-tabs button').forEach(function (x) { x.classList.toggle('on', x === b); });
+        w.querySelectorAll('.sched-day').forEach(function (d) { d.hidden = d.dataset.day !== b.dataset.d; });
+      });
+    });
+  });
+  // Countdown to the next event.
+  document.querySelectorAll('[data-cd]').forEach(function (c) {
+    var end = new Date(c.dataset.cd).getTime();
+    var tick = function () {
+      var t = Math.max(0, Math.floor((end - Date.now()) / 1000));
+      var v = { d: Math.floor(t / 86400), h: Math.floor(t / 3600) % 24, m: Math.floor(t / 60) % 60, s: t % 60 };
+      Object.keys(v).forEach(function (k) { var e = c.querySelector('[data-u="' + k + '"]'); if (e) { e.textContent = String(v[k]).padStart(2, '0'); } });
+    };
+    tick(); setInterval(tick, 1000);
+  });
   // Welcome photos that slide: on their own every 6 seconds, or with the arrows and dots.
   document.querySelectorAll('.hero-photo').forEach(function (h) {
     var s = h.querySelectorAll('.slide'), d = h.querySelectorAll('[data-hsd]'), i = 0, t = null; if (s.length < 2) return;
