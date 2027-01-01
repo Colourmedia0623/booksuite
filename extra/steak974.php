@@ -10,6 +10,7 @@ $disk = Storage::disk('public');
 $r = Restaurant::find(17);
 $p = [];
 foreach (glob(__DIR__ . '/sk/*.jpg') as $f) { $to = "site/{$r->id}/" . basename($f); $disk->put($to, file_get_contents($f)); $p[basename($f, '.jpg')] = $to; }
+if ($p) {
 $s = $r->settings ?? [];
 $dh = (array) ($s['demo_hero'] ?? []); $dh['steakhouse'] = $p['sk-497012384']; $s['demo_hero'] = $dh;
 $dp = (array) ($s['demo_photos'] ?? []);
@@ -20,6 +21,7 @@ $s['site_photos'] = array_values(array_unique(array_merge((array) ($s['site_phot
 $r->settings = $s;
 $r->save();
 echo count($p) . " steakhouse photos\n";
+}
 // Japanese photos (licensed) for the Japanese template's demo: banner and its own photos first.
 $q = [];
 foreach (glob(__DIR__ . '/jp/*.jpg') as $f) { $to = "site/{$r->id}/" . basename($f); $disk->put($to, file_get_contents($f)); $q[basename($f, '.jpg')] = $to; }
