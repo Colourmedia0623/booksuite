@@ -46,3 +46,20 @@ if ($q) {
     $r->settings = $s; $r->save();
     echo count($q) . " seafood photos\n";
 }
+// The other restaurant templates shown with this business: restaurant photos in their cards (not the demo's own dish photos).
+$fd = fn ($id) => "site/{$r->id}/fd-{$id}.jpg";
+$s = $r->settings ?? [];
+$dp = (array) ($s['demo_photos'] ?? []);
+$sets = [
+    'grand' => ['1283527131', '70247724', '189410501', '218231188', '1785549098'],
+    'classic' => ['218231188', '2008642490', '500091657', '1659573638', '426769597'],
+    'brasserie' => ['1658534319', '500091657', '254882360', '560201015', '119969940'],
+    'patio' => ['560201015', '500091657', '1658534319', '218231188', '70247724'],
+    'patiofine' => ['189410501', '1283527131', '70247724', '1785549098', '218231188'],
+    'elegant' => ['1785549098', '1283527131', '189410501', '70247724', '218231188'],
+    'casual' => ['1780938315', '560201015', '119969940', '500091657', '1658534319'],
+    'pub' => ['1659573638', '1780938315', '560201015', '500091657', '119969940'],
+];
+foreach ($sets as $t => $ids) { $dp[$t] = array_values(array_filter(array_map($fd, $ids), fn ($x) => $disk->exists($x))); }
+$s['demo_photos'] = $dp; $r->settings = $s; $r->save();
+echo "restaurant template photos set\n";
