@@ -283,6 +283,8 @@ class VenueSiteController extends Controller
             $keys = ['menu' => 'Menu', 'order' => 'Order online', 'vouchers' => 'Gift vouchers', 'contact' => 'Contact'];
         } elseif ($template === 'wellness' && ! $hotel && SiteBuilder::has($r, 'leisure')) {
             $keys = ['spa' => 'Treatments', 'vouchers' => 'Gift vouchers', 'contact' => 'Contact'];
+        } elseif ($template === 'pottery' && ! $hotel) {
+            $keys = ['shop' => 'Shop', 'vouchers' => 'Gift vouchers', 'contact' => 'Contact'];
         } elseif (SiteBuilder::salonOnly($r)) {
             $keys = ['shop' => 'Shop', 'vouchers' => 'Gift vouchers', 'contact' => 'Contact'];
         } else

@@ -82,6 +82,7 @@
   if (($site['template'] ?? '') === 'home' && $singleT) { $cta = ['stay', __('Check availability')]; }
   if (($site['template'] ?? '') === 'wellness' && ! $hotelSite && SB::has($r, 'leisure')) { $cta = ['spa', __('Book now')]; }
   if (($site['template'] ?? '') === 'takeaway' && ! $hotelSite && SB::has($r, 'ordering')) { $cta = ['order', __('Order now')]; }
+  if (($site['template'] ?? '') === 'pottery' && ! $hotelSite) { $cta = SB::has($r, 'events') ? ['events', SB::label($r, 'events')] : (SB::has($r, 'shop') ? ['shop', __('Shop')] : $cta); }
   // The header button already goes there: no menu link to the same booking page as well.
   if ($cta) { $navPages = array_values(array_filter($navPages, fn ($p) => ($p['link'] ?? null) !== $cta[0] || $p['title'] !== $cta[1])); }
   $title = $page['slug'] === '' ? ($site['seo_title'] ?: $r->name) : $page['title'] . ' · ' . $r->name;
@@ -777,7 +778,9 @@ p { margin: 0 0 1em; }
 .t-pottery .hero-photo .wrap > div { max-width: 620px; }
 .t-pottery .hero-photo h1 { font-size: clamp(40px, 5vw, 66px); color: #fff; }
 .t-pottery .hero-photo .kicker { display: none; }
-.t-pottery .hero-band { background: var(--surface); }
+.t-pottery .hero-band { background: var(--surface); color: var(--ink); }
+.t-pottery .hero-band h1 { color: var(--ink); } .t-pottery .hero-band .lead { color: var(--muted); }
+.t-pottery .hero-band .btn.line { border-color: var(--ink); }
 .t-pottery.sub .hero-photo { min-height: 42vh; }
 .t-pottery .pr-grid { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 18px; }
 .t-pottery .pr-card { background: var(--surface); padding: 16px 16px 18px; text-align: left; gap: 2px; }
