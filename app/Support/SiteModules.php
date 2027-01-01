@@ -240,11 +240,20 @@ class SiteModules
     ];
 
     /** slug => kind of venue, with the modules it usually runs. */
+    /** Website templates that show each module at work, best first (each has a live demo). */
+    public const MODULE_TEMPLATES = [
+        'tables' => ['velvet', 'bistro', 'brasserie'], 'fulfilment' => ['takeaway', 'pizzeria', 'coffee'], 'shop' => ['bakery', 'patisserie', 'fresh'],
+        'accommodation' => ['suite', 'country', 'cottage'], 'lets' => ['cottage', 'home', 'suite'], 'conferencing' => ['summit', 'suite', 'country'],
+        'weddings' => ['country', 'suite', 'atelier'], 'loyalty' => ['coffee', 'casual', 'bistro'], 'memberships' => ['wellness', 'bold', 'salon'],
+        'spa' => ['wellness', 'salon', 'suite'], 'golf' => ['bold', 'suite', 'fresh'], 'facilities' => ['bold', 'wellness', 'fresh'],
+        'activities' => ['bold', 'fresh', 'country'], 'website' => ['velvet', 'summit', 'patisserie', 'country', 'wellness', 'takeaway'],
+    ];
+
     /** Website templates that suit each kind of business, best first (each has a live demo). */
     public const SECTOR_TEMPLATES = [
         'restaurants' => ['bistro', 'brasserie', 'night', 'patio'], 'cafes' => ['bakery', 'coffee', 'casual'], 'takeaways' => ['takeaway', 'fresh', 'bold'],
         'delis' => ['bakery', 'patisserie', 'fresh'], 'farm-shops' => ['bakery', 'coffee', 'fresh'], 'hotels' => ['suite', 'atelier', 'studio'],
-        'wedding-venues' => ['suite', 'country', 'atelier'], 'conference-venues' => ['suite', 'studio', 'bold'], 'accommodation' => ['cottage', 'home', 'suite'],
+        'wedding-venues' => ['suite', 'country', 'atelier'], 'conference-venues' => ['summit', 'suite', 'studio'], 'accommodation' => ['cottage', 'home', 'suite'],
         'leisure' => ['wellness', 'suite', 'salon'], 'salons' => ['salon', 'wellness', 'studio'], 'leisure-centres' => ['wellness', 'bold', 'fresh'],
     ];
 

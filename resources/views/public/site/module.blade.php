@@ -39,6 +39,9 @@
 </section>
 @endif
 
+@include('public.site.sector-sites', ['stList' => \App\Support\SiteModules::MODULE_TEMPLATES[$m['slug']] ?? [],
+  'stHead' => $m['slug'] === 'website' ? e(__('Live demo websites')) . ' <em>' . e(__('made with BookSuite.')) . '</em>' : e(__(':v1 on your website,', ['v1' => $m['name']])) . ' <em>' . e(__('working live.')) . '</em>',
+  'stText' => $m['slug'] === 'website' ? __('Every one of these is a real BookSuite website for a demo business: open one and look round, book, order or buy a voucher.') : __('See it on a demo website: each template below runs on BookSuite with this module switched on. Open one and try it as a guest would.')])
 @include('public.site.socials', ['colour' => $m['colour']])
 
 @if (! empty($m['planner']))

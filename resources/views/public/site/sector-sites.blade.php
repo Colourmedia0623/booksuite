@@ -1,13 +1,14 @@
 @php
   // Website templates that suit this kind of business, each a live demo.
-  $stKeys = array_values(array_filter(\App\Support\SiteModules::SECTOR_TEMPLATES[$x['slug']] ?? [], fn ($k) => isset(\App\Support\SiteBuilder::TEMPLATES[$k]) && \App\Http\Controllers\Public\VenueSiteController::demoVenue($k)));
+  // A module page passes its own list ($stList), heading ($stHead) and words ($stText); a sector page uses its sector's.
+  $stKeys = array_values(array_filter($stList ?? (\App\Support\SiteModules::SECTOR_TEMPLATES[$x['slug']] ?? []), fn ($k) => isset(\App\Support\SiteBuilder::TEMPLATES[$k]) && \App\Http\Controllers\Public\VenueSiteController::demoVenue($k)));
 @endphp
 @if ($stKeys)
 <section class="s2-sites" id="websites">
   <div class="s2-wrap">
     <span class="s2-label" data-rv>{{ __('Your website') }}</span>
-    <h2 class="s2-display" data-rv>{{ __('Websites made for :v1', ['v1' => strtolower($x['short'])]) }} <em>{{ __('with booking built in.') }}</em></h2>
-    <p class="s2-sites-p" data-rv>{{ __('Pick a template, add your photos and words, and your bookings, ordering and vouchers are already in place. Each one below is a live demo: click to look round.') }}</p>
+    <h2 class="s2-display" data-rv>{!! $stHead ?? e(__('Websites made for :v1', ['v1' => strtolower($x['short'])])) . ' <em>' . e(__('with booking built in.')) . '</em>' !!}</h2>
+    <p class="s2-sites-p" data-rv>{{ $stText ?? __('Pick a template, add your photos and words, and your bookings, ordering and vouchers are already in place. Each one below is a live demo: click to look round.') }}</p>
     <div class="s2-sites-grid">
       @foreach ($stKeys as $k)@php $t = \App\Support\SiteBuilder::TEMPLATES[$k]; $ac = $t['accent'] === 'brand' ? '#4f5b37' : $t['accent']; @endphp
         <article class="tp-card" data-rv>
