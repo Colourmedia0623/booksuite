@@ -152,7 +152,7 @@ class VenueSiteController extends Controller
 
     /** Demo businesses that show off each template, best fit first. */
     /** Demo businesses found by their address (made after the others). */
-    public const DEMO_SLUGS = ['salon' => 'wren-rose-hair', 'home' => 'hollin-farmhouse', 'wellness' => 'still-water-beauty', 'takeaway' => 'stokehold-pizza', 'bakery' => 'larkrise-bakery'];
+    public const DEMO_SLUGS = ['salon' => 'wren-rose-hair', 'home' => 'hollin-farmhouse', 'wellness' => 'still-water-beauty', 'takeaway' => 'stokehold-pizza', 'bakery' => 'larkrise-bakery', 'patisserie' => 'sable-rose-patisserie', 'teahouse' => 'sable-rose-patisserie'];
 
     public const DEMO_VENUES = [
         'fresh' => [17, 8, 16], 'bistro' => [17, 8, 16], 'garden' => [8, 16, 17], 'night' => [17, 8, 16], 'kitchen' => [57, 8, 17, 16],
