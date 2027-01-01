@@ -51,11 +51,11 @@
 .sx-x { background: none; border: 0; font-size: 20px; cursor: pointer; color: var(--muted); }
 .sx-res { margin-top: 18px; max-height: min(60vh, 520px); overflow: auto; }
 .sx-res h3 { font-family: var(--body); font-size: 12px; text-transform: uppercase; letter-spacing: .12em; color: var(--muted); margin: 14px 0 8px; font-weight: 600; }
-.sx-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 8px 18px; }
+.sx-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 8px 18px; }
 .sx-row { display: flex; align-items: center; gap: 12px; padding: 8px; text-decoration: none; color: var(--ink); border-radius: 6px; }
 .sx-row:hover, .sx-row:focus { background: var(--surface); outline: none; }
 .sx-row img, .sx-row i { width: 52px; height: 52px; object-fit: cover; background: var(--surface); flex: none; }
-.sx-row span { display: grid; gap: 2px; min-width: 0; } .sx-row b { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sx-row span { display: grid; gap: 2px; min-width: 0; } .sx-row b { font-weight: 500; line-height: 1.3; }
 .sx-row small { color: var(--muted); }
 .sx-row mark { background: none; color: var(--accent); font-weight: 700; }
 .sx-pages { display: flex; flex-wrap: wrap; gap: 8px; } .sx-pages a { border: 1px solid var(--line); padding: 7px 14px; border-radius: 999px; text-decoration: none; color: var(--ink); font-size: 14px; }
@@ -76,7 +76,7 @@
   function hl(t, terms) { var out = esc(t); terms.forEach(function (w) { if (w) out = out.replace(new RegExp('(' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'ig'), '<mark>$1</mark>'); }); return out; }
   function draw() {
     var v = q.value.trim().toLowerCase(), terms = v.split(/\s+/).filter(Boolean);
-    var pool = terms.length ? data.filter(function (d) { var hay = (d.t + ' ' + d.c).toLowerCase(); return terms.every(function (w) { return hay.indexOf(w) > -1; }); }) : data.filter(function (d) { return d.k === 'g' || (d.k === 'p' && d.i); }).slice(0, 14);
+    var pool = terms.length ? data.filter(function (d) { var hay = (d.t + ' ' + d.c).toLowerCase(); return terms.every(function (w) { return hay.indexOf(w) > -1; }); }) : data.filter(function (d) { return d.k === 'p' && d.i; }).slice(0, 8).concat(data.filter(function (d) { return d.k === 'g'; }));
     var by = { p: [], e: [], g: [] }; pool.forEach(function (d) { by[d.k].push(d); });
     var html = '';
     [['p', 8], ['e', 4]].forEach(function (s) {
