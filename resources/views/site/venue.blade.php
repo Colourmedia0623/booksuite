@@ -781,6 +781,10 @@ p { margin: 0 0 1em; }
 .t-summit .hero-photo h1 { font-size: clamp(48px, 7vw, 104px); color: #fff; margin-bottom: 18px; }
 .t-summit.sub .hero-photo { min-height: 52vh; }
 .t-summit.sub .hero-photo .wrap > div { max-width: none; text-align: center; }
+.t-summit.sub .hero-photo .lead { margin: 0 auto; }
+.t-summit .quotes { background: var(--surface); color: var(--ink); } .t-summit .quotes::after { display: none; }
+.t-summit .quotes .q p { font-family: var(--head); font-size: clamp(22px, 2.4vw, 30px); }
+.t-summit .quotes .q b { color: var(--blue); }
 /* Photos in a row, edge to edge. */
 .t-summit main > .sec:has(> .wrap > .strip) { padding: 0; }
 .t-summit main > .sec:has(> .wrap > .strip) > .wrap { width: 100%; max-width: none; }
@@ -796,7 +800,7 @@ p { margin: 0 0 1em; }
 .t-summit .cardx b { font-family: var(--head); font-size: 22px; } .t-summit .cardx p { color: var(--muted); }
 .t-summit .sec.alt .cardx { background: var(--bg); }
 /* Rooms to hire. */
-.spaces { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 26px; }
+.spaces { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 26px; }
 .space { display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); }
 .sec.alt .space { background: var(--bg); }
 .space img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; }
