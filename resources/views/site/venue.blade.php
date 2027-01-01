@@ -84,7 +84,8 @@
   if (($site['template'] ?? '') === 'takeaway' && ! $hotelSite && SB::has($r, 'ordering')) { $cta = ['order', __('Order now')]; }
   if (($site['template'] ?? '') === 'pottery' && ! $hotelSite) { $cta = SB::has($r, 'events') ? ['events', SB::label($r, 'events')] : (SB::has($r, 'shop') ? ['shop', __('Shop')] : $cta); }
   // The header button already goes there: no menu link to the same booking page as well.
-  if ($cta) { $navPages = array_values(array_filter($navPages, fn ($p) => ($p['link'] ?? null) !== $cta[0] || $p['title'] !== $cta[1])); }
+  // The header's button isn't repeated in the menu, except on the Pâtisserie, where the menu carries it (the button is hidden).
+  if ($cta && ($site['template'] ?? '') !== 'patisserie') { $navPages = array_values(array_filter($navPages, fn ($p) => ($p['link'] ?? null) !== $cta[0] || $p['title'] !== $cta[1])); }
   $title = $page['slug'] === '' ? ($site['seo_title'] ?: $r->name) : $page['title'] . ' · ' . $r->name;
   if (($page['booking'] ?? '') === 'stay' && ($tw = trim((string) (request('town') ?: request('area')))) !== '') { $title = __(':v1 in :v2', ['v1' => ucfirst(SB::unitWord($r, true)), 'v2' => mb_substr($tw, 0, 60)]) . ' · ' . $r->name; }
   elseif (($page['booking'] ?? '') === 'stay' && request('deals')) { $title = __('Late deals') . ' · ' . $r->name; }

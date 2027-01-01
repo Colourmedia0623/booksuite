@@ -1037,6 +1037,30 @@ class SiteBuilder
         return $out;
     }
 
+    /** Pâtisserie (and other cafés and restaurants): an About us page, photos from the template demo first. */
+    public static function aboutPage(Restaurant $r): array
+    {
+        $lib = array_column(self::library($r), 'path');
+        $all = self::summitPics($r, $lib);
+        $pic = fn (int $i) => $all ? $all[$i % count($all)] : '';
+        $sec = fn (string $type, array $extra = []) => ['id' => self::id(), 'type' => $type, 'on' => true] + $extra;
+        $main = $r->takesTables() ? 'book' : (self::has($r, 'shop') ? 'shop' : 'contact');
+        $out = [
+            $sec('hero', ['kicker' => '', 'heading' => __('About us'), 'text' => __('Baked by hand, every morning'), 'photo' => $pic(1), 'photos' => [], 'video' => '', 'buttons' => []]),
+            $sec('feature', ['kicker' => __('Our story'), 'heading' => __('How it all began'), 'text' => __("Tell guests who you are, how the business started and what you love to make.\n\nA few honest lines are better than many."), 'photo' => $pic(2), 'side' => 'right', 'label' => '', 'link' => '']),
+            $sec('feature', ['kicker' => __('In the kitchen'), 'heading' => __('Made the slow way'), 'text' => __('Say how you work: the butter, flour and fruit you use, the things you make by hand, and what changes with the seasons.'), 'photo' => $pic(3), 'side' => 'left', 'label' => self::offers($r, 'menu') ? __('See the menu') : '', 'link' => self::offers($r, 'menu') ? 'menu' : '']),
+        ];
+        if (($hl = self::hoursLines($r)) !== '') {
+            $out[] = $sec('hours', ['heading' => __('Opening times'), 'lines' => $hl, 'photo' => '']);
+        }
+        $out[] = $sec('quotes', ['heading' => '', 'photo' => '', 'style' => 'rotate', 'items' => [
+            ['title' => __('Guest name (example)'), 'text' => __('Paste a few words a guest wrote about their visit.'), 'photo' => ''],
+            ['title' => __('Guest name (example)'), 'text' => __('Another guest’s words, with their permission.'), 'photo' => ''],
+        ]]);
+        $out[] = $sec('cta', ['kicker' => __('We’d love to see you'), 'heading' => self::label($r, $main), 'text' => '', 'label' => self::label($r, $main), 'link' => $main, 'photo' => $pic(4), 'video' => '']);
+        return ['slug' => 'about', 'title' => __('About us'), 'nav' => true, 'sections' => $out];
+    }
+
     /** Maker's shop: a Classes page and an About page. */
     public static function makerPages(Restaurant $r): array
     {

@@ -323,6 +323,10 @@ class VenueSiteController extends Controller
             array_splice($site['pages'], $at === false ? count($site['pages']) - 1 : $at + 1, 0, [$evp]);
             array_splice($site['pages'], 1, 0, [$disc]);
         }
+        // Pâtisserie: About us after the home page.
+        if ($template === 'patisserie' && ! $hotel) {
+            array_splice($site['pages'], 1, 0, [SiteBuilder::aboutPage($r)]);
+        }
         // Maker's shop: Classes after the shop, About before Contact.
         if ($template === 'pottery') {
             [$first, $last] = array_pad(SiteBuilder::makerPages($r), 2, null);
