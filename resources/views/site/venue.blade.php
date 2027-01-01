@@ -757,6 +757,65 @@ p { margin: 0 0 1em; }
 .patio.pdark .sec.alt, .patio.pdark .quotes { background: var(--surface); }
 .patio.pdark .sf { background: #080808; border-color: #222; }
 .patio.pdark .btn.line { color: var(--ink); }
+/* Velvet, Noir, Archway and Gallery: arched cards and arched photos, fine serif in title case, olive and gold. */
+.arm h1, .arm h2 { font-weight: 400; }
+.arm .hero-photo h1 { font-size: clamp(40px, 5.2vw, 74px); line-height: 1.08; }
+.arm .btn { letter-spacing: .14em; font-size: 12px; font-weight: 500; }
+.arm .hero-photo .btn { background: transparent; border-color: rgba(255, 255, 255, .85); color: #fff; }
+.arm .hero-photo .btn:hover { background: #fff; color: #1b1a17; }
+.arm-card { position: relative; z-index: 3; width: 300px; padding: 64px 30px 34px; text-align: center; border-radius: 999px 999px 0 0; background: #f6f1e6; color: #1b1a17; font-size: 13.5px; }
+.arm-card b { display: block; text-transform: uppercase; letter-spacing: .16em; font-size: 11.5px; font-weight: 600; margin-bottom: 14px; }
+.arm-card ul { list-style: none; margin: 0 0 22px; padding: 0; }
+.arm-card li { display: flex; justify-content: space-between; gap: 14px; padding: 5px 0; border-bottom: 1px solid rgba(0, 0, 0, .08); }
+.arm-card li span:first-child { font-weight: 600; }
+.arm-card small { display: block; text-transform: uppercase; letter-spacing: .16em; font-size: 10.5px; margin-bottom: 6px; }
+.arm-card .arm-tel { font-family: var(--head); font-size: 26px; color: inherit; text-decoration: none; }
+.arm-card p { margin: 0 0 12px; line-height: 1.6; }
+.arm-card p a { color: inherit; }
+.arm-orn { position: absolute; top: 20px; left: 0; right: 0; font-size: 26px; color: var(--accent); }
+/* Velvet: the welcome at the left, the card standing at the foot of the photo, in the middle. */
+.arm1 .hero-photo { justify-content: flex-start; text-align: left; align-items: flex-end; }
+.arm1 .hero-photo .wrap { width: min(1240px, 100% - 48px); padding-bottom: 90px; }
+.arm1 .hero-photo .wrap > div { max-width: 480px; }
+.arm1 .hero-photo h1 { margin-left: 0; }
+.arm1 .hero-photo .btns { justify-content: flex-start; }
+.arm1 .hero-photo .kicker { justify-content: flex-start; } .arm1 .hero-photo .kicker::before { display: none; }
+.arm1 .hero-photo .arm-card { position: absolute; left: 50%; bottom: -1px; transform: translateX(-50%); }
+.arm1 .quotes { background: #3e4129; color: #f1ecdf; } .arm1 .quotes .q p { color: #f1ecdf; }
+/* Noir: the photo on the left half, the words on the dark right half, an olive card. */
+.arm2 .hero-photo { background: var(--bg); justify-content: flex-end; text-align: left; }
+.arm2 .hero-photo > img, .arm2 .hero-photo .slide { width: 50%; }
+.arm2 .hero-photo::after { right: 50%; background: rgba(0, 0, 0, .12); }
+.arm2 .hero-photo .wrap { width: 50%; margin: 0; padding: 150px clamp(24px, 5vw, 80px) 90px; }
+.arm2 .hero-photo h1 { margin-left: 0; color: var(--ink); }
+.arm2 .hero-photo .btns { justify-content: flex-start; }
+.arm2 .hero-photo .kicker { justify-content: flex-start; color: var(--accent); } .arm2 .hero-photo .kicker::before { display: none; }
+.arm2 .hero-photo .arm-card { position: absolute; right: clamp(20px, 4vw, 60px); bottom: 40px; width: 240px; padding-top: 56px; background: #4a4b2d; color: #f1ecdf; }
+.arm2 .hero-photo .arm-card ul { display: none; }
+.arm2 .hero-photo .arm-card li { border-color: rgba(255, 255, 255, .14); }
+/* Archway: three arches on black; the photo in the middle one. */
+.arm3 .hero-photo { background: var(--bg); align-items: center; gap: clamp(16px, 3vw, 48px); padding: 130px clamp(16px, 4vw, 60px) 60px; }
+.arm3 .hero-photo > img, .arm3 .hero-photo .slide { position: absolute; left: 50%; top: 130px; bottom: 60px; width: min(420px, 34vw); height: auto; transform: translateX(-50%); border-radius: 999px 999px 0 0; }
+.arm3 .hero-photo::after { left: 50%; top: 130px; bottom: 60px; width: min(420px, 34vw); transform: translateX(-50%); border-radius: 999px 999px 0 0; background: rgba(0, 0, 0, .35); }
+.arm3 .hero-photo .wrap { order: 2; width: min(560px, 44vw); padding: 0; }
+.arm3 .hero-photo .arm-hours { order: 1; } .arm3 .hero-photo .arm-where { order: 3; }
+.arm3 .hero-photo .arm-card { background: transparent; color: var(--ink); border: 1px solid rgba(214, 196, 157, .5); border-bottom: 0; }
+.arm3 .hero-photo .arm-card li { border-color: rgba(255, 255, 255, .1); }
+.arm3 .hero-photo .btn { background: #efe3c8; border-color: #efe3c8; color: #1b1a17; }
+/* Gallery: a solid header, the photo framed with a margin of cream, the words over it. */
+.arm4 .hero-photo { background: var(--bg); min-height: 88vh; }
+.arm4 .hero-photo > img, .arm4 .hero-photo .slide { inset: 24px clamp(16px, 7vw, 110px) 0; width: auto; height: auto; }
+.arm4 .hero-photo::after { inset: 24px clamp(16px, 7vw, 110px) 0; background: rgba(0, 0, 0, .3); }
+.arm4 .hero-photo .arm-card { position: absolute; right: clamp(30px, 9vw, 140px); bottom: -1px; background: var(--bg); }
+.arm4 .feature .split .pic { aspect-ratio: 3 / 4; }
+.arm .sub .arm-card, .arm.sub .arm-card { display: none; }
+@media (max-width: 900px) {
+  .arm-card { display: none; }
+  .arm2 .hero-photo > img, .arm2 .hero-photo .slide { width: 100%; } .arm2 .hero-photo::after { right: 0; background: rgba(0, 0, 0, .5); }
+  .arm2 .hero-photo .wrap { width: 100%; } .arm2 .hero-photo h1 { color: #fff; }
+  .arm3 .hero-photo > img, .arm3 .hero-photo .slide, .arm3 .hero-photo::after { width: 86vw; }
+  .arm3 .hero-photo .wrap { width: 80vw; }
+}
 /* Fine dining: big capital serif headings between fine lines, everything centred; the booking button at the left of
    the header, the name in the middle and the menu behind a button at the right; a slanted white edge under the
    welcome; a navy panel over a photo. */
@@ -1266,7 +1325,7 @@ p { margin: 0 0 1em; }
 body.bp-open { overflow: hidden; }
 </style>
 </head>
-<body class="t-{{ $site['template'] }}{{ ($site['template'] ?? '') === 'home' ? ' t-cottage' : '' }}{{ ! empty($t['patio']) ? ' patio pk-' . $t['patio'] : '' }}{{ ! empty($t['dark']) ? ' pdark' : '' }}{{ ! empty($t['caps']) ? ' pcaps' : '' }}{{ ! empty($t['edge']) ? ' pe-' . $t['edge'] : '' }}{{ ! empty($t['hero_left']) ? ' pleft' : '' }}{{ $panels ? ' panels' : '' }}{{ $caps ? ' caps' : '' }}{{ ! empty($t['upper']) ? ' upper' : '' }}{{ $rail ? ' has-rail' : '' }}{{ ! empty($t['tall']) ? ' tall' : '' }}{{ ($page['slug'] ?? '') !== '' ? ' sub' : '' }}{{ $embed ? ' embed' : '' }}{{ $page['slug'] !== '' ? ' sub' : '' }}">
+<body class="t-{{ $site['template'] }}{{ ($site['template'] ?? '') === 'home' ? ' t-cottage' : '' }}{{ ! empty($t['patio']) ? ' patio pk-' . $t['patio'] : '' }}{{ ! empty($t['dark']) ? ' pdark' : '' }}{{ ! empty($t['caps']) ? ' pcaps' : '' }}{{ ! empty($t['edge']) ? ' pe-' . $t['edge'] : '' }}{{ ! empty($t['hero_left']) ? ' pleft' : '' }}{{ ! empty($t['arm']) ? ' arm arm' . $t['arm'] : '' }}{{ $panels ? ' panels' : '' }}{{ $caps ? ' caps' : '' }}{{ ! empty($t['upper']) ? ' upper' : '' }}{{ $rail ? ' has-rail' : '' }}{{ ! empty($t['tall']) ? ' tall' : '' }}{{ ($page['slug'] ?? '') !== '' ? ' sub' : '' }}{{ $embed ? ' embed' : '' }}{{ $page['slug'] !== '' ? ' sub' : '' }}">
 @unless ($embed)
 @if ($demo)<div class="draft-note" style="background:#1f2420;color:#fff">{{ __(':v1 template, shown with a BookSuite demo business.', ['v1' => __(SB::TEMPLATES[$demo]['name'])]) }} <a href="{{ config('booksuite.site_url') }}/templates" style="color:#fff">{{ __('All templates') }}</a> · <a href="{{ config('booksuite.site_url') }}/modules/website" style="color:#fff">{{ __('Get your own website') }}</a> · {{ __('Bookings open:') }} <a href="?booking=page" style="color:#fff;{{ $panelBooking ? '' : 'font-weight:700' }}">{{ __('on a page') }}</a> / <a href="?booking=panel" style="color:#fff;{{ $panelBooking ? 'font-weight:700' : '' }}">{{ __('in a side panel') }}</a></div>@endif
 @if (! empty($draftNote))<div class="draft-note">{{ __('Only you can see this: your website isn’t published yet. Publish it in Website.') }}</div>@endif
@@ -1364,6 +1423,15 @@ body.bp-open { overflow: hidden; }
           @if ($hs === 'split' && $hp)<div class="pic"><img src="{{ $hp }}" alt="" fetchpriority="high"></div>@endif
         </div>
         @if ($hs === 'centred' && $hp)<div class="wrap pic"><img src="{{ $hp }}" alt=""></div>@endif
+        @if (! empty($t['arm']) && $hs === 'photo' && ($page['slug'] ?? '') === '')
+          {{-- Velvet, Noir, Archway, Gallery: an arched card with the opening times and the number (Archway: a second with the address). --}}
+          @php $armRows = SB::hoursRows($r); $armTel = $r->phone ? preg_replace('/[^\d+]/', '', $r->phone) : ''; @endphp
+          <aside class="arm-card arm-hours"><span class="arm-orn" aria-hidden="true">❦</span>
+            @if ($armRows)<b>{{ __('Opening hours') }}</b><ul>@foreach ($armRows as [$ad, $at])<li><span>{{ $ad }}</span><span>{{ $at }}</span></li>@endforeach</ul>@endif
+            @if ($r->phone)<small>{{ __('Call to reserve') }}</small><a class="arm-tel" href="tel:{{ $armTel }}">{{ $r->phone }}</a>@endif
+          </aside>
+          @if ((int) $t['arm'] === 3)<aside class="arm-card arm-where"><span class="arm-orn" aria-hidden="true">❦</span><b>{{ __('Find us') }}</b>@if ($addr)<p>{{ $addr }}</p>@endif @if ($r->phone)<a class="arm-tel" href="tel:{{ $armTel }}">{{ $r->phone }}</a>@endif @if ($r->email)<p><a href="mailto:{{ $r->email }}">{{ $r->email }}</a></p>@endif</aside>@endif
+        @endif
       </section>
       @endif
       @break

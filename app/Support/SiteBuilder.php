@@ -33,6 +33,10 @@ class SiteBuilder
         'pizzeria' => ['name' => 'Bistro & pizza', 'blurb' => 'Black with gold, centred capitals between little dots, big round dish photos', 'bg' => '#0c0c0c', 'surface' => '#151515', 'ink' => '#f3efe7', 'muted' => '#a59f96', 'accent' => '#d4a655', 'head' => 'cormorant', 'body' => 'worksans', 'radius' => 0, 'btn_radius' => 0, 'hero' => 'photo', 'header' => 'overlay', 'tall' => true, 'patio' => 'dots', 'caps' => true, 'dark' => true],
         'casual' => ['name' => 'Casual café', 'blurb' => 'Bright and friendly: a script welcome at the left, a booking card over the photo, orange buttons', 'bg' => '#ffffff', 'surface' => '#fbf6f1', 'ink' => '#1f1f1f', 'muted' => '#6a6560', 'accent' => '#dd5b0e', 'head' => 'cormorant', 'body' => 'worksans', 'radius' => 0, 'btn_radius' => 0, 'hero' => 'photo', 'header' => 'overlay', 'tall' => true, 'patio' => 'script', 'script' => true, 'hero_left' => true],
         'elegant' => ['name' => 'Elegant restaurant', 'blurb' => 'Ivory and gold, fine serif capitals between thin rules, quiet and formal', 'bg' => '#fbf9f5', 'surface' => '#f3efe7', 'ink' => '#23201c', 'muted' => '#77706a', 'accent' => '#a88a57', 'head' => 'cormorant', 'body' => 'worksans', 'radius' => 0, 'btn_radius' => 0, 'hero' => 'photo', 'header' => 'overlay', 'tall' => true, 'patio' => 'lines', 'caps' => true],
+        'velvet' => ['name' => 'Velvet', 'blurb' => 'White and ivory with olive and gold, fine serif, an arched card of opening times over the welcome photo', 'bg' => '#ffffff', 'surface' => '#f6f3ec', 'ink' => '#1b1a17', 'muted' => '#6f6a61', 'accent' => '#9b8655', 'head' => 'didot', 'body' => 'worksans', 'radius' => 0, 'btn_radius' => 0, 'hero' => 'photo', 'header' => 'overlay', 'tall' => true, 'patio' => 'lines', 'edge' => 'arch', 'arm' => 1],
+        'noir' => ['name' => 'Noir', 'blurb' => 'Dark and warm: the photo on one half, the welcome on the other, an arched olive card with your number', 'bg' => '#141412', 'surface' => '#1d1c19', 'ink' => '#f0ebe2', 'muted' => '#a59e92', 'accent' => '#bba26f', 'head' => 'didot', 'body' => 'worksans', 'radius' => 0, 'btn_radius' => 0, 'hero' => 'photo', 'header' => 'overlay', 'tall' => true, 'patio' => 'lines', 'dark' => true, 'edge' => 'arch', 'arm' => 2],
+        'archway' => ['name' => 'Archway', 'blurb' => 'Near-black with three arches: opening times, the welcome photo and your address', 'bg' => '#111110', 'surface' => '#1a1917', 'ink' => '#efe9df', 'muted' => '#a39c90', 'accent' => '#d6c49d', 'head' => 'didot', 'body' => 'worksans', 'radius' => 0, 'btn_radius' => 0, 'hero' => 'photo', 'header' => 'overlay', 'tall' => true, 'patio' => 'lines', 'dark' => true, 'edge' => 'arch', 'arm' => 3],
+        'gallery' => ['name' => 'Gallery', 'blurb' => 'Soft cream, the welcome photo framed like a picture, arched photos and quiet serif headings', 'bg' => '#f8f5ef', 'surface' => '#efe9df', 'ink' => '#1d1b18', 'muted' => '#716a60', 'accent' => '#9c8656', 'head' => 'didot', 'body' => 'worksans', 'radius' => 0, 'btn_radius' => 0, 'hero' => 'photo', 'tall' => true, 'patio' => 'lines', 'edge' => 'arch', 'arm' => 4],
         'grand' => ['name' => 'Fine dining', 'blurb' => 'Light and elegant: big capital serif headings between fine lines, a slanted edge under the welcome, a navy panel over a photo', 'bg' => '#ffffff', 'surface' => '#f7f6f3', 'ink' => '#1f2430', 'muted' => '#6a6d75', 'accent' => '#b39b6a', 'head' => 'cormorant', 'body' => 'worksans', 'radius' => 0, 'btn_radius' => 0, 'hero' => 'photo', 'header' => 'overlay', 'tall' => true],
         'classic' => ['name' => 'Dining room', 'blurb' => 'Navy and gold: a white menu bar, gold script over bold capitals, photo bands and white cards over photos', 'bg' => '#ffffff', 'surface' => '#f6f6f4', 'ink' => '#1d2d44', 'muted' => '#667085', 'accent' => '#c59d5f', 'head' => 'montserrat', 'body' => 'opensans', 'radius' => 0, 'btn_radius' => 4, 'hero' => 'photo', 'topbar' => true, 'script' => true, 'tall' => true],
         'brasserie' => ['name' => 'Brasserie', 'blurb' => 'A dark photo welcome under a boxed white menu bar, gold italic lines, bold serif headings and dark bands', 'bg' => '#ffffff', 'surface' => '#f7f5f2', 'ink' => '#1b1b1b', 'muted' => '#6e6e6e', 'accent' => '#c19d60', 'head' => 'playfair', 'body' => 'opensans', 'radius' => 0, 'btn_radius' => 0, 'hero' => 'photo', 'header' => 'overlay', 'topbar' => true, 'footer' => 'dark', 'tall' => true],
@@ -770,6 +774,10 @@ class SiteBuilder
         'pizzeria' => ['Welcome to', ':name', 'Pizza from the oven', 'Made with care', 'Order now'],
         'casual' => ['Welcome to', ':name', 'Good food, every day', 'Breakfast and brunch', 'Book a table'],
         'elegant' => ['Welcome to :name', 'Refined food in a beautiful room', 'Our philosophy', 'Seasonal tasting menu', 'Reserve your table'],
+        'velvet' => ['Welcome to :name', 'Cooking with care, served with grace', 'Made by hand, every day', 'An evening worth dressing for', 'Reserve your table'],
+        'noir' => ['Welcome to :name', 'Dinner, done beautifully', 'Our kitchen', 'Signature dishes', 'Book your evening'],
+        'archway' => ['Welcome to :name', 'Come in and stay a while', 'Our story', 'Wine and the bar', 'Book a table'],
+        'gallery' => ['Welcome to :name', 'Long lunches and late dinners', 'About us', 'Lunch, dinner and late evenings', 'Reserve a table'],
     ];
 
     /** The Patio family: a welcome, the story, the menu, a strip of photos, a second row, a photo band, guests' words and the map. */
@@ -1206,6 +1214,26 @@ class SiteBuilder
             $out[] = $d . ': ' . (isset($by[$n]) ? implode(', ', $by[$n]) : __('Closed'));
         }
         return implode("\n", $out);
+    }
+
+    /** Opening times in short rows, days with the same hours joined: [['Mon – Fri', '12:00–22:00'], ...]. */
+    public static function hoursRows(Restaurant $r): array
+    {
+        $short = [1 => __('Mon'), 2 => __('Tue'), 3 => __('Wed'), 4 => __('Thu'), 5 => __('Fri'), 6 => __('Sat'), 7 => __('Sun')];
+        $by = [];
+        foreach ($r->periods as $p) {
+            $by[$p->weekday][] = substr((string) $p->first_booking, 0, 5) . '–' . substr((string) $p->last_booking, 0, 5);
+        }
+        if (! $by) {
+            return [];
+        }
+        $rows = [];
+        foreach ($short as $n => $d) {
+            $v = isset($by[$n]) ? implode(', ', array_unique($by[$n])) : __('Closed');
+            $last = count($rows) - 1;
+            if ($last >= 0 && $rows[$last][2] === $v) { $rows[$last][1] = $d; } else { $rows[] = [$d, $d, $v]; }
+        }
+        return array_map(fn ($x) => [$x[0] === $x[1] ? $x[0] : $x[0] . ' – ' . $x[1], $x[2]], $rows);
     }
 
     public static function id(): string
