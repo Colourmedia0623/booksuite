@@ -156,7 +156,7 @@ class VenueSiteController extends Controller
 
     public const DEMO_VENUES = [
         'fresh' => [17, 8, 16], 'bistro' => [17, 8, 16], 'garden' => [8, 16, 17], 'night' => [17, 8, 16], 'kitchen' => [57, 8, 17, 16],
-        'studio' => [17, 8, 16], 'atelier' => [17, 8, 16], 'suite' => [8, 16, 17], 'country' => [8, 16, 17], 'brasserie' => [17, 8, 57], 'grand' => [57, 17, 8], 'classic' => [17, 57, 8], 'bold' => [16, 17, 8], 'salon' => [8, 17, 16], 'cottage' => [16, 8], 'home' => [16], 'wellness' => [58], 'takeaway' => [17], 'bakery' => [17],
+        'studio' => [17, 8, 16], 'atelier' => [17, 8, 16], 'suite' => [8, 16, 17], 'country' => [8, 16, 17], 'brasserie' => [17, 8, 57], 'grand' => [57, 17, 8], 'classic' => [17, 57, 8], 'patio' => [17, 8, 57], 'patiofine' => [17, 8, 57], 'seafood' => [17, 8, 57], 'steakhouse' => [17, 8, 57], 'teahouse' => [62, 17, 8], 'sushi' => [17, 8, 57], 'patisserie' => [62, 17, 8], 'pub' => [17, 8, 57], 'coffee' => [62, 17, 8], 'pizzeria' => [61, 17, 8], 'casual' => [17, 8, 57], 'elegant' => [17, 8, 57], 'bold' => [16, 17, 8], 'salon' => [8, 17, 16], 'cottage' => [16, 8], 'home' => [16], 'wellness' => [58], 'takeaway' => [17], 'bakery' => [17],
     ];
 
     /** The demo business for a template: the first on its list with enough photos already in BookSuite to show it off. */

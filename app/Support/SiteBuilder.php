@@ -23,6 +23,18 @@ class SiteBuilder
         'kitchen' => ['name' => 'Kitchen garden', 'blurb' => 'Cream and deep green, rust buttons, photos beside green panels', 'bg' => '#fffef9', 'surface' => '#f3f6f1', 'ink' => '#00493b', 'muted' => '#3d6b60', 'accent' => '#9e4916', 'head' => 'palatino', 'body' => 'overlock', 'radius' => 0, 'btn_radius' => 999, 'hero' => 'centred', 'header' => 'bar', 'panel' => '#006350', 'nav' => '#00493b', 'panels' => true],
         'studio' => ['name' => 'Studio', 'blurb' => 'White and charcoal, spaced capitals, full-height photo', 'bg' => '#ffffff', 'surface' => '#ebebeb', 'ink' => '#333333', 'muted' => '#717171', 'accent' => '#333333', 'head' => 'opensans', 'body' => 'opensans', 'radius' => 0, 'hero' => 'photo', 'caps' => true],
         'atelier' => ['name' => 'Atelier', 'blurb' => 'White, display capitals, a side rail and round plates', 'bg' => '#ffffff', 'surface' => '#fbf9f9', 'ink' => '#1f1f1f', 'muted' => '#5d5d5d', 'accent' => '#1e1e1e', 'head' => 'philosopher', 'body' => 'arimo', 'radius' => 0, 'hero' => 'round', 'header' => 'side', 'upper' => true, 'watermark' => true, 'footer' => 'dark'],
+        'patio' => ['name' => 'Patio', 'blurb' => 'Warm cream, elegant serif in title case, small capital lines with a rule, orange buttons', 'bg' => '#fcf7f3', 'surface' => '#f6ede6', 'ink' => '#1c1c1c', 'muted' => '#6b6560', 'accent' => '#d35a11', 'head' => 'cormorant', 'body' => 'worksans', 'radius' => 0, 'btn_radius' => 0, 'hero' => 'photo', 'header' => 'overlay', 'tall' => true, 'patio' => 'lines', 'topbar' => true],
+        'patiofine' => ['name' => 'Patio fine dining', 'blurb' => 'Black and gold, large serif capitals, centred, outlined buttons', 'bg' => '#101010', 'surface' => '#181818', 'ink' => '#f2eee6', 'muted' => '#a9a39a', 'accent' => '#c7a46a', 'head' => 'cormorant', 'body' => 'worksans', 'radius' => 0, 'btn_radius' => 0, 'hero' => 'photo', 'header' => 'overlay', 'tall' => true, 'patio' => 'lines', 'caps' => true, 'dark' => true],
+        'seafood' => ['name' => 'Seafood', 'blurb' => 'White and sea blue, navy serif capitals, a wave under the welcome', 'bg' => '#ffffff', 'surface' => '#f1f7fb', 'ink' => '#12385b', 'muted' => '#5a7188', 'accent' => '#12385b', 'head' => 'cormorant', 'body' => 'worksans', 'radius' => 0, 'btn_radius' => 0, 'hero' => 'photo', 'header' => 'overlay', 'tall' => true, 'patio' => 'lines', 'caps' => true, 'edge' => 'wave'],
+        'steakhouse' => ['name' => 'Steakhouse', 'blurb' => 'Near-black and copper, serif capitals, dark photo-and-words rows', 'bg' => '#0f0d0c', 'surface' => '#1a1715', 'ink' => '#eee7de', 'muted' => '#a89d90', 'accent' => '#b5834a', 'head' => 'cormorant', 'body' => 'worksans', 'radius' => 0, 'btn_radius' => 0, 'hero' => 'photo', 'header' => 'overlay', 'tall' => true, 'patio' => 'lines', 'caps' => true, 'dark' => true],
+        'teahouse' => ['name' => 'Tea room', 'blurb' => 'Deep green welcome, pale sage panels, gold script over serif capitals', 'bg' => '#ffffff', 'surface' => '#eef2e4', 'ink' => '#1f3a2c', 'muted' => '#5f6f62', 'accent' => '#c0913f', 'head' => 'cormorant', 'body' => 'worksans', 'radius' => 0, 'btn_radius' => 0, 'hero' => 'photo', 'header' => 'overlay', 'tall' => true, 'patio' => 'script', 'caps' => true, 'script' => true, 'hero_tint' => '#17382a'],
+        'sushi' => ['name' => 'Japanese', 'blurb' => 'Black, orange and serif; calm and precise, with photo pairs', 'bg' => '#0d0d0d', 'surface' => '#161616', 'ink' => '#f1ede8', 'muted' => '#a39d96', 'accent' => '#e0561b', 'head' => 'playfair', 'body' => 'worksans', 'radius' => 0, 'btn_radius' => 0, 'hero' => 'photo', 'header' => 'overlay', 'tall' => true, 'patio' => 'lines', 'dark' => true],
+        'patisserie' => ['name' => 'Patisserie', 'blurb' => 'White with arched photos, brick-red serif capitals, gentle and light', 'bg' => '#ffffff', 'surface' => '#faf6f2', 'ink' => '#3a2520', 'muted' => '#7b6a64', 'accent' => '#9b3b2a', 'head' => 'cormorant', 'body' => 'worksans', 'radius' => 0, 'btn_radius' => 0, 'hero' => 'photo', 'header' => 'overlay', 'tall' => true, 'patio' => 'lines', 'caps' => true, 'edge' => 'arch'],
+        'pub' => ['name' => 'Bar & pub', 'blurb' => 'Dark wood tones, orange script welcome, serif headings', 'bg' => '#121010', 'surface' => '#1c1816', 'ink' => '#efe8e0', 'muted' => '#a99f95', 'accent' => '#e07b2e', 'head' => 'cormorant', 'body' => 'worksans', 'radius' => 0, 'btn_radius' => 0, 'hero' => 'photo', 'header' => 'overlay', 'tall' => true, 'patio' => 'script', 'dark' => true, 'script' => true],
+        'coffee' => ['name' => 'Coffee house', 'blurb' => 'White with a curved welcome edge, gold script and serif capitals, a two-column menu', 'bg' => '#ffffff', 'surface' => '#fbf8f4', 'ink' => '#2a2521', 'muted' => '#766d66', 'accent' => '#b98a4e', 'head' => 'cormorant', 'body' => 'worksans', 'radius' => 0, 'btn_radius' => 0, 'hero' => 'photo', 'header' => 'overlay', 'tall' => true, 'patio' => 'script', 'caps' => true, 'script' => true, 'edge' => 'curve'],
+        'pizzeria' => ['name' => 'Bistro & pizza', 'blurb' => 'Black with gold, centred capitals between little dots, big round dish photos', 'bg' => '#0c0c0c', 'surface' => '#151515', 'ink' => '#f3efe7', 'muted' => '#a59f96', 'accent' => '#d4a655', 'head' => 'cormorant', 'body' => 'worksans', 'radius' => 0, 'btn_radius' => 0, 'hero' => 'photo', 'header' => 'overlay', 'tall' => true, 'patio' => 'dots', 'caps' => true, 'dark' => true],
+        'casual' => ['name' => 'Casual café', 'blurb' => 'Bright and friendly: a script welcome at the left, a booking card over the photo, orange buttons', 'bg' => '#ffffff', 'surface' => '#fbf6f1', 'ink' => '#1f1f1f', 'muted' => '#6a6560', 'accent' => '#dd5b0e', 'head' => 'cormorant', 'body' => 'worksans', 'radius' => 0, 'btn_radius' => 0, 'hero' => 'photo', 'header' => 'overlay', 'tall' => true, 'patio' => 'script', 'script' => true, 'hero_left' => true],
+        'elegant' => ['name' => 'Elegant restaurant', 'blurb' => 'Ivory and gold, fine serif capitals between thin rules, quiet and formal', 'bg' => '#fbf9f5', 'surface' => '#f3efe7', 'ink' => '#23201c', 'muted' => '#77706a', 'accent' => '#a88a57', 'head' => 'cormorant', 'body' => 'worksans', 'radius' => 0, 'btn_radius' => 0, 'hero' => 'photo', 'header' => 'overlay', 'tall' => true, 'patio' => 'lines', 'caps' => true],
         'grand' => ['name' => 'Fine dining', 'blurb' => 'Light and elegant: big capital serif headings between fine lines, a slanted edge under the welcome, a navy panel over a photo', 'bg' => '#ffffff', 'surface' => '#f7f6f3', 'ink' => '#1f2430', 'muted' => '#6a6d75', 'accent' => '#b39b6a', 'head' => 'cormorant', 'body' => 'worksans', 'radius' => 0, 'btn_radius' => 0, 'hero' => 'photo', 'header' => 'overlay', 'tall' => true],
         'classic' => ['name' => 'Dining room', 'blurb' => 'Navy and gold: a white menu bar, gold script over bold capitals, photo bands and white cards over photos', 'bg' => '#ffffff', 'surface' => '#f6f6f4', 'ink' => '#1d2d44', 'muted' => '#667085', 'accent' => '#c59d5f', 'head' => 'montserrat', 'body' => 'opensans', 'radius' => 0, 'btn_radius' => 4, 'hero' => 'photo', 'topbar' => true, 'script' => true, 'tall' => true],
         'brasserie' => ['name' => 'Brasserie', 'blurb' => 'A dark photo welcome under a boxed white menu bar, gold italic lines, bold serif headings and dark bands', 'bg' => '#ffffff', 'surface' => '#f7f5f2', 'ink' => '#1b1b1b', 'muted' => '#6e6e6e', 'accent' => '#c19d60', 'head' => 'playfair', 'body' => 'opensans', 'radius' => 0, 'btn_radius' => 0, 'hero' => 'photo', 'header' => 'overlay', 'topbar' => true, 'footer' => 'dark', 'tall' => true],
@@ -746,6 +758,69 @@ class SiteBuilder
         ];
     }
 
+    /** The Patio family's words: the welcome's small line and heading, the story's heading, the second row and the band. */
+    private const PATIO_WORDS = [
+        'patio' => ['Welcome to :name', 'Good food and a warm welcome', 'Enjoy something special', 'Private dining', 'Book your table'],
+        'patiofine' => ['Welcome to', ':name', 'An evening to remember', 'The chef’s table', 'Reserve your table'],
+        'seafood' => ['From the coast', 'Fresh from the sea to your table', 'Fresh and local', 'Our story', 'Book a table by the sea'],
+        'steakhouse' => ['Since day one', 'An extraordinary dining experience', 'A proper steakhouse', 'Dry-aged beef', 'Book your table'],
+        'teahouse' => ['Enjoy each bite', 'Food from the heart, made with love', 'Come and meet us', 'Afternoon tea', 'Book afternoon tea'],
+        'sushi' => ['Welcome to :name', 'Contemporary Japanese cooking', 'A careful take on tradition', 'Made at the counter', 'Book a table'],
+        'patisserie' => ['Baked fresh every morning', 'Start your day with something sweet', 'Welcome to :name', 'Cakes for every occasion', 'Order a cake'],
+        'pub' => ['Welcome to', ':name', 'About us', 'Drinks and good company', 'Book a table'],
+        'coffee' => ['Coffee passion', 'Today’s good mood is brought to you by coffee', 'À la carte', 'Baked here', 'Visit us'],
+        'pizzeria' => ['Welcome to', ':name', 'Pizza from the oven', 'Made with care', 'Order now'],
+        'casual' => ['Welcome to', ':name', 'Good food, every day', 'Breakfast and brunch', 'Book a table'],
+        'elegant' => ['Welcome to :name', 'Refined food in a beautiful room', 'Our philosophy', 'Seasonal tasting menu', 'Reserve your table'],
+    ];
+
+    /** The Patio family: a welcome, the story, the menu, a strip of photos, a second row, a photo band, guests' words and the map. */
+    private static function patioLayout(Restaurant $r, array $pics, \Closure $sec, string $template): array
+    {
+        $w = array_map(fn ($x) => __($x, ['name' => $r->name]), self::PATIO_WORDS[$template] ?? self::PATIO_WORDS['patio']);
+        $w = array_map(fn ($x) => str_replace(':name', $r->name, $x), $w);
+        $fp = array_values(array_filter($pics, fn ($x) => str_starts_with($x, 'menu/') || str_starts_with($x, 'shop/')));
+        $all = array_values(array_unique(array_merge(array_values(array_diff($pics, $fp)), $fp)));
+        $hero = array_values(array_filter((array) $r->setting('hero_photos'), fn ($p) => in_array($p, $pics, true)));
+        $used = [];
+        $take = function (array $want = []) use (&$used, $all) {
+            foreach (array_merge($want, $all) as $x) {
+                if ($x !== '' && ! in_array($x, $used, true)) { $used[] = $x; return $x; }
+            }
+            return $all[0] ?? '';
+        };
+        $book = $r->takesTables();
+        $order = self::has($r, 'ordering');
+        $shop = self::has($r, 'shop');
+        $main = $book ? 'book' : ($order ? 'order' : ($shop ? 'shop' : 'menu'));
+        $hasMenu = $r->menus()->where('visible', true)->where('kind', '!=', 'products')->exists();
+        $out = [
+            $sec('hero', ['kicker' => $w[0], 'heading' => $w[1], 'text' => '', 'photo' => $take([$hero[0] ?? '']), 'photos' => [], 'video' => '', 'buttons' => array_values(array_unique(array_filter([$hasMenu ? 'menu' : null, $main])))]),
+            $sec('feature', ['kicker' => __('Our story'), 'heading' => $w[2], 'text' => __("Tell guests who you are and what you love to make: where the food comes from, the room and the people.\n\nA few warm lines are plenty."), 'photo' => $take($fp), 'side' => 'right', 'label' => __('Discover more'), 'link' => $hasMenu ? 'menu' : 'contact']),
+        ];
+        if ($hasMenu) {
+            $out[] = $sec('menu', ['kicker' => __('From the kitchen'), 'heading' => $template === 'coffee' ? __('À la carte') : __('On the menu'), 'text' => '', 'count' => 6, 'photos' => []]);
+        }
+        if ($shop) {
+            $out[] = $sec('products', ['kicker' => __('Order online'), 'heading' => __('From our shop'), 'text' => '', 'count' => 4]);
+        }
+        $out[] = $sec('gallery', ['kicker' => '', 'heading' => '', 'photos' => [$take($fp), $take($fp), $take($fp), $take()], 'layout' => 'strip']);
+        $out[] = $sec('feature', ['kicker' => __('Something special'), 'heading' => $w[3], 'text' => __('Say what guests come back for, or what to book for a celebration. Keep it short and tempting.'), 'photo' => $take($fp), 'side' => 'left', 'label' => self::label($r, $main), 'link' => $main]);
+        $out[] = $sec('cta', ['kicker' => __('We’d love to see you'), 'heading' => $w[4], 'text' => '', 'label' => self::label($r, $main), 'link' => $main, 'photo' => $take(), 'video' => '']);
+        if ($book) {
+            $out[] = $sec('booking', ['kicker' => '', 'heading' => __('Book a table'), 'text' => '', 'photo' => '', 'style' => 'bar']);
+        }
+        $out[] = $sec('quotes', ['heading' => '', 'photo' => '', 'style' => 'rotate', 'items' => [
+            ['title' => __('Guest name (example)'), 'text' => __('Paste a few words a guest wrote about their visit.'), 'photo' => ''],
+            ['title' => __('Guest name (example)'), 'text' => __('Another guest’s words, with their permission.'), 'photo' => ''],
+        ]]);
+        if ($r->allows('vouchers')) {
+            $out[] = $sec('vouchers', ['kicker' => __('The perfect present'), 'heading' => __('Gift vouchers'), 'text' => __('Sent by email, or printed at home.'), 'style' => 'row']);
+        }
+        $out[] = $sec('contact', ['heading' => __('Find us'), 'text' => '', 'map' => true, 'photo' => '']);
+        return $out;
+    }
+
     /** Fine dining (grand) and Dining room (classic): the welcome, the story, the menu, photo bands, guests' words and the map. */
     private static function grandLayout(Restaurant $r, array $pics, \Closure $sec, string $template): array
     {
@@ -955,6 +1030,10 @@ class SiteBuilder
         // Wellness: a beauty or spa business (appointments, no rooms to stay in).
         if ($template === 'wellness' && ! self::has($r, 'stays') && self::has($r, 'leisure')) {
             return self::wellnessLayout($r, $pics, $sec);
+        }
+        // The Patio family: restaurants, cafés and bars (any business that isn't only a place to stay).
+        if (! empty(self::TEMPLATES[$template]['patio']) && ! (self::has($r, 'stays') && ! $book)) {
+            return self::patioLayout($r, $pics, $sec, $template);
         }
         // Fine dining and Dining room: restaurants that take tables.
         if (in_array($template, ['grand', 'classic'], true) && $book) {

@@ -685,6 +685,79 @@ p { margin: 0 0 1em; }
   .t-wellness .feature .split > div:first-child { padding-left: 0; }
   .t-wellness .feature .split > div:first-child > .kicker { position: static; writing-mode: horizontal-tb; transform: none; margin-bottom: 10px; }
 }
+/* The Patio family (Patio, Seafood, Steakhouse, Tea room, Japanese, Patisserie, Bar & pub, Coffee house, Bistro & pizza,
+   Casual café, Elegant): one structure; each its own colours and type. Kickers: small capitals with rules (pk-lines),
+   gold script (pk-script) or capitals between dots (pk-dots). pcaps: headings in capitals. pdark: a dark site. */
+.patio h1, .patio h2 { font-family: var(--head); font-weight: 500; letter-spacing: 0; line-height: 1.1; }
+.patio h2 { font-size: clamp(32px, 4vw, 54px); }
+.patio.pcaps h1, .patio.pcaps h2 { text-transform: uppercase; letter-spacing: .04em; }
+.patio .sec-head, .patio .prose { text-align: center; margin-left: auto; margin-right: auto; }
+.patio .kicker { color: var(--accent); }
+.patio.pk-lines .kicker, .patio.pk-dots .kicker { display: flex; align-items: center; gap: 14px; text-transform: uppercase; letter-spacing: .14em; font-size: 13px; font-weight: 600; font-family: var(--body); }
+.patio.pk-lines .kicker::after { content: ""; width: 56px; height: 1px; background: currentColor; }
+.patio.pk-lines .sec-head .kicker, .patio.pk-lines .hero-photo .kicker, .patio.pk-lines .banner .kicker, .patio.pk-dots .kicker { justify-content: center; }
+.patio.pk-lines .sec-head .kicker::before, .patio.pk-lines .hero-photo .kicker::before, .patio.pk-lines .banner .kicker::before { content: ""; width: 56px; height: 1px; background: currentColor; }
+.patio.pk-dots .kicker::before, .patio.pk-dots .kicker::after { content: "•"; font-size: 16px; }
+.patio.pk-dots .feature .kicker { justify-content: flex-start; }
+.patio.pk-script .kicker { font-family: "Great Vibes", cursive; text-transform: none; letter-spacing: 0; font-weight: 400; font-size: clamp(30px, 3vw, 44px); line-height: 1.1; margin-bottom: 0; }
+.patio .btn { text-transform: uppercase; letter-spacing: .08em; font-size: 13px; font-weight: 600; padding: 14px 26px; }
+.patio .btn.line { border-width: 1px; }
+.patio .hero-photo .kicker, .patio .banner .kicker { color: var(--accent); opacity: 1; }
+.patio.pk-lines .hero-photo .kicker { color: #fff; }
+/* Header: see-through over the welcome, small capitals; the button outlined. */
+.patio .sh.over nav a { font-size: 12.5px; font-weight: 600; letter-spacing: .1em; }
+.patio .sh.over .btn { background: transparent; color: #fff; border: 1px solid rgba(255, 255, 255, .8); }
+.patio .sh.over .sh-brand { letter-spacing: .06em; font-family: var(--head); text-transform: none; font-size: 26px; font-style: italic; }
+.patio .sh:not(.over) { background: var(--bg); }
+.patio .sh-strip { background: transparent; position: absolute; left: 0; right: 0; top: 0; z-index: 21; text-transform: none; letter-spacing: .02em; border-bottom: 1px solid rgba(255, 255, 255, .15); }
+.patio .sh-strip + .sh.over { top: 38px; }
+/* The welcome: full screen, centred (Casual: at the left, in script). */
+.patio .hero-photo { min-height: 100vh; align-items: center; justify-content: center; text-align: center; }
+.patio .hero-photo .wrap { padding: 150px 0 110px; }
+.patio .hero-photo h1 { font-size: clamp(44px, 6.4vw, 92px); max-width: 1000px; margin: 0 auto 10px; color: #fff; }
+.patio .hero-photo .btns { justify-content: center; }
+.patio .hero-photo .btn { background: var(--accent); border-color: var(--accent); color: #fff; }
+.patio .hero-photo .btn + .btn, .patio .hero-photo .btns .btn:nth-child(2) { background: transparent; border-color: #fff; }
+.patio.pleft .hero-photo { justify-content: flex-start; text-align: left; }
+.patio.pleft .hero-photo .wrap { width: min(1180px, 100% - 40px); }
+.patio.pleft .hero-photo h1 { margin-left: 0; font-size: clamp(46px, 6vw, 86px); }
+.patio.pleft .hero-photo .btns { justify-content: flex-start; }
+.patio.sub .hero-photo { min-height: 50vh; }
+.t-teahouse .hero-photo::after { background: rgba(14, 44, 30, .62); }
+/* Edges under the welcome: a wave (Seafood), a soft curve (Coffee house). */
+.patio.pe-wave .hero-photo::before, .patio.pe-curve .hero-photo::before { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 70px; background: var(--bg); z-index: 2; }
+.patio.pe-wave .hero-photo::before { -webkit-mask: radial-gradient(38px 24px at 50% 0, transparent 98%, #000) 0 0 / 76px 100% repeat-x; mask: radial-gradient(38px 24px at 50% 0, transparent 98%, #000) 0 0 / 76px 100% repeat-x; height: 40px; }
+.patio.pe-curve .hero-photo::before { clip-path: ellipse(60% 100% at 50% 100%); }
+/* The story and the second row. */
+.patio .feature { background: var(--bg); }
+.patio .feature .split { gap: clamp(40px, 7vw, 100px); }
+.patio .feature .split .pic { aspect-ratio: 4 / 5; border-radius: 0; }
+.patio .feature p { color: var(--muted); line-height: 1.85; }
+.patio.pe-arch .feature .split .pic, .patio.pe-arch .strip img { border-radius: 999px 999px 0 0; }
+.t-pizzeria .feature .split .pic { border-radius: 50%; aspect-ratio: 1; }
+/* Photos in a row. */
+.patio main > .sec:has(> .wrap > .strip) { padding: 0 0 clamp(40px, 6vw, 80px); }
+.patio .strip { gap: 10px; grid-auto-columns: 1fr; }
+.patio .strip img { aspect-ratio: 1; }
+.patio.pe-arch .strip { gap: 28px; }
+.patio.pe-arch .strip img { aspect-ratio: 3 / 4; }
+/* The photo band. */
+.patio main > .banner.photo { padding: clamp(90px, 11vw, 150px) 0; }
+.patio main > .banner h2 { color: #fff; }
+.patio main > .banner .btn { background: var(--accent); border-color: var(--accent); color: #fff; }
+/* Menu: prices in the accent; Coffee house in two columns. */
+.patio .dish em { color: var(--accent); }
+.t-coffee .dishes { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 60px; }
+/* Guests' words. */
+.patio .quotes { background: var(--surface); color: var(--ink); }
+.patio .quotes::after { display: none; }
+.patio .quotes .q p { font-family: var(--head); font-size: clamp(22px, 2.4vw, 30px); font-style: italic; }
+.patio .quotes .q b { color: var(--accent); }
+.patio .quotes .dots button { background: var(--line); } .patio .quotes .dots button.on { background: var(--accent); }
+/* Dark sites. */
+.patio.pdark .sec.alt, .patio.pdark .quotes { background: var(--surface); }
+.patio.pdark .sf { background: #080808; border-color: #222; }
+.patio.pdark .btn.line { color: var(--ink); }
 /* Fine dining: big capital serif headings between fine lines, everything centred; the booking button at the left of
    the header, the name in the middle and the menu behind a button at the right; a slanted white edge under the
    welcome; a navy panel over a photo. */
@@ -768,8 +841,8 @@ p { margin: 0 0 1em; }
 .t-classic .feature .split .pic { aspect-ratio: 4 / 5; width: 82%; }
 .t-classic .feature .split.right .pic { justify-self: end; }
 .t-classic .feature .split > div:not(.pic) { background: #fff; padding: clamp(36px, 5vw, 64px); box-shadow: 0 20px 50px rgba(29, 45, 68, .14); position: relative; z-index: 1; text-align: center; }
-.t-classic .feature .split.left > div:not(.pic) { margin-left: -18%; }
-.t-classic .feature .split.right > div:not(.pic) { margin-right: -18%; }
+.t-classic .feature .split.left > div:not(.pic) { margin-left: -30%; }
+.t-classic .feature .split.right > div:not(.pic) { margin-right: -30%; }
 .t-classic .feature .btns { justify-content: center; }
 @media (max-width: 800px) { .t-classic .feature .split > div:not(.pic) { margin: -60px 16px 0 !important; } .t-classic .feature .split .pic { width: 100%; } }
 .t-classic .quotes { background: var(--ink); }
@@ -1194,7 +1267,7 @@ p { margin: 0 0 1em; }
 body.bp-open { overflow: hidden; }
 </style>
 </head>
-<body class="t-{{ $site['template'] }}{{ ($site['template'] ?? '') === 'home' ? ' t-cottage' : '' }}{{ $panels ? ' panels' : '' }}{{ $caps ? ' caps' : '' }}{{ ! empty($t['upper']) ? ' upper' : '' }}{{ $rail ? ' has-rail' : '' }}{{ ! empty($t['tall']) ? ' tall' : '' }}{{ ($page['slug'] ?? '') !== '' ? ' sub' : '' }}{{ $embed ? ' embed' : '' }}{{ $page['slug'] !== '' ? ' sub' : '' }}">
+<body class="t-{{ $site['template'] }}{{ ($site['template'] ?? '') === 'home' ? ' t-cottage' : '' }}{{ ! empty($t['patio']) ? ' patio pk-' . $t['patio'] : '' }}{{ ! empty($t['dark']) ? ' pdark' : '' }}{{ ! empty($t['caps']) ? ' pcaps' : '' }}{{ ! empty($t['edge']) ? ' pe-' . $t['edge'] : '' }}{{ ! empty($t['hero_left']) ? ' pleft' : '' }}{{ $panels ? ' panels' : '' }}{{ $caps ? ' caps' : '' }}{{ ! empty($t['upper']) ? ' upper' : '' }}{{ $rail ? ' has-rail' : '' }}{{ ! empty($t['tall']) ? ' tall' : '' }}{{ ($page['slug'] ?? '') !== '' ? ' sub' : '' }}{{ $embed ? ' embed' : '' }}{{ $page['slug'] !== '' ? ' sub' : '' }}">
 @unless ($embed)
 @if ($demo)<div class="draft-note" style="background:#1f2420;color:#fff">{{ __(':v1 template, shown with a BookSuite demo business.', ['v1' => __(SB::TEMPLATES[$demo]['name'])]) }} <a href="{{ config('booksuite.site_url') }}/templates" style="color:#fff">{{ __('All templates') }}</a> · <a href="{{ config('booksuite.site_url') }}/modules/website" style="color:#fff">{{ __('Get your own website') }}</a> · {{ __('Bookings open:') }} <a href="?booking=page" style="color:#fff;{{ $panelBooking ? '' : 'font-weight:700' }}">{{ __('on a page') }}</a> / <a href="?booking=panel" style="color:#fff;{{ $panelBooking ? 'font-weight:700' : '' }}">{{ __('in a side panel') }}</a></div>@endif
 @if (! empty($draftNote))<div class="draft-note">{{ __('Only you can see this: your website isn’t published yet. Publish it in Website.') }}</div>@endif
