@@ -1692,6 +1692,9 @@ body.bp-open { overflow: hidden; }
         @include('site.partials.nroombook')
       </div></section>
       @break
+    @case('productview')
+      @include('site.partials.nproductview')
+      @break
     @case('roomview')
       <section class="sec{{ $cls }}" id="{{ $s['id'] }}"><div class="wrap">
         @include('site.partials.nroomview')

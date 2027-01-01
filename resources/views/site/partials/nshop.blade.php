@@ -1,7 +1,7 @@
 {{--
   The shop on the website's own page (Shop module): products five to a row, with filters (collection, price, search),
   sorting and pages of 15. "Add to basket" puts a product in the site's basket; checkout is the site's own order
-  checkout. A product's card opens a quick look with its description.
+  checkout. A product's photo and name open its own page (?item=).
 --}}
 @php
   $shShop = $r->allows('shop') ? $r->shops()->where('visible', true)->orderBy('id')->first() : null;
@@ -29,6 +29,8 @@
   $here = $bookingUrl('shop') ?? '#';
   $qs = fn (array $over) => $here . '?' . http_build_query(array_filter(array_merge(['c' => $fC ?: null, 'price' => $fP ?: null, 'sort' => $fS ?: null, 'q' => $fQ !== '' ? $fQ : null], $over), fn ($v) => $v !== null && $v !== ''));
   $shGo = $bookingUrl('order') ? $bookingUrl('order') . '?checkout=1' : null;
+  // Each product's own page: the site's shop page with ?item=, or the BookSuite shop page.
+  $shLink = fn ($i) => $bookingUrl('shop') ? $bookingUrl('shop') . '?item=' . $i->id : $bsUrl(route('public.shop.product', [$r, $shShop->slug, $i->id]));
   $money = fn ($p) => preg_replace('/\.00$/', '', \App\Models\Booking::money((int) $p));
   $shSym = preg_replace('/[0-9.,\s]/u', '', \App\Models\Booking::money(100)) ?: '£';
 @endphp
@@ -57,8 +59,8 @@
       @foreach ($shown as $i)
         @php $opts = ! empty((array) $i->options); @endphp
         <article class="shp-card" data-item="{{ json_encode(['id' => $i->id, 'name' => $i->name, 'price' => (int) $i->price_pence, 'desc' => (string) $i->description, 'photo' => $i->photo ? $i->photoUrl() : null, 'ok' => (bool) $i->available && ! $opts]) }}">
-          <button type="button" class="shp-pic" data-look aria-label="{{ $i->name }}">@if ($i->photo)<img src="{{ $i->photoUrl() }}" alt="" loading="lazy">@else<span class="shp-noimg"></span>@endif @unless ($i->available)<em>{{ __('Sold out') }}</em>@endunless</button>
-          <b>{{ $i->name }}</b>
+          <a class="shp-pic" href="{{ $shLink($i) }}" aria-label="{{ $i->name }}">@if ($i->photo)<img src="{{ $i->photoUrl() }}" alt="" loading="lazy">@else<span class="shp-noimg"></span>@endif @unless ($i->available)<em>{{ __('Sold out') }}</em>@endunless</a>
+          <a class="shp-name" href="{{ $shLink($i) }}"><b>{{ $i->name }}</b></a>
           <span class="shp-price">{{ $money($i->price_pence) }}</span>
           @if (! $i->available)<span class="shp-out">{{ __('Sold out') }}</span>
           @elseif ($opts)<a class="shp-add" href="{{ $bsUrl(route('public.shop.product', [$r, $shShop->slug, $i->id])) }}">{{ __('Choose options') }}</a>
@@ -102,6 +104,7 @@
 .shp-pic img, .shp-noimg { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .3s; }
 .shp-card:hover .shp-pic img { transform: scale(1.04); }
 .shp-pic em { position: absolute; top: 10px; left: 10px; background: var(--ink); color: var(--bg); font-style: normal; font-size: 12px; padding: 4px 8px; }
+.shp-name { color: inherit; text-decoration: none; display: contents; }
 .shp-card b { font-family: var(--head); font-weight: 500; font-size: 19px; margin-top: 10px; line-height: 1.3; }
 .shp-price { color: var(--muted); margin: 0 0 8px; }
 .shp-add { align-self: center; margin-top: auto; border: 1px solid var(--accent); background: transparent; color: var(--accent); padding: 10px 18px; font: inherit; font-size: 12.5px; text-transform: uppercase; letter-spacing: .12em; cursor: pointer; text-decoration: none; border-radius: var(--btn-r, 0); }

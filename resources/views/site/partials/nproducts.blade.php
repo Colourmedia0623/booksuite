@@ -12,7 +12,7 @@
 @else
   <div class="pr-grid">
     @foreach ($prItems as $i)
-      <a class="pr-card" href="{{ $bookingUrl('shop') ? $bookingUrl('shop') . '?p=' . $i->id : $bsUrl(route('public.shop.product', [$r, $prShop->slug, $i->id])) }}">
+      <a class="pr-card" href="{{ $bookingUrl('shop') ? $bookingUrl('shop') . '?item=' . $i->id : $bsUrl(route('public.shop.product', [$r, $prShop->slug, $i->id])) }}">
         @if ($i->photo)<img src="{{ $i->photoUrl() }}" alt="" loading="lazy">@else<span class="pr-noimg"></span>@endif
         <b>{{ $i->name }}</b>
         <span>{{ \App\Models\Booking::money((int) $i->price_pence) }}</span>

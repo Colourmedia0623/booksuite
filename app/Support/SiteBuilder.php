@@ -1543,6 +1543,9 @@ class SiteBuilder
             $step = ['type' => 'roomcheckout', 'kicker' => '', 'heading' => __('Check out'), 'text' => ''];
         } elseif ($key === 'stay' && (int) request('type') && preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) request('arrival'))) {
             $step = ['type' => 'roombook', 'kicker' => '', 'heading' => $r->selfCatering() ? __('Make a booking') : __('Book your :v1', ['v1' => self::kindWord(self::stayTypes($r)->find((int) request('type'))?->kind ?? 'room')]), 'text' => ''];
+        } elseif ($key === 'shop' && (int) request('item')) {
+            // A product's own page: photos, description, add to basket and more from its collection.
+            $step = ['type' => 'productview', 'kicker' => '', 'heading' => '', 'text' => ''];
         } elseif ($key === 'packages' && (int) request('pkg')) {
             $step = ['type' => 'packageview', 'kicker' => '', 'heading' => '', 'text' => ''];
         } elseif ($key === 'spa' && request('checkout')) {
@@ -1556,7 +1559,8 @@ class SiteBuilder
             $step = ['type' => 'checkout', 'kicker' => '', 'heading' => __('Your order'), 'text' => ''];
         }
         if ($step) {
-            return ['slug' => $slug, 'title' => self::label($r, $key), 'nav' => false, 'booking' => $key, 'step' => true, 'sections' => [['id' => 's' . substr(md5($slug), 0, 8), 'on' => true] + $step]];
+            $pvName = $step['type'] === 'productview' ? \App\Models\MenuItem::where('restaurant_id', $r->id)->where('kind', 'product')->whereKey((int) request('item'))->value('name') : null;
+            return ['slug' => $slug, 'title' => $pvName ?: self::label($r, $key), 'nav' => false, 'booking' => $key, 'step' => true, 'sections' => [['id' => 's' . substr(md5($slug), 0, 8), 'on' => true] + $step]];
         }
         $s = match ($key) {
             'contact' => [
