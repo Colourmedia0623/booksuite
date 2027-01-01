@@ -766,8 +766,8 @@ p { margin: 0 0 1em; }
 .arm-card { position: relative; z-index: 3; width: 300px; padding: 64px 30px 34px; text-align: center; border-radius: 999px 999px 0 0; background: #f6f1e6; color: #1b1a17; font-size: 13.5px; }
 .arm-card b { display: block; text-transform: uppercase; letter-spacing: .16em; font-size: 11.5px; font-weight: 600; margin-bottom: 14px; }
 .arm-card ul { list-style: none; margin: 0 0 22px; padding: 0; }
-.arm-card li { display: flex; justify-content: space-between; gap: 14px; padding: 5px 0; border-bottom: 1px solid rgba(0, 0, 0, .08); }
-.arm-card li span:first-child { font-weight: 600; }
+.arm-card li { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 6px 0; border-bottom: 1px solid rgba(0, 0, 0, .08); }
+.arm-card li span:first-child { font-weight: 600; text-transform: uppercase; letter-spacing: .12em; font-size: 10.5px; }
 .arm-card small { display: block; text-transform: uppercase; letter-spacing: .16em; font-size: 10.5px; margin-bottom: 6px; }
 .arm-card .arm-tel { font-family: var(--head); font-size: 26px; color: inherit; text-decoration: none; }
 .arm-card p { margin: 0 0 12px; line-height: 1.6; }
@@ -795,16 +795,18 @@ p { margin: 0 0 1em; }
 .arm2 .hero-photo .arm-card li { border-color: rgba(255, 255, 255, .14); }
 /* Archway: three arches on black; the photo in the middle one. */
 .arm3 .hero-photo { background: var(--bg); align-items: center; gap: clamp(16px, 3vw, 48px); padding: 130px clamp(16px, 4vw, 60px) 60px; }
-.arm3 .hero-photo > img, .arm3 .hero-photo .slide { position: absolute; left: 50%; top: 130px; bottom: 60px; width: min(420px, 34vw); height: auto; transform: translateX(-50%); border-radius: 999px 999px 0 0; }
-.arm3 .hero-photo::after { left: 50%; top: 130px; bottom: 60px; width: min(420px, 34vw); transform: translateX(-50%); border-radius: 999px 999px 0 0; background: rgba(0, 0, 0, .35); }
-.arm3 .hero-photo .wrap { order: 2; width: min(560px, 44vw); padding: 0; }
+.arm3 .hero-photo > img, .arm3 .hero-photo .slide { position: absolute; left: 50%; top: 130px; width: min(420px, 34vw); height: calc(100% - 190px); transform: translateX(-50%); border-radius: 999px 999px 0 0; }
+.arm3 .hero-photo::after { left: 50%; top: 130px; bottom: 60px; right: auto; width: min(420px, 34vw); transform: translateX(-50%); border-radius: 999px 999px 0 0; background: rgba(0, 0, 0, .35); }
+.arm3 .hero-photo .wrap { order: 2; width: min(380px, 30vw); padding: 60px 0 0; }
+.arm3 .hero-photo h1 { font-size: clamp(30px, 3.4vw, 50px); }
+.arm3 .hero-photo .btns { flex-wrap: wrap; }
 .arm3 .hero-photo .arm-hours { order: 1; } .arm3 .hero-photo .arm-where { order: 3; }
 .arm3 .hero-photo .arm-card { background: transparent; color: var(--ink); border: 1px solid rgba(214, 196, 157, .5); border-bottom: 0; }
 .arm3 .hero-photo .arm-card li { border-color: rgba(255, 255, 255, .1); }
 .arm3 .hero-photo .btn { background: #efe3c8; border-color: #efe3c8; color: #1b1a17; }
 /* Gallery: a solid header, the photo framed with a margin of cream, the words over it. */
 .arm4 .hero-photo { background: var(--bg); min-height: 88vh; }
-.arm4 .hero-photo > img, .arm4 .hero-photo .slide { inset: 24px clamp(16px, 7vw, 110px) 0; width: auto; height: auto; }
+.arm4 .hero-photo > img, .arm4 .hero-photo .slide { top: 24px; left: clamp(16px, 7vw, 110px); width: calc(100% - 2 * clamp(16px, 7vw, 110px)); height: calc(100% - 24px); }
 .arm4 .hero-photo::after { inset: 24px clamp(16px, 7vw, 110px) 0; background: rgba(0, 0, 0, .3); }
 .arm4 .hero-photo .arm-card { position: absolute; right: clamp(30px, 9vw, 140px); bottom: -1px; background: var(--bg); }
 .arm4 .feature .split .pic { aspect-ratio: 3 / 4; }
