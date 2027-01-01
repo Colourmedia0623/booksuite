@@ -299,3 +299,14 @@ echo "patisserie demo: business {$r->id} {$r->slug}; tables " . DB::table('table
 // Larkrise's café menu can be ordered for collection too, so its "Order online" page isn't empty.
 $lark = Restaurant::where('slug', 'larkrise-bakery')->first();
 if ($lark) { echo 'larkrise dishes for collection: ' . MenuItem::where('restaurant_id', $lark->id)->where('kind', 'dish')->update(['takeaway' => true]) . "\n"; }
+// Tea room photos (licensed): the Tea room template's demo (this business) gets its own banner and photos first.
+$tp = [];
+foreach (glob(__DIR__ . '/tr/*.jpg') as $f) { $to = "site/{$r->id}/" . basename($f); $disk->put($to, file_get_contents($f)); $tp[basename($f, '.jpg')] = $to; }
+if ($tp) {
+    $s = $r->settings ?? [];
+    $dh = (array) ($s['demo_hero'] ?? []); $dh['teahouse'] = $tp['tr-187660939']; $dh['patisserie'] = $p['126176063'] ?? ($dh['patisserie'] ?? ''); $s['demo_hero'] = array_filter($dh);
+    $dp = (array) ($s['demo_photos'] ?? []); $dp['teahouse'] = array_values(array_filter([$tp['tr-2184763996'] ?? null, $tp['tr-941904890'] ?? null, $tp['tr-265808862'] ?? null, $tp['tr-2160208406'] ?? null])); $s['demo_photos'] = $dp;
+    $s['site_photos'] = array_values(array_unique(array_merge((array) ($s['site_photos'] ?? []), array_values($tp))));
+    $r->settings = $s; $r->save();
+    echo count($tp) . " tea room photos\n";
+}
