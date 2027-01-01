@@ -820,6 +820,8 @@ p { margin: 0 0 1em; }
 .arm.sub .hero-photo .lead { margin: 0 auto; color: rgba(255, 255, 255, .88); }
 .arm.sub .hero-photo::before { content: ""; position: absolute; left: 50%; bottom: -1px; width: 120px; height: 60px; transform: translateX(-50%); background: var(--bg); border-radius: 999px 999px 0 0; z-index: 2; }
 .arm .gallery img { border-radius: 0; }
+.arm main > .sec:has(> .wrap > .hours) h2 { text-align: center; }
+.arm .hours { max-width: 560px; margin: 0 auto; }
 .arm .gallery img:nth-child(3n + 2) { border-radius: 999px 999px 0 0; }
 @media (max-width: 900px) {
   .arm-card { display: none; }
