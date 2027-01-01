@@ -793,6 +793,13 @@ p { margin: 0 0 1em; }
 .t-pottery .tk { background: var(--surface); border: 0; }
 .t-pottery .tk-price { font-family: var(--head); font-size: 34px; }
 .t-pottery .quotes { background: var(--surface); color: var(--ink); } .t-pottery .quotes::after { display: none; }
+/* Guests' words over a pale photo (a shelf with pottery at each end): dark words in the clear middle, above the shelf. */
+.t-pottery .quotes:has(> img) { min-height: clamp(360px, 34vw, 520px); padding: clamp(60px, 7vw, 100px) 0 clamp(110px, 12vw, 180px); }
+.t-pottery .quotes > img { object-position: center top; }
+.t-pottery .quotes h2 { color: var(--ink); font-size: clamp(24px, 2.6vw, 32px); margin-bottom: 14px; }
+.t-pottery .quotes .q { max-width: 600px; }
+.t-pottery .quotes .q p { color: var(--ink); font-size: clamp(19px, 2vw, 24px); }
+.t-pottery .quotes .q b { color: var(--muted); font-weight: 500; }
 .t-pottery .sf { background: #fff; color: var(--ink); border-top: 1px solid var(--line); }
 /* Conference & events: deep aubergine, pink and sky blue, bold serif headings with a block of colour behind the first
    letter, striped cards, rooms to hire, a schedule with a tab for each day, a countdown and ticket cards. */

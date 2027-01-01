@@ -1025,7 +1025,7 @@ class SiteBuilder
         if (count($all) >= 3) {
             $out[] = $sec('gallery', ['kicker' => '', 'heading' => __('From the studio'), 'photos' => array_slice(array_merge(array_slice($all, 2), $all), 0, 4), 'layout' => 'strip']);
         }
-        $out[] = $sec('quotes', ['heading' => '', 'photo' => '', 'style' => 'rotate', 'items' => [
+        $out[] = $sec('quotes', ['heading' => __('What customers say'), 'photo' => in_array($qp = (string) $r->setting('quotes_photo'), $pics, true) ? $qp : '', 'style' => 'rotate', 'items' => [
             ['title' => __('Customer name (example)'), 'text' => __('Paste a few words a customer wrote about their order or their class.'), 'photo' => ''],
             ['title' => __('Customer name (example)'), 'text' => __('Another customer’s words, with their permission.'), 'photo' => ''],
         ]]);
