@@ -1037,6 +1037,26 @@ class SiteBuilder
         return $out;
     }
 
+    /** The photo for a page's banner (Pâtisserie, Maker's shop): a different one for each page, from the template demo's
+     *  photos first. Maker's shop picks by what's in the photo where it can: pottery on a table for the shop, a class for classes. */
+    public static function pageBannerPic(Restaurant $r, string $template, string $key): string
+    {
+        $pp = self::summitPics($r, array_column(self::library($r), 'path'));
+        if (! $pp) {
+            return '';
+        }
+        if ($template === 'pottery') {
+            $want = ['shop' => 'banner-tableware', 'events' => 'beginners-wheel-course', 'vouchers' => 'glazing-workshop', 'groups' => 'kids-clay-club', 'contact' => 'hand-building-planter', 'account' => 'wheel-throwing-taster'][$key] ?? null;
+            foreach ($want ? $pp : [] as $p) {
+                if (str_contains($p, $want)) {
+                    return $p;
+                }
+            }
+        }
+        $at = ['menu' => 2, 'book' => 3, 'shop' => 4, 'order' => 5, 'vouchers' => 6, 'groups' => 7, 'contact' => 8, 'events' => 9, 'account' => 10][$key] ?? 1;
+        return $pp[$at % count($pp)];
+    }
+
     /** Pâtisserie (and other cafés and restaurants): an About us page, photos from the template demo first. */
     public static function aboutPage(Restaurant $r): array
     {
@@ -1586,9 +1606,9 @@ class SiteBuilder
             $pvName = $step['type'] === 'productview' ? \App\Models\MenuItem::where('restaurant_id', $r->id)->where('kind', 'product')->whereKey((int) request('item'))->value('name') : null;
             $stepSecs = [['id' => 's' . substr(md5($slug), 0, 8), 'on' => true] + $step];
             // Pâtisserie: the account opens with a photo banner too, like every other page.
-            if (($site['template'] ?? '') === 'patisserie' && $key === 'account' && ($pp = self::summitPics($r, array_column(self::library($r), 'path')))) {
+            if (in_array($site['template'] ?? '', ['patisserie', 'pottery'], true) && $key === 'account' && ($bp = self::pageBannerPic($r, $site['template'], 'account'))) {
                 $stepSecs[0]['heading'] = '';
-                array_unshift($stepSecs, ['id' => 's' . substr(md5($slug . 'b'), 0, 8), 'on' => true, 'type' => 'hero', 'kicker' => '', 'heading' => __('Your account'), 'text' => __('Your bookings, orders, addresses and details'), 'photo' => $pp[10 % count($pp)], 'photos' => [], 'video' => '', 'buttons' => []]);
+                array_unshift($stepSecs, ['id' => 's' . substr(md5($slug . 'b'), 0, 8), 'on' => true, 'type' => 'hero', 'kicker' => '', 'heading' => __('Your account'), 'text' => __('Your bookings, orders, addresses and details'), 'photo' => $bp, 'photos' => [], 'video' => '', 'buttons' => []]);
             }
             return ['slug' => $slug, 'title' => $pvName ?: self::label($r, $key), 'nav' => false, 'booking' => $key, 'step' => true, 'sections' => $stepSecs];
         }
@@ -1621,10 +1641,8 @@ class SiteBuilder
         }
         // Pâtisserie: every page opens with a photo banner and its name, a different photo on each (as About us does);
         // the page's own heading goes, as the banner carries it.
-        if (($site['template'] ?? '') === 'patisserie' && $key !== 'account') {
-            $pp = self::summitPics($r, array_column(self::library($r), 'path'));
-            $at = ['menu' => 2, 'book' => 3, 'shop' => 4, 'order' => 5, 'vouchers' => 6, 'groups' => 7, 'contact' => 8, 'events' => 9][$key] ?? 1;
-            $bp = $pp ? $pp[$at % count($pp)] : '';
+        if (in_array($site['template'] ?? '', ['patisserie', 'pottery'], true) && $key !== 'account') {
+            $bp = self::pageBannerPic($r, $site['template'], $key);
             if ($bp) {
                 $first = $list[0] ?? [];
                 $list = array_merge([['type' => 'hero', 'kicker' => '', 'heading' => self::label($r, $key), 'text' => (string) ($first['text'] ?? ''), 'photo' => $bp, 'photos' => [], 'video' => '', 'buttons' => []]],
