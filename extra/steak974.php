@@ -33,3 +33,16 @@ if ($q) {
     $r->settings = $s; $r->save();
     echo count($q) . " japanese photos\n";
 }
+// Seafood photos (licensed) for the Seafood template's demo: banner and its own photos first.
+$q = [];
+foreach (glob(__DIR__ . '/sf/*.jpg') as $f) { $to = "site/{$r->id}/" . basename($f); $disk->put($to, file_get_contents($f)); $q[basename($f, '.jpg')] = $to; }
+if ($q) {
+    $s = $r->settings ?? [];
+    $dh = (array) ($s['demo_hero'] ?? []); $dh['seafood'] = $q['sf-163412103']; $s['demo_hero'] = $dh;
+    $dp = (array) ($s['demo_photos'] ?? []);
+    $dp['seafood'] = array_values(array_filter([$q['sf-219706680'] ?? null, $q['sf-426769697'] ?? null, $q['sf-69292301'] ?? null, $q['sf-190773828'] ?? null, $q['sf-2052297558'] ?? null, $q['sf-519997279'] ?? null, $q['sf-2091420625'] ?? null, $q['sf-826823086'] ?? null]));
+    $s['demo_photos'] = $dp;
+    $s['site_photos'] = array_values(array_unique(array_merge((array) ($s['site_photos'] ?? []), array_values($q))));
+    $r->settings = $s; $r->save();
+    echo count($q) . " seafood photos\n";
+}
