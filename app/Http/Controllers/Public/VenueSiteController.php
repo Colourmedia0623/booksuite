@@ -155,7 +155,7 @@ class VenueSiteController extends Controller
     public const DEMO_SLUGS = ['salon' => 'wren-rose-hair', 'home' => 'hollin-farmhouse', 'wellness' => 'still-water-beauty', 'takeaway' => 'stokehold-pizza', 'bakery' => 'larkrise-bakery', 'patisserie' => 'sable-rose-patisserie', 'teahouse' => 'sable-rose-patisserie', 'seafood' => 'harbour-kitchen', 'steakhouse' => 'ironbark-grill', 'sushi' => 'kumo-japanese', 'bistro' => 'maison-rouge', 'elegant' => 'copper-pan', 'grand' => 'copper-pan', 'classic' => 'copper-pan', 'patiofine' => 'copper-pan', 'brasserie' => 'copper-pan', 'patio' => 'copper-pan', 'pub' => 'lantern-inn', 'casual' => 'lantern-inn'];
 
     public const DEMO_VENUES = [
-        'fresh' => [17, 8, 16], 'bistro' => [17, 8, 16], 'garden' => [8, 16, 17], 'night' => [17, 8, 16],
+        'fresh' => [17, 8, 16], 'bistro' => [17, 8, 16], 'night' => [17, 8, 16],
         'studio' => [17, 8, 16], 'atelier' => [17, 8, 16], 'suite' => [8, 16, 17], 'country' => [8, 16, 17], 'brasserie' => [17, 8, 57], 'grand' => [57, 17, 8], 'classic' => [17, 57, 8], 'patio' => [17, 8, 57], 'patiofine' => [17, 8, 57], 'seafood' => [17, 8, 57], 'steakhouse' => [17, 8, 57], 'teahouse' => [62, 17, 8], 'sushi' => [17, 8, 57], 'patisserie' => [62, 17, 8], 'pub' => [17, 8, 57], 'coffee' => [62, 17, 8], 'pizzeria' => [61, 17, 8], 'casual' => [17, 8, 57], 'elegant' => [17, 8, 57], 'bold' => [16, 17, 8], 'salon' => [8, 17, 16], 'cottage' => [16, 8], 'home' => [16], 'wellness' => [58], 'takeaway' => [17], 'bakery' => [17],
     ];
 

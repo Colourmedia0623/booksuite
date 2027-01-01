@@ -242,9 +242,9 @@ class SiteModules
     /** slug => kind of venue, with the modules it usually runs. */
     /** Website templates that suit each kind of business, best first (each has a live demo). */
     public const SECTOR_TEMPLATES = [
-        'restaurants' => ['bistro', 'brasserie', 'night', 'garden'], 'cafes' => ['bakery', 'coffee', 'garden'], 'takeaways' => ['takeaway', 'fresh', 'bold'],
-        'delis' => ['bakery', 'patisserie', 'fresh'], 'farm-shops' => ['bakery', 'garden', 'fresh'], 'hotels' => ['suite', 'atelier', 'studio'],
-        'wedding-venues' => ['suite', 'garden', 'atelier'], 'conference-venues' => ['suite', 'studio', 'bold'], 'accommodation' => ['cottage', 'home', 'suite'],
+        'restaurants' => ['bistro', 'brasserie', 'night', 'patio'], 'cafes' => ['bakery', 'coffee', 'casual'], 'takeaways' => ['takeaway', 'fresh', 'bold'],
+        'delis' => ['bakery', 'patisserie', 'fresh'], 'farm-shops' => ['bakery', 'coffee', 'fresh'], 'hotels' => ['suite', 'atelier', 'studio'],
+        'wedding-venues' => ['suite', 'country', 'atelier'], 'conference-venues' => ['suite', 'studio', 'bold'], 'accommodation' => ['cottage', 'home', 'suite'],
         'leisure' => ['wellness', 'suite', 'salon'], 'salons' => ['salon', 'wellness', 'studio'], 'leisure-centres' => ['wellness', 'bold', 'fresh'],
     ];
 
