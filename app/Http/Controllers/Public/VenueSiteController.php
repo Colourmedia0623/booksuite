@@ -318,6 +318,13 @@ class VenueSiteController extends Controller
             array_splice($site['pages'], $at === false ? count($site['pages']) - 1 : $at + 1, 0, [$evp]);
             array_splice($site['pages'], 1, 0, [$disc]);
         }
+        // Velvet, Noir, Archway, Gallery: About after the home page, Gallery before Contact.
+        if (! empty(SiteBuilder::TEMPLATES[$template]['arm']) && ! $hotel) {
+            [$ab, $ga] = SiteBuilder::armPages($r);
+            array_splice($site['pages'], 1, 0, [$ab]);
+            $at = collect($site['pages'])->search(fn ($p) => ($p['link'] ?? '') === 'contact');
+            array_splice($site['pages'], $at === false ? count($site['pages']) : $at, 0, [$ga]);
+        }
         // Cottage: a page for owners thinking of letting their place.
         if ($template === 'cottage' && $hotel) {
             $site['pages'][] = ['slug' => 'let-your-cottage', 'title' => __('Let your cottage'), 'nav' => true, 'sections' => SiteBuilder::ownersPage($r)];

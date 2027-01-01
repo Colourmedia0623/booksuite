@@ -997,6 +997,39 @@ class SiteBuilder
         ];
     }
 
+    /** Velvet, Noir, Archway and Gallery: an About page and a Gallery page, photos from the template demo first. */
+    public static function armPages(Restaurant $r): array
+    {
+        $lib = array_column(self::library($r), 'path');
+        $all = array_values(array_unique(array_merge(array_values(array_intersect((array) request()->attributes->get('demo_pics', []), $lib)), $lib)));
+        $pic = fn (int $i) => $all ? $all[$i % count($all)] : '';
+        $sec = fn (string $type, array $extra = []) => ['id' => self::id(), 'type' => $type, 'on' => true] + $extra;
+        $banner = fn (string $h, string $t, string $photo) => $sec('hero', ['kicker' => '', 'heading' => $h, 'text' => $t, 'photo' => $photo, 'photos' => [], 'video' => '', 'buttons' => []]);
+        $main = $r->takesTables() ? 'book' : 'contact';
+        $about = [
+            $banner(__('About us'), __('The people, the kitchen and the room'), $pic(1)),
+            $sec('feature', ['kicker' => __('Our story'), 'heading' => __('How it all began'), 'text' => __("Tell guests how the restaurant started and what you set out to do.\n\nA few honest lines are better than many."), 'photo' => $pic(2), 'side' => 'right', 'label' => '', 'link' => '']),
+            $sec('feature', ['kicker' => __('The kitchen'), 'heading' => __('Seasonal, simple and careful'), 'text' => __('Say how you cook: where the ingredients come from, what changes with the seasons, and the dishes guests ask for again.'), 'photo' => $pic(3), 'side' => 'left', 'label' => __('See the menu'), 'link' => 'menu']),
+        ];
+        if (($hl = self::hoursLines($r)) !== '') {
+            $about[] = $sec('hours', ['heading' => __('Opening hours'), 'lines' => $hl, 'photo' => '']);
+        }
+        $about[] = $sec('quotes', ['heading' => '', 'photo' => '', 'style' => 'rotate', 'items' => [
+            ['title' => __('Guest name (example)'), 'text' => __('Paste a few words a guest wrote about their visit.'), 'photo' => ''],
+            ['title' => __('Guest name (example)'), 'text' => __('Another guest’s words, with their permission.'), 'photo' => ''],
+        ]]);
+        $about[] = $sec('cta', ['kicker' => __('We’d love to see you'), 'heading' => __('Reserve your table'), 'text' => '', 'label' => self::label($r, $main), 'link' => $main, 'photo' => $pic(4), 'video' => '']);
+        $gallery = [
+            $banner(__('Gallery'), __('A look at the food and the room'), $pic(5)),
+            $sec('gallery', ['kicker' => __('A look around'), 'heading' => __('Food, drink and the dining room'), 'photos' => array_slice($all, 0, 12), 'layout' => 'grid']),
+            $sec('cta', ['kicker' => __('Come and see for yourself'), 'heading' => __('Book a table'), 'text' => '', 'label' => self::label($r, $main), 'link' => $main, 'photo' => $pic(6), 'video' => '']),
+        ];
+        return [
+            ['slug' => 'about', 'title' => __('About us'), 'nav' => true, 'sections' => $about],
+            ['slug' => 'gallery', 'title' => __('Gallery'), 'nav' => true, 'sections' => $gallery],
+        ];
+    }
+
     public static function journalPages(Restaurant $r): array
     {
         $sec = fn (string $type, array $extra = []) => ['id' => self::id(), 'type' => $type, 'on' => true] + $extra;

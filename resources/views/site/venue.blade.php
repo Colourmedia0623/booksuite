@@ -811,6 +811,16 @@ p { margin: 0 0 1em; }
 .arm4 .hero-photo .arm-card { position: absolute; right: clamp(30px, 9vw, 140px); bottom: -1px; background: var(--bg); }
 .arm4 .feature .split .pic { aspect-ratio: 3 / 4; }
 .arm .sub .arm-card, .arm.sub .arm-card { display: none; }
+/* Inner pages: the photo across the top, the title in the middle, an arched photo edge under it. */
+.arm.sub .hero-photo { min-height: 56vh; padding: 0; justify-content: center; align-items: center; text-align: center; background: #222; }
+.arm.sub .hero-photo > img, .arm.sub .hero-photo .slide { position: absolute; inset: 0; top: 0; left: 0; width: 100%; height: 100%; transform: none; border-radius: 0; }
+.arm.sub .hero-photo::after { inset: 0; left: 0; right: 0; top: 0; bottom: 0; width: auto; transform: none; border-radius: 0; background: rgba(0, 0, 0, .45); }
+.arm.sub .hero-photo .wrap { width: min(900px, 100% - 40px); margin: 0 auto; padding: 150px 0 90px; }
+.arm.sub .hero-photo h1 { color: #fff; margin: 0 auto 8px; font-size: clamp(40px, 5vw, 68px); }
+.arm.sub .hero-photo .lead { margin: 0 auto; color: rgba(255, 255, 255, .88); }
+.arm.sub .hero-photo::before { content: ""; position: absolute; left: 50%; bottom: -1px; width: 120px; height: 60px; transform: translateX(-50%); background: var(--bg); border-radius: 999px 999px 0 0; z-index: 2; }
+.arm .gallery img { border-radius: 0; }
+.arm .gallery img:nth-child(3n + 2) { border-radius: 999px 999px 0 0; }
 @media (max-width: 900px) {
   .arm-card { display: none; }
   .arm2 .hero-photo > img, .arm2 .hero-photo .slide { width: 100%; } .arm2 .hero-photo::after { right: 0; background: rgba(0, 0, 0, .5); }
