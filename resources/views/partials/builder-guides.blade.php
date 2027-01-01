@@ -1,4 +1,4 @@
-{{-- Step-by-step guides for adding BookSuite to WordPress, Wix, Squarespace and GoDaddy. Needs $slug (the venue's code, or null on the public site). --}}
+{{-- Step-by-step guides for adding BookSuite to WordPress, Wix, Squarespace, GoDaddy and Shopify. Needs $slug (the venue's code, or null on the public site). --}}
 @php
   $bsApp = rtrim(config('booksuite.app_url'), '/');
   $bsVenue = $slug ?: 'your-venue';
@@ -47,6 +47,17 @@
     </ol>
     <div class="code">{{ $bsCode }}</div>
     <p class="bg-note">{{ __('If the form looks cut off, use a button instead and link it to your booking page:') }} <code>{{ $bsLink }}</code>. {{ __('On GoDaddy Managed WordPress, use the WordPress plugin.') }}</p>
+  </details>
+  <details class="bg-g">
+    <summary><span class="bg-ic" style="background:#5e8e3e">Sh</span><span><b>Shopify</b><small>{{ __('Custom Liquid section') }}</small></span></summary>
+    <ol>
+      <li>{{ __('In Shopify, go to Online Store › Themes and click Customize on your live theme.') }}</li>
+      <li>{{ __('Open the page the form should go on from the menu at the top (for a new page, first add it under Online Store › Pages, choosing a page template).') }}</li>
+      <li>{{ __('Click Add section › Custom Liquid, paste the code below into the Liquid code box, then drag the section to where the form should go.') }}</li>
+      <li>{{ __('Click Save. The form shows in the preview and on your live shop.') }}</li>
+    </ol>
+    <div class="code">{{ $bsCode }}</div>
+    <p class="bg-note">{{ __('Custom Liquid sections come with Online Store 2.0 themes, including Dawn and the other free Shopify themes. On an older theme, add a button or a menu link to your booking page instead:') }} <code>{{ $bsLink }}</code></p>
   </details>
 </div>
 <div class="bg-tip">
