@@ -1613,6 +1613,18 @@ class SiteBuilder
             $list = array_merge([['type' => 'hero', 'kicker' => '', 'heading' => self::label($r, $key), 'text' => (string) ($first['text'] ?? ''), 'photo' => $bp, 'photos' => [], 'video' => '', 'buttons' => []]],
                 array_map(fn ($x) => array_merge($x, ['text' => ($x === $first) ? '' : ($x['text'] ?? '')]), $list));
         }
+        // Pâtisserie: every page opens with a photo banner and its name, a different photo on each (as About us does);
+        // the page's own heading goes, as the banner carries it.
+        if (($site['template'] ?? '') === 'patisserie' && $key !== 'account') {
+            $pp = self::summitPics($r, array_column(self::library($r), 'path'));
+            $at = ['menu' => 2, 'book' => 3, 'shop' => 4, 'order' => 5, 'vouchers' => 6, 'groups' => 7, 'contact' => 8, 'events' => 9][$key] ?? 1;
+            $bp = $pp ? $pp[$at % count($pp)] : '';
+            if ($bp) {
+                $first = $list[0] ?? [];
+                $list = array_merge([['type' => 'hero', 'kicker' => '', 'heading' => self::label($r, $key), 'text' => (string) ($first['text'] ?? ''), 'photo' => $bp, 'photos' => [], 'video' => '', 'buttons' => []]],
+                    array_map(fn ($x) => $x === $first ? array_merge($x, ['heading' => '', 'kicker' => '', 'text' => '']) : $x, $list));
+            }
+        }
         $n = self::normalise($r, ['template' => $site['template'] ?? 'fresh', 'pages' => [['sections' => array_map(fn ($x) => $x + ['on' => true], $list)]]]);
         $sections = $n['pages'][0]['sections'];
         return $sections ? ['slug' => $slug, 'title' => self::label($r, $key), 'nav' => false, 'booking' => $key, 'sections' => $sections] : null;
