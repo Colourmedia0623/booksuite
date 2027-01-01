@@ -780,6 +780,8 @@ class SiteBuilder
         $w = array_map(fn ($x) => __($x, ['name' => $r->name]), self::PATIO_WORDS[$template] ?? self::PATIO_WORDS['patio']);
         $w = array_map(fn ($x) => str_replace(':name', $r->name, $x), $w);
         $fp = array_values(array_filter($pics, fn ($x) => str_starts_with($x, 'menu/') || str_starts_with($x, 'shop/')));
+        // A template demo's own photos (demo_photos) come before the dishes' photos.
+        $fp = array_values(array_unique(array_merge(array_values(array_intersect((array) request()->attributes->get('demo_pics', []), $pics)), $fp)));
         $all = array_values(array_unique(array_merge(array_values(array_diff($pics, $fp)), $fp)));
         $hero = array_values(array_filter((array) $r->setting('hero_photos'), fn ($p) => in_array($p, $pics, true)));
         $used = [];
@@ -825,6 +827,7 @@ class SiteBuilder
     private static function grandLayout(Restaurant $r, array $pics, \Closure $sec, string $template): array
     {
         $fp = array_values(array_filter($pics, fn ($x) => str_starts_with($x, 'menu/')));
+        $fp = array_values(array_unique(array_merge(array_values(array_intersect((array) request()->attributes->get('demo_pics', []), $pics)), $fp)));
         $all = array_values(array_unique(array_merge(array_values(array_diff($pics, $fp)), $fp)));
         $hero = array_values(array_filter((array) $r->setting('hero_photos'), fn ($p) => in_array($p, $pics, true)));
         $used = [];
@@ -873,6 +876,7 @@ class SiteBuilder
     private static function brasserieLayout(Restaurant $r, array $pics, \Closure $sec): array
     {
         $fp = array_values(array_filter($pics, fn ($x) => str_starts_with($x, 'menu/')));
+        $fp = array_values(array_unique(array_merge(array_values(array_intersect((array) request()->attributes->get('demo_pics', []), $pics)), $fp)));
         $all = array_values(array_unique(array_merge(array_values(array_diff($pics, $fp)), $fp)));
         $hero = array_values(array_filter((array) $r->setting('hero_photos'), fn ($p) => in_array($p, $pics, true)));
         $used = [];
@@ -915,6 +919,7 @@ class SiteBuilder
         $typePics = self::stayTypes($r)->get()->flatMap(fn ($t) => (array) $t->photos)->all();
         $rp = array_values(array_intersect($typePics, $pics)) ?: array_values(array_filter($pics, fn ($x) => str_starts_with($x, 'stays/')));
         $fp = array_values(array_filter($pics, fn ($x) => str_starts_with($x, 'menu/')));
+        $fp = array_values(array_unique(array_merge(array_values(array_intersect((array) request()->attributes->get('demo_pics', []), $pics)), $fp)));
         $op = array_values(array_diff($pics, $rp, $fp));
         $rp = $rp ?: $pics; $fp = $fp ?: $pics; $op = $op ?: $pics;
         $spa = (string) (((array) ($r->setting('leisure_photos') ?: []))['spa'] ?? '');
@@ -1059,6 +1064,7 @@ class SiteBuilder
             $typePics = self::stayTypes($r)->get()->flatMap(fn ($t) => (array) $t->photos)->all();
             $rp = array_values(array_intersect($typePics, $pics)) ?: array_values(array_filter($pics, fn ($x) => str_starts_with($x, 'stays/')));
             $fp = array_values(array_filter($pics, fn ($x) => str_starts_with($x, 'menu/')));
+        $fp = array_values(array_unique(array_merge(array_values(array_intersect((array) request()->attributes->get('demo_pics', []), $pics)), $fp)));
             $op = array_values(array_diff($pics, $rp, $fp));
             $rp = $rp ?: $pics; $fp = $fp ?: $pics;
             $room = fn (int $i) => $rp[$i % count($rp)] ?? '';

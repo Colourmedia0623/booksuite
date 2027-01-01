@@ -255,6 +255,7 @@ class VenueSiteController extends Controller
         $own = (string) (((array) $r->setting('demo_hero'))[$template] ?? '');
         // Photos chosen for this template's demo only: they come first in its photo library (so its cards use them).
         $ownPics = array_values(array_filter((array) (((array) $r->setting('demo_photos'))[$template] ?? [])));
+        request()->attributes->set('demo_pics', $ownPics);
         if ($own !== '' || $ownPics) {
             $s = $r->settings ?? [];
             if ($own !== '') { $s['hero_photos'] = [$own]; }
