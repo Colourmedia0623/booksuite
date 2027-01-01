@@ -13,7 +13,7 @@ foreach ($plan as $id => $keys) {
     foreach (array_column(SiteBuilder::library($r), 'path') as $p) {
         $f = storage_path('app/public/' . $p);
         $sz = is_file($f) ? @getimagesize($f) : false;
-        if ($sz && $sz[0] >= 1000 && $sz[0] > $sz[1]) { $wide[$p] = $sz[0]; }
+        if ($sz && $sz[0] >= 600 && $sz[0] >= $sz[1]) { $wide[$p] = $sz[0] * 10 + (str_contains($p, "hero") ? 5 : 0); }
     }
     arsort($wide);
     $wide = array_keys($wide);
