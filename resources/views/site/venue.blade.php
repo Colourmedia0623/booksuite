@@ -685,6 +685,76 @@ p { margin: 0 0 1em; }
   .t-wellness .feature .split > div:first-child { padding-left: 0; }
   .t-wellness .feature .split > div:first-child > .kicker { position: static; writing-mode: horizontal-tb; transform: none; margin-bottom: 10px; }
 }
+/* Brasserie: a dark photo welcome with a boxed white menu bar over it, gold italic lines over bold serif headings,
+   a dotted rule under each heading, photo cards with their words over them, and dark bands. */
+.t-brasserie .sh-strip { background: #161616; text-transform: none; letter-spacing: 0; font-size: 13px; }
+.t-brasserie .sh-strip a { color: #fff; }
+.t-brasserie .sh.over { top: auto; }
+.t-brasserie .sh.over .wrap, .t-brasserie .sh:not(.over) .wrap { background: #fff; color: var(--ink); padding: 0 26px; width: min(1180px, 100% - 40px); box-shadow: 0 6px 24px rgba(0, 0, 0, .12); }
+.t-brasserie .sh.over .sh-brand { color: var(--ink); letter-spacing: .24em; font-family: var(--head); font-weight: 700; font-size: 20px; }
+.t-brasserie .sh.over .sh-brand img { filter: none; }
+.t-brasserie .sh.over nav a { color: var(--ink); font-size: 12.5px; font-weight: 600; letter-spacing: .06em; }
+.t-brasserie .sh.over nav a.on, .t-brasserie .sh.over nav a:hover { color: var(--accent); border-color: transparent; }
+.t-brasserie .sh.over .btn { background: transparent; color: var(--ink); border: 0; border-left: 1px solid var(--line); border-radius: 0; height: 56px; padding: 0 0 0 22px; letter-spacing: .2em; font-size: 11.5px; }
+.t-brasserie .sh.over .sh-menu { color: var(--ink); border-color: var(--line); }
+.t-brasserie .sh.over .bs-tool, .t-brasserie .sh.over .nhead a, .t-brasserie .sh.over button:not(.sh-menu) { color: var(--ink); }
+.t-brasserie .sh:not(.over) { background: transparent; border: 0; padding-top: 10px; }
+.t-brasserie h1, .t-brasserie h2 { font-family: var(--head); font-weight: 700; letter-spacing: 0; }
+.t-brasserie .kicker { text-transform: none; letter-spacing: 0; font-family: var(--head); font-style: italic; font-weight: 400; font-size: 17px; color: var(--accent); margin: 0 0 8px; }
+.t-brasserie .sec-head { text-align: center; margin: 0 auto 40px; }
+.t-brasserie .sec-head h2::after, .t-brasserie .feature h2::after { content: ""; display: block; width: 40px; height: 4px; margin: 16px auto 0; background: radial-gradient(circle, var(--accent) 1.5px, transparent 2px) 0 0 / 8px 4px repeat-x; }
+.t-brasserie .feature h2::after { margin-left: 0; }
+.t-brasserie .btn { font-family: var(--head); font-weight: 700; font-size: 14px; padding: 13px 24px; }
+.t-brasserie .btn::after { content: "→"; font-family: var(--body); margin-left: 6px; }
+.t-brasserie .btn.line { border-width: 1px; }
+/* The welcome: dark photo, the words at the left. */
+.t-brasserie:not(.sub) .hero-photo { min-height: 100vh; align-items: center; }
+.t-brasserie .hero-photo::after { background: rgba(0, 0, 0, .55); }
+.t-brasserie .hero-photo .wrap { padding: 170px 0 110px; }
+.t-brasserie .hero-photo h1 { font-family: var(--body); font-weight: 800; font-size: clamp(40px, 5vw, 66px); line-height: 1.15; max-width: 720px; }
+.t-brasserie .hero-photo .kicker { color: #fff; opacity: 1; font-size: 20px; }
+.t-brasserie .hero-photo .kicker::before { content: ""; display: block; width: 40px; height: 4px; margin-bottom: 22px; background: radial-gradient(circle, #fff 1.5px, transparent 2px) 0 0 / 8px 4px repeat-x; }
+.t-brasserie .hero-photo .btn { background: transparent; color: #fff; border: 1px solid var(--accent); }
+.t-brasserie.sub .hero-photo { min-height: 46vh; }
+/* The story: the photo in a thin gold frame, set off a little. */
+.t-brasserie .feature { background: #fff; }
+.t-brasserie .feature .split .pic { overflow: visible; background: none; position: relative; }
+.t-brasserie .feature .split .pic::before { content: ""; position: absolute; inset: 24px -24px -24px 24px; border: 1px dashed var(--accent); }
+.t-brasserie .feature .split .pic img { position: relative; box-shadow: 0 14px 40px rgba(0, 0, 0, .2); }
+.t-brasserie .feature .btn { background: #1b1b1b; border-color: #1b1b1b; color: #fff; }
+/* Opening times: a dark band over a photo, the times in gold. */
+.t-brasserie .band { background: #1b1b1b; }
+.t-brasserie .band::after { background: rgba(10, 10, 10, .72); }
+.t-brasserie .band .wrap { text-align: center; }
+.t-brasserie .band h2 { color: #fff; }
+.t-brasserie .band .hours { max-width: 520px; margin: 24px auto 0; color: #ddd; }
+.t-brasserie .band .hours li { border-color: rgba(255, 255, 255, .15); }
+.t-brasserie .band .hours li span:last-child { color: var(--accent); font-family: var(--head); font-size: 18px; }
+/* Three reasons: photos with the words over them. */
+.t-brasserie .cards { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px; }
+.t-brasserie .cardx { position: relative; color: #fff; overflow: hidden; }
+.t-brasserie .cardx img { aspect-ratio: 5 / 4; margin: 0; border-radius: 0; filter: brightness(.55); transition: transform .4s; }
+.t-brasserie .cardx:hover img { transform: scale(1.04); }
+.t-brasserie .cardx b, .t-brasserie .cardx p { position: absolute; left: 20px; right: 20px; text-align: center; }
+.t-brasserie .cardx b { top: 42%; font-size: 22px; color: #fff; }
+.t-brasserie .cardx p { top: calc(42% + 40px); color: #fff; text-transform: uppercase; font-size: 11.5px; letter-spacing: .16em; }
+/* Dishes on a dark band, prices in gold. */
+.t-brasserie main > .sec:has(.dishes) { background: #1b1b1b; color: #eee; }
+.t-brasserie main > .sec:has(.dishes) h2 { color: #fff; }
+.t-brasserie main > .sec:has(.dishes) .dish { border-color: rgba(255, 255, 255, .14); }
+.t-brasserie main > .sec:has(.dishes) .dish em { color: var(--accent); }
+.t-brasserie main > .sec:has(.dishes) .dish span { color: #aaa; }
+.t-brasserie main > .sec:has(.dishes) .btns { justify-content: center; }
+.t-brasserie main > .sec:has(.dishes) .btn { background: transparent; color: #fff; border: 1px solid var(--accent); }
+/* Guests' words: white cards with big gold quote marks. */
+.t-brasserie .qcards .qwrap { background: var(--surface); color: var(--ink); }
+.t-brasserie .qcards h2 { text-align: center; }
+.t-brasserie .qcards .qc { background: #fff; padding: 34px 28px; box-shadow: 0 4px 18px rgba(0, 0, 0, .06); text-align: center; }
+.t-brasserie .qcards .qc i { color: var(--accent); font-family: var(--head); font-size: 56px; line-height: .6; display: block; }
+.t-brasserie .qcards .qc p { font-family: var(--head); font-style: italic; color: #555; }
+.t-brasserie .sf.dark { background: #1b1b1b; }
+.t-brasserie .sf.dark b { font-family: var(--head); letter-spacing: .2em; }
+.t-brasserie .sf.dark a { color: var(--accent); }
 /* Country house: a full-screen welcome with the name in bold serif and an italic line; the menu behind a button at the
    left, the name in the middle; then each section a white card on soft grey, photo one half, words the other. */
 .t-country { background: var(--surface); }
