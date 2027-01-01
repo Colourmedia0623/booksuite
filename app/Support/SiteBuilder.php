@@ -818,7 +818,7 @@ class SiteBuilder
             $out[] = $sec('menu', ['kicker' => __('From the kitchen'), 'heading' => $template === 'coffee' ? __('À la carte') : __('On the menu'), 'text' => '', 'count' => 6, 'photos' => []]);
         }
         if ($shop) {
-            $out[] = $sec('products', ['kicker' => __('Order online'), 'heading' => __('From our shop'), 'text' => '', 'count' => 4]);
+            $out[] = $sec('products', ['kicker' => __('Order online'), 'heading' => __('From our shop'), 'text' => '', 'count' => 5]);
         }
         $out[] = $sec('gallery', ['kicker' => '', 'heading' => '', 'photos' => [$take($fp), $take($fp), $take($fp), $take()], 'layout' => 'strip']);
         $out[] = $sec('feature', ['kicker' => __('Something special'), 'heading' => $w[3], 'text' => __('Say what guests come back for, or what to book for a celebration. Keep it short and tempting.'), 'photo' => $take($fp), 'side' => 'left', 'label' => self::label($r, $main), 'link' => $main]);
