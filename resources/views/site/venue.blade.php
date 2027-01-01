@@ -747,7 +747,11 @@ p { margin: 0 0 1em; }
 .t-brasserie main > .sec:has(.dishes) .btns { justify-content: center; }
 .t-brasserie main > .sec:has(.dishes) .btn { background: transparent; color: #fff; border: 1px solid var(--accent); }
 /* Guests' words: white cards with big gold quote marks. */
-.t-brasserie .qcards .qwrap { background: var(--surface); color: var(--ink); }
+.t-brasserie .qcards .qwrap { background: var(--surface); color: var(--ink); grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); width: min(1180px, 100% - 40px); margin: 0 auto; padding: clamp(50px, 7vw, 90px) 0; }
+.t-brasserie .qcards.nophoto { background: var(--surface); }
+.t-brasserie .sh .btn::after { content: none; }
+.t-brasserie .sh:not(.over) .btn { background: transparent; color: var(--ink); border: 0; border-left: 1px solid var(--line); border-radius: 0; height: 56px; padding: 0 0 0 22px; letter-spacing: .2em; font-size: 11.5px; text-transform: uppercase; }
+.t-brasserie .sh.over .btn { text-transform: uppercase; }
 .t-brasserie .qcards h2 { text-align: center; }
 .t-brasserie .qcards .qc { background: #fff; padding: 34px 28px; box-shadow: 0 4px 18px rgba(0, 0, 0, .06); text-align: center; }
 .t-brasserie .qcards .qc i { color: var(--accent); font-family: var(--head); font-size: 56px; line-height: .6; display: block; }
@@ -1150,7 +1154,7 @@ body.bp-open { overflow: hidden; }
     @if (($site['template'] ?? '') === 'takeaway' && $r->phone)<a class="sh-phone" href="tel:{{ preg_replace('/[^\d+]/', '', $r->phone) }}"><small>{{ __('Call to order') }}</small><b>{{ $r->phone }}</b></a>@endif
     @include('site.partials.nheadtools')
     {{-- Suite (the hotel template) books from its hero and pages: the header keeps just the basket and account. --}}
-    @if ($cta && ($t['header'] ?? '') !== 'overlay' && ($u = $go($cta[0])))<a class="btn" href="{{ $u }}">{{ $cta[1] }}</a>@endif
+    @if ($cta && (($t['header'] ?? '') !== 'overlay' || ($site['template'] ?? '') === 'brasserie') && ($u = $go($cta[0])))<a class="btn" href="{{ $u }}">{{ $cta[1] }}</a>@endif
   </div>
 </header>
 @endunless

@@ -769,7 +769,7 @@ class SiteBuilder
             $sec('menu', ['kicker' => __('From the kitchen'), 'heading' => __('House favourites'), 'text' => '', 'count' => 6, 'photos' => []]),
             $sec('booking', ['kicker' => __('Reservations'), 'heading' => __('Book a table'), 'text' => '', 'photo' => '', 'style' => 'bar']),
         ];
-        if ($r->allows('events')) {
+        if ($r->allows('events') && $r->events()->where('published', true)->where('starts_at', '>', $r->wallNow())->exists()) {
             $out[] = $sec('events', ['heading' => __('Upcoming events'), 'text' => __('Tasting evenings, live music and special menus.')]);
         }
         $out[] = $sec('quotes', ['heading' => __('What guests say'), 'photo' => '', 'style' => 'cards', 'items' => [
