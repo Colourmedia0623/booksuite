@@ -685,6 +685,96 @@ p { margin: 0 0 1em; }
   .t-wellness .feature .split > div:first-child { padding-left: 0; }
   .t-wellness .feature .split > div:first-child > .kicker { position: static; writing-mode: horizontal-tb; transform: none; margin-bottom: 10px; }
 }
+/* Fine dining: big capital serif headings between fine lines, everything centred; the booking button at the left of
+   the header, the name in the middle and the menu behind a button at the right; a slanted white edge under the
+   welcome; a navy panel over a photo. */
+.t-grand { font-weight: 300; }
+.t-grand .sh .wrap { position: relative; }
+.t-grand .sh-brand { position: absolute; left: 50%; transform: translateX(-50%); margin: 0; font-family: var(--head); font-weight: 500; letter-spacing: .14em; text-transform: uppercase; font-size: 26px; }
+.t-grand .sh .btn { order: -1; margin-right: auto; background: transparent; color: inherit; border: 1px solid currentColor; padding: 7px 14px; font-size: 12.5px; font-weight: 400; letter-spacing: .04em; }
+.t-grand .sh-menu { display: block; order: 5; margin-left: 6px; position: relative; font-size: 0; width: 24px; height: 14px; padding: 0; border: 0; border-top: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; border-radius: 0; background: none; color: inherit; }
+.t-grand .sh-menu::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1.5px; margin-top: -.75px; background: currentColor; }
+.t-grand .sh nav, .t-grand .sh.fold nav { display: none; position: absolute; left: auto; right: 0; top: 100%; width: min(320px, 100vw); flex-direction: column; gap: 0; padding: 16px 28px 22px; background: #1f2430; border: 0; margin: 0; }
+.t-grand .sh.open nav { display: flex; }
+.t-grand .sh nav a, .t-grand .sh.over nav a { color: #fff; font-family: var(--head); font-size: 20px; letter-spacing: .08em; text-transform: uppercase; padding: 10px 0; border: 0; border-bottom: 1px solid rgba(255, 255, 255, .12); opacity: 1; }
+.t-grand .sh nav a.on, .t-grand .sh nav a:hover { color: var(--accent); }
+.t-grand .sh:not(.over) { background: #fff; }
+.t-grand h1, .t-grand h2 { font-family: var(--head); font-weight: 500; text-transform: uppercase; letter-spacing: .06em; line-height: 1.08; }
+.t-grand h2 { font-size: clamp(34px, 4.4vw, 58px); }
+.t-grand .kicker { text-transform: none; letter-spacing: .02em; font-weight: 400; color: var(--accent); font-size: 14px; }
+.t-grand .sec-head, .t-grand .feature .split > div:not(.pic), .t-grand .prose { text-align: center; margin-left: auto; margin-right: auto; }
+.t-grand .sec-head h2, .t-grand .feature h2 { display: flex; align-items: center; justify-content: center; gap: 26px; }
+.t-grand .sec-head h2::before, .t-grand .sec-head h2::after, .t-grand .feature h2::before, .t-grand .feature h2::after { content: ""; flex: 0 1 70px; height: 1px; background: var(--accent); }
+.t-grand .sec-head p, .t-grand .feature p { color: var(--muted); font-size: 15px; line-height: 1.9; }
+.t-grand .feature .btns, .t-grand .sec-head + * + .btns, .t-grand .btns { justify-content: center; }
+.t-grand .btn { background: transparent; color: var(--ink); border: 0; border-bottom: 1px solid var(--accent); padding: 8px 2px; font-family: var(--head); font-size: 19px; font-weight: 500; }
+.t-grand .feature { background: #fff; }
+.t-grand .feature .split .pic { aspect-ratio: 4 / 5; }
+.t-grand .feature .split.left .pic { width: 74%; justify-self: end; }
+/* The welcome. */
+.t-grand .hero-photo { min-height: 100vh; align-items: center; justify-content: center; text-align: center; }
+.t-grand .hero-photo::after { background: rgba(0, 0, 0, .35); }
+.t-grand .hero-photo::before { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 9vw; background: #fff; clip-path: polygon(0 35%, 50% 100%, 0 100%); z-index: 2; }
+.t-grand .hero-photo h1 { font-size: clamp(38px, 5.4vw, 74px); max-width: 900px; margin: 0 auto; letter-spacing: .08em; }
+.t-grand.sub .hero-photo { min-height: 50vh; }
+/* Photos: three in a row, edge to edge. */
+.t-grand main > .sec:has(> .wrap > .strip) { padding: 0; }
+.t-grand main > .sec:has(> .wrap > .strip) .wrap { width: 100%; }
+.t-grand .strip { gap: 16px; grid-auto-columns: 1fr; }
+.t-grand .strip img { aspect-ratio: 4 / 5; }
+.t-grand .strip img:nth-child(2) { aspect-ratio: 3 / 4; align-self: end; }
+/* The navy panel over a photo. */
+.t-grand main > .banner { background: #fff; padding: 0 0 clamp(120px, 14vw, 200px); }
+.t-grand main > .banner > img { top: 45%; height: 55%; }
+.t-grand main > .banner::after { display: none; }
+.t-grand main > .banner > .wrap { position: relative; z-index: 1; background: #252c3a; color: #fff; width: min(1100px, 100% - 40px); padding: clamp(50px, 6vw, 80px) clamp(24px, 6vw, 90px); }
+.t-grand main > .banner h2 { color: var(--accent); display: flex; align-items: center; justify-content: center; gap: 26px; }
+.t-grand main > .banner h2::before, .t-grand main > .banner h2::after { content: ""; flex: 0 1 70px; height: 1px; background: rgba(255, 255, 255, .3); }
+.t-grand main > .banner .btn { color: var(--accent); background: transparent; border-color: var(--accent); }
+.t-grand .quotes { background: #fff; color: var(--ink); }
+.t-grand .quotes::after { display: none; }
+.t-grand .quotes .q p { font-family: var(--head); font-size: clamp(22px, 2.4vw, 30px); font-style: italic; font-weight: 400; }
+.t-grand .quotes .dots button { background: #ccc; } .t-grand .quotes .dots button.on { background: var(--accent); }
+.t-grand .sf { text-align: center; border-top: 0; }
+.t-grand .sf .wrap { grid-template-columns: 1fr; justify-items: center; }
+.t-grand .sf b { font-family: var(--head); font-weight: 500; text-transform: uppercase; letter-spacing: .14em; font-size: 34px; border-bottom: 1px solid var(--ink); padding-bottom: 14px; }
+.t-grand .sf .wrap > div:nth-child(2) { display: flex; flex-wrap: wrap; gap: 6px 22px; justify-content: center; order: 3; }
+/* Dining room: navy and gold; gold script over bold capitals; photo bands; white cards over photos. */
+.t-classic .sh-strip { background: var(--ink); text-transform: none; letter-spacing: 0; font-size: 12.5px; }
+.t-classic .sh { border-bottom: 0; box-shadow: 0 1px 0 var(--line); }
+.t-classic .sh nav a { font-size: 13.5px; font-weight: 600; }
+.t-classic .sh nav a.on, .t-classic .sh nav a:hover { color: var(--accent); border-color: transparent; }
+.t-classic .sh .btn { background: transparent; color: var(--ink); border: 2px solid var(--ink); border-radius: 6px; padding: 8px 18px; font-size: 13px; }
+.t-classic .sh-brand { font-weight: 800; text-transform: uppercase; letter-spacing: .04em; font-size: 22px; }
+.t-classic h1, .t-classic h2 { font-family: var(--head); font-weight: 700; text-transform: uppercase; letter-spacing: .01em; color: var(--ink); }
+.t-classic .kicker { font-family: "Great Vibes", cursive; text-transform: none; letter-spacing: 0; font-weight: 400; font-size: clamp(30px, 3vw, 44px); color: var(--accent); margin: 0 0 -6px; line-height: 1.1; }
+.t-classic .sec-head, .t-classic .prose { text-align: center; margin-left: auto; margin-right: auto; }
+.t-classic .prose h2 { font-size: clamp(24px, 2.6vw, 34px); max-width: 760px; margin: 0 auto 18px; }
+.t-classic .btn { text-transform: uppercase; font-size: 13px; letter-spacing: .06em; }
+.t-classic .hero-photo { min-height: 86vh; align-items: center; justify-content: center; text-align: center; }
+.t-classic .hero-photo h1 { color: #fff; font-size: clamp(48px, 7vw, 100px); line-height: .95; font-weight: 800; }
+.t-classic .hero-photo .kicker { color: var(--accent); opacity: 1; font-size: clamp(40px, 4.4vw, 64px); }
+.t-classic .hero-photo .btns { justify-content: center; }
+.t-classic.sub .hero-photo { min-height: 46vh; }
+/* Photo bands: gold script, white capitals. */
+.t-classic main > .banner { background: #222; }
+.t-classic main > .banner.photo { padding: clamp(80px, 10vw, 130px) 0; }
+.t-classic main > .banner h2 { color: #fff; font-size: clamp(40px, 5vw, 64px); }
+.t-classic main > .banner .kicker { color: var(--accent); opacity: 1; }
+.t-classic main > .banner .btn { background: var(--accent); color: #fff; border-color: var(--accent); }
+/* The story: a white card set over the edge of its photo. */
+.t-classic .feature { background: #fff; }
+.t-classic .feature .split { gap: 0; }
+.t-classic .feature .split .pic { aspect-ratio: 4 / 5; width: 82%; }
+.t-classic .feature .split.right .pic { justify-self: end; }
+.t-classic .feature .split > div:not(.pic) { background: #fff; padding: clamp(36px, 5vw, 64px); box-shadow: 0 20px 50px rgba(29, 45, 68, .14); position: relative; z-index: 1; text-align: center; }
+.t-classic .feature .split.left > div:not(.pic) { margin-left: -18%; }
+.t-classic .feature .split.right > div:not(.pic) { margin-right: -18%; }
+.t-classic .feature .btns { justify-content: center; }
+@media (max-width: 800px) { .t-classic .feature .split > div:not(.pic) { margin: -60px 16px 0 !important; } .t-classic .feature .split .pic { width: 100%; } }
+.t-classic .quotes { background: var(--ink); }
+.t-classic .quotes::after { display: none; }
+.t-classic .quotes .q b { color: var(--accent); }
 /* Brasserie: a dark photo welcome with a boxed white menu bar over it, gold italic lines over bold serif headings,
    a dotted rule under each heading, photo cards with their words over them, and dark bands. */
 .t-brasserie .sh-strip { background: #161616; text-transform: none; letter-spacing: 0; font-size: 13px; }
@@ -1154,7 +1244,7 @@ body.bp-open { overflow: hidden; }
     @if (($site['template'] ?? '') === 'takeaway' && $r->phone)<a class="sh-phone" href="tel:{{ preg_replace('/[^\d+]/', '', $r->phone) }}"><small>{{ __('Call to order') }}</small><b>{{ $r->phone }}</b></a>@endif
     @include('site.partials.nheadtools')
     {{-- Suite (the hotel template) books from its hero and pages: the header keeps just the basket and account. --}}
-    @if ($cta && (($t['header'] ?? '') !== 'overlay' || ($site['template'] ?? '') === 'brasserie') && ($u = $go($cta[0])))<a class="btn" href="{{ $u }}">{{ $cta[1] }}</a>@endif
+    @if ($cta && (($t['header'] ?? '') !== 'overlay' || in_array($site['template'] ?? '', ['brasserie', 'grand'], true)) && ($u = $go($cta[0])))<a class="btn" href="{{ $u }}">{{ $cta[1] }}</a>@endif
   </div>
 </header>
 @endunless

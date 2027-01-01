@@ -23,6 +23,8 @@ class SiteBuilder
         'kitchen' => ['name' => 'Kitchen garden', 'blurb' => 'Cream and deep green, rust buttons, photos beside green panels', 'bg' => '#fffef9', 'surface' => '#f3f6f1', 'ink' => '#00493b', 'muted' => '#3d6b60', 'accent' => '#9e4916', 'head' => 'palatino', 'body' => 'overlock', 'radius' => 0, 'btn_radius' => 999, 'hero' => 'centred', 'header' => 'bar', 'panel' => '#006350', 'nav' => '#00493b', 'panels' => true],
         'studio' => ['name' => 'Studio', 'blurb' => 'White and charcoal, spaced capitals, full-height photo', 'bg' => '#ffffff', 'surface' => '#ebebeb', 'ink' => '#333333', 'muted' => '#717171', 'accent' => '#333333', 'head' => 'opensans', 'body' => 'opensans', 'radius' => 0, 'hero' => 'photo', 'caps' => true],
         'atelier' => ['name' => 'Atelier', 'blurb' => 'White, display capitals, a side rail and round plates', 'bg' => '#ffffff', 'surface' => '#fbf9f9', 'ink' => '#1f1f1f', 'muted' => '#5d5d5d', 'accent' => '#1e1e1e', 'head' => 'philosopher', 'body' => 'arimo', 'radius' => 0, 'hero' => 'round', 'header' => 'side', 'upper' => true, 'watermark' => true, 'footer' => 'dark'],
+        'grand' => ['name' => 'Fine dining', 'blurb' => 'Light and elegant: big capital serif headings between fine lines, a slanted edge under the welcome, a navy panel over a photo', 'bg' => '#ffffff', 'surface' => '#f7f6f3', 'ink' => '#1f2430', 'muted' => '#6a6d75', 'accent' => '#b39b6a', 'head' => 'cormorant', 'body' => 'worksans', 'radius' => 0, 'btn_radius' => 0, 'hero' => 'photo', 'header' => 'overlay', 'tall' => true],
+        'classic' => ['name' => 'Dining room', 'blurb' => 'Navy and gold: a white menu bar, gold script over bold capitals, photo bands and white cards over photos', 'bg' => '#ffffff', 'surface' => '#f6f6f4', 'ink' => '#1d2d44', 'muted' => '#667085', 'accent' => '#c59d5f', 'head' => 'montserrat', 'body' => 'opensans', 'radius' => 0, 'btn_radius' => 4, 'hero' => 'photo', 'topbar' => true, 'script' => true, 'tall' => true],
         'brasserie' => ['name' => 'Brasserie', 'blurb' => 'A dark photo welcome under a boxed white menu bar, gold italic lines, bold serif headings and dark bands', 'bg' => '#ffffff', 'surface' => '#f7f5f2', 'ink' => '#1b1b1b', 'muted' => '#6e6e6e', 'accent' => '#c19d60', 'head' => 'playfair', 'body' => 'opensans', 'radius' => 0, 'btn_radius' => 0, 'hero' => 'photo', 'header' => 'overlay', 'topbar' => true, 'footer' => 'dark', 'tall' => true],
         'country' => ['name' => 'Country house', 'blurb' => 'A full-screen welcome, then white photo-and-words cards on soft grey, bold serif and green buttons', 'bg' => '#ffffff', 'surface' => '#f4f4f4', 'ink' => '#222222', 'muted' => '#8a8a8a', 'accent' => '#1f7a4d', 'head' => 'playfair', 'body' => 'opensans', 'radius' => 0, 'btn_radius' => 0, 'hero' => 'photo', 'header' => 'overlay', 'tall' => true],
         'suite' => ['name' => 'Hotel / Guest House / B&B', 'blurb' => 'Soft serif over full-screen photos, sand panels', 'bg' => '#ffffff', 'surface' => '#f7f4f0', 'ink' => '#000000', 'muted' => '#5d5d5d', 'accent' => '#000000', 'head' => 'cormorant', 'body' => 'dmsans', 'radius' => 0, 'hero' => 'photo', 'header' => 'overlay', 'panel' => '#e6e0d9', 'tall' => true],
@@ -744,6 +746,54 @@ class SiteBuilder
         ];
     }
 
+    /** Fine dining (grand) and Dining room (classic): the welcome, the story, the menu, photo bands, guests' words and the map. */
+    private static function grandLayout(Restaurant $r, array $pics, \Closure $sec, string $template): array
+    {
+        $fp = array_values(array_filter($pics, fn ($x) => str_starts_with($x, 'menu/')));
+        $all = array_values(array_unique(array_merge(array_values(array_diff($pics, $fp)), $fp)));
+        $hero = array_values(array_filter((array) $r->setting('hero_photos'), fn ($p) => in_array($p, $pics, true)));
+        $used = [];
+        $take = function (array $want = []) use (&$used, $all) {
+            foreach (array_merge($want, $all) as $x) {
+                if ($x !== '' && ! in_array($x, $used, true)) { $used[] = $x; return $x; }
+            }
+            return $all[0] ?? '';
+        };
+        $hours = trim(self::hoursLines($r));
+        $addr = trim(implode(', ', array_filter([$r->address, $r->town, $r->postcode])));
+        $quotes = $sec('quotes', ['heading' => '', 'photo' => '', 'style' => 'rotate', 'items' => [
+            ['title' => __('Guest name (example)'), 'text' => __('Paste a few words a guest wrote about their evening with you.'), 'photo' => ''],
+            ['title' => __('Guest name (example)'), 'text' => __('Another guest’s words, with their permission.'), 'photo' => ''],
+        ]]);
+        if ($template === 'grand') {
+            $out = [
+                $sec('hero', ['kicker' => '', 'heading' => __('A table for every occasion'), 'text' => '', 'photo' => $take([$hero[0] ?? '']), 'photos' => [], 'video' => '', 'buttons' => []]),
+                $sec('feature', ['kicker' => __('Welcome to :v1', ['v1' => $r->name]), 'heading' => __('Cooked with care'), 'text' => __("Tell guests what dinner here is like: the room, the kitchen and the people who look after them.\n\nSay what you cook and where it comes from, and what makes an evening here one to remember."), 'photo' => $take($fp), 'side' => 'right', 'label' => __('See the menu'), 'link' => 'menu']),
+                $sec('feature', ['kicker' => __('Visit us'), 'heading' => __('Opening hours'), 'text' => trim($addr . ($addr && $hours ? "\n\n" : '') . $hours), 'photo' => $take($fp), 'side' => 'left', 'label' => __('Book a table'), 'link' => 'book']),
+                $sec('menu', ['kicker' => '', 'heading' => __('The menu'), 'text' => __('Cooked to order from what’s best each week. Vegan, vegetarian and gluten-free marked.'), 'count' => 6, 'photos' => []]),
+                $sec('gallery', ['kicker' => '', 'heading' => '', 'photos' => [$take($fp), $take(), $take($fp)], 'layout' => 'strip']),
+                $sec('cta', ['kicker' => '', 'heading' => __('The restaurant'), 'text' => __('Private dining, celebrations and long lunches. Tell us what you have in mind and we’ll set the table.'), 'label' => __('Book a table'), 'link' => 'book', 'photo' => $take(), 'video' => '']),
+                $quotes,
+            ];
+        } else {
+            $out = [
+                $sec('hero', ['kicker' => __('Welcome to'), 'heading' => $r->name, 'text' => '', 'photo' => $take([$hero[0] ?? '']), 'photos' => [], 'video' => '', 'buttons' => ['book']]),
+                $sec('text', ['kicker' => '', 'heading' => __('Cooking is how we say welcome'), 'text' => __('Tell guests who cooks here and why: the dishes you grew up with, the places you learned and the food you love to share. A few warm lines are plenty.')]),
+                $sec('feature', ['kicker' => __('Discover'), 'heading' => __('Our story'), 'text' => __('How the restaurant began, the room, the people, and what guests come back for.'), 'photo' => $take($fp), 'side' => 'left', 'label' => __('About us'), 'link' => 'contact']),
+                $sec('cta', ['kicker' => __('From the kitchen'), 'heading' => __('The menu'), 'text' => '', 'label' => __('See the menu'), 'link' => 'menu', 'photo' => $take($fp), 'video' => '']),
+                $sec('menu', ['kicker' => __('Favourites'), 'heading' => __('What guests order'), 'text' => '', 'count' => 6, 'photos' => []]),
+                $sec('cta', ['kicker' => __('Something to celebrate?'), 'heading' => __('Bring everyone'), 'text' => '', 'label' => __('Book a table'), 'link' => 'book', 'photo' => $take(), 'video' => '']),
+                $sec('feature', ['kicker' => __('Made here'), 'heading' => __('Signature dishes'), 'text' => __('Name two or three dishes guests travel for, and say what makes each one special.'), 'photo' => $take($fp), 'side' => 'right', 'label' => __('See the menu'), 'link' => 'menu']),
+                $quotes,
+            ];
+        }
+        if ($r->allows('vouchers')) {
+            $out[] = $sec('vouchers', ['kicker' => __('The perfect present'), 'heading' => __('Gift vouchers'), 'text' => __('A meal out, sent by email.'), 'style' => 'row']);
+        }
+        $out[] = $sec('contact', ['heading' => __('Find us'), 'text' => '', 'map' => true, 'photo' => '']);
+        return $out;
+    }
+
     /** Brasserie: a dark photo welcome, the story beside a photo, opening times over a photo, three reasons, dishes, booking, events, guests' words. */
     private static function brasserieLayout(Restaurant $r, array $pics, \Closure $sec): array
     {
@@ -905,6 +955,10 @@ class SiteBuilder
         // Wellness: a beauty or spa business (appointments, no rooms to stay in).
         if ($template === 'wellness' && ! self::has($r, 'stays') && self::has($r, 'leisure')) {
             return self::wellnessLayout($r, $pics, $sec);
+        }
+        // Fine dining and Dining room: restaurants that take tables.
+        if (in_array($template, ['grand', 'classic'], true) && $book) {
+            return self::grandLayout($r, $pics, $sec, $template);
         }
         // Brasserie: a restaurant that takes tables (a dark welcome, the story, opening times, why us, dishes, booking).
         if ($template === 'brasserie' && $book) {
