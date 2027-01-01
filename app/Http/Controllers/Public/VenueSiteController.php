@@ -156,7 +156,7 @@ class VenueSiteController extends Controller
 
     public const DEMO_VENUES = [
         'fresh' => [17, 8, 16], 'bistro' => [17, 8, 16], 'garden' => [8, 16, 17], 'night' => [17, 8, 16], 'kitchen' => [57, 8, 17, 16],
-        'studio' => [17, 8, 16], 'atelier' => [17, 8, 16], 'suite' => [8, 16, 17], 'bold' => [16, 17, 8], 'salon' => [8, 17, 16], 'cottage' => [16, 8], 'home' => [16], 'wellness' => [58], 'takeaway' => [17], 'bakery' => [17],
+        'studio' => [17, 8, 16], 'atelier' => [17, 8, 16], 'suite' => [8, 16, 17], 'country' => [8, 16, 17], 'bold' => [16, 17, 8], 'salon' => [8, 17, 16], 'cottage' => [16, 8], 'home' => [16], 'wellness' => [58], 'takeaway' => [17], 'bakery' => [17],
     ];
 
     /** The demo business for a template: the first on its list with enough photos already in BookSuite to show it off. */
@@ -283,6 +283,9 @@ class VenueSiteController extends Controller
         } elseif (SiteBuilder::salonOnly($r)) {
             $keys = ['shop' => 'Shop', 'vouchers' => 'Gift vouchers', 'contact' => 'Contact'];
         } else
+        if ($template === 'country' && $hotel) {
+            $keys = array_filter(['stay' => 'Rooms', 'menu' => $r->takesTables() ? 'Food' : null, 'spa' => 'Spa', 'packages' => 'Offers', 'vouchers' => 'Gift vouchers', 'contact' => 'Contact']);
+        } else
         $keys = $hotel ? array_filter(['stay' => $stayLabel, 'packages' => 'Packages', 'spa' => 'Spa', 'menu' => $r->takesTables() ? 'Restaurant' : null, 'vouchers' => 'Gift vouchers', 'contact' => 'Contact'])
             : array_combine($k5 = ['menu', 'order', 'vouchers', 'groups', 'contact'], array_map(fn ($k) => SiteBuilder::BUTTONS[$k], $k5)); // "Book a table" is the button in the header
         foreach ($keys as $k => $label) {
@@ -304,6 +307,13 @@ class VenueSiteController extends Controller
             $extra = SiteBuilder::wellnessPages($r);
             $site['pages'] = array_merge([$site['pages'][0], $extra[0]], array_filter(array_slice($site['pages'], 1), fn ($p) => ($p['link'] ?? '') === 'spa'), [$extra[1], $extra[2]],
                 array_filter(array_slice($site['pages'], 1), fn ($p) => in_array($p['link'] ?? '', ['vouchers', 'contact'], true)));
+        }
+        // Country house: discover (about the house) first, events after the offers.
+        if ($template === 'country' && $hotel) {
+            [$disc, $evp] = SiteBuilder::countryPages($r);
+            $at = collect($site['pages'])->search(fn ($p) => ($p['link'] ?? '') === 'packages');
+            array_splice($site['pages'], $at === false ? count($site['pages']) - 1 : $at + 1, 0, [$evp]);
+            array_splice($site['pages'], 1, 0, [$disc]);
         }
         // Cottage: a page for owners thinking of letting their place.
         if ($template === 'cottage' && $hotel) {

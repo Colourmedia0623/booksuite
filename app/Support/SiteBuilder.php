@@ -23,6 +23,7 @@ class SiteBuilder
         'kitchen' => ['name' => 'Kitchen garden', 'blurb' => 'Cream and deep green, rust buttons, photos beside green panels', 'bg' => '#fffef9', 'surface' => '#f3f6f1', 'ink' => '#00493b', 'muted' => '#3d6b60', 'accent' => '#9e4916', 'head' => 'palatino', 'body' => 'overlock', 'radius' => 0, 'btn_radius' => 999, 'hero' => 'centred', 'header' => 'bar', 'panel' => '#006350', 'nav' => '#00493b', 'panels' => true],
         'studio' => ['name' => 'Studio', 'blurb' => 'White and charcoal, spaced capitals, full-height photo', 'bg' => '#ffffff', 'surface' => '#ebebeb', 'ink' => '#333333', 'muted' => '#717171', 'accent' => '#333333', 'head' => 'opensans', 'body' => 'opensans', 'radius' => 0, 'hero' => 'photo', 'caps' => true],
         'atelier' => ['name' => 'Atelier', 'blurb' => 'White, display capitals, a side rail and round plates', 'bg' => '#ffffff', 'surface' => '#fbf9f9', 'ink' => '#1f1f1f', 'muted' => '#5d5d5d', 'accent' => '#1e1e1e', 'head' => 'philosopher', 'body' => 'arimo', 'radius' => 0, 'hero' => 'round', 'header' => 'side', 'upper' => true, 'watermark' => true, 'footer' => 'dark'],
+        'country' => ['name' => 'Country house', 'blurb' => 'A full-screen welcome, then white photo-and-words cards on soft grey, bold serif and green buttons', 'bg' => '#ffffff', 'surface' => '#f4f4f4', 'ink' => '#222222', 'muted' => '#8a8a8a', 'accent' => '#1f7a4d', 'head' => 'playfair', 'body' => 'opensans', 'radius' => 0, 'btn_radius' => 0, 'hero' => 'photo', 'header' => 'overlay', 'tall' => true],
         'suite' => ['name' => 'Hotel / Guest House / B&B', 'blurb' => 'Soft serif over full-screen photos, sand panels', 'bg' => '#ffffff', 'surface' => '#f7f4f0', 'ink' => '#000000', 'muted' => '#5d5d5d', 'accent' => '#000000', 'head' => 'cormorant', 'body' => 'dmsans', 'radius' => 0, 'hero' => 'photo', 'header' => 'overlay', 'panel' => '#e6e0d9', 'tall' => true],
         'salon' => ['name' => 'Salon', 'blurb' => 'Blush and ivory, soft serif, script touches, coral outlines', 'bg' => '#fbf8f6', 'surface' => '#f6ece7', 'ink' => '#2f2724', 'muted' => '#6f625d', 'accent' => '#c96f4f', 'head' => 'cormorant', 'body' => 'dmsans', 'radius' => 0, 'hero' => 'photo', 'script' => true, 'btn_radius' => 0, 'panel' => '#efe1da', 'tall' => true],
         'cottage' => ['name' => 'Cottage', 'blurb' => 'White and forest green, geometric type, big faint words, icon rows', 'bg' => '#ffffff', 'surface' => '#f8f7f5', 'ink' => '#111111', 'muted' => '#555555', 'accent' => '#345e41', 'head' => 'prompt', 'body' => 'prompt', 'radius' => 0, 'btn_radius' => 0, 'hero' => 'photo', 'tall' => true],
@@ -742,6 +743,74 @@ class SiteBuilder
         ];
     }
 
+    /** The photos of a place to stay, sorted: rooms', food's, the others, the spa's, and the banner's. */
+    private static function countryPics(Restaurant $r, array $pics): array
+    {
+        $typePics = self::stayTypes($r)->get()->flatMap(fn ($t) => (array) $t->photos)->all();
+        $rp = array_values(array_intersect($typePics, $pics)) ?: array_values(array_filter($pics, fn ($x) => str_starts_with($x, 'stays/')));
+        $fp = array_values(array_filter($pics, fn ($x) => str_starts_with($x, 'menu/')));
+        $op = array_values(array_diff($pics, $rp, $fp));
+        $rp = $rp ?: $pics; $fp = $fp ?: $pics; $op = $op ?: $pics;
+        $spa = (string) (((array) ($r->setting('leisure_photos') ?: []))['spa'] ?? '') ?: ($op[0] ?? ($rp[1] ?? ''));
+        $hero = array_values(array_filter((array) $r->setting('hero_photos'), fn ($p) => in_array($p, $pics, true)));
+        $at = fn (array $a) => fn (int $i) => $a ? $a[$i % count($a)] : '';
+        return ['room' => $at($rp), 'food' => $at($fp), 'other' => $at($op), 'spa' => $spa, 'hero' => $hero ?: array_slice($rp, 0, 1), 'all' => array_values(array_unique(array_merge($rp, $op, $fp)))];
+    }
+
+    /** Country house: a full-screen welcome, then white cards of photo and words, a strip of photos, an offer band, guests' words and the map. */
+    private static function countryLayout(Restaurant $r, array $pics, \Closure $sec): array
+    {
+        $p = self::countryPics($r, $pics);
+        $food = $r->takesTables() || $r->menus()->where('visible', true)->exists();
+        $spa = self::has($r, 'leisure');
+        $out = [
+            $sec('hero', ['kicker' => '', 'heading' => $r->name, 'text' => $r->town ? __('A country house in :v1', ['v1' => $r->town]) : __('A country house to stay, eat and unwind'), 'photo' => $p['hero'][0] ?? $p['room'](0), 'photos' => [], 'video' => '', 'buttons' => []]),
+            $sec('feature', ['kicker' => __('Welcome'), 'heading' => __('Discover the house'), 'text' => __("Tell guests about the house: how old it is, the gardens, the views and what makes it feel like home.\n\nA few lines are plenty. The rest of the page shows the rooms, the food and what’s on."), 'photo' => $p['other'](0), 'side' => 'left', 'label' => __('Know more'), 'link' => '/discover']),
+            $sec('feature', ['kicker' => __('Sleep well'), 'heading' => self::placesWord($r), 'text' => __("Each room is different, with its own view. Choose your dates to see which are free and the price for your stay."), 'photo' => $p['room'](0), 'side' => 'right', 'label' => __('View rooms'), 'link' => 'stay']),
+        ];
+        if ($food) {
+            $out[] = $sec('feature', ['kicker' => __('Eat and drink'), 'heading' => __('Food'), 'text' => __("Breakfast, lunch and dinner, cooked with what’s in season from farms close by.\n\nOpen to guests and visitors. Book a table online."), 'photo' => $p['food'](0), 'side' => 'left', 'label' => __('See the menu'), 'link' => 'menu']);
+        }
+        if ($spa) {
+            $out[] = $sec('feature', ['kicker' => __('Time to unwind'), 'heading' => __('Spa'), 'text' => __('Treatments, a pool and quiet rooms. Book a treatment or a spa day, for yourself or as a gift.'), 'photo' => $p['spa'], 'side' => 'right', 'label' => __('Know more'), 'link' => 'spa']);
+        }
+        $out[] = $sec('feature', ['kicker' => __('What’s on'), 'heading' => __('Events'), 'text' => __('Supper clubs, wine tastings, weddings and walks. See what’s coming up and book your place.'), 'photo' => $p['other'](1), 'side' => $spa ? 'left' : 'right', 'label' => __('Know more'), 'link' => '/events']);
+        $out[] = $sec('gallery', ['kicker' => __('A look around'), 'heading' => __('Pics'), 'photos' => array_slice($p['all'], 2, 3), 'layout' => 'strip']);
+        if (self::has($r, 'packages')) {
+            $out[] = $sec('cta', ['kicker' => __('Our offers'), 'heading' => __('Breaks with everything in one price'), 'text' => __('A room, dinner and breakfast, and the odd treat. Choose a break, then your dates.'), 'label' => __('Book it now'), 'link' => 'packages', 'photo' => $p['other'](2), 'video' => '']);
+        } else {
+            $out[] = $sec('cta', ['kicker' => __('Stay with us'), 'heading' => __('Find your dates'), 'text' => __('See which rooms are free and book online in a minute.'), 'label' => __('Book it now'), 'link' => 'stay', 'photo' => $p['other'](2), 'video' => '']);
+        }
+        $out[] = $sec('quotes', ['heading' => '', 'photo' => '', 'style' => 'rotate', 'items' => [
+            ['title' => __('Guest name (example)'), 'text' => __('Paste a few words a guest wrote about their stay.'), 'photo' => ''],
+            ['title' => __('Guest name (example)'), 'text' => __('Another guest’s words, with their permission.'), 'photo' => ''],
+        ]]);
+        $out[] = $sec('contact', ['heading' => __('Location'), 'text' => __('How to find us, with parking at the house.'), 'map' => true, 'photo' => '']);
+        return $out;
+    }
+
+    /** The Country house template's own pages: discover (about the house) and events. */
+    public static function countryPages(Restaurant $r): array
+    {
+        $p = self::countryPics($r, array_column(self::library($r), 'path'));
+        $sec = fn (string $type, array $extra = []) => ['id' => self::id(), 'type' => $type, 'on' => true] + $extra;
+        $banner = fn (string $h, string $t, string $photo) => $sec('hero', ['kicker' => '', 'heading' => $h, 'text' => $t, 'photo' => $photo, 'photos' => [], 'video' => '', 'buttons' => []]);
+        return [
+            ['slug' => 'discover', 'title' => __('Discover'), 'nav' => true, 'sections' => [
+                $banner(__('Discover'), __('The house, the gardens and the people'), $p['other'](3)),
+                $sec('feature', ['kicker' => __('Our story'), 'heading' => __('A house with a history'), 'text' => __("Tell guests how the house came to be, who has lived here and how it became a place to stay.\n\nKeep it short and warm: a few lines about the building and a few about you."), 'photo' => $p['other'](0), 'side' => 'left', 'label' => '', 'link' => '']),
+                $sec('feature', ['kicker' => __('Outside'), 'heading' => __('Gardens and walks'), 'text' => __('Say what guests can do without getting in the car: the gardens, a walk from the door, a pub nearby.'), 'photo' => $p['other'](1), 'side' => 'right', 'label' => __('View rooms'), 'link' => 'stay']),
+                $sec('gallery', ['kicker' => __('A look around'), 'heading' => __('Pics'), 'photos' => array_slice($p['all'], 5, 3), 'layout' => 'strip']),
+                $sec('contact', ['heading' => __('Location'), 'text' => __('How to find us, with parking at the house.'), 'map' => true, 'photo' => '']),
+            ]],
+            ['slug' => 'events', 'title' => __('Events'), 'nav' => true, 'sections' => [
+                $banner(__('Events'), __('What’s coming up at the house'), $p['other'](4)),
+                $sec('events', ['heading' => __('What’s on'), 'text' => __('Choose an event to see the details and book your place.')]),
+                $sec('feature', ['kicker' => __('Private events'), 'heading' => __('Weddings and parties'), 'text' => __('The whole house for your day: rooms for your guests, a dinner to remember and the gardens for photos. Tell us what you have in mind.'), 'photo' => $p['other'](5), 'side' => 'left', 'label' => __('Get in touch'), 'link' => 'contact']),
+            ]],
+        ];
+    }
+
     public static function journalPages(Restaurant $r): array
     {
         $sec = fn (string $type, array $extra = []) => ['id' => self::id(), 'type' => $type, 'on' => true] + $extra;
@@ -786,6 +855,10 @@ class SiteBuilder
         // Wellness: a beauty or spa business (appointments, no rooms to stay in).
         if ($template === 'wellness' && ! self::has($r, 'stays') && self::has($r, 'leisure')) {
             return self::wellnessLayout($r, $pics, $sec);
+        }
+        // Country house: a full-screen welcome, then a card for each part of the place (rooms, food, spa, events).
+        if ($template === 'country' && self::has($r, 'stays')) {
+            return self::countryLayout($r, $pics, $sec);
         }
         // A place to stay: Suite with rooms (a hotel), or any template for a business with stays and no tables
         // (holiday cottages, lodges, glamping). Rooms first, then the spa and leisure; food only when it serves food.
@@ -1088,6 +1161,14 @@ class SiteBuilder
             'groups' => ['type' => 'groups', 'kicker' => '', 'heading' => __('Groups and parties'), 'text' => __('Birthdays, get-togethers, private dining and more. Tell us what you have in mind and we’ll come back to you with ideas and prices.')],
         };
         $list = isset($s['type']) ? [$s] : $s;
+        // Country house: every page opens with a short photo banner and its name.
+        if (($site['template'] ?? '') === 'country' && $key !== 'account') {
+            $cp = self::countryPics($r, array_column(self::library($r), 'path'));
+            $bp = match ($key) { 'stay', 'packages' => $cp['room'](1), 'menu', 'book' => $cp['food'](1), 'spa' => $cp['spa'], default => $cp['other'](2) };
+            $first = $list[0] ?? [];
+            $list = array_merge([['type' => 'hero', 'kicker' => '', 'heading' => self::label($r, $key), 'text' => (string) ($first['text'] ?? ''), 'photo' => $bp, 'photos' => [], 'video' => '', 'buttons' => []]],
+                array_map(fn ($x) => array_merge($x, ['text' => ($x === $first) ? '' : ($x['text'] ?? '')]), $list));
+        }
         $n = self::normalise($r, ['template' => $site['template'] ?? 'fresh', 'pages' => [['sections' => array_map(fn ($x) => $x + ['on' => true], $list)]]]);
         $sections = $n['pages'][0]['sections'];
         return $sections ? ['slug' => $slug, 'title' => self::label($r, $key), 'nav' => false, 'booking' => $key, 'sections' => $sections] : null;

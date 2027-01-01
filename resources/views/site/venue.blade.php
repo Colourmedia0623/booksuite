@@ -685,6 +685,76 @@ p { margin: 0 0 1em; }
   .t-wellness .feature .split > div:first-child { padding-left: 0; }
   .t-wellness .feature .split > div:first-child > .kicker { position: static; writing-mode: horizontal-tb; transform: none; margin-bottom: 10px; }
 }
+/* Country house: a full-screen welcome with the name in bold serif and an italic line; the menu behind a button at the
+   left, the name in the middle; then each section a white card on soft grey, photo one half, words the other. */
+.t-country { background: var(--surface); }
+.t-country main { background: var(--surface); padding-bottom: 14px; }
+.t-country .sh .wrap { position: relative; width: min(1400px, 100% - 40px); }
+.t-country .sh-brand { position: absolute; left: 50%; transform: translateX(-50%); margin: 0; font-family: var(--head); font-weight: 700; letter-spacing: .02em; text-transform: none; font-size: 24px; }
+.t-country .sh-menu { display: block; order: -1; margin-right: auto; border: 0; padding: 8px 0; font-size: 0; width: 28px; height: 20px; background: linear-gradient(currentColor, currentColor) top / 100% 2px no-repeat, linear-gradient(currentColor, currentColor) center / 100% 2px no-repeat, linear-gradient(currentColor, currentColor) bottom / 100% 2px no-repeat; background-origin: content-box; }
+.t-country .sh nav, .t-country .sh.fold nav { display: none; position: absolute; left: 0; right: auto; top: 100%; width: min(340px, 100vw); flex-direction: column; gap: 0; padding: 14px 28px 22px; background: #fff; border: 0; box-shadow: 0 10px 30px rgba(0, 0, 0, .15); margin: 0; }
+.t-country .sh.open nav { display: flex; }
+.t-country .sh nav a, .t-country .sh.over nav a { color: var(--ink); font-family: var(--head); font-size: 20px; text-transform: none; letter-spacing: 0; padding: 10px 0; border: 0; border-bottom: 1px solid var(--line); opacity: 1; }
+.t-country .sh nav a.on, .t-country .sh nav a:hover { color: var(--accent); }
+.t-country .sh:not(.over) { background: #fff; }
+.t-country h1, .t-country h2 { font-family: var(--head); font-weight: 700; letter-spacing: 0; }
+.t-country h2 { font-size: clamp(30px, 3.4vw, 44px); margin-bottom: 4px; }
+.t-country .btn { text-transform: uppercase; font-weight: 700; font-size: 13px; letter-spacing: .06em; padding: 14px 26px; }
+.t-country .btn.line { border-width: 2px; }
+/* The kicker becomes the italic line under each heading. */
+.t-country .kicker { text-transform: none; letter-spacing: 0; font-family: var(--head); font-style: italic; font-weight: 400; font-size: 19px; color: var(--muted); margin: 0 0 22px; }
+.t-country .sec-head, .t-country .split > div:not(.pic), .t-country .banner .wrap { display: flex; flex-direction: column; }
+.t-country .sec-head > *, .t-country .split > div:not(.pic) > *, .t-country .banner .wrap > * { order: 3; }
+.t-country .sec-head > h2, .t-country .split > div:not(.pic) > h2, .t-country .banner .wrap > h2 { order: 1; }
+.t-country .sec-head > .kicker, .t-country .split > div:not(.pic) > .kicker, .t-country .banner .wrap > .kicker { order: 2; }
+.t-country .split > div:not(.pic) > .btns { margin-top: 18px; }
+/* The welcome: full screen, everything in the middle, a little mouse to say there's more below. */
+.t-country .hero-photo { min-height: 100vh; align-items: center; justify-content: center; text-align: center; }
+.t-country .hero-photo::after { background: rgba(0, 0, 0, .3); }
+.t-country .hero-photo .wrap { padding: 120px 0; }
+.t-country .hero-photo h1 { font-size: clamp(46px, 7vw, 96px); line-height: 1.02; margin: 0; }
+.t-country .hero-photo .lead { font-family: var(--head); font-style: italic; font-size: clamp(20px, 2.2vw, 28px); color: #fff; margin: 14px auto 0; max-width: 760px; }
+.t-country .hero-photo .btns { justify-content: center; }
+.t-country:not(.sub) main > .hero-photo:first-child .wrap::after { content: ""; position: absolute; left: 50%; bottom: -30vh; width: 24px; height: 38px; margin-left: -12px; border: 2px solid #fff; border-radius: 14px; background: linear-gradient(#fff, #fff) center 8px / 2px 8px no-repeat; opacity: .9; }
+/* Inner pages: a shorter banner, the words at the left. */
+.t-country.sub .hero-photo { min-height: 52vh; text-align: left; justify-content: flex-start; align-items: flex-end; }
+.t-country.sub .hero-photo .wrap { padding: 150px 0 56px; width: min(1320px, 100% - 80px); }
+.t-country.sub .hero-photo h1 { font-size: clamp(40px, 5vw, 70px); }
+.t-country.sub .hero-photo .lead { margin-left: 0; }
+/* The cards. */
+.t-country main > .sec, .t-country main > .band, .t-country main > .qcards { padding: 0; margin: 14px auto 0; width: min(1400px, 100% - 28px); background: #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, .08); }
+.t-country main > .sec > .wrap { width: auto; padding: clamp(40px, 6vw, 80px) clamp(24px, 6vw, 90px); }
+.t-country main > .sec.alt { background: #fff; }
+.t-country main > .sec.feature + .sec.feature { border-top: 0; }
+.t-country .feature .wrap.split { padding: 0; gap: 0; align-items: stretch; }
+.t-country .feature .split > div:not(.pic) { padding: clamp(40px, 6vw, 90px) clamp(28px, 6vw, 100px); justify-content: center; }
+.t-country .feature .split .pic { border-radius: 0; aspect-ratio: auto; min-height: 480px; }
+.t-country .feature .split .pic img { position: relative; }
+.t-country .feature .split > div:not(.pic) p { color: #555; line-height: 1.8; }
+/* Photos: the heading in a card of its own, then three squares. */
+.t-country main > .sec:has(> .wrap > .strip) > .wrap { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; padding: 0; align-items: stretch; }
+.t-country main > .sec:has(> .wrap > .strip) .sec-head { margin: 0; padding: 40px; justify-content: center; }
+.t-country main > .sec:has(> .wrap > .strip) .strip { display: contents; }
+.t-country main > .sec:has(> .wrap > .strip) .strip img { aspect-ratio: 1; }
+@media (max-width: 800px) { .t-country main > .sec:has(> .wrap > .strip) > .wrap { grid-template-columns: 1fr 1fr; } .t-country main > .sec:has(> .wrap > .strip) .sec-head { grid-column: 1 / -1; } }
+/* The offer band: a photo behind, white words and a white button. */
+.t-country main > .banner { background: #333; color: #fff; }
+.t-country main > .banner.photo { padding: 0; }
+.t-country main > .banner > .wrap { padding: clamp(80px, 10vw, 140px) 24px; align-items: center; }
+.t-country main > .banner .kicker { color: #fff; opacity: .9; }
+.t-country main > .banner .btn { background: #fff; color: var(--ink); border-color: #fff; }
+/* Guests' words: in the middle, with the dots and a button. */
+.t-country main > .quotes { background: #fff; min-height: 0; }
+.t-country main > .quotes .wrap { padding: 80px 24px; text-align: center; }
+.t-country main > .quotes .q p { font-family: var(--head); font-style: italic; font-size: clamp(20px, 2.2vw, 26px); color: #444; }
+.t-country main > .quotes .q b { color: var(--accent); }
+/* Location: the map at the left, the words at the right. */
+.t-country main > .sec > .wrap.cols { padding: 0; gap: 0; grid-template-columns: 1fr 1fr; align-items: stretch; }
+.t-country main > .sec > .wrap.cols > div:first-child { order: 2; padding: clamp(40px, 6vw, 90px); }
+.t-country main > .sec > .wrap.cols .smap { border: 0; border-radius: 0; min-height: 420px; }
+@media (max-width: 800px) { .t-country main > .sec > .wrap.cols { grid-template-columns: 1fr; } }
+.t-country .sf { background: #fff; border-top: 0; margin-top: 14px; }
+.t-country .sf b { font-family: var(--head); }
 .t-suite h1 { font-weight: 400; letter-spacing: 0; }
 .t-suite .hero-photo { align-items: center; text-align: center; }
 .t-suite .hero-photo .wrap { padding: 140px 0 90px; }
