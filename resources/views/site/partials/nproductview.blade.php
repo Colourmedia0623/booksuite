@@ -88,6 +88,11 @@
 .pv-facts li { display: grid; grid-template-columns: 130px 1fr; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
 .pv-facts b { font-weight: 600; } .pv-facts span { color: var(--muted); }
 .pv-more { margin-top: clamp(50px, 7vw, 90px); } .pv-more h2 { margin: 0 0 22px; }
+.pv-more .pr-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 22px; }
+.pv-more .pr-card { display: grid; gap: 6px; text-decoration: none; color: var(--ink); }
+.pv-more .pr-card img, .pv-more .pr-noimg { width: 100%; aspect-ratio: 1; object-fit: cover; background: var(--surface); display: block; }
+.pv-more .pr-card b { font-weight: 500; margin-top: 6px; }
+.pv-more .pr-card span { color: var(--muted); }
 @media (max-width: 800px) { .pv { grid-template-columns: 1fr; } .pv-facts li { grid-template-columns: 1fr; gap: 2px; } }
 </style>
 <script>
