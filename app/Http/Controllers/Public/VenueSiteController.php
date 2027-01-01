@@ -270,7 +270,7 @@ class VenueSiteController extends Controller
         $site['pages'] = [['slug' => '', 'title' => __('Home'), 'nav' => true, 'sections' => SiteBuilder::layout($r, $template)]];
         // A hotel (Suite with rooms): short menu entries, so the header stays on one line.
         // A place to stay (a hotel, or cottages with no restaurant): no food in the menu unless it serves food.
-        $hotel = SiteBuilder::has($r, 'stays') && ($template === 'suite' || ! $r->takesTables());
+        $hotel = SiteBuilder::has($r, 'stays') && (in_array($template, ['suite', 'country'], true) || ! $r->takesTables());
         $kinds = $hotel ? SiteBuilder::stayTypes($r)->pluck('kind')->unique()->values()->all() : [];
         $stayLabel = $template === 'home' ? 'Availability' : (count($kinds) === 1 && ($kinds[0] ?? '') !== 'room' ? (\App\Models\StayType::GROUPS[$kinds[0]] ?? 'Rooms') : ($r->takesTables() ? 'Rooms' : 'Places to stay'));
         // A salon (all appointments): book, the shop, gift vouchers, contact; the header button books.

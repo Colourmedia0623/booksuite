@@ -691,7 +691,9 @@ p { margin: 0 0 1em; }
 .t-country main { background: var(--surface); padding-bottom: 14px; }
 .t-country .sh .wrap { position: relative; width: min(1400px, 100% - 40px); }
 .t-country .sh-brand { position: absolute; left: 50%; transform: translateX(-50%); margin: 0; font-family: var(--head); font-weight: 700; letter-spacing: .02em; text-transform: none; font-size: 24px; }
-.t-country .sh-menu { display: block; order: -1; margin-right: auto; border: 0; padding: 8px 0; font-size: 0; width: 28px; height: 20px; background: linear-gradient(currentColor, currentColor) top / 100% 2px no-repeat, linear-gradient(currentColor, currentColor) center / 100% 2px no-repeat, linear-gradient(currentColor, currentColor) bottom / 100% 2px no-repeat; background-origin: content-box; }
+.t-country .sh-menu { display: block; order: -1; margin-right: auto; position: relative; font-size: 0; width: 28px; height: 18px; padding: 0; border: 0; border-top: 2px solid currentColor; border-bottom: 2px solid currentColor; border-radius: 0; background: none; color: inherit; }
+.t-country .sh-menu::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 2px; margin-top: -1px; background: currentColor; }
+.t-country .sh:not(.over) .sh-menu { color: var(--ink); }
 .t-country .sh nav, .t-country .sh.fold nav { display: none; position: absolute; left: 0; right: auto; top: 100%; width: min(340px, 100vw); flex-direction: column; gap: 0; padding: 14px 28px 22px; background: #fff; border: 0; box-shadow: 0 10px 30px rgba(0, 0, 0, .15); margin: 0; }
 .t-country .sh.open nav { display: flex; }
 .t-country .sh nav a, .t-country .sh.over nav a { color: var(--ink); font-family: var(--head); font-size: 20px; text-transform: none; letter-spacing: 0; padding: 10px 0; border: 0; border-bottom: 1px solid var(--line); opacity: 1; }

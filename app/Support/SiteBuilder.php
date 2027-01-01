@@ -751,7 +751,8 @@ class SiteBuilder
         $fp = array_values(array_filter($pics, fn ($x) => str_starts_with($x, 'menu/')));
         $op = array_values(array_diff($pics, $rp, $fp));
         $rp = $rp ?: $pics; $fp = $fp ?: $pics; $op = $op ?: $pics;
-        $spa = (string) (((array) ($r->setting('leisure_photos') ?: []))['spa'] ?? '') ?: ($op[0] ?? ($rp[1] ?? ''));
+        $spa = (string) (((array) ($r->setting('leisure_photos') ?: []))['spa'] ?? '');
+        $spa = in_array($spa, $pics, true) ? $spa : (collect($op)->first(fn ($x) => str_contains($x, 'spa') || str_contains($x, 'leisure')) ?? ($op[0] ?? ($rp[1] ?? '')));
         $hero = array_values(array_filter((array) $r->setting('hero_photos'), fn ($p) => in_array($p, $pics, true)));
         $at = fn (array $a) => fn (int $i) => $a ? $a[$i % count($a)] : '';
         return ['room' => $at($rp), 'food' => $at($fp), 'other' => $at($op), 'spa' => $spa, 'hero' => $hero ?: array_slice($rp, 0, 1), 'all' => array_values(array_unique(array_merge($rp, $op, $fp)))];
@@ -761,25 +762,33 @@ class SiteBuilder
     private static function countryLayout(Restaurant $r, array $pics, \Closure $sec): array
     {
         $p = self::countryPics($r, $pics);
+        // Each card its own photo: the first of those suggested not used yet, or else any not used yet.
+        $used = [];
+        $take = function (array $want) use (&$used, $p) {
+            foreach (array_merge($want, $p['all']) as $x) {
+                if ($x !== '' && ! in_array($x, $used, true)) { $used[] = $x; return $x; }
+            }
+            return $want[0] ?? '';
+        };
         $food = $r->takesTables() || $r->menus()->where('visible', true)->exists();
         $spa = self::has($r, 'leisure');
         $out = [
-            $sec('hero', ['kicker' => '', 'heading' => $r->name, 'text' => $r->town ? __('A country house in :v1', ['v1' => $r->town]) : __('A country house to stay, eat and unwind'), 'photo' => $p['hero'][0] ?? $p['room'](0), 'photos' => [], 'video' => '', 'buttons' => []]),
-            $sec('feature', ['kicker' => __('Welcome'), 'heading' => __('Discover the house'), 'text' => __("Tell guests about the house: how old it is, the gardens, the views and what makes it feel like home.\n\nA few lines are plenty. The rest of the page shows the rooms, the food and what’s on."), 'photo' => $p['other'](0), 'side' => 'left', 'label' => __('Know more'), 'link' => '/discover']),
-            $sec('feature', ['kicker' => __('Sleep well'), 'heading' => self::placesWord($r), 'text' => __("Each room is different, with its own view. Choose your dates to see which are free and the price for your stay."), 'photo' => $p['room'](0), 'side' => 'right', 'label' => __('View rooms'), 'link' => 'stay']),
+            $sec('hero', ['kicker' => '', 'heading' => $r->name, 'text' => $r->town ? __('A country house in :v1', ['v1' => $r->town]) : __('A country house to stay, eat and unwind'), 'photo' => $take([$p['hero'][0] ?? $p['room'](0)]), 'photos' => [], 'video' => '', 'buttons' => []]),
+            $sec('feature', ['kicker' => __('Welcome'), 'heading' => __('Discover the house'), 'text' => __("Tell guests about the house: how old it is, the gardens, the views and what makes it feel like home.\n\nA few lines are plenty. The rest of the page shows the rooms, the food and what’s on."), 'photo' => $take([$p['other'](0), $p['room'](2)]), 'side' => 'left', 'label' => __('Know more'), 'link' => '/discover']),
+            $sec('feature', ['kicker' => __('Sleep well'), 'heading' => self::placesWord($r), 'text' => __("Each room is different, with its own view. Choose your dates to see which are free and the price for your stay."), 'photo' => $take([$p['room'](0), $p['room'](1)]), 'side' => 'right', 'label' => __('View rooms'), 'link' => 'stay']),
         ];
         if ($food) {
-            $out[] = $sec('feature', ['kicker' => __('Eat and drink'), 'heading' => __('Food'), 'text' => __("Breakfast, lunch and dinner, cooked with what’s in season from farms close by.\n\nOpen to guests and visitors. Book a table online."), 'photo' => $p['food'](0), 'side' => 'left', 'label' => __('See the menu'), 'link' => 'menu']);
+            $out[] = $sec('feature', ['kicker' => __('Eat and drink'), 'heading' => __('Food'), 'text' => __("Breakfast, lunch and dinner, cooked with what’s in season from farms close by.\n\nOpen to guests and visitors. Book a table online."), 'photo' => $take([$p['food'](0), $p['food'](1)]), 'side' => 'left', 'label' => __('See the menu'), 'link' => 'menu']);
         }
         if ($spa) {
-            $out[] = $sec('feature', ['kicker' => __('Time to unwind'), 'heading' => __('Spa'), 'text' => __('Treatments, a pool and quiet rooms. Book a treatment or a spa day, for yourself or as a gift.'), 'photo' => $p['spa'], 'side' => 'right', 'label' => __('Know more'), 'link' => 'spa']);
+            $out[] = $sec('feature', ['kicker' => __('Time to unwind'), 'heading' => __('Spa'), 'text' => __('Treatments, a pool and quiet rooms. Book a treatment or a spa day, for yourself or as a gift.'), 'photo' => $take([$p['spa']]), 'side' => 'right', 'label' => __('Know more'), 'link' => 'spa']);
         }
-        $out[] = $sec('feature', ['kicker' => __('What’s on'), 'heading' => __('Events'), 'text' => __('Supper clubs, wine tastings, weddings and walks. See what’s coming up and book your place.'), 'photo' => $p['other'](1), 'side' => $spa ? 'left' : 'right', 'label' => __('Know more'), 'link' => '/events']);
-        $out[] = $sec('gallery', ['kicker' => __('A look around'), 'heading' => __('Pics'), 'photos' => array_slice($p['all'], 2, 3), 'layout' => 'strip']);
+        $out[] = $sec('feature', ['kicker' => __('What’s on'), 'heading' => __('Events'), 'text' => __('Supper clubs, wine tastings, weddings and walks. See what’s coming up and book your place.'), 'photo' => $take([$p['food'](1), $p['other'](1)]), 'side' => $spa ? 'left' : 'right', 'label' => __('Know more'), 'link' => '/events']);
+        $out[] = $sec('gallery', ['kicker' => __('A look around'), 'heading' => __('Pics'), 'photos' => [$take([]), $take([]), $take([])], 'layout' => 'strip']);
         if (self::has($r, 'packages')) {
-            $out[] = $sec('cta', ['kicker' => __('Our offers'), 'heading' => __('Breaks with everything in one price'), 'text' => __('A room, dinner and breakfast, and the odd treat. Choose a break, then your dates.'), 'label' => __('Book it now'), 'link' => 'packages', 'photo' => $p['other'](2), 'video' => '']);
+            $out[] = $sec('cta', ['kicker' => __('Our offers'), 'heading' => __('Breaks with everything in one price'), 'text' => __('A room, dinner and breakfast, and the odd treat. Choose a break, then your dates.'), 'label' => __('Book it now'), 'link' => 'packages', 'photo' => $take([$p['other'](2)]), 'video' => '']);
         } else {
-            $out[] = $sec('cta', ['kicker' => __('Stay with us'), 'heading' => __('Find your dates'), 'text' => __('See which rooms are free and book online in a minute.'), 'label' => __('Book it now'), 'link' => 'stay', 'photo' => $p['other'](2), 'video' => '']);
+            $out[] = $sec('cta', ['kicker' => __('Stay with us'), 'heading' => __('Find your dates'), 'text' => __('See which rooms are free and book online in a minute.'), 'label' => __('Book it now'), 'link' => 'stay', 'photo' => $take([$p['other'](2)]), 'video' => '']);
         }
         $out[] = $sec('quotes', ['heading' => '', 'photo' => '', 'style' => 'rotate', 'items' => [
             ['title' => __('Guest name (example)'), 'text' => __('Paste a few words a guest wrote about their stay.'), 'photo' => ''],
