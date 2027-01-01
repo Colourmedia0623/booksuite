@@ -283,6 +283,9 @@ class VenueSiteController extends Controller
             $keys = ['menu' => 'Menu', 'order' => 'Order online', 'vouchers' => 'Gift vouchers', 'contact' => 'Contact'];
         } elseif ($template === 'wellness' && ! $hotel && SiteBuilder::has($r, 'leisure')) {
             $keys = ['spa' => 'Treatments', 'vouchers' => 'Gift vouchers', 'contact' => 'Contact'];
+        } elseif ($template === 'patisserie' && ! $hotel) {
+            // The name in the middle and the menu on its own row underneath, with room for the shop and a table.
+            $keys = ['menu' => 'See the menu', 'book' => 'Book a table', 'shop' => 'Shop', 'order' => 'Order online', 'vouchers' => 'Gift vouchers', 'groups' => 'Groups & parties', 'contact' => 'Contact us'];
         } elseif ($template === 'pottery' && ! $hotel) {
             $keys = ['shop' => 'Shop', 'vouchers' => 'Gift vouchers', 'contact' => 'Contact'];
         } elseif (SiteBuilder::salonOnly($r)) {

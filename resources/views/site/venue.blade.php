@@ -710,6 +710,15 @@ p { margin: 0 0 1em; }
 .patio .sh.over .btn { background: transparent; color: #fff; border: 1px solid rgba(255, 255, 255, .8); }
 .patio .sh.over .sh-brand { letter-spacing: .06em; font-family: var(--head); text-transform: none; font-size: 26px; font-style: italic; }
 .patio .sh:not(.over) { background: var(--bg); }
+/* Pâtisserie: the name in the middle, the heart, basket and account at the right of it, and the menu on its own row
+   underneath (the header's button is in the menu, as Book a table). */
+.t-patisserie .sh .wrap { display: grid; grid-template-columns: 1fr auto 1fr; grid-template-areas: "left brand tools" "nav nav nav"; align-items: center; column-gap: 18px; row-gap: 2px; padding: 14px 0 8px; }
+.t-patisserie .sh-brand { grid-area: brand; margin: 0; justify-self: center; font-size: clamp(26px, 2.6vw, 34px) !important; }
+.t-patisserie .sh .hb { grid-area: tools; justify-self: end; }
+.t-patisserie .sh nav { grid-area: nav; justify-content: center; flex-wrap: wrap; column-gap: 26px; }
+.t-patisserie .sh .sh-menu { grid-area: left; justify-self: start; }
+.t-patisserie .sh .wrap > .btn { display: none; }
+@media (max-width: 1020px) { .t-patisserie .sh .wrap { grid-template-areas: "left brand tools"; padding: 10px 0; } .t-patisserie .sh-brand { font-size: 24px !important; } }
 .patio .sh-strip { background: #111; text-transform: none; letter-spacing: .02em; }
 /* The welcome: full screen, centred (Casual: at the left, in script). */
 .patio .hero-photo { min-height: 100vh; align-items: center; justify-content: center; text-align: center; }
