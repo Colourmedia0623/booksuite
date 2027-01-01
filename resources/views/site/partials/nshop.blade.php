@@ -24,7 +24,9 @@
       ->when($fQ !== '', fn ($c) => $c->filter(fn ($i) => str_contains(mb_strtolower($i->name . ' ' . $i->description), mb_strtolower($fQ))))
       ->when($fP !== '', fn ($c) => $c->filter(function ($i) use ($fP) { $p = (int) $i->price_pence; return match ($fP) { 'u15' => $p < 1500, '15-25' => $p >= 1500 && $p <= 2500, '25-50' => $p > 2500 && $p <= 5000, 'o50' => $p > 5000, default => true }; }));
   $list = (match ($fS) { 'low' => $list->sortBy('price_pence'), 'high' => $list->sortByDesc('price_pence'), 'az' => $list->sortBy(fn ($i) => mb_strtolower($i->name)), default => $list })->values();
-  $per = 15; $pages = max(1, (int) ceil($list->count() / $per)); $pg = max(1, min($pages, (int) request('page', 1)));
+  // Favourites (?fav=1): every product on one page; the browser shows only the visitor's favourites.
+  $fFav = (bool) request('fav');
+  $per = $fFav ? 1000 : 15; $pages = max(1, (int) ceil($list->count() / $per)); $pg = max(1, min($pages, (int) request('page', 1)));
   $shown = $list->slice(($pg - 1) * $per, $per)->values();
   $here = $bookingUrl('shop') ?? '#';
   $qs = fn (array $over) => $here . '?' . http_build_query(array_filter(array_merge(['c' => $fC ?: null, 'price' => $fP ?: null, 'sort' => $fS ?: null, 'q' => $fQ !== '' ? $fQ : null], $over), fn ($v) => $v !== null && $v !== ''));
@@ -37,11 +39,12 @@
 @if ($shAll->isEmpty())
   <p class="muted">{{ __('The shop opens soon.') }}</p>
 @else
-<div class="shp" data-shop data-key="bs-site-cart-{{ $r->id }}" data-sym="{{ $shSym }}" data-open="{{ (int) request('p') }}">
+<div class="shp" @if ($fFav) data-shopfavonly @endif data-shop data-key="bs-site-cart-{{ $r->id }}" data-sym="{{ $shSym }}" data-open="{{ (int) request('p') }}">
   <form class="shp-bar" method="get" action="{{ $here }}">
     <div class="shp-cols">
-      <a href="{{ $qs(['c' => null, 'page' => null]) }}" @class(['on' => ! $fC])>{{ __('All') }} <small>{{ $shAll->count() }}</small></a>
+      <a href="{{ $qs(['c' => null, 'page' => null]) }}" @class(['on' => ! $fC && ! $fFav])>{{ __('All') }} <small>{{ $shAll->count() }}</small></a>
       @foreach ($shCols as $c)<a href="{{ $qs(['c' => $c['id'], 'page' => null]) }}" @class(['on' => $fC === $c['id']])>{{ $c['name'] }} <small>{{ $c['n'] }}</small></a>@endforeach
+      <a href="{{ $here }}?fav=1" @class(['on' => $fFav, 'shp-favchip' => true])>♥ {{ __('Favourites') }}</a>
     </div>
     <div class="shp-tools">
       @if ($fC)<input type="hidden" name="c" value="{{ $fC }}">@endif
@@ -52,6 +55,7 @@
   </form>
   <p class="shp-count">{{ $list->count() === 1 ? __('1 product') : __(':v1 products', ['v1' => $list->count()]) }}@if ($fQ !== '' || $fP !== '' || $fC) · <a href="{{ $here }}">{{ __('Clear filters') }}</a>@endif</p>
 
+  @if ($fFav)<p class="fav-empty" data-shopfavnone hidden>{{ __('No favourites yet. Tap the heart on anything you like and it’ll be kept here.') }}</p>@endif
   @if ($shown->isEmpty())
     <p class="muted">{{ __('Nothing matches. Try another search or filter.') }}</p>
   @else
@@ -59,6 +63,7 @@
       @foreach ($shown as $i)
         @php $opts = ! empty((array) $i->options); @endphp
         <article class="shp-card" data-item="{{ json_encode(['id' => $i->id, 'name' => $i->name, 'price' => (int) $i->price_pence, 'desc' => (string) $i->description, 'photo' => $i->photo ? $i->photoUrl() : null, 'ok' => (bool) $i->available && ! $opts]) }}">
+          <button type="button" class="fav-btn" data-shopfav="{{ $i->id }}" aria-pressed="false" aria-label="{{ __('Add to favourites') }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z"/></svg></button>
           <a class="shp-pic" href="{{ $shLink($i) }}" aria-label="{{ $i->name }}">@if ($i->photo)<img src="{{ $i->photoUrl() }}" alt="" loading="lazy">@else<span class="shp-noimg"></span>@endif @unless ($i->available)<em>{{ __('Sold out') }}</em>@endunless</a>
           <a class="shp-name" href="{{ $shLink($i) }}"><b>{{ $i->name }}</b></a>
           <span class="shp-price">{{ $money($i->price_pence) }}</span>
@@ -99,7 +104,7 @@
 @media (max-width: 1100px) { .shp-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 @media (max-width: 880px) { .shp-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 720px) { .shp-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 12px; } .shp-tools input { min-width: 0; flex: 1; } }
-.shp-card { display: flex; flex-direction: column; gap: 6px; text-align: center; }
+.shp-card { position: relative; display: flex; flex-direction: column; gap: 6px; text-align: center; }
 .shp-pic { position: relative; padding: 0; border: 0; background: var(--surface); cursor: pointer; display: block; width: 100%; aspect-ratio: 1; overflow: hidden; }
 .shp-pic img, .shp-noimg { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .3s; }
 .shp-card:hover .shp-pic img { transform: scale(1.04); }

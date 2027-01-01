@@ -43,9 +43,20 @@
         <div class="pv-buy">
           <span class="pv-qty"><button type="button" data-pvq="-1" aria-label="{{ __('One fewer') }}">−</button><input type="number" min="1" max="50" value="1" data-pvqty aria-label="{{ __('Quantity') }}"><button type="button" data-pvq="1" aria-label="{{ __('One more') }}">+</button></span>
           <button type="button" class="btn" data-pvadd>{{ __('Add to basket') }}</button>
+          @if (! $preview)<button type="button" class="fav-btn fav-wide" data-shopfav="{{ $pvItem->id }}" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z"/></svg><span data-shopfavword>{{ __('Add to favourites') }}</span></button>@endif
         </div>
         @if ($pvGo)<p class="pv-go" data-pvgo hidden><span data-pvn></span> · <a href="{{ $pvGo }}">{{ __('Go to checkout') }} →</a></p>@endif
       @endif
+      @php $pvUrl = request()->fullUrl(); $pvTxt = $pvItem->name . ' · ' . $r->name; @endphp
+      <div class="pv-share" data-pvshare data-url="{{ $pvUrl }}" data-title="{{ $pvTxt }}">
+        <span>{{ __('Share') }}</span>
+        <button type="button" data-pvnative hidden>{{ __('Share…') }}</button>
+        <button type="button" data-pvcopy>{{ __('Copy link') }}</button>
+        <a href="https://wa.me/?text={{ rawurlencode($pvTxt . ' ' . $pvUrl) }}" target="_blank" rel="noopener">WhatsApp</a>
+        <a href="https://www.facebook.com/sharer/sharer.php?u={{ rawurlencode($pvUrl) }}" target="_blank" rel="noopener">Facebook</a>
+        <a href="https://pinterest.com/pin/create/button/?url={{ rawurlencode($pvUrl) }}@if ($pvPics)&amp;media={{ rawurlencode($pvPics[0]) }}@endif&amp;description={{ rawurlencode($pvTxt) }}" target="_blank" rel="noopener">Pinterest</a>
+        <a href="mailto:?subject={{ rawurlencode($pvTxt) }}&amp;body={{ rawurlencode($pvUrl) }}">{{ __('Email') }}</a>
+      </div>
       <ul class="pv-facts">
         @if ($pvShop->post_on)<li><b>{{ __('Delivery') }}</b><span>{{ $pvShop->post_note ?: __('Sent by post') }}. {{ __(':v1 to anywhere in the UK', ['v1' => $pvMoney($pvShop->post_pence)]) }}@if ($pvShop->post_free_over_pence), {{ __('free on orders over :v1', ['v1' => $pvMoney($pvShop->post_free_over_pence)]) }}@endif.</span></li>@endif
         @if ($pvShop->collect_on)<li><b>{{ __('Collection') }}</b><span>{{ __('Free to collect from us') }}@if ($r->town) {{ __('in :v1', ['v1' => $r->town]) }}@endif.</span></li>@endif
@@ -84,6 +95,12 @@
 .pv-buy .btn { flex: 1; min-width: 180px; text-align: center; }
 .pv-go { margin: 12px 0 0; font-size: 15px; } .pv-go a { font-weight: 600; color: var(--accent); }
 .pv-out { color: var(--muted); }
+.pv-buy .fav-wide { min-height: 46px; }
+.pv-share { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 22px; font-size: 14px; }
+.pv-share > span { color: var(--muted); margin-right: 4px; }
+.pv-share a, .pv-share button { border: 1px solid var(--line); background: none; color: var(--ink); padding: 7px 12px; border-radius: 999px; font: inherit; font-size: 13.5px; text-decoration: none; cursor: pointer; }
+.pv-share a:hover, .pv-share button:hover { border-color: var(--ink); }
+.pv-share [hidden] { display: none; }
 .pv-facts { list-style: none; margin: 28px 0 0; padding: 0; border-top: 1px solid var(--line); }
 .pv-facts li { display: grid; grid-template-columns: 130px 1fr; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
 .pv-facts b { font-weight: 600; } .pv-facts span { color: var(--muted); }
@@ -122,6 +139,16 @@
     }
   });
   note();
+  // Share: the phone's own share sheet where there is one, or copy the link.
+  var sh = document.querySelector('[data-pvshare]');
+  if (sh) {
+    var nat = sh.querySelector('[data-pvnative]'), cp = sh.querySelector('[data-pvcopy]');
+    if (navigator.share && nat) { nat.hidden = false; nat.addEventListener('click', function () { navigator.share({ title: sh.dataset.title, url: sh.dataset.url }).catch(function () {}); }); }
+    if (cp) cp.addEventListener('click', function () {
+      var done = function () { var w = cp.textContent; cp.textContent = @json(__('Link copied ✓')); setTimeout(function () { cp.textContent = w; }, 1600); };
+      if (navigator.clipboard) navigator.clipboard.writeText(sh.dataset.url).then(done, function () { prompt('', sh.dataset.url); }); else prompt('', sh.dataset.url);
+    });
+  }
 })();
 </script>
 @endif

@@ -2207,6 +2207,7 @@ body.bp-open { overflow: hidden; }
 </script>
 @include('site.partials.bsdate')
 @if (SB::has($r, 'stays') && ! $preview)@include('site.partials.nfav')@endif
+@if (SB::has($r, 'shop') && ! $preview)@include('site.partials.nshopfav')@endif
 @if (! empty($needMap))<script src="{{ asset('assets/bsmap.js') }}?v={{ @filemtime(public_path('assets/bsmap.js')) }}"></script>
 <script>document.querySelectorAll('.smap').forEach(function (el) { if (window.BSMap) { BSMap(el, [{ lat: +el.dataset.lat, lng: +el.dataset.lng }], { zoom: 15 }); } });</script>@endif
 @if (! empty($needWidget))<script src="{{ rtrim(config('booksuite.app_url'), '/') }}/widget.js?v={{ @filemtime(resource_path('views/public/widget-js.blade.php')) }}" async></script>@endif
