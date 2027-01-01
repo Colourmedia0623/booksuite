@@ -15,8 +15,8 @@ foreach (glob(__DIR__ . '/fd/fd-*.jpg') as $f) {
 }
 $s = $r->settings ?? [];
 $s['site_photos'] = array_values(array_unique(array_merge(array_values($paths), (array) ($s['site_photos'] ?? []))));
-$map = ['brasserie' => '1658534319', 'grand' => '1283527131', 'classic' => '218231188', 'patio' => '500091657', 'patiofine' => '189410501',
-    'seafood' => '2008642490', 'steakhouse' => '70247724', 'sushi' => '254882360', 'pub' => '1659573638', 'casual' => '2008642490', 'elegant' => '70247724'];
+$map = ['brasserie' => '1658534319', 'grand' => '1283527131', 'classic' => '218231188', 'patio' => '560201015', 'patiofine' => '189410501',
+    'seafood' => '2008642490', 'steakhouse' => '70247724', 'sushi' => '426769597', 'pub' => '1659573638', 'casual' => '1780938315', 'elegant' => '1785549098'];
 $dh = (array) ($s['demo_hero'] ?? []);
 foreach ($map as $t => $id) { $dh[$t] = $paths['fd-' . $id]; }
 $s['demo_hero'] = $dh;
