@@ -27,7 +27,6 @@ if ($q) {
     $s = $r->settings ?? [];
     $dh = (array) ($s['demo_hero'] ?? []); $dh['sushi'] = $q['jp-436772370']; $s['demo_hero'] = $dh;
     $dp = (array) ($s['demo_photos'] ?? []);
-    $dp['elegant'] = array_values(array_filter([$q['jp-xx'] ?? null]));
     $dp['sushi'] = array_values(array_filter([$q['jp-2018130295'] ?? null, $q['jp-1964000276'] ?? null, $q['jp-1568622424'] ?? null, $q['jp-2236038296'] ?? null, $q['jp-626400960'] ?? null, $q['jp-283921601'] ?? null, $q['jp-932434990'] ?? null, $q['jp-333671436'] ?? null]));
     $s['demo_photos'] = $dp;
     $s['site_photos'] = array_values(array_unique(array_merge((array) ($s['site_photos'] ?? []), array_values($q))));
