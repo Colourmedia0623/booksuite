@@ -757,6 +757,40 @@ p { margin: 0 0 1em; }
 .patio.pdark .sec.alt, .patio.pdark .quotes { background: var(--surface); }
 .patio.pdark .sf { background: #080808; border-color: #222; }
 .patio.pdark .btn.line { color: var(--ink); }
+/* Shop categories: a row of tiles, a small picture beside each name. */
+.shopcats-sec { padding: 0 !important; }
+.shopcats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.shopcats a { display: flex; align-items: center; gap: 14px; padding: 16px 18px; color: var(--ink); text-decoration: none; border-left: 1px solid var(--line); font-size: 17px; }
+.shopcats a:first-child { border-left: 0; }
+.shopcats a:hover { background: var(--surface); }
+.shopcats img, .shopcats i { width: 46px; height: 46px; object-fit: contain; background: var(--surface); flex-shrink: 0; }
+/* Maker's shop: white and quiet, a modern sans-serif, product tiles on soft grey, blue buttons. */
+.t-pottery h1, .t-pottery h2, .t-pottery h3 { font-family: var(--head); font-weight: 600; letter-spacing: -.01em; line-height: 1.12; }
+.t-pottery h2 { font-size: clamp(26px, 3vw, 38px); }
+.t-pottery .sec-head { text-align: left; max-width: none; margin-bottom: 26px; }
+.t-pottery .sec-head p { color: var(--muted); margin: 4px 0 0; }
+.t-pottery .btn { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; font-size: 14px; padding: 12px 22px; }
+.t-pottery .btn.line { background: #fff; color: var(--ink); border-color: #fff; }
+.t-pottery .sh { border-bottom: 1px solid var(--line); }
+.t-pottery .hero-photo { min-height: min(78vh, 680px); align-items: flex-end; }
+.t-pottery .hero-photo::after { background: rgba(0, 0, 0, .25); }
+.t-pottery .hero-photo .wrap > div { max-width: 620px; }
+.t-pottery .hero-photo h1 { font-size: clamp(40px, 5vw, 66px); color: #fff; }
+.t-pottery .hero-photo .kicker { display: none; }
+.t-pottery .hero-band { background: var(--surface); }
+.t-pottery.sub .hero-photo { min-height: 42vh; }
+.t-pottery .pr-grid { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 18px; }
+.t-pottery .pr-card { background: var(--surface); padding: 16px 16px 18px; text-align: left; gap: 2px; }
+.t-pottery .pr-card img, .t-pottery .pr-noimg { object-fit: contain; background: transparent; mix-blend-mode: multiply; }
+.t-pottery .pr-card b { font-family: var(--body); font-size: 15px; font-weight: 600; margin-top: 10px; }
+.t-pottery .pr-card span { color: var(--accent); font-weight: 600; font-size: 14px; }
+.t-pottery .pr-all { text-align: left; }
+.t-pottery .feature .split .pic { aspect-ratio: 4 / 5; }
+.t-pottery .strip { gap: 18px; } .t-pottery .strip img { aspect-ratio: 1; }
+.t-pottery .tk { background: var(--surface); border: 0; }
+.t-pottery .tk-price { font-family: var(--head); font-size: 34px; }
+.t-pottery .quotes { background: var(--surface); color: var(--ink); } .t-pottery .quotes::after { display: none; }
+.t-pottery .sf { background: #fff; color: var(--ink); border-top: 1px solid var(--line); }
 /* Conference & events: deep aubergine, pink and sky blue, bold serif headings with a block of colour behind the first
    letter, striped cards, rooms to hire, a schedule with a tab for each day, a countdown and ticket cards. */
 .t-summit { --blue: #46b6ee; --orange: #f08a4b; }
@@ -1814,6 +1848,19 @@ body.bp-open { overflow: hidden; }
         @else<p class="lead">{{ __('Nothing on just now. Check back soon.') }}</p>@endif
         <div class="btns"><a class="btn line" href="{{ route('public.events', $r) }}">{{ __('All events') }}</a></div>
       </div></section>
+      @break
+    @case('shopcats')
+      @php $scShop = $r->allows('shop') ? $r->shops()->where('visible', true)->orderBy('id')->first() : null;
+        $scSecs = $scShop ? app(\App\Services\Orders::class)->shop($r, $scShop)->flatMap(fn ($m) => $m->sections)->filter(fn ($x) => $x->items->isNotEmpty())->values() : collect();
+        $scUrl = $bookingUrl('shop') ?? ($scShop ? $bsUrl(route('public.shop', [$r, $scShop->slug])) : null); @endphp
+      @if ($scSecs->isNotEmpty() && $scUrl)
+      <section class="sec shopcats-sec" id="{{ $s['id'] }}"><div class="wrap">
+        @if ($s['heading'] !== '' || ($s['kicker'] ?? '') !== '')<div class="sec-head">{!! $kick($s) !!}@if ($s['heading'] !== '')<h2>{{ $s['heading'] }}</h2>@endif</div>@endif
+        <div class="shopcats">@foreach ($scSecs->take(6) as $sc)@php $scPic = $sc->items->first(fn ($i) => $i->photo); @endphp
+          <a href="{{ $scUrl }}?c={{ $sc->id }}">@if ($scPic)<img src="{{ $scPic->photoUrl() }}" alt="" loading="lazy">@else<i></i>@endif<span>{{ $sc->name }}</span></a>
+        @endforeach</div>
+      </div></section>
+      @elseif ($preview)<section class="sec"><div class="wrap"><div class="empty-sec">{{ __('Your shop’s collections show here.') }}</div></div></section>@endif
       @break
     @case('spaces')
       @php $sps = $r->functionSpaces()->where('active', true)->get(); $enq = $go('groups'); @endphp

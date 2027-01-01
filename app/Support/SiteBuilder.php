@@ -33,6 +33,7 @@ class SiteBuilder
         'pizzeria' => ['name' => 'Bistro & pizza', 'blurb' => 'Black with gold, centred capitals between little dots, big round dish photos', 'bg' => '#0c0c0c', 'surface' => '#151515', 'ink' => '#f3efe7', 'muted' => '#a59f96', 'accent' => '#d4a655', 'head' => 'cormorant', 'body' => 'worksans', 'radius' => 0, 'btn_radius' => 0, 'hero' => 'photo', 'header' => 'overlay', 'tall' => true, 'patio' => 'dots', 'caps' => true, 'dark' => true],
         'casual' => ['name' => 'Casual café', 'blurb' => 'Bright and friendly: a script welcome at the left, a booking card over the photo, orange buttons', 'bg' => '#ffffff', 'surface' => '#fbf6f1', 'ink' => '#1f1f1f', 'muted' => '#6a6560', 'accent' => '#dd5b0e', 'head' => 'cormorant', 'body' => 'worksans', 'radius' => 0, 'btn_radius' => 0, 'hero' => 'photo', 'header' => 'overlay', 'tall' => true, 'patio' => 'script', 'script' => true, 'hero_left' => true],
         'elegant' => ['name' => 'Elegant restaurant', 'blurb' => 'Ivory and gold, fine serif capitals between thin rules, quiet and formal', 'bg' => '#fbf9f5', 'surface' => '#f3efe7', 'ink' => '#23201c', 'muted' => '#77706a', 'accent' => '#a88a57', 'head' => 'cormorant', 'body' => 'worksans', 'radius' => 0, 'btn_radius' => 0, 'hero' => 'photo', 'header' => 'overlay', 'tall' => true, 'patio' => 'lines', 'caps' => true],
+        'pottery' => ['name' => 'Maker’s shop', 'blurb' => 'Clean and white: a photo welcome with the words at the left, a row of shop categories, products on soft grey tiles, and classes to book', 'bg' => '#ffffff', 'surface' => '#f3f2f0', 'ink' => '#1b1b1b', 'muted' => '#6d6b68', 'accent' => '#2f54c8', 'head' => 'jakarta', 'body' => 'jakarta', 'radius' => 0, 'btn_radius' => 4, 'hero' => 'photo'],
         'summit' => ['name' => 'Conference & events', 'blurb' => 'Deep aubergine with pink and sky blue, bold serif headings with a colour block, events, rooms to hire, a schedule, a countdown and tickets', 'bg' => '#1d1024', 'surface' => '#27162f', 'ink' => '#ffffff', 'muted' => '#c8bcd1', 'accent' => '#e04ad3', 'head' => 'playfair', 'body' => 'worksans', 'radius' => 0, 'btn_radius' => 0, 'hero' => 'photo', 'header' => 'overlay', 'tall' => true, 'dark' => true],
         'velvet' => ['name' => 'Velvet', 'blurb' => 'White and ivory with olive and gold, fine serif, an arched card of opening times over the welcome photo', 'bg' => '#ffffff', 'surface' => '#f6f3ec', 'ink' => '#1b1a17', 'muted' => '#6f6a61', 'accent' => '#9b8655', 'head' => 'didot', 'body' => 'worksans', 'radius' => 0, 'btn_radius' => 0, 'hero' => 'photo', 'header' => 'overlay', 'tall' => true, 'patio' => 'lines', 'edge' => 'arch', 'arm' => 1],
         'noir' => ['name' => 'Noir', 'blurb' => 'Dark and warm: the photo on one half, the welcome on the other, an arched olive card with your number', 'bg' => '#141412', 'surface' => '#1d1c19', 'ink' => '#f0ebe2', 'muted' => '#a59e92', 'accent' => '#bba26f', 'head' => 'didot', 'body' => 'worksans', 'radius' => 0, 'btn_radius' => 0, 'hero' => 'photo', 'header' => 'overlay', 'tall' => true, 'patio' => 'lines', 'dark' => true, 'edge' => 'arch', 'arm' => 2],
@@ -95,6 +96,7 @@ class SiteBuilder
         'schedule' => ['label' => 'Event schedule (a tab for each day)', 'fields' => ['kicker', 'heading', 'text'], 'icon' => 'calendar', 'needs' => 'events'],
         'countdown' => ['label' => 'Countdown to the next event', 'fields' => ['kicker', 'heading', 'photo'], 'icon' => 'clock', 'needs' => 'events'],
         'tickets' => ['label' => 'Tickets (a price card for each coming event)', 'fields' => ['kicker', 'heading', 'text', 'photo'], 'icon' => 'gift', 'needs' => 'events'],
+        'shopcats' => ['label' => 'Shop categories (a tile for each collection)', 'fields' => ['kicker', 'heading'], 'icon' => 'bag', 'needs' => 'shop'],
         'faq' => ['label' => 'Questions and answers', 'fields' => ['kicker', 'heading', 'text', 'items'], 'icon' => 'list'],
         'newsletter' => ['label' => 'Newsletter sign-up', 'fields' => ['kicker', 'heading', 'text'], 'icon' => 'mail'],
         'cta' => ['label' => 'Button banner', 'fields' => ['kicker', 'heading', 'text', 'label', 'link', 'photo', 'video'], 'icon' => 'flag'],
@@ -1003,6 +1005,66 @@ class SiteBuilder
         ];
     }
 
+    /** Maker's shop: the welcome, the shop's categories, popular products, classes, guests' words and the map. */
+    private static function makerLayout(Restaurant $r, array $pics, \Closure $sec): array
+    {
+        $all = self::summitPics($r, $pics);
+        $pic = fn (int $i) => $all ? $all[$i % count($all)] : '';
+        $hero = array_values(array_filter((array) $r->setting('hero_photos'), fn ($p) => in_array($p, $pics, true)));
+        $shop = self::has($r, 'shop');
+        $ev = self::has($r, 'events');
+        $out = [$sec('hero', ['kicker' => '', 'heading' => __('Handmade pottery for every day'), 'text' => __('Mugs, bowls, plates and pots, thrown and glazed by hand in our studio. Or come and make your own at a class.'), 'photo' => $hero[0] ?? $pic(0), 'photos' => [], 'video' => '', 'buttons' => array_values(array_filter([$shop ? 'shop' : null, $ev ? 'events' : null]))])];
+        if ($shop) {
+            $out[] = $sec('shopcats', ['kicker' => '', 'heading' => '']);
+            $out[] = $sec('products', ['kicker' => '', 'heading' => __('Popular this week'), 'text' => __('The pieces people are loving right now.'), 'count' => 8]);
+        }
+        $out[] = $sec('feature', ['kicker' => __('Pottery classes'), 'heading' => __('Get your hands in the clay'), 'text' => __("Try the wheel for an evening, or learn properly over six weeks. Everything is included: clay, tools, glazes and firing, and we post your pieces to you once they’re out of the kiln.\n\nGroups of up to eight, so there’s always someone on hand to help."), 'photo' => $pic(1), 'side' => 'left', 'label' => $ev ? self::label($r, 'events') : __('Get in touch'), 'link' => $ev ? 'events' : 'contact']);
+        if ($ev) {
+            $out[] = $sec('tickets', ['kicker' => '', 'heading' => __('Coming up in the studio'), 'text' => __('Book a place online. Gift vouchers work for classes too.'), 'photo' => '']);
+        }
+        $out[] = $sec('gallery', ['kicker' => '', 'heading' => __('From the studio'), 'photos' => array_slice(array_merge(array_slice($all, 2), $all), 0, 4), 'layout' => 'strip']);
+        $out[] = $sec('quotes', ['heading' => '', 'photo' => '', 'style' => 'rotate', 'items' => [
+            ['title' => __('Customer name (example)'), 'text' => __('Paste a few words a customer wrote about their order or their class.'), 'photo' => ''],
+            ['title' => __('Customer name (example)'), 'text' => __('Another customer’s words, with their permission.'), 'photo' => ''],
+        ]]);
+        if ($r->allows('vouchers')) {
+            $out[] = $sec('vouchers', ['kicker' => __('A present they’ll use every day'), 'heading' => __('Gift vouchers'), 'text' => __('For the shop or a class. Sent by email, or printed at home.'), 'style' => 'row']);
+        }
+        $out[] = $sec('newsletter', ['kicker' => __('Stay in touch'), 'heading' => __('New pieces and class dates by email'), 'text' => __('Now and then, never too often.')]);
+        $out[] = $sec('contact', ['heading' => __('Visit the studio'), 'text' => '', 'map' => true, 'photo' => '']);
+        return $out;
+    }
+
+    /** Maker's shop: a Classes page and an About page. */
+    public static function makerPages(Restaurant $r): array
+    {
+        $lib = array_column(self::library($r), 'path');
+        $all = self::summitPics($r, $lib);
+        $pic = fn (int $i) => $all ? $all[$i % count($all)] : '';
+        $sec = fn (string $type, array $extra = []) => ['id' => self::id(), 'type' => $type, 'on' => true] + $extra;
+        $banner = fn (string $h, string $t, string $photo) => $sec('hero', ['kicker' => '', 'heading' => $h, 'text' => $t, 'photo' => $photo, 'photos' => [], 'video' => '', 'buttons' => []]);
+        $pages = [];
+        if (self::has($r, 'events')) {
+            $pages[] = ['slug' => 'classes', 'title' => __('Classes'), 'nav' => true, 'sections' => [
+                $banner(__('Pottery classes'), __('For complete beginners and for the already hooked'), $pic(1)),
+                $sec('feature', ['kicker' => __('How it works'), 'heading' => __('Everything’s included'), 'text' => __("Clay, tools, aprons, glazes and two firings are all in the price. Wear clothes you don’t mind getting muddy.\n\nYour pieces dry for a week, then we fire and glaze them. Collect them from the studio, or we’ll post them to you."), 'photo' => $pic(2), 'side' => 'right', 'label' => '', 'link' => '']),
+                $sec('schedule', ['kicker' => '', 'heading' => __('Class timetable'), 'text' => __('Choose a day to see the classes.')]),
+                $sec('tickets', ['kicker' => '', 'heading' => __('Book a place'), 'text' => __('Groups of up to eight. Gift vouchers work for classes too.'), 'photo' => $pic(3)]),
+                $sec('faq', ['kicker' => '', 'heading' => __('Questions'), 'text' => '', 'items' => [
+                    ['title' => __('I’ve never done this before. Is that all right?'), 'text' => __('Most people haven’t. The taster and beginners’ classes start from nothing.')],
+                    ['title' => __('How old do you need to be?'), 'text' => __('Sixteen for adult classes. Kids’ clay club is for ages 7 to 12.')],
+                    ['title' => __('Can I book the studio for a party?'), 'text' => __('Yes: birthdays, hen parties and team days for up to twelve. Send us a message with your date.')],
+                ]]),
+            ]];
+        }
+        $pages[] = ['slug' => 'about', 'title' => __('About'), 'nav' => true, 'sections' => [
+            $banner(__('About the studio'), __('Made by hand, a few at a time'), $pic(4)),
+            $sec('feature', ['kicker' => __('Our story'), 'heading' => __('Clay, a wheel and a kiln'), 'text' => __("Tell customers how the studio started, who makes the pieces and what you love about working with clay.\n\nA few honest lines are better than many."), 'photo' => $pic(5), 'side' => 'left', 'label' => self::has($r, 'shop') ? __('Shop the collection') : '', 'link' => self::has($r, 'shop') ? 'shop' : '']),
+            $sec('contact', ['heading' => __('Visit the studio'), 'text' => __('The shop is open when we are. Classes run in the studio at the back.'), 'map' => true, 'photo' => '']),
+        ]];
+        return $pages;
+    }
+
     /** Conference & events: photos from the template demo first, then the rest. */
     private static function summitPics(Restaurant $r, array $pics): array
     {
@@ -1166,6 +1228,10 @@ class SiteBuilder
         // Wellness: a beauty or spa business (appointments, no rooms to stay in).
         if ($template === 'wellness' && ! self::has($r, 'stays') && self::has($r, 'leisure')) {
             return self::wellnessLayout($r, $pics, $sec);
+        }
+        // Maker's shop: a shop of handmade things, with classes (events) to book.
+        if ($template === 'pottery') {
+            return self::makerLayout($r, $pics, $sec);
         }
         // Conference & events: an events venue, conference centre or any business with events or function rooms.
         if ($template === 'summit') {
@@ -1792,6 +1858,10 @@ class SiteBuilder
     {
         if ($key === 'spa' && self::salonOnly($r)) {
             return __('Book an appointment');
+        }
+        // A venue can name its events button itself (a pottery studio's classes: "Book a class").
+        if ($key === 'events' && trim((string) $r->setting('events_label')) !== '') {
+            return mb_substr(trim((string) $r->setting('events_label')), 0, 30);
         }
         if ($key === 'account') {
             return __('Your account');

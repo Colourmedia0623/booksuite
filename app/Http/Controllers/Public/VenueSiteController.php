@@ -152,11 +152,11 @@ class VenueSiteController extends Controller
 
     /** Demo businesses that show off each template, best fit first. */
     /** Demo businesses found by their address (made after the others). */
-    public const DEMO_SLUGS = ['salon' => 'wren-rose-hair', 'home' => 'hollin-farmhouse', 'wellness' => 'still-water-beauty', 'takeaway' => 'stokehold-pizza', 'bakery' => 'larkrise-bakery', 'patisserie' => 'sable-rose-patisserie', 'teahouse' => 'sable-rose-patisserie', 'seafood' => 'harbour-kitchen', 'steakhouse' => 'ironbark-grill', 'sushi' => 'kumo-japanese', 'bistro' => 'maison-rouge', 'elegant' => 'copper-pan', 'grand' => 'copper-pan', 'classic' => 'copper-pan', 'patiofine' => 'copper-pan', 'brasserie' => 'copper-pan', 'patio' => 'copper-pan', 'pub' => 'lantern-inn', 'casual' => 'lantern-inn', 'velvet' => 'copper-pan', 'noir' => 'ironbark-grill', 'archway' => 'maison-rouge', 'gallery' => 'harbour-kitchen', 'summit' => 'foundry-hall'];
+    public const DEMO_SLUGS = ['salon' => 'wren-rose-hair', 'home' => 'hollin-farmhouse', 'wellness' => 'still-water-beauty', 'takeaway' => 'stokehold-pizza', 'bakery' => 'larkrise-bakery', 'patisserie' => 'sable-rose-patisserie', 'teahouse' => 'sable-rose-patisserie', 'seafood' => 'harbour-kitchen', 'steakhouse' => 'ironbark-grill', 'sushi' => 'kumo-japanese', 'bistro' => 'maison-rouge', 'elegant' => 'copper-pan', 'grand' => 'copper-pan', 'classic' => 'copper-pan', 'patiofine' => 'copper-pan', 'brasserie' => 'copper-pan', 'patio' => 'copper-pan', 'pub' => 'lantern-inn', 'casual' => 'lantern-inn', 'velvet' => 'copper-pan', 'noir' => 'ironbark-grill', 'archway' => 'maison-rouge', 'gallery' => 'harbour-kitchen', 'summit' => 'foundry-hall', 'pottery' => 'kiln-clay'];
 
     public const DEMO_VENUES = [
         'fresh' => [17, 8, 16], 'bistro' => [17, 8, 16], 'night' => [17, 8, 16],
-        'studio' => [17, 8, 16], 'atelier' => [17, 8, 16], 'suite' => [8, 16, 17], 'country' => [8, 16, 17], 'brasserie' => [17, 8, 57], 'grand' => [57, 17, 8], 'classic' => [17, 57, 8], 'patio' => [17, 8, 57], 'patiofine' => [17, 8, 57], 'seafood' => [17, 8, 57], 'steakhouse' => [17, 8, 57], 'teahouse' => [62, 17, 8], 'sushi' => [17, 8, 57], 'patisserie' => [62, 17, 8], 'pub' => [17, 8, 57], 'coffee' => [62, 17, 8], 'pizzeria' => [61, 17, 8], 'casual' => [17, 8, 57], 'elegant' => [17, 8, 57], 'velvet' => [17, 8, 57], 'noir' => [17, 8, 57], 'archway' => [17, 8, 57], 'gallery' => [17, 8, 57], 'summit' => [8, 17, 16], 'bold' => [16, 17, 8], 'salon' => [8, 17, 16], 'cottage' => [16, 8], 'home' => [16], 'wellness' => [58], 'takeaway' => [17], 'bakery' => [17],
+        'studio' => [17, 8, 16], 'atelier' => [17, 8, 16], 'suite' => [8, 16, 17], 'country' => [8, 16, 17], 'brasserie' => [17, 8, 57], 'grand' => [57, 17, 8], 'classic' => [17, 57, 8], 'patio' => [17, 8, 57], 'patiofine' => [17, 8, 57], 'seafood' => [17, 8, 57], 'steakhouse' => [17, 8, 57], 'teahouse' => [62, 17, 8], 'sushi' => [17, 8, 57], 'patisserie' => [62, 17, 8], 'pub' => [17, 8, 57], 'coffee' => [62, 17, 8], 'pizzeria' => [61, 17, 8], 'casual' => [17, 8, 57], 'elegant' => [17, 8, 57], 'velvet' => [17, 8, 57], 'noir' => [17, 8, 57], 'archway' => [17, 8, 57], 'gallery' => [17, 8, 57], 'summit' => [8, 17, 16], 'pottery' => [62, 17, 8], 'bold' => [16, 17, 8], 'salon' => [8, 17, 16], 'cottage' => [16, 8], 'home' => [16], 'wellness' => [58], 'takeaway' => [17], 'bakery' => [17],
     ];
 
     /** The demo business for a template: the first on its list with enough photos already in BookSuite to show it off. */
@@ -317,6 +317,14 @@ class VenueSiteController extends Controller
             $at = collect($site['pages'])->search(fn ($p) => ($p['link'] ?? '') === 'packages');
             array_splice($site['pages'], $at === false ? count($site['pages']) - 1 : $at + 1, 0, [$evp]);
             array_splice($site['pages'], 1, 0, [$disc]);
+        }
+        // Maker's shop: Classes after the shop, About before Contact.
+        if ($template === 'pottery') {
+            [$first, $last] = array_pad(SiteBuilder::makerPages($r), 2, null);
+            $mp = array_values(array_filter([$first, $last]));
+            $about = array_pop($mp);
+            $at = collect($site['pages'])->search(fn ($p) => ($p['link'] ?? '') === 'contact');
+            array_splice($site['pages'], $at === false ? count($site['pages']) : $at, 0, array_merge($mp, [$about]));
         }
         // Conference & events: About after the home page; Spaces, Schedule and Gallery before Contact.
         if ($template === 'summit') {
