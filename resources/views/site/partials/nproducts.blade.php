@@ -1,10 +1,10 @@
 {{--
   Products from the venue's shop on its website (Shop module): a grid of products with a photo, name and price.
-  Each opens the product on the site's own shop page.
+  Each opens the product on the site's own shop page. Products with a photo come first.
 --}}
 @php
   $prShop = $r->allows('shop') ? $r->shops()->where('visible', true)->orderBy('id')->first() : null;
-  $prItems = $prShop ? app(\App\Services\Orders::class)->shop($r, $prShop)->flatMap(fn ($m) => $m->sections)->flatMap(fn ($sec) => $sec->items)->filter(fn ($i) => $i->available)->unique('id')->take((int) ($limit ?? 8))->values() : collect();
+  $prItems = $prShop ? app(\App\Services\Orders::class)->shop($r, $prShop)->flatMap(fn ($m) => $m->sections)->flatMap(fn ($sec) => $sec->items)->filter(fn ($i) => $i->available)->unique('id')->sortByDesc(fn ($i) => (bool) $i->photo)->take((int) ($limit ?? 8))->values() : collect();
   $prAll = $bookingUrl('shop') ?? ($prShop ? $bsUrl(route('public.shop', [$r, $prShop->slug])) : null);
 @endphp
 @if ($prItems->isEmpty())

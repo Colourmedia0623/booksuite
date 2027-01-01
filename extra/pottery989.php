@@ -41,7 +41,7 @@ $psec = $pm->sections()->first() ?? $pm->sections()->create(['name' => 'Products
 $sw = 'Stoneware, food safe and dishwasher safe. Each one is made by hand, so no two are quite the same.';
 $cols = [
     'Mugs' => [
-        ['Everyday mug, speckled white', 'Our most-loved shape: holds a proper cup of tea. ' . $sw, 2400],
+        ['Speckled stoneware mug', 'Our most-loved shape: a cream glaze flecked with iron, with the bare clay showing at the foot. Holds a proper cup of tea. ' . $sw, 2400],
         ['Terracotta mug', 'Glazed inside, with the red clay left bare on the outside. ' . $sw, 2600],
         ['Tall latte mug', 'A tall, narrow mug for milky coffee. ' . $sw, 2800],
         ['Espresso cup and saucer', 'Small and sturdy, in a soft grey glaze. ' . $sw, 2200],
@@ -55,18 +55,18 @@ $cols = [
     'Pots' => [
         ['Striped planter', 'Black and white stripes, with a drainage hole. 12cm across.', 3800],
         ['Ridged planter', 'A soft, stacked shape in matt grey. 10cm across.', 1800],
-        ['Terracotta pot on a foot', 'Raw terracotta on a small foot. 14cm across.', 3600],
+        ['Terracotta planter', 'Thrown in raw red clay, with a gentle waist and a drainage hole. 14cm across.', 3600],
         ['Small succulent pot', 'For one little plant on a windowsill. 7cm across.', 1400],
         ['Hanging planter', 'With a jute cord to hang it by. 15cm across.', 3400],
         ['Tall floor planter', 'For a big plant in a corner. 30cm tall.', 6800],
         ['Speckled pot with saucer', 'A speckled oatmeal glaze, with its own saucer. 12cm across.', 2900],
         ['Herb pots, set of three', 'Three small pots for the kitchen windowsill.', 4000],
         ['Bud vase', 'For a single stem. 12cm tall.', 1800],
-        ['Rounded vase', 'A full, round vase in a milky glaze. 20cm tall.', 4500],
+        ['Ivory sculptural vase', 'A twisting, hand-shaped vase in a matt ivory glaze. 22cm tall.', 4800],
     ],
     'Plates' => [
         ['Side plate, 21cm', 'For toast, cake or a starter. ' . $sw, 2400],
-        ['Dinner plate, 27cm', 'A wide rim and a deep well. ' . $sw, 3200],
+        ['Cream dinner plate, 27cm', 'A soft cream glaze with flecks of iron and a gently raised rim. ' . $sw, 3200],
         ['Rimmed plate, olive glaze', 'A raised rim in a soft olive green. ' . $sw, 3400],
         ['Serving platter, rust', 'A big round platter in a warm rust glaze. 34cm. ' . $sw, 5800],
         ['Pasta plate', 'Shallow and wide, for pasta and risotto. ' . $sw, 3000],
@@ -78,7 +78,7 @@ $cols = [
     ],
     'Decor' => [
         ['Trinket dish', 'For rings, keys and the things that gather by the door.', 1200],
-        ['Incense holder', 'A long tray to catch the ash.', 1800],
+        ['Charcoal incense holder', 'A long, pebble-shaped tray in matt charcoal to catch the ash.', 1800],
         ['Pendant light shade', 'A ceramic shade for a single bulb, with a braided cable.', 14000],
         ['Napkin holder', 'A low, square holder for paper napkins.', 2800],
         ['Wall tiles, set of three', 'Hand-pressed tiles with cord to hang them by.', 4800],
@@ -94,7 +94,7 @@ $cols = [
         ['Speckled fruit bowl', 'A wide bowl in a warm speckled glaze. ' . $sw, 4500],
         ['Noodle bowl', 'Deep enough for ramen and a lot of broth. ' . $sw, 2800],
         ['Dip bowls, set of four', 'Little bowls for dips, olives and sauces. ' . $sw, 3600],
-        ['Salad bowl', 'Wide and shallow, in a pale glaze. ' . $sw, 4800],
+        ['Sage serving bowl', 'Wide and shallow, with a wavy rim and a speckled sage-green glaze. ' . $sw, 4800],
         ['Sunset glaze bowl', 'A glaze that runs from amber to deep blue. ' . $sw, 3200],
         ['Nesting bowls, set of three', 'Three sizes that sit inside each other. ' . $sw, 5200],
     ],
