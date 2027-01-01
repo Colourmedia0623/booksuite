@@ -43,6 +43,32 @@ $demos = [
             ['Mussels in white wine', 'Garlic, butter and chilli, with garlic bread.', 1100, []],
             ['Salt and chilli squid', 'With a dill yoghurt dip.', 1000, []],
         ],
+        'Bruschetta' => [
+            ['Smoked salmon and caviar', 'Smoked salmon, cream cheese, dill and a spoon of caviar.', 1200, [], 'br-01'],
+            ['Fillet steak and truffle', 'Seared beef fillet, rocket, truffle oil and shaved truffle.', 1400, [], 'br-02'],
+            ['Manchego and jamón', 'Manchego, cured ham, quince paste and olive oil.', 1100, [], 'br-03'],
+            ['Wild mushrooms', 'Garlic mushrooms with thyme and a truffle glaze.', 900, ['vegetarian'], 'br-04'],
+            ['Avocado and charred octopus', 'Crushed avocado, grilled octopus, smoked paprika and lime.', 1300, [], 'br-05'],
+            ['Goat’s cheese and fig', 'Goat’s cheese, fig jam, honeycomb and pistachio.', 950, ['vegetarian'], 'br-06'],
+            ['Garlic prawn', 'Prawns with garlic, lemon, parsley and chilli.', 1100, [], 'br-07'],
+            ['Burrata and pomegranate', 'Burrata, pomegranate, basil and balsamic pearls.', 1050, ['vegetarian'], 'br-08'],
+            ['Tomato confit', 'Slow-roasted tomatoes, garlic, thyme and olive oil.', 800, ['vegan'], 'br-09'],
+            ['Burrata and cherry tomato', 'Burrata, cherry tomatoes, basil and truffle oil.', 1050, ['vegetarian'], 'br-10'],
+            ['Salmon and avocado rose', 'Smoked salmon, cream cheese, dill and an avocado rose.', 1150, [], 'br-11'],
+            ['Honey peach and ricotta', 'Whipped ricotta, honey-glazed peach, almonds and mint.', 900, ['vegetarian'], 'br-12'],
+            ['Garlic butter prawns', 'Prawns in garlic butter with herbs and lemon zest.', 1100, [], 'br-13'],
+            ['Beetroot and feta', 'Roasted beetroot, feta, micro herbs and olive oil.', 850, ['vegetarian'], 'br-14'],
+            ['Pesto and mozzarella', 'Mozzarella, basil pesto and cherry tomatoes.', 850, ['vegetarian'], 'br-15'],
+            ['Creamy mushroom and thyme', 'Mushrooms in cream with thyme, garlic and black pepper.', 850, ['vegetarian'], 'br-16'],
+            ['Mediterranean olive', 'Olives, feta, sun-dried tomato and oregano.', 800, ['vegetarian'], 'br-17'],
+            ['Spiced chicken melt', 'Spiced chicken under melted cheese with fresh herbs.', 1000, [], 'br-18'],
+            ['Fig, walnut and brie', 'Brie, fresh fig, walnuts and a honey drizzle.', 950, ['vegetarian'], 'br-19'],
+            ['Roasted pepper and pine nut', 'Roasted peppers, pine nuts, garlic and basil.', 800, ['vegan'], 'br-20'],
+            ['Avocado and soft egg', 'Crushed avocado, a soft egg, chilli flakes and herbs.', 900, ['vegetarian'], 'br-21'],
+            ['Strawberry and burrata', 'Fresh strawberries, burrata, basil and balsamic.', 1000, ['vegetarian'], 'br-22'],
+            ['Lemon and artichoke', 'Artichoke, lemon zest, herbs and parmesan.', 850, ['vegetarian'], 'br-23'],
+            ['Dates and almond', 'Cream cheese, dates, almonds, honey and cinnamon.', 850, ['vegetarian'], 'br-24'],
+        ],
         'Salads' => [
             ['Cobb salad', 'Leaves, tomato, cucumber, avocado, bacon, egg, blue cheese and grilled chicken. Half £10.', 1400, []],
             ['Greek salad', 'Olives, feta, tomato, cucumber, red onion and pitta. Half £8.', 1100, $v],
@@ -143,9 +169,11 @@ foreach ($demos as $slug => $d) {
     $so = 0;
     foreach ($d['menu'] as $sname => $items) {
         $sec = $m->sections()->create(['name' => $sname, 'sort' => $so++]);
-        foreach ($items as $i => [$n, $desc, $pence, $diet]) {
+        foreach ($items as $i => $row) {
+            [$n, $desc, $pence, $diet] = $row; $pic = $row[4] ?? null; $photo = null;
+            if ($pic && is_file(__DIR__ . "/br/{$pic}.jpg")) { $photo = "site/{$r->id}/{$pic}.jpg"; $disk->put($photo, file_get_contents(__DIR__ . "/br/{$pic}.jpg")); }
             $it = new MenuItem(); $it->restaurant_id = $r->id;
-            $it->forceFill(['menu_section_id' => $sec->id, 'name' => $n, 'description' => $desc, 'price_pence' => $pence, 'dietary' => $diet, 'photo' => null, 'available' => true, 'on_menu_page' => true, 'takeaway' => false, 'sort' => $i, 'kind' => 'dish'])->save();
+            $it->forceFill(['menu_section_id' => $sec->id, 'name' => $n, 'description' => $desc, 'price_pence' => $pence, 'dietary' => $diet, 'photo' => $photo, 'available' => true, 'on_menu_page' => true, 'takeaway' => false, 'sort' => $i, 'kind' => 'dish'])->save();
         }
     }
     echo "{$r->id} {$slug}: " . count($all) . " photos, " . MenuItem::where('restaurant_id', $r->id)->where('kind', 'dish')->count() . " dishes\n";
