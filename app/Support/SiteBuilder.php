@@ -1584,7 +1584,13 @@ class SiteBuilder
         }
         if ($step) {
             $pvName = $step['type'] === 'productview' ? \App\Models\MenuItem::where('restaurant_id', $r->id)->where('kind', 'product')->whereKey((int) request('item'))->value('name') : null;
-            return ['slug' => $slug, 'title' => $pvName ?: self::label($r, $key), 'nav' => false, 'booking' => $key, 'step' => true, 'sections' => [['id' => 's' . substr(md5($slug), 0, 8), 'on' => true] + $step]];
+            $stepSecs = [['id' => 's' . substr(md5($slug), 0, 8), 'on' => true] + $step];
+            // Pâtisserie: the account opens with a photo banner too, like every other page.
+            if (($site['template'] ?? '') === 'patisserie' && $key === 'account' && ($pp = self::summitPics($r, array_column(self::library($r), 'path')))) {
+                $stepSecs[0]['heading'] = '';
+                array_unshift($stepSecs, ['id' => 's' . substr(md5($slug . 'b'), 0, 8), 'on' => true, 'type' => 'hero', 'kicker' => '', 'heading' => __('Your account'), 'text' => __('Your bookings, orders, addresses and details'), 'photo' => $pp[10 % count($pp)], 'photos' => [], 'video' => '', 'buttons' => []]);
+            }
+            return ['slug' => $slug, 'title' => $pvName ?: self::label($r, $key), 'nav' => false, 'booking' => $key, 'step' => true, 'sections' => $stepSecs];
         }
         $s = match ($key) {
             'contact' => [
