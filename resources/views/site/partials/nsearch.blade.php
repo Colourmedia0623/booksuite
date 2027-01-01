@@ -1,5 +1,5 @@
 {{--
-  Site search (in the header, beside the heart): the magnifier opens a panel the full width of the header with a search
+  Site search (in the header beside the heart, on sites with a shop): the magnifier opens a panel the full width of the header with a search
   box. Results show as you type: products (photo, price), classes and events (the next date), and the site's pages.
   Enter searches the shop (?q=). Everything to search is listed here, so it's instant and needs nothing from the server.
   Needs $r, $bookingUrl, $navPages, $pageHref.
@@ -42,7 +42,7 @@
 .hb-search { background: none; border: 0; color: inherit; padding: 8px; cursor: pointer; display: inline-flex; border-radius: 999px; }
 .hb-search:hover, .hb-search[aria-expanded="true"] { background: var(--line); }
 .hb-search svg, .sx-form > svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; }
-.sx { position: absolute; left: 0; right: 0; top: 100%; z-index: 40; background: var(--bg); color: var(--ink); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); box-shadow: 0 18px 40px rgba(0, 0, 0, .12); }
+.sx { position: fixed; left: 0; right: 0; top: 70px; z-index: 60; background: var(--bg); color: var(--ink); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); box-shadow: 0 18px 40px rgba(0, 0, 0, .12); }
 .sx[hidden] { display: none; }
 .sx-in { width: min(1100px, 100% - 40px); margin: 0 auto; padding: 22px 0 26px; }
 .sx-form { display: flex; align-items: center; gap: 12px; border-bottom: 2px solid var(--ink); padding-bottom: 10px; }
@@ -62,7 +62,7 @@
 .sx-pages a:hover { border-color: var(--ink); }
 .sx-none { color: var(--muted); }
 .sx-all { display: inline-block; margin-top: 14px; font-weight: 600; color: var(--accent); }
-@media (max-width: 760px) { .sx { position: fixed; top: 64px; } .sx-res { max-height: 70vh; } }
+@media (max-width: 760px) { .sx-res { max-height: 70vh; } }
 </style>
 <script>
 (function () {
@@ -72,7 +72,12 @@
   var shop = @json($sxShopUrl);
   var words = { p: @json(__('Products')), e: @json(__('Classes and events')), g: @json(__('Pages')), none: @json(__('Nothing found. Try another word.')), all: @json(__('See all results in the shop')) };
   var esc = function (s) { return String(s || '').replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
-  function show(on) { box.hidden = !on; open.setAttribute('aria-expanded', on ? 'true' : 'false'); if (on) { setTimeout(function () { q.focus(); }, 10); draw(); } }
+  // Full width, just under the header, whatever the template's header is inside.
+  var head = open.closest('header') || document.querySelector('header');
+  function place() { if (head) box.style.top = Math.max(0, head.getBoundingClientRect().bottom) + 'px'; }
+  window.addEventListener('scroll', function () { if (!box.hidden) place(); }, { passive: true });
+  window.addEventListener('resize', function () { if (!box.hidden) place(); });
+  function show(on) { if (on) place(); box.hidden = !on; open.setAttribute('aria-expanded', on ? 'true' : 'false'); if (on) { setTimeout(function () { q.focus(); }, 10); draw(); } }
   function hl(t, terms) { var out = esc(t); terms.forEach(function (w) { if (w) out = out.replace(new RegExp('(' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'ig'), '<mark>$1</mark>'); }); return out; }
   function draw() {
     var v = q.value.trim().toLowerCase(), terms = v.split(/\s+/).filter(Boolean);

@@ -47,7 +47,7 @@
 @endphp
 @if ($hbShow || $hbAcc)
 <div class="hb">
-  @if (! $preview && ((\App\Support\SiteBuilder::has($r, 'shop') && $bookingUrl('shop')) || $r->allows('events')))@include('site.partials.nsearch')@endif
+  @if (! $preview && \App\Support\SiteBuilder::has($r, 'shop') && $bookingUrl('shop'))@include('site.partials.nsearch')@endif
   @if (\App\Support\SiteBuilder::has($r, 'shop') && $bookingUrl('shop') && ! $preview)<a class="hb-fav" href="{{ $bookingUrl('shop') }}?fav=1" aria-label="{{ __('Your favourites') }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z"/></svg><b class="hb-n" data-shopfavn hidden>0</b></a>@endif
   @if ($hbShow)
   <details class="hb-drop hb-cart" data-hbcart data-key="bs-site-cart-{{ $r->id }}" data-sym="{{ $hbSym }}" data-n="{{ $hbN }}" data-sum="{{ $hbSum }}">
