@@ -62,7 +62,7 @@ foreach ([1, 2, 3, 4, 5, 6, 7] as $d) { $hours[$d] = [['from' => '09:00', 'until
 $s = $r->settings ?? [];
 $s = array_merge($s, ['tables_off' => false, 'vouchers_on' => true, 'ordering_on' => true, 'collection_on' => true, 'delivery_on' => false, 'order_pay' => 'later', 'collection_lead' => 60,
     'order_times' => 'own', 'order_interval' => 15, 'order_hours' => $hours, 'order_layout' => 'modern']);
-$s['hero_photos'] = array_values(array_filter([$p['688068113'] ?? null, $p['42186402'] ?? null, $p['217439689'] ?? null]));
+$s['hero_photos'] = array_values(array_filter([$p['126176063'] ?? null, $p['688068113'] ?? null, $p['42186402'] ?? null]));
 $s['site_photos'] = array_values($p);
 $s['photo'] = $p['293640457'] ?? ($s['photo'] ?? null);
 $r->settings = $s;
@@ -295,3 +295,7 @@ else { DB::table('shops')->insert(['restaurant_id' => $r->id, 'name' => 'Shop', 
 $r->refresh();
 echo "patisserie demo: business {$r->id} {$r->slug}; tables " . DB::table('tables')->where('restaurant_id', $r->id)->count() . '; dishes ' . MenuItem::where('restaurant_id', $r->id)->where('kind', 'dish')->count()
     . '; products ' . MenuItem::where('restaurant_id', $r->id)->where('kind', 'product')->count() . '; shop ' . (App\Support\SiteBuilder::has($r, 'shop') ? 'yes' : 'no') . '; books tables ' . ($r->takesTables() ? 'yes' : 'no') . "\n";
+
+// Larkrise's café menu can be ordered for collection too, so its "Order online" page isn't empty.
+$lark = Restaurant::where('slug', 'larkrise-bakery')->first();
+if ($lark) { echo 'larkrise dishes for collection: ' . MenuItem::where('restaurant_id', $lark->id)->where('kind', 'dish')->update(['takeaway' => true]) . "\n"; }
