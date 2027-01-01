@@ -709,8 +709,7 @@ p { margin: 0 0 1em; }
 .patio .sh.over .btn { background: transparent; color: #fff; border: 1px solid rgba(255, 255, 255, .8); }
 .patio .sh.over .sh-brand { letter-spacing: .06em; font-family: var(--head); text-transform: none; font-size: 26px; font-style: italic; }
 .patio .sh:not(.over) { background: var(--bg); }
-.patio .sh-strip { background: transparent; position: absolute; left: 0; right: 0; top: 0; z-index: 21; text-transform: none; letter-spacing: .02em; border-bottom: 1px solid rgba(255, 255, 255, .15); }
-.patio .sh-strip + .sh.over { top: 38px; }
+.patio .sh-strip { background: #111; text-transform: none; letter-spacing: .02em; }
 /* The welcome: full screen, centred (Casual: at the left, in script). */
 .patio .hero-photo { min-height: 100vh; align-items: center; justify-content: center; text-align: center; }
 .patio .hero-photo .wrap { padding: 150px 0 110px; }
