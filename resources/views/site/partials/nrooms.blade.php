@@ -149,7 +149,11 @@
 @endif
 @if ($rmArr)<p class="nr-for">{{ __(':v1 to :v2 · :v3', ['v1' => $rmArr->translatedFormat('D j M'), 'v2' => $rmArr->addDays($rmNights)->translatedFormat('D j M Y'), 'v3' => ($rmAdults + $rmKids) . ' ' . (($rmAdults + $rmKids) === 1 ? __('guest') : __('guests'))]) }}</p>@endif
 @endunless
-@php $rmCottage = in_array($site['template'] ?? '', ['cottage', 'home'], true); @endphp
+@php
+  // Every template lists its places the same way: the photo, the name with guests and price at the right, the words,
+  // then a line with the amenity icons and "Check availability". (It was the Cottage and Holiday home only.)
+  $rmCottage = true;
+@endphp
 <div class="nr-map" data-nrmap hidden><div class="nr-mapbox" data-nrmapbox style="--brand: var(--accent)" role="img" aria-label="{{ __('Map of the places to stay') }}"></div><p class="nr-mapnote" data-nrmapnote hidden></p></div>
 <div @class(['nr-grid', 'nr-grid-cot' => $rmCottage]) @if (($rmMonth || $rmDeals) && ! $rmStarts) data-empty @endif>
   @foreach ($rmCards as $t)
@@ -271,8 +275,8 @@
 .nr-cap i { font-style: normal; margin: 0 5px; opacity: .6; }
 .nr-cot > p { font-size: 15.5px; }
 .nr-line { margin-top: auto; padding-top: 16px; border-top: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.nr-ics { display: flex; gap: 14px; color: var(--muted); }
-.nr-ics .ico { stroke-width: 1.2; display: block; }
+.nr-ics { display: flex; gap: 16px; color: var(--ink); }
+.nr-ics .ico { stroke-width: 1.25; display: block; width: 28px; height: 28px; }
 .nr-go { font-size: 14px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; text-decoration: none; white-space: nowrap; }
 .nr-go span { font-size: 18px; margin-left: 6px; transition: margin .2s; }
 .nr-go:hover span { margin-left: 10px; }
