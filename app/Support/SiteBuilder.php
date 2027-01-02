@@ -466,7 +466,7 @@ class SiteBuilder
         }
         $out = array_merge($out, array_filter([
             $tiles ? $sec('tiles', ['kicker' => __('Browse'), 'heading' => __('Find your kind of stay'), 'items' => array_slice($tiles, 0, 12)]) : null,
-            count($dest) > 1 ? $sec('collections', ['heading' => __('Popular collections'), 'text' => __('From cottages by the lakes to hideaways high in the fells: our places to stay, gathered by where they are. Choose one to see them all.'), 'items' => array_map(fn ($d) => ['icon' => '', 'title' => $d['title'], 'text' => '', 'photo' => $d['collphoto'], 'link' => '', 'filter' => 'a:' . $d['title']], $dest)]) : null,
+            count($dest) > 1 ? $sec('collections', ['heading' => __('Popular collections'), 'text' => __('From cottages by the lakes to hideaways high in the fells: our places to stay, gathered by where they are. Choose one to see them all.'), 'items' => array_map(fn ($d) => ['icon' => '', 'title' => $d['title'], 'text' => '', 'photo' => $d['collphoto'], 'link' => '', 'filter' => 'a:' . $d['title']], array_map(fn ($d, $i) => $land ? ['collphoto' => $land[($i + 2) % count($land)]] + $d : $d, $dest, array_keys($dest)))]) : null,
         ]));
         $out = array_merge($out, [
             $sec('features', ['kicker' => __('Explore'), 'heading' => __('Days out from the door, and plenty to do when you get back'), 'items' => [
