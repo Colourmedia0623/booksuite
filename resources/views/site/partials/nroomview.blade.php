@@ -28,7 +28,7 @@
   <div class="rv-cols">
     <div class="rv-info">
       <h2>{{ $rvType->name }}</h2>
-      <p class="nr-meta">{{ __('Sleeps :v1', ['v1' => $rvType->sleeps]) }}@if ($rvType->size_m2) · {{ $rvType->size_m2 }} m²@endif@if ($rvType->bedrooms) · {{ $rvType->bedrooms }} {{ (int) $rvType->bedrooms === 1 ? __('bedroom') : __('bedrooms') }}@endif @if ($rvType->bathrooms) · {{ $rvType->bathrooms }} {{ (int) $rvType->bathrooms === 1 ? __('bathroom') : __('bathrooms') }}@endif @if ($rvType->dogsSomewhere()) · {{ __('Dogs welcome') }}@endif</p>
+      <p class="nr-meta">{{ __('Sleeps :v1', ['v1' => $rvType->sleeps]) }}@if ($rvType->size_m2) · {{ $rvType->size_m2 }} m² @endif@if ($rvType->bedrooms) · {{ $rvType->bedrooms }} {{ (int) $rvType->bedrooms === 1 ? __('bedroom') : __('bedrooms') }}@endif @if ($rvType->bathrooms) · {{ $rvType->bathrooms }} {{ (int) $rvType->bathrooms === 1 ? __('bathroom') : __('bathrooms') }}@endif @if ($rvType->dogsSomewhere()) · {{ __('Dogs welcome') }}@endif</p>
       <p class="rv-from">{{ __('From') }} <b>{{ \App\Models\Booking::money($rvFrom) }}</b> {{ __('a night') }}</p>
       @if ($rvType->description){!! collect(preg_split("/\n\s*\n/", trim((string) $rvType->description)))->filter()->map(fn ($x) => '<p>' . nl2br(e(trim($x))) . '</p>')->implode('') !!}@endif
       @if ($rvType->highlights)<ul class="rv-hl">@foreach ((array) $rvType->highlights as $h)<li>{{ $h }}</li>@endforeach</ul>@endif
