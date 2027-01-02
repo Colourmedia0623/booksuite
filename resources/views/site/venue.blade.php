@@ -1509,6 +1509,13 @@ p { margin: 0 0 1em; }
 .fm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); column-gap: 44px; }
 .fm-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px; padding: 18px 0; border-bottom: 1px solid var(--line); align-items: start; }
 .fm-item img { width: 72px; height: 72px; object-fit: cover; border-radius: min(var(--r), 8px); }
+.lbx { border: 0; padding: 0; background: transparent; max-width: none; max-height: none; width: 100vw; height: 100vh; overflow: hidden; }
+.lbx::backdrop { background: rgba(0,0,0,.9); }
+.lbx img { position: absolute; inset: 0; margin: auto; max-width: 92vw; max-height: 86vh; object-fit: contain; }
+.lbx button { position: absolute; background: none; border: 0; color: #fff; cursor: pointer; font-size: 40px; line-height: 1; padding: 14px; }
+.lbx .lbx-x { top: 10px; right: 14px; font-size: 30px; } .lbx .lbx-p { left: 10px; top: 50%; transform: translateY(-50%); } .lbx .lbx-n { right: 10px; top: 50%; transform: translateY(-50%); }
+.lbx .lbx-c { position: absolute; bottom: 16px; left: 0; right: 0; text-align: center; color: rgba(255,255,255,.75); font-size: 14px; }
+[data-lb] img { cursor: zoom-in; }
 .vpop { border: 0; padding: 0; background: transparent; width: min(1100px, 92vw); max-width: none; overflow: visible; }
 .vpop::backdrop { background: rgba(0,0,0,.85); }
 .vpop-frame { position: relative; aspect-ratio: 16 / 9; background: #000; }
@@ -1716,7 +1723,7 @@ body.bp-open { overflow: hidden; }
       @php $pics = array_map(fn ($p) => SB::photoUrl($p), $s['photos']); @endphp
       <section class="sec{{ $cls }}{{ ($s['layout'] ?? '') === 'strip' && $s['heading'] === '' ? ' full' : '' }}" id="{{ $s['id'] }}"><div class="wrap">
         @if ($s['heading'] !== '' || ($s['kicker'] ?? '') !== '')<div class="sec-head">{!! $kick($s) !!}@if ($s['heading'] !== '')<h2>{{ $s['heading'] }}</h2>@endif</div>@endif
-        @if ($pics)<div class="{{ $panels || ($s['layout'] ?? '') === 'strip' ? 'strip' : 'gallery' }}">@foreach ($pics as $u)<img src="{{ $u }}" alt="" loading="lazy">@endforeach</div>
+        @if ($pics)<div class="{{ $panels || ($s['layout'] ?? '') === 'strip' ? 'strip' : 'gallery' }}" data-lb>@foreach ($pics as $u)<img src="{{ $u }}" alt="" loading="lazy">@endforeach</div>
         @elseif ($preview)<div class="empty-sec">{{ __('Choose photos for your gallery.') }}</div>@endif
       </div></section>
       @break
@@ -2341,6 +2348,25 @@ document.querySelectorAll('[data-avail]').forEach(function (a) {
   a.querySelectorAll('[data-availgo]').forEach(function (b) { b.addEventListener('click', function () { var n = per(); at = Math.max(0, Math.min(ms.length - n, at + n * +b.dataset.availgo)); show(); }); });
   window.addEventListener('resize', show); show();
 });
+// Gallery photos open large in a pop-up, with arrows, keys and swipe to move through every gallery photo on the page.
+(function () {
+  var pics = [].slice.call(document.querySelectorAll('[data-lb] img')); if (!pics.length) return;
+  var dlg, img, cap, at = 0;
+  var show = function (i) { at = (i + pics.length) % pics.length; img.src = pics[at].currentSrc || pics[at].src; cap.textContent = (at + 1) + ' / ' + pics.length; };
+  var build = function () {
+    dlg = document.createElement('dialog'); dlg.className = 'lbx';
+    dlg.innerHTML = '<img alt=""><button type="button" class="lbx-x" aria-label="{{ __('Close') }}">✕</button><button type="button" class="lbx-p" aria-label="{{ __('Previous') }}">‹</button><button type="button" class="lbx-n" aria-label="{{ __('Next') }}">›</button><span class="lbx-c"></span>';
+    document.body.appendChild(dlg); img = dlg.querySelector('img'); cap = dlg.querySelector('.lbx-c');
+    dlg.querySelector('.lbx-x').onclick = function () { dlg.close(); };
+    dlg.querySelector('.lbx-p').onclick = function () { show(at - 1); };
+    dlg.querySelector('.lbx-n').onclick = function () { show(at + 1); };
+    dlg.addEventListener('click', function (e) { if (e.target === dlg) dlg.close(); });
+    dlg.addEventListener('keydown', function (e) { if (e.key === 'ArrowLeft') show(at - 1); if (e.key === 'ArrowRight') show(at + 1); });
+    var x0 = null; dlg.addEventListener('touchstart', function (e) { x0 = e.touches[0].clientX; }, { passive: true });
+    dlg.addEventListener('touchend', function (e) { if (x0 === null) return; var dx = e.changedTouches[0].clientX - x0; if (Math.abs(dx) > 40) show(at + (dx < 0 ? 1 : -1)); x0 = null; });
+  };
+  pics.forEach(function (p, i) { p.addEventListener('click', function () { if (!dlg) build(); show(i); dlg.showModal(); }); });
+})();
 // Vimeo and YouTube links play in a pop-up on the page instead of leaving the site.
 (function () {
   var vid = function (h) {
