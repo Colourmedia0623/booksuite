@@ -15,7 +15,8 @@
       $pkLines = collect(preg_split('/\r?\n/', strip_tags((string) $pk->description)))->map(fn ($l) => trim(ltrim(trim($l), '-•*')))->filter()->values();
       $pkPrice = $pk->price_pence ? \App\Models\Booking::money((int) $pk->price_pence) : __('Free');
     @endphp
-    <div @class(['pcard', 'mid' => $pi === 1 && $pkList->count() === 3])>
+    <div @class(['pcard', 'mid' => $pi === 1 && $pkList->count() === 3, 'has-pic' => (bool) $pk->photo])>
+      @if ($pk->photo)<img class="pcard-pic" src="{{ \App\Support\SiteBuilder::photoUrl($pk->photo) }}" alt="" loading="lazy">@endif
       <b>{{ $pk->name }}</b><em>{{ $pkPrice }}</em><small class="pcard-time">{{ $pkMins((int) $pk->duration_min) }}</small>
       @if ($pkLines->isNotEmpty())<ul>@foreach ($pkLines as $pl)<li>{{ $pl }}</li>@endforeach</ul>@endif
       @if ($pkPage)<a class="btn" href="{{ $pkPage }}?pick={{ $pk->id }}" data-spago data-spalabel="{{ __('Book now') }}" data-spa="{{ json_encode(['id' => $pk->id, 'name' => $pk->name, 'mins' => (int) $pk->duration_min, 'pence' => (int) $pk->price_pence, 'price' => $pkPrice]) }}">{{ __('Book now') }}</a>@endif

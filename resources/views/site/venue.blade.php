@@ -593,6 +593,8 @@ p { margin: 0 0 1em; }
 .pcard li { padding: 8px 0; border-bottom: 1px solid var(--line); }
 .pcard li:last-child { border-bottom: 0; }
 .pcard .btn { margin-top: auto; }
+.pcard.has-pic { padding-top: 0; overflow: hidden; }
+.pcard .pcard-pic { display: block; width: calc(100% + 68px); max-width: none; margin: 0 -34px 26px; aspect-ratio: 4 / 3; object-fit: cover; }
 .pcard .pcard-time { color: var(--muted); font-size: 13px; letter-spacing: .04em; margin-bottom: 4px; }
 .pcard .btn.sp-on { background: var(--ink); border-color: var(--ink); color: var(--bg); }
 .fm-sec.sp-pkgs .pcards { margin-top: 18px; }
