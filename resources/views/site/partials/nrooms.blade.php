@@ -270,6 +270,11 @@
 .nr-fcount a { color: var(--accent); }
 
 .nr-grid-cot { gap: 44px 22px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+/* Three across: guests and size go under the name, and three facility icons leave room for Check availability. */
+.nr-grid-cot .nr-titlerow { display: block; }
+.nr-grid-cot .nr-titlerow h3 { font-size: 22px; }
+.nr-grid-cot .nr-cap { display: block; margin-top: 4px; }
+.nr-grid-cot .nr-ics > :nth-child(n+4) { display: none; }
 @media (max-width: 980px) { .nr-grid-cot { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 620px) { .nr-grid-cot { grid-template-columns: 1fr; } }
 .nr-grid-cot .nr-card { background: transparent; border-radius: 0; }
