@@ -491,7 +491,6 @@ class SiteBuilder
             ['title' => __('How do we get the key?'), 'text' => __('Your arrival details, with directions, parking and the key, appear in Your bookings a few days before you arrive.')],
         ]))]);
         $out[] = $sec('newsletter', ['kicker' => __('Stay in touch'), 'heading' => __('Late deals and news by email'), 'text' => __('Be first to hear about late availability, new places and offers. Now and then, never too often.')]);
-        $out[] = $sec('contact', ['heading' => __('Find us'), 'text' => '', 'map' => true, 'photo' => '']);
         return $out;
     }
 
