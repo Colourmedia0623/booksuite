@@ -167,6 +167,21 @@ p { margin: 0 0 1em; }
 .sh.burger .sh-menu { display: inline-flex; align-items: center; gap: 10px; border: 0; padding: 8px 4px; font-size: 12px; letter-spacing: .14em; text-transform: uppercase; }
 .sh.burger a.btn { display: none !important; }
 .sh-burgright { display: none; }
+/* One-line header: logo left, menu across the middle, phone and socials, then a solid Enquire now block at the edge. */
+.sh.strip .wrap { width: 100%; max-width: none; padding-left: 28px; padding-right: 0; gap: 26px; min-height: 76px; align-items: stretch; }
+.sh.strip .wrap > * { align-self: center; }
+.sh.strip .sh-brand { margin-right: 0; }
+.sh.strip .sh-brand img { max-height: 54px; }
+.sh.strip nav { margin: 0 auto; gap: 24px; }
+.sh.strip nav a { text-transform: uppercase; font-size: 14px; letter-spacing: .06em; }
+.sh.strip a.btn { display: none !important; }
+.sh.strip .sh-burgright { display: flex; align-items: center; gap: 14px; }
+.sh.strip .sh-burgright a { color: var(--ink); text-decoration: none; display: inline-flex; }
+.sh.strip .sh-tel { font-size: 14px; letter-spacing: .04em; white-space: nowrap; }
+.sh.strip .sh-strip-cta { align-self: stretch; display: flex; align-items: center; padding: 0 30px; background: var(--accent); color: #fff; text-decoration: none; text-transform: uppercase; letter-spacing: .14em; font-size: 13px; white-space: nowrap; }
+.sh.strip .sh-strip-cta:hover { filter: brightness(1.08); }
+.sh.strip.fold .sh-menu { order: -1; }
+@media (max-width: 760px) { .sh.strip .sh-tel { display: none; } .sh.strip .sh-strip-cta { padding: 0 18px; letter-spacing: .08em; } }
 /* Hamburger header: the menu on the left, the logo large in the middle, phone and socials on the right; the panel slides from the left. */
 .sh.burger .wrap { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; min-height: 110px; }
 .sh.burger .sh-menu { grid-column: 1; grid-row: 1; justify-self: start; margin: 0; }
@@ -1626,7 +1641,7 @@ body.bp-open { overflow: hidden; }
   <span>@foreach (['instagram' => 'Instagram', 'facebook' => 'Facebook', 'tiktok' => 'TikTok'] as $sk => $sl)@if (! empty($site['social'][$sk]))<a href="{{ $site['social'][$sk] }}" target="_blank" rel="noopener">{{ $sl }}</a>@endif @endforeach @if ($vu = $bookingUrl('vouchers'))<a href="{{ $vu }}">{{ __('Gift vouchers') }}</a>@endif</span>
 </div></div>
 @endif
-<header @class(['sh', 'bar' => $barHead, 'over' => $overHero, 'gone' => $rail, 'fold burger' => (bool) $r->setting('site_burger')]) id="top">
+<header @class(['sh', 'bar' => $barHead, 'over' => $overHero, 'gone' => $rail, 'fold burger' => (bool) $r->setting('site_burger'), 'strip' => (bool) $r->setting('site_strip')]) id="top">
   <div class="wrap">
     <a class="sh-brand" href="{{ $pageHref($site['pages'][0]) }}" @if ($preview) data-page="" @endif>@if ($logo)<img src="{{ $logo }}" alt="{{ $r->name }}">@else{{ $r->name }}@endif</a>
     @if (count($navPages) > 1)
@@ -1661,13 +1676,14 @@ body.bp-open { overflow: hidden; }
       @endif
     </nav>
     <button class="sh-menu" type="button" aria-expanded="false" onclick="var h=this.closest('.sh');h.classList.toggle('open');this.setAttribute('aria-expanded',h.classList.contains('open'))"><span class="sh-lines" aria-hidden="true"><i></i><i></i><i></i></span><span class="sh-mword">{{ __('Menu') }}</span></button>
-    @if ($r->setting('site_burger'))
+    @if ($r->setting('site_burger') || $r->setting('site_strip'))
       <div class="sh-burgright">
         @if ($r->phone)<a class="sh-tel" href="tel:{{ preg_replace('/[^0-9+]/', '', $r->phone) }}">{{ $r->phone }}</a>@endif
         @if (! empty($site['social']['instagram']))<a class="sh-soc" href="{{ $site['social']['instagram'] }}" target="_blank" rel="noopener" aria-label="Instagram"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg></a>@endif
         @if (! empty($site['social']['facebook']))<a class="sh-soc" href="{{ $site['social']['facebook'] }}" target="_blank" rel="noopener" aria-label="Facebook"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M14 8h3V4h-3c-2.8 0-4.5 1.8-4.5 4.6V11H7v4h2.5v8h4v-8h3l.5-4h-3.5V8.8c0-.5.3-.8.5-.8z"/></svg></a>@endif
       </div>
     @endif
+    @if ($r->setting('site_strip') && ($u = $go('groups')))<a class="sh-strip-cta" href="{{ $u }}">{{ __('Enquire now') }}</a>@endif
     @endif
     @if (($site['template'] ?? '') === 'cottage' && ! $singleT && SB::has($r, 'stays'))<a class="nfavlink" data-favlink href="{{ $bookingUrl('stay') ?? '#' }}" hidden aria-label="{{ __('Your shortlist') }}"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z"/></svg><b>0</b></a>@endif
     @if (($site['template'] ?? '') === 'takeaway' && $r->phone)<a class="sh-phone" href="tel:{{ preg_replace('/[^\d+]/', '', $r->phone) }}"><small>{{ __('Call to order') }}</small><b>{{ $r->phone }}</b></a>@endif

@@ -150,7 +150,8 @@ $s['tables_off'] = true;
 $s['subdomain'] = 'newhousefarm';
 $s['groups_label'] = 'Enquire';
 $s['party_enquiries'] = true;
-$s['site_burger'] = true;
+$s['site_burger'] = false;
+$s['site_strip'] = true;
 $s['site_photos'] = array_values($p);
 $s['hero_photos'] = array_values(array_filter([$p['hero-lake'] ?? null, $p['hero-couple'] ?? null, $p['hero-barn'] ?? null, $p['hero-ceremony'] ?? null]));
 if (isset($p['logo'])) { $s['logo'] = $p['logo']; }
@@ -194,7 +195,7 @@ $roomPages = array_map(fn ($rm) => ['slug' => $rm[3], 'title' => $rm[1], 'nav' =
     $sec('cta', ['kicker' => 'Stay with us', 'heading' => 'Stay at New House Farm', 'text' => 'Ask about taking the house for your wedding party.', 'label' => 'Enquire', 'link' => $enq, 'photo' => $pick('rooms', 5)]),
 ]], $rooms);
 $pages = [
-    ['slug' => '', 'title' => 'Home', 'nav' => true, 'sections' => [
+    ['slug' => '', 'title' => 'Home', 'nav' => false, 'sections' => [
         $sec('hero', ['kicker' => 'Lorton Vale · Lake District', 'heading' => 'A wedding venue and country guest house', 'text' => 'A Grade II listed farmhouse from 1650 and its barns, in fifteen acres of fields, woods and streams below the Lakeland fells.', 'photo' => $pick('hero-lake'), 'photos' => $s['hero_photos'], 'buttons' => ['groups']]),
         $sec('about', ['kicker' => 'Welcome', 'heading' => 'Yours, and only yours, for the day', 'text' => "New House Farm sits in the quiet Lorton valley between Buttermere and Lorton, with views of the fells from every window. The house dates from 1650 and the barns from 1886, restored with oak beams and Lakeland stone.\n\nYou have the whole place to yourselves: one wedding at a time, your own choice of caterer and suppliers, and our team on hand to run the bars and look after your guests.", 'photo' => $pick('home-1', 1), 'side' => 'right']),
         $sec('cards', ['kicker' => 'The spaces', 'heading' => 'Three barns, one unforgettable day', 'text' => 'Marry in The Cart Shed with the fells behind you, dine and dance in The Hayloft, and gather in The Milking Parlour the night before.', 'style' => 'plain', 'items' => [
@@ -244,7 +245,7 @@ $pages = [
         ]]),
         $sec('groups', ['kicker' => '', 'heading' => 'Start your booking', 'text' => 'Please take out wedding insurance when you book: we’ll send our terms and conditions with your booking.']),
     ]],
-    ['slug' => 'wedding-information', 'title' => 'Wedding information', 'nav' => true, 'sections' => [
+    ['slug' => 'wedding-information', 'title' => 'Information', 'nav' => true, 'sections' => [
         $banner('Planning', 'Wedding information', 'Everything you need to know to plan your day at New House Farm.', 'info-1'),
         $sec('about', ['kicker' => 'A dry-hire venue', 'heading' => 'Choose the people you love to work with', 'text' => "New House Farm is dry hire: you choose your caterer and suppliers, and we take no commission from any of them. Your caterer has two commercial kitchens to use free of charge.\n\nOur own staff run the bars, serve and clear drinks and turn the room round between the meal and the dancing.", 'photo' => $pick('info-3', 6), 'side' => 'right']),
         $faq('The day itself', [
@@ -271,7 +272,7 @@ $pages = [
         $sec('cards', ['kicker' => 'The rooms', 'heading' => 'Five bedrooms', 'text' => 'Choose a room to see more photos.', 'style' => 'plain', 'items' => array_map(fn ($rm) => $it($rm[1], $rm[2], $pick('room-' . $rm[0]), '/' . $rm[3]), $rooms)]),
         $cta('Stay for your wedding', 'Ask about taking the house for your wedding party.', 'hero-couple'),
     ]],
-    ['slug' => 'special-occasions', 'title' => 'Special occasions', 'nav' => true, 'sections' => [
+    ['slug' => 'special-occasions', 'title' => 'Occasions', 'nav' => true, 'sections' => [
         $banner('Occasions', 'Special occasions', 'Birthdays, christenings, baby showers and more, in the barns and grounds.', 'occasions'),
         $sec('cards', ['kicker' => 'Celebrate with us', 'heading' => 'Occasions we host', 'text' => 'Up to 60 guests in The Cart Shed, or up to 16 seated and 30 standing in The Milking Parlour. We can point you to trusted local suppliers for food, entertainment and decoration.', 'style' => 'plain', 'items' => [
             $it('Hen afternoons', 'An afternoon tea of sandwiches and cakes with a glass of fizz.', $pick('tea-1', 14)),
@@ -310,7 +311,7 @@ $pages = [
         ]),
         $cta('Still have a question?', 'Send us a message and we’ll get back to you.', 'hero-barn'),
     ]],
-    ['slug' => 'location', 'title' => 'Location', 'nav' => true, 'sections' => [
+    ['slug' => 'location', 'title' => 'Location', 'nav' => false, 'sections' => [
         $banner('Location', 'In the heart of the Lorton valley', 'Between Buttermere and Lorton, in the Lake District National Park.', 'loc-1'),
         $sec('features', ['kicker' => 'Nearby', 'heading' => 'Close to the best of the Lakes', 'items' => [
             $it('Lorton village', '2 miles north.', $pick('loc-2', 19)),
