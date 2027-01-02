@@ -205,7 +205,7 @@
         @endif
         @if ($ics->isNotEmpty())<span class="nr-ics nr-icrow">@foreach ($ics->take(5) as [$ik, $il])<span title="{{ __($il) }}" aria-label="{{ __($il) }}">{!! \App\Support\SiteBuilder::icon($ik, 26) !!}</span>@endforeach</span>@endif
         <div class="nr-line">
-          <a class="nr-go" href="{{ $ok ? $rmPage . '?' . http_build_query($q) : $view . '#dates' }}">{{ $ok ? __('Book now') : ($rmArr ? __('See free dates') : __('Check availability')) }} <span aria-hidden="true">→</span></a>
+          <a class="nr-go" href="{{ $ok ? $view : $view . '#dates' }}">{{ $ok ? __('Book now') : ($rmArr ? __('See free dates') : __('Check availability')) }} <span aria-hidden="true">→</span></a>
         </div>
       </div>
       @else
