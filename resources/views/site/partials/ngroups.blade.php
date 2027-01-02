@@ -9,7 +9,7 @@
   $gqFake = $demo || $preview;
   $gqToday = $r->wallNow()->format('Y-m-d');
 @endphp
-<div class="nstep" id="enquiry">
+<div class="nstep ngq" id="enquiry">
   @if (request('sent') === '1')
     <div class="nstep-done"><h3>{{ __('Thank you, your enquiry is with us') }}</h3><p>{{ __('We’ll reply by email soon.') }}</p></div>
   @else

@@ -1789,7 +1789,7 @@ class SiteBuilder
         if ($path === '' || str_contains($path, '..') || ! preg_match('/\.(jpe?g|png|webp)$/i', $path)) {
             return false;
         }
-        foreach (['site/', 'brand/', 'menu/', 'stays/'] as $dir) {
+        foreach (['site/', 'brand/', 'menu/', 'stays/', 'leisure/'] as $dir) {
             if (str_starts_with($path, $dir . $r->id . '/')) {
                 return true;
             }

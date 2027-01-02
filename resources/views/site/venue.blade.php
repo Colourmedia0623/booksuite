@@ -1506,6 +1506,9 @@ p { margin: 0 0 1em; }
 .fm-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px; padding: 18px 0; border-bottom: 1px solid var(--line); align-items: start; }
 .fm-item img { width: 72px; height: 72px; object-fit: cover; border-radius: min(var(--r), 8px); }
 .fm-item.has-pic { display: block; }
+/* The groups and parties enquiry form sits in the middle of the page. */
+.nstep.ngq { max-width: 780px; margin-left: auto; margin-right: auto; }
+.nstep.ngq .mform > .btn, .nstep.ngq .mform button[type=submit] { align-self: center; }
 .fm-item img.fm-svpic { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; margin-bottom: 14px; }
 .fm-top { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
 .fm-top b { font-family: var(--head); font-size: 19px; font-weight: 500; }
