@@ -277,9 +277,9 @@
 .nr-grid-cot .nr-ics > :nth-child(n+4) { display: none; }
 @media (max-width: 980px) { .nr-grid-cot { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 620px) { .nr-grid-cot { grid-template-columns: 1fr; } }
-.nr-grid-cot .nr-card { background: transparent; border-radius: 0; }
+.nr-grid-cot .nr-card { background: #fff; border-radius: 0; }
 .nr-grid-cot .nr-card img { aspect-ratio: 3 / 2; }
-.nr-cot { padding: 26px 0 0; gap: 12px; }
+.nr-cot { padding: 22px 20px 20px; gap: 12px; }
 .nr-titlerow { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .nr-titlerow h3 { font-size: 25px; }
 .nr-cap { font-size: 14px; color: var(--ink); white-space: nowrap; }
