@@ -279,11 +279,11 @@
 .nr-cot > p { font-size: 15.5px; }
 .nr-line { margin-top: auto; padding-top: 16px; border-top: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .nr-from { margin: -2px 0 6px; font-size: 14px; font-weight: 600; color: var(--accent); }
-.nr-ics { display: flex; gap: 16px; color: var(--ink); }
-.nr-ics .ico { stroke-width: 1.25; display: block; width: 28px; height: 28px; }
-.nr-go { font-size: 14px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; text-decoration: none; white-space: nowrap; }
-.nr-go span { font-size: 18px; margin-left: 6px; transition: margin .2s; }
-.nr-go:hover span { margin-left: 10px; }
+.nr-ics { display: flex; gap: 12px; color: var(--ink); min-width: 0; overflow: hidden; }
+.nr-ics .ico { stroke-width: 1.25; display: block; width: 26px; height: 26px; }
+.nr-go { flex: none; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; text-decoration: none; white-space: nowrap; display: inline-flex; align-items: center; }
+.nr-go span { font-size: 16px; margin-left: 5px; transition: transform .2s; }
+.nr-go:hover span { transform: translateX(3px); }
 .nr-cot .nr-alts { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .nr-cot .nr-alts .btn { padding: 8px 12px; font-size: 12px; }
 .nr-off:has(.nr-alts) { opacity: 1; }
