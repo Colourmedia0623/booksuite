@@ -203,8 +203,8 @@
             <p class="nr-note">{{ $hit && ! empty($hit['quote']['problem']) ? $hit['quote']['problem'] : ($t->sleeps < $rmAdults + $rmKids ? __('Sleeps up to :v1', ['v1' => $t->sleeps]) : __('Not free for these nights.')) }}</p>
           @endif
         @endif
+        @if ($ics->isNotEmpty())<span class="nr-ics nr-icrow">@foreach ($ics->take(5) as [$ik, $il])<span title="{{ __($il) }}" aria-label="{{ __($il) }}">{!! \App\Support\SiteBuilder::icon($ik, 26) !!}</span>@endforeach</span>@endif
         <div class="nr-line">
-          <span class="nr-ics">@foreach ($ics->take(4) as [$ik, $il])<span title="{{ __($il) }}" aria-label="{{ __($il) }}">{!! \App\Support\SiteBuilder::icon($ik, 26) !!}</span>@endforeach</span>
           <a class="nr-go" href="{{ $ok ? $rmPage . '?' . http_build_query($q) : $view . '#dates' }}">{{ $ok ? __('Book now') : ($rmArr ? __('See free dates') : __('Check availability')) }} <span aria-hidden="true">→</span></a>
         </div>
       </div>
@@ -274,7 +274,6 @@
 .nr-grid-cot .nr-titlerow { display: block; }
 .nr-grid-cot .nr-titlerow h3 { font-size: 22px; }
 .nr-grid-cot .nr-cap { display: block; margin-top: 4px; }
-.nr-grid-cot .nr-ics > :nth-child(n+4) { display: none; }
 @media (max-width: 980px) { .nr-grid-cot { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 620px) { .nr-grid-cot { grid-template-columns: 1fr; } }
 .nr-grid-cot .nr-card { background: #fff; border-radius: 0; }
@@ -285,6 +284,8 @@
 .nr-cap { font-size: 14px; color: var(--ink); white-space: nowrap; }
 .nr-cap i { font-style: normal; margin: 0 5px; opacity: .6; }
 .nr-cot > p { font-size: 15.5px; }
+.nr-icrow { margin-top: auto; padding-top: 6px; flex-wrap: wrap; overflow: visible; }
+.nr-icrow + .nr-line { margin-top: 14px; }
 .nr-line { margin-top: auto; padding-top: 16px; border-top: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .nr-from { margin: -2px 0 6px; font-size: 14px; font-weight: 600; color: var(--accent); }
 .nr-ics { display: flex; gap: 12px; color: var(--ink); min-width: 0; overflow: hidden; }

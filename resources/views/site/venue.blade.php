@@ -1377,7 +1377,6 @@ p { margin: 0 0 1em; }
 .t-cottage:not(.sub) .hero-photo + .sec .wrap { max-width: 1120px; }
 .t-cottage .hero-photo + .sec .wrap:has(.nr-grid) { max-width: 1280px; width: min(1280px, 100% - 40px); }
 .t-cottage .nr-grid-cot { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.t-cottage .nr-grid-cot .nr-ics > :nth-child(n+3) { display: none; }
 @media (max-width: 1200px) { .t-cottage .nr-grid-cot { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 980px) { .t-cottage .nr-grid-cot { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 620px) { .t-cottage .nr-grid-cot { grid-template-columns: 1fr; } }
