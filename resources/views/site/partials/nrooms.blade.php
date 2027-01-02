@@ -176,7 +176,10 @@
         if ($t->pets) { $ics->prepend(['dog', __('Dogs welcome')]); }
       @endphp
       <div class="nr-body nr-cot">
-        <div class="nr-titlerow"><h3><a href="{{ $view }}">{{ $t->name }}</a></h3><span class="nr-cap">{{ __('1–:v1 guests', ['v1' => $t->sleeps]) }} <i>|</i> {{ $ok ? \App\Models\Booking::money((int) $hit['quote']['total']) . ' ' . ($rmNights === 1 ? __('for 1 night') : __('for :v1 nights', ['v1' => $rmNights])) : __('from :v1', ['v1' => preg_replace('/\.00$/', '', \App\Models\Booking::money($from))]) }}</span></div>
+        @php $rmPrice = $ok ? \App\Models\Booking::money((int) $hit['quote']['total']) . ' ' . ($rmNights === 1 ? __('for 1 night') : __('for :v1 nights', ['v1' => $rmNights])) : __('from :v1', ['v1' => preg_replace('/\.00$/', '', \App\Models\Booking::money($from))]); @endphp
+        {{-- Guests and size beside the name (the price goes under it when there's a size); guests and price when there isn't. --}}
+        <div class="nr-titlerow"><h3><a href="{{ $view }}">{{ $t->name }}</a></h3><span class="nr-cap">{{ __('1–:v1 guests', ['v1' => $t->sleeps]) }} <i>|</i> {{ $t->size_m2 ? $t->size_m2 . ' m²' : $rmPrice }}</span></div>
+        @if ($t->size_m2)<p class="nr-from">{{ $rmPrice }}</p>@endif
         @if (isset($rmRev[$t->id]))<a class="nr-rev" href="{{ $view }}#reviews">{!! \App\Models\StayReview::stars($rmRev[$t->id]['avg'], 14) !!} <b>{{ $rmRev[$t->id]['avg'] }}</b> <span>({{ $rmRev[$t->id]['n'] }})</span></a>@endif
         @if ($t->description)<p>{{ \Illuminate\Support\Str::limit(strip_tags((string) $t->description), 150) }}</p>@endif
         @if (isset($rmStarts[$t->id]))
@@ -275,6 +278,7 @@
 .nr-cap i { font-style: normal; margin: 0 5px; opacity: .6; }
 .nr-cot > p { font-size: 15.5px; }
 .nr-line { margin-top: auto; padding-top: 16px; border-top: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.nr-from { margin: -2px 0 6px; font-size: 14px; font-weight: 600; color: var(--accent); }
 .nr-ics { display: flex; gap: 16px; color: var(--ink); }
 .nr-ics .ico { stroke-width: 1.25; display: block; width: 28px; height: 28px; }
 .nr-go { font-size: 14px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; text-decoration: none; white-space: nowrap; }

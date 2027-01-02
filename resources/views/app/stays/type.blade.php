@@ -13,6 +13,7 @@
     @unless ($t->exists)<label class="field"><span>{{ __('How many of these do you have?') }}</span><input type="number" name="units" min="0" max="200" value="{{ old('units', 1) }}"></label>@endunless
     <label class="field"><span>{{ __('Beds') }}</span><input name="beds" maxlength="120" value="{{ old('beds', $t->beds) }}" placeholder="{{ __('e.g. 1 king, or 2 singles') }}"></label>
     <label class="field"><span>{{ __('Sleeps up to') }}</span><input type="number" name="sleeps" min="1" max="40" required value="{{ old('sleeps', $t->sleeps) }}"></label>
+    <label class="field"><span>{{ __('Size in m² (optional)') }}</span><input type="number" name="size_m2" min="1" max="5000" value="{{ old('size_m2', $t->size_m2) }}" placeholder="{{ __('e.g. 30') }}"><small class="hint">{{ __('Shown beside the guests on your website.') }}</small></label>
     <label class="field"><span>{{ __('Price includes this many guests') }}</span><input type="number" name="included" min="1" max="40" required value="{{ old('included', $t->included) }}"></label>
     <label class="field"><span>{{ __('Price a night (') }}@cur)</span><input type="number" step="0.01" min="0" name="price" required value="{{ old('price', $p($t->price_pence)) }}"></label>
     <label class="field"><span>{{ __('Fri & Sat price (') }}@cur{{ __(', optional)') }}</span><input type="number" step="0.01" min="0" name="weekend" value="{{ old('weekend', $p($t->weekend_pence)) }}"></label>
