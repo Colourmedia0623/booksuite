@@ -226,7 +226,7 @@ class SiteBuilder
                 ['title' => __('Owner name'), 'text' => __('Another owner’s words, with their permission.'), 'photo' => '', 'link' => '', 'filter' => ''],
                 ['title' => __('Owner name'), 'text' => __('And one more: what made the difference for them.'), 'photo' => '', 'link' => '', 'filter' => ''],
             ]]),
-            $sec('about', ['kicker' => __('About us'), 'heading' => __('Who we are'), 'text' => __('Tell owners about the team: how long you’ve been letting cottages, where you’re from, and how you look after their homes and their guests.'), 'photo' => $pic(6), 'side' => 'right']),
+            $sec('about', ['kicker' => __('About us'), 'heading' => __('Who we are'), 'text' => __('Tell owners about the team: how long you’ve been letting cottages, where you’re from, and how you look after their homes and their guests.'), 'photo' => self::scenery($r)[5] ?? $pic(6), 'side' => 'bg']),
             $sec('form', ['kicker' => __('Get in touch'), 'heading' => __('Let’s start the conversation'), 'text' => __('Tell us a little about your place and we’ll be in touch for a no-pressure chat. Or ask for our owners’ pack.')]),
         ];
     }
@@ -1720,7 +1720,7 @@ class SiteBuilder
                         'photos' => array_values(array_filter(array_map($photo, array_slice((array) ($s['photos'] ?? []), 0, 24)))),
                         'buttons' => array_values(array_intersect(array_keys(self::BUTTONS), (array) ($s['buttons'] ?? []))),
                         'count' => max(3, min(12, (int) ($s['count'] ?? 6))),
-                        'side' => ($s['side'] ?? '') === 'left' ? 'left' : 'right',
+                        'side' => in_array($s['side'] ?? '', ['left', 'bg'], true) ? $s['side'] : 'right',
                         'map' => (bool) ($s['map'] ?? true),
                         'layout' => ($s['layout'] ?? '') === 'strip' ? 'strip' : 'grid',
                         'style' => isset(self::STYLES[$type][$s['style'] ?? '']) ? $s['style'] : array_key_first(self::STYLES[$type] ?? ['' => '']),

@@ -1221,6 +1221,13 @@ p { margin: 0 0 1em; }
 .t-suite .hero-photo .btn { background: #fff; color: #000; border-color: #fff; }
 .t-suite .btn, .upper .btn { text-transform: uppercase; letter-spacing: .14em; font-size: 12px; padding: 14px 28px; }
 .t-suite h2 { font-weight: 400; }
+/* About / photo band with the photo behind the words. */
+.sec-bgpic { position: relative; background-size: cover; background-position: center; padding: clamp(90px, 14vw, 170px) 0; }
+.sec-bgpic::before { content: ''; position: absolute; inset: 0; background: rgba(12, 16, 12, .45); }
+.sec-bgpic .wrap { position: relative; display: flex; justify-content: center; }
+.sec-bgpic .bgpic-box { max-width: 680px; text-align: center; color: #fff; }
+.sec-bgpic .bgpic-box h2, .sec-bgpic .bgpic-box p, .sec-bgpic .bgpic-box .kick, .sec-bgpic .bgpic-box .kicker { color: #fff; }
+.sec-bgpic .bgpic-box p { font-size: 17px; line-height: 1.7; }
 .ptiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; }
 @media (max-width: 900px) { .ptiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 640px) { .ptiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } }
@@ -1601,6 +1608,10 @@ body.bp-open { overflow: hidden; }
       @endif
       @break
     @case('about')
+      @if ($photo && $s['side'] === 'bg')
+      <section class="sec sec-bgpic" id="{{ $s['id'] }}" style="background-image: url('{{ $photo }}')"><div class="wrap"><div class="bgpic-box">{!! $kick($s) !!}@if ($s['heading'] !== '')<h2>{{ $s['heading'] }}</h2>@endif {!! $para($s['text']) !!}</div></div></section>
+      @break
+      @endif
       <section class="sec{{ $cls }}{{ $panels && $photo ? ' panel-row' : '' }}" id="{{ $s['id'] }}"><div class="wrap {{ $photo ? 'split ' . $s['side'] : 'prose' }}">
         <div>{!! $kick($s) !!}@if ($s['heading'] !== '')<h2>{{ $s['heading'] }}</h2>@endif {!! $para($s['text']) !!}</div>
         @if ($photo)<div class="pic"><img src="{{ $photo }}" alt="" loading="lazy"></div>@endif
@@ -2029,6 +2040,11 @@ body.bp-open { overflow: hidden; }
       <section class="sec tight sign" id="{{ $s['id'] }}"><div class="wrap">{!! $kick($s) !!}@if ($photo)<img src="{{ $photo }}" alt="{{ $s['heading'] }}">@elseif ($s['heading'] !== '')<div class="sig">{{ $s['heading'] }}</div>@endif</div></section>
       @break
     @case('feature')
+      @if ($photo && $s['side'] === 'bg')
+      <section class="sec sec-bgpic" id="{{ $s['id'] }}" style="background-image: url('{{ $photo }}')"><div class="wrap"><div class="bgpic-box">{!! $kick($s) !!}@if ($s['heading'] !== '')<h2>{{ $s['heading'] }}</h2>@endif {!! $para($s['text']) !!}
+        @if ($s['label'] !== '' && $s['link'] !== '')<div class="btns"><a class="btn" href="{{ $btnHref($s['link']) }}">{{ $s['label'] }}</a></div>@endif</div></div></section>
+      @break
+      @endif
       <section class="sec feature" id="{{ $s['id'] }}"><div class="wrap {{ $photo ? 'split ' . $s['side'] : 'prose' }}">
         <div>{!! $kick($s) !!}@if ($s['heading'] !== '')<h2>{{ $s['heading'] }}</h2>@endif {!! $para($s['text']) !!}
           @if ($s['label'] !== '' && $s['link'] !== '')<div class="btns"><a class="btn" href="{{ $btnHref($s['link']) }}" @if ($preview && str_starts_with($s['link'], '/')) data-page="{{ ltrim($s['link'], '/') }}" @endif>{{ $s['label'] }}</a></div>@endif</div>

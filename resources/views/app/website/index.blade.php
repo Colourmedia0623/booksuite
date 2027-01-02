@@ -10,7 +10,7 @@
     'edit' => __('Edit'), 'done' => __('Done'), 'show' => __('Show'), 'hidden' => __('Hidden'), 'inMenu' => __('In the menu'),
     'heading' => __('Heading'), 'kicker' => __('Small label above the heading'), 'text' => __('Text'), 'textHint' => __('Leave a blank line between paragraphs.'), 'photo' => __('Photo'), 'photos' => __('Photos'),
     'choose' => __('Choose photo'), 'chooseMany' => __('Add photos'), 'none' => __('None: use your first photo'), 'buttons' => __('Buttons'),
-    'side' => __('Photo side'), 'left' => __('Left'), 'right' => __('Right'), 'count' => __('Dishes to show'), 'lines' => __('One line a day, e.g. Monday: 12:00–22:00'),
+    'side' => __('Photo side'), 'left' => __('Left'), 'right' => __('Right'), 'behind' => __('Behind the words'), 'count' => __('Dishes to show'), 'lines' => __('One line a day, e.g. Monday: 12:00–22:00'),
     'map' => __('Show a map'), 'label' => __('Button words'), 'link' => __('Button goes to'), 'linkHint' => __('A page of your site, a BookSuite page, or a web address.'),
     'addSection' => __('Add a section'), 'noSections' => __('No sections on this page yet.'), 'confirmPage' => __('Remove this page and its sections?'),
     'confirmSection' => __('Remove this section?'), 'unsaved' => __('Changes not saved'), 'saved' => __('Saved at :v1'), 'saving' => __('Saving…'),
@@ -532,7 +532,7 @@
           return h('label', {}, [h('input', { type: 'checkbox', checked: s.buttons.indexOf(k) >= 0 || null, onchange: function () { var i = s.buttons.indexOf(k); if (this.checked && i < 0) s.buttons.push(k); if (!this.checked && i >= 0) s.buttons.splice(i, 1); changed(true); } }), btnNames[k]]);
         }))]);
       }
-      case 'side': return h('label', { class: 'field' }, [h('span', { text: L.side }), h('select', { onchange: function () { s.side = this.value; changed(true); } }, [h('option', { value: 'right', selected: s.side !== 'left' || null, text: L.right }), h('option', { value: 'left', selected: s.side === 'left' || null, text: L.left })])]);
+      case 'side': return h('label', { class: 'field' }, [h('span', { text: L.side }), h('select', { onchange: function () { s.side = this.value; changed(true); } }, [h('option', { value: 'right', selected: s.side !== 'left' || null, text: L.right }), h('option', { value: 'left', selected: s.side === 'left' || null, text: L.left }), h('option', { value: 'bg', selected: s.side === 'bg' || null, text: L.behind })])]);
       case 'count': return h('label', { class: 'field' }, [h('span', { text: L.count }), h('select', { onchange: function () { s.count = +this.value; changed(true); } }, [3, 4, 6, 8, 9, 12].map(function (n) { return h('option', { value: n, selected: +s.count === n || null, text: n }); }))]);
       case 'map': return h('label', { class: 'row', style: 'gap:6px;align-items:center;font-size:14px;margin-bottom:8px' }, [h('input', { type: 'checkbox', checked: s.map || null, onchange: function () { s.map = this.checked; changed(true); } }), L.map]);
       case 'link': {
