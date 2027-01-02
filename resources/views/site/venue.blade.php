@@ -1341,6 +1341,11 @@ p { margin: 0 0 1em; }
 .t-cottage .hero-photo + .sec .wrap { margin-top: -66px; background: #fff; padding: 26px 30px; box-shadow: 0 14px 40px rgba(0,0,0,.09); max-width: 1000px; }
 .t-cottage .hero-photo + .sec .sec-head { display: none; }
 .t-cottage .hero-photo + .sec.sec-property { padding: 0 0 20px; }
+.t-cottage .hero-photo + .sec .wrap:has(.nr-grid) { max-width: 1280px; }
+.t-cottage .nr-grid-cot { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 1200px) { .t-cottage .nr-grid-cot { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 980px) { .t-cottage .nr-grid-cot { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 620px) { .t-cottage .nr-grid-cot { grid-template-columns: 1fr; } }
 .t-cottage .hero-photo + .sec.sec-property > .wrap { margin-top: 0; background: transparent; padding: 0; box-shadow: none; max-width: none; width: 100%; }
 .t-cottage .hero-photo + .sec.sec-property > .wrap .wrap { margin-top: 0; background: transparent; padding: 0; box-shadow: none; max-width: none; }
 .t-cottage .staybar .btn { background: transparent; color: var(--ink); border: 1px solid var(--ink); }
