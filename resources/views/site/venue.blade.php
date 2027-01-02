@@ -1389,6 +1389,7 @@ p { margin: 0 0 1em; }
 .t-cottage .cardx img { aspect-ratio: 4 / 5; margin-bottom: 22px; }
 .t-cottage .cardx b { font-size: 24px; }
 .t-cottage .icons-sec + .sec { padding-top: 0; }
+.t-cottage .icons-sec + .sec.alt { padding-top: clamp(70px, 9vw, 120px); }
 .t-cottage .sec .wrap:has(> .feats.has-icons) { display: grid; grid-template-columns: 5fr 7fr; gap: 70px; align-items: start; }
 .t-cottage .sec .wrap:has(> .feats.has-icons) > .sec-head { text-align: right; margin: 90px 0 0; position: sticky; top: 120px; }
 .t-cottage .sec .wrap:has(> .feats.has-icons) > .sec-head .kicker { left: auto; right: 0; transform: none; }
