@@ -21,7 +21,6 @@
 <div class="cv">
   @if ($cvPics)
     <div class="cv-gal" data-cvgal>
-      @if ($cvBanner = $cvT->bannerText($r->wallNow()))<p class="cv-flag">{{ $cvBanner }}</p>@endif
       <div class="cv-pics cv-n{{ min(count($cvPics), 4) }}" data-cvstrip>@foreach ($cvPics as $i => $p)<button type="button" class="cv-pic" data-cvopen="{{ $i }}" aria-label="{{ __('Photo :v1 of :v2', ['v1' => $i + 1, 'v2' => count($cvPics)]) }}"><img src="{{ \App\Support\SiteBuilder::photoUrl($p) }}" alt="{{ $i ? '' : $cvT->name }}" @if ($i > 2) loading="lazy" @endif></button>@endforeach</div>
       @if (count($cvPics) > 3)
         <button type="button" class="cv-arr cv-prev" data-cvstep="-1" aria-label="{{ __('Previous photos') }}">‹</button>
@@ -41,6 +40,7 @@
   <div class="wrap cv-cols">
     <div class="cv-main">
       @if (empty($singleT))<a class="rv-back" href="{{ $rvBack }}">‹ {{ __('All places to stay') }}</a>@endif
+      @if ($cvBanner = $cvT->bannerText($r->wallNow()))<p class="cv-flag">{{ $cvBanner }}</p>@endif
       <div class="cv-titlerow"><h1>{{ $cvT->name }}</h1><button type="button" class="nr-fav cv-fav" data-fav="{{ $cvT->id }}" aria-pressed="false" aria-label="{{ __('Save :v1 to your shortlist', ['v1' => $cvT->name]) }}"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z"/></svg></button></div>
       <span hidden data-seenme="{{ json_encode(['id' => $cvT->id, 'name' => $cvT->name, 'url' => url()->current() . '?view=' . $cvT->id, 'pic' => ($cvPics[0] ?? null) ? \App\Support\SiteBuilder::photoUrl($cvPics[0]) : '', 'where' => $cvT->placeText()]) }}"></span>
       @if ($cvAvg)<a class="nr-rev cv-rev" href="#reviews">{!! \App\Models\StayReview::stars($cvAvg, 16) !!} <b>{{ $cvAvg }}</b> <span>{{ trans_choice('(:n review)|(:n reviews)', $cvRevs->count(), ['n' => $cvRevs->count()]) }}</span></a>@endif
@@ -163,7 +163,7 @@
 .t-cottage main > section:has(.cv) { padding-top: 0; }
 .t-cottage main > section:has(.cv) > .wrap { width: 100%; max-width: none; }
 .cv-gal { position: relative; }
-.cv-flag { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 3; margin: 0; width: min(92%, 760px); background: #c8102e; color: #fff; font-size: 14px; font-weight: 600; line-height: 1.35; text-transform: uppercase; letter-spacing: .02em; text-align: center; padding: 10px 16px; border-radius: 6px; pointer-events: none; }
+.cv-flag { margin: 12px 0 14px; background: #c8102e; color: #fff; font-size: 14px; font-weight: 600; line-height: 1.35; text-transform: uppercase; letter-spacing: .02em; padding: 10px 16px; border-radius: 6px; }
 .cv-pics { display: flex; gap: 4px; height: min(56vh, 520px); overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; scroll-behavior: smooth; }
 .cv-pics::-webkit-scrollbar { display: none; }
 .cv-pic { flex: 0 0 auto; height: 100%; padding: 0; border: 0; background: #ddd; cursor: zoom-in; scroll-snap-align: start; }
