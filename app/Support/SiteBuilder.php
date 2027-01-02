@@ -470,7 +470,7 @@ class SiteBuilder
                 ['title' => __('Guest name'), 'text' => __('Another guest’s words, with their permission.'), 'photo' => '', 'link' => ''],
                 ['title' => __('Guest name'), 'text' => __('And one more: what they loved most.'), 'photo' => '', 'link' => ''],
             ]]),
-            $sec('rooms', ['kicker' => __('Stay'), 'heading' => __('Choose your place to stay'), 'text' => __('Each one is different. Choose your dates to see what’s free and the price for your stay.'), 'count' => 6]),
+            $sec('rooms', ['kicker' => __('Stay'), 'heading' => __('Choose your place to stay'), 'text' => __('Each one is different. Choose your dates to see what’s free and the price for your stay.'), 'count' => 4]),
         ]);
         if (self::has($r, 'packages')) {
             $out[] = $sec('packages', ['kicker' => __('Breaks'), 'heading' => __('Short breaks'), 'text' => __('Everything in one price. Choose a break, then your dates.'), 'count' => 3]);
