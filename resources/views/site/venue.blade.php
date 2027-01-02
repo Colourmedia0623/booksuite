@@ -166,13 +166,23 @@ p { margin: 0 0 1em; }
 /* A venue can keep its menu behind a hamburger at every size: it opens as a panel down the right. */
 .sh.burger .sh-menu { display: inline-flex; align-items: center; gap: 10px; border: 0; padding: 8px 4px; font-size: 12px; letter-spacing: .14em; text-transform: uppercase; }
 .sh.burger a.btn { display: none !important; }
-.sh.burger .sh-menu { order: 99; margin-left: auto; }
+.sh-burgright { display: none; }
+/* Hamburger header: the menu on the left, the logo large in the middle, phone and socials on the right; the panel slides from the left. */
+.sh.burger .wrap { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; min-height: 110px; }
+.sh.burger .sh-menu { grid-column: 1; grid-row: 1; justify-self: start; margin: 0; }
+.sh.burger .sh-brand { grid-column: 2; grid-row: 1; margin: 0; justify-self: center; }
+.sh.burger .sh-brand img { max-height: 92px; }
+.sh.burger .sh-burgright { grid-column: 3; grid-row: 1; justify-self: end; display: flex; align-items: center; gap: 16px; }
+.sh.burger .sh-burgright a { color: var(--ink); text-decoration: none; display: inline-flex; }
+.sh.burger .sh-tel { font-size: 14px; letter-spacing: .06em; }
+.sh.burger .wrap > :not(.sh-menu):not(.sh-brand):not(.sh-burgright):not(nav) { grid-row: 1; grid-column: 3; justify-self: end; }
+@media (max-width: 700px) { .sh.burger .sh-tel { display: none; } .sh.burger .sh-brand img { max-height: 64px; } .sh.burger .wrap { min-height: 84px; } }
 .sh.burger .sh-lines { display: inline-grid; gap: 5px; width: 26px; }
 .sh.burger .sh-lines i { display: block; height: 2px; background: currentColor; transition: transform .25s, opacity .25s; }
 .sh.burger.open .sh-lines i:nth-child(1) { transform: translateY(7px) rotate(45deg); }
 .sh.burger.open .sh-lines i:nth-child(2) { opacity: 0; }
 .sh.burger.open .sh-lines i:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
-.sh.burger nav { left: auto; right: 0; width: min(340px, 100vw); padding: 18px 30px 26px; box-shadow: 0 18px 40px rgba(0,0,0,.12); border: 0; }
+.sh.burger nav { left: 0; right: auto; width: min(340px, 100vw); padding: 18px 30px 26px; box-shadow: 0 18px 40px rgba(0,0,0,.12); border: 0; }
 .sh.burger nav a { font-size: 15px; }
 .sh-burgfoot { display: none; }
 .sh.burger .sh-burgfoot { display: flex; flex-direction: column; gap: 6px; margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
@@ -1651,6 +1661,13 @@ body.bp-open { overflow: hidden; }
       @endif
     </nav>
     <button class="sh-menu" type="button" aria-expanded="false" onclick="var h=this.closest('.sh');h.classList.toggle('open');this.setAttribute('aria-expanded',h.classList.contains('open'))"><span class="sh-lines" aria-hidden="true"><i></i><i></i><i></i></span><span class="sh-mword">{{ __('Menu') }}</span></button>
+    @if ($r->setting('site_burger'))
+      <div class="sh-burgright">
+        @if ($r->phone)<a class="sh-tel" href="tel:{{ preg_replace('/[^0-9+]/', '', $r->phone) }}">{{ $r->phone }}</a>@endif
+        @if (! empty($site['social']['instagram']))<a class="sh-soc" href="{{ $site['social']['instagram'] }}" target="_blank" rel="noopener" aria-label="Instagram"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg></a>@endif
+        @if (! empty($site['social']['facebook']))<a class="sh-soc" href="{{ $site['social']['facebook'] }}" target="_blank" rel="noopener" aria-label="Facebook"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M14 8h3V4h-3c-2.8 0-4.5 1.8-4.5 4.6V11H7v4h2.5v8h4v-8h3l.5-4h-3.5V8.8c0-.5.3-.8.5-.8z"/></svg></a>@endif
+      </div>
+    @endif
     @endif
     @if (($site['template'] ?? '') === 'cottage' && ! $singleT && SB::has($r, 'stays'))<a class="nfavlink" data-favlink href="{{ $bookingUrl('stay') ?? '#' }}" hidden aria-label="{{ __('Your shortlist') }}"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z"/></svg><b>0</b></a>@endif
     @if (($site['template'] ?? '') === 'takeaway' && $r->phone)<a class="sh-phone" href="tel:{{ preg_replace('/[^\d+]/', '', $r->phone) }}"><small>{{ __('Call to order') }}</small><b>{{ $r->phone }}</b></a>@endif
