@@ -244,7 +244,7 @@
 
 <script>
 (function () {
-  var site = @json($draft), types = @json($types), L = @json($L), btnNames = @json($buttons), itemDefs = @json(SB::ITEMS), filterNames = @json(collect(SB::stayFilters())->map(fn ($v) => __($v))), iconNames = @json(collect(SB::ICONS)->map(fn ($i) => __($i[0]))), styles = @json(collect(SB::STYLES)->map(fn ($o) => collect($o)->map(fn ($l) => __($l))));
+  var site = @json($draft), types = @json($types), L = @json($L), btnNames = @json($buttons), itemDefs = @json(SB::ITEMS), filterNames = @json(collect(SB::stayFilters($r))->map(fn ($v) => __($v))), iconNames = @json(collect(SB::ICONS)->map(fn ($i) => __($i[0]))), styles = @json(collect(SB::STYLES)->map(fn ($o) => collect($o)->map(fn ($l) => __($l))));
   var lib = @json($library), pickedOwn = @json(array_values((array) $r->setting('site_photos')));
   @php $ownersPreset = collect(SB::ownersPage($r))->map(fn ($x) => [$x['type'], collect($x)->except(['id', 'type', 'on'])->all()])->values()->all(); @endphp
   var urls = { layout: @json(route('app.website.layout', $r)), save: @json(route('app.website.save', $r)), photo: @json(route('app.website.photo', $r)), delPhoto: @json(route('app.website.photo.remove', $r)), video: @json(route('app.website.video', $r)), delVideo: @json(route('app.website.video.remove', $r)) };

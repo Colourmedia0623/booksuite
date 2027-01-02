@@ -1228,6 +1228,26 @@ p { margin: 0 0 1em; }
 .sec-bgpic .bgpic-box { max-width: 680px; text-align: center; color: #fff; }
 .sec-bgpic .bgpic-box h2, .sec-bgpic .bgpic-box p, .sec-bgpic .bgpic-box .kick, .sec-bgpic .bgpic-box .kicker { color: #fff; }
 .sec-bgpic .bgpic-box p { font-size: 17px; line-height: 1.7; }
+/* Popular collections: words on the left, tall photo cards sliding sideways on the right, with a bar for how far along. */
+.colls-in { display: grid; grid-template-columns: minmax(220px, 3fr) 9fr; gap: clamp(30px, 5vw, 80px); align-items: start; }
+.colls-head h2 { margin: 0; font-size: clamp(30px, 3vw, 40px); line-height: 1.15; }
+.colls-head i { display: block; width: 40px; height: 1px; background: currentColor; opacity: .45; margin: 26px 0; }
+.colls-head p { margin: 0; color: var(--muted); line-height: 1.7; font-size: 15.5px; }
+.colls-side { min-width: 0; }
+.colls-track { display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - 48px) / 2.45); gap: 24px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; padding-bottom: 6px; }
+.colls-track::-webkit-scrollbar { display: none; }
+.coll { scroll-snap-align: start; text-decoration: none; color: var(--ink); display: block; }
+.coll-pic { display: block; aspect-ratio: 3 / 4; overflow: hidden; background: var(--surface); }
+.coll-pic img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .5s; }
+.coll:hover .coll-pic img { transform: scale(1.04); }
+.coll b { display: block; margin-top: 22px; font-family: var(--head); font-weight: 400; font-size: 20px; }
+.coll b em { font-style: normal; }
+.coll small { display: block; margin-top: 12px; font-size: 12.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+.coll:hover small { text-decoration: underline; }
+.colls-bar { position: relative; height: 1px; background: var(--line); margin-top: 40px; }
+.colls-bar span { position: absolute; left: 0; top: -1px; height: 2px; width: 25%; background: var(--ink); transition: left .2s, width .2s; }
+.t-cottage .colls .colls-head h2 { text-align: left; }
+@media (max-width: 860px) { .colls-in { grid-template-columns: 1fr; } .colls-track { grid-auto-columns: 72%; } }
 .ptiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; }
 @media (max-width: 900px) { .ptiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 640px) { .ptiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } }
@@ -2065,6 +2085,23 @@ body.bp-open { overflow: hidden; }
       </div></section>
       @endif
       @break
+    @case('collections')
+      @php $cStay = $bookingUrl('stay'); $cItems = collect($s['items'])->filter(fn ($it) => $it['photo'] || $it['title'] !== '')->values(); @endphp
+      @if ($cItems->isNotEmpty() && $cStay)
+      <section class="sec{{ $cls }} colls" id="{{ $s['id'] }}"><div class="wrap colls-in">
+        <div class="colls-head">@if ($s['heading'] !== '')<h2>{{ $s['heading'] }}</h2>@endif<i></i>@if ($s['text'] !== '')<p>{{ $s['text'] }}</p>@endif</div>
+        <div class="colls-side">
+          <div class="colls-track" data-colls>
+            @foreach ($cItems as $it)
+              @php $cq = SB::filterQuery($it['filter'] ?? ''); $cHref = $cStay . ($cq ? '?' . http_build_query($cq) : ''); $cN = ($it['filter'] ?? '') !== '' ? SB::filterCount($r, $it['filter']) : 0; @endphp
+              <a class="coll" href="{{ $cHref }}"><span class="coll-pic">@if ($it['photo'])<img src="{{ SB::photoUrl($it['photo']) }}" alt="" loading="lazy">@endif</span><b>{{ $it['title'] }}@if ($cN) <em>/ {{ $cN }}</em>@endif</b><small>{{ __('View collection') }}</small></a>
+            @endforeach
+          </div>
+          <div class="colls-bar" aria-hidden="true"><span data-collsbar></span></div>
+        </div>
+      </div></section>
+      @endif
+      @break
     @case('destinations')
       @php $dAll = SB::destinations($r, $site); @endphp
       @if ($dAll && $bookingUrl('stay'))
@@ -2209,6 +2246,12 @@ body.bp-open { overflow: hidden; }
 @endunless
 <script>
 /* Slideshow, tabs and rotating guest words. */
+// Popular collections: the bar under the cards shows how much is in view and how far along.
+document.querySelectorAll('[data-colls]').forEach(function (t) {
+  var bar = t.parentNode.querySelector('[data-collsbar]');
+  function upd() { var w = t.scrollWidth || 1; bar.style.width = Math.min(100, t.clientWidth / w * 100) + '%'; bar.style.left = (t.scrollLeft / w * 100) + '%'; bar.parentNode.hidden = t.scrollWidth <= t.clientWidth + 2; }
+  t.addEventListener('scroll', upd, { passive: true }); window.addEventListener('resize', upd); upd();
+});
 (function () {
   // Event schedule: a tab for each day.
   document.querySelectorAll('[data-sched]').forEach(function (w) {

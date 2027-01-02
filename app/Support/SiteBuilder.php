@@ -90,6 +90,7 @@ class SiteBuilder
         'vouchers' => ['label' => 'Gift vouchers', 'fields' => ['kicker', 'heading', 'text', 'style', 'video'], 'icon' => 'gift', 'needs' => 'vouchers'],
         'icons' => ['label' => 'Icon row', 'fields' => ['kicker', 'heading', 'text', 'items'], 'icon' => 'grid'],
         'tiles' => ['label' => 'Photo tiles to places', 'fields' => ['kicker', 'heading', 'items'], 'icon' => 'grid', 'needs' => 'stays'],
+        'collections' => ['label' => 'Popular collections', 'fields' => ['heading', 'text', 'items'], 'icon' => 'grid', 'needs' => 'stays'],
         'destinations' => ['label' => 'Destinations', 'fields' => ['kicker', 'heading', 'items'], 'icon' => 'compass', 'needs' => 'stays'],
         'property' => ['label' => 'The place: photos, calendar and booking', 'fields' => [], 'icon' => 'bed'],
         'spaces' => ['label' => 'Function rooms (how many each holds, and hire prices)', 'fields' => ['kicker', 'heading', 'text'], 'icon' => 'users', 'needs' => 'functions'],
@@ -108,6 +109,7 @@ class SiteBuilder
         'icons' => ['icon', 'title'],
         'tiles' => ['photo', 'title', 'filter'],
         'destinations' => ['title', 'text', 'photo'],
+        'collections' => ['photo', 'title', 'filter'],
         'tabs' => ['title', 'text', 'photo'],
         'cards' => ['photo', 'title', 'text', 'link'],
         'quotes' => ['text', 'title', 'photo'],
@@ -132,9 +134,13 @@ class SiteBuilder
     }
 
     /** What a photo tile can open the places page with: "dogs", "k:<kind>" or "f:<facility>" => name. */
-    public static function stayFilters(): array
+    public static function stayFilters(?Restaurant $r = null): array
     {
         $out = ['dogs' => 'Dogs welcome'];
+        // The business's own areas: "a:South Lakes" opens the places in that area.
+        if ($r && self::has($r, 'stays')) {
+            foreach (self::stayTypes($r)->pluck('area')->map(fn ($a) => trim((string) $a))->filter()->unique()->sort() as $a) { $out['a:' . $a] = $a; }
+        }
         foreach (\App\Models\StayType::GROUPS as $k => $v) { $out['k:' . $k] = $v; }
         foreach (\App\Models\StayType::FACILITY_GROUPS as $list) { foreach ($list as $k => $v) { $out['f:' . $k] = $v; } }
         return $out;
@@ -142,13 +148,24 @@ class SiteBuilder
 
     public static function cleanFilter(string $v): string
     {
+        if (str_starts_with($v, 'a:')) {
+            $a = mb_substr(trim(strip_tags(substr($v, 2))), 0, 80);
+            return $a !== '' ? 'a:' . $a : '';
+        }
         return isset(self::stayFilters()[$v]) ? $v : '';
+    }
+
+    /** How many places to stay a filter opens. */
+    public static function filterCount(Restaurant $r, string $v): int
+    {
+        $q = self::filterQuery($v);
+        return self::stayTypes($r)->get()->filter(fn ($t) => isset($q['dogs']) ? $t->pets : (isset($q['area']) ? mb_strtolower(trim((string) $t->area)) === mb_strtolower($q['area']) : (isset($q['k']) ? in_array($t->kind, $q['k'], true) : (isset($q['f']) ? ! array_diff($q['f'], (array) $t->amenities) : true))))->count();
     }
 
     /** A filter as the places page's query. */
     public static function filterQuery(string $v): array
     {
-        return match (true) { $v === 'dogs' => ['dogs' => 1], str_starts_with($v, 'k:') => ['k' => [substr($v, 2)]], str_starts_with($v, 'f:') => ['f' => [substr($v, 2)]], default => [] };
+        return match (true) { $v === 'dogs' => ['dogs' => 1], str_starts_with($v, 'k:') => ['k' => [substr($v, 2)]], str_starts_with($v, 'f:') => ['f' => [substr($v, 2)]], str_starts_with($v, 'a:') => ['area' => substr($v, 2)], default => [] };
     }
 
     /**
@@ -445,11 +462,11 @@ class SiteBuilder
         }
         $dest = [];
         foreach ($types->filter(fn ($t) => trim((string) $t->area) !== '')->groupBy(fn ($t) => trim((string) $t->area)) as $area => $list) {
-            $dest[] = ['icon' => '', 'title' => $area, 'text' => __('Tell guests what :v1 is like: the scenery, the villages, and the best things to do.', ['v1' => $area]), 'photo' => $lp(count($dest) + 2, (string) ($list->first(fn ($t) => ! empty($t->photos))?->photos[0] ?? '')), 'link' => '', 'filter' => ''];
+            $dest[] = ['collphoto' => (string) ($list->flatMap(fn ($t) => (array) $t->photos)->first(fn ($p) => ! in_array($p, $usedPics, true)) ?: ($list->first(fn ($t) => ! empty($t->photos))?->photos[0] ?? '')), 'icon' => '', 'title' => $area, 'text' => __('Tell guests what :v1 is like: the scenery, the villages, and the best things to do.', ['v1' => $area]), 'photo' => $lp(count($dest) + 2, (string) ($list->first(fn ($t) => ! empty($t->photos))?->photos[0] ?? '')), 'link' => '', 'filter' => ''];
         }
         $out = array_merge($out, array_filter([
             $tiles ? $sec('tiles', ['kicker' => __('Browse'), 'heading' => __('Find your kind of stay'), 'items' => array_slice($tiles, 0, 12)]) : null,
-            count($dest) > 1 ? $sec('destinations', ['kicker' => __('Explore'), 'heading' => __('Discover where to stay'), 'items' => $dest]) : null,
+            count($dest) > 1 ? $sec('collections', ['heading' => __('Popular collections'), 'text' => __('From cottages by the lakes to hideaways high in the fells: our places to stay, gathered by where they are. Choose one to see them all.'), 'items' => array_map(fn ($d) => ['icon' => '', 'title' => $d['title'], 'text' => '', 'photo' => $d['collphoto'], 'link' => '', 'filter' => 'a:' . $d['title']], $dest)]) : null,
         ]));
         $out = array_merge($out, [
             $sec('features', ['kicker' => __('Explore'), 'heading' => __('Days out from the door, and plenty to do when you get back'), 'items' => [
