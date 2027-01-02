@@ -352,7 +352,7 @@ p { margin: 0 0 1em; }
 /* Cards */
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 24px; }
 /* Three cards fill the row rather than leaving a gap for a fourth. */
-@media (min-width: 900px) { .cards:has(> :nth-child(3):last-child) { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; } }
+@media (min-width: 900px) { .cards:has(> :nth-child(3):last-child), .cards:has(> :nth-child(6):last-child) { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; } }
 .cardx { text-decoration: none; display: block; }
 .cardx img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: min(var(--r), 18px); margin-bottom: 14px; }
 .cardx b { display: block; font-family: var(--head); font-size: 19px; margin-bottom: 6px; }
