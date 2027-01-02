@@ -350,7 +350,9 @@ p { margin: 0 0 1em; }
 .tab p { color: var(--muted); }
 @media (max-width: 800px) { .tabs { grid-template-columns: 1fr; } .tabs-list { flex-direction: row; flex-wrap: wrap; gap: 4px 18px; border: 0; padding: 0; } .tab { grid-template-columns: 1fr; } }
 /* Cards */
-.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 24px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 24px; }
+/* Three cards fill the row rather than leaving a gap for a fourth. */
+@media (min-width: 900px) { .cards:has(> :nth-child(3):last-child) { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; } }
 .cardx { text-decoration: none; display: block; }
 .cardx img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: min(var(--r), 18px); margin-bottom: 14px; }
 .cardx b { display: block; font-family: var(--head); font-size: 19px; margin-bottom: 6px; }
