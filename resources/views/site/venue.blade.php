@@ -168,20 +168,20 @@ p { margin: 0 0 1em; }
 .sh.burger a.btn { display: none !important; }
 .sh-burgright { display: none; }
 /* One-line header: logo left, menu across the middle, phone and socials, then a solid Enquire now block at the edge. */
-.sh.strip .wrap { width: 100%; max-width: none; padding-left: 28px; padding-right: 0; gap: 26px; min-height: 76px; align-items: stretch; }
+.sh.strip .wrap { width: 100%; max-width: none; padding-left: 28px; padding-right: 28px; gap: 26px; min-height: 90px; align-items: center; }
 .sh.strip .wrap > * { align-self: center; }
 .sh.strip .sh-brand { margin-right: 0; }
-.sh.strip .sh-brand img { max-height: 54px; }
+.sh.strip .sh-brand img { max-height: 74px; max-width: 280px; }
 .sh.strip nav { margin: 0 auto; gap: 24px; }
 .sh.strip nav a { text-transform: uppercase; font-size: 14px; letter-spacing: .06em; }
 .sh.strip a.btn { display: none !important; }
 .sh.strip .sh-burgright { display: flex; align-items: center; gap: 14px; }
 .sh.strip .sh-burgright a { color: var(--ink); text-decoration: none; display: inline-flex; }
 .sh.strip .sh-tel { font-size: 14px; letter-spacing: .04em; white-space: nowrap; }
-.sh.strip .sh-strip-cta { align-self: stretch; display: flex; align-items: center; padding: 0 30px; background: var(--accent); color: #fff; text-decoration: none; text-transform: uppercase; letter-spacing: .14em; font-size: 13px; white-space: nowrap; }
+.sh.strip .sh-strip-cta { align-self: center; display: flex; align-items: center; padding: 13px 24px; background: var(--accent); color: #fff; text-decoration: none; text-transform: uppercase; letter-spacing: .14em; font-size: 13px; white-space: nowrap; }
 .sh.strip .sh-strip-cta:hover { filter: brightness(1.08); }
 .sh.strip.fold .sh-menu { order: -1; }
-@media (max-width: 760px) { .sh.strip .sh-tel { display: none; } .sh.strip .sh-strip-cta { padding: 0 18px; letter-spacing: .08em; } }
+@media (max-width: 760px) { .sh.strip .sh-tel { display: none; } .sh.strip .sh-strip-cta { padding: 10px 14px; letter-spacing: .08em; } .sh.strip .sh-brand img { max-height: 56px; } .sh.strip .wrap { padding-right: 14px; padding-left: 14px; min-height: 72px; } }
 /* Hamburger header: the menu on the left, the logo large in the middle, phone and socials on the right; the panel slides from the left. */
 .sh.burger .wrap { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; min-height: 110px; }
 .sh.burger .sh-menu { grid-column: 1; grid-row: 1; justify-self: start; margin: 0; }
