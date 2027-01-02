@@ -207,8 +207,13 @@
 .cv-grid button { border: 0; background: none; padding: 5px 0 4px; cursor: pointer; font: inherit; color: var(--ink); display: grid; line-height: 1.15; }
 .cv-grid button b { font-size: 13.5px; font-weight: 500; }
 .cv-grid button small { font-size: 9.5px; color: var(--muted); min-height: 11px; }
-.cv-grid button:disabled { opacity: .28; cursor: default; }
-.cv-grid button:not(:disabled):hover { background: var(--bg); }
+.cv-grid button { position: relative; }
+.cv-grid button.no { cursor: default; }
+.cv-grid button.no b { opacity: .28; }
+.cv-grid button:not(.no):hover { background: var(--bg); }
+.cv-grid button[data-tip]:hover::after { content: attr(data-tip); position: absolute; bottom: calc(100% + 4px); left: 50%; transform: translateX(-50%); background: var(--ink); color: #fff; font-size: 11.5px; font-weight: 500; line-height: 1.3; white-space: nowrap; padding: 6px 9px; border-radius: 4px; z-index: 20; pointer-events: none; box-shadow: 0 4px 14px rgba(0,0,0,.18); }
+.cv-grid button[data-tl]:hover::after { left: 0; transform: none; }
+.cv-grid button[data-tr]:hover::after { left: auto; right: 0; transform: none; }
 .cv-grid button.on { background: var(--accent); color: var(--on-accent); }
 .cv-grid button.on small { color: var(--on-accent); }
 .cv-grid button.stay { background: rgba(52, 94, 65, .14); }
@@ -279,6 +284,7 @@ document.addEventListener('DOMContentLoaded', function () {
   function money(p) { return sym + (p / 100).toFixed(2).replace(/\.00$/, ''); }
   function addMonth(m, n) { var y = +m.slice(0, 4), mo = +m.slice(5, 7) - 1 + n; var d = new Date(Date.UTC(y, mo, 1)); return d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0'); }
   function esc(s) { var d = document.createElement('div'); d.textContent = s == null ? '' : String(s); return d.innerHTML; }
+  var today = (function () { var t = new Date(); return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0'); })();
   function monthHtml(m, d, nav) {
     var y = +m.slice(0, 4), mo = +m.slice(5, 7) - 1, firstDow = (new Date(y, mo, 1).getDay() + 6) % 7, len = new Date(y, mo + 1, 0).getDate();
     var h = '<div><header>' + (nav === 'prev' ? '<button type="button" data-m="-1"' + (month <= first ? ' disabled' : '') + ' aria-label="Earlier">‹</button>' : '<button type="button" hidden></button>') + '<span>' + new Date(y, mo, 1).toLocaleDateString(LANG, { month: 'long', year: 'numeric' }) + '</span>' + (nav === 'next' ? '<button type="button" data-m="1" aria-label="Later">›</button>' : '<button type="button" hidden></button>') + '</header><div class="cv-grid">';
@@ -286,7 +292,9 @@ document.addEventListener('DOMContentLoaded', function () {
     for (var i = 0; i < firstDow; i++) { h += '<i></i>'; }
     for (var dd = 1; dd <= len; dd++) {
       var ds = m + '-' + String(dd).padStart(2, '0'), price = (d.days || {})[ds], can = price != null && !(d.arrive && d.arrive[ds] === false);
-      h += '<button type="button" data-d="' + ds + '"' + (can ? '' : ' disabled') + '><b>' + dd + '</b><small>' + (can ? esc(price) : '') + '</small></button>';
+      var col = (firstDow + dd - 1) % 7, dl = new Date(ds + 'T12:00:00').toLocaleDateString(LANG, { weekday: 'short', day: 'numeric', month: 'short' });
+      var tip = can ? dl + ' · ' + 'arrive from ' + price + ' a night' : (ds < today ? dl + ' · in the past' : price != null ? dl + ' · no arrivals this day' : dl + ' · not available');
+      h += '<button type="button" data-d="' + ds + '"' + (can ? '' : ' aria-disabled="true" class="no"') + ' data-tip="' + esc(tip) + '" aria-label="' + esc(tip) + '"' + (col === 0 ? ' data-tl' : col === 6 ? ' data-tr' : '') + '><b>' + dd + '</b><small>' + (can ? esc(price) : '') + '</small></button>';
     }
     return h + '</div></div>';
   }
@@ -302,7 +310,7 @@ document.addEventListener('DOMContentLoaded', function () {
     fetch(box.dataset.cal + '?type=' + box.dataset.type + '&month=' + month + '&months=2&adults=' + ad.value + '&children=' + kd.value, { headers: { Accept: 'application/json' } }).then(function (r) { return r.json(); }).then(function (d) {
       if (n !== seq) { return; }
       cal.innerHTML = monthHtml(month, d, 'prev') + monthHtml(addMonth(month, 1), d, 'next');
-      if (!cal.querySelector('[data-d]:not([disabled])') && skips < 4) { skips++; month = addMonth(month, 2); load(); return; }
+      if (!cal.querySelector('[data-d]:not(.no)') && skips < 4) { skips++; month = addMonth(month, 2); load(); return; }
       mark();
     }).catch(function () { if (n === seq) { cal.innerHTML = '<p class="cv-small">Couldn’t load the calendar. Please try again.</p>'; } });
   }
@@ -335,7 +343,7 @@ document.addEventListener('DOMContentLoaded', function () {
   }
   cal.addEventListener('click', function (e) {
     var m = e.target.closest('[data-m]'); if (m && !m.disabled) { month = addMonth(month, +m.dataset.m); skips = 4; load(); return; }
-    var b = e.target.closest('[data-d]'); if (b && !b.disabled) { options(b.dataset.d); }
+    var b = e.target.closest('[data-d]'); if (b && !b.classList.contains('no')) { options(b.dataset.d); }
   });
   out.addEventListener('change', price);
   box.querySelectorAll('.cv-extras input').forEach(function (c) { c.addEventListener('change', price); });
