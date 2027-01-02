@@ -81,6 +81,8 @@
   $singleT = SB::single($r, $site);
   if (($site['template'] ?? '') === 'home' && $singleT) { $cta = ['stay', __('Check availability')]; }
   if (($site['template'] ?? '') === 'wellness' && ! $hotelSite && SB::has($r, 'leisure')) { $cta = ['spa', __('Book now')]; }
+  // A wedding or events venue with nothing to book straight away: the header button asks about a date.
+  if (! $cta && $r->allows('occasions') && $bookingUrl('groups')) { $cta = ['groups', SB::label($r, 'groups')]; }
   if (($site['template'] ?? '') === 'takeaway' && ! $hotelSite && SB::has($r, 'ordering')) { $cta = ['order', __('Order now')]; }
   if (($site['template'] ?? '') === 'pottery' && ! $hotelSite) { $cta = SB::has($r, 'events') ? ['events', SB::label($r, 'events')] : (SB::has($r, 'shop') ? ['shop', __('Shop')] : $cta); }
   // The header button already goes there: no menu link to the same booking page as well.

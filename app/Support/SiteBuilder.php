@@ -1972,6 +1972,10 @@ class SiteBuilder
         if ($key === 'events' && trim((string) $r->setting('events_label')) !== '') {
             return mb_substr(trim((string) $r->setting('events_label')), 0, 30);
         }
+        // A wedding venue can call its enquiry page what suits it ("Enquire").
+        if ($key === 'groups' && trim((string) $r->setting('groups_label')) !== '') {
+            return mb_substr(trim((string) $r->setting('groups_label')), 0, 30);
+        }
         if ($key === 'account') {
             return __('Your account');
         }
