@@ -1253,7 +1253,12 @@ p { margin: 0 0 1em; }
 .nl small { grid-column: 1 / -1; color: var(--muted); } .nl-ok { grid-column: 1 / -1; color: var(--accent); margin: 0; font-weight: 600; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 @media (max-width: 800px) { .nl { grid-template-columns: 1fr; padding: 30px 22px; } }
-.sf-places { display: flex; flex-direction: column; gap: 6px; } .sf-places b { margin-bottom: 4px; } .sf-places a { font-size: 14px; }
+.sf-places { display: flex; flex-direction: column; gap: 0; } .sf-places b { margin-bottom: 6px; }
+/* With the places column the footer is four across: name, places to stay, pages, contact. */
+.sf:not(.dark) .wrap:has(> .sf-places) { grid-template-columns: 1.6fr 1fr 1fr 1fr; }
+.sf:not(.dark) .wrap:has(> .sf-places) > div:first-child { order: 1; } .sf:not(.dark) .wrap:has(> .sf-places) > .sf-places { order: 2; } .sf:not(.dark) .wrap:has(> .sf-places) > div { order: 3; } .sf:not(.dark) .wrap:has(> .sf-places) > .sf-base { order: 9; }
+@media (max-width: 900px) { .sf:not(.dark) .wrap:has(> .sf-places) { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 560px) { .sf:not(.dark) .wrap:has(> .sf-places) { grid-template-columns: 1fr; } }
 .nr-fav { position: absolute; top: 12px; right: 12px; z-index: 2; width: 40px; height: 40px; border-radius: 50%; border: 0; background: rgba(255,255,255,.92); display: grid; place-items: center; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,.15); }
 .nr-fav svg { fill: none; stroke: #222; stroke-width: 1.8; transition: transform .15s; }
 .nr-fav[aria-pressed="true"] svg { fill: #c8402e; stroke: #c8402e; }
@@ -2147,8 +2152,7 @@ body.bp-open { overflow: hidden; }
     @if ($site['footer'] !== '')<p>{{ $site['footer'] }}</p>@endif
     <div>@foreach (['instagram' => 'Instagram', 'facebook' => 'Facebook', 'tiktok' => 'TikTok'] as $sk => $sl)@if (! empty($site['social'][$sk]))<a href="{{ $site['social'][$sk] }}" target="_blank" rel="noopener">{{ $sl }}</a>@endif @endforeach</div>
     @if (in_array($site['template'] ?? '', ['cottage', 'home'], true) && ! $singleT && SB::has($r, 'stays') && ($fsu = $bookingUrl('stay')))
-      @php $fTowns = SB::stayTypes($r)->get(['town'])->pluck('town')->filter()->countBy()->sortDesc()->keys()->take(8); @endphp
-      <div class="sf-places"><b>{{ __('Places to stay') }}</b>@foreach ($fTowns as $ft)<a href="{{ $fsu }}?{{ http_build_query(['town' => $ft]) }}">{{ __('Cottages in :v1', ['v1' => $ft]) }}</a>@endforeach<a href="{{ $fsu }}?deals=1">{{ __('Late deals') }}</a>@if (collect($site['pages'])->contains(fn ($p) => $p['slug'] === 'journal'))<a href="{{ $btnHref('/journal') }}">{{ __('Journal') }}</a>@endif<a href="{{ route('owner.login', $r) }}" rel="nofollow">{{ __('Owner login') }}</a></div>
+      <div class="sf-places"><b>{{ __('Places to stay') }}</b><a href="{{ $fsu }}?deals=1">{{ __('Late deals') }}</a>@if (collect($site['pages'])->contains(fn ($p) => $p['slug'] === 'journal'))<a href="{{ $btnHref('/journal') }}">{{ __('Journal') }}</a>@endif<a href="{{ route('owner.login', $r) }}" rel="nofollow">{{ __('Owner login') }}</a></div>
     @endif
     <div class="sf-base"><span>© {{ now()->year }} {{ $r->name }} · @if ($r->privacyUrl())<a href="{{ $r->privacyUrl() }}">{{ __('Privacy') }}</a> · @endif<a href="{{ config('booksuite.site_url') }}" rel="nofollow">{{ __('Website by BookSuite') }}</a></span></div>
   </div>
@@ -2172,8 +2176,7 @@ body.bp-open { overflow: hidden; }
       <div class="sf-hours"><b>{{ __('Opening hours') }}</b>@foreach (preg_split('/\r?\n/', $fHours) as $fh)<span>{{ $fh }}</span>@endforeach</div>
     @endif
     @if (in_array($site['template'] ?? '', ['cottage', 'home'], true) && ! $singleT && SB::has($r, 'stays') && ($fsu = $bookingUrl('stay')))
-      @php $fTowns = SB::stayTypes($r)->get(['town'])->pluck('town')->filter()->countBy()->sortDesc()->keys()->take(8); @endphp
-      <div class="sf-places"><b>{{ __('Places to stay') }}</b>@foreach ($fTowns as $ft)<a href="{{ $fsu }}?{{ http_build_query(['town' => $ft]) }}">{{ __('Cottages in :v1', ['v1' => $ft]) }}</a>@endforeach<a href="{{ $fsu }}?deals=1">{{ __('Late deals') }}</a>@if (collect($site['pages'])->contains(fn ($p) => $p['slug'] === 'journal'))<a href="{{ $btnHref('/journal') }}">{{ __('Journal') }}</a>@endif<a href="{{ route('owner.login', $r) }}" rel="nofollow">{{ __('Owner login') }}</a></div>
+      <div class="sf-places"><b>{{ __('Places to stay') }}</b><a href="{{ $fsu }}?deals=1">{{ __('Late deals') }}</a>@if (collect($site['pages'])->contains(fn ($p) => $p['slug'] === 'journal'))<a href="{{ $btnHref('/journal') }}">{{ __('Journal') }}</a>@endif<a href="{{ route('owner.login', $r) }}" rel="nofollow">{{ __('Owner login') }}</a></div>
     @endif
     <div class="sf-base"><span>© {{ now()->year }} {{ $r->name }}</span><span>@if ($r->privacyUrl())<a href="{{ $r->privacyUrl() }}">{{ __('Privacy') }}</a> · @endif <a href="{{ config('booksuite.site_url') }}" rel="nofollow">{{ __('Website by BookSuite') }}</a></span></div>
   </div>
