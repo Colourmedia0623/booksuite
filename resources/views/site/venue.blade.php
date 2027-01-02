@@ -1221,7 +1221,9 @@ p { margin: 0 0 1em; }
 .t-suite .hero-photo .btn { background: #fff; color: #000; border-color: #fff; }
 .t-suite .btn, .upper .btn { text-transform: uppercase; letter-spacing: .14em; font-size: 12px; padding: 14px 28px; }
 .t-suite h2 { font-weight: 400; }
-.ptiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 18px; }
+.ptiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; }
+@media (max-width: 900px) { .ptiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .ptiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } }
 .ptiles a { position: relative; display: block; aspect-ratio: 3 / 2; border-radius: min(var(--r), 16px); overflow: hidden; text-decoration: none; background: var(--surface); }
 .ptiles img { width: 100%; height: 100%; object-fit: cover; transition: transform .4s; }
 .ptiles a:hover img { transform: scale(1.05); }
