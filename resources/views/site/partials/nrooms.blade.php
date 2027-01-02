@@ -269,7 +269,9 @@
 .nr-fcount { color: var(--muted); font-size: 14.5px; }
 .nr-fcount a { color: var(--accent); }
 
-.nr-grid-cot { gap: 44px 22px; }
+.nr-grid-cot { gap: 44px 22px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 980px) { .nr-grid-cot { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 620px) { .nr-grid-cot { grid-template-columns: 1fr; } }
 .nr-grid-cot .nr-card { background: transparent; border-radius: 0; }
 .nr-grid-cot .nr-card img { aspect-ratio: 3 / 2; }
 .nr-cot { padding: 26px 0 0; gap: 12px; }
