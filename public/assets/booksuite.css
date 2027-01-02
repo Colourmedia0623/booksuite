@@ -1563,6 +1563,7 @@ span.legend.st-checked_in { background: #3c6146; } span.legend.st-checked_out { 
 .scal-d small { font-size: 10.5px; color: var(--ink-3); min-height: 12px; }
 .scal-d:hover:not(:disabled) { box-shadow: inset 0 0 0 1.5px var(--brand); }
 .scal-d.past { color: #cfccc4; cursor: default; }
+.scal-d.taken b { text-decoration: line-through; color: #c9a0a0; }
 .scal-d.na { background: #eeece8; color: #b6b2a9; cursor: not-allowed; }
 /* Every day of the stay is a filled circle, so guests can see each night they're booking. */
 .scal-d.start, .scal-d.mid, .scal-d.end { background: var(--brand); color: var(--brand-ink, #fff); border-radius: 50%; }

@@ -165,6 +165,8 @@ p { margin: 0 0 1em; }
 .sh-lines { display: none; }
 /* A venue can keep its menu behind a hamburger at every size: it opens as a panel down the right. */
 .sh.burger .sh-menu { display: inline-flex; align-items: center; gap: 10px; border: 0; padding: 8px 4px; font-size: 12px; letter-spacing: .14em; text-transform: uppercase; }
+.sh.burger a.btn { display: none !important; }
+.sh.burger .sh-menu { order: 99; margin-left: auto; }
 .sh.burger .sh-lines { display: inline-grid; gap: 5px; width: 26px; }
 .sh.burger .sh-lines i { display: block; height: 2px; background: currentColor; transition: transform .25s, opacity .25s; }
 .sh.burger.open .sh-lines i:nth-child(1) { transform: translateY(7px) rotate(45deg); }

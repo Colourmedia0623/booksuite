@@ -46,8 +46,8 @@
       for (var b = 0; b < (start.getUTCDay() - ws + 7) % 7; b++) { html += '<span></span>'; }
       var dim = new Date(Date.UTC(y, mo + 1, 0)).getUTCDate();
       for (var d = 1; d <= dim; d++) {
-        var s = m + '-' + pad(d), off = (min && s < min) || (max && s > max);
-        html += '<button type="button" class="scal-d' + (off ? ' past' : '') + (s === i.value ? ' start' : '') + (s === today ? ' today' : '') + '" data-d="' + s + '"' + (off ? ' disabled' : '') + '><b>' + d + '</b></button>';
+        var s = m + '-' + pad(d), taken = (',' + (i.dataset.taken || '') + ',').indexOf(',' + s + ',') !== -1, off = (min && s < min) || (max && s > max) || taken;
+        html += '<button type="button" class="scal-d' + (off ? ' past' : '') + (taken ? ' taken' : '') + (s === i.value ? ' start' : '') + (s === today ? ' today' : '') + '" data-d="' + s + '"' + (off ? ' disabled' : '') + '><b>' + d + '</b></button>';
       }
       html += '</div></div>';
     }

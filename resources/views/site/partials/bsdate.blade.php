@@ -23,6 +23,7 @@
 .scal-d small { font-size: 10.5px; color: var(--muted); min-height: 0; }
 .scal-d:hover:not(:disabled) { box-shadow: inset 0 0 0 1.5px var(--accent); }
 .scal-d.past, .scal-d:disabled { opacity: .35; cursor: default; }
+.scal-d.taken b { text-decoration: line-through; }
 .scal-d.start, .scal-d.mid, .scal-d.end { background: var(--accent); color: var(--on-accent); opacity: 1; }
 .scal-d.today:not(.start) b { text-decoration: underline; text-underline-offset: 3px; }
 .bsdate-foot { display: flex; justify-content: space-between; margin: 10px 0 0; }

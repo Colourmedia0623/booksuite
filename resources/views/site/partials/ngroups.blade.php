@@ -8,6 +8,13 @@
   $gqKind = old('kind', array_key_first($gqKinds));
   $gqFake = $demo || $preview;
   $gqToday = $r->wallNow()->format('Y-m-d');
+  // A wedding venue is hired whole: the days already booked can't be chosen.
+  $gqTaken = [];
+  if ($r->allows('weddings')) {
+      foreach (\App\Models\FunctionBooking::where('restaurant_id', $r->id)->whereIn('status', ['provisional', 'confirmed'])->where(fn ($q) => $q->where('date', '>=', $gqToday)->orWhere('date_to', '>=', $gqToday))->get(['date', 'date_to']) as $fb) {
+          for ($d = $fb->date; $d <= ($fb->date_to ?? $fb->date); $d = $d->addDay()) { $gqTaken[] = $d->format('Y-m-d'); }
+      }
+  }
 @endphp
 <div class="nstep ngq" id="enquiry">
   @if (request('sent') === '1')
@@ -21,7 +28,7 @@
       <div><span class="nb-lbl">{{ __('What are you planning?') }}</span><div class="co-seg">@foreach ($gqKinds as $k => [$l, $sub])<label title="{{ $sub }}"><input type="radio" name="kind" value="{{ $k }}" @checked($gqKind === $k)> <span>{{ __($l) }}</span></label>@endforeach</div></div>
     @else<input type="hidden" name="kind" value="{{ array_key_first($gqKinds) }}">@endif
     <div class="mform-row">
-      <label><span>{{ __('Date') }}</span><input name="date" type="date" required min="{{ $gqToday }}" value="{{ old('date') }}"></label>
+      <label><span>{{ __('Date') }}</span><input name="date" type="date" required min="{{ $gqToday }}" value="{{ old('date') }}" @if ($gqTaken) data-taken="{{ implode(',', array_unique($gqTaken)) }}" @endif></label>
       <label><span>{{ __('Time (optional)') }}</span><input name="time" type="time" value="{{ old('time') }}"></label>
       <label><span>{{ __('How many guests?') }}</span><input name="party" type="number" min="2" max="500" required value="{{ old('party', 10) }}"></label>
     </div>
