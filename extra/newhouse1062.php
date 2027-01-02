@@ -35,6 +35,12 @@ $want = [
     'faq' => '2025/07/NewHouseFarmWedding-GeorgeJosh-ChelseaCannarPhotography-555-1024x683.jpg',
     'loc-1' => '2021/04/loc1.jpg', 'loc-2' => '2021/04/loc2.jpg',
     'logo' => '2024/12/NHF_Logo_copy_3-removebg-preview.png',
+    // The five bedrooms: the card photo, then the photos on each room's own page.
+    'room-dairy' => '2021/04/acc1.jpg', 'room-dairy-2' => '2021/04/book2.jpg', 'room-dairy-3' => '2021/04/book3.jpg',
+    'room-swinside' => '2021/04/acc2.jpg', 'room-swinside-2' => '2021/04/IMG_0721-2048x1152.jpeg', 'room-swinside-3' => '2021/04/IMG_0711-2048x1536.jpeg',
+    'room-whiteside' => '2021/04/acc3.jpg', 'room-whiteside-2' => '2021/04/IMG_0647-2048x1152.jpeg', 'room-whiteside-3' => '2021/04/IMG_0654-2048x1152.jpeg',
+    'room-stable' => '2021/04/acc4.jpg', 'room-stable-2' => '2021/04/2-2048x1152.jpeg', 'room-stable-3' => '2021/04/3-2048x2048.jpg',
+    'room-lowfell' => '2021/04/acc5.jpg', 'room-lowfell-2' => '2021/04/IMG_0667-2048x1152.jpeg', 'room-lowfell-3' => '2021/04/IMG_0681-2048x1152.jpeg',
 ];
 $gal = ['74308000_2328568233921510_2695885056836108288_o-1024x684.jpg', '78191562_2360738070704526_3648001412832428032_o.jpg', '78432062_2379364748841858_2277161243380809728_o.jpg',
     '79017393_2360607690717564_6267734062400536576_o-1024x682.jpg', '80103740_2379365088841824_1176374731872403456_o.jpg', '82343489_2455533291225003_9054538345622798336_o-1024x694.jpg',
@@ -104,6 +110,25 @@ $cta = fn (string $heading, string $text, string $photoKey) => $sec('cta', ['kic
 $faq = fn (string $heading, array $qa) => $sec('faq', ['kicker' => 'Questions', 'heading' => $heading, 'items' => array_map(fn ($x) => $it($x[0], $x[1]), $qa)]);
 $banner = fn (string $kicker, string $heading, string $text, string $photoKey) => $sec('hero', ['kicker' => $kicker, 'heading' => $heading, 'text' => $text, 'photo' => $pick($photoKey), 'photos' => [], 'buttons' => []]);
 
+// The bedrooms, each with its own page: [photo key, name, card words, page, facts].
+$rooms = [
+    ['dairy', 'The Old Dairy', 'Ground floor of the listed barn, with a super king oak four-poster and a Victorian-style slipper bath.', 'the-old-dairy',
+        "On the ground floor at the far end of the Grade II listed barn beside the house. A super king-size solid oak four-poster looks out across to Fellbarrow and Low Fell in the west.\n\nThe large Victorian-style en-suite has a spacious double-ended slipper bath."],
+    ['swinside', 'Swinside', 'First floor of the house, with a super king brass bed and a big double power shower.', 'swinside',
+        "On the first floor of the main house, with a super king-size brass bed and an en-suite with a large double power shower.\n\nSit in the window seat and look out at Swinside, covered in heather: the fell that gives the farm its own spring water."],
+    ['whiteside', 'Whiteside', 'First floor of the house, with a king-size bed and a double air bath facing the fells.', 'whiteside',
+        "On the first floor of the main house, with a king-size bed and views east to Dodd and Whiteside.\n\nThe en-suite has a large double air bath with the same views of the fells."],
+    ['stable', 'The Stable', 'Ground floor, a few steps from the house, with a carved king oak four-poster and a brass bathroom.', 'the-stable',
+        "On the ground floor, a few yards from the front door of the main house. A beautifully carved king-size solid oak four-poster looks west towards Fellbarrow and Low Fell.\n\nThe brass bathroom, by Catchpole & Rye, feels like stepping back in time."],
+    ['lowfell', 'Low Fell', 'The oldest part of the house, with a super king bed and a Victorian slipper bath.', 'low-fell',
+        "On the first floor, in the oldest part of the house, with a super king-size bed and a magnificent solid oak headboard.\n\nThe Victorian-style en-suite has a large slipper bath, and both rooms share spectacular views west to Fellbarrow and Low Fell."],
+];
+$roomPages = array_map(fn ($rm) => ['slug' => $rm[3], 'title' => $rm[1], 'nav' => false, 'sections' => [
+    $banner('The House', $rm[1], $rm[2], 'room-' . $rm[0]),
+    $sec('about', ['kicker' => 'The room', 'heading' => $rm[1], 'text' => $rm[4] . "\n\nEvery room has its own en-suite, and breakfast is a hearty cooked meal each morning.", 'photo' => $pick('room-' . $rm[0] . '-2'), 'side' => 'right']),
+    $sec('pair', ['photos' => array_values(array_filter([$p['room-' . $rm[0] . '-3'] ?? null, $p['room-' . $rm[0]] ?? null]))]),
+    $sec('cta', ['kicker' => 'Stay with us', 'heading' => 'Stay at New House Farm', 'text' => 'Ask about taking the house for your wedding party.', 'label' => 'Enquire', 'link' => $enq, 'photo' => $pick('rooms', 5)]),
+]], $rooms);
 $pages = [
     ['slug' => '', 'title' => 'Home', 'nav' => true, 'sections' => [
         $sec('hero', ['kicker' => 'Lorton Vale · Lake District', 'heading' => 'A wedding venue and country guest house', 'text' => 'A Grade II listed farmhouse from 1650 and its barns, in fifteen acres of fields, woods and streams below the Lakeland fells.', 'photo' => $pick('hero-couple'), 'photos' => $s['hero_photos'], 'buttons' => ['groups']]),
@@ -152,15 +177,9 @@ $pages = [
         $sec('cta', ['kicker' => 'Our film', 'heading' => 'Watch a wedding day at New House Farm', 'text' => '', 'label' => 'Play the film', 'link' => 'https://vimeo.com/380518508', 'photo' => $pick('gallery-8', 8)]),
     ]],
     ['slug' => 'accommodation', 'title' => 'Accommodation', 'nav' => true, 'sections' => [
-        $banner('The House', 'A country guest house', 'Five double en-suite bedrooms in the farmhouse and its barn, each with its own character.', 'rooms'),
+        $banner('The House', 'A country guest house', 'Five double en-suite bedrooms in the farmhouse and its barn, each with its own character.', 'room-dairy'),
         $sec('text', ['kicker' => 'Stay with us', 'heading' => 'Open fires, roll-top baths and four-poster beds', 'text' => "The rooms have no televisions, just views of the fells, and every morning starts with a hearty cooked breakfast. Couples usually book the whole house for their wedding party, and extra nights can be added.\n\nIf you need more beds for guests, we can suggest places to stay nearby."]),
-        $sec('cards', ['kicker' => 'The rooms', 'heading' => 'Five bedrooms', 'text' => '', 'style' => 'plain', 'items' => [
-            $it('The Old Dairy', 'Ground floor, at the end of the listed barn beside the house, with a queen-size solid oak four-poster.', $pick('rooms', 9)),
-            $it('The Stable Room', 'Ground floor, a few steps from the front door, with a king-size solid oak four-poster.', $pick('home-2', 10)),
-            $it('Swinside', 'First floor of the house, with a queen-size brass bed and a large double power shower.', $pick('home-1', 11)),
-            $it('Whiteside', 'First floor of the house, with a king-size brass bed.', $pick('info-1', 12)),
-            $it('Low Fell', 'In the oldest part of the house, with a queen-size bed and a solid oak headboard.', $pick('info-3', 13)),
-        ]]),
+        $sec('cards', ['kicker' => 'The rooms', 'heading' => 'Five bedrooms', 'text' => 'Choose a room to see more photos.', 'style' => 'plain', 'items' => array_map(fn ($rm) => $it($rm[1], $rm[2], $pick('room-' . $rm[0]), '/' . $rm[3]), $rooms)]),
         $cta('Stay for your wedding', 'Ask about taking the house for your wedding party.', 'hero-couple'),
     ]],
     ['slug' => 'special-occasions', 'title' => 'Special occasions', 'nav' => true, 'sections' => [
@@ -221,6 +240,7 @@ $pages = [
         $sec('form', ['kicker' => '', 'heading' => 'Send a message', 'text' => '']),
     ]],
 ];
+$pages = array_merge($pages, $roomPages);
 $site = SB::normalise($r, [
     'template' => 'wellness', 'accent' => '#5f6b52', 'head' => '', 'body' => '', 'hero' => '',
     'social' => [],
