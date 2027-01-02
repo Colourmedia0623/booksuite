@@ -27,6 +27,11 @@
         @else
           <p class="dm-soon">{{ __('A live demo is on its way.') }} <a href="{{ $site }}/contact">{{ __('Book a demo') }}</a> {{ __('and we’ll show you round.') }}</p>
         @endif
+        {{-- Website demos with this module working in them (the module page shows the same ones). --}}
+        @php $dmSites = $slug === 'website' ? [] : array_values(array_filter(\App\Support\SiteModules::MODULE_TEMPLATES[$slug] ?? [], fn ($k) => isset(\App\Support\SiteBuilder::TEMPLATES[$k]) && \App\Http\Controllers\Public\VenueSiteController::demoVenue($k))); @endphp
+        @if ($dmSites)
+          <div class="dm-sites"><span>{{ __('See it on a website') }}</span>@foreach ($dmSites as $k)<a href="{{ $site }}/templates/{{ $k }}" target="_blank" rel="noopener">{{ \App\Support\SiteBuilder::TEMPLATES[$k]['name'] }}</a>@endforeach</div>
+        @endif
         <a class="dm-more" href="{{ $site }}/modules/{{ $slug }}">{{ __('About :v1 →', ['v1' => ($m['name'])]) }}</a>
       </article>
     @endforeach
@@ -46,6 +51,10 @@
 .dm-list i { font-style: normal; color: var(--c); }
 .dm-at { font-weight: 400; color: #8e9283; }
 .dm-biz { font-size: 13px; color: #8e9283; margin: 0 0 12px; }
+.dm-sites { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 14px; }
+.dm-sites span { width: 100%; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #8e9283; margin-bottom: 2px; }
+.dm-sites a { font-size: 13px; text-decoration: none; color: inherit; border: 1px solid #e4e1d8; border-radius: 999px; padding: 5px 11px; background: #fff; }
+.dm-sites a:hover { border-color: var(--c); color: var(--c); }
 .dm-soon { color: #6b6f62; margin: 0 0 12px; }
 .dm-more { margin-top: auto; font-size: 14px; font-weight: 600; color: var(--c); text-decoration: none; }
 </style>
