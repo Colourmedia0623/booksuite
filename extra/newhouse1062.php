@@ -25,6 +25,9 @@ $r->users()->syncWithoutDetaching([2 => ['role' => 'owner']]);
 $disk = Storage::disk('public');
 $base = 'https://www.newhouse-farm.com/wp-content/uploads/';
 $want = [
+    'hero-lake' => '2024/12/897B9D51-4EB9-4FD3-8A91-58F528415CC0.jpg',
+    'way-rustic' => '2021/04/box1.jpg', 'way-vintage' => '2021/04/box2.jpg', 'way-barn' => '2024/12/Mid-Week-Weddings-1.jpg',
+    'way-lakes' => '2024/12/Unknown-1-scaled.jpeg', 'way-winter' => '2024/12/Helen-Tom-321-copy-2.jpg', 'way-midweek' => '2024/12/image2.jpeg',
     'hero-couple' => '2024/12/NewHouseFarmWeddingPhotography-GeorgeJosh-Previews-ChelseaCannarPhotography_-24-1024x683.jpg',
     'hero-barn' => '2024/12/NewHouseFarmWedding-GeorgeJosh-ChelseaCannarPhotography-520-1024x683.jpg',
     'hero-ceremony' => '2024/12/CathyJames-221008-1316-1024x732.jpg',
@@ -68,6 +71,13 @@ foreach ($want as $key => $rel) {
     }
     $p[$key] = $to;
 }
+// The Hayloft floor plan, kept with the business's files so it stays when the old site goes.
+$planPath = "site/{$r->id}/nhf-hayloft-plan.pdf";
+if (! $disk->exists($planPath)) {
+    $res = Http::timeout(40)->get($base . '2021/04/newhouse-farm-barn-plan.pdf');
+    if ($res->successful() && str_contains((string) $res->header('Content-Type'), 'pdf')) { $disk->put($planPath, $res->body()); }
+}
+$planUrl = $disk->exists($planPath) ? $disk->url($planPath) : '';
 $g = array_values(array_filter(array_map(fn ($i) => $p['gallery-' . $i] ?? null, range(1, count($gal)))));
 $pick = fn (string $k, int $i = 0) => $p[$k] ?? ($g[$i % max(1, count($g))] ?? '');
 
@@ -82,13 +92,39 @@ foreach ($spaces as $i => [$name, $desc, $lay, $ph]) {
     $sp->forceFill(['restaurant_id' => $r->id, 'name' => $name, 'description' => $desc, 'layouts' => $lay, 'photo' => $pick($ph, $i), 'active' => true, 'sort' => $i])->save();
 }
 
+// The old website's wedding calendar: each stay from check-in to check-out (c), with the full days booked (b).
+$old = '20270212c,20270213b,20270214b,20270215c,20270301c,20270302b,20270303c,20270312c,20270313b,20270314c,20270319c,20270320b,20270321c,20270324c,20270325c,20270326c,20270327b,20270328b,20270329c,20270330c,20270331b,20270401b,20270402c,20270407c,20270408b,20270409c,20270421c,20270422b,20270423c,20270424b,20270425c,20270430c,20270501b,20270502c,20270506c,20270507b,20270508b,20270509b,20270510c,20270514c,20270515b,20270516c,20270521c,20270522b,20270523c,20270526c,20270527b,20270528c,20270529b,20270530c,20270531b,20270601c,20270602c,20270603c,20270604c,20270605b,20270606c,20270611c,20270612b,20270613c,20270616c,20270617b,20270618c,20270619b,20270620c,20270625c,20270626b,20270627c,20270630c,20270701b,20270702c,20270703b,20270704c,20270716c,20270717b,20270718c,20270723c,20270724b,20270725c,20270726b,20270727c,20270728c,20270729b,20270730c,20270731b,20270801c,20270804c,20270805b,20270806c,20270809c,20270810b,20270811c,20270812b,20270813c,20270814b,20270815c,20270818c,20270819b,20270820c,20270822c,20270823c,20270824b,20270825c,20270826b,20270827c,20270828b,20270829c,20270901c,20270902b,20270903c,20270904b,20270905c,20270915c,20270916b,20270917c,20271006c,20271007b,20271008c,20271009c,20271010b,20271011c,20271015c,20271016b,20271017c,20271022c,20271023b,20271024c,20271025c,20271026b,20271027c,20271104c,20271105b,20271106c,20271217c,20271218b,20271219c,20280331c,20280401b,20280402c,20280412c,20280413b,20280414c,20280425c,20280426b,20280427b,20280428c,20280429b,20280430b,20280501c,20280517c,20280518b,20280519c,20280526c,20280527b,20280528c,20280531c,20280601b,20280602c,20280603b,20280604c,20280726c,20280727b,20280728c,20280729b,20280730c,20280826c,20280827b,20280828c,20280906c,20280907b,20280908c,20281201c,20281202b,20281203c,20281207c,20281208b,20281209c,20290613c,20290614b,20290615c,20290808c,20290809b,20290810c,20291205c,20291206b,20291207c';
+$days = [];
+foreach (explode(',', $old) as $x) { $days[] = [substr($x, 0, 4) . '-' . substr($x, 4, 2) . '-' . substr($x, 6, 2), substr($x, 8, 1)]; }
+$stays = []; $open = null; $prev = null;
+foreach ($days as $i => [$d, $k]) {
+    $next = isset($days[$i + 1]) && strtotime($days[$i + 1][0]) - strtotime($d) === 86400;
+    $joined = $prev && strtotime($d) - strtotime($prev) === 86400;
+    if ($open && ! $joined) { $stays[] = $open; $open = null; }
+    if (! $open) { $open = ['in' => $d, 'out' => $d, 'full' => $k === 'b' ? [$d] : []]; $prev = $d; continue; }
+    if ($k === 'b') { $open['full'][] = $d; $open['out'] = $d; }
+    else { $open['out'] = $d; $stays[] = $open; $open = $next ? ['in' => $d, 'out' => $d, 'full' => []] : null; }
+    $prev = $d;
+}
+if ($open) { $stays[] = $open; }
+$stays = array_values(array_filter($stays, fn ($x) => $x['out'] > $x['in'] || $x['full']));
+\App\Models\FunctionBooking::where('restaurant_id', $r->id)->where('notes', 'like', '%old website calendar%')->delete();
+$fx = app(\App\Services\Functions::class);
+foreach ($stays as $x) {
+    $day = $x['full'][0] ?? $x['in'];
+    $fx->create($r, ['type' => 'wedding', 'title' => 'Wedding (from the old website calendar)', 'client_name' => 'Couple to add', 'email' => 'hazel@newhouse-farm.co.uk',
+        'date' => $day, 'date_to' => $x['full'] ? end($x['full']) : $day, 'status' => 'confirmed', 'guests' => 0,
+        'notes' => 'Booked on the old website calendar: arriving ' . $x['in'] . ', leaving ' . $x['out'] . '. Add the couple and their details.']);
+}
+echo count($stays) . " bookings from the old calendar\n";
+
 $s = $r->settings ?? [];
 $s['tables_off'] = true;
 $s['subdomain'] = 'newhousefarm';
 $s['groups_label'] = 'Enquire';
 $s['party_enquiries'] = true;
 $s['site_photos'] = array_values($p);
-$s['hero_photos'] = array_values(array_filter([$p['hero-couple'] ?? null, $p['hero-barn'] ?? null, $p['hero-ceremony'] ?? null]));
+$s['hero_photos'] = array_values(array_filter([$p['hero-lake'] ?? null, $p['hero-couple'] ?? null, $p['hero-barn'] ?? null, $p['hero-ceremony'] ?? null]));
 if (isset($p['logo'])) { $s['logo'] = $p['logo']; }
 // Suppliers named on their current site, for couples' planning pages.
 $s['wedding_suppliers'] = [
@@ -147,13 +183,36 @@ $pages = [
         $sec('contact', ['heading' => 'Find us', 'text' => 'Lorton, Cockermouth CA13 9UU, in the Lake District National Park.', 'map' => true, 'photo' => '']),
     ]],
     ['slug' => 'weddings', 'title' => 'Weddings', 'nav' => true, 'sections' => [
-        $banner('Weddings', 'Your wedding, your way', 'From a small elopement to a celebration packed to the rafters: exclusive use of the barns, the grounds and the house.', 'hero-barn'),
-        $sec('feature', ['kicker' => 'Reception', 'heading' => 'The Hayloft', 'text' => "A restored Lakeland barn with oak beams and exposed stone walls, a sprung dance floor and a vintage bar. It seats up to 130 for your wedding breakfast and has its own professional kitchen for your caterer.\n\nSet it out however you like: we have a drawing pack with scaled layouts to help you plan.", 'photo' => $pick('hero-barn', 2), 'side' => 'left', 'label' => '', 'link' => '']),
-        $sec('feature', ['kicker' => 'Ceremony and drinks', 'heading' => 'The Cart Shed', 'text' => "The fully glazed gable end looks south towards Buttermere and Haystacks. With a big sandstone fireplace and its own bar, it's licensed for ceremonies inside and out, and wonderful for smaller weddings too.", 'photo' => $pick('hero-ceremony', 3), 'side' => 'right', 'label' => '', 'link' => '']),
+        $banner('Weddings', 'Weddings at New House Farm', 'A fairytale setting in the Lorton valley, surrounded by the Lakeland fells.', 'hero-lake'),
+        $sec('feature', ['kicker' => 'Welcome', 'heading' => 'Your dream wedding in the fells', 'text' => "Set in the beautiful Lorton valley with the fells all around, New House Farm gives you the whole place for your wedding: the barns, fifteen acres of grounds and the house.\n\nSitting rooms with open log fires, individually designed bedrooms and ever-changing views make it a wonderful place to spend your wedding weekend with the people you love.", 'photo' => $pick('hero-couple'), 'side' => 'right', 'label' => 'View our wedding brochure', 'link' => 'https://en.calameo.com/read/0045568543538349a05ca']),
+        $sec('feature', ['kicker' => 'Wedding barn', 'heading' => 'The Hayloft', 'text' => "Receptions are held in The Hayloft, an original Lakeland barn restored to the highest standard with traditional materials: oak beams, exposed stone walls, a sprung floor and a vintage bar.\n\nIt holds up to 130 guests and has its own professional kitchen. A blank canvas to style however you like, with tables and seating arranged in lots of ways: our drawing pack has scaled layouts to help you plan.", 'photo' => $pick('hero-barn', 2), 'side' => 'left', 'label' => $planUrl ? 'Hayloft dimensions' : '', 'link' => $planUrl]),
+        $sec('cards', ['kicker' => 'Our unique ways', 'heading' => 'Ways to say “I do”', 'text' => '', 'style' => 'plain', 'items' => [
+            $it('Rustic weddings', 'Barns dating back to 1886 give a wonderfully rustic feel to your day.', $pick('way-rustic', 3)),
+            $it('Vintage weddings', 'Step back in time and go all out on a vintage theme in The Hayloft.', $pick('way-vintage', 4)),
+            $it('Barn weddings', 'Bright, airy barns with oak beams, stone walls and open fires.', $pick('way-barn', 5)),
+            $it('Lake District weddings', 'Magnificent fells and glorious lakes: where better to marry?', $pick('way-lakes', 6)),
+            $it('Winter weddings', 'Roaring fires and snow on the fells make a magical winter wedding.', $pick('way-winter', 7)),
+            $it('Mid-week weddings', 'Everything a weekend wedding offers, at a lower rate.', $pick('way-midweek', 8)),
+        ]]),
+        $sec('feature', ['kicker' => 'All in the detail', 'heading' => 'The Cart Shed', 'text' => "With its fully glazed gable end looking due south down the garden to Buttermere and Haystacks, The Cart Shed is the perfect room for your ceremony or drinks reception.\n\nIt has its own bar and a huge sandstone fireplace where a fire roars on colder days, with stunning views for photographs all year round. It's lovely for smaller, more intimate weddings too.", 'photo' => $pick('hero-ceremony', 3), 'side' => 'right', 'label' => '', 'link' => '']),
         $sec('feature', ['kicker' => 'The night before', 'heading' => 'The Milking Parlour', 'text' => 'Part of an 1886 bank barn with an open fire and its original floor. Gather your closest family and friends here the evening before the wedding, from 6pm to 10pm, or use it for an intimate celebration.', 'photo' => $pick('info-2', 4), 'side' => 'left', 'label' => '', 'link' => '']),
         $sec('spaces', ['kicker' => 'Capacity', 'heading' => 'How many each space holds', 'text' => 'Mid-week weddings are available at a lower rate than weekends.']),
         $sec('gallery', ['kicker' => '', 'heading' => '', 'photos' => array_slice($g, 5, 5), 'layout' => 'strip']),
-        $cta('Check your date', 'Tell us the date you have in mind and how many guests, and Hazel will come back to you.', 'hero-couple'),
+        $sec('cta', ['kicker' => 'Wedding calendar', 'heading' => 'Is your date free?', 'text' => 'See which dates are still available, then send us your enquiry.', 'label' => 'See the calendar', 'link' => '/calendar', 'photo' => $pick('hero-couple', 7)]),
+    ]],
+    ['slug' => 'calendar', 'title' => 'Calendar', 'nav' => true, 'sections' => [
+        $banner('Wedding calendar', 'Check your date', 'Green dates are available; booked dates are crossed through.', 'way-lakes'),
+        $sec('availability', ['kicker' => 'Availability', 'heading' => 'Wedding calendar', 'text' => 'Dates change quickly, so please get in touch to hold yours.']),
+        $cta('Found your date?', 'Send us your enquiry and we’ll confirm it and send your booking form.', 'hero-couple'),
+    ]],
+    ['slug' => 'booking-form', 'title' => 'Booking form', 'nav' => false, 'sections' => [
+        $banner('Booking', 'Booking your wedding', 'Reserve your date in three simple steps.', 'hero-barn'),
+        $sec('icons', ['kicker' => 'How it works', 'heading' => 'From enquiry to booked', 'text' => '', 'items' => [
+            ['icon' => 'list'] + $it('1. Tell us your date', 'Send your date, numbers and the spaces you’d like.'),
+            ['icon' => 'key'] + $it('2. Accept your booking online', 'We send your booking and terms to read and accept.'),
+            ['icon' => 'star'] + $it('3. Pay the deposit', '£2,000 secures your date, taken off the barn hire.'),
+        ]]),
+        $sec('groups', ['kicker' => '', 'heading' => 'Start your booking', 'text' => 'Please take out wedding insurance when you book: we’ll send our terms and conditions with your booking.']),
     ]],
     ['slug' => 'wedding-information', 'title' => 'Wedding information', 'nav' => true, 'sections' => [
         $banner('Planning', 'Wedding information', 'Everything you need to know to plan your day at New House Farm.', 'info-1'),

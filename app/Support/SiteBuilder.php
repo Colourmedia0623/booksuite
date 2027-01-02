@@ -90,6 +90,7 @@ class SiteBuilder
         'vouchers' => ['label' => 'Gift vouchers', 'fields' => ['kicker', 'heading', 'text', 'style', 'video'], 'icon' => 'gift', 'needs' => 'vouchers'],
         'icons' => ['label' => 'Icon row', 'fields' => ['kicker', 'heading', 'text', 'items'], 'icon' => 'grid'],
         'tiles' => ['label' => 'Photo tiles to places', 'fields' => ['kicker', 'heading', 'items'], 'icon' => 'grid', 'needs' => 'stays'],
+        'availability' => ['label' => 'Wedding date calendar (free and booked days)', 'fields' => ['kicker', 'heading', 'text'], 'icon' => 'calendar', 'needs' => 'occasions'],
         'collections' => ['label' => 'Popular collections', 'fields' => ['heading', 'text', 'items'], 'icon' => 'grid', 'needs' => 'stays'],
         'destinations' => ['label' => 'Destinations', 'fields' => ['kicker', 'heading', 'items'], 'icon' => 'compass', 'needs' => 'stays'],
         'property' => ['label' => 'The place: photos, calendar and booking', 'fields' => [], 'icon' => 'bed'],

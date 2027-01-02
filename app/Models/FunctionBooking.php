@@ -15,7 +15,7 @@ class FunctionBooking extends Model
 
     protected function casts(): array
     {
-        return ['date' => 'immutable_date', 'hold_until' => 'immutable_date', 'timeline' => 'array', 'floor' => 'array', 'beo' => 'array', 'portal_guests' => 'boolean', 'planner' => 'array', 'sent_at' => 'datetime', 'accepted_at' => 'datetime'];
+        return ['date' => 'immutable_date', 'date_to' => 'immutable_date', 'hold_until' => 'immutable_date', 'timeline' => 'array', 'floor' => 'array', 'beo' => 'array', 'portal_guests' => 'boolean', 'planner' => 'array', 'sent_at' => 'datetime', 'accepted_at' => 'datetime'];
     }
 
     public function restaurant() { return $this->belongsTo(Restaurant::class); }

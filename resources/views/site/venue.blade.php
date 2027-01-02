@@ -1515,6 +1515,22 @@ p { margin: 0 0 1em; }
 .vpop-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
 .vpop-x { position: absolute; top: -44px; right: 0; background: none; border: 0; color: #fff; font-size: 26px; cursor: pointer; }
 a.btn[href*="vimeo.com"]::before, a.btn[href*="youtube.com"]::before, a.btn[href*="youtu.be"]::before { content: '▶'; margin-right: 8px; font-size: .9em; }
+.avail { position: relative; }
+.avail-nav { display: flex; justify-content: flex-end; gap: 8px; margin-bottom: 14px; }
+.avail-nav button { width: 42px; height: 42px; border-radius: 50%; border: 1px solid var(--accent); background: var(--accent); color: #fff; font-size: 20px; cursor: pointer; }
+.avail-nav button:disabled { background: transparent; color: var(--accent); opacity: .4; cursor: default; }
+.avail-months { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; }
+.avail-m[hidden] { display: none; }
+.avail-m > b { display: block; text-align: center; font-family: var(--head); font-weight: 500; font-size: 20px; margin-bottom: 12px; }
+.avail-g { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; font-size: 14px; }
+.avail-g i { font-style: normal; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); padding-bottom: 4px; }
+.avail-g span { padding: 8px 0; border-radius: 4px; }
+.av-free { background: #e6efe0; color: #2f4a25; }
+.av-taken { background: #f1dcdc; color: #8a2a2a; text-decoration: line-through; }
+.av-past { color: var(--muted); opacity: .4; }
+.avail-key { margin-top: 18px; display: flex; gap: 10px; align-items: center; justify-content: center; font-size: 14px; color: var(--muted); }
+.avail-key span { display: inline-block; width: 26px; padding: 3px 0; text-align: center; border-radius: 4px; }
+@media (max-width: 860px) { .avail-months { grid-template-columns: 1fr; } }
 .fm-item.has-pic { display: block; }
 /* The groups and parties enquiry form sits in the middle of the page. */
 .nstep.ngq { max-width: none; width: 100%; }
@@ -2118,6 +2134,42 @@ body.bp-open { overflow: hidden; }
       </div></section>
       @endif
       @break
+    @case('availability')
+      @php
+        // Days the venue is taken: every live wedding or event, from its date to its last day.
+        $avStart = $r->wallNow()->startOfMonth();
+        $avEnd = $avStart->addMonths(36);
+        $avTaken = [];
+        foreach (\App\Models\FunctionBooking::where('restaurant_id', $r->id)->whereIn('status', ['provisional', 'confirmed'])->where('date', '<=', $avEnd->format('Y-m-d'))
+            ->where(fn ($q) => $q->where('date', '>=', $avStart->format('Y-m-d'))->orWhere('date_to', '>=', $avStart->format('Y-m-d')))->get(['date', 'date_to']) as $fb) {
+            for ($d = $fb->date; $d <= ($fb->date_to ?? $fb->date); $d = $d->addDay()) { $avTaken[$d->format('Y-m-d')] = true; }
+        }
+        $avToday = $r->wallNow()->format('Y-m-d');
+      @endphp
+      <section class="sec{{ $cls }} avail-sec" id="{{ $s['id'] }}"><div class="wrap">
+        @if ($s['heading'] !== '' || $s['kicker'] !== '' || $s['text'] !== '')<div class="sec-head">{!! $kick($s) !!}@if ($s['heading'] !== '')<h2>{{ $s['heading'] }}</h2>@endif @if ($s['text'] !== '')<p>{{ $s['text'] }}</p>@endif</div>@endif
+        <div class="avail" data-avail>
+          <div class="avail-nav"><button type="button" data-availgo="-1" aria-label="{{ __('Earlier months') }}">‹</button><button type="button" data-availgo="1" aria-label="{{ __('Later months') }}">›</button></div>
+          <div class="avail-months">
+            @for ($mi = 0; $mi < 36; $mi++)
+              @php $mo = $avStart->addMonths($mi); $lead = ((int) $mo->format('N')) - 1; @endphp
+              <div class="avail-m" data-availm="{{ $mi }}" @if ($mi > 2) hidden @endif>
+                <b>{{ $mo->translatedFormat('F Y') }}</b>
+                <div class="avail-g">
+                  @foreach (['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'] as $dn)<i>{{ __($dn) }}</i>@endforeach
+                  @for ($k = 0; $k < $lead; $k++)<span></span>@endfor
+                  @for ($dd = 1; $dd <= (int) $mo->format('t'); $dd++)
+                    @php $ds = $mo->format('Y-m-') . str_pad((string) $dd, 2, '0', STR_PAD_LEFT); $st = $ds < $avToday ? 'past' : (isset($avTaken[$ds]) ? 'taken' : 'free'); @endphp
+                    <span class="av-{{ $st }}" title="{{ $st === 'taken' ? __('Booked') : ($st === 'free' ? __('Available') : '') }}">{{ $dd }}</span>
+                  @endfor
+                </div>
+              </div>
+            @endfor
+          </div>
+          <p class="avail-key"><span class="av-free">1</span> {{ __('Available') }} <span class="av-taken">1</span> {{ __('Booked') }}</p>
+        </div>
+      </div></section>
+      @break
     @case('collections')
       @php $cStay = $bookingUrl('stay'); $cItems = collect($s['items'])->filter(fn ($it) => $it['photo'] || $it['title'] !== '')->values(); @endphp
       @if ($cItems->isNotEmpty() && $cStay)
@@ -2281,6 +2333,14 @@ body.bp-open { overflow: hidden; }
 <script>
 /* Slideshow, tabs and rotating guest words. */
 // Popular collections: the bar under the cards shows how much is in view and how far along.
+// The wedding date calendar: three months at a time (one on a phone), with arrows.
+document.querySelectorAll('[data-avail]').forEach(function (a) {
+  var ms = a.querySelectorAll('[data-availm]'), at = 0;
+  var per = function () { return window.matchMedia('(max-width: 860px)').matches ? 1 : 3; };
+  var show = function () { var n = per(); ms.forEach(function (m, i) { m.hidden = i < at || i >= at + n; }); a.querySelector('[data-availgo="-1"]').disabled = at <= 0; a.querySelector('[data-availgo="1"]').disabled = at + n >= ms.length; };
+  a.querySelectorAll('[data-availgo]').forEach(function (b) { b.addEventListener('click', function () { var n = per(); at = Math.max(0, Math.min(ms.length - n, at + n * +b.dataset.availgo)); show(); }); });
+  window.addEventListener('resize', show); show();
+});
 // Vimeo and YouTube links play in a pop-up on the page instead of leaving the site.
 (function () {
   var vid = function (h) {
