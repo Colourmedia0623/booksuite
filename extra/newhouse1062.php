@@ -238,7 +238,7 @@ $pages = [
         $sec('cta', ['kicker' => 'Our film', 'heading' => 'Watch a wedding day at New House Farm', 'text' => '', 'label' => 'Play the film', 'link' => 'https://vimeo.com/380518508', 'photo' => $pick('gallery-8', 8)]),
     ]],
     ['slug' => 'accommodation', 'title' => 'Accommodation', 'nav' => true, 'sections' => [
-        $banner('The House', 'A country guest house', 'Five double en-suite bedrooms in the farmhouse and its barn, each with its own character.', 'room-dairy'),
+        $banner('The House', 'A country guest house', 'Five double en-suite bedrooms in the farmhouse and its barn, each with its own character.', 'home-1'),
         $sec('text', ['kicker' => 'Stay with us', 'heading' => 'Open fires, roll-top baths and four-poster beds', 'text' => "The rooms have no televisions, just views of the fells, and every morning starts with a hearty cooked breakfast. Couples usually book the whole house for their wedding party, and extra nights can be added.\n\nIf you need more beds for guests, we can suggest places to stay nearby."]),
         $sec('cards', ['kicker' => 'The rooms', 'heading' => 'Five bedrooms', 'text' => 'Choose a room to see more photos.', 'style' => 'plain', 'items' => array_map(fn ($rm) => $it($rm[1], $rm[2], $pick('room-' . $rm[0]), '/' . $rm[3]), $rooms)]),
         $cta('Stay for your wedding', 'Ask about taking the house for your wedding party.', 'hero-couple'),
