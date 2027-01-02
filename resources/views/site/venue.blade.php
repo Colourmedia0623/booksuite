@@ -1356,6 +1356,7 @@ p { margin: 0 0 1em; }
 .t-cottage h1, .t-cottage h2, .t-cottage h3, .t-cottage .coll b { font-weight: 400; letter-spacing: -.005em; }
 .t-cottage .btn, .t-cottage .kicker, .t-cottage .sh nav a, .t-cottage .coll small, .t-cottage .nr-go, .t-cottage label > span, .t-cottage .sh .btn { font-family: var(--ui); font-weight: 400; text-transform: uppercase; letter-spacing: .1em; }
 .t-cottage .btn { font-size: 13px; padding: 16px 26px; }
+.t-cottage .cv-extras label > span { font-family: inherit; text-transform: none; letter-spacing: 0; font-size: 14px; }
 .t-cottage .sh nav a { font-size: 13px; }
 .t-cottage .sf:not(.dark) { background: var(--surface); border-top: 0; }
 .t-cottage .sec-head { position: relative; margin: 0 auto 40px; text-align: center; max-width: 680px; }
