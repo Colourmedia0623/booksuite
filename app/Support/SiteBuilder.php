@@ -207,7 +207,7 @@ class SiteBuilder
         $pics = array_column(self::library($r), 'path');
         $pic = fn (int $i) => $pics ? $pics[$i % count($pics)] : '';
         return [
-            $sec('hero', ['kicker' => __('For owners'), 'heading' => __('Let your cottage with us'), 'text' => __('Local, friendly and on your side. More bookings, less to do, and a team who know your place.'), 'photo' => (string) ($r->setting('owners_photo') ?: $pic(4)), 'photos' => [], 'video' => '', 'buttons' => ['contact']]),
+            $sec('hero', ['kicker' => __('For owners'), 'heading' => __('Let your cottage with us'), 'text' => __('Local, friendly and on your side. More bookings, less to do, and a team who know your place.'), 'photo' => (string) ($r->setting('owners_photo') ?: (self::scenery($r)[5] ?? $pic(4))), 'photos' => [], 'video' => '', 'buttons' => ['contact']]),
             $sec('icons', ['kicker' => __('Why us'), 'heading' => __('Why owners choose us'), 'text' => __('Thinking of letting your cottage, or not happy with the bookings you get now? Here’s what you can expect.'), 'items' => [
                 ['icon' => 'star', 'title' => __('Fair commission'), 'text' => '', 'photo' => '', 'link' => '', 'filter' => ''],
                 ['icon' => 'key', 'title' => __('Fully managed, or not'), 'text' => '', 'photo' => '', 'link' => '', 'filter' => ''],
@@ -402,6 +402,10 @@ class SiteBuilder
         $rp = array_values(array_intersect($typePics, $pics)) ?: $pics;
         $all = array_values(array_unique(array_merge($rp, $pics)));
         $pic = fn (int $i) => $all ? $all[$i % count($all)] : '';
+        // Scenery photos lead the banner and the big photo sections when the business has chosen some.
+        $land = self::scenery($r);
+        $land = array_values(array_unique(array_merge(array_values(array_filter((array) $r->setting('hero_photos'), fn ($p) => in_array($p, $land, true))), $land)));
+        $lp = fn (int $i, string $or) => $land ? $land[$i % count($land)] : $or;
         $icon = ['room' => 'bed', 'apartment' => 'key', 'cottage' => 'cottage', 'house' => 'house', 'lodge' => 'lodge', 'caravan' => 'pod', 'pod' => 'pod', 'tent' => 'tent', 'pitch' => 'tent', 'dorm' => 'bed'];
         $word = ['room' => ['room', 'rooms'], 'apartment' => ['apartment', 'apartments'], 'cottage' => ['cottage', 'cottages'], 'house' => ['house', 'houses'], 'lodge' => ['lodge', 'lodges'],
             'caravan' => ['caravan', 'caravans'], 'pod' => ['pod', 'pods'], 'tent' => ['glamping tent', 'glamping tents'], 'pitch' => ['pitch', 'pitches'], 'dorm' => ['bunkhouse', 'bunkhouses']];
@@ -422,7 +426,7 @@ class SiteBuilder
             return ['icon' => '', 'title' => $t->name, 'text' => __('Sleeps :v1', ['v1' => $t->sleeps]) . ($first !== '' ? '. ' . $first : ''), 'photo' => $ph, 'link' => 'stay'];
         })->all();
         $out = [
-            $sec('hero', ['kicker' => __('Welcome to'), 'heading' => $r->name, 'text' => __('Cottages and lodges in a beautiful spot. Choose your dates and see what’s free.'), 'photo' => $rp[0] ?? $pic(0), 'photos' => array_slice($rp, 0, 3), 'buttons' => []]),
+            $sec('hero', ['kicker' => __('Welcome to'), 'heading' => $r->name, 'text' => __('Cottages and lodges in a beautiful spot. Choose your dates and see what’s free.'), 'photo' => $lp(0, $rp[0] ?? $pic(0)), 'photos' => $land ? array_slice($land, 0, 3) : array_slice($rp, 0, 3), 'buttons' => []]),
             $sec('stay', ['kicker' => '', 'heading' => '', 'text' => '', 'style' => 'inline']),
             $sec('icons', ['kicker' => __('Welcome'), 'heading' => __('A place to slow down'), 'text' => __('Tell guests about the place: the setting, the views, how the cottages came to be, and what makes a stay here special.'), 'items' => $row]),
             $sec('cards', ['kicker' => '', 'heading' => '', 'text' => '', 'items' => $cards]),
@@ -441,7 +445,7 @@ class SiteBuilder
         }
         $dest = [];
         foreach ($types->filter(fn ($t) => trim((string) $t->area) !== '')->groupBy(fn ($t) => trim((string) $t->area)) as $area => $list) {
-            $dest[] = ['icon' => '', 'title' => $area, 'text' => __('Tell guests what :v1 is like: the scenery, the villages, and the best things to do.', ['v1' => $area]), 'photo' => (string) ($list->first(fn ($t) => ! empty($t->photos))?->photos[0] ?? ''), 'link' => '', 'filter' => ''];
+            $dest[] = ['icon' => '', 'title' => $area, 'text' => __('Tell guests what :v1 is like: the scenery, the villages, and the best things to do.', ['v1' => $area]), 'photo' => $lp(count($dest) + 2, (string) ($list->first(fn ($t) => ! empty($t->photos))?->photos[0] ?? '')), 'link' => '', 'filter' => ''];
         }
         $out = array_merge($out, array_filter([
             $tiles ? $sec('tiles', ['kicker' => __('Browse'), 'heading' => __('Find your kind of stay'), 'items' => array_slice($tiles, 0, 12)]) : null,
@@ -454,7 +458,7 @@ class SiteBuilder
                 ['icon' => 'bike', 'title' => __('Cycling'), 'text' => __('Quiet lanes and trails, with somewhere safe to keep the bikes.'), 'photo' => '', 'link' => ''],
                 ['icon' => 'tree', 'title' => __('Woods and wildlife'), 'text' => __('Red squirrels, deer and birds of prey, often right outside the window.'), 'photo' => '', 'link' => ''],
             ]]),
-            $sec('cta', ['kicker' => '', 'heading' => __('Slow mornings, long walks and starry nights'), 'text' => '', 'label' => __('Check availability'), 'link' => 'stay', 'photo' => $pic(3)]),
+            $sec('cta', ['kicker' => '', 'heading' => __('Slow mornings, long walks and starry nights'), 'text' => '', 'label' => __('Check availability'), 'link' => 'stay', 'photo' => $lp(1, $pic(3))]),
             $sec('quotes', ['heading' => '', 'photo' => '', 'style' => 'cards', 'items' => [
                 ['title' => __('Guest name'), 'text' => __('Paste a few words a guest wrote about their stay.'), 'photo' => '', 'link' => ''],
                 ['title' => __('Guest name'), 'text' => __('Another guest’s words, with their permission.'), 'photo' => '', 'link' => ''],
@@ -1041,6 +1045,11 @@ class SiteBuilder
      *  photos first. Maker's shop picks by what's in the photo where it can: pottery on a table for the shop, a class for classes. */
     public static function pageBannerPic(Restaurant $r, string $template, string $key): string
     {
+        // Scenery photos chosen for banners: a different one for each page.
+        if (! in_array($template, ['pottery', 'patisserie'], true) && ($land = self::scenery($r))) {
+            $at = ['stay' => 6, 'vouchers' => 2, 'contact' => 1, 'account' => 3, 'packages' => 5, 'events' => 0, 'spa' => 4, 'menu' => 4, 'book' => 4, 'order' => 4, 'shop' => 2, 'groups' => 5][$key] ?? 4;
+            return $land[$at % count($land)];
+        }
         $pp = self::summitPics($r, array_column(self::library($r), 'path'));
         if (! $pp) {
             return '';
@@ -1347,7 +1356,7 @@ class SiteBuilder
                 ]]);
             }
             $hotel[] = $sec('gallery', ['kicker' => '', 'heading' => '', 'photos' => array_slice($pics, 0, 8), 'layout' => 'strip']);
-            $hotel[] = $sec('quotes', ['heading' => '', 'photo' => $pic(2), 'style' => 'cards', 'items' => [
+            $hotel[] = $sec('quotes', ['heading' => '', 'photo' => self::scenery($r)[2] ?? $pic(2), 'style' => 'cards', 'items' => [
                 ['title' => __('Guest name'), 'text' => __('Paste a few words a guest wrote about their stay.'), 'photo' => '', 'link' => ''],
                 ['title' => __('Guest name'), 'text' => __('Another guest’s words, with their permission.'), 'photo' => '', 'link' => ''],
             ]]);
@@ -1606,7 +1615,7 @@ class SiteBuilder
             $pvName = $step['type'] === 'productview' ? \App\Models\MenuItem::where('restaurant_id', $r->id)->where('kind', 'product')->whereKey((int) request('item'))->value('name') : null;
             $stepSecs = [['id' => 's' . substr(md5($slug), 0, 8), 'on' => true] + $step];
             // Pâtisserie: the account opens with a photo banner too, like every other page.
-            if (in_array($site['template'] ?? '', ['patisserie', 'pottery'], true) && $key === 'account' && ($bp = self::pageBannerPic($r, $site['template'], 'account'))) {
+            if ((in_array($site['template'] ?? '', ['patisserie', 'pottery'], true) || (($site['template'] ?? '') !== 'country' && self::scenery($r))) && $key === 'account' && ($bp = self::pageBannerPic($r, $site['template'] ?? '', 'account'))) {
                 $stepSecs[0]['heading'] = '';
                 array_unshift($stepSecs, ['id' => 's' . substr(md5($slug . 'b'), 0, 8), 'on' => true, 'type' => 'hero', 'kicker' => '', 'heading' => __('Your account'), 'text' => __('Your bookings, orders, addresses and details'), 'photo' => $bp, 'photos' => [], 'video' => '', 'buttons' => []]);
             }
@@ -1641,8 +1650,8 @@ class SiteBuilder
         }
         // Pâtisserie: every page opens with a photo banner and its name, a different photo on each (as About us does);
         // the page's own heading goes, as the banner carries it.
-        if (in_array($site['template'] ?? '', ['patisserie', 'pottery'], true) && $key !== 'account') {
-            $bp = self::pageBannerPic($r, $site['template'], $key);
+        if ((in_array($site['template'] ?? '', ['patisserie', 'pottery'], true) || (($site['template'] ?? '') !== 'country' && self::scenery($r))) && $key !== 'account') {
+            $bp = self::pageBannerPic($r, $site['template'] ?? '', $key);
             if ($bp) {
                 $first = $list[0] ?? [];
                 $list = array_merge([['type' => 'hero', 'kicker' => '', 'heading' => self::label($r, $key), 'text' => (string) ($first['text'] ?? ''), 'photo' => $bp, 'photos' => [], 'video' => '', 'buttons' => []]],
@@ -1780,6 +1789,13 @@ class SiteBuilder
     }
 
     /** Every photo the venue can pick: its website uploads, then its brand and menu photos. */
+    /** Landscape photos of the area chosen for banners and big photo sections (setting scenery_photos), still on disk. */
+    public static function scenery(Restaurant $r): array
+    {
+        $disk = Storage::disk('public');
+        return array_values(array_filter((array) ($r->setting('scenery_photos') ?: []), fn ($p) => self::ownPhoto($r, (string) $p) && $disk->exists((string) $p)));
+    }
+
     public static function library(Restaurant $r): array
     {
         $disk = Storage::disk('public');
