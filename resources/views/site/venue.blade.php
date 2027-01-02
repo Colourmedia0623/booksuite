@@ -2269,8 +2269,6 @@ document.querySelectorAll('[data-colls]').forEach(function (t) {
   window.addEventListener('mousemove', function (e) { if (!down) return; var dx = e.pageX - x0; if (Math.abs(dx) > 5) { moved = true; t.classList.add('drag'); } t.scrollLeft = s0 - dx; });
   window.addEventListener('mouseup', function () { if (!down) return; down = false; if (moved) { t.classList.remove('drag'); var c = step(); t.scrollTo({ left: Math.round(t.scrollLeft / c) * c, behavior: 'smooth' }); } });
   t.addEventListener('click', function (e) { if (moved) { e.preventDefault(); moved = false; } }, true);
-  // A mouse wheel turned up and down moves the cards along too.
-  t.addEventListener('wheel', function (e) { if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && t.scrollWidth > t.clientWidth) { var atEnd = (e.deltaY > 0 && t.scrollLeft + t.clientWidth >= t.scrollWidth - 2) || (e.deltaY < 0 && t.scrollLeft <= 0); if (!atEnd) { e.preventDefault(); t.scrollLeft += e.deltaY; } } }, { passive: false });
   t.addEventListener('scroll', upd, { passive: true }); window.addEventListener('resize', upd); upd();
 });
 (function () {
