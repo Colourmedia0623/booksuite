@@ -15,7 +15,7 @@ $r->forceFill([
     'address' => 'Lorton', 'town' => 'Cockermouth', 'postcode' => 'CA13 9UU', 'website' => 'https://www.newhouse-farm.com',
     'brand_colour' => '#5f6b52', 'online_enabled' => true,
 ]);
-$r->features = ['on' => ['weddings', 'functions', 'website'], 'off' => [], 'note' => 'Live customer: wedding barn venue.'];
+$r->features = ['on' => ['weddings', 'website'], 'off' => [], 'note' => 'Live customer: wedding barn venue.'];
 if (! $r->exists) { $r->trial_ends_at = now()->addDays(30); }
 $r->save();
 // The BookSuite account that set it up looks after it until the client has their own sign-in.
@@ -80,6 +80,7 @@ $s = $r->settings ?? [];
 $s['tables_off'] = true;
 $s['subdomain'] = 'newhousefarm';
 $s['groups_label'] = 'Enquire';
+$s['party_enquiries'] = true;
 $s['site_photos'] = array_values($p);
 $s['hero_photos'] = array_values(array_filter([$p['hero-couple'] ?? null, $p['hero-barn'] ?? null, $p['hero-ceremony'] ?? null]));
 if (isset($p['logo'])) { $s['logo'] = $p['logo']; }
@@ -115,7 +116,7 @@ $pages = [
         $sec('feature', ['kicker' => 'The House', 'heading' => 'Five bedrooms for you and your family', 'text' => 'Stay in the farmhouse with open fires, roll-top baths and carved four-poster beds, and wake up to a hearty cooked breakfast. No televisions, just the view.', 'photo' => $pick('rooms', 5), 'side' => 'left', 'label' => 'See the rooms', 'link' => '/accommodation']),
         $sec('gallery', ['kicker' => '', 'heading' => '', 'photos' => array_slice($g, 0, 5), 'layout' => 'strip']),
         $sec('icons', ['kicker' => 'At a glance', 'heading' => 'Why couples choose us', 'text' => '', 'items' => [
-            $it('Exclusive use'), $it('Up to 130 guests'), $it('Licensed for ceremonies'), $it('Bring your own caterer'), $it('Two professional kitchens'), $it('Bars open until midnight'),
+            ['icon' => 'key'] + $it('Exclusive use'), ['icon' => 'star'] + $it('Up to 130 guests'), ['icon' => 'candle'] + $it('Licensed for ceremonies'), ['icon' => 'chef'] + $it('Bring your own caterer'), ['icon' => 'fire'] + $it('Open fires in every barn'), ['icon' => 'clock'] + $it('Bars open until midnight'),
         ]]),
         $cta('Come and see the barns', 'Book a private viewing, or ask about our next open day with a tour of every space.', 'home-draw'),
         $sec('contact', ['heading' => 'Find us', 'text' => 'Lorton, Cockermouth CA13 9UU, in the Lake District National Park.', 'map' => true, 'photo' => '']),
@@ -211,7 +212,7 @@ $pages = [
         ]]),
         $sec('contact', ['heading' => 'Finding us', 'text' => 'New House Farm, Lorton, Cockermouth CA13 9UU.', 'map' => true, 'photo' => '']),
     ]],
-    ['slug' => 'enquire', 'title' => 'Enquire', 'nav' => true, 'sections' => [
+    ['slug' => 'enquire', 'title' => 'Enquire', 'nav' => false, 'sections' => [
         $banner('Enquire', 'Tell us about your day', 'Share your date, your numbers and what you have in mind, and we’ll be in touch.', 'hero-couple'),
         $sec('groups', ['kicker' => '', 'heading' => 'Your enquiry', 'text' => '']),
     ]],

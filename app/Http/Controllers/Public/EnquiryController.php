@@ -23,9 +23,12 @@ class EnquiryController extends Controller
     public static function kindsFor(Restaurant $r): array
     {
         $k = self::KINDS;
-        if (! $r->takesTables() && $r->allows('occasions')) { unset($k['dining']); }
+        // A venue without tables still takes party enquiries when it says so (a wedding barn's birthdays and christenings).
+        if (! $r->takesTables() && $r->allows('occasions') && ! $r->setting('party_enquiries')) { unset($k['dining']); }
         if (! $r->allows('functions')) { unset($k['conference']); }
         if (! $r->allows('weddings')) { unset($k['wedding']); }
+        // A wedding venue asks about weddings first.
+        if (isset($k['wedding']) && ! $r->allows('functions')) { $k = ['wedding' => $k['wedding']] + $k; }
         return $k ?: ['dining' => self::KINDS['dining']];
     }
 
