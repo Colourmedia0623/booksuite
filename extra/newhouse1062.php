@@ -350,7 +350,7 @@ $wayPages = array_map(function ($w) use ($sec, $banner, $pick, $p, $enq) {
 $pages = array_merge($pages, $wayPages, $roomPages);
 $site = SB::normalise($r, [
     'template' => 'wellness', 'accent' => '#5f6b52', 'head' => '', 'body' => '', 'hero' => '',
-    'social' => [],
+    'social' => ['instagram' => 'https://www.instagram.com/newhousefarmuk/', 'facebook' => 'https://www.facebook.com/NewHouseFarmUK/'],
     'footer' => 'New House Farm · Lorton, Cockermouth CA13 9UU · 07841 159 818',
     'topline' => 'Exclusive-use wedding barns and guest house in the Lake District',
     'seo_title' => 'New House Farm · Lake District wedding venue and guest house',

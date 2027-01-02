@@ -174,6 +174,11 @@ p { margin: 0 0 1em; }
 .sh.burger.open .sh-lines i:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
 .sh.burger nav { left: auto; right: 0; width: min(340px, 100vw); padding: 18px 30px 26px; box-shadow: 0 18px 40px rgba(0,0,0,.12); border: 0; }
 .sh.burger nav a { font-size: 15px; }
+.sh-burgfoot { display: none; }
+.sh.burger .sh-burgfoot { display: flex; flex-direction: column; gap: 6px; margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
+.sh.burger .sh-burgfoot a { border: 0 !important; padding: 2px 0 !important; font-size: 14px !important; text-transform: none; letter-spacing: 0; color: var(--muted); }
+.sh.burger .sh-burgsoc { display: flex; gap: 16px; margin-top: 6px; }
+.sh.burger .sh-burgsoc a { color: var(--ink) !important; font-size: 12px !important; letter-spacing: .12em !important; text-transform: uppercase !important; }
 @media (max-width: 560px) { .sh.burger .sh-mword { display: none; } }
 .sh.bar.fold nav { background: var(--nav); }
 .sh.over.fold nav { background: rgba(0,0,0,.85); }
@@ -1635,6 +1640,15 @@ body.bp-open { overflow: hidden; }
           <a href="{{ $pageHref($np) }}" @class(['on' => $npOn]) @if ($preview && empty($np['link'])) data-page="{{ $np['slug'] }}" @endif>{{ $np['title'] }}</a>
         @endif
       @endforeach
+      @if ($r->setting('site_burger'))
+        {{-- The hamburger panel ends with how to get in touch. --}}
+        <div class="sh-burgfoot">
+          @if ($r->phone)<a href="tel:{{ preg_replace('/[^0-9+]/', '', $r->phone) }}">{{ __('Tel') }}: {{ $r->phone }}</a>@endif
+          @if ($r->email)<a href="mailto:{{ $r->email }}">{{ $r->email }}</a>@endif
+          @php $bfSoc = array_filter(['instagram' => 'Instagram', 'facebook' => 'Facebook', 'tiktok' => 'TikTok'], fn ($l, $k) => ! empty($site['social'][$k]), ARRAY_FILTER_USE_BOTH); @endphp
+          @if ($bfSoc)<span class="sh-burgsoc">@foreach ($bfSoc as $sk => $sl)<a href="{{ $site['social'][$sk] }}" target="_blank" rel="noopener">{{ $sl }}</a>@endforeach</span>@endif
+        </div>
+      @endif
     </nav>
     <button class="sh-menu" type="button" aria-expanded="false" onclick="var h=this.closest('.sh');h.classList.toggle('open');this.setAttribute('aria-expanded',h.classList.contains('open'))"><span class="sh-lines" aria-hidden="true"><i></i><i></i><i></i></span><span class="sh-mword">{{ __('Menu') }}</span></button>
     @endif
