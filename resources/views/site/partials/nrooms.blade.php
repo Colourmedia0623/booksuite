@@ -164,10 +164,10 @@
       $q = ['type' => $t->id, 'arrival' => $rmArr?->format('Y-m-d'), 'nights' => $rmNights, 'adults' => $rmAdults, 'children' => $rmKids] + ($rmPkg ? ['package' => $rmPkg->id] : []);
       $view = $rmPage . '?' . http_build_query(array_filter(['view' => $t->id, 'adults' => $rmAdults, 'children' => $rmKids, 'arrival' => $rmArr?->format('Y-m-d'), 'nights' => $rmArr ? $rmNights : null], fn ($v) => $v !== null));
     @endphp
-    <article class="nr-card {{ $rmArr && ! $hit ? 'nr-off' : '' }}" @if ($t->lat && $t->lng) data-geo="{{ json_encode(['lat' => (float) $t->lat, 'lng' => (float) $t->lng, 'name' => $t->name, 'href' => $view, 'pic' => $pic ? \App\Support\SiteBuilder::photoUrl($pic) : '', 'where' => $t->placeText(), 'sleeps' => (int) $t->sleeps, 'price' => $rmArr && $hit && empty($hit['quote']['problem']) ? \App\Models\Booking::money((int) $hit['quote']['total']) : __('from :v1', ['v1' => preg_replace('/\.00$/', '', \App\Models\Booking::money($from))]), 'off' => (bool) ($rmArr && ! $hit)]) }}" @endif>
+    <article class="nr-card {{ $rmArr && ! $hit ? 'nr-off' : '' }}" @if ($t->lat && $t->lng) data-geo="{{ json_encode(['lat' => (float) $t->lat, 'lng' => (float) $t->lng, 'name' => $t->name, 'href' => $view, 'pic' => $pic ? \App\Support\SiteBuilder::photoUrl($pic) : '', 'where' => $t->placeText(), 'sleeps' => (int) $t->sleeps, 'price' => $rmArr && $hit && empty($hit['quote']['problem']) ? \App\Models\Booking::money((int) $hit['quote']['total']) : $t->priceText(true), 'off' => (bool) ($rmArr && ! $hit)]) }}" @endif>
       <button type="button" class="nr-fav" data-fav="{{ $t->id }}" aria-pressed="false" aria-label="{{ __('Save :v1 to your shortlist', ['v1' => $t->name]) }}"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z"/></svg></button>
       @if (isset($rmDealOf[$t->id]))<span class="nr-badge">{{ __('Late deal · :v1', ['v1' => $rmDealOf[$t->id]->summary()]) }}</span>@endif
-      <a href="{{ $view }}" class="nr-pic">@if ($pic)<img src="{{ \App\Support\SiteBuilder::photoUrl($pic) }}" alt="{{ $t->name }}" loading="lazy">@elseif ($fallbackPhoto)<img src="{{ $fallbackPhoto }}" alt="{{ $t->name }}" loading="lazy">@endif</a>
+      <a href="{{ $view }}" class="nr-pic">@if ($bn = $t->bannerText($r->wallNow()))<span class="nr-flag">{{ $bn }}</span>@endif@if ($pic)<img src="{{ \App\Support\SiteBuilder::photoUrl($pic) }}" alt="{{ $t->name }}" loading="lazy">@elseif ($fallbackPhoto)<img src="{{ $fallbackPhoto }}" alt="{{ $t->name }}" loading="lazy">@endif</a>
       @if ($rmCottage)
       @php
         // Cottage: name and who it sleeps side by side, a few words, then facility icons and a link along a line.
@@ -176,7 +176,7 @@
         if ($t->pets) { $ics->prepend(['dog', __('Dogs welcome')]); }
       @endphp
       <div class="nr-body nr-cot">
-        @php $rmPrice = $ok ? \App\Models\Booking::money((int) $hit['quote']['total']) . ' ' . ($rmNights === 1 ? __('for 1 night') : __('for :v1 nights', ['v1' => $rmNights])) : __('from :v1', ['v1' => preg_replace('/\.00$/', '', \App\Models\Booking::money($from))]); @endphp
+        @php $rmPrice = $ok ? \App\Models\Booking::money((int) $hit['quote']['total']) . ' ' . ($rmNights === 1 ? __('for 1 night') : __('for :v1 nights', ['v1' => $rmNights])) : $t->priceText(true); @endphp
         {{-- Guests and size beside the name (the price goes under it when there's a size); guests and price when there isn't. --}}
         <div class="nr-titlerow"><h3><a href="{{ $view }}">{{ $t->name }}</a></h3><span class="nr-cap">{{ __('1–:v1 guests', ['v1' => $t->sleeps]) }} <i>|</i> {{ $t->size_m2 ? $t->size_m2 . ' m²' : $rmPrice }}</span></div>
         @if ($t->size_m2)<p class="nr-from">{{ $rmPrice }}</p>@endif
@@ -231,7 +231,7 @@
               @if ($t->sleeps >= $rmAdults + $rmKids)<a class="btn line" href="{{ $view }}#dates">{{ __('See available dates') }}</a>@endif
             @endif
           @else
-            <span class="nr-price">{{ __('From') }} <b>{{ \App\Models\Booking::money($from) }}</b> {{ __('a night') }}</span>
+            <span class="nr-price"><b>{{ $t->priceText() }}</b></span>
             <a class="btn line" href="{{ $view }}#dates">{{ __('See dates and prices') }}</a>
           @endif
         </div>
@@ -250,7 +250,8 @@
 .nr-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 26px; }
 .nr-card { background: var(--surface); border-radius: min(var(--r), 16px); overflow: hidden; display: flex; flex-direction: column; }
 .nr-card img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; display: block; transition: transform .3s; }
-.nr-pic { display: block; overflow: hidden; }
+.nr-pic { display: block; overflow: hidden; position: relative; }
+.nr-flag { position: absolute; left: 12px; right: 12px; bottom: 12px; z-index: 2; background: #c8102e; color: #fff; font-size: 12.5px; font-weight: 600; line-height: 1.3; text-transform: uppercase; letter-spacing: .02em; text-align: center; padding: 8px 12px; border-radius: 6px; }
 .nr-pic:hover img { transform: scale(1.03); }
 .nr-body h3 a { color: inherit; text-decoration: none; }
 .nr-body h3 a:hover { text-decoration: underline; }

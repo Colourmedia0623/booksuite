@@ -21,6 +21,7 @@
 <div class="cv">
   @if ($cvPics)
     <div class="cv-gal" data-cvgal>
+      @if ($cvBanner = $cvT->bannerText($r->wallNow()))<p class="cv-flag">{{ $cvBanner }}</p>@endif
       <div class="cv-pics cv-n{{ min(count($cvPics), 4) }}" data-cvstrip>@foreach ($cvPics as $i => $p)<button type="button" class="cv-pic" data-cvopen="{{ $i }}" aria-label="{{ __('Photo :v1 of :v2', ['v1' => $i + 1, 'v2' => count($cvPics)]) }}"><img src="{{ \App\Support\SiteBuilder::photoUrl($p) }}" alt="{{ $i ? '' : $cvT->name }}" @if ($i > 2) loading="lazy" @endif></button>@endforeach</div>
       @if (count($cvPics) > 3)
         <button type="button" class="cv-arr cv-prev" data-cvstep="-1" aria-label="{{ __('Previous photos') }}">‹</button>
@@ -118,7 +119,7 @@
             @endforeach
           </div>
         @endif
-        <div class="cv-price"><span>{{ __('Your price') }}</span><b data-cvprice>{{ __('from :v1 a night', ['v1' => $cvMoney($rvFrom)]) }}</b></div>
+        <div class="cv-price"><span>{{ __('Your price') }}</span><b data-cvprice>{{ $cvT->priceText(true) }}</b></div>
         <a class="btn cv-book" data-cvgo href="#dates">{{ __('Choose your dates') }}</a>
       </div>
       @if ($cvRates->isNotEmpty() || $cvT->price_pence)
@@ -144,7 +145,7 @@
     </aside>
   </div>
 </div>
-<div class="cv-mbar"><span><b>{{ __('from :v1', ['v1' => $cvMoney($rvFrom)]) }}</b> {{ __('a night') }}@if ($cvAvg) · ★ {{ $cvAvg }}@endif</span><a class="btn" href="#dates">{{ __('Check dates') }}</a></div>
+<div class="cv-mbar"><span><b>{{ $cvT->priceText() }}</b>@if ($cvAvg) · ★ {{ $cvAvg }}@endif</span><a class="btn" href="#dates">{{ __('Check dates') }}</a></div>
 <style>
 .cv-titlerow { display: flex; align-items: center; gap: 14px; } .cv-titlerow h1 { margin-right: auto; }
 .cv-fav { position: static; flex: none; border: 1px solid var(--line, #ddd); box-shadow: none; }
@@ -162,6 +163,7 @@
 .t-cottage main > section:has(.cv) { padding-top: 0; }
 .t-cottage main > section:has(.cv) > .wrap { width: 100%; max-width: none; }
 .cv-gal { position: relative; }
+.cv-flag { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 3; margin: 0; width: min(92%, 760px); background: #c8102e; color: #fff; font-size: 14px; font-weight: 600; line-height: 1.35; text-transform: uppercase; letter-spacing: .02em; text-align: center; padding: 10px 16px; border-radius: 6px; pointer-events: none; }
 .cv-pics { display: flex; gap: 4px; height: min(56vh, 520px); overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; scroll-behavior: smooth; }
 .cv-pics::-webkit-scrollbar { display: none; }
 .cv-pic { flex: 0 0 auto; height: 100%; padding: 0; border: 0; background: #ddd; cursor: zoom-in; scroll-snap-align: start; }

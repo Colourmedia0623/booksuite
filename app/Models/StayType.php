@@ -58,7 +58,7 @@ class StayType extends Model
 
     protected function casts(): array
     {
-        return ['arrival_days' => 'array', 'depart_days' => 'array', 'breaks' => 'array', 'highlights' => 'array', 'sections' => 'array', 'nearby' => 'array', 'breaks_only' => 'boolean', 'gap_fill' => 'boolean', 'amenities' => 'array', 'photos' => 'array', 'guide' => 'array', 'key_safe' => 'boolean', 'pets' => 'boolean', 'smoking' => 'boolean', 'choose_room' => 'boolean', 'active' => 'boolean', 'lat' => 'float', 'lng' => 'float', 'commission_pct' => 'decimal:2'];
+        return ['arrival_days' => 'array', 'depart_days' => 'array', 'breaks' => 'array', 'highlights' => 'array', 'sections' => 'array', 'nearby' => 'array', 'breaks_only' => 'boolean', 'gap_fill' => 'boolean', 'amenities' => 'array', 'photos' => 'array', 'guide' => 'array', 'key_safe' => 'boolean', 'pets' => 'boolean', 'smoking' => 'boolean', 'choose_room' => 'boolean', 'active' => 'boolean', 'lat' => 'float', 'lng' => 'float', 'commission_pct' => 'decimal:2', 'banner_until' => 'date', 'price_from' => 'boolean'];
     }
 
     public function restaurant() { return $this->belongsTo(Restaurant::class); }
@@ -90,6 +90,36 @@ class StayType extends Model
 
     /** Where it is, in a few words. */
     public function reviews() { return $this->hasMany(StayReview::class)->where('hidden', false)->latest('stayed_on')->latest('id'); }
+
+    /** The offer banner shown across the photo, while it's still within its date. */
+    public function bannerText(?\DateTimeInterface $today = null): ?string
+    {
+        $b = trim((string) $this->banner);
+        if ($b === '') { return null; }
+        if ($this->banner_until && $this->banner_until->format('Y-m-d') < ($today ?? now())->format('Y-m-d')) { return null; }
+        return $b;
+    }
+
+    /** The lowest nightly price. */
+    public function fromPence(): int
+    {
+        return min((int) $this->price_pence, (int) ($this->weekend_pence ?: $this->price_pence));
+    }
+
+    /** The price as the place shows it: [pence, 'night'|'week']. */
+    public function shownPrice(): array
+    {
+        return $this->price_show === 'week' ? [(int) ($this->week_pence ?: $this->fromPence() * 7), 'week'] : [$this->fromPence(), 'night'];
+    }
+
+    /** "From £1,605 per week", "£145 a night" and so on. */
+    public function priceText(bool $lower = false): string
+    {
+        [$p, $per] = $this->shownPrice();
+        $m = preg_replace('/\.00$/', '', Booking::money($p));
+        $t = $per === 'week' ? ($this->price_from !== false ? __('From :v1 per week', ['v1' => $m]) : __(':v1 per week', ['v1' => $m])) : ($this->price_from !== false ? __('From :v1 a night', ['v1' => $m]) : __(':v1 a night', ['v1' => $m]));
+        return $lower ? lcfirst($t) : $t;
+    }
 
     public function placeText(): string
     {
