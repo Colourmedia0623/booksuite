@@ -99,6 +99,8 @@ foreach ($want as $key => $rel) {
     $p[$key] = $to;
 }
 // The Hayloft floor plan, kept with the business's files so it stays when the old site goes.
+// Photos Hazel sent directly (uploaded with this script's deploy).
+if ($disk->exists("site/{$r->id}/nhf-info-banner.jpg")) { $p['info-banner'] = "site/{$r->id}/nhf-info-banner.jpg"; }
 $planPath = "site/{$r->id}/nhf-hayloft-plan.pdf";
 if (! $disk->exists($planPath)) {
     $res = Http::timeout(40)->get($base . '2021/04/newhouse-farm-barn-plan.pdf');
@@ -246,7 +248,7 @@ $pages = [
         $sec('groups', ['kicker' => '', 'heading' => 'Start your booking', 'text' => 'Please take out wedding insurance when you book: we’ll send our terms and conditions with your booking.']),
     ]],
     ['slug' => 'wedding-information', 'title' => 'Information', 'nav' => true, 'sections' => [
-        $banner('Planning', 'Wedding information', 'Everything you need to know to plan your day at New House Farm.', 'info-1'),
+        $banner('Planning', 'Wedding information', 'Everything you need to know to plan your day at New House Farm.', isset($p['info-banner']) ? 'info-banner' : 'info-1'),
         $sec('about', ['kicker' => 'A dry-hire venue', 'heading' => 'Choose the people you love to work with', 'text' => "New House Farm is dry hire: you choose your caterer and suppliers, and we take no commission from any of them. Your caterer has two commercial kitchens to use free of charge.\n\nOur own staff run the bars, serve and clear drinks and turn the room round between the meal and the dancing.", 'photo' => $pick('info-3', 6), 'side' => 'right']),
         $faq('The day itself', [
             ['When can we start?', 'As early in the day as you like. Many couples have guests arrive around 1pm, no more than half an hour before the ceremony.'],
