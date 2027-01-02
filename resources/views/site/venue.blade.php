@@ -170,7 +170,8 @@ p { margin: 0 0 1em; }
 /* One-line header: logo left, menu across the middle, phone and socials, then a solid Enquire now block at the edge. */
 .sh.strip .wrap { width: 100%; max-width: none; padding-left: 28px; padding-right: 28px; gap: 26px; min-height: 90px; align-items: center; }
 .sh.strip .wrap > * { align-self: center; }
-.sh.strip .sh-brand { margin-right: 0; }
+.sh.strip .sh-brand { margin-right: 0; flex: none; min-width: 0; }
+.sh.strip .sh-brand img { width: auto; }
 .sh.strip .sh-brand img { max-height: 74px; max-width: 280px; }
 .sh.strip nav { margin: 0 auto; gap: 24px; }
 .sh.strip nav a { text-transform: uppercase; font-size: 14px; letter-spacing: .06em; }
