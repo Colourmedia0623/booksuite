@@ -73,7 +73,7 @@ $spaces = [
 ];
 foreach ($spaces as $i => [$name, $desc, $lay, $ph]) {
     $sp = FunctionSpace::firstOrNew(['restaurant_id' => $r->id, 'name' => $name]);
-    $sp->forceFill(['description' => $desc, 'layouts' => $lay, 'photo' => $pick($ph, $i), 'active' => true, 'sort' => $i])->save();
+    $sp->forceFill(['restaurant_id' => $r->id, 'name' => $name, 'description' => $desc, 'layouts' => $lay, 'photo' => $pick($ph, $i), 'active' => true, 'sort' => $i])->save();
 }
 
 $s = $r->settings ?? [];
