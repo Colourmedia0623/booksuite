@@ -1234,6 +1234,13 @@ p { margin: 0 0 1em; }
 .colls-head i { display: block; width: 40px; height: 1px; background: currentColor; opacity: .45; margin: 26px 0; }
 .colls-head p { margin: 0; color: var(--muted); line-height: 1.7; font-size: 15.5px; }
 .colls-side { min-width: 0; }
+.colls-nav { display: flex; gap: 10px; margin-top: 30px; }
+.colls-nav button { width: 48px; height: 48px; border-radius: 50%; border: 1px solid var(--line); background: transparent; color: var(--ink); font-size: 18px; cursor: pointer; transition: background .2s, color .2s, opacity .2s; }
+.colls-nav button:hover:not(:disabled) { background: var(--ink); color: #fff; border-color: var(--ink); }
+.colls-nav button:disabled { opacity: .3; cursor: default; }
+.colls-nav[hidden] { display: none; }
+.colls-track.drag { cursor: grabbing; scroll-snap-type: none; user-select: none; }
+.colls-track.drag a { pointer-events: none; }
 .colls-track { display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - 48px) / 2.45); gap: 24px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; padding-bottom: 6px; }
 .colls-track::-webkit-scrollbar { display: none; }
 .coll { scroll-snap-align: start; text-decoration: none; color: var(--ink); display: block; }
@@ -2089,7 +2096,8 @@ body.bp-open { overflow: hidden; }
       @php $cStay = $bookingUrl('stay'); $cItems = collect($s['items'])->filter(fn ($it) => $it['photo'] || $it['title'] !== '')->values(); @endphp
       @if ($cItems->isNotEmpty() && $cStay)
       <section class="sec{{ $cls }} colls" id="{{ $s['id'] }}"><div class="wrap colls-in">
-        <div class="colls-head">@if ($s['heading'] !== '')<h2>{{ $s['heading'] }}</h2>@endif<i></i>@if ($s['text'] !== '')<p>{{ $s['text'] }}</p>@endif</div>
+        <div class="colls-head">@if ($s['heading'] !== '')<h2>{{ $s['heading'] }}</h2>@endif<i></i>@if ($s['text'] !== '')<p>{{ $s['text'] }}</p>@endif
+          <div class="colls-nav" data-collsnav><button type="button" data-collsgo="-1" aria-label="{{ __('Previous') }}">←</button><button type="button" data-collsgo="1" aria-label="{{ __('Next') }}">→</button></div></div>
         <div class="colls-side">
           <div class="colls-track" data-colls>
             @foreach ($cItems as $it)
@@ -2250,6 +2258,19 @@ body.bp-open { overflow: hidden; }
 document.querySelectorAll('[data-colls]').forEach(function (t) {
   var bar = t.parentNode.querySelector('[data-collsbar]');
   function upd() { var w = t.scrollWidth || 1; bar.style.width = Math.min(100, t.clientWidth / w * 100) + '%'; bar.style.left = (t.scrollLeft / w * 100) + '%'; bar.parentNode.hidden = t.scrollWidth <= t.clientWidth + 2; }
+  var nav = t.closest('.colls').querySelector('[data-collsnav]');
+  var step = function () { var c = t.querySelector('.coll'); return c ? c.getBoundingClientRect().width + 24 : t.clientWidth * .8; };
+  nav.querySelectorAll('[data-collsgo]').forEach(function (b) { b.addEventListener('click', function () { t.scrollBy({ left: step() * +b.dataset.collsgo, behavior: 'smooth' }); }); });
+  var upd2 = function () { nav.hidden = t.scrollWidth <= t.clientWidth + 2; nav.children[0].disabled = t.scrollLeft < 4; nav.children[1].disabled = t.scrollLeft + t.clientWidth >= t.scrollWidth - 4; };
+  t.addEventListener('scroll', upd2, { passive: true }); window.addEventListener('resize', upd2); upd2();
+  // Drag sideways with the mouse; a real drag doesn't open the card.
+  var down = false, x0 = 0, s0 = 0, moved = false;
+  t.addEventListener('mousedown', function (e) { down = true; moved = false; x0 = e.pageX; s0 = t.scrollLeft; e.preventDefault(); });
+  window.addEventListener('mousemove', function (e) { if (!down) return; var dx = e.pageX - x0; if (Math.abs(dx) > 5) { moved = true; t.classList.add('drag'); } t.scrollLeft = s0 - dx; });
+  window.addEventListener('mouseup', function () { if (!down) return; down = false; if (moved) { t.classList.remove('drag'); var c = step(); t.scrollTo({ left: Math.round(t.scrollLeft / c) * c, behavior: 'smooth' }); } });
+  t.addEventListener('click', function (e) { if (moved) { e.preventDefault(); moved = false; } }, true);
+  // A mouse wheel turned up and down moves the cards along too.
+  t.addEventListener('wheel', function (e) { if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && t.scrollWidth > t.clientWidth) { var atEnd = (e.deltaY > 0 && t.scrollLeft + t.clientWidth >= t.scrollWidth - 2) || (e.deltaY < 0 && t.scrollLeft <= 0); if (!atEnd) { e.preventDefault(); t.scrollLeft += e.deltaY; } } }, { passive: false });
   t.addEventListener('scroll', upd, { passive: true }); window.addEventListener('resize', upd); upd();
 });
 (function () {
