@@ -168,21 +168,21 @@ p { margin: 0 0 1em; }
 .sh.burger a.btn { display: none !important; }
 .sh-burgright { display: none; }
 /* One-line header: logo left, menu across the middle, phone and socials, then a solid Enquire now block at the edge. */
-.sh.strip .wrap { width: 100%; max-width: none; padding-left: 28px; padding-right: 28px; gap: 26px; min-height: 90px; align-items: center; }
-.sh.strip .wrap > * { align-self: center; }
-.sh.strip .sh-brand { margin-right: 0; flex: none; min-width: 0; }
-.sh.strip .sh-brand img { width: auto; }
-.sh.strip .sh-brand img { max-height: 74px; max-width: 280px; }
-.sh.strip nav { margin: 0 auto; gap: 24px; }
-.sh.strip nav a { text-transform: uppercase; font-size: 14px; letter-spacing: .06em; }
-.sh.strip a.btn { display: none !important; }
-.sh.strip .sh-burgright { display: flex; align-items: center; gap: 14px; }
-.sh.strip .sh-burgright a { color: var(--ink); text-decoration: none; display: inline-flex; }
-.sh.strip .sh-tel { font-size: 14px; letter-spacing: .04em; white-space: nowrap; }
-.sh.strip .sh-strip-cta { align-self: center; display: flex; align-items: center; padding: 13px 24px; background: var(--accent); color: #fff; text-decoration: none; text-transform: uppercase; letter-spacing: .14em; font-size: 13px; white-space: nowrap; }
-.sh.strip .sh-strip-cta:hover { filter: brightness(1.08); }
-.sh.strip.fold .sh-menu { order: -1; }
-@media (max-width: 760px) { .sh.strip .sh-tel { display: none; } .sh.strip .sh-strip-cta { padding: 10px 14px; letter-spacing: .08em; } .sh.strip .sh-brand img { max-height: 56px; } .sh.strip .wrap { padding-right: 14px; padding-left: 14px; min-height: 72px; } }
+.sh.onebar .wrap { width: 100%; max-width: none; padding-left: 28px; padding-right: 28px; gap: 26px; min-height: 90px; align-items: center; }
+.sh.onebar .wrap > * { align-self: center; }
+.sh.onebar .sh-brand { margin-right: 0; flex: none; min-width: 0; }
+.sh.onebar .sh-brand img { width: auto; height: 74px; aspect-ratio: auto; object-fit: contain; }
+.sh.onebar .sh-brand img { max-height: 74px; max-width: 280px; }
+.sh.onebar nav { margin: 0 auto; gap: 24px; }
+.sh.onebar nav a { text-transform: uppercase; font-size: 14px; letter-spacing: .06em; }
+.sh.onebar a.btn { display: none !important; }
+.sh.onebar .sh-burgright { display: flex; align-items: center; gap: 14px; }
+.sh.onebar .sh-burgright a { color: var(--ink); text-decoration: none; display: inline-flex; }
+.sh.onebar .sh-tel { font-size: 14px; letter-spacing: .04em; white-space: nowrap; }
+.sh.onebar .sh-strip-cta { align-self: center; display: flex; align-items: center; padding: 13px 24px; background: var(--accent); color: #fff; text-decoration: none; text-transform: uppercase; letter-spacing: .14em; font-size: 13px; white-space: nowrap; }
+.sh.onebar .sh-strip-cta:hover { filter: brightness(1.08); }
+.sh.onebar.fold .sh-menu { order: -1; }
+@media (max-width: 760px) { .sh.onebar .sh-tel { display: none; } .sh.onebar .sh-strip-cta { padding: 10px 14px; letter-spacing: .08em; } .sh.onebar .sh-brand img { height: 56px; } .sh.onebar .wrap { padding-right: 14px; padding-left: 14px; min-height: 72px; } }
 /* Hamburger header: the menu on the left, the logo large in the middle, phone and socials on the right; the panel slides from the left. */
 .sh.burger .wrap { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; min-height: 110px; }
 .sh.burger .sh-menu { grid-column: 1; grid-row: 1; justify-self: start; margin: 0; }
@@ -1642,7 +1642,7 @@ body.bp-open { overflow: hidden; }
   <span>@foreach (['instagram' => 'Instagram', 'facebook' => 'Facebook', 'tiktok' => 'TikTok'] as $sk => $sl)@if (! empty($site['social'][$sk]))<a href="{{ $site['social'][$sk] }}" target="_blank" rel="noopener">{{ $sl }}</a>@endif @endforeach @if ($vu = $bookingUrl('vouchers'))<a href="{{ $vu }}">{{ __('Gift vouchers') }}</a>@endif</span>
 </div></div>
 @endif
-<header @class(['sh', 'bar' => $barHead, 'over' => $overHero, 'gone' => $rail, 'fold burger' => (bool) $r->setting('site_burger'), 'strip' => (bool) $r->setting('site_strip')]) id="top">
+<header @class(['sh', 'bar' => $barHead, 'over' => $overHero, 'gone' => $rail, 'fold burger' => (bool) $r->setting('site_burger'), 'onebar' => (bool) $r->setting('site_strip')]) id="top">
   <div class="wrap">
     <a class="sh-brand" href="{{ $pageHref($site['pages'][0]) }}" @if ($preview) data-page="" @endif>@if ($logo)<img src="{{ $logo }}" alt="{{ $r->name }}">@else{{ $r->name }}@endif</a>
     @if (count($navPages) > 1)
