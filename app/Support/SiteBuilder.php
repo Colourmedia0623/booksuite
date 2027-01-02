@@ -1700,7 +1700,7 @@ class SiteBuilder
             $out['social'][$s] = preg_match('#^https://([a-z0-9-]+\.)*(' . ($s === 'facebook' ? 'facebook\.com|fb\.com' : $s . '\.com') . ')(/|$)#i', $u) ? mb_substr($u, 0, 200) : '';
         }
         $seen = [];
-        foreach (array_slice((array) ($in['pages'] ?? []), 0, 20) as $i => $p) {
+        foreach (array_slice((array) ($in['pages'] ?? []), 0, 30) as $i => $p) {
             $slug = $i === 0 ? '' : self::slug((string) ($p['slug'] ?? $p['title'] ?? ''));
             if ($i > 0 && ($slug === '' || in_array($slug, $seen, true) || ! self::slugFree($slug))) {
                 $slug = self::slug(($p['title'] ?? 'page') . '-' . ($i + 1));

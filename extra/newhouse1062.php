@@ -38,6 +38,33 @@ $want = [
     'faq' => '2025/07/NewHouseFarmWedding-GeorgeJosh-ChelseaCannarPhotography-555-1024x683.jpg',
     'loc-1' => '2021/04/loc1.jpg', 'loc-2' => '2021/04/loc2.jpg',
     'logo' => '2024/12/NHF_Logo_copy_3-removebg-preview.png',
+    // The "ways to say I do" pages: their photos.
+    'wp-rustic-1' => '2021/04/rust0.jpg',
+    'wp-rustic-2' => '2021/04/rust1.jpg',
+    'wp-rustic-3' => '2021/04/Gemma-and-Ian-cake-scaled.jpg',
+    'wp-rustic-4' => '2021/04/327-WALLACE.jpg',
+    'wp-rustic-5' => '2021/04/Amy___Ben_wedding_High_Res-337.jpg',
+    'wp-vintage-1' => '2021/04/0Y5A5166-scaled.jpg',
+    'wp-vintage-2' => '2021/04/Cumbria-Coaches.jpg',
+    'wp-barn-1' => '2021/04/0Y5A6615-scaled.jpg',
+    'wp-barn-2' => '2021/04/Emilie_Tom_WebReady070.jpg',
+    'wp-barn-3' => '2021/04/Helen-Tom-296.jpg',
+    'wp-barn-4' => '2021/04/Table-Setting-Rustic-2016.jpg',
+    'wp-lakes-1' => '2021/04/Buttermere-Bride-and-Groom-2-scaled.jpg',
+    'wp-lakes-2' => '2021/04/Emilie_Tom_WebReady243.jpg',
+    'wp-lakes-3' => '2021/04/Newlands-Vintage-Car.jpg',
+    'wp-lakes-4' => '2021/04/Tek-Care-Lambs-ont-Road-Buttermere.jpg',
+    'wp-winter-1' => '2021/04/AI5T7521-copy-scaled.jpg',
+    'wp-winter-2' => '2021/04/Amy___Ben_wedding_High_Res-305-Copy.jpg',
+    'wp-winter-3' => '2021/04/Emilie_Tom_WebReady243-Copy.jpg',
+    'wp-winter-4' => '2021/04/Helen-Tom-321-copy-2-Copy.jpg',
+    'wp-winter-5' => '2021/04/Holly_and_James_419-Copy.jpg',
+    'wp-winter-6' => '2021/04/Unknown-copy-2.jpeg',
+    'wp-winter-7' => '2021/04/9ba9abce34756aaf2068f87fba793dfb-medium-Copy.jpg',
+    'wp-midweek-1' => '2021/04/MG_2982.png',
+    'wp-midweek-2' => '2021/04/Emilie_Tom_WebReady222.jpg',
+    'wp-midweek-3' => '2021/04/Holly_and_James_425.jpg',
+    'wp-midweek-4' => '2021/04/Lucy-F-5.jpg',
     // The five bedrooms: the card photo, then the photos on each room's own page.
     'room-dairy' => '2021/04/acc1.jpg', 'room-dairy-2' => '2021/04/book2.jpg', 'room-dairy-3' => '2021/04/book3.jpg',
     'room-swinside' => '2021/04/acc2.jpg', 'room-swinside-2' => '2021/04/IMG_0721-2048x1152.jpeg', 'room-swinside-3' => '2021/04/IMG_0711-2048x1536.jpeg',
@@ -189,12 +216,12 @@ $pages = [
         $sec('feature', ['kicker' => 'Welcome', 'heading' => 'Your dream wedding in the fells', 'text' => "Set in the beautiful Lorton valley with the fells all around, New House Farm gives you the whole place for your wedding: the barns, fifteen acres of grounds and the house.\n\nSitting rooms with open log fires, individually designed bedrooms and ever-changing views make it a wonderful place to spend your wedding weekend with the people you love.", 'photo' => $pick('hero-couple'), 'side' => 'right', 'label' => 'View our wedding brochure', 'link' => 'https://en.calameo.com/read/0045568543538349a05ca']),
         $sec('feature', ['kicker' => 'Wedding barn', 'heading' => 'The Hayloft', 'text' => "Receptions are held in The Hayloft, an original Lakeland barn restored to the highest standard with traditional materials: oak beams, exposed stone walls, a sprung floor and a vintage bar.\n\nIt holds up to 130 guests and has its own professional kitchen. A blank canvas to style however you like, with tables and seating arranged in lots of ways: our drawing pack has scaled layouts to help you plan.", 'photo' => $pick('hero-barn', 2), 'side' => 'left', 'label' => $planUrl ? 'Hayloft dimensions' : '', 'link' => $planUrl]),
         $sec('cards', ['kicker' => 'Our unique ways', 'heading' => 'Ways to say “I do”', 'text' => '', 'style' => 'plain', 'items' => [
-            $it('Rustic weddings', 'Barns dating back to 1886 give a wonderfully rustic feel to your day.', $pick('way-rustic', 3)),
-            $it('Vintage weddings', 'Step back in time and go all out on a vintage theme in The Hayloft.', $pick('way-vintage', 4)),
-            $it('Barn weddings', 'Bright, airy barns with oak beams, stone walls and open fires.', $pick('way-barn', 5)),
-            $it('Lake District weddings', 'Magnificent fells and glorious lakes: where better to marry?', $pick('way-lakes', 6)),
-            $it('Winter weddings', 'Roaring fires and snow on the fells make a magical winter wedding.', $pick('way-winter', 7)),
-            $it('Mid-week weddings', 'Everything a weekend wedding offers, at a lower rate.', $pick('way-midweek', 8)),
+            $it('Rustic weddings', 'Barns dating back to 1886 give a wonderfully rustic feel to your day.', $pick('way-rustic', 3), '/rustic-weddings'),
+            $it('Vintage weddings', 'Step back in time and go all out on a vintage theme in The Hayloft.', $pick('way-vintage', 4), '/vintage-weddings'),
+            $it('Barn weddings', 'Bright, airy barns with oak beams, stone walls and open fires.', $pick('way-barn', 5), '/barn-weddings'),
+            $it('Lake District weddings', 'Magnificent fells and glorious lakes: where better to marry?', $pick('way-lakes', 6), '/lake-district-weddings'),
+            $it('Winter weddings', 'Roaring fires and snow on the fells make a magical winter wedding.', $pick('way-winter', 7), '/winter-weddings'),
+            $it('Mid-week weddings', 'Everything a weekend wedding offers, at a lower rate.', $pick('way-midweek', 8), '/mid-week-weddings'),
         ]]),
         $sec('feature', ['kicker' => 'All in the detail', 'heading' => 'The Cart Shed', 'text' => "With its fully glazed gable end looking due south down the garden to Buttermere and Haystacks, The Cart Shed is the perfect room for your ceremony or drinks reception.\n\nIt has its own bar and a huge sandstone fireplace where a fire roars on colder days, with stunning views for photographs all year round. It's lovely for smaller, more intimate weddings too.", 'photo' => $pick('hero-ceremony', 3), 'side' => 'right', 'label' => '', 'link' => '']),
         $sec('feature', ['kicker' => 'The night before', 'heading' => 'The Milking Parlour', 'text' => 'Part of an 1886 bank barn with an open fire and its original floor. Gather your closest family and friends here the evening before the wedding, from 6pm to 10pm, or use it for an intimate celebration.', 'photo' => $pick('info-2', 4), 'side' => 'left', 'label' => '', 'link' => '']),
@@ -302,7 +329,25 @@ $pages = [
         $sec('form', ['kicker' => '', 'heading' => 'Send a message', 'text' => '']),
     ]],
 ];
-$pages = array_merge($pages, $roomPages);
+// Each "way to say I do" has its own page, as on the old site.
+$ways = [
+    ['rustic', 'rustic-weddings', 'Rustic weddings', 'way-rustic', "Barns from 1886 and a farmhouse from 1650 give your wedding a wonderfully rustic feel. The house becomes your home for your stay: marry in The Cart Shed, take drinks in the garden or The Milking Parlour, and enjoy your wedding breakfast and dancing in The Hayloft.\n\nFull of character from a bygone era, the whole place has been lovingly restored to keep its charm, with every modern comfort you need."],
+    ['vintage', 'vintage-weddings', 'Vintage weddings', 'way-vintage', "Step back in time and go all out on a vintage theme in The Hayloft: flowers spilling from old milk churns, hay bales in the garden, candles in every nook and cranny, and bunting wherever you like.\n\nCarry it on into the evening with pizza from a horse trailer. New House Farm is vintage through and through, so it takes very little to bring your theme to life."],
+    ['barn', 'barn-weddings', 'Barn weddings', 'way-barn', "Bright, airy barns with oak beams, stone walls and open fires: a perfect place to marry and celebrate.\n\nThe Hayloft gives you the freedom to create your own style with no fixed layouts or colour schemes. The Cart Shed comes dressed, with candles, foliage along the beams and furniture in place, and The Milking Parlour has a huge fire and pieces from days gone by."],
+    ['lakes', 'lake-district-weddings', 'Lake District weddings', 'way-lakes', "With magnificent fells and glorious lakes all around, where better to get married? Your guests will love the views, and many will stay on to explore.\n\nThere are three lakes within four miles of the farm, with Crummock Water the favourite for lakeside photographs: glorious in the sunshine and dramatic in wind and rain, all year round."],
+    ['winter', 'winter-weddings', 'Winter weddings', 'way-winter', "Heated barns and roaring fires make New House Farm perfect for a winter wedding. Marry in The Cart Shed with the fire behind you and the fells towards Buttermere framed in the glazed gable end.\n\nGather for drinks by the open fire in The Milking Parlour, then move up to the fully heated Hayloft for your wedding breakfast and dancing. Snow on the tops, wild winds, crisp clear days and blue skies are all possible."],
+    ['midweek', 'mid-week-weddings', 'Mid-week weddings', 'way-midweek', "A mid-week wedding gives you everything a weekend wedding does, at a lower rate. They're popular with teachers and anyone who can choose any day of the week.\n\nYour favourite photographer, caterer and florist are more likely to be free on a weekday, when weekends book up quickly, and your family and friends will always find time to celebrate with you."],
+];
+$wayPages = array_map(function ($w) use ($sec, $banner, $pick, $p, $enq) {
+    $ph = array_values(array_filter(array_map(fn ($i) => $p['wp-' . $w[0] . '-' . $i] ?? null, range(1, 8))));
+    return ['slug' => $w[1], 'title' => $w[2], 'nav' => false, 'sections' => array_values(array_filter([
+        $banner('Weddings', $w[2] . ' at New House Farm', '', $ph ? 'wp-' . $w[0] . '-1' : $w[3]),
+        $sec('about', ['kicker' => 'Ways to say “I do”', 'heading' => $w[2], 'text' => $w[4], 'photo' => $ph[1] ?? $pick($w[3]), 'side' => 'right']),
+        count($ph) > 2 ? $sec('gallery', ['kicker' => '', 'heading' => '', 'photos' => array_slice($ph, 2), 'layout' => 'grid']) : null,
+        $sec('groups', ['kicker' => 'Wedding enquiry', 'heading' => 'Make it your dream wedding', 'text' => 'Every wedding here is different. Call Hazel on 07841 159 818, or tell us about your plans below.']),
+    ]))];
+}, $ways);
+$pages = array_merge($pages, $wayPages, $roomPages);
 $site = SB::normalise($r, [
     'template' => 'wellness', 'accent' => '#5f6b52', 'head' => '', 'body' => '', 'hero' => '',
     'social' => [],
