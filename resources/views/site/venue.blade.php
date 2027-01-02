@@ -1235,9 +1235,9 @@ p { margin: 0 0 1em; }
 .colls-head p { margin: 0; color: var(--muted); line-height: 1.7; font-size: 15.5px; }
 .colls-side { min-width: 0; }
 .colls-nav { display: flex; gap: 10px; margin-top: 30px; }
-.colls-nav button { width: 48px; height: 48px; border-radius: 50%; border: 1px solid var(--line); background: transparent; color: var(--ink); font-size: 18px; cursor: pointer; transition: background .2s, color .2s, opacity .2s; }
-.colls-nav button:hover:not(:disabled) { background: var(--ink); color: #fff; border-color: var(--ink); }
-.colls-nav button:disabled { opacity: .3; cursor: default; }
+.colls-nav button { width: 54px; height: 54px; border-radius: 50%; border: 1.5px solid var(--accent); background: var(--accent); color: #fff; font-size: 22px; line-height: 1; cursor: pointer; box-shadow: 0 6px 16px rgba(0,0,0,.14); transition: background .2s, color .2s, opacity .2s, transform .2s; }
+.colls-nav button:hover:not(:disabled) { transform: scale(1.06); filter: brightness(1.1); }
+.colls-nav button:disabled { background: transparent; color: var(--accent); box-shadow: none; opacity: .45; cursor: default; }
 .colls-nav[hidden] { display: none; }
 .colls-track.drag { cursor: grabbing; scroll-snap-type: none; user-select: none; }
 .colls-track.drag a { pointer-events: none; }
