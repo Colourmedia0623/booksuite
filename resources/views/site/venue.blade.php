@@ -1507,6 +1507,12 @@ p { margin: 0 0 1em; }
 .fm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); column-gap: 44px; }
 .fm-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px; padding: 18px 0; border-bottom: 1px solid var(--line); align-items: start; }
 .fm-item img { width: 72px; height: 72px; object-fit: cover; border-radius: min(var(--r), 8px); }
+.vpop { border: 0; padding: 0; background: transparent; width: min(1100px, 92vw); max-width: none; overflow: visible; }
+.vpop::backdrop { background: rgba(0,0,0,.85); }
+.vpop-frame { position: relative; aspect-ratio: 16 / 9; background: #000; }
+.vpop-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.vpop-x { position: absolute; top: -44px; right: 0; background: none; border: 0; color: #fff; font-size: 26px; cursor: pointer; }
+a.btn[href*="vimeo.com"]::before, a.btn[href*="youtube.com"]::before, a.btn[href*="youtu.be"]::before { content: '▶'; margin-right: 8px; font-size: .9em; }
 .fm-item.has-pic { display: block; }
 /* The groups and parties enquiry form sits in the middle of the page. */
 .nstep.ngq { max-width: 780px; margin-left: auto; margin-right: auto; }
@@ -2272,6 +2278,30 @@ body.bp-open { overflow: hidden; }
 <script>
 /* Slideshow, tabs and rotating guest words. */
 // Popular collections: the bar under the cards shows how much is in view and how far along.
+// Vimeo and YouTube links play in a pop-up on the page instead of leaving the site.
+(function () {
+  var vid = function (h) {
+    var m = /vimeo\.com\/(?:video\/)?(\d+)/.exec(h); if (m) { return 'https://player.vimeo.com/video/' + m[1] + '?autoplay=1&dnt=1'; }
+    m = /(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([\w-]{6,})/.exec(h); return m ? 'https://www.youtube-nocookie.com/embed/' + m[1] + '?autoplay=1&rel=0' : null;
+  };
+  var dlg = null;
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest('a[href]'); if (!a) return;
+    var src = vid(a.getAttribute('href')); if (!src) return;
+    e.preventDefault();
+    if (!dlg) {
+      dlg = document.createElement('dialog'); dlg.className = 'vpop';
+      dlg.innerHTML = '<button type="button" class="vpop-x" aria-label="{{ __('Close') }}">✕</button><div class="vpop-frame"></div>';
+      document.body.appendChild(dlg);
+      var close = function () { dlg.querySelector('.vpop-frame').innerHTML = ''; if (dlg.open) dlg.close(); };
+      dlg.querySelector('.vpop-x').addEventListener('click', close);
+      dlg.addEventListener('click', function (ev) { if (ev.target === dlg) close(); });
+      dlg.addEventListener('close', function () { dlg.querySelector('.vpop-frame').innerHTML = ''; });
+    }
+    var f = document.createElement('iframe'); f.src = src; f.allow = 'autoplay; fullscreen; picture-in-picture'; f.allowFullscreen = true; f.title = a.textContent.trim() || 'Video';
+    dlg.querySelector('.vpop-frame').appendChild(f); dlg.showModal();
+  });
+})();
 document.querySelectorAll('[data-colls]').forEach(function (t) {
   var bar = t.parentNode.querySelector('[data-collsbar]');
   function upd() { var w = t.scrollWidth || 1; bar.style.width = Math.min(100, t.clientWidth / w * 100) + '%'; bar.style.left = (t.scrollLeft / w * 100) + '%'; bar.parentNode.hidden = t.scrollWidth <= t.clientWidth + 2; }
