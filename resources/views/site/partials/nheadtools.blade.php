@@ -122,6 +122,7 @@
   function fit() {
     if (!w) return;
     h.classList.remove('tight', 'snug', 'wide', 'fold');
+    if (h.classList.contains('burger')) { h.classList.add('fold'); return; }
     var over = function () { return w.scrollWidth > w.clientWidth + 1; };
     // In turn: icons only, then closer menu words, then a wider header, and only then the folded menu.
     ['tight', 'snug', 'wide'].forEach(function (c) { if (over()) h.classList.add(c); });

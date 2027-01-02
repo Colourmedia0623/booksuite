@@ -162,6 +162,17 @@ p { margin: 0 0 1em; }
 .sh.fold.open nav { display: flex; }
 .sh.fold nav a { padding: 12px 0; border: 0; border-bottom: 1px solid var(--line); font-size: 15px; }
 .sh.fold .sh-menu { display: block; }
+.sh-lines { display: none; }
+/* A venue can keep its menu behind a hamburger at every size: it opens as a panel down the right. */
+.sh.burger .sh-menu { display: inline-flex; align-items: center; gap: 10px; border: 0; padding: 8px 4px; font-size: 12px; letter-spacing: .14em; text-transform: uppercase; }
+.sh.burger .sh-lines { display: inline-grid; gap: 5px; width: 26px; }
+.sh.burger .sh-lines i { display: block; height: 2px; background: currentColor; transition: transform .25s, opacity .25s; }
+.sh.burger.open .sh-lines i:nth-child(1) { transform: translateY(7px) rotate(45deg); }
+.sh.burger.open .sh-lines i:nth-child(2) { opacity: 0; }
+.sh.burger.open .sh-lines i:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
+.sh.burger nav { left: auto; right: 0; width: min(340px, 100vw); padding: 18px 30px 26px; box-shadow: 0 18px 40px rgba(0,0,0,.12); border: 0; }
+.sh.burger nav a { font-size: 15px; }
+@media (max-width: 560px) { .sh.burger .sh-mword { display: none; } }
 .sh.bar.fold nav { background: var(--nav); }
 .sh.over.fold nav { background: rgba(0,0,0,.85); }
 /* Sections */
@@ -1598,7 +1609,7 @@ body.bp-open { overflow: hidden; }
   <span>@foreach (['instagram' => 'Instagram', 'facebook' => 'Facebook', 'tiktok' => 'TikTok'] as $sk => $sl)@if (! empty($site['social'][$sk]))<a href="{{ $site['social'][$sk] }}" target="_blank" rel="noopener">{{ $sl }}</a>@endif @endforeach @if ($vu = $bookingUrl('vouchers'))<a href="{{ $vu }}">{{ __('Gift vouchers') }}</a>@endif</span>
 </div></div>
 @endif
-<header @class(['sh', 'bar' => $barHead, 'over' => $overHero, 'gone' => $rail]) id="top">
+<header @class(['sh', 'bar' => $barHead, 'over' => $overHero, 'gone' => $rail, 'fold burger' => (bool) $r->setting('site_burger')]) id="top">
   <div class="wrap">
     <a class="sh-brand" href="{{ $pageHref($site['pages'][0]) }}" @if ($preview) data-page="" @endif>@if ($logo)<img src="{{ $logo }}" alt="{{ $r->name }}">@else{{ $r->name }}@endif</a>
     @if (count($navPages) > 1)
@@ -1623,7 +1634,7 @@ body.bp-open { overflow: hidden; }
         @endif
       @endforeach
     </nav>
-    <button class="sh-menu" type="button" aria-expanded="false" onclick="var h=this.closest('.sh');h.classList.toggle('open');this.setAttribute('aria-expanded',h.classList.contains('open'))">{{ __('Menu') }}</button>
+    <button class="sh-menu" type="button" aria-expanded="false" onclick="var h=this.closest('.sh');h.classList.toggle('open');this.setAttribute('aria-expanded',h.classList.contains('open'))"><span class="sh-lines" aria-hidden="true"><i></i><i></i><i></i></span><span class="sh-mword">{{ __('Menu') }}</span></button>
     @endif
     @if (($site['template'] ?? '') === 'cottage' && ! $singleT && SB::has($r, 'stays'))<a class="nfavlink" data-favlink href="{{ $bookingUrl('stay') ?? '#' }}" hidden aria-label="{{ __('Your shortlist') }}"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z"/></svg><b>0</b></a>@endif
     @if (($site['template'] ?? '') === 'takeaway' && $r->phone)<a class="sh-phone" href="tel:{{ preg_replace('/[^\d+]/', '', $r->phone) }}"><small>{{ __('Call to order') }}</small><b>{{ $r->phone }}</b></a>@endif

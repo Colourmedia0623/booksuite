@@ -123,6 +123,7 @@ $s['tables_off'] = true;
 $s['subdomain'] = 'newhousefarm';
 $s['groups_label'] = 'Enquire';
 $s['party_enquiries'] = true;
+$s['site_burger'] = true;
 $s['site_photos'] = array_values($p);
 $s['hero_photos'] = array_values(array_filter([$p['hero-lake'] ?? null, $p['hero-couple'] ?? null, $p['hero-barn'] ?? null, $p['hero-ceremony'] ?? null]));
 if (isset($p['logo'])) { $s['logo'] = $p['logo']; }
