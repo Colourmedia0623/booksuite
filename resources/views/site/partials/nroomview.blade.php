@@ -12,7 +12,9 @@
   $rvFrom = $rvType ? min((int) $rvType->price_pence, (int) ($rvType->weekend_pence ?: $rvType->price_pence)) : 0;
   $rvToday = $r->wallNow()->format('Y-m');
 @endphp
-@if ($rvType && in_array($site['template'] ?? '', ['cottage', 'home'], true))
+{{-- Every template uses the full place page: photos side by side, the reservation box at the right, facilities with icons,
+     rules, the calendar, seasonal prices, the map and reviews. (It was the Cottage and Holiday home only.) --}}
+@if ($rvType)
   @include('site.partials.nroomview_cottage')
 @elseif (! $rvType)
   <p class="mform-ok">{{ __('This one isn’t available to book online.') }} <a href="{{ $rvBack }}">{{ __('See them all') }}</a></p>
