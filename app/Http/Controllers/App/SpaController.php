@@ -231,7 +231,15 @@ class SpaController extends Controller
         if ($d['kind'] === 'staff') {
             // Therapists live on the staff list: here only their order in the calendar changes.
             abort_unless($resource && $resource->kind === 'staff', 404);
-            $resource->update(['sort' => (int) ($d['sort'] ?? 0)]);
+            $up = ['sort' => (int) ($d['sort'] ?? 0)];
+            // Their photo for the website's team page.
+            if ($request->hasFile('photo')) {
+                $request->validate(['photo' => 'image|max:10240']);
+                $up['photo'] = $request->file('photo')->storeAs('leisure/' . $restaurant->id, Str::random(20) . '.' . $request->file('photo')->extension(), 'public');
+            } elseif ($request->boolean('remove_photo')) {
+                $up['photo'] = null;
+            }
+            $resource->update($up);
             return back()->with('ok', 'Order saved.');
         }
         $fields = ['site' => trim((string) ($d['site'] ?? '')) ?: null, 'kind' => $d['kind'], 'name' => $d['name'], 'subtitle' => $d['subtitle'] ?? null, 'capacity' => (int) ($d['capacity'] ?? 1), 'sort' => (int) ($d['sort'] ?? 0), 'active' => $request->boolean('active', true)];

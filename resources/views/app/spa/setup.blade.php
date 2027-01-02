@@ -38,8 +38,11 @@
     @if ($kind === 'staff')
       <p class="muted" style="font-size:13px;margin:0 0 8px">{{ __(':v1 are part of your staff list. To add one, or change their name, role or contact details, go to', ['v1' => ($A['staff'])]) }} <a href="{{ route('app.staff', [$r, 'area' => $A['key']]) }}">{{ __('Staff') }}</a>{{ __(', put them in :v1 and tick “Takes bookings in the calendar”. Here you only set the order of their columns in the calendar.', ['v1' => ($A['name'])]) }}</p>
       @foreach ($resources->where('kind', 'staff')->where('active', true) as $x)
-        <form method="post" action="{{ route('app.spa.resource.save', [$r, $x]) }}" class="spa-resrow">@csrf<input type="hidden" name="kind" value="staff"><input type="hidden" name="name" value="{{ $x->name }}">
+        <form method="post" action="{{ route('app.spa.resource.save', [$r, $x]) }}" class="spa-resrow" enctype="multipart/form-data">@csrf<input type="hidden" name="kind" value="staff"><input type="hidden" name="name" value="{{ $x->name }}">
+          @if ($x->photo)<img src="{{ asset('storage/' . $x->photo) }}" alt="" style="width:40px;height:40px;object-fit:cover;border-radius:50%">@endif
           <span style="flex:1;min-width:180px"><b>{{ $x->name }}</b> <small class="muted">{{ $x->subtitle }}</small></span>
+          <label class="muted" style="font-size:13px" title="{{ __('Photo for the team page on your website') }}">{{ __('Photo') }} <input type="file" name="photo" accept="image/*" style="max-width:190px"></label>
+          @if ($x->photo)<label class="muted" style="font-size:13px"><input type="checkbox" name="remove_photo" value="1"> {{ __('Remove') }}</label>@endif
           <input name="sort" type="number" min="0" max="999" value="{{ $x->sort }}" title="{{ __('Order in the calendar') }}" aria-label="{{ __('Order') }}" style="width:70px">
           <button class="btn btn-ghost btn-sm">{{ __('Save') }}</button>
           @if ($x->pos_staff_id)<a class="btn btn-ghost btn-sm" href="{{ route('app.staff.show', [$r, $x->pos_staff_id]) }}">{{ __('Staff details') }}</a>@endif

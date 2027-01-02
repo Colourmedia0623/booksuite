@@ -768,7 +768,7 @@ class SiteBuilder
             ]],
             ['slug' => 'team', 'title' => __('Team'), 'nav' => true, 'sections' => array_values(array_filter([
                 $banner(__('The team'), __('The people who look after you'), __('Trained, kind and never in a hurry.'), 0),
-                $team->isNotEmpty() ? $sec('cards', ['kicker' => __('Therapists'), 'heading' => __('Meet the team'), 'text' => __('Choose who you’d like when you book, or leave it to us.'), 'style' => 'plain', 'items' => $team->map(fn ($m, $i) => ['title' => $m->name, 'text' => (string) $m->subtitle, 'photo' => $pic($i + 2), 'link' => 'spa'])->take(8)->values()->all()]) : null,
+                $team->isNotEmpty() ? $sec('cards', ['kicker' => __('Therapists'), 'heading' => __('Meet the team'), 'text' => __('Choose who you’d like when you book, or leave it to us.'), 'style' => 'plain', 'items' => $team->map(fn ($m, $i) => ['title' => $m->name, 'text' => (string) $m->subtitle, 'photo' => $m->photo ?: $pic($i + 2), 'link' => 'spa'])->take(8)->values()->all()]) : null,
                 $sec('quotes', ['heading' => '', 'photo' => '', 'style' => 'rotate', 'items' => [
                     ['title' => __('Client name'), 'text' => __('Paste a few words a client wrote about their therapist.'), 'photo' => ''],
                 ]]),
