@@ -174,10 +174,16 @@ class SpaController extends Controller
         $d = $request->validate(['name' => 'required|string|max:100', 'category' => 'nullable|string|max:60', 'description' => 'nullable|string|max:2000',
             'duration_min' => 'required|integer|min:5|max:600', 'buffer_min' => 'nullable|integer|min:0|max:120', 'price' => 'required|numeric|min:0|max:10000',
             'needs' => 'required|in:staff_room,staff,facility', 'colour' => ['nullable', 'regex:/^#[0-9a-fA-F]{6}$/'], 'resources' => 'nullable|array', 'resources.*' => 'integer',
-            'interval_min' => 'nullable|integer|min:5|max:240', 'max_people' => 'nullable|integer|min:1|max:50', 'per_person' => 'nullable|boolean']);
+            'interval_min' => 'nullable|integer|min:5|max:240', 'max_people' => 'nullable|integer|min:1|max:50', 'per_person' => 'nullable|boolean',
+            'photo' => 'nullable|image|max:10240']);
         $area = $service?->area ?? Leisure::current($restaurant)['key'];
         $fields = ['area' => $area, 'interval_min' => (int) ($d['interval_min'] ?? 15), 'max_people' => (int) ($d['max_people'] ?? 1), 'per_person' => $request->boolean('per_person'), 'members_only' => $request->boolean('members_only'), 'name' => $d['name'], 'category' => $d['category'] ?? null, 'description' => $d['description'] ?? null, 'duration_min' => $d['duration_min'],
             'buffer_min' => (int) ($d['buffer_min'] ?? 0), 'price_pence' => (int) round($d['price'] * 100), 'needs' => $d['needs'], 'colour' => $d['colour'] ?? null, 'active' => $request->boolean('active', true), 'on_till' => $request->boolean('on_till')];
+        if ($request->hasFile('photo')) {
+            $fields['photo'] = $request->file('photo')->storeAs('leisure/' . $restaurant->id, Str::random(20) . '.' . $request->file('photo')->extension(), 'public');
+        } elseif ($request->boolean('remove_photo')) {
+            $fields['photo'] = null;
+        }
         $service = $service ? tap($service)->update($fields) : $restaurant->spaServices()->create($fields);
         $service->resources()->sync($restaurant->spaResources()->where('area', $area)->whereIn('id', (array) ($d['resources'] ?? []))->pluck('id'));
         return back()->with('ok', $service->name . ' saved.');

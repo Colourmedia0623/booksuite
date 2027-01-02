@@ -39,7 +39,8 @@
       @unless ($spCap)<h3>{{ __($spLabel($A)) }}</h3>@endunless
       <div class="fm-grid">
         @foreach ($svcs as $sv)
-          <article class="fm-item">
+          <article class="fm-item{{ $sv->photo ? ' has-pic' : '' }}">
+            @if ($sv->photo)<img class="fm-svpic" src="{{ \App\Support\SiteBuilder::photoUrl($sv->photo) }}" alt="" loading="lazy">@endif
             <div>
               <div class="fm-top"><b>{{ $sv->name }}</b><em>{{ $sv->price_pence ? \App\Models\Booking::money((int) $sv->price_pence) : __('Free') }}</em></div>
               <p class="nstep-small">{{ $sv->duration_min }} {{ __('minutes') }}@if ($sv->category) · {{ $sv->category }}@endif</p>

@@ -75,10 +75,15 @@
   @foreach ($services->concat([new \App\Models\SpaService(['duration_min' => 60, 'needs' => 'staff_room', 'active' => true])]) as $s)
     <details class="spa-svc" @if (! $s->exists && $services->isEmpty()) open @endif>
       <summary>@if ($s->exists)<span class="spa-dot" style="background: {{ $s->colourOrDefault() }}"></span><b>{{ $s->name }}</b> <span class="muted">{{ $s->category }} · {{ $s->length() }} · {{ $m($s->price_pence) }}{{ $s->active ? '' : __(' · not in use') }}</span>@else<b>{{ __('+ Add :v1 :v2', ['v1' => (in_array($A['one'][0], ['a','e','i','o','u'], true) ? 'an' : 'a'), 'v2' => ($A['one'])]) }}</b>@endif</summary>
-      <form method="post" action="{{ $s->exists ? route('app.spa.service.save', [$r, $s]) : route('app.spa.service.save', $r) }}">@csrf
+      <form method="post" action="{{ $s->exists ? route('app.spa.service.save', [$r, $s]) : route('app.spa.service.save', $r) }}" enctype="multipart/form-data">@csrf
         <div class="grid-2">
           <label class="field"><span>{{ __('Name') }}</span><input name="name" required maxlength="100" value="{{ $s->name }}" placeholder="{{ __('e.g. Express massage') }}"></label>
           <label class="field"><span>{{ __('Type') }} <small>{{ __('(for the filter)') }}</small></span><input name="category" maxlength="60" value="{{ $s->category }}" placeholder="{{ __('e.g. Massage, Facials, Thermal') }}" list="spa-cats"></label>
+        </div>
+        <div class="row" style="gap:12px;align-items:flex-end;flex-wrap:wrap;margin-bottom:12px">
+          @if ($s->photo)<img src="{{ asset('storage/' . $s->photo) }}" alt="" style="width:72px;height:72px;object-fit:cover;border-radius:8px">@endif
+          <label class="field" style="margin:0"><span>{{ __('Photo for your website') }} <small>{{ __('(optional)') }}</small></span><input type="file" name="photo" accept="image/*"></label>
+          @if ($s->photo)<label class="row" style="gap:6px;margin:0 0 10px"><input type="checkbox" name="remove_photo" value="1"> {{ __('Remove photo') }}</label>@endif
         </div>
         <div class="grid-2">
           <label class="field"><span>{{ __('Length (minutes)') }}</span><input type="number" name="duration_min" min="5" max="600" step="5" value="{{ $s->duration_min }}" required></label>
