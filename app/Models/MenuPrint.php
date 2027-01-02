@@ -36,6 +36,7 @@ class MenuPrint extends Model
         'yanone' => ['Yanone Kaffeesatz (tall condensed)', '"Yanone Kaffeesatz", "Arial Narrow", sans-serif'],
         'worksans' => ['Work Sans (spaced sans)', '"Work Sans", "Segoe UI", Helvetica, Arial, sans-serif'],
         'overlock' => ['Overlock (soft sans)', 'Overlock, "Trebuchet MS", "Segoe UI", sans-serif'],
+        'sourceserif' => ['Source Serif (book serif)', '"Source Serif 4", "Source Serif Pro", Georgia, serif'],
         'prompt' => ['Prompt (geometric sans)', 'Prompt, "Segoe UI", Helvetica, Arial, sans-serif'],
     ];
 
@@ -57,6 +58,7 @@ class MenuPrint extends Model
         'arimo' => 'Arimo:wght@400;500;700',
         'dmsans' => 'DM+Sans:wght@400;500;700',
         'prompt' => 'Prompt:wght@300;400;500;600',
+        'sourceserif' => 'Source+Serif+4:ital,opsz,wght@0,8..60,300;0,8..60,400;0,8..60,500;0,8..60,600;1,8..60,400',
     ];
 
     /** How the top of the menu is set out. */

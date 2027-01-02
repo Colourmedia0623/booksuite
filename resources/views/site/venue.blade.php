@@ -1352,6 +1352,11 @@ p { margin: 0 0 1em; }
 .t-cottage .staybar { grid-template-columns: 1.5fr 1fr 1fr 1fr auto; }
 .staybar:has(.nr-fbar) { grid-template-columns: 1.5fr 1fr 1fr 1fr auto auto; }
 .t-cottage .sec { padding: clamp(70px, 9vw, 120px) 0; }
+/* Cottage type: a book serif for headings and words, fine spaced capitals for buttons, labels and the menu. */
+.t-cottage h1, .t-cottage h2, .t-cottage h3, .t-cottage .coll b { font-weight: 400; letter-spacing: -.005em; }
+.t-cottage .btn, .t-cottage .kicker, .t-cottage .sh nav a, .t-cottage .coll small, .t-cottage .nr-go, .t-cottage label > span, .t-cottage .sh .btn { font-family: var(--ui); font-weight: 400; text-transform: uppercase; letter-spacing: .1em; }
+.t-cottage .btn { font-size: 13px; padding: 16px 26px; }
+.t-cottage .sh nav a { font-size: 13px; }
 .t-cottage .sec-head { position: relative; margin: 0 auto 40px; text-align: center; max-width: 680px; }
 .t-cottage .sec-head h2, .t-cottage .sec-head p { position: relative; z-index: 1; }
 .t-cottage .sec-head .kicker { position: absolute; left: 50%; top: -.62em; transform: translateX(-50%); margin: 0; font-family: var(--head); font-size: clamp(72px, 10vw, 140px); font-weight: 600; line-height: 1; letter-spacing: 0; text-transform: none; color: var(--ink); opacity: .045; white-space: nowrap; pointer-events: none; z-index: 0; }

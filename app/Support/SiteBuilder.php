@@ -45,7 +45,7 @@ class SiteBuilder
         'country' => ['name' => 'Country house', 'blurb' => 'A full-screen welcome, then white photo-and-words cards on soft grey, bold serif and green buttons', 'bg' => '#ffffff', 'surface' => '#f4f4f4', 'ink' => '#222222', 'muted' => '#8a8a8a', 'accent' => '#1f7a4d', 'head' => 'playfair', 'body' => 'opensans', 'radius' => 0, 'btn_radius' => 0, 'hero' => 'photo', 'header' => 'overlay', 'tall' => true],
         'suite' => ['name' => 'Hotel / Guest House / B&B', 'blurb' => 'Soft serif over full-screen photos, sand panels', 'bg' => '#ffffff', 'surface' => '#f7f4f0', 'ink' => '#000000', 'muted' => '#5d5d5d', 'accent' => '#000000', 'head' => 'cormorant', 'body' => 'dmsans', 'radius' => 0, 'hero' => 'photo', 'header' => 'overlay', 'panel' => '#e6e0d9', 'tall' => true],
         'salon' => ['name' => 'Salon', 'blurb' => 'Blush and ivory, soft serif, script touches, coral outlines', 'bg' => '#fbf8f6', 'surface' => '#f6ece7', 'ink' => '#2f2724', 'muted' => '#6f625d', 'accent' => '#c96f4f', 'head' => 'cormorant', 'body' => 'dmsans', 'radius' => 0, 'hero' => 'photo', 'script' => true, 'btn_radius' => 0, 'panel' => '#efe1da', 'tall' => true],
-        'cottage' => ['name' => 'Cottage', 'blurb' => 'White and forest green, geometric type, big faint words, icon rows', 'bg' => '#ffffff', 'surface' => '#f8f7f5', 'ink' => '#111111', 'muted' => '#555555', 'accent' => '#345e41', 'head' => 'prompt', 'body' => 'prompt', 'radius' => 0, 'btn_radius' => 0, 'hero' => 'photo', 'tall' => true],
+        'cottage' => ['name' => 'Cottage', 'blurb' => 'White and forest green, book serif type, big faint words, icon rows', 'bg' => '#ffffff', 'surface' => '#f8f7f5', 'ink' => '#111111', 'muted' => '#555555', 'accent' => '#345e41', 'head' => 'sourceserif', 'body' => 'sourceserif', 'ui' => 'montserrat', 'radius' => 0, 'btn_radius' => 0, 'hero' => 'photo', 'tall' => true],
         'home' => ['name' => 'Holiday home', 'blurb' => 'One place to stay: the home page is the house, with its photos, calendar and booking', 'bg' => '#ffffff', 'surface' => '#f8f7f5', 'ink' => '#111111', 'muted' => '#555555', 'accent' => '#345e41', 'head' => 'prompt', 'body' => 'prompt', 'radius' => 0, 'btn_radius' => 0, 'hero' => 'photo', 'tall' => true],
         'wellness' => ['name' => 'Wellness', 'blurb' => 'Beauty and spa: soft blue and blush, fine serif, spaced capitals, offset photo blocks', 'bg' => '#ffffff', 'surface' => '#f6f7f7', 'ink' => '#405861', 'muted' => '#7b8285', 'accent' => '#4f8199', 'head' => 'cormorant', 'body' => 'opensans', 'ui' => 'worksans', 'radius' => 0, 'btn_radius' => 0, 'hero' => 'photo', 'panel' => '#f4e4dd', 'tint' => '#dcecf3', 'tall' => true],
         'bakery' => ['name' => 'Bakery & café', 'blurb' => 'Warm tan and white, bold serif, zigzag edges and line-drawn cakes; a shop, a café to book and gift vouchers', 'bg' => '#ffffff', 'surface' => '#f8f8f8', 'ink' => '#262626', 'muted' => '#7e7e7e', 'accent' => '#c19b77', 'head' => 'cormorant', 'body' => 'cabin', 'radius' => 0, 'btn_radius' => 0, 'hero' => 'photo', 'tall' => true, 'topbar' => true],
@@ -336,7 +336,7 @@ class SiteBuilder
     public const BOOKING_PAGES = ['book-a-table' => 'book', 'rooms' => 'stay', 'our-menu' => 'menu', 'order-online' => 'order', 'gift-vouchers' => 'vouchers', 'whats-on' => 'events', 'groups-and-parties' => 'groups', 'spa-and-leisure' => 'spa', 'packages' => 'packages', 'shop' => 'shop', 'contact' => 'contact', 'account' => 'account', 'checkout' => 'checkout'];
 
     /** Fonts on offer (keys of MenuPrint::FONTS). */
-    public const FONTS = ['jakarta', 'montserrat', 'helvetica', 'avenir', 'futura', 'opensans', 'arimo', 'dmsans', 'overlock', 'philosopher', 'playfair', 'cormorant', 'didot', 'georgia', 'garamond', 'palatino', 'kalam'];
+    public const FONTS = ['jakarta', 'sourceserif', 'montserrat', 'helvetica', 'avenir', 'futura', 'opensans', 'arimo', 'dmsans', 'overlock', 'philosopher', 'playfair', 'cormorant', 'didot', 'georgia', 'garamond', 'palatino', 'kalam'];
 
     /** Paths a site page can't use: BookSuite's own pages on a venue's address. */
     public const RESERVED = ['r', 'b', 'o', 't', 'w', 'p', 'site', 'app', 'login', 'logout', 'register', 'forgot', 'reset-password', 'password', 'admin', 'verify', 'email', 'invite', 'join', 'api', 'storage', 'assets', 'widget', 'widget-js', 'downloads', 'up', 'robots-txt', 'sitemap', 'favicon-ico'];
@@ -447,18 +447,8 @@ class SiteBuilder
             $sec('stay', ['kicker' => '', 'heading' => '', 'text' => '', 'style' => 'inline']),
             $sec('icons', ['kicker' => __('Welcome'), 'heading' => __('A place to slow down'), 'text' => __('Tell guests about the place: the setting, the views, how the cottages came to be, and what makes a stay here special.'), 'items' => $row]),
         ];
-        // Photo tiles: ways to browse, each opening the places page filtered (only those with places to show).
-        $tileList = [['dogs', 'Dogs welcome'], ['f:hottub', 'Hot tub stays'], ['f:families', 'Family friendly'], ['f:romantic', 'Romantic breaks'], ['f:groups', 'Big groups'], ['f:luxury', 'Luxury stays'],
-            ['k:pod', 'Pods and shepherd’s huts'], ['f:water', 'By the water'], ['f:view', 'Great views'], ['f:countryside', 'Rural retreats'], ['f:value', 'Good value'], ['k:lodge', 'Lodges and cabins']];
-        $tiles = []; $usedPics = [];
-        foreach ($tileList as [$fk, $label]) {
-            $q = self::filterQuery($fk);
-            $match = $types->filter(fn ($t) => isset($q['dogs']) ? $t->pets : (isset($q['k']) ? in_array($t->kind, $q['k'], true) : ! array_diff($q['f'], (array) $t->amenities)));
-            if (! $match->count()) { continue; }
-            $ph = $match->flatMap(fn ($t) => (array) $t->photos)->first(fn ($p) => ! in_array($p, $usedPics, true)) ?: ($match->flatMap(fn ($t) => (array) $t->photos)->first() ?? '');
-            $usedPics[] = $ph;
-            $tiles[] = ['icon' => '', 'title' => __($label), 'text' => '', 'photo' => $ph, 'link' => '', 'filter' => $fk];
-        }
+        $usedPics = [];
+        $tiles = self::collectionTiles($types, $usedPics);
         $dest = [];
         foreach ($types->filter(fn ($t) => trim((string) $t->area) !== '')->groupBy(fn ($t) => trim((string) $t->area)) as $area => $list) {
             $dest[] = ['collphoto' => (string) ($list->flatMap(fn ($t) => (array) $t->photos)->first(fn ($p) => ! in_array($p, $usedPics, true)) ?: ($list->first(fn ($t) => ! empty($t->photos))?->photos[0] ?? '')), 'icon' => '', 'title' => $area, 'text' => __('Tell guests what :v1 is like: the scenery, the villages, and the best things to do.', ['v1' => $area]), 'photo' => $lp(count($dest) + 2, (string) ($list->first(fn ($t) => ! empty($t->photos))?->photos[0] ?? '')), 'link' => '', 'filter' => ''];
@@ -1352,6 +1342,10 @@ class SiteBuilder
                 $sec('text', ['kicker' => __('A warm welcome'), 'heading' => $food ? __('About the hotel') : __('About us'), 'text' => $food ? __('Tell guests what makes a stay here special: the setting, the rooms, the people and the little touches.') : __('Tell guests what makes a stay here special: the setting, the views, what’s nearby and the little touches.')]),
                 $sec('rooms', ['kicker' => __('Stay'), 'heading' => __($placeWord), 'text' => __('Each one is different. Choose your dates to see what’s free and the price for your stay.'), 'count' => 3]),
             ];
+            // Bold: the ways to browse as Popular collections.
+            if ($template === 'bold' && count($ct = self::collectionTiles(self::stayTypes($r)->get())) >= 3) {
+                $hotel[] = $sec('collections', ['heading' => __('Popular collections'), 'text' => __('Bring the dog, gather the whole family or slip away for two: our places to stay, gathered by the kind of break you have in mind.'), 'items' => array_slice($ct, 0, 12)]);
+            }
             if (self::has($r, 'packages')) {
                 $hotel[] = $sec('packages', ['kicker' => __('Breaks'), 'heading' => __('Packages'), 'text' => __('Everything in one price. Choose a package, then your dates.'), 'count' => 3]);
             }
@@ -1805,6 +1799,24 @@ class SiteBuilder
     }
 
     /** Every photo the venue can pick: its website uploads, then its brand and menu photos. */
+    /** Ways to browse places to stay (Dogs welcome, Hot tub stays…), each with a photo and the filter it opens; only those with places. */
+    public static function collectionTiles($types, array &$usedPics = []): array
+    {
+        // Photo tiles: ways to browse, each opening the places page filtered (only those with places to show).
+        $tileList = [['dogs', 'Dogs welcome'], ['f:hottub', 'Hot tub stays'], ['f:families', 'Family friendly'], ['f:romantic', 'Romantic breaks'], ['f:groups', 'Big groups'], ['f:luxury', 'Luxury stays'],
+            ['k:pod', 'Pods and shepherd’s huts'], ['f:water', 'By the water'], ['f:view', 'Great views'], ['f:countryside', 'Rural retreats'], ['f:value', 'Good value'], ['k:lodge', 'Lodges and cabins']];
+        $tiles = [];
+        foreach ($tileList as [$fk, $label]) {
+            $q = self::filterQuery($fk);
+            $match = $types->filter(fn ($t) => isset($q['dogs']) ? $t->pets : (isset($q['k']) ? in_array($t->kind, $q['k'], true) : ! array_diff($q['f'], (array) $t->amenities)));
+            if (! $match->count()) { continue; }
+            $ph = $match->flatMap(fn ($t) => (array) $t->photos)->first(fn ($p) => ! in_array($p, $usedPics, true)) ?: ($match->flatMap(fn ($t) => (array) $t->photos)->first() ?? '');
+            $usedPics[] = $ph;
+            $tiles[] = ['icon' => '', 'title' => __($label), 'text' => '', 'photo' => $ph, 'link' => '', 'filter' => $fk];
+        }
+        return $tiles;
+    }
+
     /** Landscape photos of the area chosen for banners and big photo sections (setting scenery_photos), still on disk. */
     public static function scenery(Restaurant $r): array
     {
