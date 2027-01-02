@@ -446,7 +446,6 @@ class SiteBuilder
             $sec('hero', ['kicker' => __('Welcome to'), 'heading' => $r->name, 'text' => __('Cottages and lodges in a beautiful spot. Choose your dates and see what’s free.'), 'photo' => $lp(0, $rp[0] ?? $pic(0)), 'photos' => $land ? array_slice($land, 0, 3) : array_slice($rp, 0, 3), 'buttons' => []]),
             $sec('stay', ['kicker' => '', 'heading' => '', 'text' => '', 'style' => 'inline']),
             $sec('icons', ['kicker' => __('Welcome'), 'heading' => __('A place to slow down'), 'text' => __('Tell guests about the place: the setting, the views, how the cottages came to be, and what makes a stay here special.'), 'items' => $row]),
-            $sec('cards', ['kicker' => '', 'heading' => '', 'text' => '', 'items' => $cards]),
         ];
         // Photo tiles: ways to browse, each opening the places page filtered (only those with places to show).
         $tileList = [['dogs', 'Dogs welcome'], ['f:hottub', 'Hot tub stays'], ['f:families', 'Family friendly'], ['f:romantic', 'Romantic breaks'], ['f:groups', 'Big groups'], ['f:luxury', 'Luxury stays'],
