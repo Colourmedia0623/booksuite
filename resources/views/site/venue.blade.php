@@ -1368,7 +1368,7 @@ p { margin: 0 0 1em; }
 .t-cottage .hero-photo + .sec .wrap { margin-top: -66px; background: #fff; padding: 26px 30px; box-shadow: 0 14px 40px rgba(0,0,0,.09); max-width: 1000px; }
 .t-cottage .hero-photo + .sec .sec-head { display: none; }
 .t-cottage .hero-photo + .sec.sec-property { padding: 0 0 20px; }
-.t-cottage:not(.sub) .hero-photo + .sec .wrap { max-width: 1280px; width: min(1280px, 100% - 40px); }
+.t-cottage:not(.sub) .hero-photo + .sec .wrap { max-width: 1120px; }
 .t-cottage .hero-photo + .sec .wrap:has(.nr-grid) { max-width: 1280px; width: min(1280px, 100% - 40px); }
 .t-cottage .nr-grid-cot { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .t-cottage .nr-grid-cot .nr-ics > :nth-child(n+3) { display: none; }
