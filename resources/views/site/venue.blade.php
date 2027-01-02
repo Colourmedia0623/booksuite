@@ -1517,7 +1517,8 @@ p { margin: 0 0 1em; }
 a.btn[href*="vimeo.com"]::before, a.btn[href*="youtube.com"]::before, a.btn[href*="youtu.be"]::before { content: '▶'; margin-right: 8px; font-size: .9em; }
 .fm-item.has-pic { display: block; }
 /* The groups and parties enquiry form sits in the middle of the page. */
-.nstep.ngq { max-width: 780px; margin-left: auto; margin-right: auto; }
+.nstep.ngq { max-width: none; width: 100%; }
+.nstep.ngq .mform { max-width: none; }
 .nstep.ngq .mform > .btn, .nstep.ngq .mform button[type=submit] { align-self: center; }
 .fm-item img.fm-svpic { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; margin-bottom: 14px; }
 .fm-top { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
